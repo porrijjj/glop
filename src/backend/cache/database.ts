@@ -33,8 +33,9 @@ const FORM = 46;
  * from, and with `made` whether its items came out the same. Users aren't there, since only the shared files say something about them.
  * `listed` says which files and links each record or its history lists, by their place or their address.
  *
- * An index has everything a query asks for in it, also the order. SQLite doesn't know how many rows it saves, and with a choice
- * it can take one that reads every event of the project to find those of one record.
+ * An index has all that its query asks for, also the order. SQLite doesn't know how many rows each one saves, so with a choice
+ * it can take the one that reads every event of the project to find those of one record. `items_in_order` even has what every
+ * list wants to know of its items, since going to each row takes ten times as long, and says it in the same words as the query.
  */
 const TABLES = `
   create table items (
@@ -51,11 +52,12 @@ const TABLES = `
     own text,
     worked text not null
   ) strict;
-  create index items_in_order on items (kind, sort, id);
+  create index items_in_order on items (kind, sort, id, length(name), row->'$.cover' is not null);
   create index items_of_type on items (type, sort, id, name);
   create index items_by_words on items (kind, said, record);
   create index records_called on items (called, id) where kind <> 'activity';
   create index items_of_record on items (record, kind, sort, id);
+  create index replies on items (record, row->>'$.comment.answers', sort, id) where row->>'$.comment.answers' is not null;
   create table facts (
     kind text not null,
     property text not null,
