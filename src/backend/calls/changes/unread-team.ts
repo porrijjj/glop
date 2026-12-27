@@ -9,7 +9,9 @@ export function refuseLost(called: string, lost: readonly Problem[]): void {
   if (lost.length === 0) return;
   const lines = lost.map(({ place, why }) => `${place}: ${why}`);
   throw new Refused(
-    [`Could not check whether ${called} is on the team because these files cannot be read:`, ...lines].join('\n'),
+    [`Could not determine whether ${called} is on the team because the following could not be read:`, ...lines].join(
+      '\n',
+    ),
   );
 }
 

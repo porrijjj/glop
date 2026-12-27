@@ -44,7 +44,7 @@ Var heldApp
   ${DriveSpace} "$R1\" "/D=F /S=M" $R0
   ${ifNot} ${errors}
   ${andIf} $R0 < ${GLOP_NEEDS}
-    MessageBox MB_OK|MB_ICONSTOP "glop needs ${GLOP_NEEDS} MB of free space on $R1 to install, but only $R0 MB are free. Nothing was changed. Free up some space, then run the installer again." /SD IDOK
+    MessageBox MB_OK|MB_ICONSTOP "glop requires ${GLOP_NEEDS} MB of disk space on drive $R1 to install, but only $R0 MB is available. Nothing was changed. Free up disk space and run the installer again." /SD IDOK
     SetErrorLevel 2
     Quit
   ${endIf}

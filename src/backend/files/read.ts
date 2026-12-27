@@ -58,7 +58,7 @@ export const isLostIn = (lost: readonly Problem[], place: string): boolean =>
   lost.some((one) => places.isIn(one.place, place));
 
 /** What to say of something that only this file could tell, such as `Status is`. */
-export const unread = (what: string, place: string): string => `${what} unavailable while ${place} cannot be read`;
+export const unread = (what: string, place: string): string => `${what} unavailable because ${place} could not be read`;
 
 const inFolder = (all: Iterable<string>, folder: string) => [...all].filter((place) => place.startsWith(`${folder}/`));
 
