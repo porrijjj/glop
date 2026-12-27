@@ -70,7 +70,7 @@
   "manager": "The user another user reports to, named in the project's team. Those who report to them are their direct reports.",
   "branch": "The Git branch where a task's changes are built, different from an asset fork.",
   "pull request": "The pull request that brings a task's changes into main.",
-  "comment": "Something a user writes on an epic, task, or asset, or on a file or spot in an asset. Others can reply to, resolve, and reopen it. Only the user who wrote it can edit or delete it.",
+  "comment": "Something a user writes on an epic, task, or asset, or on a file or spot in an asset. Others can reply to it while it is open, resolve it, and reopen it. Only the user who wrote it can edit or delete it.",
   "reply button": "A one-click reply option attached to a comment or reply via the glopper command. Clicking it posts its text as a reply under your name. Buttons disappear once someone responds or a newer reply in the thread adds its own.",
   "response": "Whether the latest comment or reply with reply buttons in a thread is awaiting response or answered. Clicking a reply button or posting a reply from someone else counts as an answer, without resolving the comment; resolved comments have no response.",
   "spot": "Where a comment points inside a file, such as a location, a time, or both.",

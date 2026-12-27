@@ -22,10 +22,10 @@ const placesOf = (record: RecordId, { id, replies }: Comment) => [
   ...[id, ...replies.map((one) => one.id)].map((one) => editOf(record, one)),
 ];
 
-/** What somebody writes about this comment. Once that is deleted, a box without words is nothing to keep. */
-function useDraftOf(place: string, deleted = false) {
+/** What somebody writes about this comment. Once nobody can send it, a box without words is nothing to keep. */
+function useDraftOf(place: string, isLost = false) {
   const { text, write } = useDraft(place);
-  return { text: deleted && (text ?? '').trim() === '' ? undefined : text, write };
+  return { text: isLost && (text ?? '').trim() === '' ? undefined : text, write };
 }
 
 /** Whether somebody still writes an answer to one of these comments, or changes something in it. */
@@ -95,20 +95,48 @@ export function useNewComment(record: RecordId, place: string) {
   return { ...sent, add };
 }
 
-/** What somebody answers a comment with. */
-export function useAnswer(record: RecordId, { id: comment, deleted }: Pick<Reply, 'id' | 'deleted'>) {
+/** What somebody answers a comment with, as long as that is open. */
+export function useAnswer(
+  record: RecordId,
+  { id: comment, deleted, resolved }: Pick<Comment, 'id' | 'deleted' | 'resolved'>,
+) {
   const { ask } = useConnection();
   const place = replyTo(record, comment);
   const signed = { ...useSigned(record), comment };
-  const { mutateAsync: reply } = useMutation(ask.reply.mutationOptions());
+  const { mutateAsync } = useMutation(ask.reply.mutationOptions());
+  const { write, text } = useDraftOf(place, deleted === true || resolved);
+  const { send, ...sent } = useSending(place);
+  const reply = (words: string) => send((draft) => mutateAsync({ ...signed, draft, text: words }));
+  return { ...sent, text, write, reply };
+}
+
+/** Resolves a comment, or reopens it. What somebody writes there stays. */
+export function useSettling(record: RecordId, { id: comment, resolved }: Pick<Comment, 'id' | 'resolved'>) {
+  const { ask, refresh } = useConnection();
+  const signed = { ...useSigned(record), comment };
   const { mutateAsync: resolve } = useMutation(ask.resolve.mutationOptions());
   const { mutateAsync: reopen } = useMutation(ask.reopen.mutationOptions());
-  const { write, text } = useDraftOf(place, deleted);
-  const { send, ...sent } = useSending(place);
-  const changes = { reply, resolve, reopen };
-  const answer = (how: keyof typeof changes, words: string) =>
-    send((draft) => changes[how]({ ...signed, ...(words !== '' && { draft, text: words }) }));
-  return { ...sent, text, write, answer };
+  // One press lasts until the comment has changed
+  const [isGoing, setGoing] = useState(false);
+  const [failed, setFailed] = useState<string>();
+  const [was, setWas] = useState(resolved);
+  if (was !== resolved) {
+    setWas(resolved);
+    setGoing(false);
+    setFailed(undefined);
+  }
+  const press = async () => {
+    if (isGoing) return;
+    setGoing(true);
+    try {
+      const { version } = await (resolved ? reopen : resolve)(signed);
+      refresh(version);
+    } catch (error) {
+      setGoing(false);
+      setFailed(error instanceof Error ? whyNot(error) : String(error));
+    }
+  };
+  return { failed, press };
 }
 
 /**

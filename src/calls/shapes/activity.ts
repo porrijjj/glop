@@ -159,7 +159,9 @@ export const event = z.object({
       comment: commentId,
       resolved: z.boolean(),
       deleted: z.literal(true).exactOptional(),
-      /** The event with the last words in it. */
+      /** The event of the comment itself. */
+      first: z.string(),
+      /** The one with the last words in it. */
       newest: z.string(),
     })
     .exactOptional(),

@@ -39,6 +39,7 @@ test('a comment is saved, answered, resolved and opened again', async () => {
   await asking.reply({ ...one, text: 'Six', by: 'Theo' });
   const resolved = await asking.resolve({ ...one, ...byAnn });
   await expect(asking.resolve({ ...one, ...byAnn })).rejects.toThrow('already resolved');
+  await expect(asking.reply({ ...one, text: 'Ten', by: 'Theo' })).rejects.toThrow('Use glopper reopen');
   const { comment: now } = await asking.reopen({ ...one, text: 'Or ten?', ...byAnn });
   expect(comment).toMatchObject({
     text: 'How many?',
@@ -179,15 +180,6 @@ test('of a thread only its newest question waits, once for whoever asked and onc
   );
   expect((await Promise.all(lists)).map(({ count }) => count)).toEqual([1, 1, 1]);
   await asking.resolve({ ...one, by: 'Theo' });
-});
-
-test('the words of a reply that was saved can still resolve the comment', async () => {
-  const { comment } = await asking.comment({ name: EGGS, text: 'Paid?', ...byAnn });
-  const done = { name: EGGS, comment: comment.id, text: 'Done', draft: newId(), ...byAnn };
-  await asking.reply(done);
-  await asking.reply(done);
-  const { comment: now } = await asking.resolve(done);
-  expect([now.resolved, now.replies.length]).toEqual([true, 2]);
 });
 
 test('a task keeps a copy of what is shown with a comment', async () => {

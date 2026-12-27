@@ -58,12 +58,10 @@ export type IsSaved = (place: string, id: string) => boolean;
 
 /**
  * The ID under which these words of a draft are saved, whichever window sends them and however often, whether they are a
- * comment, a reply or an edit. `resolved` is what they make of the comment they answer.
+ * comment, a reply or an edit.
  */
-export const sentAs = ({ id: own, text: words }: Pick<Draft, 'id' | 'text'>, resolved?: boolean): string =>
-  idFor(own, words.trim(), String(resolved));
-const wasSent = (at: string, own: Draft, isSaved: IsSaved) =>
-  [undefined, true, false].some((resolved) => isSaved(at, sentAs(own, resolved)));
+export const sentAs = ({ id: own, text: words }: Pick<Draft, 'id' | 'text'>): string => idFor(own, words.trim());
+const wasSent = (at: string, own: Draft, isSaved: IsSaved) => isSaved(at, sentAs(own));
 
 /** Nobody comes back to one after 90 days, and its record or its project can be gone. */
 const LONGEST = 90 * 86_400_000;

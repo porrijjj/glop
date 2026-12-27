@@ -37,8 +37,10 @@ export interface CommentWordsProps {
   own?: Own;
   /** The replies it offers, while it waits for one. */
   buttons?: ReactNode;
-  /** Whether somebody answers it now, and what starts that. Left out where nobody can. */
-  reply?: { isOpen: boolean; onStart: () => void };
+  /** Whether somebody answers it now, and what starts that, which is left out once it is resolved. Left out where nobody can. */
+  reply?: { isOpen: boolean; onStart?: () => void };
+  /** Resolves a comment, or reopens it, and why the last try failed. */
+  settle?: { resolved: boolean; onPress: () => void; failed: string | undefined };
 }
 
 export function CommentWords({
@@ -49,10 +51,9 @@ export function CommentWords({
   files,
   line,
   deleted = false,
-  own,
-  buttons,
-  reply,
+  ...does
 }: CommentWordsProps) {
+  const { own, buttons, reply } = does;
   const isOpen = own?.text !== undefined;
   // What had the focus goes once it is deleted, or later with the box that was still open, and once somebody has answered
   const isOver = deleted && !isOpen && reply?.isOpen !== true;
@@ -84,30 +85,54 @@ export function CommentWords({
           <EventLine {...line} />
         </div>
       )}
-      {!deleted && <Does kind={kind} onEdit={edit} buttons={buttons} {...(own && { own })} {...(reply && { reply })} />}
+      {!deleted && <Does kind={kind} onEdit={edit} {...does} />}
     </div>
   );
 }
 
-interface DoesProps extends Pick<CommentWordsProps, 'kind' | 'own' | 'buttons' | 'reply'> {
+interface DoesProps extends Pick<CommentWordsProps, 'kind' | 'own' | 'buttons' | 'reply' | 'settle'> {
   onEdit?: () => void;
 }
 
-/** All that can be done with it, in one row. While somebody writes, only what ends that can be pressed. */
-export function Does({ kind, own, buttons, reply, onEdit }: DoesProps) {
+/** All that can be done with it, in one row. While somebody writes, only what ends that can be pressed, and Resolve beside a reply. */
+export function Does({ kind, own, buttons, reply, settle, onEdit }: DoesProps) {
   // Whichever was pressed is gone then
   const around = useRefocus<HTMLDivElement>(buttons !== undefined);
   const isEditing = own?.text !== undefined;
   const isThere = !isEditing && reply?.isOpen !== true;
-  if (!own && !reply && buttons === undefined) return null;
+  if (!own && !reply?.onStart && !settle && buttons === undefined) return null;
   const room = buttons === undefined ? '' : 'mt-2';
+  const isShown = isThere || (settle !== undefined && !isEditing);
   return (
-    <div ref={around} className={isThere ? `flex flex-wrap items-center gap-x-3 gap-y-2 ${room}` : 'hidden'}>
-      {buttons}
-      {reply && <Opener name="Reply" isOpen={reply.isOpen} isThere={isThere} onClick={reply.onStart} />}
+    <div ref={around} className={isShown ? `flex flex-wrap items-center gap-x-3 gap-y-2 ${room}` : 'hidden'}>
+      {buttons !== undefined && <div className={isThere ? 'contents' : 'hidden'}>{buttons}</div>}
+      {reply?.onStart && <Opener name="Reply" isOpen={reply.isOpen} isThere={isThere} onClick={reply.onStart} />}
+      {settle && <Settle {...settle} isKept={!reply?.onStart && reply?.isOpen === true} />}
       {own && onEdit && <Opener name="Edit" isOpen={isEditing} isThere={isThere} onClick={onEdit} />}
       {own && isThere && <Delete kind={kind} own={own} />}
+      {settle?.failed !== undefined && (
+        <p role="alert" className="w-full text-red">
+          {settle.failed}
+        </p>
+      )}
     </div>
+  );
+}
+
+interface SettleProps extends NonNullable<CommentWordsProps['settle']> {
+  /** A reply that can't be sent now is still there. */
+  isKept: boolean;
+}
+
+/** One stands in the place of the other, and takes the focus from it. It also has it after the box of such a reply. */
+function Settle({ resolved, onPress, isKept }: SettleProps) {
+  const name = resolved ? 'Reopen' : 'Resolve';
+  return (
+    <span ref={useRefocus<HTMLSpanElement>(`${resolved} ${isKept}`)}>
+      <Button key={name} look="link" onClick={onPress}>
+        {name}
+      </Button>
+    </span>
   );
 }
 
@@ -147,7 +172,7 @@ interface OpenerProps {
 function Opener({ name, isOpen, isThere, onClick }: OpenerProps) {
   const around = useRefocus<HTMLSpanElement>(isOpen);
   return (
-    <span ref={around}>
+    <span ref={around} hidden={!isThere}>
       {isThere && (
         <Button look="link" onClick={onClick}>
           {name}
@@ -187,15 +212,18 @@ interface BoxProps extends Pick<ComponentProps<typeof TextBox>, 'label' | 'sendi
   /** Without anything it closes the box. */
   onChange: (text?: string) => void;
   onSend: () => void;
-  /** Why nothing can be sent from it any more. Only its words are left then, to copy. */
+  /** Why nothing can be sent from it any more. Only its words are left then. */
   lost: string | undefined;
   /** What sends it. */
   children: ReactNode;
 }
 
+/** What to do with the words when what they are about is deleted. */
+export const COPY = 'Copy your text if you want to keep it.';
+
 /** Where somebody answers what was said, or changes it. It keeps what they wrote also when that is deleted meanwhile. */
 export function WordsBox({ ref, text, onChange, lost, failed, children, ...box }: BoxProps) {
-  const why = lost === undefined ? failed : `${lost} Copy your text if you want to keep it.`;
+  const why = lost ?? failed;
   return (
     <div className="grid gap-2">
       <TextBox
@@ -240,7 +268,7 @@ function Editing({ ref, kind, says, text, onChange, onSave, sending = false, fai
         onChange={onChange}
         onSend={save}
         sending={sending}
-        lost={deleted ? `This ${kind} was deleted, so your changes cannot be saved.` : undefined}
+        lost={deleted ? `This ${kind} was deleted, so your changes cannot be saved. ${COPY}` : undefined}
         {...(failed !== undefined && { failed })}
       >
         <Button onClick={save}>Save</Button>

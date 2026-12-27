@@ -24,6 +24,8 @@ const answer =
       if (thread.comment.deleted) throw new Refused(`Comment ${answers} was deleted`);
       if (thread.resolved === resolved)
         throw new Refused(`Comment ${answers} is already ${resolved ? 'resolved' : 'open'}`);
+      if (thread.resolved && resolved === undefined)
+        throw new Refused(`Comment ${answers} is resolved. Use glopper reopen before replying`);
       return {};
     });
   };

@@ -1,7 +1,7 @@
 /** A comment on a record with its replies, the same in Activity and beside its file, with the same words you have started. */
 import type { Comment as Known } from '#calls/shapes/activity.ts';
 import type { RecordId } from '#calls/shapes/ids.ts';
-import { useAnswer } from '#page/data/comments.ts';
+import { useAnswer, useSettling } from '#page/data/comments.ts';
 import { Comment } from '#page/pieces/comment.tsx';
 import type { Fact } from '#page/pieces/facts.tsx';
 import { saySpot } from '#page/viewer/spot-words.ts';
@@ -24,7 +24,8 @@ interface Props {
 
 export function Said({ shown, record, comment, facts }: Props) {
   const { id, resolved, replies } = comment;
-  const { text, write, failed, sending, answer } = useAnswer(record, comment);
+  const { text, write, failed, sending, reply: send } = useAnswer(record, comment);
+  const settling = useSettling(record, comment);
   const words = useWords({ shown, record, thread: id, said: comment, facts });
   return (
     <Comment
@@ -33,9 +34,10 @@ export function Said({ shown, record, comment, facts }: Props) {
         resolved,
         text,
         onChange: write,
-        onSend: (how, written) => void answer(how, written),
+        onSend: (written) => void send(written),
         sending,
         ...(failed !== undefined && { failed }),
+        settle: { onPress: () => void settling.press(), failed: settling.failed },
       }}
     >
       {(reply) =>

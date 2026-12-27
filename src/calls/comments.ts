@@ -33,9 +33,9 @@ const fileOfAsset = z.strictObject({
 
 const once = {
   id: commentId.optional().describe('Optional idempotency ID so retries do not duplicate the comment'),
-  /** What is saved has an ID made from this and the words, so the same ones are saved once, whichever window sends them. */
-  draft: draftId.optional().describe('Draft these words are from'),
 };
+/** What is saved has an ID made from this and the words, so the same ones are saved once, whichever window sends them. */
+const drafted = { draft: draftId.optional().describe('Draft these words are from') };
 const onlyPage = ['draft'] as const;
 
 const answering = {
@@ -60,6 +60,7 @@ const commenting = (file: typeof path) =>
         .optional()
         .describe('Asset file path, or file name if unique'),
       ...once,
+      ...drafted,
       ...signed,
     })
     .refine((one) => (one.text ?? one.files) !== undefined, saysNothing);
@@ -75,7 +76,9 @@ export const comment = call({
 });
 
 const replying = (file: typeof path) =>
-  z.strictObject({ ...answering, ...said(file) }).refine((one) => (one.text ?? one.files) !== undefined, saysNothing);
+  z
+    .strictObject({ ...answering, ...drafted, ...said(file) })
+    .refine((one) => (one.text ?? one.files) !== undefined, saysNothing);
 
 export const reply = call({
   kind: 'change',
@@ -91,7 +94,6 @@ export const resolve = call({
   kind: 'change',
   help: 'Resolve a comment',
   words: ['name', 'comment', 'text'],
-  onlyPage,
   takes: z.strictObject({ ...answering, text: words.optional().describe('Optional note on what changed') }),
   gives,
 });
@@ -100,7 +102,6 @@ export const reopen = call({
   kind: 'change',
   help: 'Reopen a comment',
   words: ['name', 'comment', 'text'],
-  onlyPage,
   takes: z.strictObject({ ...answering, text: words.optional().describe('Optional note on why it was reopened') }),
   gives,
 });
@@ -114,7 +115,7 @@ export const editComment = call({
   onlyPage,
   takes: z.strictObject({
     ...own,
-    draft: once.draft,
+    ...drafted,
     text: words.describe('Replacement comment text in Markdown. Attached files are kept'),
   }),
   gives,

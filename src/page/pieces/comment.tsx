@@ -1,26 +1,26 @@
 /** What somebody wrote, with the replies under it, the same in Activity and beside its file. */
 import type { ReactNode, Ref } from 'react';
 import { Button } from './button.tsx';
-import { CommentWords, Does, WordsBox, type CommentWordsProps } from './comment-words.tsx';
+import { CommentWords, COPY, Does, WordsBox, type CommentWordsProps } from './comment-words.tsx';
 import { useEntered } from './refocus.ts';
 import { TextBox } from './text-box.tsx';
 
-/** What somebody answers with. */
-export type Answer = 'reply' | 'resolve' | 'reopen';
-
 interface AnswerProps {
+  /** Then nobody can reply until somebody reopens it. */
   resolved: boolean;
-  /** What is written so far. None while nobody answers. It stays when the comment is deleted, and can't be sent then. */
+  /** What is written so far. None while nobody answers. It stays when the comment is resolved or deleted, and can't be sent then. */
   text: string | undefined;
   onChange: (text?: string) => void;
-  onSend: (how: Answer, text: string) => void;
+  onSend: (text: string) => void;
   /** The last one is on its way, so nothing else can be sent. */
   sending?: boolean;
   /** Why the last one could not be sent. */
   failed?: string;
+  /** Resolves the comment, or reopens it. Left out where only a reply to it stands. */
+  settle?: Omit<NonNullable<CommentWordsProps['settle']>, 'resolved'>;
 }
 
-interface Props extends Omit<CommentWordsProps, 'kind' | 'reply'> {
+interface Props extends Omit<CommentWordsProps, 'kind' | 'reply' | 'settle'> {
   /** The words of each reply. One with reply buttons has the usual Reply beside them, which it gets here. */
   children?: ReactNode | ((reply: CommentWordsProps['reply']) => ReactNode);
   /** Left out where nobody can answer. */
@@ -28,17 +28,17 @@ interface Props extends Omit<CommentWordsProps, 'kind' | 'reply'> {
 }
 
 export function Comment({ children, answer, ...words }: Props) {
-  const { reply, box } = useBox(answer, words.deleted);
+  const { reply, settle, box } = useBox(answer, words.deleted);
   return (
     <div className="wrap-anywhere">
-      <CommentWords {...words} kind="comment" {...(reply && { reply })} />
+      <CommentWords {...words} kind="comment" {...(reply && { reply })} {...(settle && { settle })} />
       {typeof children === 'function' ? children(reply) : children}
       {box}
     </div>
   );
 }
 
-/** The usual Reply, and the box that it opens. */
+/** The usual Reply and Resolve, and the box that Reply opens. */
 function useBox(answer: AnswerProps | undefined, deleted = false) {
   const { press, enter } = useEntered();
   const isOpen = answer?.text !== undefined;
@@ -47,7 +47,8 @@ function useBox(answer: AnswerProps | undefined, deleted = false) {
     answer?.onChange('');
   };
   return {
-    reply: answer && { isOpen, onStart },
+    reply: answer && { isOpen, ...(!answer.resolved && { onStart }) },
+    settle: answer?.settle && { ...answer.settle, resolved: answer.resolved },
     box: answer && isOpen && <Answering ref={enter} {...answer} text={answer.text ?? ''} deleted={deleted} />,
   };
 }
@@ -62,10 +63,12 @@ interface UnderProps extends Pick<CommentWordsProps, 'buttons'> {
 
 /** Only what answers it, where the words are drawn by something else, as in the activity of several records. */
 export function AnswerUnder({ buttons, answer, gone = false, deleted = false }: UnderProps) {
-  const { reply, box } = useBox(answer, deleted);
+  const { reply, settle, box } = useBox(answer, deleted);
   return (
     <>
-      {!gone && !deleted && reply && <Does kind="comment" buttons={buttons} reply={reply} />}
+      {!gone && !deleted && reply && (
+        <Does kind="comment" buttons={buttons} reply={reply} {...(settle && { settle })} />
+      )}
       {box}
     </>
   );
@@ -78,23 +81,24 @@ interface AnsweringProps extends AnswerProps {
 }
 
 /** Under the last reply, where the new one will stand. */
-function Answering({ resolved, text, onSend, sending = false, deleted, ...box }: AnsweringProps) {
-  const send = (how: Answer) => {
-    if (!sending && (how !== 'reply' || text.trim() !== '')) onSend(how, text.trim());
+function Answering({ ref, resolved, text, onChange, onSend, sending = false, failed, deleted }: AnsweringProps) {
+  const send = () => {
+    if (!sending && text.trim() !== '') onSend(text.trim());
   };
-  const settle = resolved ? 'reopen' : 'resolve';
+  const settled = resolved ? 'This comment was resolved, so your reply cannot be sent. Reopen it to reply.' : undefined;
   return (
     <div className="mt-2">
       <WordsBox
-        {...box}
+        ref={ref}
         label="Reply"
         text={text}
-        onSend={() => send('reply')}
+        onChange={onChange}
+        onSend={send}
         sending={sending}
-        lost={deleted ? 'This comment was deleted, so your reply cannot be sent.' : undefined}
+        lost={deleted ? `This comment was deleted, so your reply cannot be sent. ${COPY}` : settled}
+        {...(failed !== undefined && { failed })}
       >
-        <Button onClick={() => send('reply')}>Reply</Button>
-        <Button onClick={() => send(settle)}>{resolved ? 'Reopen' : 'Resolve'}</Button>
+        <Button onClick={send}>Reply</Button>
       </WordsBox>
     </div>
   );

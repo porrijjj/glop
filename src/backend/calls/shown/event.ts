@@ -24,7 +24,7 @@ function threadOf(now: Now, first: StoredEvent | undefined): Event['thread'] {
   const replies = repliesTo(now.db, first.record, comment);
   const newest = replies.findLast(isSaid) ?? first;
   const resolved = replies.findLast(({ row }) => row.comment?.resolved !== undefined)?.row.comment?.resolved ?? false;
-  return { comment, resolved, ...(deleted && { deleted }), newest: newest.id };
+  return { comment, resolved, ...(deleted && { deleted }), first: first.id, newest: newest.id };
 }
 
 /**

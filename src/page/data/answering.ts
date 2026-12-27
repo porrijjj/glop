@@ -33,10 +33,10 @@ export function useKept(list: string): string[] | undefined {
 }
 
 export function useAnswerUnder(list: string, { id: event, record }: Event, thread: NonNullable<Event['thread']>) {
-  const { comment, deleted, newest } = thread;
+  const { comment, deleted, resolved, newest } = thread;
   const unsent = useUnsent();
   const [all = NONE, remember] = useMemory(memory.answering, list);
-  const { text, write, ...answer } = useAnswer(record, { id: comment, ...(deleted && { deleted }) });
+  const { text, write, ...answer } = useAnswer(record, { id: comment, resolved, ...(deleted && { deleted }) });
   const place = replyTo(record, comment);
   const open = Object.fromEntries(openIn(all, unsent));
   const at = open[place]?.event;

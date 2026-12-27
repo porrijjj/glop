@@ -52,7 +52,7 @@ A task about anything else needs no other guide.
 - Attach a screenshot with `--files` when helpful.
 - Add reply buttons only when you need an answer to continue, such as `glopper comment NAME TEXT --buttons "👍 lgtm" --buttons "Needs work"` (also works on `glopper reply`). People can click a button or write their own reply.
 - Find answered comments with `glopper find --tab NAME/activity --response answered`, or unanswered ones with `--response awaiting` (where `NAME` is a task, asset, or your user name). Act on each answer, then resolve the comment to clear it from the list.
-- Reply with `glopper reply`, and resolve a comment only after addressing it.
+- Reply with `glopper reply`, and resolve a comment only after addressing it. A resolved comment takes no replies until you reopen it with `glopper reopen`.
 - Edit your own comment with `glopper edit-comment`, or delete it with `glopper delete-comment`.
 
 ## Writing extensions
