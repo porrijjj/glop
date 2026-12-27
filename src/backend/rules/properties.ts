@@ -1,6 +1,6 @@
 import { definitions } from './definitions.ts';
 import { duplicates, idsOf, type Named as Row } from './lists.ts';
-import { OF_ASSETS, OF_TASKS, OF_WORK } from './own-properties.ts';
+import { OF_ASSETS, OF_TASKS, OF_VALIDATIONS, OF_WORK } from './own-properties.ts';
 import type { Property } from './shapes.ts';
 import { extensionOf, ownId } from './whole-ids.ts';
 
@@ -18,12 +18,15 @@ export interface RecordProperty extends Property {
   readonly fixed?: string;
 }
 
-/** What every asset, validation and tool has a property for, so no tag group can have its ID or its name. */
+/** What every asset has a property for. */
 export const assetProperties = builtIn(OF_ASSETS, 'asset');
+/** What an asset, a validation or a tool can have a property for. */
+export const extensionProperties = builtIn({ ...OF_ASSETS, ...OF_VALIDATIONS }, 'asset');
 
 /** Nobody can add another property with one of these IDs. */
 const TASK_IDS = new Set(idsOf(builtIn(OF_TASKS, 'epic', 'task')));
 const ASSET_IDS = new Set(idsOf(assetProperties));
+const VALIDATION_IDS = new Set(Object.keys(OF_VALIDATIONS));
 
 /** The year has four digits, from 0001. */
 const isDate = (text: string) => {
@@ -65,6 +68,9 @@ export const addedProblems = (properties: readonly (Named & Pick<RecordProperty,
       ? []
       : `Property ID ${id} is reserved because every ${has.at(-1)} already has it. Choose another ID`;
   }),
+  ...properties
+    .filter(({ id, types }) => VALIDATION_IDS.has(id) && types.includes('asset'))
+    .map(({ id }) => `Property ID ${id} is reserved for a built-in property. Choose another ID`),
   ...properties
     .filter(({ id }) => WHO.has(id))
     .map(({ id, name }) => `Property ${name} conflicts with the reserved glopper option --${id}. Choose another ID`),

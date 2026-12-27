@@ -174,7 +174,7 @@ export function collectionsOf(declared: Declared): Collections {
   const naming =
     (owner: string): Naming =>
     (all) =>
-      all.map((property) => ids.in(owner, property));
+      ids.in(owner, all);
   const own = naming('');
   // What the project calls its own comes first, so its IDs stay as they are
   const tasks = tasksOf(declared, own);

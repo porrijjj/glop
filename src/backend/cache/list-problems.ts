@@ -1,5 +1,5 @@
 /** What is wrong with the lists of a project. People write them by hand, so each mistake is said in one sentence, with its file. */
-import { PROPERTIES, STATUSES, TAGS } from '#backend/files/places.ts';
+import { PROPERTIES, STATUSES, tagGroupAt, TAGS } from '#backend/files/places.ts';
 import type { Properties, Statuses } from '#backend/files/formats.ts';
 import { duplicates } from '#backend/rules/lists.ts';
 import { addedProblems } from '#backend/rules/properties.ts';
@@ -21,5 +21,5 @@ export const listProblems = (
 ): string[] => [
   ...inFile(STATUSES, duplicates(statuses, 'status')),
   ...inFile(PROPERTIES, [...addedProblems(properties), ...ofProperties]),
-  ...inFile(TAGS, [...declaredProblems(tags), ...ofTags]),
+  ...inFile(TAGS, [...declaredProblems(tags, tagGroupAt), ...ofTags]),
 ];
