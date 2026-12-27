@@ -88,13 +88,13 @@ test.each(['a.example/pull/12', 'javascript:alert(1)//12'])(
 
 test('a record cannot hold itself, and one that does in its file is a problem', async () => {
   const id = await idOf(LANTERN);
-  await expect(give({ beside: LANTERN }, LANTERN)).rejects.toThrow('cannot be');
+  await expect(give({ beside: LANTERN }, LANTERN)).rejects.toThrow('cannot reference itself');
   fill(root, (all) => {
     all.edit(formats.asset, textAt(id, 'asset'), (now) => ({ ...now, properties: { beside: id } }));
   });
   await here.look('bakery');
   const { problems: wrong, row } = await asking.show({ name: LANTERN });
-  expect(wrong).toEqual([expect.stringContaining(`Beside on ${LANTERN} cannot be`)]);
+  expect(wrong).toEqual([expect.stringContaining(`${LANTERN} cannot reference itself in Beside`)]);
   expect(row.properties).not.toHaveProperty('beside');
   await asking.set({ name: LANTERN, properties: { beside: null } });
 });
