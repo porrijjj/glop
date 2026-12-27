@@ -176,7 +176,7 @@ export default defineConfig({
   jsPlugins: ['eslint-plugin-better-tailwindcss'],
   settings: { 'better-tailwindcss': { entryPoint: 'src/page/style.css' } },
   options: { typeAware: true, denyWarnings: true, reportUnusedDisableDirectives: 'error' },
-  ignorePatterns: ['dashboard/', 'src/backend/rules/formats.ts'],
+  ignorePatterns: ['src/backend/rules/formats.ts'],
   rules: {
     ...only('A folder without a row', []),
     'import/no-cycle': 'error',
