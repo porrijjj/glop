@@ -214,6 +214,7 @@ function calculated(property: Calculated): Property {
     ...(none !== undefined && { none }),
     ...(choices && { choices }),
     ...(parent !== undefined && { from: parent }),
+    ...(how === 'asked' && !choices && { from: 'user' }),
     ...(how === 'who' && { who: true }),
   };
 }
