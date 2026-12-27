@@ -44,10 +44,14 @@ export class Records {
   }
 
   /** Makes a record again if a file of it is another one, or anything all records share. */
-  *#record<Of extends Found>(found: Of, shared: string, itemsOf: (found: Of, from: From) => Item[]): Steps<void> {
+  *#record<Of extends Found & Partial<FoundAsset>>(
+    found: Of,
+    shared: string,
+    itemsOf: (found: Of, from: From) => Item[],
+  ): Steps<void> {
     const { texts } = this.#from;
     const { id, files } = found;
-    const from = 'folder' in found ? [...files, String(found.folder)] : files;
+    const from = [...files, String(found.folder), ...(found.shut ?? [])];
     const mark = hashOf([shared, texts.markOf(from), texts.shutIn(found.place)].join('\n'));
     yield* this.#made(
       id,

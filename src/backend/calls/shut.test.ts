@@ -55,3 +55,25 @@ test('nobody is told to delete a record because its events were never seen', asy
   expect((await lookAt(project)).names).toContain('Rye');
   project.close();
 });
+
+test('nobody is told that the files of an asset are gone while nobody can open their folder', async () => {
+  const other = new RandomProject(1).root;
+  const project = new Project('bakery', other, INSTALLED);
+  const closed = async () => {
+    const open = shut(other, 'art/lantern-0');
+    try {
+      await new Looks().aside(project, other);
+      return project.ask(problems);
+    } finally {
+      open();
+    }
+  };
+  const first = await closed();
+  expect(first).toContain('art/lantern-0: could not be opened');
+  expect(first).not.toContain('Could not locate');
+  project.look();
+  expect(project.ask(problems)).not.toContain('could not be opened');
+  expect(await closed()).toContain('art/lantern-0: could not be opened');
+  project.close();
+  remove(other);
+});

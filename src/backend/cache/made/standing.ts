@@ -65,7 +65,7 @@ export function standingOf(
     const steps = workflowOf(type, asset, setup.team, ever.paths);
     const whole = assetStatus(type, asset, steps);
     const revisions = new Map(Array.from(steps, ([key, step]) => [key, step.revision]));
-    problems.push(...(found ? missingProblems(type, asset, revisions, found) : lostProblems(asset)));
+    problems.push(...(found ? missingProblems(type, asset, revisions, found) : lostProblems(asset, saved.shut)));
     return { asset, recorded, history, ever, now: { steps, whole }, problems };
   } catch (error) {
     if (error instanceof Invalid)
