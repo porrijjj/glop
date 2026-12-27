@@ -81,9 +81,9 @@ async function watching(said: NodeJS.ReadableStream): Promise<WebSocket> {
   return socket;
 }
 
-/** Starts it. `run` runs code in its main process, where `inPage` runs some in the page. */
-export async function start(home: string, folder: string) {
-  const argv = ['--hidden', '--disable-gpu', '--project', folder];
+/** Starts it, at a project or where it was last. `run` runs code in its main process, where `inPage` runs some in the page. */
+export async function start(home: string, folder?: string) {
+  const argv = ['--hidden', '--disable-gpu', ...(folder === undefined ? [] : ['--project', folder])];
   const child = spawn(program, ['--inspect=0', ...argv], {
     cwd: home, // where there is no other package that is called electron
     env: envOf(home),

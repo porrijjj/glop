@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 import { isNewerThan, servingOn, spawn } from '#backend/calls/at-home.ts';
 import { Refused } from '#backend/calls/refusal.ts';
-import { type Answered, tell } from './tell.ts';
+import { type Answered, type Asked, tell } from './tell.ts';
 
 const LOG = '.glopper/serve.log';
 /** For how long somebody waits until it has started. */
@@ -25,16 +25,16 @@ export async function onceStarted(home: string, ...asks: Asks): Promise<Answered
 }
 
 /**
- * An address that lets one browser in, once. Without a folder it is that of no project. `start` starts a Glopper that
- * goes on by itself.
+ * An address that lets one browser in, once. `asks` says where it leads. Without a folder it is that of no project.
+ * `start` starts a Glopper that goes on by itself.
  */
-export async function addressFor(home: string, folder: string | undefined, start: () => void): Promise<string> {
+export async function addressFor(home: string, asks: Asked, start: () => void): Promise<string> {
   const serving = servingOn(home);
-  const known = await tell(serving, 'open', { folder });
+  const known = await tell(serving, 'open', asks);
   const isOld = known !== undefined && isNewerThan(known.version);
   if (isOld) await tell(serving, 'end');
   if (!known || isOld) start();
-  const answer = known && !isOld ? known : await onceStarted(home, 'open', { folder });
+  const answer = known && !isOld ? known : await onceStarted(home, 'open', asks);
   if (!answer)
     throw new Refused(
       `Could not open the dashboard because Glopper failed to start. See ${join(home, LOG)} for details`,

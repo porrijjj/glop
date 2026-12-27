@@ -32,10 +32,16 @@ export function RecordBeside({ record, back }: Props) {
         )}
         <h2>{known ? <RecordTitle row={known.row} names={known.names} /> : isComing && <TitleComing />}</h2>
       </header>
-      {known ? <Beside key={known.row.id} known={known} /> : <NoAnswer gone={isGone && 'record'} />}
+      {known ? (
+        <Beside key={known.row.id} known={known} />
+      ) : (
+        <NoAnswer gone={isGone && 'record'} without={withoutBeside} />
+      )}
     </>
   );
 }
+
+const withoutBeside = (place: Place): Place => ({ ...place, on: undefined, step: undefined, sub: undefined });
 
 function Beside({ known }: { known: Known }) {
   const here = usePlace();

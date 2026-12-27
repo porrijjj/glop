@@ -103,9 +103,8 @@ class Updates {
       return;
     }
     this.#isRestarting = true;
-    const { search, hash } = new URL(this.#asking.window.webContents.getURL());
     if (await this.#asking.close()) {
-      leaveBefore({ version, search, hash, unfinished });
+      leaveBefore({ version, unfinished });
       this.#its.once('error', () => {
         app.relaunch(); // Windows didn't start it
       });

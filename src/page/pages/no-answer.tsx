@@ -1,5 +1,8 @@
 /** In place of what Glopper hasn't answered yet: the shape of what is coming, or why it doesn't come. */
+import { useLayoutEffect, useState } from 'react';
+import type { Place } from '#page/data/address.ts';
 import { useLost } from '#page/data/connection.ts';
+import { asLeft, goOn } from '#page/data/left.ts';
 import { Room } from '#page/pieces/room.tsx';
 import { Says } from '#page/pieces/says.tsx';
 import { Section } from '#page/pieces/section.tsx';
@@ -12,11 +15,24 @@ interface Props {
   gone?: 'record' | 'part' | 'file' | false;
   /** All of it is something to look at. */
   isPicture?: boolean;
+  /** The address without it. */
+  without?: ((place: Place) => Place) | undefined;
 }
 
-export function NoAnswer({ gone = false, isPicture = false }: Props) {
+const withoutLast = (place: Place): Place => ({ ...place, over: place.over?.slice(0, -1) });
+
+/** The app doesn't begin with something that is gone since it was closed. */
+function Gone({ what, without }: { what: string; without: (place: Place) => Place }) {
+  const [left] = useState(asLeft);
+  useLayoutEffect(() => {
+    if (left !== undefined) goOn(left, without);
+  }, [left, without]);
+  return left === undefined ? <Says>This {what} is no longer available.</Says> : null;
+}
+
+export function NoAnswer({ gone = false, isPicture = false, without = withoutLast }: Props) {
   const lost = useLost();
-  if (gone !== false) return <Says>This {gone} is no longer available.</Says>;
+  if (gone !== false) return <Gone what={gone} without={without} />;
   if (lost) return <Says>{LOST}</Says>;
   if (!isPicture)
     return (

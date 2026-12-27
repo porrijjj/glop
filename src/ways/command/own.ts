@@ -44,7 +44,7 @@ const own: Readonly<Record<string, Own>> = {
   open: {
     call: open,
     does: async ({ terminal: { home, programs }, project = '', takes }) => {
-      const address = await addressFor(home, project, programs.start);
+      const address = await addressFor(home, { folder: project }, programs.start);
       if ('address' in takes && takes.address === true) return address;
       return (await programs.browse(address)) ? 'Opened the dashboard in your browser' : `Open ${address}`;
     },

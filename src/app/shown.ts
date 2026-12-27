@@ -1,31 +1,25 @@
 /** Shows Glopper in the window, and says why when that doesn't work. */
 import { type BrowserWindow, dialog } from 'electron';
-import { isProject, knownOn } from '#backend/calls/at-home.ts';
 import { refusalIn } from '#backend/calls/refusal.ts';
 import { addressFor } from '#ways/open.ts';
-import type { Before } from './before.ts';
 import type { Keeper } from './keeping.ts';
+import { rememberPlace } from './last-place.ts';
 
 /** Chromium's code for an address where nobody answers. */
 const NOBODY = -102;
 
-/** The project somebody opened last. None when none of them is there any more. */
-const lastOn = (home: string) => knownOn(home).saved.find(({ folder }) => isProject(folder))?.folder;
-
 /**
- * Gives what opens the project in a folder, or the last one without it. `glopper` starts one when there is none, and
- * keeps it running. After an update it is where the app was `before`.
+ * Gives what opens the project in a folder, or without it the place where somebody was last. `glopper` starts one when
+ * there is none, and keeps it running.
  */
 export function shownBy(window: BrowserWindow, home: string, glopper: Keeper) {
-  const show = async (named?: string, before?: Before): Promise<void> => {
+  const last = rememberPlace(window, home);
+  const show = async (named?: string): Promise<void> => {
     try {
-      const address = await addressFor(home, before ? undefined : (named ?? lastOn(home)), glopper.start);
+      const address = await addressFor(home, named === undefined ? last() : { folder: named }, glopper.start);
       void glopper.watch();
       // It sends the window on at once, which counts as a failure of the first address
       await window.loadURL(address).catch(() => {});
-      if (!before) return;
-      const there = Object.assign(new URL('/', address), { search: before.search, hash: before.hash });
-      await window.loadURL(there.href).catch(() => {});
     } catch (error) {
       if (window.isDestroyed()) return;
       const why = refusalIn(error) ?? String(error);
