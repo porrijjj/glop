@@ -5,6 +5,7 @@ import { connect, ConnectionContext } from './data/connection.ts';
 import { reach } from './data/reach.ts';
 import { App } from './pages/app.tsx';
 import { ReachContext } from './pieces/again.ts';
+import { Toasts } from './pieces/toast.tsx';
 
 /** Draws the page in here, with what Glopper answers at this address. Gives back how to close it. */
 export function openPage(page: Element, calls: string) {
@@ -16,6 +17,7 @@ export function openPage(page: Element, calls: string) {
         <ConnectionContext value={connection}>
           <ReachContext value={reach}>
             <App />
+            <Toasts />
           </ReachContext>
         </ConnectionContext>
       </QueryClientProvider>

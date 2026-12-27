@@ -18,7 +18,7 @@ interface Props {
 
 /** Something with a name in a list that is only read, with what can be done with it at the end of its row. It stands in `Entries`. */
 export const Entry = ({ name, says, quiet, notice, children, ref }: Props) => (
-  <li ref={ref} className="grid gap-3 border-line py-3 text-2 not-first:border-t first:pt-0 last:pb-0">
+  <Line ref={ref}>
     <div className="entry">
       <div className="grid min-w-0 gap-1">
         <span className="font-2 wrap-anywhere">{name}</span>
@@ -28,6 +28,13 @@ export const Entry = ({ name, says, quiet, notice, children, ref }: Props) => (
       {children !== undefined && <span className="flex items-center gap-2">{children}</span>}
     </div>
     {notice}
+  </Line>
+);
+
+/** One that is no more than its own words, or whatever else stands between two lines of the list. */
+export const Line = ({ ref, children }: Pick<Props, 'ref' | 'children'>) => (
+  <li ref={ref} className="grid gap-3 border-line py-3 text-2 not-first:border-t first:pt-0 last:pb-0">
+    {children}
   </li>
 );
 

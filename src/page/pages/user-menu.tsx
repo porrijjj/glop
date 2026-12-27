@@ -22,7 +22,7 @@ export function UserMenu({ you, project }: Props) {
   const id = useId();
   const panel = useOpen();
   return (
-    <span className="-mx-hair">
+    <span className="-mx-hair flex-none">
       <Button
         look="plain"
         face={you.face}

@@ -5,7 +5,7 @@ import { Says } from '#page/pieces/says.tsx';
 import { Section } from '#page/pieces/section.tsx';
 import { SkeletonLine, SkeletonBox, Skeleton, SkeletonTitle } from '#page/pieces/skeleton.tsx';
 
-export const NOT_RUNNING = 'Glopper isn’t running. This page will reconnect automatically when Glopper starts.';
+export const LOST = 'Connection lost. Reconnecting…';
 
 interface Props {
   /** What Glopper said isn't there any more. */
@@ -17,7 +17,7 @@ interface Props {
 export function NoAnswer({ gone = false, isPicture = false }: Props) {
   const lost = useLost();
   if (gone !== false) return <Says>This {gone} is no longer available.</Says>;
-  if (lost) return <Says>{NOT_RUNNING}</Says>;
+  if (lost) return <Says>{LOST}</Says>;
   if (!isPicture)
     return (
       <Room kind="sections">

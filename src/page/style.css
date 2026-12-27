@@ -908,6 +908,50 @@
 @utility keeps-place {
   overflow-anchor: none;
 }
+/* What scrolls goes on by as much as the toasts cover, so its end is never under them. */
+@utility ends-clear {
+  &::after {
+    content: '';
+    display: block;
+    height: var(--covered, 0px);
+  }
+}
+/* What the page says about all of itself. It lies over everything around it, and what is beside it can still be pressed. */
+@utility toasts {
+  position: fixed;
+  z-index: var(--z-index-over);
+  inset: auto var(--spacing-3) 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+/* The others make room for one that comes or goes. */
+@utility toast {
+  max-width: min(100%, var(--spacing-words));
+  min-height: 0;
+  padding-bottom: var(--spacing-3);
+  pointer-events: auto;
+  interpolate-size: allow-keywords;
+  transition-duration: var(--transition-duration-fade);
+  transition-property: height, opacity, translate;
+  @media (prefers-reduced-motion: reduce) {
+    transition-property: none;
+  }
+}
+@utility toast-coming {
+  @starting-style {
+    @apply toast-away;
+  }
+}
+@utility toast-leaving {
+  @apply toast-away;
+}
+@utility toast-away {
+  height: 0;
+  opacity: var(--opacity-none);
+  translate: 0 var(--spacing-3);
+}
 /* How far something is that plays, as a share in `--now`. A wave has no line, since its bars say it. */
 @utility time-line {
   position: absolute;

@@ -161,11 +161,6 @@
     overflow: hidden;
   }
 }
-.top-of-page {
-  display: block;
-  align-self: start;
-  padding-bottom: var(--spacing-3);
-}
 .details {
   flex: 1;
   min-width: 0;
@@ -323,7 +318,7 @@
   }
 }
 .stays-open {
-  & > [popover] {
+  & [popover] {
     display: block;
     position: static;
   }

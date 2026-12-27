@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useId, useState } from 'react';
 import {
   Button,
   Choose,
@@ -13,7 +13,7 @@ import {
   several,
   useOpen,
 } from '#page/for-pieces.ts';
-import { Captioned, Example, Named, Topic } from '#extensions/look-dev/page/topic.tsx';
+import { Captioned, Example, Named, Open, Topic } from '#extensions/look-dev/page/topic.tsx';
 
 const CLIPS = [
   'Idle',
@@ -145,24 +145,6 @@ function Facts() {
         {FACTS}
       </Panel>
     </span>
-  );
-}
-
-/**
- * Menus and popovers stand here as they open, but in the page, where they stay. Their button only shows, or it would open and
- * close them for real.
- */
-function Open({ children }: { children: ReactNode }) {
-  const place = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    place.current?.querySelector(':scope > button')?.setAttribute('inert', '');
-    const own = place.current?.querySelector('[popover]');
-    own?.dispatchEvent(new ToggleEvent('beforetoggle', { newState: 'open', oldState: 'closed' }));
-  }, []);
-  return (
-    <div ref={place} className="stays-open">
-      {children}
-    </div>
   );
 }
 

@@ -4,7 +4,7 @@ import { useLost } from '#page/data/connection.ts';
 import type { Gives } from '#page/data/router.ts';
 import { useComputer } from '#page/data/settings.ts';
 import { Alone } from './alone.tsx';
-import { NOT_RUNNING } from './no-answer.tsx';
+import { LOST } from './no-answer.tsx';
 import { Project } from './project.tsx';
 import { NO_PROJECTS } from './projects.tsx';
 import { SetUp } from './set-up.tsx';
@@ -18,7 +18,7 @@ export function App() {
   const choose = (projects: Projects) => (wanted === null ? projects[0] : projects.find(({ id }) => id === wanted));
   const { data, error } = useComputer();
   if (error) return <Alone says={error.message} />;
-  if (!data) return lost ? <Alone says={NOT_RUNNING} /> : null;
+  if (!data) return lost ? <Alone says={LOST} /> : null;
   if (!data.you) return <SetUp />;
 
   const project = choose(data.projects);

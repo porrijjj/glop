@@ -1,56 +1,40 @@
-/** What somebody should know before anything else on the page. */
-import type { ReactNode } from 'react';
-import { useLost, useRefused } from '#page/data/connection.ts';
+/** What is wrong on this computer or in the project, behind a button beside the name of the page. */
+import { useId } from 'react';
 import { useNotices } from '#page/data/projects.ts';
-import { Icon } from '#page/pieces/icon.tsx';
+import { Button } from '#page/pieces/button.tsx';
+import { Entries, Line } from '#page/pieces/entry.tsx';
+import { Panel, useOpen } from '#page/pieces/panel.tsx';
 import { useFailures } from '#page/viewer/failures.ts';
 
-interface Props {
-  /** What is wrong in the project. */
-  notices: readonly string[];
-  /** Set while Glopper says nothing of changes, with the reason if there is one. */
-  stopped: { why?: string } | null;
-}
-
-export function Warnings({ notices, stopped }: Props) {
-  const lost = useLost();
-  const refused = useRefused();
-  const onComputer = useNotices();
-  const failures = useFailures();
-  const why = stopped ? stopped.why : refused?.message;
-  return (
-    <>
-      {lost && (
-        <Old>
-          Glopper isn’t running. Data may be out of date and will refresh automatically when Glopper reconnects.
-        </Old>
-      )}
-      {!lost && (stopped ?? refused) && <Old>Data may be out of date. {why}</Old>}
-      <Notices notices={[...onComputer, ...notices, ...failures]} />
-    </>
-  );
-}
-
-const Old = ({ children }: { children: ReactNode }) => (
-  <output className="mx-side mt-3 block flex-none text-amber">
-    <Icon name="warning" className="mr-1" />
-    {children}
-  </output>
+/** All that is wrong: on this computer, in the project that is open, and with what draws it. */
+export const Warnings = ({ inProject }: { inProject: readonly string[] }) => (
+  <WarningsButton warnings={[...useNotices(), ...inProject, ...useFailures()]} />
 );
 
-export function Notices({ notices }: { notices: readonly string[] }) {
-  if (notices.length === 0) return null;
+/** Only there while something is wrong. It never opens by itself. */
+export function WarningsButton({ warnings }: { warnings: readonly string[] }) {
+  const id = useId();
+  const panel = useOpen();
+  if (warnings.length === 0) return null;
+  const kind = warnings.length === 1 ? 'warning' : 'warnings';
+  const label = `${warnings.length} ${kind}`;
   return (
-    <details className="mx-side mt-3 max-h-2/5 flex-none overflow-auto text-amber">
-      <summary className="cursor-pointer font-2">
-        <Icon name="warning" className="mr-1" />
-        {notices.length === 1 ? '1 warning' : `${notices.length} warnings`}
-      </summary>
-      <ul className="mt-2 ml-5 list-disc text-ink">
-        {notices.map((notice) => (
-          <li key={notice}>{notice}</li>
-        ))}
-      </ul>
-    </details>
+    <span className="flex-none text-amber">
+      <Button look="plain" icon="warning" label={label} opens={{ id, kind: 'dialog', open: panel.open }}>
+        {warnings.length}
+        <span className="sr-only"> {kind}</span>
+      </Button>
+      <Panel id={id} label={label} kind="dialog" {...panel}>
+        <div className="w-glance max-w-full p-2">
+          <Entries>
+            {warnings.map((warning) => (
+              <Line key={warning}>
+                <span className="wrap-anywhere whitespace-pre-line">{warning}</span>
+              </Line>
+            ))}
+          </Entries>
+        </div>
+      </Panel>
+    </span>
   );
 }

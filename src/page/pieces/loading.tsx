@@ -1,5 +1,6 @@
 /** Stands in the place of a file or a picture until it is there. A part of the interface has a `Skeleton` instead. */
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
+import { FADE } from './fade.ts';
 import { Icon } from './icon.tsx';
 import type { IconName } from './icons.ts';
 
@@ -7,8 +8,6 @@ import type { IconName } from './icons.ts';
 type Phase = 'quiet' | 'seen' | 'long' | 'leaving' | 'gone';
 export const MOMENT = 250;
 const SHOWN = 500;
-/** As long as `duration-fade` in style.css. */
-const FADE = 170;
 
 interface Next {
   to: Phase;

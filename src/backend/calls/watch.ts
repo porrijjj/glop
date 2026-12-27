@@ -40,7 +40,7 @@ class Versions {
       const why = refusalIn(error);
       this.#known.set(id, {
         version: null,
-        why: why ?? 'Glopper encountered an unexpected error. See the server output for details',
+        why: why ?? 'Something went wrong reading this project.',
       });
       if (why !== undefined || this.#mistakes.get(id) === String(error)) return;
       this.#mistakes.set(id, String(error));
