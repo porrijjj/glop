@@ -1,4 +1,4 @@
-/** What makes each change of the parts and steps of an asset. */
+/** What makes each change of the parts and steps of a record. */
 import type { All, Does } from '#backend/calls/does.ts';
 import { changing } from './changing.ts';
 import { handIn } from './hand-in.ts';

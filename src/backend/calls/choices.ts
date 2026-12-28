@@ -8,7 +8,7 @@ import { calledIn } from './meant.ts';
 import type { Answers } from './does.ts';
 import { Mentioned } from './shown/names.ts';
 
-/** The choices to filter by. What goes with other asset types than those picked is left out, unless it is on itself. */
+/** The choices to filter by. What goes with other types than those picked is left out, unless it is on itself. */
 function choicesOf(gathered: Gathered, property: Property, filters: Filters): string[] {
   const on = filters.get(property.id) ?? [];
   const me = gathered.isForMe(property) ? [ME.id] : [];

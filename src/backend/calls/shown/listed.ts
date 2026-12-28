@@ -1,11 +1,11 @@
-/** The files of the steps of an asset, by their place. */
+/** The files of the steps of a record, by their place. */
 import { familyOf } from '#backend/cache/family.ts';
 import type { Now } from '#backend/cache/now.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
-import { AssetFiles, type StepFiles } from './asset-files.ts';
+import { StagedFiles, type StepFiles } from './asset-files.ts';
 import type { File } from './facts.ts';
 import type { Mentioned } from './names.ts';
-import { savedAsset } from './saved.ts';
+import { savedStaged } from './saved.ts';
 
 interface Wanted {
   /** From the folder of the project. */
@@ -16,11 +16,11 @@ interface Wanted {
 
 const LISTS = ['files', 'attachments', 'live'] as const;
 
-/** A file that a step of an asset has now. */
+/** A file that a step of a record has now. */
 export class StepFile {
   readonly record: StoredRecord;
   readonly step: string;
-  /** From the folder of the asset. */
+  /** From the folder of the record. */
   readonly path: string;
   readonly file: File;
   readonly #list: keyof StepFiles;
@@ -41,9 +41,9 @@ export class StepFile {
     step: string | undefined,
     mentioned: Mentioned,
   ): Generator<StepFile, undefined> {
-    const own = savedAsset(now, record);
+    const own = savedStaged(now, record);
     if (!own) return;
-    const files = new AssetFiles(now, own, mentioned.add);
+    const files = new StagedFiles(now, own, mentioned.add);
     for (const [key, found] of own.steps) {
       if (step !== undefined && step !== key) continue;
       const all = files.of(key, found);
@@ -68,7 +68,7 @@ export class StepFile {
   }
 
   /**
-   * The one that another asset has in its place, if it is there: with the same path, or for what the step is about any of the
+   * The one that another record has in its place, if it is there: with the same path, or for what the step is about any of the
    * same type. What somebody still changes comes before what was handed in.
    */
   #alikeIn(now: Now, other: StoredRecord, mentioned: Mentioned): File | undefined {

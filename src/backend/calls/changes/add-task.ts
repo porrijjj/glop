@@ -4,16 +4,16 @@ import type { TakesOf } from '#backend/calls/does.ts';
 import type { Change } from '#backend/files/change.ts';
 import * as formats from '#backend/files/formats.ts';
 import { textOf } from '#backend/files/places.ts';
-import { assetCalled } from './changeable.ts';
+import { stagedCalled } from './changeable.ts';
 import { choose } from './choose.ts';
 import { inOrder, refuseWithout, withoutValues } from './lines-of-values.ts';
 import { signedIfKnown } from './signed.ts';
 import { taskWith } from './task-text.ts';
 
-/** Each asset says itself which epics it is in. */
+/** Each record with stages says itself which epics it is in. */
 function gather(now: Before, assets: readonly string[], epic: string, all: Change): void {
   for (const name of assets) {
-    all.edit(formats.asset, textOf(assetCalled(now, name).place), (text) => {
+    all.edit(formats.staged, textOf(stagedCalled(now, name).place), (text) => {
       const epics = new Set([text.properties['epic'] ?? [], epic].flat().map(String));
       return { ...text, properties: inOrder(Object.entries({ ...text.properties, epic: [...epics] })) };
     });

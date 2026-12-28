@@ -47,7 +47,7 @@ function copiedTo({ place: record }: Saved, all: readonly string[], id: string, 
 
 type Said = Omit<Extract<TaskEvent, { what: 'commented' }>, 'files'>;
 
-/** One that an asset has in its own folder stays there. */
+/** One that a record has in its own folder stays there. */
 function listedWith(saved: Saved, all: readonly string[], id: string, change: Change): Listed[] {
   if (!goesThroughStages(saved)) return copiedTo(saved, all, id, change);
   const own = new Map(all.map((place) => [place, isAddress(place) ? undefined : ownFile(saved, place, change)]));

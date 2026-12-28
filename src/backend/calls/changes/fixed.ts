@@ -1,4 +1,4 @@
-/** What a fork takes from the asset it comes from. */
+/** What a fork takes from the record it comes from. */
 import { placeIn } from '#backend/cache/made/on-disk.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { notDownloaded } from '#backend/files/pointer.ts';
@@ -8,10 +8,10 @@ import { idsOf } from '#backend/rules/lists.ts';
 import { keyOf } from '#backend/rules/plan.ts';
 import type { ListedFile, Step } from '#backend/rules/shapes.ts';
 import { notFit } from './checked.ts';
-import { type AssetHere, planned, titleOf } from './asset-here.ts';
+import { type StagedHere, planned, titleOf } from './asset-here.ts';
 
 /** Its steps before a stage, which stay as they are. Each has to be done, with everything it was built on. */
-export function fixedBefore(own: AssetHere, stage: string): Step[] {
+export function fixedBefore(own: StagedHere, stage: string): Step[] {
   const { type, saved, stands, today } = own;
   if (!stands) throw notFit(own, (why) => `Correct this first in ${saved.text.name}: ${why}`);
   const stages = idsOf(type.stages);
@@ -32,7 +32,7 @@ export function fixedBefore(own: AssetHere, stage: string): Step[] {
     return later.map((other) => `${called(key)} depends on ${called(other)}. Fork at an earlier stage`);
   });
   if (wrong.length > 0) throw new Refused(wrong.join('\n'));
-  return own.asset.steps.filter((step) => isFixed(keyOf(step)));
+  return own.work.steps.filter((step) => isFixed(keyOf(step)));
 }
 
 /**
@@ -40,7 +40,7 @@ export function fixedBefore(own: AssetHere, stage: string): Step[] {
  * out, and one that isn't downloaded can't be copied.
  */
 export function filesOf(
-  { saved: { folder = '' }, look }: AssetHere,
+  { saved: { folder = '' }, look }: StagedHere,
   steps: readonly Step[],
   others: readonly ListedFile[],
 ) {

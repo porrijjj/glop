@@ -3,11 +3,11 @@ import type { Facts } from '#backend/cache/item.ts';
 import { addedFacts, addedRefers, type Whose } from '#backend/cache/made/property-facts.ts';
 import { nameOf } from '#backend/cache/said-names.ts';
 import { type Setup, userWith } from '#backend/cache/setup.ts';
-import type { AssetEvent, TaskEvent } from '#backend/files/events.ts';
+import type { StagedEvent, TaskEvent } from '#backend/files/events.ts';
 import type { Placed } from '#backend/files/read.ts';
 import type { Happening } from './event.ts';
 
-type Set = Omit<Placed<Extract<AssetEvent | TaskEvent, { what: 'set' }>>, 'what'>;
+type Set = Omit<Placed<Extract<StagedEvent | TaskEvent, { what: 'set' }>>, 'what'>;
 
 /** A new value that a property got. None while nobody wants to see how it changed. */
 export function setHappening(event: Set, whose: Whose, setup: Setup): Happening | undefined {

@@ -75,7 +75,7 @@ export class Change {
     return { id, place };
   }
 
-  /** Says that a folder has the files of an asset. It can have been that of a deleted one. */
+  /** Says that a folder has the files of a record. It can have been that of a deleted one. */
   own(folder: string, work: string): void {
     const place = places.markerIn(folder);
     if (this.#isThere(place)) this.edit(formats.marker, place, () => ({ work }));
@@ -83,7 +83,7 @@ export class Change {
     this.keep(folder, work);
   }
 
-  /** Says that a folder which was copied from that of an asset has the files of another one. */
+  /** Says that a folder which was copied from that of a record has the files of another one. */
   disown(folder: string, work: string, formerly: string): void {
     this.edit(formats.marker, places.markerIn(folder), () => ({ work }));
     this.keep(folder, work, formerly);

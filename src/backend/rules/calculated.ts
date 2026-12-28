@@ -99,7 +99,7 @@ export const IN_PARTS = definitions.parents.flatMap(({ id: way, children }) =>
 
 /**
  * What a record counts as for one it sits under. Where each of its steps says who that is, only theirs count, and as one:
- * somebody can have several steps of an asset.
+ * somebody can have several steps of a record.
  */
 export function categoryUnder(
   way: string,

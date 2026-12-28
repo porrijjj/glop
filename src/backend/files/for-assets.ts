@@ -1,4 +1,4 @@
-/** What an extension says about assets, in the lists at the top of its `extension.json`. */
+/** What an extension says about records with stages, in the lists at the top of its `extension.json`. */
 import { z } from 'zod';
 import type { ChoiceProperty } from '#backend/rules/shapes.ts';
 import { filterOf } from './filter.ts';
@@ -9,15 +9,15 @@ import { command } from './run.ts';
 const isOnce = (all: readonly unknown[]) => new Set(all.map((one) => JSON.stringify(one))).size === all.length;
 const once = <Of extends z.ZodType>(one: Of) => z.array(one).refine(isOnce, 'contains duplicate values');
 const some = <Of extends z.ZodType>(one: Of) => z.array(one).min(1).refine(isOnce, 'contains duplicate values');
-/** The IDs of some of its own stages or asset types. */
+/** The IDs of some of its own stages or types. */
 const owns = some(ownWord);
 const named = { id: word, name: text };
 const choice = z.string();
-/** What a validation or a tool fits. Without `types` it is for every asset type with one of its stages. */
+/** What a validation or a tool fits. Without `types` it is for every type with one of its stages. */
 const fits = {
   types: owns.exactOptional(),
   stages: owns,
-  /** The choices an asset needs for it: any of these of a property, and one of every property. In `not` those it must not have. */
+  /** The choices a record needs for it: any of these of a property, and one of every property. In `not` those it must not have. */
   filter: filterOf(z.union([choice, some(choice)])).exactOptional(),
   files: once(z.union([path, link, file])).exactOptional(),
 };
@@ -57,7 +57,7 @@ const tool = z.strictObject({
   args: text.exactOptional(),
 });
 /** Each of these can be left out. */
-export const forAssets = {
+export const forWork = {
   asset_types: z.array(assetType).exactOptional(),
   stages: z.array(stage).exactOptional(),
   validations: z.array(validation).exactOptional(),
@@ -73,11 +73,11 @@ export const forAssets = {
     })
     .exactOptional(),
 };
-type Said = z.infer<z.ZodObject<typeof forAssets>>;
+type Said = z.infer<z.ZodObject<typeof forWork>>;
 
-/** With every list, and with the asset types that everything fits. */
+/** With every list, and with the types that everything fits. */
 type Fitting<Of extends { readonly types?: unknown }> = Omit<Of, 'types'> & { readonly types: readonly string[] };
-export interface ForAssets extends Pick<Said, 'file_properties' | 'data'> {
+export interface ForWork extends Pick<Said, 'file_properties' | 'data'> {
   readonly id: string;
   readonly name: string;
   readonly asset_types: readonly z.infer<typeof assetType>[];
@@ -87,13 +87,13 @@ export interface ForAssets extends Pick<Said, 'file_properties' | 'data'> {
   readonly properties: readonly ChoiceProperty[];
 }
 
-export function broughtForAssets({
+export function broughtForWork({
   id,
   name,
   properties,
   choices,
   ...said
-}: Said & Parameters<typeof askableIn>[1] & { readonly id: string; readonly name: string }): ForAssets {
+}: Said & Parameters<typeof askableIn>[1] & { readonly id: string; readonly name: string }): ForWork {
   const { asset_types: types = [], stages = [], validations = [], tools = [] } = said;
   const { file_properties, data } = said;
   const withStage = (wanted: readonly string[]) =>

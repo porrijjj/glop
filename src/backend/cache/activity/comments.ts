@@ -1,18 +1,18 @@
 /** What people and agents said about a record. Each reply is an event of its own. */
-import type { AssetEvent, TaskEvent } from '#backend/files/events.ts';
+import type { StagedEvent, TaskEvent } from '#backend/files/events.ts';
 import { commentsOf } from '#backend/files/now.ts';
-import type { Placed, SavedAsset, SavedTask } from '#backend/files/read.ts';
+import type { Placed, SavedStaged, SavedTask } from '#backend/files/read.ts';
 import { type Asked, questionsIn } from '#backend/rules/comments.ts';
 import { addressOf, asFile, handedIn } from '#backend/rules/files.ts';
-import type { Asset } from '#backend/rules/shapes.ts';
+import type { StagedWork } from '#backend/rules/shapes.ts';
 import type { Setup } from '#backend/cache/setup.ts';
 import type { Happening } from './event.ts';
 
-type Answered = Placed<Extract<AssetEvent | TaskEvent, { what: 'answered' }>>;
-export type Commented = Placed<Extract<AssetEvent | TaskEvent, { what: 'commented' }>>;
+type Answered = Placed<Extract<StagedEvent | TaskEvent, { what: 'answered' }>>;
+export type Commented = Placed<Extract<StagedEvent | TaskEvent, { what: 'commented' }>>;
 
-/** What an asset calls its files now, by their path. Only those it gave a name. */
-export const fileNames = ({ steps }: Asset): ReadonlyMap<string, string> =>
+/** What a record calls its files now, by their path. Only those it gave a name. */
+export const fileNames = ({ steps }: StagedWork): ReadonlyMap<string, string> =>
   new Map(
     steps
       .flatMap((step) => (step.live ?? []).map(asFile).concat(handedIn(step)))
@@ -22,7 +22,7 @@ export const fileNames = ({ steps }: Asset): ReadonlyMap<string, string> =>
 type Asks = NonNullable<NonNullable<Happening['comment']>['question']>;
 
 /** Every question that a record has, by the ID of the comment or the reply that asks it. */
-export function questionsOf(saved: SavedAsset | SavedTask, { team }: Pick<Setup, 'team'>): ReadonlyMap<string, Asks> {
+export function questionsOf(saved: SavedStaged | SavedTask, { team }: Pick<Setup, 'team'>): ReadonlyMap<string, Asks> {
   const comments = commentsOf(saved);
   const asked: ReadonlyMap<string, Asked> = questionsIn(comments, new Set(team.map(({ id }) => id)));
   return new Map(

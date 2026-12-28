@@ -4,13 +4,13 @@ import * as formats from '#backend/files/formats.ts';
 import type { Inherited } from '#backend/files/fork.ts';
 import { leftOutOfFork } from '#backend/files/left-out.ts';
 import { partAt } from '#backend/files/places.ts';
-import type { AssetHere } from './asset-here.ts';
-import { checkAsset } from './checked.ts';
+import type { StagedHere } from './asset-here.ts';
+import { checkStaged } from './checked.ts';
 import type { filesOf } from './fixed.ts';
 import { signedIfKnown } from './signed.ts';
 
 type LeftOut = ReturnType<typeof leftOutOfFork>[number];
-type Plan = formats.Asset['steps'];
+type Plan = formats.StagedWork['steps'];
 
 interface Forked {
   readonly name: string;
@@ -25,7 +25,7 @@ interface Forked {
 /** The plan and everything it says about itself stay, but what was written for the steps that start again. Gives its ID, and what was wrong in what it has from there. */
 export function saveFork(
   now: Before,
-  { saved, here }: AssetHere,
+  { saved, here }: StagedHere,
   { name, folder, stage, steps, inherited, files }: Forked,
   takes: TakesOf<'fork'>,
   all: Change,
@@ -50,7 +50,7 @@ export function saveFork(
   const { id, place } = all.record(text, { what: 'created', ...signedIfKnown(now, takes) }, takes.id);
   for (const [property, value] of Object.entries(sets))
     all.happened(place, { what: 'set', property, value, ...signedIfKnown(now, takes) });
-  checkAsset(
+  checkStaged(
     now,
     here,
     { type: saved.type, subtype: saved.subtype, id, place, text, parts, events, folder },

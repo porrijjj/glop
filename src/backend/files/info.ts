@@ -1,18 +1,18 @@
 /** What somebody says about a file, the way it is saved. */
 import type { z } from 'zod';
 import { licenseCopies } from '#backend/rules/info.ts';
-import { listedWithAsset, pathIn } from './asset-files.ts';
+import { listedWithStaged, pathIn } from './asset-files.ts';
 import type { Change } from './change.ts';
-import type { CurrentAsset } from './current.ts';
+import type { CurrentStaged } from './current.ts';
 import type { Made } from './hand-in.ts';
 import type { kept } from './pieces.ts';
-import type { SavedAsset } from './read.ts';
+import type { SavedStaged } from './read.ts';
 
 /** All that can be said about a file. */
 type Info = Omit<z.infer<typeof kept>, 'path' | 'sha256'>;
 type Origin = NonNullable<Info['tools']>[number];
 
-/** The same, with files by a path from the folder of the asset or of the project. */
+/** The same, with files by a path from the folder of the record or of the project. */
 interface Told extends Omit<Origin, 'path'> {
   readonly file?: string;
 }
@@ -21,15 +21,15 @@ export interface ToldInfo extends Omit<Info, 'sources' | 'tools'> {
   readonly tools?: readonly Told[];
 }
 
-/** The path of a source or a tool. An `earlier` file of the asset can be gone by now, and any other has to be there. */
-function namedIn(saved: SavedAsset, place: string, root: string, earlier: ReadonlySet<string>): string {
+/** The path of a source or a tool. An `earlier` file of the record can be gone by now, and any other has to be there. */
+function namedIn(saved: SavedStaged, place: string, root: string, earlier: ReadonlySet<string>): string {
   const start = `${saved.folder ?? ''}/`;
   const own = place.startsWith(start) ? place.slice(start.length) : place;
   return [place, own].find((path) => earlier.has(path)) ?? pathIn(saved, place, root);
 }
 
 function infoOf(
-  saved: SavedAsset,
+  saved: SavedStaged,
   { sources, tools, ...said }: ToldInfo,
   root: string,
   earlier: ReadonlySet<string>,
@@ -51,7 +51,7 @@ function infoOf(
 
 /** What somebody made with this said about its files, in place of all that was, and the copies of licenses that names. */
 export function saying(
-  { saved, ever }: Pick<CurrentAsset, 'ever'> & { readonly saved: SavedAsset },
+  { saved, ever }: Pick<CurrentStaged, 'ever'> & { readonly saved: SavedStaged },
   made: Made,
   told: ReadonlyMap<string, ToldInfo>,
   all: Change,
@@ -68,6 +68,6 @@ export function saying(
   );
   return {
     made: { ...made, files, ...(attachments && { attachments }) },
-    copies: copies.map((copy) => listedWithAsset(saved, copy, all)),
+    copies: copies.map((copy) => listedWithStaged(saved, copy, all)),
   };
 }

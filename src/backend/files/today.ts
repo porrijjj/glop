@@ -1,16 +1,16 @@
-/** What the plan, the asset type and the team say about the steps of an asset. */
+/** What the plan, the type and the team say about the steps of a record. */
 import { Invalid } from '#backend/rules/invalid.ts';
 import { planOf } from '#backend/rules/plan.ts';
 import { mayReview } from '#backend/rules/report.ts';
 import { belowOf, revisionsOf } from '#backend/rules/revision.ts';
-import type { Asset, AssetType } from '#backend/rules/shapes.ts';
+import type { StagedWork, StagedType } from '#backend/rules/shapes.ts';
 import type { User } from '#backend/rules/team.ts';
 import type { Today } from './history.ts';
 
 /** None while its steps make no plan. */
-export function todayIn(type: AssetType, asset: Asset, team: readonly User[]): Today | undefined {
+export function todayIn(type: StagedType, work: StagedWork, team: readonly User[]): Today | undefined {
   try {
-    const plan = planOf(type, asset);
+    const plan = planOf(type, work);
     return {
       revisions: revisionsOf(plan),
       below: belowOf(plan),

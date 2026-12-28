@@ -153,7 +153,7 @@ export class Records {
     }
   }
 
-  /** Folders that somebody moved into the one of another asset. Those of a deleted one are nobody's. */
+  /** Folders that somebody moved into the one of another record. Those of a deleted one are nobody's. */
   #nested(records: ReadonlyMap<string, Found>): string[] {
     const isDeleted = (id: string) =>
       this.#db.one("select id from items where id = ? and kind = 'deleted'", id) !== undefined;

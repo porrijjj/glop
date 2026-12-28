@@ -4,14 +4,14 @@ import type { Given } from '#calls/call.ts';
 import type { handIn as shape } from '#calls/shapes/asset.ts';
 import { Files } from './files.ts';
 import type { Mentioned } from './names.ts';
-import type { AssetHere } from './saved.ts';
+import type { StagedHere } from './saved.ts';
 import { whoIn } from './who.ts';
 
 type HandIn = Given<typeof shape>;
-type Saved = NonNullable<ReturnType<AssetHere['history']['handIn']>>;
+type Saved = NonNullable<ReturnType<StagedHere['history']['handIn']>>;
 
 /** The newest first. The same files with other names are no other hand-in. */
-function earlierIn({ saved, history }: AssetHere, step: string): Saved[] {
+function earlierIn({ saved, history }: StagedHere, step: string): Saved[] {
   const own = saved.events.filter((event) => event.what === 'handed in' && event.step === step);
   const all = new Set(own.toReversed().flatMap(({ id }) => history.handIn(id) ?? []));
   const now = history.judged(step)?.names.hand_in;
@@ -19,7 +19,7 @@ function earlierIn({ saved, history }: AssetHere, step: string): Saved[] {
 }
 
 /** `isFresh` leaves out what the maker said about them. */
-export function handInsOf(now: Now, own: AssetHere, step: string, mentioned: Mentioned, isFresh: boolean) {
+export function handInsOf(now: Now, own: StagedHere, step: string, mentioned: Mentioned, isFresh: boolean) {
   const files = new Files(now, own.saved.folder, [], { past: () => own });
   const shown = (all: Saved['files'] = []) =>
     all.map((file) => {

@@ -1,12 +1,12 @@
 /** Who did something, as the files name them and as the rules do. */
 import type { z } from 'zod';
 import { infoProperties } from '#backend/rules/event-info.ts';
-import type { AssetEvent } from './events.ts';
+import type { StagedEvent } from './events.ts';
 import { ID } from './ids.ts';
 import type { somebody, who } from './pieces.ts';
 
 type Who = z.infer<typeof who>;
-type Assigned = Extract<AssetEvent, { what: 'assigned' }>;
+type Assigned = Extract<StagedEvent, { what: 'assigned' }>;
 
 /** The rules have one text for a user's ID and for the name of anyone else. */
 export const calledOf = (one: z.infer<typeof somebody>) => ('user' in one ? one.user : one.name);

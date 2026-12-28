@@ -107,7 +107,7 @@ export async function installFrom(
 /**
  * Puts it into a folder of Glopper first. Nobody works on it there, so one with problems, or without a file it names,
  * is refused. One whose tools can't be prepared doesn't take the place of another, but it is better than none, since
- * its assets can be shown.
+ * its records can be shown.
  */
 export async function installZip(
   home: string,

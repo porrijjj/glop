@@ -1,4 +1,4 @@
-/** What the extensions of a project bring to make its assets with and to check them. */
+/** What the extensions of a project bring to make its records with and to check them. */
 import type { Now } from '#backend/cache/now.ts';
 
 import { wholeId } from '#backend/rules/whole-ids.ts';
@@ -17,7 +17,7 @@ interface Thing {
 
 /** Those of all extensions, each with an ID that no other has. */
 function everyOne<Of extends Thing>({ setup }: Now, of: (extension: Extension) => readonly Of[]) {
-  const all = Array.from(setup.withAssets.values()).flatMap(({ extension }) =>
+  const all = Array.from(setup.withTypes.values()).flatMap(({ extension }) =>
     of(extension).map((own) => ({ from: extension.id, own })),
   );
   const isTwice = (id: string) => all.filter(({ own }) => own.id === id).length > 1;

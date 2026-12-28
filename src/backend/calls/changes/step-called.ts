@@ -1,10 +1,10 @@
-/** Finds the step of an asset that somebody hands in or judges, by the stage and the part they name. */
+/** Finds the step of a record that somebody hands in or judges, by the stage and the part they name. */
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { toUse } from '#backend/rules/lists.ts';
 import { keyOf } from '#backend/rules/plan.ts';
 import type { Step } from '#backend/rules/shapes.ts';
-import { type AssetHere, assetHere, planned, titleOf } from './asset-here.ts';
+import { type StagedHere, stagedHere, planned, titleOf } from './asset-here.ts';
 import { choose } from './choose.ts';
 import type { GoingOn } from './part-text.ts';
 
@@ -14,7 +14,7 @@ interface Called {
   readonly part?: string | undefined;
 }
 
-export interface StepHere extends AssetHere {
+export interface StepHere extends StagedHere {
   readonly key: string;
   /** With what was handed in for it, as it was then. */
   readonly step: Step;
@@ -34,7 +34,7 @@ export function stageCalled(
 }
 
 /** The one that is named. An optional stage begins with its first files. */
-function stepNamed(now: Now, own: AssetHere, stage: string, part: string | undefined): Step {
+function stepNamed(now: Now, own: StagedHere, stage: string, part: string | undefined): Step {
   const { saved } = own;
   const id = stageCalled(now, own, stage);
   const known = planned(own);
@@ -59,8 +59,8 @@ const CANT = {
 };
 type Doing = keyof typeof CANT;
 
-/** What the first step that can't begin yet waits for, on the whole asset or on a part. */
-function waitsFor(own: AssetHere, part: string | undefined): string[] {
+/** What the first step that can't begin yet waits for, on the whole record or on a part. */
+function waitsFor(own: StagedHere, part: string | undefined): string[] {
   const steps = planned(own);
   const waiting = [...steps].find(([key, step]) => step.part === part && own.stands?.get(key)?.workflow === 'waiting');
   if (!waiting) return [];
@@ -69,20 +69,20 @@ function waitsFor(own: AssetHere, part: string | undefined): string[] {
   return [`${titleOf(own, step)} is waiting for ${names.map((one) => titleOf(own, one)).join('; ')}`];
 }
 
-/** That nothing can be done on the whole asset or on the part somebody named, and on which parts it can. */
-function nothing(own: AssetHere, part: string | undefined, others: readonly string[], doing: Doing): Refused {
-  const { saved, asset } = own;
+/** That nothing can be done on the whole record or on the part somebody named, and on which parts it can. */
+function nothing(own: StagedHere, part: string | undefined, others: readonly string[], doing: Doing): Refused {
+  const { saved, work } = own;
   const { name } = saved.text;
   const waiting = waitsFor(own, part);
   const isWhole = part === undefined && others.length > 0;
-  const of = asset.parts?.find(({ id }) => id === part);
+  const of = work.parts?.find(({ id }) => id === part);
   const about = `${of ? `${of.name} of ` : ''}${name}${isWhole ? ' as a whole' : ''}`;
   const says = [CANT[doing](about), ...waiting].join('\n');
   return new Refused(isWhole ? `${says}\nSpecify a part instead: ${others.join('; ')}` : says);
 }
 
-/** The only one that something can be done on now. Without a part it is always the whole asset, never a part. */
-function stepOpen(own: AssetHere, part: string | undefined, doing: Doing): Step {
+/** The only one that something can be done on now. Without a part it is always the whole record, never a part. */
+function stepOpen(own: StagedHere, part: string | undefined, doing: Doing): Step {
   const steps = [...planned(own)].filter(([, { files }]) => doing !== 'judge' || files !== undefined);
   const isAt = (key: string, ...those: readonly string[]) => those.includes(own.stands?.get(key)?.workflow ?? '');
   const open = steps.filter(([key]) => !isAt(key, 'done', 'waiting'));
@@ -102,9 +102,9 @@ function stepOpen(own: AssetHere, part: string | undefined, doing: Doing): Step 
 
 /** To judge one, it needs something handed in. */
 export function stepCalled(now: Now, { name, stage, part: called }: Called, doing: Doing): StepHere {
-  const own = assetHere(now, name);
+  const own = stagedHere(now, name);
   const part =
-    called === undefined ? undefined : choose(own.asset.parts ?? [], called, `a part of ${own.saved.text.name}`).id;
+    called === undefined ? undefined : choose(own.work.parts ?? [], called, `a part of ${own.saved.text.name}`).id;
   const step = stage === undefined ? stepOpen(own, part, doing) : stepNamed(now, own, stage, part);
   return { ...own, step, key: keyOf(step), title: titleOf(own, step) };
 }

@@ -1,4 +1,4 @@
-/** Finds files of an asset. They stay in its folder, and only a fingerprint says how each of them was. */
+/** Finds files of a record. They stay in its folder, and only a fingerprint says how each of them was. */
 import { basename, isAbsolute, join } from 'node:path';
 import { isAddress } from '#backend/rules/files.ts';
 import { ATTRIBUTES } from './attributes.ts';
@@ -6,23 +6,23 @@ import type { Change } from './change.ts';
 import { anyFileAt, fileAt, hasFile, placeInside } from './file-at.ts';
 import { realPlace } from './inside.ts';
 import { formerly, MARKER } from './places.ts';
-import type { SavedAsset } from './read.ts';
+import type { SavedStaged } from './read.ts';
 import { NotSaved } from './write.ts';
 
-/** These are how Glopper itself knows an asset, so nobody hands them in. */
+/** These are how Glopper itself knows a record with stages, so nobody hands them in. */
 const OWN = new Set([MARKER, ATTRIBUTES]);
 
-/** Where the files of an asset are, with the last `/`. */
-function folderOf({ folder, text }: SavedAsset): string {
+/** Where the files of a record are, with the last `/`. */
+function folderOf({ folder, text }: SavedStaged): string {
   if (folder === undefined) throw new NotSaved(`Cannot find the asset folder for ${text.name}`);
   return folder === '' ? '' : `${folder}/`;
 }
 
 /**
- * A file of an asset by its path in the folder of that. Somebody can also name it from the folder of the project. It has to
+ * A file of a record by its path in the folder of that. Somebody can also name it from the folder of the project. It has to
  * be there, and one from somewhere else is refused. A full path is always one from somewhere else, such as a worktree.
  */
-export function pathIn(saved: SavedAsset, place: string, root: string): string {
+export function pathIn(saved: SavedStaged, place: string, root: string): string {
   const folder = folderOf(saved);
   if (isAbsolute(place)) {
     const own = join(root, saved.folder ?? '').replaceAll('\\', '/');
@@ -39,9 +39,9 @@ export function pathIn(saved: SavedAsset, place: string, root: string): string {
   return path;
 }
 
-/** The same with an asset. Its files stay in its folder. */
-export function listedWithAsset(
-  saved: SavedAsset,
+/** The same with a record with stages. Its files stay in its folder. */
+export function listedWithStaged(
+  saved: SavedStaged,
   place: string,
   all: Change,
 ): { link: string } | { path: string; sha256: string } {
@@ -50,9 +50,9 @@ export function listedWithAsset(
   return { path, sha256: all.fingerprint(join(all.root, folderOf(saved) + path)) };
 }
 
-/** A file that lies in the folder of the asset, as it is now. None for one from anywhere else. */
+/** A file that lies in the folder of the record, as it is now. None for one from anywhere else. */
 export function ownFile(
-  saved: SavedAsset,
+  saved: SavedStaged,
   place: string,
   { root, fingerprint }: Change,
 ): { path: string; sha256: string } | undefined {
@@ -68,12 +68,12 @@ export function ownFile(
   return { path, sha256: fingerprint(join(root, folder + path)) };
 }
 
-/** In the folder of an asset, for what shows how something looked and came from somewhere else. */
+/** In the folder of a record, for what shows how something looked and came from somewhere else. */
 const EVIDENCE = 'evidence';
 
-/** A file that shows what somebody saw. One from outside the folder of the asset is copied into it, and never over another. */
+/** A file that shows what somebody saw. One from outside the folder of the record is copied into it, and never over another. */
 export function evidenceWith(
-  saved: SavedAsset,
+  saved: SavedStaged,
   place: string,
   all: Change,
 ): { path: string; sha256: string; name?: string } {

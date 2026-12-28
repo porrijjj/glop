@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { assetTypesOf } from './asset-type.ts';
+import { stagedTypesOf } from './asset-type.ts';
 import { beforeOf } from './before.ts';
 import type { Extension } from './shapes.ts';
 
@@ -21,7 +21,7 @@ const BAKERY: Extension = {
   tools: [],
   validations: [],
 };
-const [CAKE] = assetTypesOf(BAKERY).values();
+const [CAKE] = stagedTypesOf(BAKERY).values();
 if (!CAKE) throw new Error('the extension has a type');
 const before = beforeOf(CAKE, {
   id: 'cake',

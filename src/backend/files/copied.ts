@@ -1,20 +1,20 @@
-/** Makes an asset of its own out of the copied folder of another one. */
+/** Makes a record of its own out of the copied folder of another one. */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { type Change, saysIn } from './change.ts';
-import { assetEvent } from './events.ts';
+import { stagedEvent } from './events.ts';
 import * as formats from './formats.ts';
 import { newId } from './ids.ts';
 import { usableText, writtenAfter } from './json.ts';
 import * as places from './places.ts';
-import type { SavedAsset } from './read.ts';
+import type { SavedStaged } from './read.ts';
 import type { LeftOut } from './without-wrong.ts';
 
 /** Alone, or as the folder with the files of a comment. */
 const ANY_ID = /(?<="|\bfiles\/)[a-z0-9]{10}(?=["/])/gu;
 
 /** Gives it everything the first one has, with new IDs for all that happened. Returns what was wrong there, which it lacks. */
-export function copyRecord(all: Change, { place }: SavedAsset, name: string, id: string): LeftOut[] {
+export function copyRecord(all: Change, { place }: SavedStaged, name: string, id: string): LeftOut[] {
   const leftOut: LeftOut[] = [];
   const leaves = (one: LeftOut) => {
     leftOut.push(one);
@@ -33,15 +33,15 @@ export function copyRecord(all: Change, { place }: SavedAsset, name: string, id:
   const textOf = (file: string) => readFileSync(join(all.root, file), 'utf8').replaceAll(ANY_ID, newOf);
   const text = places.textOf(place);
   const before = textOf(text);
-  const said = saysIn(formats.asset, text, usableText(formats.asset, before, leaves) ?? before);
+  const said = saysIn(formats.staged, text, usableText(formats.staged, before, leaves) ?? before);
   all.make(
     places.textOf(own),
-    writtenAfter(formats.asset, said, { ...said, name, properties: { ...said.properties, epic: null } }),
+    writtenAfter(formats.staged, said, { ...said, name, properties: { ...said.properties, epic: null } }),
   );
   for (const file of filesIn(places.partsOf(place)))
     all.make(`${places.partsOf(own)}/${file}`, textOf(`${places.partsOf(place)}/${file}`));
   for (const { file, at, now } of events) {
-    const event = usableText(assetEvent, textOf(`${places.eventsOf(place)}/${file}`), leaves);
+    const event = usableText(stagedEvent, textOf(`${places.eventsOf(place)}/${file}`), leaves);
     if (event !== undefined) all.make(places.eventAt(own, at, now), event);
   }
   // Those of its comments, which each of them names from the folder of the record

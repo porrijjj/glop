@@ -8,7 +8,7 @@ import { filesOf } from './files-of.ts';
 
 type Beside = Pick<Given<typeof cover>, 'path' | 'type' | 'state'>;
 
-/** Those that lie with this one in the folder of a comment. An asset's own file can be in many comments, so it has none. */
+/** Those that lie with this one in the folder of a comment. A record's own file can be in many comments, so it has none. */
 export function filesBeside(now: Now, { id, row }: StoredRecord, path: string): Beside[] {
   const { place = '' } = row;
   const comment = commentWith(place, path);

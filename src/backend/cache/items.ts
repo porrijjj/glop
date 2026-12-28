@@ -93,7 +93,7 @@ export class Items {
     return other === undefined;
   }
 
-  /** The tasks, epics and assets that a user is assigned to, by their numbers. For an asset that is only what is left to do. */
+  /** The work that a user is assigned to, by their numbers. For a record with stages that is only what is left to do. */
   assignedTo(user: string): number[] {
     const rows = this.#db.all<[number]>(
       `select n from facts where kind in ${inSql(WORK)} and property = 'assignee' and value = ? order by n`,
@@ -102,7 +102,7 @@ export class Items {
     return rows.map(([item]) => item);
   }
 
-  /** The name of a task or an asset with this ID that somebody deleted. Nothing else ever gets its ID. */
+  /** The name of work with this ID that somebody deleted. Nothing else ever gets its ID. */
   deleted(id: string): string | undefined {
     return this.#db.all<[string]>("select name from items where id = ? and kind = 'deleted'", id)[0]?.[0];
   }

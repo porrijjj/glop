@@ -1,7 +1,7 @@
 /** Reads what the saved files of a project say. */
 import { hasStages } from '#backend/rules/work.ts';
 import { tooEarly } from './clock.ts';
-import { assetEvent, taskEvent, type AssetEvent, type TaskEvent } from './events.ts';
+import { stagedEvent, taskEvent, type StagedEvent, type TaskEvent } from './events.ts';
 import * as formats from './formats.ts';
 import { idIn } from './ids.ts';
 import type { Format } from './json.ts';
@@ -31,7 +31,7 @@ interface Saved<Text, Event> {
 export const isDeleted = ({ events }: SavedRecord): boolean => events.some(({ what }) => what === 'deleted');
 
 export type SavedTask = Saved<formats.Task, TaskEvent>;
-export interface SavedAsset extends Saved<formats.Asset, AssetEvent> {
+export interface SavedStaged extends Saved<formats.StagedWork, StagedEvent> {
   readonly subtype: string;
   /**
    * The wrong values that are in its files and in nothing here, each with the ID of the event it is in. Whatever is written
@@ -43,10 +43,10 @@ export interface SavedAsset extends Saved<formats.Asset, AssetEvent> {
   /** As in `Found`. */
   readonly shut?: readonly string[];
 }
-export type SavedRecord = SavedTask | SavedAsset;
+export type SavedRecord = SavedTask | SavedStaged;
 
 /** Whether the rules about steps are for it. Its type says so, and never the folder it is in. */
-export const goesThroughStages = (saved: SavedRecord): saved is SavedAsset => hasStages(saved.type);
+export const goesThroughStages = (saved: SavedRecord): saved is SavedStaged => hasStages(saved.type);
 
 /** What is read, with what is wrong in its files. The value is missing when nothing can be said without the wrong one. */
 export interface Read<Of> {
@@ -81,7 +81,7 @@ const inFolder = (all: Iterable<string>, folder: string) => [...all].filter((pla
 
 class Reader {
   readonly problems = new Problems();
-  readonly leftOut: NonNullable<SavedAsset['leftOut']>[number][] = [];
+  readonly leftOut: NonNullable<SavedStaged['leftOut']>[number][] = [];
   readonly #files: Files;
 
   constructor(files: Files) {
@@ -190,32 +190,32 @@ function readTask(reader: Reader, found: Found, text: formats.Task): SavedTask {
   return { id, type: text.type, place, text, events: saidNow(reader.events(taskEvent, found)) };
 }
 
-type Shown = NonNullable<Extract<AssetEvent, { what: 'commented' }>['files']>[number];
+type Shown = NonNullable<Extract<StagedEvent, { what: 'commented' }>['files']>[number];
 
-/** The copies that a comment has lie in the folder of the record, and everything else an asset lists in that of its own. */
+/** The copies that a comment has lie in the folder of the record, and everything else a record with stages lists in that of its own. */
 export const withPlace = (file: Shown, record: string): Shown =>
   'link' in file || 'sha256' in file ? file : { ...file, path: `/${record}/${file.path}` };
 
-const withPlaces = (event: Placed<AssetEvent>, record: string): Placed<AssetEvent> =>
+const withPlaces = (event: Placed<StagedEvent>, record: string): Placed<StagedEvent> =>
   event.what === 'commented' && event.files
     ? { ...event, files: event.files.map((file) => withPlace(file, record)) }
     : event;
 
-function readAsset(reader: Reader, found: Found, text: formats.Asset): SavedAsset {
+function readStaged(reader: Reader, found: Found, text: formats.StagedWork): SavedStaged {
   const { id, place, folder, shut = [] } = found;
   const { type, subtype } = text;
-  const events = saidNow(reader.events(assetEvent, found)).map((event) => withPlaces(event, place));
+  const events = saidNow(reader.events(stagedEvent, found)).map((event) => withPlaces(event, place));
   const parts = reader.there(formats.part, inFolder(found.files, places.partsOf(place)), places.wordOf);
   return { id, type, subtype, place, text, parts, events, folder, shut, leftOut: reader.leftOut };
 }
 
-const isStaged = (text: formats.Work): text is formats.Asset => hasStages(text.type);
+const isStaged = (text: formats.Work): text is formats.StagedWork => hasStages(text.type);
 
 /** What the files of a record say. Only its own text knows what it is, and without that nobody can read what happened to it. */
 export function readRecord(files: Files, found: Found): Read<SavedRecord | undefined> {
   const reader = new Reader(files);
   const text = reader.one<formats.Work>(formats.work, places.textOf(found.place));
-  const saved = text && (isStaged(text) ? readAsset(reader, found, text) : readTask(reader, found, text));
+  const saved = text && (isStaged(text) ? readStaged(reader, found, text) : readTask(reader, found, text));
   reader.shut(found);
   return reader.read(saved);
 }

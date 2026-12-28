@@ -1,14 +1,14 @@
-/** What somebody made for each step of an asset, with everything said about it. */
+/** What somebody made for each step of a record, with everything said about it. */
 import { byCharacter } from '#backend/rules/lists.ts';
 import { contentOf } from '#backend/rules/revision.ts';
 import type { Step } from '#backend/rules/shapes.ts';
-import type { AssetEvent } from './events.ts';
+import type { StagedEvent } from './events.ts';
 import type { Judgement } from './judgement.ts';
 import type { Happened } from './read.ts';
 import { asSameWork, isExactly, type Views } from './views.ts';
 import { whoOf } from './who.ts';
 
-export type HandIn = Happened<Extract<AssetEvent, { what: 'handed in' }>>;
+export type HandIn = Happened<Extract<StagedEvent, { what: 'handed in' }>>;
 
 /** The hand-ins of the steps that something is built on, by their ID. */
 type BuiltOn = Readonly<Record<string, string>>;

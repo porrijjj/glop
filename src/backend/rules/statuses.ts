@@ -1,8 +1,8 @@
-/** Where an asset can stand. The project says it for its tasks, and everything else about a status is the same for both. */
-import type { AssetStatus } from './asset.ts';
+/** Where a record with stages can stand. The project says it for its tasks, and everything else about a status is the same for both. */
+import type { StagedStatus } from './asset.ts';
 import { categories, type Category } from './category.ts';
 import { definitions } from './definitions.ts';
-import type { Asset } from './shapes.ts';
+import type { StagedWork } from './shapes.ts';
 
 interface Look {
   readonly tone?: 'plain' | 'blue' | 'green' | 'red';
@@ -36,7 +36,7 @@ export const INVALID: Status = {
   onlyUsed: true,
 };
 const CANCELED = statusLike('canceled', 'Canceled', 'canceled');
-/** Those of assets. Their steps have a list of their own. */
+/** Those of records. Their steps have a list of their own. */
 export const OF_ASSETS: readonly Status[] = [
   statusLike('needs changes', 'Needs changes', 'in-progress', WRONG),
   statusLike('in review', 'In review', 'in-progress', { hollow: true }),
@@ -47,12 +47,12 @@ export const OF_ASSETS: readonly Status[] = [
   INVALID,
 ];
 
-/** What a step counts as, which is what the status counts as that its asset then has. One that waits is still to do. */
+/** What a step counts as, which is what the status counts as that its record then has. One that waits is still to do. */
 export function categoryOfStep(workflow: string): Category {
   const status = definitions.workflow.find(({ id }) => id === workflow)?.asset;
   return OF_ASSETS.find(({ id }) => id === status)?.category ?? 'to-do';
 }
 
-/** The status of an asset. Once somebody canceled it, nothing else about it matters. */
-export const statusOfAsset = ({ canceled }: Pick<Asset, 'canceled'>, whole: AssetStatus | undefined): Status =>
+/** The status of a record. Once somebody canceled it, nothing else about it matters. */
+export const statusOfStaged = ({ canceled }: Pick<StagedWork, 'canceled'>, whole: StagedStatus | undefined): Status =>
   canceled ? CANCELED : (OF_ASSETS.find(({ id }) => id === whole?.status) ?? INVALID);

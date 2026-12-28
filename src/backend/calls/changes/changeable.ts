@@ -3,7 +3,7 @@ import { recordNamed, whyUnread } from '#backend/cache/named.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
-import { goesThroughStages, type SavedAsset, type SavedRecord } from '#backend/files/read.ts';
+import { goesThroughStages, type SavedStaged, type SavedRecord } from '#backend/files/read.ts';
 import { definitions } from '#backend/rules/definitions.ts';
 import { isWork, stagedTypes } from '#backend/rules/work.ts';
 import { savedRecord } from '#backend/calls/shown/saved.ts';
@@ -14,7 +14,7 @@ export interface Named {
   readonly saved: SavedRecord;
 }
 
-/** None of it can be changed while nobody can read it, and nothing of an asset while something is wrong with its extension. */
+/** None of it can be changed while nobody can read it, and nothing of a record with stages while something is wrong with its extension. */
 function savedIn(now: Now, record: StoredRecord): Named {
   const saved = savedRecord(now, record);
   if (saved && goesThroughStages(saved)) extensionFor(now, saved);
@@ -28,7 +28,7 @@ function typeOf({ type }: StoredRecord): string {
   return `${article} ${name.toLowerCase()}`;
 }
 
-/** An epic, a task or an asset. Nothing else has files of its own that these calls change. `isFor` says which types this one is for. */
+/** Any work. Nothing else has files of its own that these calls change. `isFor` says which types this one is for. */
 export function changeable(now: Now, name: string, isFor = isWork): Named {
   const record = now.items.record(recordNamed(now.db, name));
   if (record.type !== undefined && !isFor(record.type))
@@ -36,7 +36,7 @@ export function changeable(now: Now, name: string, isFor = isWork): Named {
   return savedIn(now, record);
 }
 
-export function assetCalled(now: Now, name: string): SavedAsset {
+export function stagedCalled(now: Now, name: string): SavedStaged {
   const { saved } = savedIn(now, now.items.record(recordNamed(now.db, name, stagedTypes)));
   if (!goesThroughStages(saved)) throw new Error(`${saved.id} goes through no stages`);
   return saved;

@@ -89,7 +89,7 @@ test('a record cannot hold itself, and one that does in its file is a problem', 
   const id = await idOf(LANTERN);
   await expect(give({ beside: LANTERN }, LANTERN)).rejects.toThrow('cannot reference itself');
   fill(root, (all) => {
-    all.edit(formats.asset, textAt(id), (now) => ({ ...now, properties: { beside: id } }));
+    all.edit(formats.staged, textAt(id), (now) => ({ ...now, properties: { beside: id } }));
   });
   await here.look('bakery');
   const { problems: wrong, row } = await asking.show({ name: LANTERN });

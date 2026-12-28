@@ -1,4 +1,4 @@
-/** What somebody says about an epic, a task or an asset, and which records they mean. */
+/** What somebody says about any work, and which records they mean. */
 import { recordNamed, whyUnread } from '#backend/cache/named.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';

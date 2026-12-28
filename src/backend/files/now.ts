@@ -1,14 +1,14 @@
 /** A record as it is now, in the shapes the rules take. */
 import { contentOf } from '#backend/rules/revision.ts';
-import type { Asset, Files, Who } from '#backend/rules/shapes.ts';
+import type { StagedWork, Files, Who } from '#backend/rules/shapes.ts';
 import type { Task } from '#backend/rules/tasks.ts';
-import type { AssetEvent } from './events.ts';
+import type { StagedEvent } from './events.ts';
 import { History, type Today } from './history.ts';
-import type { SavedAsset, SavedTask } from './read.ts';
+import type { SavedStaged, SavedTask } from './read.ts';
 import { valuesOf } from './values.ts';
 import { calledOf, whoOf } from './who.ts';
 
-type Commented = Extract<AssetEvent, { what: 'commented' }>;
+type Commented = Extract<StagedEvent, { what: 'commented' }>;
 interface Comment extends Pick<Commented, 'file' | 'deleted' | 'question' | 'closed' | 'reactions'> {
   readonly id: string;
   readonly at: string;
@@ -23,11 +23,11 @@ interface Comment extends Pick<Commented, 'file' | 'deleted' | 'question' | 'clo
 
 const keyOf = (part: string | undefined, stage: string) => (part === undefined ? stage : `${part}.${stage}`);
 
-export function assetNow(
-  { id, subtype, text, parts, events }: SavedAsset,
+export function stagedNow(
+  { id, subtype, text, parts, events }: SavedStaged,
   history = new History(events),
   today?: Today,
-): Asset {
+): StagedWork {
   const { canceled } = history;
   const { fork } = text;
   const steps = (plan: typeof text.steps, part?: string) =>
@@ -76,7 +76,7 @@ export function taskNow({ text, events }: SavedTask): Task | undefined {
   };
 }
 
-export function commentsOf({ events }: Pick<SavedAsset | SavedTask, 'events'>): Comment[] {
+export function commentsOf({ events }: Pick<SavedStaged | SavedTask, 'events'>): Comment[] {
   const answers = Map.groupBy(
     events.flatMap((event) => (event.what === 'answered' ? event : [])),
     ({ comment }) => comment,

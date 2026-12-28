@@ -1,4 +1,4 @@
-/** The files of the steps of an asset, each with what is known about it there. */
+/** The files of the steps of a record, each with what is known about it there. */
 import type { Now } from '#backend/cache/now.ts';
 import { addressOf, asFile } from '#backend/rules/files.ts';
 import { fileOutcome, fileWorkflow } from '#backend/rules/outcomes.ts';
@@ -8,19 +8,19 @@ import { validationsFor } from '#backend/rules/validations.ts';
 import { dateFact, type Fact, type File } from './facts.ts';
 import { Files } from './files.ts';
 import { openComments } from './open-comments.ts';
-import type { AssetHere } from './saved.ts';
+import type { StagedHere } from './saved.ts';
 
 /** The files of a step, by where they stand in it. */
 export type StepFiles = Record<'live' | 'files' | 'attachments', File[]>;
 
-export class AssetFiles {
+export class StagedFiles {
   readonly all: Files;
-  readonly #own: AssetHere;
+  readonly #own: StagedHere;
   /** Says that an answer names somebody. */
   readonly #mention: (id: string) => string;
   readonly #comments: ReturnType<typeof openComments>;
 
-  constructor(now: Now, own: AssetHere, mention: (id: string) => string) {
+  constructor(now: Now, own: StagedHere, mention: (id: string) => string) {
     const { saved, here, files } = own;
     this.all = new Files(now, saved.folder, files, { properties: here.extension.file_properties, past: () => own });
     this.#own = own;
@@ -29,9 +29,9 @@ export class AssetFiles {
   }
 
   of(key: string, found: StepWorkflow): StepFiles {
-    const { type, asset } = this.#own;
+    const { type, work } = this.#own;
     const { step } = found;
-    const validations = validationsFor(type, asset, step);
+    const validations = validationsFor(type, work, step);
     const handIn = this.#own.saved.events.findLast((event) => event.what === 'handed in' && event.step === key);
     const { maker } = step;
     const by: Fact[] = [

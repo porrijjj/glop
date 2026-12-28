@@ -96,7 +96,7 @@ export class Defining {
       if (names.length > 0 ? isExtension(owner) : isWhole(choice) && !this.#isOwn(choice, owner))
         return refuse(`cannot use ${choice}. An extension can only use its own values and those of Glopper`);
       if (!known) return own;
-      // An asset still says its type while its extension is missing
+      // A record with stages still says its type while its extension is missing
       const isMissing = isWhole(choice) && this.#around.properties.whyWithout(extensionOf(choice)) !== undefined;
       return known.includes(own) || isMissing ? own : refuse(`uses unknown value ${choice} for ${property.name}`);
     });

@@ -15,10 +15,10 @@ type Evidence = ReturnType<typeof evidenceWith> & { against?: string };
 const SHORT = 8;
 
 /** What is wrong with the files of a step and of those it is built on, whatever was said about them. */
-function changedFiles({ asset, today, key, saved, look }: StepHere): string[] {
+function changedFiles({ work, today, key, saved, look }: StepHere): string[] {
   const about = new Set([key, ...(today?.below.get(key) ?? [])]);
-  const steps = asset.steps.filter((step) => about.has(keyOf(step)));
-  const files = withoutOldReports({ ...asset, steps }, new Map());
+  const steps = work.steps.filter((step) => about.has(keyOf(step)));
+  const files = withoutOldReports({ ...work, steps }, new Map());
   return fileProblems(files, new Map(), lookFor(files, saved.folder ?? '', { look }));
 }
 

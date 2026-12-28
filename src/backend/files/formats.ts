@@ -1,5 +1,5 @@
 /**
- * What people agree on: the project, its lists, and what each task and asset is. Every field is always there, `null` or empty
+ * What people agree on: the project, its lists, and what all work is. Every field is always there, `null` or empty
  * when there is nothing, so two people who change different ones never touch the same lines.
  *
  * Each kind of file has a number of its own, which every one of them says first, as its `format`. It rises only when files
@@ -182,7 +182,7 @@ const plan = z.array(
 );
 
 /** Work that goes through stages. */
-export const asset = saved(
+export const staged = saved(
   WORK,
   z.strictObject({
     type: z.enum(stagedTypes),
@@ -212,13 +212,13 @@ export const asset = saved(
 );
 
 /** Whatever its type says it is. */
-export const work = saved(WORK, z.discriminatedUnion('type', [task.says, asset.says]));
+export const work = saved(WORK, z.discriminatedUnion('type', [task.says, staged.says]));
 
-/** A part of an asset. Its file is called after its ID. */
+/** A part of a record. Its file is called after its ID. */
 export const part = saved(1, z.strictObject({ name: text, parent: word.nullable(), steps: plan, deleted }));
 
 /**
- * The only file of Glopper in the folder with an asset's own files. It says whose they are. Only that of a deleted one
+ * The only file of Glopper in the folder with a record's own files. It says whose they are. Only that of a deleted one
  * can become another's.
  */
 export const marker = saved(2, z.strictObject({ work: id }));
@@ -230,6 +230,6 @@ export type Properties = Says<typeof properties>;
 export type Pages = Says<typeof pages>;
 export type User = Says<typeof user>;
 export type Task = Says<typeof task>;
-export type Asset = Says<typeof asset>;
-export type Work = Task | Asset;
+export type StagedWork = Says<typeof staged>;
+export type Work = Task | StagedWork;
 export type Part = Says<typeof part>;

@@ -1,4 +1,4 @@
-/** Finds folders with the files of assets, for a new one. */
+/** Finds folders with the files of records, for a new one. */
 import { lstatSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { saysIn } from './change.ts';
@@ -13,19 +13,19 @@ import { NotSaved, refusedIn } from './write.ts';
 /** A link counts as something else, since nothing is looked for behind one. */
 const isTaken = (file: string) => lstatSync(file, { throwIfNoEntry: false })?.isDirectory() === false;
 
-/** The asset that a marker names. */
-const assetIn = (root: string, place: string) => new Problems().read(marker, textsIn(root), place)?.work;
+/** The record that a marker names. */
+const workIn = (root: string, place: string) => new Problems().read(marker, textsIn(root), place)?.work;
 
-/** Whether another asset has its files in a folder, or something nobody can read says so. */
-function isOwned(root: string, folder: string, isDeleted: (asset: string) => boolean): boolean {
+/** Whether another record has its files in a folder, or something nobody can read says so. */
+function isOwned(root: string, folder: string, isDeleted: (work: string) => boolean): boolean {
   const place = markerIn(folder);
   if (!statSync(join(root, place), { throwIfNoEntry: false })) return false;
-  const asset = assetIn(root, place);
-  return asset === undefined || !isDeleted(asset);
+  const work = workIn(root, place);
+  return work === undefined || !isDeleted(work);
 }
 
-/** Refuses a folder that is in the one of another asset, or has one in it. Nobody could say whose the files in both are. */
-function refuseNested(root: string, folder: string, isDeleted: (asset: string) => boolean): void {
+/** Refuses a folder that is in the one of another record, or has one in it. Nobody could say whose the files in both are. */
+function refuseNested(root: string, folder: string, isDeleted: (work: string) => boolean): void {
   const names = folder.split('/');
   const above = names.map((_, at) => names.slice(0, at).join('/'));
   const { files, shut } = look(join(root, folder));
@@ -38,8 +38,8 @@ function refuseNested(root: string, folder: string, isDeleted: (asset: string) =
   throw new NotSaved(`${folder} cannot be used because it overlaps with another asset folder (${sayFolder(other)})`);
 }
 
-/** Its place the way all are written. It can be there already, but only with files that no other asset has. */
-export function homeFor(root: string, called: string, isDeleted: (asset: string) => boolean): string {
+/** Its place the way all are written. It can be there already, but only with files that no other record has. */
+export function homeFor(root: string, called: string, isDeleted: (work: string) => boolean): string {
   const folder = posix.normalize(called).replace(/\/$/u, '');
   if (folder === '.') throw new NotSaved('Use a folder inside the project, not the project folder itself');
   const why = listable.safeParse(folder).error?.issues[0]?.message;
@@ -56,11 +56,11 @@ export function homeFor(root: string, called: string, isDeleted: (asset: string)
   return folder;
 }
 
-/** What an asset is called whose files are in this folder, until somebody gives it a name. */
+/** What a record is called whose files are in this folder, until somebody gives it a name. */
 export const nameFor = (folder: string): string => posix.basename(posix.normalize(folder));
 
 /**
- * The same for files that Glopper copies from the folder of another asset. It is a new one, so nothing in it can be in
+ * The same for files that Glopper copies from the folder of another record. It is a new one, so nothing in it can be in
  * the way.
  */
 export function homeBeside(root: string, called: string, other: string | undefined): string {
@@ -71,15 +71,15 @@ export function homeBeside(root: string, called: string, other: string | undefin
   return folder;
 }
 
-/** The asset whose files are in a folder. Refuses when no other folder says that too, since then it isn't a copy. */
-export function whoseCopy(root: string, called: string): { folder: string; asset: string } {
+/** The record whose files are in a folder. Refuses when no other folder says that too, since then it isn't a copy. */
+export function whoseCopy(root: string, called: string): { folder: string; work: string } {
   const folder = posix.normalize(called).replace(/\/$/u, '');
   const markers = [...look(root).files.keys()].filter((place) => posix.basename(place) === MARKER);
   const own = markers.find((place) => place.toLowerCase() === `${folder}/${MARKER}`.toLowerCase());
   if (own === undefined) throw new NotSaved(`${folder} is not an asset folder`);
-  const { work: asset } = saysIn(marker, own, textsIn(root).text(own));
-  if (!markers.some((place) => place !== own && assetIn(root, place) === asset))
+  const { work } = saysIn(marker, own, textsIn(root).text(own));
+  if (!markers.some((place) => place !== own && workIn(root, place) === work))
     throw new NotSaved(`No duplicate asset found for ${folder}; it does not appear to be a copy`);
   refuseNested(root, posix.dirname(own), () => false);
-  return { folder: posix.dirname(own), asset };
+  return { folder: posix.dirname(own), work };
 }

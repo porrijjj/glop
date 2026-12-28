@@ -1,4 +1,4 @@
-/** What the cache keeps of tasks and assets alike. */
+/** What the cache keeps of all work. */
 import { type Facts, filled, type Item, kindOfWork, type Own } from '#backend/cache/item.ts';
 import { extensionsIn } from '#backend/cache/named-extensions.ts';
 import { sortKey } from '#backend/cache/order.ts';
@@ -12,7 +12,7 @@ import { addedFacts, addedWords, namesIn, parentsOf, refersOf, subtypeFacts } fr
 
 type Status = NonNullable<Own['row']['status']>;
 
-/** What only a task or only an asset can say. */
+/** What only a task or only a record with stages can say. */
 interface Said extends Pick<Item, 'row'>, Pick<Own, 'origin'> {
   /** What it sits under besides what its properties say. */
   readonly names: Own['names'];

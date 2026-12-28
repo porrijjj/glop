@@ -10,9 +10,9 @@ import type { StepHere } from './step-called.ts';
 type Takes = TakesOf<'result'>;
 
 /** Its ID. One that needs evidence is refused without. */
-function validationCalled({ type, asset, step, title, saved }: StepHere, { validation, evidence }: Takes) {
+function validationCalled({ type, work, step, title, saved }: StepHere, { validation, evidence }: Takes) {
   const what = `a validation for ${title} of ${saved.text.name}`;
-  const found = choose(validationsFor(type, asset, step), validation, what);
+  const found = choose(validationsFor(type, work, step), validation, what);
   if (found.evidence && !evidence)
     throw new Refused(`${found.name} requires an evidence file. Pass one with --evidence`);
   return found.id;

@@ -1,11 +1,11 @@
-import type { SavedAssetEvent, SavedTaskEvent } from '#backend/files/events.ts';
+import type { SavedStagedEvent, SavedTaskEvent } from '#backend/files/events.ts';
 import { commentsOf } from '#backend/files/now.ts';
 import { ANN, fill, lookAt, savedAt } from '#backend/files/sample.ts';
 import type { Random } from './random.ts';
 
 const WHO = { user: ANN };
-/** What can happen to a task and to an asset. */
-type AnyEvent = SavedTaskEvent & SavedAssetEvent;
+/** What can happen to a task and to a record with stages. */
+type AnyEvent = SavedTaskEvent & SavedStagedEvent;
 
 interface Of {
   readonly id: string;

@@ -1,8 +1,8 @@
-/** What the steps of an asset come to: where each stage stands, and the asset as a whole. */
+/** What the steps of a record come to: where each stage stands, and the record as a whole. */
 import { definitions } from './definitions.ts';
 import type { WorkflowProgress, StepWorkflow } from './steps.ts';
 import type { Unchosen } from './asked.ts';
-import type { Asset, AssetType } from './shapes.ts';
+import type { StagedWork, StagedType } from './shapes.ts';
 
 const ORDER = definitions.workflow.map((row) => row.id);
 
@@ -34,19 +34,23 @@ function stageWorkflow(id: string, steps: readonly StepWorkflow[]): StageWorkflo
   };
 }
 
-export interface AssetStatus {
+export interface StagedStatus {
   readonly status: string;
   /** The stage this status is about. */
   readonly stage: string;
   readonly stages: readonly StageWorkflow[];
 }
 
-/** An asset nobody works on right now, between two steps, isn't one that nobody has started on. */
+/** A record nobody works on right now, between two steps, isn't one that nobody has started on. */
 const between = (status: string, stages: readonly StageWorkflow[]) =>
   status === 'to do' && stages.some(({ started }) => started) ? 'in progress' : status;
 
-/** Where an asset stands. Only somebody can say that one is canceled, so that isn't worked out here. */
-export function assetStatus(type: AssetType, asset: Asset, steps: ReadonlyMap<string, StepWorkflow>): AssetStatus {
+/** Where a record stands. Only somebody can say that one is canceled, so that isn't worked out here. */
+export function stagedStatus(
+  type: StagedType,
+  work: StagedWork,
+  steps: ReadonlyMap<string, StepWorkflow>,
+): StagedStatus {
   const rows = [...steps.values()];
   const stages = type.stages.map(({ id }) =>
     stageWorkflow(
@@ -58,6 +62,6 @@ export function assetStatus(type: AssetType, asset: Asset, steps: ReadonlyMap<st
   const about = stages.filter((stage) => stage.workflow === now);
   const status = definitions.workflow.find((row) => row.id === now)?.asset;
   const stage = now === 'done' ? about.at(-1) : about[0];
-  if (status === undefined || !stage) throw new Error(`${asset.id} has no step that stands anywhere`);
+  if (status === undefined || !stage) throw new Error(`${work.id} has no step that stands anywhere`);
   return { status: between(status, stages), stage: stage.id, stages };
 }

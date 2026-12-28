@@ -1,16 +1,16 @@
-/** What somebody made for a step of an asset, the way it is saved. */
+/** What somebody made for a step of a record, the way it is saved. */
 import { isDeepStrictEqual } from 'node:util';
 import { addressOf, asFile, handedIn, isAddress, withoutLinks } from '#backend/rules/files.ts';
 import type { ListedFile, Step } from '#backend/rules/shapes.ts';
-import type { AssetEvent } from './events.ts';
-import { listedWithAsset, pathIn } from './asset-files.ts';
+import type { StagedEvent } from './events.ts';
+import { listedWithStaged, pathIn } from './asset-files.ts';
 import type { Change } from './change.ts';
-import type { SavedAsset } from './read.ts';
+import type { SavedStaged } from './read.ts';
 import { renamedIn } from './renamed.ts';
 import { NotSaved } from './write.ts';
 
-type Live = Extract<AssetEvent, { what: 'live' }>['files'];
-type HandIn = Extract<AssetEvent, { what: 'handed in' }>;
+type Live = Extract<StagedEvent, { what: 'live' }>['files'];
+type HandIn = Extract<StagedEvent, { what: 'handed in' }>;
 /** What it says about the files. */
 export type Made = Pick<HandIn, 'files' | 'attachments' | 'note'>;
 
@@ -32,7 +32,7 @@ function knownElsewhere(before: Step, now: readonly ListedFile[]) {
 }
 
 /** The files at these places, and the links, while somebody still changes them, so nobody says how they are. */
-export function liveOf(saved: SavedAsset, before: Step, places: readonly string[], root: string): Live {
+export function liveOf(saved: SavedStaged, before: Step, places: readonly string[], root: string): Live {
   const known = knownIn(before);
   const all = new Set(places.map((place) => (isAddress(place) ? place : pathIn(saved, place, root))));
   return Array.from(all, (called) => {
@@ -44,7 +44,7 @@ export function liveOf(saved: SavedAsset, before: Step, places: readonly string[
 
 /** The files at these places, as they are now, and the names under which something was said about each before. */
 export function madeOf(
-  saved: SavedAsset,
+  saved: SavedStaged,
   before: Step,
   { files, attachments = [], note }: Given,
   all: Change,
@@ -52,7 +52,7 @@ export function madeOf(
   const known = knownIn(before);
   const listed = (places: readonly string[]) =>
     new Map(
-      [...new Set(places)].map((place) => listedWithAsset(saved, place, all)).map((one) => [addressOf(one), one]),
+      [...new Set(places)].map((place) => listedWithStaged(saved, place, all)).map((one) => [addressOf(one), one]),
     );
   const [own, others] = [listed(files), listed(attachments)];
   const elsewhere = knownElsewhere(before, [...own.values(), ...others.values()]);

@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { handedIn, withoutLinks } from './files.ts';
 import { byCharacter } from './lists.ts';
 import { keyOf, type Plan } from './plan.ts';
-import type { Asset, ListedFile, Step } from './shapes.ts';
+import type { StagedWork, ListedFile, Step } from './shapes.ts';
 
 const fingerprint = (lines: readonly string[]) => createHash('sha256').update(lines.join('\n')).digest('hex');
 
@@ -76,13 +76,13 @@ export function reachOf(plan: Plan): ReadonlyMap<string, ReadonlySet<string>> {
 export const currentReport = ({ report }: Step, revision: string) =>
   report?.revision === revision ? report : undefined;
 
-/** The asset without its reports about earlier files. Those count for nothing, so nothing in them can be wrong. */
-export const withoutOldReports = <T extends Pick<Asset, 'steps'>>(
-  asset: T,
+/** The record without its reports about earlier files. Those count for nothing, so nothing in them can be wrong. */
+export const withoutOldReports = <T extends Pick<StagedWork, 'steps'>>(
+  work: T,
   revisions: ReadonlyMap<string, string>,
 ): T => ({
-  ...asset,
-  steps: asset.steps.map((step) => {
+  ...work,
+  steps: work.steps.map((step) => {
     const { report, ...rest } = step;
     return report && report.revision !== revisions.get(keyOf(step)) ? rest : step;
   }),

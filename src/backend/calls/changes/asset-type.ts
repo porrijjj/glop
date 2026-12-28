@@ -1,24 +1,24 @@
-/** Finds the asset type of a new asset, and what it has to go through. */
+/** Finds the type of a new record, and what it has to go through. */
 import { allCalled } from '#backend/rules/names.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { ExtensionHere } from '#backend/cache/setup.ts';
-import type { Asset } from '#backend/files/formats.ts';
+import type { StagedWork } from '#backend/files/formats.ts';
 import { neededIn } from '#backend/rules/asset-type.ts';
 import { idsOf, toUse } from '#backend/rules/lists.ts';
-import type { AssetType } from '#backend/rules/shapes.ts';
+import type { StagedType } from '#backend/rules/shapes.ts';
 import { allBrought } from '#backend/rules/whole-ids.ts';
 import { usable } from './checked.ts';
 
-/** An asset type with the extension it is from. */
+/** A type with the extension it is from. */
 interface Found {
   readonly here: ExtensionHere;
-  readonly type: AssetType;
+  readonly type: StagedType;
 }
 
-/** The one asset type somebody means. Two extensions can have one with the same name. */
-export function assetTypeCalled(now: Now, called: string): Found {
-  const all = [...now.setup.withAssets.values()];
+/** The one type somebody means. Two extensions can have one with the same name. */
+export function stagedTypeCalled(now: Now, called: string): Found {
+  const all = [...now.setup.withTypes.values()];
   const without = [...now.setup.without.values()];
   if (all.every(({ unknown }) => unknown !== undefined)) {
     const none = 'This project has no extension with asset types yet. Add one with glopper install';
@@ -45,7 +45,7 @@ export function assetTypeCalled(now: Now, called: string): Found {
 }
 
 /** With every stage its type has to go through, and at least one. */
-export function stepsFor(type: AssetType): Asset['steps'] {
+export function stepsFor(type: StagedType): StagedWork['steps'] {
   const needed = neededIn(type);
   return (needed.length > 0 ? needed : type.stages.slice(0, 1)).map(({ id }) => ({ stage: id }));
 }

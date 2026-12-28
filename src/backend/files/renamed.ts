@@ -18,7 +18,7 @@ export function renamedIn(before: readonly ListedFile[], now: readonly ListedFil
   return next;
 }
 
-/** The names files had and have in all steps of an asset. */
+/** The names files had and have in all steps of a record. */
 export class Names {
   readonly #next = new Map<string, string>();
   readonly #here = new Map<string, ReadonlySet<string>>();

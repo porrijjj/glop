@@ -2,10 +2,10 @@
 import { expect, test } from 'vitest';
 import { withNames } from '#backend/cache/said-names.ts';
 import { EXTENSION, SETUP } from '#backend/cache/sample-extension.ts';
-import { currentAsset } from '#backend/files/current.ts';
-import type { AssetEvent } from '#backend/files/events.ts';
-import type { SavedAsset } from '#backend/files/read.ts';
-import { assetEvents } from './asset.ts';
+import { currentStaged } from '#backend/files/current.ts';
+import type { StagedEvent } from '#backend/files/events.ts';
+import type { SavedStaged } from '#backend/files/read.ts';
+import { stagedEvents } from './asset.ts';
 
 const part = (name: string) => ({ name, parent: null, steps: [{ stage: 'bake' }], deleted: false });
 const text = {
@@ -19,8 +19,8 @@ const text = {
 };
 
 /** What it says after these events. */
-function saidAfter(...events: readonly AssetEvent[]) {
-  const saved: SavedAsset = {
+function saidAfter(...events: readonly StagedEvent[]) {
+  const saved: SavedStaged = {
     type: text.type,
     subtype: text.subtype,
     id: 'layer-cake',
@@ -33,11 +33,11 @@ function saidAfter(...events: readonly AssetEvent[]) {
     folder: undefined,
     events: events.map((event, n) => Object.assign({ id: String(n), at: new Date(n), order: new Date(n) }, event)),
   };
-  const here = SETUP.withAssets.get(EXTENSION.id);
-  const all = here && assetEvents(saved, currentAsset(here.types.get('cake'), saved, SETUP.team), here, SETUP);
+  const here = SETUP.withTypes.get(EXTENSION.id);
+  const all = here && stagedEvents(saved, currentStaged(here.types.get('cake'), saved, SETUP.team), here, SETUP);
   return all?.map(({ name, row }) => ({ name: withNames(name, SETUP), row }));
 }
-const handIn = (step: string, letter: string, ...sources: readonly string[]): AssetEvent => ({
+const handIn = (step: string, letter: string, ...sources: readonly string[]): StagedEvent => ({
   what: 'handed in',
   who: { name: 'Ann' },
   step,

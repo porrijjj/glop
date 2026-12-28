@@ -1,7 +1,7 @@
-/** Works out how the steps of an asset stand from what happened to it, in the shapes the rules take. */
+/** Works out how the steps of a record stand from what happened to it, in the shapes the rules take. */
 import { addressOf } from '#backend/rules/files.ts';
 import { apartIn, type Last, listing, withFiles } from './branches.ts';
-import type { AssetEvent } from './events.ts';
+import type { StagedEvent } from './events.ts';
 import { Judgement, type MayReview, resultFrom, type Said, verdictFrom } from './judgement.ts';
 import { Names } from './renamed.ts';
 import type { Report, Result, Step } from '#backend/rules/shapes.ts';
@@ -10,11 +10,11 @@ import { givenTo, whoOf } from './who.ts';
 import { printsOf, type Views, viewsOf } from './views.ts';
 import { type HandIn, type Makers, makersOf, type Since, type Work, Works } from './works.ts';
 
-type Event<What extends AssetEvent['what']> = Happened<Extract<AssetEvent, { what: What }>>;
+type Event<What extends StagedEvent['what']> = Happened<Extract<StagedEvent, { what: What }>>;
 type Live = Event<'live'>;
 type Judged = Event<'validated' | 'reviewed'>;
 
-/** What the plan, the asset type and the team say about each step, once they are known. None of it comes from a report. */
+/** What the plan, the type and the team say about each step, once they are known. None of it comes from a report. */
 export interface Today {
   readonly revisions: ReadonlyMap<string, string>;
   /** The steps it is built on. */
@@ -47,7 +47,7 @@ interface StepNow {
   assigned: Event<'assigned'> | undefined;
 }
 
-/** Anybody may until the plan, the asset type and the team are known. */
+/** Anybody may until the plan, the type and the team are known. */
 const mayReviewIn = (today: Today | undefined, work?: Work): MayReview =>
   work && today ? (review) => today.mayReview(makersOf(work), review) : () => true;
 
@@ -61,12 +61,12 @@ export class History {
   readonly names = new Names();
   canceled: Event<'canceled'> | undefined;
 
-  constructor(events: readonly Happened<AssetEvent>[] = []) {
+  constructor(events: readonly Happened<StagedEvent>[] = []) {
     for (const event of events) this.add(event);
   }
 
   /** Goes on with what happened next. Only this order counts, since a clock can be wrong. */
-  add(event: Happened<AssetEvent>): void {
+  add(event: Happened<StagedEvent>): void {
     this.#places.set(event.id, this.#places.size);
     switch (event.what) {
       case 'canceled':

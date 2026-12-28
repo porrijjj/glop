@@ -179,7 +179,7 @@ export function forSubtypes(...all: readonly Pick<Said, 'filter'>[]): Pick<Choic
 }
 
 type Naming = Pick<Said, 'filter'> & { readonly choices?: readonly Pick<Said, 'filter'>[] };
-/** The asset types that a property and its choices are for, as far as they name any. */
+/** The types that a property and its choices are for, as far as they name any. */
 export const subtypesIn = (one: Naming): string[] => [
   ...new Set(
     [one, ...(one.choices ?? [])].flatMap(({ filter: own = {} }) => Object.values(own).flatMap((some) => some ?? [])),
@@ -187,7 +187,7 @@ export const subtypesIn = (one: Naming): string[] => [
 ];
 
 /**
- * What is wrong with the asset types that these name, one sentence each. `typesOf` gives all of an extension, or none while
+ * What is wrong with the types that these name, one sentence each. `typesOf` gives all of an extension, or none while
  * nobody can tell. Another one can be right.
  */
 export const unknownSubtypes = (
@@ -224,7 +224,7 @@ const askedAs = ({ name, several = [] }: Pick<Said, 'name' | 'several'>, id: str
   several: several.filter((one) => one === OF_ASSETS),
   choices: all,
 });
-/** The choice properties that the rules of an extension can ask its assets about: what its assets say, and not what is calculated. */
+/** The choice properties that the rules of an extension can ask its records about: what its records say, and not what is calculated. */
 export function askableIn(extension: string, { properties = [], choices: more = [] }: Declares): ChoiceProperty[] {
   return [
     ...GROWING.flatMap(({ id, name, several = [] }) => {

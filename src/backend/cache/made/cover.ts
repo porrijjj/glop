@@ -39,8 +39,8 @@ export function coverAmong(
   return page;
 }
 
-/** Of its furthest stage, the whole asset before its parts, and what somebody works on before what was handed in. */
-export function coverOfAsset({ now }: Standing, folder: string | undefined, by: Choosing): CoverFile | undefined {
+/** Of its furthest stage, the whole record before its parts, and what somebody works on before what was handed in. */
+export function coverOfStaged({ now }: Standing, folder: string | undefined, by: Choosing): CoverFile | undefined {
   if (!now || folder === undefined) return undefined;
   const order = now.whole.stages.map(({ id }) => id);
   const steps = Array.from(now.steps.values(), ({ step }) => step).toSorted(

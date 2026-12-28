@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import { mayReview } from '#backend/rules/report.ts';
 import type { Review, Step } from '#backend/rules/shapes.ts';
-import { type AssetEvent, assetEvent } from './events.ts';
+import { type StagedEvent, stagedEvent } from './events.ts';
 import { History } from './history.ts';
 import { commentsOf } from './now.ts';
 import { saidNow } from './said.ts';
@@ -10,8 +10,8 @@ import { saidNow } from './said.ts';
 const [ANN, BO, CY] = [{ name: 'Ann' }, { name: 'Bo' }, { name: 'Cy' }];
 const file = (path: string, letter: string) => ({ path, sha256: letter.repeat(64) });
 
-type HandIn = Extract<AssetEvent, { what: 'handed in' }>;
-const after = (...events: readonly AssetEvent[]) =>
+type HandIn = Extract<StagedEvent, { what: 'handed in' }>;
+const after = (...events: readonly StagedEvent[]) =>
   new History(events.map((event, n) => Object.assign({ id: String(n), at: new Date(n) }, event)));
 const handIn = (step: string, who: typeof ANN, ...files: HandIn['files']): HandIn => ({
   what: 'handed in',
@@ -20,10 +20,10 @@ const handIn = (step: string, who: typeof ANN, ...files: HandIn['files']): HandI
   files,
 });
 /** The same after the events with these numbers. */
-const following = (event: AssetEvent, ...numbers: readonly number[]): AssetEvent =>
+const following = (event: StagedEvent, ...numbers: readonly number[]): StagedEvent =>
   event.what === 'handed in' ? { ...event, follows: numbers.map(String) } : event;
 /** About the hand-in with this number. */
-const found = (step: string, number: number, about: { file?: string; against?: string }): AssetEvent => ({
+const found = (step: string, number: number, about: { file?: string; against?: string }): StagedEvent => ({
   what: 'validated',
   step,
   hand_in: String(number),
@@ -43,9 +43,9 @@ const review = {
   user_type: 'person',
   verdict: 'approved',
 } as const;
-const reviewed = (...results: string[]): AssetEvent => ({ ...review, results });
+const reviewed = (...results: string[]): StagedEvent => ({ ...review, results });
 /** The validations a review of two files covers after these events. */
-const covers = (...events: readonly AssetEvent[]) => {
+const covers = (...events: readonly StagedEvent[]) => {
   const history = after(handIn('bake', ANN, file('left.txt', 'a'), file('right.txt', 'b')), ...events);
   return history.step('bake').report?.review?.validations;
 };
@@ -73,7 +73,7 @@ test('two files that swap their names have to be looked at again', () => {
   expect(history.step('bake')).toEqual({ maker: { by: 'Bo' }, files: [file('left.txt', 'b'), file('right.txt', 'a')] });
 });
 
-const judged = (number: string, verdict: 'approved' | 'needs changes'): AssetEvent => ({
+const judged = (number: string, verdict: 'approved' | 'needs changes'): StagedEvent => ({
   ...review,
   hand_in: number,
   results: [],
@@ -84,7 +84,7 @@ test('files are only what a reviewer saw when every name goes with what it had t
   const [left, right] = [file('left.txt', 'a'), file('right.txt', 'b')];
   const swapped = [file('left.txt', 'b'), file('right.txt', 'a')];
   const [west, east] = [file('west.txt', 'a'), file('east.txt', 'b')];
-  const verdictAfter = (...events: readonly AssetEvent[]) =>
+  const verdictAfter = (...events: readonly StagedEvent[]) =>
     after(handIn('bake', ANN, left, right), ...events).step('bake').report?.review?.verdict;
   const renamed = following(handIn('bake', ANN, west, east), 0);
   expect(verdictAfter(judged('0', 'approved'), renamed)).toBe('approved');
@@ -107,9 +107,9 @@ test('what comes after a missing hand-in stands beside the last one that is ther
 });
 
 test('whoever took over a step last works on it, and who made its files stays', () => {
-  const live: AssetEvent = { what: 'live', who: ANN, step: 'bake', files: [{ path: 'base.txt' }] };
-  const given: AssetEvent = { what: 'assigned', who: CY, step: 'bake', to: BO };
-  const unsigned: AssetEvent = { what: 'live', step: 'bake', files: [{ path: 'base.txt' }] };
+  const live: StagedEvent = { what: 'live', who: ANN, step: 'bake', files: [{ path: 'base.txt' }] };
+  const given: StagedEvent = { what: 'assigned', who: CY, step: 'bake', to: BO };
+  const unsigned: StagedEvent = { what: 'live', step: 'bake', files: [{ path: 'base.txt' }] };
   const made = handIn('bake', CY, file('base.txt', 'a'));
   const all = [
     [live, given],
@@ -160,7 +160,7 @@ test('a review counts as long as its step is built on the same', () => {
     mayReview: () => true,
   };
   /** The revision its report is about. The rules only take the one of today. */
-  const about = (...more: readonly AssetEvent[]) =>
+  const about = (...more: readonly StagedEvent[]) =>
     after(base, handIn('ice', ANN, file('ice.txt', 'c')), iceOn('0'), ...more).step('ice', today).report?.revision;
   expect(about()).toBe('now');
   expect(about(following(handIn('bake', BO, file('bottom.txt', 'a')), 0))).toBe('now');
@@ -185,8 +185,8 @@ test('the same files bring back what was said about them, also when the source t
 });
 
 test('whoever asked for changes has the last word until a review follows theirs', () => {
-  const asked: AssetEvent = { ...review, results: [], verdict: 'needs changes' };
-  const verdictAfter = (...events: readonly AssetEvent[]) =>
+  const asked: StagedEvent = { ...review, results: [], verdict: 'needs changes' };
+  const verdictAfter = (...events: readonly StagedEvent[]) =>
     after(handIn('bake', ANN, file('base.txt', 'a')), asked, ...events).step('bake').report?.review?.verdict;
   expect(verdictAfter(reviewed())).toBe('needs changes');
   expect(verdictAfter({ ...review, results: [], follows: ['1'] })).toBe('approved');
@@ -202,7 +202,7 @@ const salty = {
 } as const;
 
 /** The outcomes that count after these events. */
-const outcomes = (...events: readonly AssetEvent[]) => {
+const outcomes = (...events: readonly StagedEvent[]) => {
   const { report } = after(handIn('bake', ANN, file('base.txt', 'a')), ...events).step('bake');
   return report?.results.map((one) => one.outcome);
 };
@@ -221,7 +221,7 @@ const today = {
 };
 
 /** The review that counts after these events. */
-const counting = (...events: readonly AssetEvent[]) => after(...events).step('bake', today).report?.review;
+const counting = (...events: readonly StagedEvent[]) => after(...events).step('bake', today).report?.review;
 
 test('approvals of two branches count together, whichever came last', () => {
   const [crust, less] = [{ ...salty, outcome: 'open', where: 'crust' } as const, reviewed('1')];
@@ -236,7 +236,7 @@ test('approvals of two branches count together, whichever came last', () => {
 
 const by = (who: typeof ANN) => handIn('bake', who, file('base.txt', 'a'));
 /** Everybody who made the files after these events. */
-const makers = (...events: readonly AssetEvent[]) => {
+const makers = (...events: readonly StagedEvent[]) => {
   const { maker, other_makers: others = [] } = after(...events).step('bake');
   return [maker, ...others].map((one) => one?.by);
 };
@@ -247,13 +247,13 @@ test('whoever hands in the same without knowing of it made it too, whichever cam
     ['Bo', 'Ann'],
   ]);
   expect(makers(by(ANN), following(by(CY), 0))).toEqual(['Ann']); // Cy knew of it
-  const own: AssetEvent = { ...review, results: [], who: { name: 'ANN' }, verdict: 'needs changes' };
+  const own: StagedEvent = { ...review, results: [], who: { name: 'ANN' }, verdict: 'needs changes' };
   const both = [by(BO), by(ANN)];
   const reviews = [counting(...both, own, reviewed()), counting(...both, reviewed(), own)];
   expect(reviews.map((one) => one?.who.by)).toEqual(['Cy', 'Cy']);
 });
 
-const allowed = (path: string) => assetEvent.says.safeParse(handIn('bake', ANN, file(path, 'a'))).success;
+const allowed = (path: string) => stagedEvent.says.safeParse(handIn('bake', ANN, file(path, 'a'))).success;
 
 test('a name that some system has no file for is refused', () => {
   const names = [
@@ -274,7 +274,7 @@ test('a name that some system has no file for is refused', () => {
 
 test('a comment keeps a spot that only the type of its file understands', () => {
   const seen = { step: 'ideas', path: 'level.json', sha256: 'a'.repeat(64), spot: { tile: [3, 4] } };
-  const event = assetEvent.says.parse({ what: 'commented', text: 'Too steep.', file: seen });
+  const event = stagedEvent.says.parse({ what: 'commented', text: 'Too steep.', file: seen });
   const events = saidNow([Object.assign({ id: '1', at: new Date(0), order: new Date(0) }, event)]);
   expect(commentsOf({ events })[0]?.file).toEqual(seen);
 });

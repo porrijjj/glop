@@ -1,12 +1,12 @@
-/** The steps of an asset and the order they are done in. */
+/** The steps of a record and the order they are done in. */
 import { type Graph, leadsBack, turns, walk } from './graph.ts';
 import { refuse } from './invalid.ts';
 import { asFile } from './files.ts';
 import { byCharacter, duplicates, idsOf } from './lists.ts';
 import { neededIn } from './asset-type.ts';
-import type { Asset, AssetType, Stage, Step } from './shapes.ts';
+import type { StagedWork, StagedType, Stage, Step } from './shapes.ts';
 
-/** What a step is called everywhere: its stage alone for the whole asset, part.stage for a part. */
+/** What a step is called everywhere: its stage alone for the whole record, part.stage for a part. */
 export const keyOf = ({ part, stage }: Pick<Step, 'part' | 'stage'>): string =>
   part === undefined ? stage : `${part}.${stage}`;
 
@@ -21,15 +21,15 @@ export interface Plan {
 }
 
 /**
- * The asset with a step for every stage it still has to go through and has none for: the whole asset, with nothing handed
- * in. Nothing is written to the asset's file. A stage its type calls optional is left out until it has a step.
+ * The record with a step for every stage it still has to go through and has none for: the whole record, with nothing handed
+ * in. Nothing is written to the record's file. A stage its type calls optional is left out until it has a step.
  */
-export function withMissing(type: AssetType, asset: Asset): Asset {
-  const missing = idsOf(neededIn(type)).filter((stage) => !asset.steps.some((step) => step.stage === stage));
-  return { ...asset, steps: [...asset.steps, ...missing.map((stage) => ({ stage }))] };
+export function withMissing(type: StagedType, work: StagedWork): StagedWork {
+  const missing = idsOf(neededIn(type)).filter((stage) => !work.steps.some((step) => step.stage === stage));
+  return { ...work, steps: [...work.steps, ...missing.map((stage) => ({ stage }))] };
 }
 
-function partProblems({ parts = [] }: Asset): string[] {
+function partProblems({ parts = [] }: StagedWork): string[] {
   const known = new Set(parts.map((part) => part.id));
   const above = new Map(parts.map(({ id, parent }) => [id, parent === undefined ? [] : [parent]]));
   return [
@@ -43,13 +43,13 @@ function partProblems({ parts = [] }: Asset): string[] {
   ];
 }
 
-const isPlanned = (asset: Asset, stage: string) =>
-  asset.steps.some((step) => step.stage === stage && step.part === undefined);
+const isPlanned = (work: StagedWork, stage: string) =>
+  work.steps.some((step) => step.stage === stage && step.part === undefined);
 
 /** Whether the part and the stage of a step are there. */
-function placeProblems(key: string, { part, stage }: Step, asset: Asset, { own, stages }: AssetType): string[] {
+function placeProblems(key: string, { part, stage }: Step, work: StagedWork, { own, stages }: StagedType): string[] {
   const unknown =
-    part === undefined || (asset.parts ?? []).some((one) => one.id === part)
+    part === undefined || (work.parts ?? []).some((one) => one.id === part)
       ? []
       : [`Step ${key}: unknown part ${part}`];
   // Every step began in a stage that was there, so when it isn't, the extension changed
@@ -58,7 +58,7 @@ function placeProblems(key: string, { part, stage }: Step, asset: Asset, { own, 
       ...unknown,
       `Step ${key}: stage ${stage} is not in asset type ${own}. Install a version of its extension that includes it`,
     ];
-  if (!isPlanned(asset, stage))
+  if (!isPlanned(work, stage))
     return [
       ...unknown,
       `Step ${key}: stage ${stage} is not planned for the whole asset, so add a step for ${stage} on the whole asset first`,
@@ -66,11 +66,11 @@ function placeProblems(key: string, { part, stage }: Step, asset: Asset, { own, 
   return unknown;
 }
 
-function stepContentProblems(step: Step, asset: Asset, stages: readonly Stage[]): string[] {
+function stepContentProblems(step: Step, work: StagedWork, stages: readonly Stage[]): string[] {
   const key = keyOf(step);
   const { stage, files = [], live = [], attachments = [] } = step;
   const own = stages.find((one) => one.id === stage);
-  const onlyOne = own?.holds === 'one' && isPlanned(asset, stage);
+  const onlyOne = own?.holds === 'one' && isPlanned(work, stage);
   const linking = idsOf(stages.filter((one) => one.links === true));
   const elsewhere = (what: string) => (linking.length > 0 ? `, or put the link in ${what}${linking.join(' or ')}` : '');
   const isLink = (file: (typeof live)[number]) => 'link' in asFile(file);
@@ -96,15 +96,15 @@ function stepContentProblems(step: Step, asset: Asset, stages: readonly Stage[])
 }
 
 /** What the stages of its steps can't hold. That changes with every file, and no plan depends on it. */
-export function contentProblems({ stages }: AssetType, asset: Asset): string[] {
-  return asset.steps.flatMap((step) => stepContentProblems(step, asset, stages));
+export function contentProblems({ stages }: StagedType, work: StagedWork): string[] {
+  return work.steps.flatMap((step) => stepContentProblems(step, work, stages));
 }
 
-function stepProblems(step: Step, asset: Asset, type: AssetType, known: ReadonlyMap<string, Step>): string[] {
+function stepProblems(step: Step, work: StagedWork, type: StagedType, known: ReadonlyMap<string, Step>): string[] {
   const key = keyOf(step);
   const unknown = (step.after ?? []).filter((other) => !known.has(other));
   return [
-    ...placeProblems(key, step, asset, type),
+    ...placeProblems(key, step, work, type),
     ...unknown.map((other) => `Step ${key}: waits for unknown step ${other}`),
   ];
 }
@@ -116,11 +116,11 @@ const planned = (steps: Steps, part: string | undefined, stage: string): string[
   return steps.has(key) ? [key] : [];
 };
 
-function previousOf(steps: Steps, asset: Asset, stages: readonly string[]): ReadonlyMap<string, string> {
+function previousOf(steps: Steps, work: StagedWork, stages: readonly string[]): ReadonlyMap<string, string> {
   return new Map(
     [...steps].flatMap(([key, { part, stage }]) => {
       const earlier = stages.slice(0, stages.indexOf(stage)).toReversed();
-      const [previous] = around(asset, part).flatMap((section) =>
+      const [previous] = around(work, part).flatMap((section) =>
         earlier.flatMap((one) => planned(steps, section, one)),
       );
       return previous === undefined ? [] : [[key, previous] as const];
@@ -128,14 +128,14 @@ function previousOf(steps: Steps, asset: Asset, stages: readonly string[]): Read
   );
 }
 
-/** The steps each step waits for, by the rules that need no words in the asset. Each leads to an earlier stage, or to a deeper part in the same stage. */
-function waitsOf(steps: Steps, asset: Asset, previous: ReadonlyMap<string, string>): Graph {
+/** The steps each step waits for, by the rules that need no words in the record. Each leads to an earlier stage, or to a deeper part in the same stage. */
+function waitsOf(steps: Steps, work: StagedWork, previous: ReadonlyMap<string, string>): Graph {
   const waits = new Map([...steps].map(([key, step]) => [key, new Set(step.after)]));
   for (const [key, { part, stage }] of steps) {
     const before = previous.get(key);
     if (before !== undefined) waits.get(key)?.add(before);
-    // In the same stage, the parts inside something come before it, so the whole asset comes last.
-    const [outer] = around(asset, part)
+    // In the same stage, the parts inside something come before it, so the whole record comes last.
+    const [outer] = around(work, part)
       .slice(1)
       .flatMap((section) => planned(steps, section, stage));
     if (outer !== undefined) waits.get(outer)?.add(key);
@@ -143,23 +143,23 @@ function waitsOf(steps: Steps, asset: Asset, previous: ReadonlyMap<string, strin
   return new Map(Array.from(waits, ([key, others]) => [key, Array.from(others).toSorted(byCharacter)]));
 }
 
-/** A part and everything it is inside, from the inside out. Undefined is the whole asset. */
-export function around(asset: Asset, part: string | undefined): (string | undefined)[] {
+/** A part and everything it is inside, from the inside out. Undefined is the whole record. */
+export function around(work: StagedWork, part: string | undefined): (string | undefined)[] {
   if (part === undefined) return [undefined];
-  return [part, ...around(asset, asset.parts?.find((one) => one.id === part)?.parent)];
+  return [part, ...around(work, work.parts?.find((one) => one.id === part)?.parent)];
 }
 
-/** Refuses an asset whose parts or steps can't be planned like this, and names what is wrong with those steps besides. */
-export function planOf(type: AssetType, asset: Asset, besides: readonly string[] = []): Plan {
-  refuse(partProblems(asset));
-  const steps = new Map(asset.steps.map((step) => [keyOf(step), step]));
+/** Refuses a record whose parts or steps can't be planned like this, and names what is wrong with those steps besides. */
+export function planOf(type: StagedType, work: StagedWork, besides: readonly string[] = []): Plan {
+  refuse(partProblems(work));
+  const steps = new Map(work.steps.map((step) => [keyOf(step), step]));
   refuse([
-    ...(steps.size === asset.steps.length ? [] : ['Duplicate step in asset plan']),
-    ...[...steps.values()].flatMap((step) => stepProblems(step, asset, type, steps)),
+    ...(steps.size === work.steps.length ? [] : ['Duplicate step in asset plan']),
+    ...[...steps.values()].flatMap((step) => stepProblems(step, work, type, steps)),
     ...besides,
   ]);
-  const previous = previousOf(steps, asset, idsOf(type.stages));
-  const waits = waitsOf(steps, asset, previous);
+  const previous = previousOf(steps, work, idsOf(type.stages));
+  const waits = waitsOf(steps, work, previous);
   const { order, loops } = walk(waits);
   // In the order they would be done, so the first one comes again at the end
   const [loop] = loops.map((names) => [...names, ...names.slice(0, 1)].toReversed());

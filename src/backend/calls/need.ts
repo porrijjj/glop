@@ -33,7 +33,7 @@ export async function need(here: Here, project: string, installing: New, adding:
   return isNew;
 }
 
-/** From then on the project does without it. Its assets stay, and are there again once it needs the extension again. */
+/** From then on the project does without it. Its records stay, and are there again once it needs the extension again. */
 export async function leave(here: Here, project: string, id: string): Promise<void> {
   await here.change(project, (_, all) => {
     all.edit(formats.project, PROJECT, (now) => {

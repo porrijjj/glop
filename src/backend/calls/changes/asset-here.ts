@@ -1,21 +1,21 @@
 import { type Standing, standingOf } from '#backend/cache/made/standing.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
-import { type CurrentAsset, currentAsset } from '#backend/files/current.ts';
+import { type CurrentStaged, currentStaged } from '#backend/files/current.ts';
 import { keyOf, withMissing } from '#backend/rules/plan.ts';
-import type { AssetType } from '#backend/rules/shapes.ts';
-import { assetCalled } from './changeable.ts';
+import type { StagedType } from '#backend/rules/shapes.ts';
+import { stagedCalled } from './changeable.ts';
 import { type ExtensionHere, extensionFor, notFit } from './checked.ts';
 import { nameOf } from './signed.ts';
 
-type SavedAsset = ReturnType<typeof assetCalled>;
-type Step = CurrentAsset['asset']['steps'][number];
+type SavedStaged = ReturnType<typeof stagedCalled>;
+type Step = CurrentStaged['work']['steps'][number];
 
-/** An asset that somebody goes on with. */
-export interface AssetHere extends CurrentAsset {
-  readonly saved: SavedAsset;
+/** A record that somebody goes on with. */
+export interface StagedHere extends CurrentStaged {
+  readonly saved: SavedStaged;
   readonly here: ExtensionHere;
-  readonly type: AssetType;
+  readonly type: StagedType;
   /** What is known about a file of the project. */
   readonly look: Now['look'];
   /** Where its steps stand. None while it breaks a rule. */
@@ -24,24 +24,24 @@ export interface AssetHere extends CurrentAsset {
   readonly problems: Standing['problems'];
 }
 
-interface Current extends Pick<AssetHere, 'saved' | 'here'> {
+interface Current extends Pick<StagedHere, 'saved' | 'here'> {
   /** None when its extension has no such type. */
-  readonly type: AssetType | undefined;
-  readonly current: CurrentAsset;
+  readonly type: StagedType | undefined;
+  readonly current: CurrentStaged;
 }
 
 function currentIn(now: Now, name: string): Current {
-  const saved = assetCalled(now, name);
+  const saved = stagedCalled(now, name);
   const here = extensionFor(now, saved);
   const type = here.types.get(saved.subtype);
-  return { saved, here, type, current: currentAsset(type, saved, now.setup.users) };
+  return { saved, here, type, current: currentStaged(type, saved, now.setup.users) };
 }
 
-/** The asset with this name, unless somebody canceled it. */
-export function assetGoingOn(now: Now, name: string): Current {
+/** The record with this name, unless somebody canceled it. */
+export function stagedGoingOn(now: Now, name: string): Current {
   const found = currentIn(now, name);
   const { saved, current } = found;
-  const { canceled } = current.asset;
+  const { canceled } = current.work;
   if (canceled) {
     const { who, why } = canceled;
     const by = nameOf(now, who.by);
@@ -52,13 +52,13 @@ export function assetGoingOn(now: Now, name: string): Current {
   return found;
 }
 
-/** The asset with this name, unless nobody can go on with its steps now. */
-export const assetHere = (now: Now, name: string): AssetHere => withSteps(now, assetGoingOn(now, name));
+/** The record with this name, unless nobody can go on with its steps now. */
+export const stagedHere = (now: Now, name: string): StagedHere => withSteps(now, stagedGoingOn(now, name));
 
 /** The same for one that somebody only takes something from, so it can also be canceled. */
-export const assetThere = (now: Now, name: string): AssetHere => withSteps(now, currentIn(now, name));
+export const stagedThere = (now: Now, name: string): StagedHere => withSteps(now, currentIn(now, name));
 
-function withSteps(now: Now, { saved, here, type, current }: Current): AssetHere {
+function withSteps(now: Now, { saved, here, type, current }: Current): StagedHere {
   const { look } = now;
   const { now: standing, problems } = standingOf(saved, { ...here, setup: now.setup }, { look });
   if (!type || !current.today)
@@ -67,11 +67,11 @@ function withSteps(now: Now, { saved, here, type, current }: Current): AssetHere
 }
 
 /** Its steps by their keys, also those without a line of their own yet. */
-export const planned = ({ type, asset }: AssetHere): Map<string, Step> =>
-  new Map(withMissing(type, asset).steps.map((step) => [keyOf(step), step]));
+export const planned = ({ type, work }: StagedHere): Map<string, Step> =>
+  new Map(withMissing(type, work).steps.map((step) => [keyOf(step), step]));
 
 /** What people call a step, such as "Base, Bake". */
-export function titleOf({ here, asset }: Pick<AssetHere, 'here' | 'asset'>, { stage, part }: Step): string {
-  const names = [asset.parts?.find(({ id }) => id === part), here.extension.stages.find(({ id }) => id === stage)];
+export function titleOf({ here, work }: Pick<StagedHere, 'here' | 'work'>, { stage, part }: Step): string {
+  const names = [work.parts?.find(({ id }) => id === part), here.extension.stages.find(({ id }) => id === stage)];
   return names.flatMap((one) => one?.name ?? []).join(', ');
 }

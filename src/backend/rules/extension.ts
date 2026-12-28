@@ -1,4 +1,4 @@
-/** What can be wrong with what an extension brings for assets. Everything it names has to be there, and has to fit together. */
+/** What can be wrong with what an extension brings for records. Everything it names has to be there, and has to fit together. */
 import { askable, askableIds, choicesFor, typesWith } from './asked.ts';
 import { asFile } from './files.ts';
 import { asksIn } from './filters.ts';
@@ -9,7 +9,7 @@ import { propertyProblems } from './properties.ts';
 import type { Extension, Stage, Tool, Validation } from './shapes.ts';
 import { wholeId } from './whole-ids.ts';
 
-/** All its asset types as everybody else names them. */
+/** All its types as everybody else names them. */
 export const typesOf = ({ id, asset_types: types }: Pick<Extension, 'id' | 'asset_types'>): string[] =>
   types.map((type) => wholeId(id, type.id));
 /** The same of some of them. */
@@ -81,7 +81,7 @@ function unknownIn(extension: Extension, { name, types, stages, filter }: Valida
   ];
 }
 
-/** Whether the types, stages and choices of a validation or tool can meet in one asset. */
+/** Whether the types, stages and choices of a validation or tool can meet in one record. */
 function unusableIn(extension: Extension, { name, types, stages, filter }: Validation | Tool): string[] {
   // One that names no types is for all with one of its stages
   if (types.length === 0)
@@ -121,7 +121,7 @@ export const rowProblems = (extension: Extension, row: Validation | Tool): strin
   ...unusableIn(extension, row),
 ];
 
-/** What only an asset can have, so without an asset type nothing uses it. */
+/** What only a record with stages can have, so without a type nothing uses it. */
 const OF_ASSETS = ['stages', 'validations', 'tools', 'file_properties', 'data'] as const;
 
 function unusedIn(extension: Extension): string[] {

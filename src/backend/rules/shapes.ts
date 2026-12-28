@@ -1,5 +1,5 @@
 /**
- * What the rules are about: what an extension brings, and an asset with its steps. How each of them is saved is in
+ * What the rules are about: what an extension brings, and a record with its steps. How each of them is saved is in
  * `#backend/files/formats.ts`, and `now.ts` there makes these out of it.
  */
 import type { IconName } from '#calls/shapes/icons.ts';
@@ -115,15 +115,15 @@ export interface Stage extends Named {
   readonly holds: 'one' | 'several';
   /** Whether links count as files here. */
   readonly links?: boolean;
-  /** The properties an asset needs a value for before this stage can be approved. */
+  /** The properties a record needs a value for before this stage can be approved. */
   readonly requires?: Ids;
 }
 
-/** Which assets and steps a validation or tool is for. */
+/** Which records and steps a validation or tool is for. */
 export interface Fitting extends Named {
   readonly types: Ids;
   readonly stages: Ids;
-  /** Only for assets with one of these choices of each property. */
+  /** Only for records with one of these choices of each property. */
   readonly filter?: Filter;
   readonly files?: Files;
 }
@@ -145,11 +145,11 @@ interface Approval {
   readonly open_results: 'allowed' | 'block';
 }
 
-/** What an extension brings to make assets with. How a tool starts is nothing for a rule. */
+/** What an extension brings to make records with. How a tool starts is nothing for a rule. */
 export interface Extension extends Named {
   readonly asset_types: readonly (Named & {
     readonly about: string;
-    /** In the order an asset goes through them. */
+    /** In the order a record goes through them. */
     readonly stages: Ids;
     readonly optional?: Ids;
     readonly approval: Approval;
@@ -196,7 +196,7 @@ export interface Report {
   readonly review?: Review;
 }
 
-/** The work on the whole asset, or on one part, in one stage. */
+/** The work on the whole record, or on one part, in one stage. */
 export interface Step {
   readonly part?: string;
   readonly stage: string;
@@ -213,7 +213,7 @@ export interface Step {
   readonly data?: Data;
 }
 
-export interface Asset extends Named {
+export interface StagedWork extends Named {
   /** A whole ID, such as `flags/banner`. */
   readonly type: string;
   readonly about?: string;
@@ -231,8 +231,8 @@ export interface Asset extends Named {
   readonly data?: Data;
 }
 
-/** An asset type with everything that an asset of it can have. */
-export interface AssetType {
+/** A type with everything that a record of it can have. */
+export interface StagedType {
   /** Such as `flags/banner`. */
   readonly id: string;
   /** What its extension calls it, such as `banner`. */
@@ -240,7 +240,7 @@ export interface AssetType {
   readonly name: string;
   /** The one that says all this. */
   readonly extension: { readonly id: string; readonly name: string };
-  /** In the order an asset goes through them. */
+  /** In the order a record goes through them. */
   readonly stages: readonly Stage[];
   /** The IDs of the stages it can do without. */
   readonly optional: readonly string[];

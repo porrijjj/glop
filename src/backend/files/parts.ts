@@ -1,4 +1,4 @@
-/** The parts an asset has or had. */
+/** The parts a record has or had. */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, parse } from 'node:path';
 import { isSameName, plain } from '#backend/rules/names.ts';
@@ -45,7 +45,7 @@ function newPartId(name: string, taken: Pick<ReadonlySet<string>, 'has'>): strin
   }
 }
 
-/** Saves one with this ID, whether the asset has it, had it or never did. */
+/** Saves one with this ID, whether the record has it, had it or never did. */
 export function putPart(all: Change, record: string, id: string, part: formats.Part): void {
   const place = partAt(record, id);
   if (everyPart(all.root, record).has(id)) all.edit(formats.part, place, () => part);

@@ -1,24 +1,24 @@
-/** Saves what somebody says about an epic, a task, or an asset. */
+/** Saves what somebody says about any work. */
 import type { Before } from '#backend/calls/does.ts';
 import type { Change } from '#backend/files/change.ts';
 import * as formats from '#backend/files/formats.ts';
 import { textOf } from '#backend/files/places.ts';
-import { goesThroughStages, type SavedAsset, type SavedRecord, type SavedTask } from '#backend/files/read.ts';
-import { assetWith } from './asset-text.ts';
-import { checkAsset, extensionFor } from './checked.ts';
+import { goesThroughStages, type SavedStaged, type SavedRecord, type SavedTask } from '#backend/files/read.ts';
+import { stagedWith } from './asset-text.ts';
+import { checkStaged, extensionFor } from './checked.ts';
 import type { Said } from './said.ts';
 import { signedIfKnown } from './signed.ts';
 import { taskWith } from './task-text.ts';
 
 type Sets = ReturnType<typeof taskWith>['sets'];
 
-function setAsset(now: Before, saved: SavedAsset, said: Said, all: Change): Sets {
+function setStaged(now: Before, saved: SavedStaged, said: Said, all: Change): Sets {
   const here = extensionFor(now, saved);
   let sets: Sets = [];
-  all.edit(formats.asset, textOf(saved.place), (before) => {
-    const { text, ...after } = assetWith(now, { ...saved, text: before }, said, saved.id);
+  all.edit(formats.staged, textOf(saved.place), (before) => {
+    const { text, ...after } = stagedWith(now, { ...saved, text: before }, said, saved.id);
     ({ sets } = after);
-    checkAsset(now, here, { ...saved, text }, saved);
+    checkStaged(now, here, { ...saved, text }, saved);
     return text;
   });
   return sets;
@@ -37,6 +37,6 @@ function setTask(now: Before, saved: SavedTask, said: Said, all: Change): Sets {
 type Who = Parameters<typeof signedIfKnown>[1];
 
 export function setRecord(now: Before, saved: SavedRecord, said: Said, who: Who, all: Change): void {
-  const sets = goesThroughStages(saved) ? setAsset(now, saved, said, all) : setTask(now, saved, said, all);
+  const sets = goesThroughStages(saved) ? setStaged(now, saved, said, all) : setTask(now, saved, said, all);
   for (const one of sets) all.happened(saved.place, { ...one, ...signedIfKnown(now, who) });
 }

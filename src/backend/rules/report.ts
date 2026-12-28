@@ -1,7 +1,7 @@
 /** What somebody has to correct in the report of a step. A changed type, tag or validation is never the reason. */
 import { addressOf, handedIn } from './files.ts';
 import { keyOf } from './plan.ts';
-import type { AssetType, Report, Review, Step } from './shapes.ts';
+import type { StagedType, Report, Review, Step } from './shapes.ts';
 import { isSame, unclear, type User } from './team.ts';
 
 function resultProblems(step: Step, report: Report, key: string, reach: ReadonlySet<string>): string[] {
@@ -29,19 +29,19 @@ const isMaker = (
   name: string,
 ): boolean => [maker, ...others].some((one) => one !== undefined && isSame(team, name, one.by));
 
-/** Whether this review counts: anybody the asset type allows may give one, except whoever made the files. */
+/** Whether this review counts: anybody the type allows may give one, except whoever made the files. */
 export const mayReview = (
-  { approval }: Pick<AssetType, 'approval'>,
+  { approval }: Pick<StagedType, 'approval'>,
   team: readonly User[],
   made: Pick<Step, 'maker' | 'other_makers'>,
   { who, kind }: Pick<Review, 'who' | 'kind'>,
 ): boolean => approval.by.includes(kind) && !isMaker(team, made, who.by);
 
 /**
- * Who may review: anyone the asset type allows, except whoever made the files. The review says whether it was a person or an
+ * Who may review: anyone the type allows, except whoever made the files. The review says whether it was a person or an
  * agent, whatever the team says now.
  */
-function reviewProblems(type: AssetType, step: Step, { review, results }: Report, key: string, team: readonly User[]) {
+function reviewProblems(type: StagedType, step: Step, { review, results }: Report, key: string, team: readonly User[]) {
   if (!review) return [];
   const allowed = type.approval.by;
   const { maker, other_makers: others = [] } = step;
@@ -60,7 +60,7 @@ function reviewProblems(type: AssetType, step: Step, { review, results }: Report
 
 /** `reach` has the files the step can be compared with. */
 export function reportProblems(
-  type: AssetType,
+  type: StagedType,
   step: Step,
   reach: ReadonlySet<string>,
   team: readonly User[],

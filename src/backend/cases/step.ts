@@ -2,12 +2,12 @@ import { addressOf, handedIn } from '#backend/rules/files.ts';
 import { idsOf } from '#backend/rules/lists.ts';
 import { approvalProblems } from '#backend/rules/notes.ts';
 import { fileOutcome, fileWorkflow, reviewOutcome, validationOutcome } from '#backend/rules/outcomes.ts';
-import type { Asset, AssetType } from '#backend/rules/shapes.ts';
+import type { StagedWork, StagedType } from '#backend/rules/shapes.ts';
 import type { StepWorkflow } from '#backend/rules/steps.ts';
 import { toolsFor, validationsFor } from '#backend/rules/validations.ts';
 
-/** Where one step of an asset stands. */
-export function stepAnswer(type: AssetType, asset: Asset, found: StepWorkflow) {
+/** Where one step of a record stands. */
+export function stepAnswer(type: StagedType, asset: StagedWork, found: StepWorkflow) {
   const { step, revision, workflow, waiting, reopened, unchosen } = found;
   const validations = validationsFor(type, asset, step);
   const files = handedIn(step).map(addressOf);

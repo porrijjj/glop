@@ -1,5 +1,5 @@
 import { joined } from './lists.ts';
-import type { Asset, AssetType } from './shapes.ts';
+import type { StagedWork, StagedType } from './shapes.ts';
 import { standing, type StepWorkflow } from './steps.ts';
 import { resultsFor, unsettled, validationsFor, withoutResult } from './validations.ts';
 
@@ -9,13 +9,13 @@ export const choicesNeeded = ({ unchosen }: Pick<StepWorkflow, 'unchosen'>): str
 
 /** What a maker or reviewer should know about a step besides its workflow progress. */
 function notesOn(
-  type: AssetType,
-  asset: Asset,
+  type: StagedType,
+  work: StagedWork,
   { step, workflow, waiting, reopened, unchosen }: StepWorkflow,
 ): string[] {
   const start = [...(waiting.length > 0 ? [`for ${joined(waiting)}`] : []), ...choicesNeeded({ unchosen })];
   if (!step.files || workflow === 'changed') return start; // nothing recorded so far is about these files
-  const validations = validationsFor(type, asset, step);
+  const validations = validationsFor(type, work, step);
   const lacking = withoutResult(validations, step);
   const open = workflow === 'in review' ? unsettled(type, validations, step) : [];
   const counted = resultsFor(validations, step);
@@ -32,13 +32,13 @@ function notesOn(
 }
 
 /** Why an approval of this step would not count, whether it can start already or not. Nothing when it would. */
-export function approvalProblems(type: AssetType, asset: Asset, found: StepWorkflow): string[] {
+export function approvalProblems(type: StagedType, work: StagedWork, found: StepWorkflow): string[] {
   const { step, revision } = found;
-  const validations = validationsFor(type, asset, step);
+  const validations = validationsFor(type, work, step);
   const results = resultsFor(validations, step);
   const failed = [...new Set(results.filter((one) => one.outcome === 'fail').map((one) => one.validation))];
   if (failed.length > 0)
     return failed.map((id) => `${validations.find((validation) => validation.id === id)?.name ?? id} failed`);
-  const now = standing(type, asset, step, revision);
-  return now.workflow === 'done' ? [] : notesOn(type, asset, { ...found, ...now, workflow: 'in review', waiting: [] });
+  const now = standing(type, work, step, revision);
+  return now.workflow === 'done' ? [] : notesOn(type, work, { ...found, ...now, workflow: 'in review', waiting: [] });
 }

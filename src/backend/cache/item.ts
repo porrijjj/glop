@@ -4,7 +4,7 @@ import { hasStages } from '#backend/rules/work.ts';
 import type { Fact } from './database.ts';
 
 /**
- * What an item is, for finding all of a collection. No collection has a `deleted` task or asset,
+ * What an item is, for finding all of a collection. No collection has `deleted` work,
  * of which only the ID and the name are known. Work that is `unread` has a file that nobody can read, so it has no type.
  */
 export type Kind = 'tasks' | 'assets' | 'team' | 'validations' | 'tools' | 'activity' | 'deleted' | 'unread';
@@ -38,7 +38,7 @@ export interface Own {
   readonly refers?: readonly Refers[];
   /** Whether it is wrong to name it, because somebody deleted it. */
   readonly isDeleted?: true;
-  /** The asset it is a fork of. */
+  /** The record it is a fork of. */
   readonly origin?: string;
 }
 

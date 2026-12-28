@@ -1,10 +1,10 @@
 /** Every comment and answer as it is now. Nothing after this can still see the words of a deleted one, or what an edited one said before. */
-import type { AssetEvent, OfComment, SavedAssetEvent, SavedTaskEvent, TaskEvent } from './events.ts';
+import type { StagedEvent, OfComment, SavedStagedEvent, SavedTaskEvent, TaskEvent } from './events.ts';
 import type { Placed } from './read.ts';
 import { Reactions } from './reactions.ts';
 import { calledOf } from './who.ts';
 
-type Saved = Placed<SavedAssetEvent | SavedTaskEvent>;
+type Saved = Placed<SavedStagedEvent | SavedTaskEvent>;
 type Said = Extract<Saved, { what: 'commented' }>;
 type Answered = Extract<Saved, { what: 'answered' }>;
 
@@ -71,7 +71,7 @@ class Since {
 }
 
 export function saidNow(events: readonly Placed<SavedTaskEvent>[]): Placed<TaskEvent>[];
-export function saidNow(events: readonly Placed<SavedAssetEvent>[]): Placed<AssetEvent>[];
+export function saidNow(events: readonly Placed<SavedStagedEvent>[]): Placed<StagedEvent>[];
 /** Of several edits or answers of one user the last one counts. */
 export function saidNow(events: readonly Saved[]): unknown[] {
   const since = new Since(events);

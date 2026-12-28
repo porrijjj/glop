@@ -17,7 +17,7 @@ export const PROPERTIES = `${HOME}/properties.json`;
 /** The project's own pages and their tabs. */
 export const PAGES = `${HOME}/pages.json`;
 export const TEAM = `${HOME}/team`;
-/** In the folder with an asset's own files, which can be anywhere. */
+/** In the folder with a record's own files, which can be anywhere. */
 export const MARKER = 'glopper.json';
 /** Where it is in this folder. */
 export const markerIn = (folder: string): string => posix.join(folder, MARKER);
@@ -68,7 +68,7 @@ export const textOf = (record: string): string => `${record}/work.json`;
 export const partsOf = (record: string): string => `${record}/parts`;
 export const partAt = (record: string, id: string): string => wordAt(partsOf(record), id);
 export const eventsOf = (record: string): string => `${record}/${EVENTS}`;
-/** Copies of files that belong to a task or to a comment on any record. An asset has its own files in its own folder. */
+/** Copies of files that belong to a task or to a comment on any record. A record with stages has its own files in its own folder. */
 export const allFilesOf = (record: string): string => `${record}/files`;
 /**
  * Those of one comment, in the folder of its event, or those of the task itself, in one of an ID of its own. So two people can

@@ -7,15 +7,15 @@ interface Seen {
   readonly shut: ReadonlyMap<string, string>;
 }
 
-/** What can be the folder of an asset that no folder says is its own, one sentence each. */
+/** What can be the folder of a record that no folder says is its own, one sentence each. */
 export const canBeIts = ({ shut }: Seen): string[] =>
   [...shut]
     .filter(([place]) => !places.isIn(place, places.HOME))
     .map(([place, code]) => `${places.sayFolder(place)}: ${notOpen(code)}`);
 
 /**
- * A record says so itself. Any other folder only counts when there is something of Glopper in it, or can be: while an
- * asset `isLost`, any of them can be its folder.
+ * A record says so itself. Any other folder only counts when there is something of Glopper in it, or can be: while a
+ * record `isLost`, any of them can be its folder.
  */
 export function tellShut(
   { places: known, shut }: Seen,

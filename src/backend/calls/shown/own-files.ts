@@ -8,20 +8,19 @@ import type { ListedFile } from '#backend/rules/shapes.ts';
 import { fullOf } from './address.ts';
 import type { File } from './facts.ts';
 import { Files } from './files.ts';
-import { type AssetHere, filesBesideSteps, savedAsset, savedRecord } from './saved.ts';
+import { type StagedHere, filesBesideSteps, savedStaged, savedRecord } from './saved.ts';
 
-/** The files that a record itself lists. Those of an asset belong to its steps, as long as somebody can say where it stands. */
+/** The files that a record itself lists. Those of a record with stages belong to its steps, as long as somebody can say where it stands. */
 function listOf(now: Now, record: StoredRecord, saved = savedRecord(now, record)): readonly ListedFile[] {
   if (record.row.files) return record.row.files.map(asFile);
   return saved ? filesBesideSteps(saved, record.row.stages !== undefined) : [];
 }
 
 /** What is known about files of a record, besides those of a step. An extension has properties of its own for its files. */
-function filesOf(now: Now, { row: { folder } }: StoredRecord, listed: readonly ListedFile[], asset?: AssetHere): Files {
+function filesOf(now: Now, { row: { folder } }: StoredRecord, listed: readonly ListedFile[], work?: StagedHere): Files {
   const from =
-    asset?.here ??
-    [...now.setup.withAssets.values()].find(({ extension }) => placeOfExtension(extension.id) === folder);
-  return new Files(now, folder, listed, { properties: from?.extension.file_properties, past: () => asset });
+    work?.here ?? [...now.setup.withTypes.values()].find(({ extension }) => placeOfExtension(extension.id) === folder);
+  return new Files(now, folder, listed, { properties: from?.extension.file_properties, past: () => work });
 }
 
 /** What an extension brings isn't in the project, so whoever wants to open it has to know where else. */
@@ -33,10 +32,10 @@ function withFull(now: Now, file: File): File {
 /** Any other file that a record or its history lists, such as one with a comment. */
 export function listedFile(now: Now, record: StoredRecord, path: string): File {
   const { folder = '' } = record.row;
-  const asset = savedAsset(now, record);
-  const saved = asset?.saved ?? savedRecord(now, record);
+  const work = savedStaged(now, record);
+  const saved = work?.saved ?? savedRecord(now, record);
   const listed = listedIn(saved?.events ?? [], listOf(now, record, saved));
-  const files = filesOf(now, record, listed, asset);
+  const files = filesOf(now, record, listed, work);
   const isIt = (one: ListedFile) => placesOf(folder, [one])[0] === path;
   // The last one says what is known about it now
   const own = listed.findLast(isIt) ?? { path: folder === '' ? path : path.slice(folder.length + 1) };

@@ -1,8 +1,8 @@
-/** Cancels an asset, or goes on with it. Everywhere else its status follows from its files and reviews. */
+/** Cancels a record, or goes on with it. Everywhere else its status follows from its files and reviews. */
 import { Refused } from '#backend/cache/refused.ts';
 import type { Before, Changes, TakesOf } from '#backend/calls/does.ts';
 import type { Change } from '#backend/files/change.ts';
-import { goesThroughStages, type SavedAsset } from '#backend/files/read.ts';
+import { goesThroughStages, type SavedStaged } from '#backend/files/read.ts';
 import { isCalled } from '#backend/rules/names.ts';
 import type { calls } from '#calls/list.ts';
 import { changeable } from './changeable.ts';
@@ -11,7 +11,7 @@ import { signedBy, signedIfKnown } from './signed.ts';
 
 const CANCELED = { id: 'canceled', name: 'Canceled' };
 
-const isCanceled = ({ events }: SavedAsset) =>
+const isCanceled = ({ events }: SavedStaged) =>
   events.findLast(({ what }) => what === 'canceled' || what === 'resumed')?.what === 'canceled';
 
 /** Nothing is canceled without a reason. */
@@ -21,7 +21,7 @@ export function reason(why: string | undefined): string {
 }
 
 /** Somebody can only cancel it. */
-export function moveAsset(now: Before, saved: SavedAsset, takes: TakesOf<'move'>, all: Change): void {
+export function moveStaged(now: Before, saved: SavedStaged, takes: TakesOf<'move'>, all: Change): void {
   if (!isCalled(takes.status, CANCELED))
     throw new Refused(
       `${saved.text.name} is an asset; its status is computed from its files and reviews and can only be set to canceled`,
