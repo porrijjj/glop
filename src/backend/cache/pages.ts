@@ -1,6 +1,6 @@
 /** The pages of a project with their tabs, the way the project wrote them. Glopper has none of its own. */
 import type { Filter } from '#backend/rules/definitions.ts';
-import { idsOf, toUse } from '#backend/rules/lists.ts';
+import { asOne, idsOf, toUse } from '#backend/rules/lists.ts';
 import type { IconName } from '#calls/shapes/icons.ts';
 import type { DrawnPage } from './icons.ts';
 import { defaultProblems, pageProblems } from './setting-problems.ts';
@@ -66,6 +66,20 @@ export function pagesOf({ without, uses, views, collections, pages: written, def
   return { pages, opens: opensAt(defaultPage, pages), notices };
 }
 
-/** What to say about a page that isn't there. */
-export const unknownPage = (id: string, pages: readonly Page[]): string =>
-  `Unknown page ${id}${toUse(idsOf(pages), ' or ')}`;
+/** What to say about a place with a list that isn't there. Somebody can have typed only a tab, a section or a page. */
+export function unknownPlace(
+  [owner, typed]: readonly [owner: string, typed: string],
+  pages: readonly Page[],
+  sections: readonly { readonly tab: Tab }[],
+): string {
+  if (owner !== '') return `Unknown page ${owner}${toUse(idsOf(pages), ' or ')}`;
+  const isMeant = ({ id }: { readonly id: string }) => id === asOne(typed);
+  const meant = [
+    ...pages.flatMap((page) =>
+      page.tabs.filter((tab) => isMeant(page) || isMeant(tab)).map(({ id }) => `${page.id}/${id}`),
+    ),
+    ...sections.filter(({ tab }) => isMeant(tab)).map(({ tab }) => `ID/${tab.id}`),
+  ];
+  if (meant.length > 0) return `Incomplete tab ${typed}${toUse(meant, ' or ')}`;
+  return `${typed === '' ? 'No tab given' : `Unknown tab ${typed}`}. Use PAGE/TAB or ID/SECTION`;
+}

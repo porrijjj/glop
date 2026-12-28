@@ -3,7 +3,7 @@ import type { Collection } from './collections.ts';
 import type { Columns } from './columns.ts';
 import { Gathered } from './gathered.ts';
 import { Lately } from './lately.ts';
-import { type Opens, type Page, pagesOf, unknownPage } from './pages.ts';
+import { type Opens, type Page, pagesOf, unknownPlace } from './pages.ts';
 import { Refused } from './refused.ts';
 import { belongsTo, cutPlace, listsOf, repliesIn, type Section } from './sections.ts';
 import type { WholeSetup } from './setup.ts';
@@ -82,10 +82,10 @@ export class Everything {
       if (tab) return this.#gathered.get(JSON.stringify([place, me]), () => this.#gather(tab, me));
       throw new Refused(`Unknown tab ${id} in ${page.name}. Use ${page.tabs.map((one) => one.id).join(' or ')}`);
     }
-    const section = this.sections.find(({ tab }) => tab.id === id);
+    const section = owner === '' ? undefined : this.sections.find(({ tab }) => tab.id === id);
     if (section && this.columns.item(owner) === undefined) throw new Refused(`Record not found: ${owner}`);
     if (section) return this.section(owner, section, me);
-    throw new Refused(unknownPage(owner, this.pages));
+    throw new Refused(unknownPlace([owner, id], this.pages, this.sections));
   }
 
   gathered({ tab, records, me }: Asked): Gathered {
