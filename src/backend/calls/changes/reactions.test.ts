@@ -67,6 +67,9 @@ test('comments and replies are found one by one by who has reacted and with what
   const own = { tab: `${(await asking.show({ name: EGGS })).row.id}/activity` };
   expect(await found({ ...own, filters: { by: ['Theo'], reactions: ['me 👀'] } })).toEqual([comment.id]);
   expect(await found({ ...own, filters: { by: ['Theo'], reactions: ['✅'] } })).toEqual([]);
+  // What only the record says counts for all that happened to it
+  await asking.assign({ name: EGGS, user: 'Ann' });
+  expect(await found({ ...own, filters: { assignee: ['Ann'], reactions: ['me 👀'] } })).toEqual([comment.id]);
   const { ignored } = await asking.find({ ...own, filters: { reactions: ['Nobody 👀'] } });
   expect(ignored).toEqual([expect.stringContaining('Nobody is not a user')]);
   expect((await asking.choices({ tab: own.tab })).filters).not.toContain('reactions');
