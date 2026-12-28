@@ -1,0 +1,208 @@
+/** Keeps what is known of each open project the same as its files, and lets go of it when nobody uses it any more. */
+import type { Finds } from '#backend/cache/from.ts';
+import { Due } from './due.ts';
+import type { Folders } from './folders.ts';
+import { Lookers, type LookersOptions, type Open } from './lookers.ts';
+import { Looks } from './looks.ts';
+import { Measures } from './measures.ts';
+import { Opened, type OpenedOptions } from './opened.ts';
+import { besideGit, isBusy, patiently, StillReading } from './patience.ts';
+import { Refused } from './refusal.ts';
+import { Uses } from './uses.ts';
+
+/** A project that nobody could look at the last time. */
+interface Failed {
+  readonly error: Error;
+  readonly due: number;
+}
+
+/** After a look that failed, it rests at least this long. */
+const REST = 2000;
+/** How much longer it rests after it couldn't look at all. */
+const CALMER = 10;
+
+export interface KeptOptions extends LookersOptions, Pick<OpenedOptions, 'say'> {}
+
+export class Kept {
+  readonly #folders: Folders;
+  readonly #open: Opened;
+  readonly #due = new Map<string, Due>();
+  readonly #failed = new Map<string, Failed>();
+  /** The looks that are going on. */
+  readonly #looks = new Map<string, Promise<string>>();
+  /** How much of each project is read, while that is the first time. */
+  readonly #read = new Map<string, number>();
+  /** Whether it stays, so that it is worth hearing from the system. */
+  readonly #isThorough: boolean;
+  readonly #lookers: Lookers;
+  readonly #seen: Looks;
+  readonly #measures = new Measures();
+  readonly #uses = new Uses((id) => {
+    this.#letGo(id);
+  });
+
+  constructor(folders: Folders, finds: Finds, { isThorough = false, thread, say }: KeptOptions) {
+    this.#folders = folders;
+    this.#isThorough = isThorough;
+    this.#lookers = new Lookers(finds, { isThorough, thread });
+    this.#seen = new Looks(this.#lookers);
+    this.#open = new Opened(finds, this.#seen, this.#measures, { say, isShared: thread !== undefined });
+  }
+
+  get ids(): string[] {
+    return this.#open.ids;
+  }
+
+  has = (id: string): boolean => this.#open.has(id);
+
+  of(id: string): Open {
+    const project = this.#open.get(id);
+    if (!project) throw new Refused(`Project not found: ${id}`);
+    return { project, folder: this.#folders.of(id) };
+  }
+
+  /** How much of it is read, while that is the first time. */
+  read = (id: string): number | undefined => this.#read.get(id);
+
+  /** Nobody closes a project while something here goes on. */
+  during = <Of>(id: string, work: () => Promise<Of>): Promise<Of> => this.#uses.during(id, work);
+
+  /** The same for what asks its cache. When that turns out to be damaged, see `sound`. */
+  using = <Of>(id: string, work: () => Promise<Of>, isOnce = false): Promise<Of> =>
+    this.#uses.during(id, () => this.#open.sound(id, this.#folders.of(id), work, isOnce));
+
+  /** Takes in what changed in the files of a project, once Git is done with them. Only the first look at it is for everybody. */
+  look = (id: string): Promise<string> => this.#uses.during(id, () => this.#lookOnce(id));
+
+  #lookOnce(id: string): Promise<string> {
+    const folder = this.#folders.of(id);
+    const first = this.#open.has(id) ? undefined : this.#looks.get(id);
+    if (first) return first;
+    const look = this.#lookIfFree(id, folder).finally(() => {
+      if (this.#looks.get(id) === look) this.#looks.delete(id);
+    });
+    this.#looks.set(id, look);
+    return look;
+  }
+
+  #lookPatiently = (id: string, folder: string): Promise<string> =>
+    besideGit(folder, () => this.#open.sound(id, folder, () => patiently(() => this.#takeIn(id, folder))));
+
+  /** One that is open already answers with what it knew when another program keeps it busy. */
+  async #lookIfFree(id: string, folder: string): Promise<string> {
+    try {
+      return await this.#lookPatiently(id, folder);
+    } catch (error) {
+      const known = this.#open.get(id);
+      if (!known || !(error instanceof StillReading)) throw error;
+      this.#dueOf(id).put();
+      return known.version();
+    }
+  }
+
+  /** One that can't even be read the first time doesn't stay open. */
+  async #takeIn(id: string, folder: string): Promise<string> {
+    const due = this.#dueOf(id);
+    const at = performance.now();
+    const known = this.#open.get(id);
+    let project = known;
+    try {
+      this.#folders.refuseMissing(id);
+      this.#refuseOther(id);
+      project ??= this.#open.make(id, folder);
+      const open = { project, folder };
+      if (this.#isThorough) due.hear(() => this.#lookers.hear(open)); // before the look, so that nothing is missed in between
+      const began = due.begin();
+      const last = known?.version();
+      const tell = known ? undefined : (share: number) => this.#read.set(id, share);
+      const version = await this.#seen.all(open, { ...began.heard, tell });
+      due.end(began, version !== last);
+      this.#open.put(id, project);
+      this.#failed.delete(id);
+      this.#measures.start(project, version);
+      return version;
+    } catch (error) {
+      due.missed(); // whatever the system said counts again
+      if (!known) {
+        project?.close();
+        void this.#seen.leave(id);
+      }
+      const rest = Math.max(REST, (performance.now() - at) * CALMER);
+      if (!(error instanceof Error) || isBusy(error)) due.put();
+      else {
+        this.#failed.set(id, { error, due: performance.now() + rest });
+        due.quiet(); // its folder can be gone, and another one come back
+      }
+      throw error;
+    } finally {
+      this.#read.delete(id);
+    }
+  }
+
+  /** One that another Glopper saved is closed as well when it was open, so that nothing is written there any more. */
+  #refuseOther(id: string): void {
+    const why = this.#folders.whyOther(id);
+    if (why === undefined) return;
+    this.#letGo(id);
+    throw new Refused(why);
+  }
+
+  /** Whoever asks for a project that is open never waits for a look, and hears of what that finds the next time. */
+  version(id: string): Promise<string> {
+    const [project, failed] = [this.#open.get(id), this.#failed.get(id)];
+    if (failed && performance.now() < failed.due) return Promise.reject(failed.error);
+    if (!project || failed) return this.#looks.get(id) ?? this.look(id);
+    const [open, due] = [{ project, folder: this.#folders.of(id) }, this.#dueOf(id)];
+    due.hear(() => this.#lookers.hear(open));
+    const next = due.next(() => this.#open.isOther(id));
+    if (next === 'some') void this.#uses.during(id, () => this.#some(open));
+    if (next === 'all' && !this.#looks.has(id)) this.look(id).catch(() => {}); // the next one to ask hears why
+    return Promise.resolve(project.version());
+  }
+
+  /** Takes in what the system named. When that isn't enough, or nobody can, a look at everything follows. */
+  async #some(open: Open): Promise<void> {
+    const { project } = open;
+    const due = this.#dueOf(project.id);
+    try {
+      const names = due.names();
+      // Nobody ever sees half of what Git or another Glopper changes
+      const version = await besideGit(open.folder, () => patiently(() => this.#lookers.some(open, names)));
+      if (version === undefined) due.missed();
+      else this.#measures.start(project, version);
+    } catch {
+      due.missed();
+    }
+  }
+
+  save: Looks['save'] = (open, ...how) => this.#seen.save(open, ...how);
+
+  /** Takes in what was saved, so that whoever asks next sees it. */
+  async follow(id: string, saved: Parameters<Looks['follow']>[1]): Promise<void> {
+    const open = this.of(id);
+    const version = await patiently(() => this.#seen.follow(open, saved));
+    if (version === undefined) await this.#lookPatiently(id, open.folder);
+    else this.#measures.start(open.project, version);
+  }
+
+  #dueOf(id: string): Due {
+    const due = this.#due.get(id) ?? new Due();
+    this.#due.set(id, due);
+    return due;
+  }
+
+  /** Closes a project that nobody uses. */
+  #letGo(id: string): void {
+    this.#due.get(id)?.quiet();
+    this.#due.delete(id);
+    void this.#open.leave(id);
+  }
+
+  close(): void {
+    this.#uses.close();
+    this.#lookers.close();
+    this.#measures.close();
+    for (const due of this.#due.values()) due.quiet();
+    this.#open.close();
+  }
+}

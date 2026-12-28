@@ -52,19 +52,32 @@ export function oneAtATime() {
 /** For how long it works before it lets everything else have a turn. */
 const SLICE = 20;
 
-/** Goes on with something until it is done, while everything else goes on too. `tell` hears how much of it is, and can stop it. */
-export async function inTurns<Of>(steps: Steps<Of>, tell: (share: number) => void): Promise<Of> {
+/** Goes on with something for a moment. */
+function oneTurn<Of>(steps: Steps<Of>): IteratorResult<number, Of> {
+  const end = performance.now() + SLICE;
+  let step = steps.next();
+  while (step.done !== true && performance.now() < end) step = steps.next();
+  return step;
+}
+
+interface Turns {
+  /** Hears how much of it is done, and can stop it. */
+  readonly tell?: ((share: number) => void) | undefined;
+  /** Says when it can go on each time. Without it, that is once everything else had a turn. */
+  readonly inLine?: <Of>(work: () => Of) => Promise<Of>;
+}
+
+/** Goes on with something until it is done, while everything else goes on too. */
+export async function inTurns<Of>(steps: Steps<Of>, { tell, inLine }: Turns = {}): Promise<Of> {
   while (true) {
-    const end = performance.now() + SLICE;
-    let step = steps.next();
-    while (step.done !== true && performance.now() < end) step = steps.next();
+    const step = await (inLine ? inLine(() => oneTurn(steps)) : oneTurn(steps));
     if (step.done === true) return step.value;
     try {
-      tell(step.value);
+      tell?.(step.value);
     } catch (error) {
       steps.throw(error); // so that it takes back what it did
     }
-    await new Promise(setImmediate);
+    await turn();
   }
 }
 
@@ -101,15 +114,15 @@ export async function onceRead<Of>(save: (fingerprints: Fingerprints) => Promise
 }
 
 /** Looks at a project, and first reads the large files that records list. Until then everybody gets answers from what was known. */
-export async function besideLarge<Of>(look: (contents: Contents) => Of, goOn: () => void): Promise<Of> {
+export async function besideLarge<Of>(look: (contents: Contents) => Of | Promise<Of>): Promise<Of> {
   const contents = new Contents({ isAside: true });
   while (true) {
     try {
-      return look(contents);
+      return await look(contents);
     } catch (error) {
       if (!contents.isUnread) throw error;
     }
-    await inTurns(contents.read(), goOn);
+    await inTurns(contents.read());
   }
 }
 

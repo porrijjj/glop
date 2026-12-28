@@ -30,24 +30,28 @@ const notOpen = (place: string, code: string) =>
 export const isSame = (a: Mark | undefined, b: Mark | undefined): boolean =>
   a?.size === b?.size && a?.changed === b?.changed;
 
+/** A file with the size and date it had, which are none when it wasn't there. */
+export type Row = [place: string, size: number | null, changed: number | null];
+
+/** Whether it is another file now. */
+export function isAnother(folders: Folders, [place, size, changed]: Row): boolean {
+  const before = size === null || changed === null ? undefined : { size, changed };
+  const now = folders.mark(place, (one) => isSame(before, one));
+  return !isSame(before, typeof now === 'string' ? UNKNOWN : now);
+}
+
 /** Whether a file that an extension brings, and a record lists, is another one than when it was last seen. */
 export function isAnyBroughtChanged(db: Database, root: string, { extensions }: Installed): boolean {
   const folders = new Folders(root, extensions);
-  const rows = db.all<[string, number | null, number | null]>(
-    "select place, size, changed from media where place like ? || '%'",
-    placeOfExtension(''),
-  );
-  return rows.some(([place, size, changed]) => {
-    const before = size === null || changed === null ? undefined : { size, changed };
-    const now = folders.mark(place, (one) => isSame(before, one));
-    return !isSame(before, typeof now === 'string' ? UNKNOWN : now);
-  });
+  const rows = db.all<Row>("select place, size, changed from media where place like ? || '%'", placeOfExtension(''));
+  return rows.some((row) => isAnother(folders, row));
 }
 
 export class Media {
   readonly #folders: Folders;
   readonly contents: Contents;
-  readonly #before: ReadonlyMap<string, Seen>;
+  readonly #db: Database;
+  readonly #known = new Map<string, Seen | undefined>();
   readonly #now = new Map<string, Seen>();
   /** Why nobody can open some of them right now. */
   readonly #closed = new Map<string, string>();
@@ -56,25 +60,30 @@ export class Media {
   constructor(root: string, { extensions }: Installed, db: Database, contents = new Contents()) {
     this.#folders = new Folders(root, extensions);
     this.contents = contents;
-    const rows = db.all<[string, number | null, number | null, string | null]>(
-      'select place, size, changed, found from media',
+    this.#db = db;
+  }
+
+  /** What was known of it the last time. */
+  #before(place: string): Seen | undefined {
+    if (this.#known.has(place)) return this.#known.get(place);
+    const [row] = this.#db.all<[number | null, number | null, string | null]>(
+      'select size, changed, found from media where place = ?',
+      place,
     );
-    this.#before = new Map(
-      rows.map(([place, size, changed, found]) => [
-        place,
-        {
-          mark: size === null || changed === null ? undefined : { size, changed },
-          ...(found !== null && { found: unpacked<Found>(found) }),
-        },
-      ]),
-    );
+    const [size = null, changed = null, found = null] = row ?? [];
+    const seen = row && {
+      mark: size === null || changed === null ? undefined : { size, changed },
+      ...(found !== null && { found: unpacked<Found>(found) }),
+    };
+    this.#known.set(place, seen);
+    return seen;
   }
 
   #seen(place: string): Seen {
     if (isAddress(place)) return ELSEWHERE;
     const known = this.#now.get(place);
     if (known) return known;
-    const before = this.#before.get(place);
+    const before = this.#before(place);
     const now = this.#folders.mark(place, (one) => isSame(before?.mark, one));
     if (typeof now === 'string') this.#closed.set(place, now);
     const mark = typeof now === 'string' ? UNKNOWN : now;
@@ -84,7 +93,7 @@ export class Media {
   }
 
   /** Whether it is another file than the last time, or gone, or there again. */
-  isChanged = (place: string): boolean => !isAddress(place) && this.#seen(place) !== this.#before.get(place);
+  isChanged = (place: string): boolean => !isAddress(place) && this.#seen(place) !== this.#before(place);
 
   /** Its size and date, or nothing when it isn't there. */
   mark(place: string): Mark | undefined {
@@ -133,9 +142,10 @@ export class Media {
     return asked;
   }
 
-  /** Says whether any of them is another file now. Forgets those that no record lists any more. */
-  save(db: Database): boolean {
-    const others = Array.from(this.#now).filter(([place, seen]) => !isDeepStrictEqual(seen, this.#before.get(place)));
+  /** Says whether any of them is another file now. Of `dropped`, which a record listed before, it forgets those that none does now. */
+  save(dropped: Iterable<string>): boolean {
+    const db = this.#db;
+    const others = Array.from(this.#now).filter(([place, seen]) => !isDeepStrictEqual(seen, this.#before(place)));
     for (const [place, seen] of others)
       db.run(
         'insert or replace into media values (?, ?, ?, ?)',
@@ -144,7 +154,8 @@ export class Media {
         seen.mark?.changed ?? null,
         seen.found ? JSON.stringify(seen.found) : null,
       );
-    db.run('delete from media where place not in (select place from listed)');
+    for (const place of new Set(dropped))
+      db.run('delete from media where place = ? and not exists (select 1 from listed where place = ?)', place, place);
     return others.length > 0;
   }
 }

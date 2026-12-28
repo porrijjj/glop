@@ -3,7 +3,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { tooEarly } from '#backend/files/clock.ts';
 import { whyOther } from '#backend/files/edition.ts';
-import { type Files, inOrder, look, type Mark } from '#backend/files/look.ts';
+import type { Files, Look, Mark } from '#backend/files/look.ts';
 import * as places from '#backend/files/places.ts';
 import type { Problem } from '#backend/files/problems.ts';
 import type { Database, Steps } from './database.ts';
@@ -26,7 +26,30 @@ function textAt(file: string): string | undefined {
   }
 }
 
-/** Forgets the text of each event that says something else now, given the size and date of all. Whoever takes them in next reads it again. */
+/** Forgets the text of an event that says something else now. Whoever takes it in next reads it again. */
+function compare(db: Database, root: string, place: string): void {
+  const kept = db.one('select text from texts where place = ?', place);
+  if (typeof kept === 'string' && kept !== textAt(join(root, place)))
+    db.run('update texts set size = -1, text = null where place = ?', place); // no file is like this
+}
+
+/** Remembers with what size and date somebody made sure that an event still says the same. */
+const setCompared = (db: Database, place: string, { size, changed }: Mark): void => {
+  db.run('insert or replace into compared values (?, ?, ?)', place, size, changed);
+};
+
+/** The same for all of these. An event never changes by itself, so one that somebody named was corrected, or Git is done with it now. */
+export function doubt(db: Database, root: string, names: Iterable<string>): void {
+  for (const place of names) {
+    if (!places.isEvent(place)) continue;
+    const file = statSync(join(root, place), { throwIfNoEntry: false });
+    compare(db, root, place);
+    if (file) setCompared(db, place, { size: file.size, changed: file.mtimeMs });
+    else db.run('delete from compared where place = ?', place);
+  }
+}
+
+/** The same for all there are, given the size and date of each. */
 export function* compared(db: Database, root: string, events: ReadonlyMap<string, Mark>): Steps<void> {
   const before = new Map(
     db
@@ -36,13 +59,33 @@ export function* compared(db: Database, root: string, events: ReadonlyMap<string
   for (const place of before.keys()) if (!events.has(place)) db.run('delete from compared where place = ?', place);
   for (const [place, mark] of events) {
     if (isSame(before.get(place), mark)) continue;
-    const kept = db.one('select text from texts where place = ?', place);
-    if (typeof kept === 'string' && kept !== textAt(join(root, place)))
-      db.run('update texts set size = -1, text = null where place = ?', place); // no file is like this
-    db.run('insert or replace into compared values (?, ?, ?)', place, mark.size, mark.changed);
+    compare(db, root, place);
+    setCompared(db, place, mark);
     yield 0;
   }
 }
+
+type Marks = ReadonlyMap<string, Mark>;
+
+/** What there was of each file the last time. `where` says of which. */
+export const marksIn = (db: Database, where = '', ...values: readonly string[]): Map<string, Mark> =>
+  new Map(
+    db
+      .all<[string, number, number]>(`select place, size, changed from texts ${where}`, ...values)
+      .map(([place, size, changed]) => [place, { size, changed }]),
+  );
+
+/** What there is of it now, when somebody saw this. An event that had a problem, see `doubt`, or was corrected has its real size and date. */
+const markNow = (root: string, place: string, before: Mark | undefined, seen: Mark): Mark =>
+  before && places.isEvent(place) && !isSame(before, seen) ? (markOf(root, place) ?? seen) : seen;
+
+/** Whether a file is another one than before, when somebody saw this of it. */
+export const isAnother = (root: string, place: string, before: Mark, seen: Mark | undefined): boolean =>
+  !seen || !isSame(before, markNow(root, place, before, seen));
+
+/** Events lie in the order they happened once all files are in the order of their names. */
+const inOrder = (marks: readonly (readonly [string, Mark])[]): Map<string, Mark> =>
+  new Map(marks.toSorted(([a], [b]) => (a < b ? -1 : 1)));
 
 export class Texts implements Files {
   readonly places: Map<string, Mark>;
@@ -54,25 +97,20 @@ export class Texts implements Files {
   readonly #read = new Set<string>();
   readonly #failed = new Set<string>();
 
-  /** Of what nobody can look into now, everything stays as it was the last time. */
-  constructor(root: string, db: Database, { files, shut } = look(root)) {
+  /** `before` are the files there were, of all that somebody wants to know about. */
+  constructor(root: string, db: Database, before: Marks, { files, shut }: Look) {
     this.#root = root;
     this.#db = db;
     this.shut = shut;
-    const before = new Map(
-      db
-        .all<[string, number, number]>('select place, size, changed from texts')
-        .map(([place, size, changed]) => [place, { size, changed }]),
-    );
     const folders = [...shut.keys()];
+    // Of what nobody can look into now, everything stays as it was the last time
     const kept = [...before].filter(
       ([place]) => !files.has(place) && folders.some((folder) => places.isIn(place, folder)),
     );
-    this.places = new Map(kept.length > 0 ? inOrder([...files, ...kept]) : files);
+    this.places = inOrder([...files, ...kept]);
     for (const [place, mark] of before) {
       const now = this.places.get(place);
-      if (!now || !places.isEvent(place) || isSame(mark, now)) continue;
-      this.places.set(place, markOf(root, place) ?? now); // it had a problem, see `doubt`, or says something else than before
+      if (now) this.places.set(place, markNow(root, place, mark, now));
     }
     this.changed = new Set(
       [...before.keys(), ...this.places.keys()].filter((place) => !isSame(before.get(place), this.places.get(place))),

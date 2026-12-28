@@ -12,7 +12,7 @@ export { isOfNoUse } from './ours.ts';
 export const cacheOf = (root: string): string => join(folderFor(root), 'cache.db');
 
 /** Another number makes every cache again. Raise it whenever something in a cache would come out differently. */
-const FORM = 47;
+const FORM = 49;
 
 /**
  * An item is whatever a list can show: a record or an event. Everything lists filter, group or sort by is a fact, one row
@@ -30,8 +30,8 @@ const FORM = 47;
  * and date of events when somebody last made sure that they still say the same. `media` is what is
  * known about the files that records list, so none is read again before it changes. `measured` has what the type of a file
  * found out about it, by its fingerprint, and so once for the same file in two places. `websites` has what a website says about
- * the page behind a link. `sources` says what each record was made
- * from, and with `made` whether its items came out the same. Users aren't there, since only the shared files say something about them.
+ * the page behind a link. `sources` says which folder each record has, what it
+ * was made from, and with `made` whether its items came out the same. Users aren't there, since only the shared files say something about them.
  * `listed` says which files and links each record or its history lists, by their place or their address.
  *
  * An index has all that its query asks for, also the order. SQLite doesn't know how many rows each one saves, so with a choice
@@ -92,7 +92,7 @@ const TABLES = `
     primary key (mark, type)
   ) strict, without rowid;
   create table websites (link text primary key, said text not null) strict, without rowid;
-  create table sources (record text primary key, mark text not null, made text not null) strict;
+  create table sources (record text primary key, place text not null, mark text not null, made text not null) strict;
   create table listed (record text not null, place text not null, primary key (record, place)) strict, without rowid;
   create index listed_by_place on listed (place, record);
   create table changes (version integer not null, n integer not null, primary key (version, n)) strict, without rowid;

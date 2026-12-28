@@ -1,0 +1,195 @@
+/** Looks at the files of one project and takes in what changed. */
+import type { Names } from '#backend/files/look-some.ts';
+import { atOnce, type Steps } from '#backend/cache/database.ts';
+import type { Project } from '#backend/cache/project.ts';
+import { changesOf } from '#backend/files/lock.ts';
+import { eventsAside, lookAside } from '#backend/files/look.ts';
+import { settleFirst } from '#backend/files/save.ts';
+import { besideLarge, inTurns } from './patience.ts';
+
+/** How often it looks again because somebody took in something newer meanwhile. */
+const TRIES = 3;
+
+/**
+ * Events never change by themselves, and asking for the size and date of all of them takes long. So that is only done after
+ * the system lost something, and otherwise this often, for those that somebody corrected without anybody hearing of it.
+ */
+const RARELY = 10 * 60_000;
+
+/** What somebody knows after a look at everything. */
+export interface Looked {
+  readonly version: string;
+  /** How often a Glopper had changed the project before. */
+  readonly changes: number;
+}
+
+export interface Wants {
+  /** Where the system said that something changed. That is taken in before everything else. */
+  readonly names?: Names | undefined;
+  /** Whether the system said more than that, and nobody knows what. */
+  readonly isLost?: boolean;
+  /** Hears how much of it is done. It is for the first look, which also finds events that somebody corrected. */
+  readonly tell?: ((share: number) => void) | undefined;
+  /** Nobody else can change the project now, and whoever asks saw to it that no change is left halfway. */
+  readonly isLocked?: boolean;
+}
+
+/** Whoever looks at the files of a project, in this thread or in another one. */
+export interface Looker {
+  /** Takes in everything that changed. */
+  all: (wants?: Wants) => Promise<Looked>;
+  /** Takes in only what changed at these places, and gives the version with that. None when only `all` can tell. */
+  some: (names: Names) => Promise<string | undefined>;
+  /** Resolves once nothing here holds the project any more. */
+  close: () => Promise<void>;
+}
+
+/** Somebody who goes through all files right now. */
+interface Walk {
+  /** The version there was when it began, or since somebody here took in more. */
+  since: string;
+  /** Where something changed since then. */
+  readonly names: Map<string, boolean>;
+  /** What one that began later has found. */
+  newer: Looked | undefined;
+}
+
+interface LookingOptions {
+  /** Whether it also finds every event that somebody corrected or damaged. */
+  readonly isThorough: boolean;
+  /** Whether nobody else asks this project anything, so that taking in can rest halfway. */
+  readonly isAlone: boolean;
+}
+
+export class Looking implements Looker {
+  readonly #project: Project;
+  readonly #folder: string;
+  readonly #options: LookingOptions;
+  /** In the order they began. */
+  readonly #walks = new Set<Walk>();
+  #last: Promise<unknown> = Promise.resolve();
+  /** When it last looked at the events too. */
+  #compared = -RARELY;
+
+  constructor(project: Project, folder: string, options: LookingOptions) {
+    this.#project = project;
+    this.#folder = folder;
+    this.#options = options;
+  }
+
+  /** Only one takes in something at a time, since all use the same connection. */
+  readonly #inLine = <Of>(work: () => Of | Promise<Of>): Promise<Of> => {
+    const mine = this.#last.then(work);
+    this.#last = mine.catch(() => {});
+    return mine;
+  };
+
+  /** Nobody can ask for it while somebody takes in something. */
+  #version = (): Promise<string> => this.#inLine(() => this.#project.version());
+
+  /** While others ask the same project, nobody may ask anything halfway. */
+  #done = <Of>(steps: Steps<Of>): Of | Promise<Of> => (this.#options.isAlone ? inTurns(steps) : atOnce(steps));
+
+  /** What the others see by now is older than this version only where they hear of it. */
+  #tell(before: string, version: string): void {
+    for (const walk of this.#walks) if (walk.since === before) walk.since = version;
+  }
+
+  some(names: Names): Promise<string | undefined> {
+    for (const walk of this.#walks)
+      for (const [name, isMoved] of names) walk.names.set(name, isMoved || walk.names.get(name) === true);
+    return this.#inLine(async () => {
+      settleFirst(this.#folder);
+      const taken = await besideLarge((contents) => this.#done(this.#project.lookSome({ names, contents })));
+      if (taken) this.#tell(taken.before, taken.version);
+      return taken?.version;
+    });
+  }
+
+  async all({ names, tell, ...how }: Wants = {}): Promise<Looked> {
+    if (names && names.size > 0 && !tell) await this.some(names);
+    for (let tries = 0; tries < TRIES; tries += 1) {
+      const looked = await this.#once({ tell, ...how });
+      if (looked) return looked;
+    }
+    return this.#inLine(() => {
+      const before = this.#project.version();
+      this.#project.look();
+      const version = this.#project.version();
+      this.#tell(before, version);
+      return { version, changes: -1 }; // nobody counted, so the next change looks again
+    });
+  }
+
+  /** Whether this look also has to find events that are others now. */
+  #isEach({ tell, isLost = false, isLocked = false }: Wants): boolean {
+    if (tell && this.#project.isNew()) return true;
+    const isLate = performance.now() - this.#compared >= RARELY;
+    return this.#options.isThorough && !isLocked && (isLost || isLate);
+  }
+
+  async #once(wants: Wants): Promise<Looked | undefined> {
+    const { tell, isLocked = false } = wants;
+    const count = () => {
+      if (isLocked) return -1;
+      settleFirst(this.#folder);
+      return changesOf(this.#folder);
+    };
+    const changes = count();
+    const began = performance.now();
+    const walk = await this.#inLine(() => {
+      const begun: Walk = { since: this.#project.version(), names: new Map(), newer: undefined };
+      this.#walks.add(begun); // at once, so that it hears of whatever anybody takes in from here on
+      return begun;
+    });
+    try {
+      const look = await lookAside(this.#folder);
+      const isEach = this.#isEach(wants);
+      if (isEach && !tell) await this.#only(look); // the events take as long again, and most changes show by now
+      const events = isEach ? await eventsAside(this.#folder, look.files) : undefined;
+      // Half of what is there can be from before a change that came meanwhile
+      if (count() !== changes) return undefined;
+      const seen = { ...look, ...(events && { events }) };
+      const version = tell ? undefined : await this.#only(seen);
+      const looked =
+        version === undefined ? await this.#inLine(() => this.#take(walk, seen, changes, tell)) : { version, changes };
+      if (looked && events) this.#compared = began;
+      return looked;
+    } finally {
+      this.#walks.delete(walk);
+    }
+  }
+
+  /** Takes in only what isn't what was known, so that others have a turn in between. None when that isn't enough. */
+  async #only(look: Parameters<Project['differing']>[0]): Promise<string | undefined> {
+    const names = await inTurns(this.#project.differing(look), { inLine: this.#inLine });
+    return names?.size === 0 ? this.#version() : names && this.some(names);
+  }
+
+  async #take(
+    walk: Walk,
+    look: Awaited<ReturnType<typeof lookAside>>,
+    changes: number,
+    tell: Wants['tell'],
+  ): Promise<Looked | undefined> {
+    if (walk.newer) return walk.newer;
+    const { since, names } = walk;
+    const seen = { ...look, since, names };
+    // Nobody asks anything before the first look is over
+    const version = tell
+      ? await inTurns(this.#project.lookInSteps(seen), { tell })
+      : await besideLarge((contents) => this.#done(this.#project.lookInSteps({ ...seen, contents })));
+    if (version === undefined) return undefined;
+    const looked = { version, changes };
+    for (const other of this.#walks) {
+      if (other === walk) break;
+      other.newer = looked;
+    }
+    this.#tell(since, version);
+    return looked;
+  }
+
+  async close(): Promise<void> {
+    await this.#last;
+  }
+}

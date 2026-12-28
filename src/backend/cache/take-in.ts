@@ -1,18 +1,14 @@
 /** Takes in what changed in the files of a project since the last time. */
-import { readShared, type Shared } from '#backend/files/read.ts';
-import { hashOf } from './content.ts';
+import { look } from '#backend/files/look.ts';
+import { type Differences, type Names, withNewer, withThese } from '#backend/files/look-some.ts';
 import { atOnce, type Database, type Steps } from './database.ts';
-import { type Installed, type Seen, typesFor } from './from.ts';
-import { told } from './made/unreadable.ts';
-import { isAnyBroughtChanged, Media } from './media.ts';
-import { newVersion, note, setNote, versionOf } from './notes.ts';
-import { Records, type Source, sourcesIn } from './records.ts';
-import { setupOf } from './setup.ts';
-import { compared, Texts } from './texts.ts';
-
-/** The same as long as the `Setup` that comes of it is, given the same extensions on this computer. */
-const markOf = ({ project, statuses, properties, users, tags, lost }: Shared): string =>
-  hashOf(JSON.stringify([project?.extensions, statuses, properties, [...users], [...tags], lost]));
+import type { Installed, Seen } from './from.ts';
+import { note, versionOf } from './notes.ts';
+import { seenAt } from './in-folders.ts';
+import { takingAll } from './take-in-all.ts';
+import { takingFew } from './take-in-few.ts';
+import type { Around } from './taking.ts';
+import { doubt, marksIn } from './texts.ts';
 
 /**
  * Gives the version of what is there now. None when somebody took in something since the files were seen, so that nothing
@@ -21,54 +17,48 @@ const markOf = ({ project, statuses, properties, users, tags, lost }: Shared): s
 export const takingIn = (db: Database, root: string, installed: Installed, seen?: Seen): Steps<string | undefined> =>
   db.changing(function* newer() {
     const isOlder = seen !== undefined && versionOf(db) !== seen.since;
-    return isOlder && seen.events ? undefined : yield* allOf(db, root, installed, seen, isOlder);
+    if (seen?.names) doubt(db, root, seen.names.keys());
+    const isTooOld = isOlder && seen.events !== undefined;
+    const files = seen ? withNewer(root, seen, seen.names ?? new Map()) : look(root);
+    const around = { db, root, installed, contents: seen?.contents };
+    return isTooOld || !files ? undefined : yield* takingAll(around, files, isOlder, seen?.events);
   });
 export const takeIn = (...from: Parameters<typeof takingIn>): string | undefined => atOnce(takingIn(...from));
 
-const hashOfInstalled = (installed: Installed): string => hashOf(JSON.stringify(installed));
+/** Where somebody said that something changed, and the large files somebody has read by now. */
+export type Named = Required<Pick<Seen, 'names'>> & Pick<Seen, 'contents'>;
 
-/** Whether there is something new to take in outside of the project. */
-export const isOtherInstalled = (db: Database, root: string, installed: Installed): boolean =>
-  note(db, 'installed') !== hashOfInstalled(installed) || isAnyBroughtChanged(db, root, installed);
+/** What was taken in: only the records that something changed in, or everything, which takes longer in a large project. */
+export interface Taken {
+  readonly before: string;
+  readonly version: string;
+  readonly isAll: boolean;
+}
 
-function* allOf(
+/**
+ * Takes in what changed at these places, as it is now. When that can matter to more than the records there, it takes in
+ * everything. None when only a look at all files can tell what changed. That always has to come after a while, since nobody
+ * ever hears of every change.
+ */
+export const takingSome = (
   db: Database,
   root: string,
   installed: Installed,
-  seen: Seen | undefined,
-  isOlder: boolean,
-): Steps<string | undefined> {
-  if (seen?.events) yield* compared(db, root, seen.events);
-  const texts = new Texts(root, db, seen);
-  if (isOlder && texts.changed.size > 0) return undefined;
-  texts.refuseOther();
-  const media = new Media(root, installed, db, seen?.contents);
-  const before = sourcesIn(db);
-  const known = hashOfInstalled(installed);
-  const isNew = note(db, 'installed') !== known;
-  const isOld = ({ mark, listed }: Source) => mark === '' || listed.some(media.isChanged);
-  const shut = JSON.stringify([...texts.shut]);
-  const isOtherShut = note(db, 'shut') !== shut;
-  if (!isNew && !isOtherShut && texts.changed.size === 0 && ![...before.values()].some(isOld)) return versionOf(db);
-  if (isOlder) return undefined;
+  { names, contents }: Named,
+): Steps<Taken | undefined> =>
+  db.changing(function* some() {
+    const around = { db, root, installed, contents };
+    const { all, found } = seenAt(db, root, names);
+    doubt(db, root, all.keys());
+    const isClear = note(db, 'shut') === '[]';
+    return found && isClear ? yield* these(around, found, all) : undefined;
+  });
 
-  const { value, problems } = readShared(texts);
-  const setup = setupOf(value, installed);
-  const types = typesFor(installed, setup);
-  const records = new Records(db, { texts, media, setup, types }, before);
-  const shared = `${known} ${markOf(value)}`;
-  const isOther = note(db, 'shared') !== shared;
-  if (isOther) records.users();
-  const wrong = yield* records.take(shared);
-  media.contents.refuseUnread();
-  const changed = records.finish();
-  texts.save();
-  const isNews = media.save(db) || texts.isNews();
-  setNote(db, 'installed', known);
-  setNote(db, 'shared', shared);
-  setNote(db, 'shut', shut);
-  const notices = JSON.stringify([...told(problems), ...setup.notices, ...wrong]);
-  if (isOther || isNews || isOtherShut || changed.size > 0 || note(db, 'notices') !== notices) newVersion(db, changed);
-  setNote(db, 'notices', notices);
-  return versionOf(db);
+function* these(around: Around, found: Differences, names: Names): Steps<Taken> {
+  const { db } = around;
+  const before = versionOf(db);
+  const version = yield* takingFew(around, found, names);
+  if (version !== undefined) return { before, version, isAll: false };
+  const all = yield* takingAll(around, withThese({ files: marksIn(db), shut: new Map() }, found), false);
+  return { before, version: all ?? before, isAll: true };
 }
