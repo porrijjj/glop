@@ -6,7 +6,7 @@ import { Everything } from './everything.ts';
 import { type From, type Installed, typesFor } from './from.ts';
 import { Items } from './items.ts';
 import { Lists } from './lists.ts';
-import { saidNotices, shutIn, shutNotices, unreadNotices, wrongTypes } from './notices.ts';
+import { archivedNotices, saidNotices, shutIn, shutNotices, unreadNotices, wrongTypes } from './notices.ts';
 import { Pictures } from './pictures.ts';
 import { type WholeSetup, setupIn } from './setup.ts';
 
@@ -57,7 +57,13 @@ export function nowOf(version: string, columns: Columns, installed: Installed, {
   const all = new Everything(columns, setup);
   const items = new Items(db);
   const wrong = wrongTypes(db);
-  const notices = [...saidNotices(db), ...unreadNotices(db), ...wrong.flatMap(({ why }) => why), ...all.notices];
+  const notices = [
+    ...saidNotices(db),
+    ...unreadNotices(db),
+    ...archivedNotices(db),
+    ...wrong.flatMap(({ why }) => why),
+    ...all.notices,
+  ];
   return {
     id,
     version,

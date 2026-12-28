@@ -5,15 +5,14 @@ import { Refused } from '#backend/cache/refused.ts';
 import type { All, Before, Changes } from '#backend/calls/does.ts';
 import { archive, manage } from '#backend/files/team.ts';
 import { namesake, type User, userNamed } from '#backend/rules/team.ts';
-import { archivedCalled, refuseArchived } from './archived.ts';
+import { archivedCalled } from './archived.ts';
 import { shownRecord, shownRows } from './shown.ts';
 import { unassign } from './unassign.ts';
 
-/** The ID of the user on the team that somebody means. */
-function onTeam({ db, items, setup }: Now, called: string): string {
-  const user = userNamed(setup.team, called);
+/** The ID of the user that somebody means. One who is archived already can have got work since then, from another branch. */
+function whoIs({ db, items, setup }: Now, called: string): string {
+  const user = userNamed(setup.team, called) ?? archivedCalled({ setup }, called);
   if (user) return user.id;
-  refuseArchived({ setup }, called);
   return items.record(recordNamed(db, called, ['user'])).id;
 }
 
@@ -29,9 +28,9 @@ function refuseYou({ you }: Before, id: string): void {
 
 export const archiveUser: Changes<All['archiveUser']> = (now, takes, all) => {
   const { team, users } = now.setup;
-  const id = onTeam(now, takes.name);
+  const id = whoIs(now, takes.name);
   refuseYou(now, id);
-  const above = team.filter((one) => one.id === id).map(managerOf)[0];
+  const above = users.filter((one) => one.id === id).map(managerOf)[0];
   const manager = team.find((one) => one.id === above)?.id ?? null;
   // Those who are archived too, or they would come back to somebody who isn't there
   for (const one of users) if (managerOf(one) === id) manage(all, one.id, manager);

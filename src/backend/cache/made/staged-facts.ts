@@ -4,7 +4,13 @@ import { type ExtensionHere, type Setup, userWith } from '#backend/cache/setup.t
 import { heldSays, isOfOthers, valuesOf } from '#backend/rules/calculation.ts';
 import type { Category } from '#backend/rules/category.ts';
 import { ownProperty } from '#backend/rules/definitions.ts';
+import { keyOf } from '#backend/rules/plan.ts';
 import type { Standing } from './standing.ts';
+
+interface StepOf {
+  readonly workflow: string;
+  readonly by?: string;
+}
 
 /** What its stages say. Nothing while it breaks a rule, since that could be wrong too. */
 export const factsOf = ({ now }: Standing, { extension }: ExtensionHere, setup: Setup): Facts => ({
@@ -16,13 +22,20 @@ export const stagesOf = ({ now }: Standing, extension: string, { collections: { 
     filled({ id: ids.choice(extension, 'stage', id), workflow, planned, finished }),
   );
 
-/** How far each step is, with the user who works on it. */
-export const stepsOf = ({ now, history }: Standing, setup: Setup) =>
-  now &&
-  Array.from(now.steps, ([key, { workflow }]) => {
-    const by = userWith(setup, history.assignee(key)?.by)?.id;
-    return { workflow, ...(by !== undefined && { by }) };
-  });
+/** While nobody can say where it stands, only what was approved counts as over. */
+const workflowsOf = ({ now, recorded }: Standing): [key: string, workflow: string][] =>
+  now
+    ? Array.from(now.steps, ([key, { workflow }]) => [key, workflow])
+    : recorded.steps.map((step) => [keyOf(step), step.report?.review?.verdict === 'approved' ? 'done' : 'in progress']);
+
+/** How far each step is by its key, with the user who works on it. */
+export const stepsOf = (standing: Standing, setup: Setup): ReadonlyMap<string, StepOf> =>
+  new Map(
+    workflowsOf(standing).map(([key, workflow]) => {
+      const user = userWith(setup, standing.history.assignee(key)?.by);
+      return [key, { workflow, ...(user && { by: user.id }) }];
+    }),
+  );
 
 const { asset: workers } = ownProperty('assignee').types;
 
@@ -31,6 +44,6 @@ export const workersIn = (steps: ReturnType<typeof stepsOf>, category: Category)
   isOfOthers(workers)
     ? valuesOf(
         workers,
-        (steps ?? []).map((step) => heldSays('steps', step, category)),
+        Array.from(steps.values(), (step) => heldSays('steps', step, category)),
       ).map(String)
     : [];

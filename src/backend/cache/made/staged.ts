@@ -44,7 +44,7 @@ export function stagedItem(
       },
       names: { assignee: workersIn(steps, category) },
       ...(fork && now && { origin: fork.origin.id }),
-      ...(steps && { steps }),
+      ...(now && { steps: [...steps.values()] }),
       problems: [...told(problems), ...standing.problems],
     },
     setup,

@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, onTestFinished, test } from 'vitest';
+import { INSTALLED, installed } from '#backend/cache/sample-extension.ts';
 import { bakery } from '#backend/calls/sample.ts';
 import * as formats from '#backend/files/formats.ts';
 import * as places from '#backend/files/places.ts';
@@ -34,6 +35,38 @@ test('an archived user loses only what is left to do, and all they did keeps the
   expect((await asking.show({ name: 'Sweep' })).names).toMatchObject({ [bo]: { name: 'Bo' } });
 });
 
+test('an archived user also loses steps of an asset whose extension is missing', async () => {
+  let extensions = [installed()];
+  const { asking, here, end } = bakery(() => ({ ...INSTALLED(), extensions }));
+  onTestFinished(end);
+  const { row } = await asking.add({ type: 'user', name: 'Bo', userType: 'agent' });
+  await asking.assign({ name: LANTERN, stage: 'pack', user: 'Bo', by: 'Ann' });
+  extensions = [];
+  await here.look('bakery');
+  const { work } = await asking.archiveUser({ name: 'Bo', by: 'Ann' });
+  expect(work).toMatchObject([{ name: LANTERN, status: 'invalid' }]);
+  extensions = [installed()];
+  await here.look('bakery');
+  const { asset } = await asking.show({ name: LANTERN });
+  expect(asset?.steps.length).toBeGreaterThan(0);
+  expect(JSON.stringify(asset?.steps)).not.toContain(row.id);
+});
+
+test('work that another branch gave to an archived user is noticed until they are archived again', async () => {
+  const { asking, root, here, bo } = its;
+  await asking.assign({ name: EGGS, user: 'Bo', by: 'Ann' });
+  // As it is once Git has merged a branch where somebody archived them
+  fill(root, (all) => {
+    all.edit(formats.user, places.newUser('Bo', bo), (now) => ({ ...now, archived: true }));
+  });
+  await here.look('bakery');
+  const notices = async () => (await asking.project()).notices.filter((one) => one.includes(bo));
+  expect(await notices()).toHaveLength(1);
+  const { work } = await asking.archiveUser({ name: 'Bo', by: 'Ann' });
+  expect(work.map(({ name }) => name)).toEqual([EGGS]);
+  expect(await notices()).toEqual([]);
+});
+
 test('nothing new can name an archived user until somebody restores them', async () => {
   const { asking, bo } = its;
   await asking.archiveUser({ name: 'Bo' });
@@ -45,7 +78,6 @@ test('nothing new can name an archived user until somebody restores them', async
     () => asking.comment({ name: EGGS, text: 'Six?', options: ['Yes', 'No'], for: ['Bo'], by: 'Ann' }),
     () => asking.add({ type: 'user', name: 'Bo', userType: 'agent' }),
     () => asking.add({ type: 'user', name: 'Bo', userType: 'agent', id: bo }),
-    () => asking.archiveUser({ name: 'Bo' }),
   ];
   for (const one of all) await expect(one()).rejects.toThrow(`Bo is archived. Run glopper restore-user ${bo} first`);
   await asking.restoreUser({ name: 'Bo' });
