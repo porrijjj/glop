@@ -32,6 +32,11 @@ export interface Look {
   readonly shut: ReadonlyMap<string, string>;
 }
 
+/** The same, with what it left out: each link, and the folder of each other project. Records can still list what is in there. */
+export interface Whole extends Look {
+  readonly left: readonly string[];
+}
+
 /** The files to read from. Their texts can come from anywhere, such as a cache. */
 export interface Files extends Pick<Look, 'shut'> {
   readonly places: ReadonlyMap<string, Mark>;
@@ -104,6 +109,7 @@ class Walk {
   readonly #shut = new Map<string, string>();
   /** The files whose size and date tell whether they changed. */
   readonly others: string[] = [];
+  readonly #left: string[] = [];
 
   constructor(root: string) {
     this.#root = root;
@@ -121,7 +127,11 @@ class Walk {
     const rows = this.#open(folder, answer) ?? [];
     const inside = folder === '' ? '' : `${folder}/`;
     const isAtHome = inside.startsWith(`${places.HOME}/`);
-    if (folder !== '' && !isAtHome && isOthers(this.#root, folder, rows)) return [];
+    if (folder !== '' && !isAtHome && isOthers(this.#root, folder, rows)) {
+      this.#left.push(folder);
+      return [];
+    }
+    for (const { name } of rows.filter((row) => row.isSymbolicLink())) this.#left.push(inside + name);
     for (const { name } of rows.filter((row) => row.isFile())) {
       const place = inside + name;
       if (!isOurs(place)) continue;
@@ -137,13 +147,14 @@ class Walk {
     if (file) this.#files.set(place, { size: file.size, changed: file.mtimeMs });
   }
 
-  get seen(): Look {
-    return { files: this.#files, shut: new Map([...this.#shut].toSorted(([a], [b]) => (a < b ? -1 : 1))) };
+  get seen(): Whole {
+    const shut = new Map([...this.#shut].toSorted(([a], [b]) => (a < b ? -1 : 1)));
+    return { files: this.#files, shut, left: this.#left };
   }
 }
 
 /** Every file of Glopper in a project, or only in these folders of it, while everything else in this program waits. */
-export function look(root: string, from: readonly string[] = ['']): Look {
+export function look(root: string, from: readonly string[] = ['']): Whole {
   const walk = new Walk(root);
   for (let folders = from; folders.length > 0;)
     folders = folders.flatMap((folder) => walk.take(folder, rowsIn(join(root, folder))));
@@ -156,7 +167,7 @@ export function look(root: string, from: readonly string[] = ['']): Look {
 }
 
 /** The same, while everything else goes on. The system also answers several such questions at once, so it is over sooner. */
-export async function lookAside(root: string): Promise<Look> {
+export async function lookAside(root: string): Promise<Whole> {
   const walk = new Walk(root);
   for (let folders = ['']; folders.length > 0;) {
     const next: string[] = [];

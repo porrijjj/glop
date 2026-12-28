@@ -4,12 +4,18 @@ import { isAbsolute } from 'node:path';
 import { HOME } from './places.ts';
 import { SKIP } from './look.ts';
 import { Heap } from './heap.ts';
+import { canSign, isSign, leaveSign, newSign } from './sign.ts';
+
+/** The system names something within a few milliseconds. After this long it doesn't, or too much else comes first. */
+const PATIENCE = 500;
 
 /** `name` is a path in the project, the way the system writes it. */
 function isOthers(name: string): boolean {
   const [first = '', ...others] = name.split(/[\\/]/u);
   return first !== HOME && [first, ...others].some((one) => SKIP.has(one));
 }
+
+const isIgnored = (name: string): boolean => isOthers(name) && !isSign(name.replaceAll('\\', '/'));
 
 /** The same as long as nobody puts another folder in its place. */
 function identityOf(folder: string): string {
@@ -27,6 +33,10 @@ export class Messages {
   readonly heap = new Heap();
   readonly #folder: string;
   readonly #identity: string;
+  /** The signs that somebody waits for. */
+  readonly #signs = new Map<string, (isNamed: boolean) => void>();
+  /** Whether a sign tells anything here, once somebody asked. */
+  #canSign: boolean | undefined;
   #isOver = false;
   #isClosed = false;
 
@@ -36,7 +46,12 @@ export class Messages {
     this.#folder = folder;
     this.#identity = identityOf(folder);
     // Without a name, there were too many to say what each was about
-    const all = watch(folder, { recursive: true, persistent: false, ignore: isOthers }, (what, name) => {
+    const all = watch(folder, { recursive: true, persistent: false, ignore: isIgnored }, (what, name) => {
+      const sign = name?.replaceAll('\\', '/') ?? '';
+      if (isSign(sign)) {
+        this.#signs.get(sign)?.(true);
+        return;
+      }
       if (name === null || name === '') heap.lose();
       // Only a folder that is gone goes by its full path. Windows would then say so without end
       else if (isAbsolute(name)) {
@@ -63,6 +78,25 @@ export class Messages {
 
   /** Whether the folder is another one by now, since what the system says still goes on about the one there was. */
   isElsewhere = (): boolean => identityOf(this.#folder) !== this.#identity;
+
+  /** Whether everything that changed until now is in the heap once this is over. Nobody knows when it says no. */
+  async isUpToDate(): Promise<boolean> {
+    this.#canSign ??= canSign(this.#folder);
+    if (!this.#canSign || this.#isOver || this.#isClosed) return false;
+    const { promise, resolve } = Promise.withResolvers<boolean>();
+    const sign = newSign();
+    const end = setTimeout(resolve, PATIENCE, false);
+    this.#signs.set(sign, resolve);
+    try {
+      leaveSign(this.#folder, sign);
+      return await promise;
+    } catch {
+      return false; // such as on a full disk
+    } finally {
+      clearTimeout(end);
+      this.#signs.delete(sign);
+    }
+  }
 
   close(): void {
     this.#isClosed = true;

@@ -1,5 +1,5 @@
 /** Looks only where somebody said that something changed, which takes a moment in a project of any size. */
-import { type Dirent, readdirSync, statSync } from 'node:fs';
+import { type Dirent, lstatSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { isLookedInto, isOurs, look, type Look, type Mark, NEVER_CHANGES } from './look.ts';
 import * as places from './places.ts';
@@ -89,6 +89,16 @@ export function lookSome(
   if (rows.isAnyShut) return undefined;
   if (moved.size > 0) for (const place of known(moved)) if (!now.has(place)) now.set(place, undefined);
   return now;
+}
+
+/** What a look at everything would leave out of what came at these places. */
+export function leftAt(root: string, names: Names): string[] {
+  return Array.from(names).flatMap(([place, isMoved]) => {
+    const file = isMoved && !isAtHome(place) ? asked(() => lstatSync(join(root, place))) : undefined;
+    if (typeof file !== 'object') return [];
+    if (file.isSymbolicLink()) return [place];
+    return file.isDirectory() ? look(root, [place]).left : [];
+  });
 }
 
 /** Those of these files that are at one of the places, or in it. */

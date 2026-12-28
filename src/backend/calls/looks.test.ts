@@ -36,12 +36,13 @@ test('a first look says how far it is, and one that is stopped halfway leaves no
 test('a change knows what another program saved right before it, and what it saved itself shows at once', async () => {
   const project = new Project('bakery', root, INSTALLED);
   const looks = looksOf();
+  const again = () => looks.all({ project, folder: root });
   try {
     await looks.all({ project, folder: root });
     change(root, add('Whisk'));
-    expect((await looks.save({ project, folder: root }, names)).answer).toContain('Whisk');
+    expect((await looks.save({ project, folder: root }, names, { again })).answer).toContain('Whisk');
     await looks.all({ project, folder: root });
-    const saved = await looks.save({ project, folder: root }, (_, all) => add('Flour')(all));
+    const saved = await looks.save({ project, folder: root }, (_, all) => add('Flour')(all), { again });
     expect(await looks.follow({ project, folder: root }, saved)).toBe(project.version());
     expect(project.ask(names)).toContain('Flour');
   } finally {

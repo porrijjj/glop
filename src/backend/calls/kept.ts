@@ -3,7 +3,7 @@ import type { Finds } from '#backend/cache/from.ts';
 import { Due } from './due.ts';
 import type { Folders } from './folders.ts';
 import { Lookers, type LookersOptions, type Open } from './lookers.ts';
-import { Looks } from './looks.ts';
+import { Looks, type Saved, type Saving, type Work } from './looks.ts';
 import { Measures } from './measures.ts';
 import { Opened, type OpenedOptions } from './opened.ts';
 import { besideGit, isBusy, patiently, StillReading } from './patience.ts';
@@ -104,6 +104,7 @@ export class Kept {
   async #takeIn(id: string, folder: string): Promise<string> {
     const due = this.#dueOf(id);
     const at = performance.now();
+    let began: ReturnType<Due['begin']> | undefined;
     const known = this.#open.get(id);
     let project = known;
     try {
@@ -112,7 +113,7 @@ export class Kept {
       project ??= this.#open.make(id, folder);
       const open = { project, folder };
       if (this.#isThorough) due.hear(() => this.#lookers.hear(open)); // before the look, so that nothing is missed in between
-      const began = due.begin();
+      began = due.begin();
       const last = known?.version();
       const tell = known ? undefined : (share: number) => this.#read.set(id, share);
       const version = await this.#seen.all(open, { ...began.heard, tell });
@@ -122,7 +123,7 @@ export class Kept {
       this.#measures.start(project, version);
       return version;
     } catch (error) {
-      due.missed(); // whatever the system said counts again
+      due.missed(began); // whatever the system said counts again
       if (!known) {
         project?.close();
         void this.#seen.leave(id);
@@ -165,17 +166,51 @@ export class Kept {
     const { project } = open;
     const due = this.#dueOf(project.id);
     try {
-      const names = due.names();
       // Nobody ever sees half of what Git or another Glopper changes
-      const version = await besideGit(open.folder, () => patiently(() => this.#lookers.some(open, names)));
-      if (version === undefined) due.missed();
-      else this.#measures.start(project, version);
+      const version = await due.some((names) =>
+        besideGit(open.folder, () => patiently(() => this.#lookers.some(open, names))),
+      );
+      if (version !== undefined) this.#measures.start(project, version);
     } catch {
-      due.missed();
+      // `due` knows that
     }
   }
 
-  save: Looks['save'] = (open, ...how) => this.#seen.save(open, ...how);
+  /**
+   * Takes in what anybody changed until now, for whoever wants to change something. That takes a moment where the system says
+   * what it was. Otherwise it looks at everything.
+   */
+  upToDate = (id: string): Promise<void> =>
+    this.#uses.during(id, async () => {
+      if (!(await this.#named(id))) await this.#lookOnce(id);
+    });
+
+  /** Whether what the system named was enough. When something is wrong, a look at everything says what. */
+  async #named(id: string): Promise<boolean> {
+    const project = this.#open.get(id);
+    if (!project || !this.#isThorough || this.#failed.has(id)) return false;
+    try {
+      this.#folders.refuseMissing(id);
+      this.#refuseOther(id);
+      const [open, due] = [{ project, folder: this.#folders.of(id) }, this.#dueOf(id)];
+      due.hear(() => this.#lookers.hear(open));
+      const version = await besideGit(open.folder, () => patiently(() => this.#seen.named(open, due)));
+      if (version !== undefined) this.#measures.start(project, version);
+      return version !== undefined;
+    } catch {
+      return false;
+    }
+  }
+
+  save<Of>(open: Open, work: Work<Of>, fingerprints?: Saving['fingerprints']): Promise<Saved<Of>> {
+    const { id } = open.project;
+    const locked = async () =>
+      (await this.#seen.named(open, this.#dueOf(id))) ?? (await this.#seen.all(open, { isLocked: true }));
+    return this.#seen.save(open, work, {
+      fingerprints,
+      again: (isLocked) => (isLocked ? locked() : this.upToDate(id)),
+    });
+  }
 
   /** Takes in what was saved, so that whoever asks next sees it. */
   async follow(id: string, saved: Parameters<Looks['follow']>[1]): Promise<void> {

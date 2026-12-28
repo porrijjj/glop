@@ -8,7 +8,7 @@ import { isEmpty, versionOf } from './notes.ts';
 import { type Now, nowOf } from './now.ts';
 import { type Cache, openCache, renew, renewed } from './opening.ts';
 import { type Named, takeIn, type Taken, takingIn, takingSome } from './take-in.ts';
-import { isOtherInstalled } from './taking.ts';
+import { isOtherInstalled, unsaid } from './unsaid.ts';
 
 interface ProjectOptions {
   readonly say?: Now['say'];
@@ -83,6 +83,10 @@ export class Project {
       return undefined; // that look makes it again
     }
   }
+
+  /** Where something changed that the system never names, given the places that a look leaves out. None when only a look at everything can tell. */
+  unsaid = (left: Iterable<string>): ReturnType<typeof unsaid> =>
+    unsaid(this.#cache.db, this.#root, this.#finds(), left);
 
   /** Takes in only what changed at these places. None when only a look at everything can tell. */
   lookSome = (named: Named): Steps<Taken | undefined> => takingSome(this.#cache.db, this.#root, this.#finds(), named);

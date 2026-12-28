@@ -36,7 +36,7 @@ test('where the system names what changed is looked at first, and everything whe
   expect(next()).toBeUndefined();
   put(own.root, 'art/cup.txt', 'theirs');
   await expect.poll(() => (vi.advanceTimersByTime(20), next())).toBe('some');
-  expect(own.due.names().get('art/cup.txt')).toBe(true);
+  expect((await own.due.some((names) => Promise.resolve(names)))?.get('art/cup.txt')).toBe(true);
   expect(next()).toBeUndefined();
   own.due.missed();
   vi.advanceTimersByTime(3000);

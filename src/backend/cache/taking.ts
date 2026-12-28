@@ -4,8 +4,8 @@ import { hashOf } from './content.ts';
 import type { Contents } from './contents.ts';
 import type { Database } from './database.ts';
 import { type Installed, typesFor } from './from.ts';
-import { isAnyBroughtChanged, Media } from './media.ts';
-import { newVersion, note, versionOf } from './notes.ts';
+import { Media } from './media.ts';
+import { newVersion, versionOf } from './notes.ts';
 import { Records, type Source } from './records.ts';
 import { setupOf } from './setup.ts';
 import type { Texts } from './texts.ts';
@@ -22,10 +22,6 @@ const markOf = ({ project, statuses, properties, users, tags, lost }: Shared): s
   hashOf(JSON.stringify([project?.extensions, statuses, properties, [...users], [...tags], lost]));
 
 export const hashOfInstalled = (installed: Installed): string => hashOf(JSON.stringify(installed));
-
-/** Whether there is something new to take in outside of the project. */
-export const isOtherInstalled = (db: Database, root: string, installed: Installed): boolean =>
-  note(db, 'installed') !== hashOfInstalled(installed) || isAnyBroughtChanged(db, root, installed);
 
 export const mediaIn = ({ db, root, installed, contents }: Around): Media => new Media(root, installed, db, contents);
 

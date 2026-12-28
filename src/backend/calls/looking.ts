@@ -1,5 +1,5 @@
 /** Looks at the files of one project and takes in what changed. */
-import type { Names } from '#backend/files/look-some.ts';
+import { leftAt, type Names } from '#backend/files/look-some.ts';
 import { atOnce, type Steps } from '#backend/cache/database.ts';
 import type { Project } from '#backend/cache/project.ts';
 import { changesOf } from '#backend/files/lock.ts';
@@ -70,6 +70,8 @@ export class Looking implements Looker {
   #last: Promise<unknown> = Promise.resolve();
   /** When it last looked at the events too. */
   #compared = -RARELY;
+  /** What the last look left out, where the system doesn't name every change. */
+  #left = new Set<string>();
 
   constructor(project: Project, folder: string, options: LookingOptions) {
     this.#project = project;
@@ -101,10 +103,14 @@ export class Looking implements Looker {
     return this.#inLine(async () => {
       settleFirst(this.#folder);
       const taken = await besideLarge((contents) => this.#done(this.#project.lookSome({ names, contents })));
+      for (const place of leftAt(this.#folder, names)) this.#left.add(place);
       if (taken) this.#tell(taken.before, taken.version);
       return taken?.version;
     });
   }
+
+  /** Where something changed that the system never names. None when only `all` can tell. */
+  unsaid = (): Promise<Names | undefined> => this.#inLine(() => this.#project.unsaid(this.#left));
 
   async all({ names, tell, ...how }: Wants = {}): Promise<Looked> {
     if (names && names.size > 0 && !tell) await this.some(names);
@@ -154,6 +160,7 @@ export class Looking implements Looker {
       const looked =
         version === undefined ? await this.#inLine(() => this.#take(walk, seen, changes, tell)) : { version, changes };
       if (looked && events) this.#compared = began;
+      if (looked) this.#left = new Set([...look.left, ...leftAt(this.#folder, walk.names)]);
       return looked;
     } finally {
       this.#walks.delete(walk);
