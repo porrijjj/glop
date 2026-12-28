@@ -12,6 +12,7 @@ export default {
     // It goes on as soon as what it waits for is there. Without this it gives up after a second, and with as long as a test
     // has, nobody would hear what came instead
     expect: { poll: { timeout: 15_000 } },
+    globalSetup: ['src/backend/files/made-up.ts'], // or a test could write into a real project
     setupFiles: ['src/backend/files/no-disk-waits.ts'],
   },
 };
