@@ -60,6 +60,7 @@ function asMarkdown(rows: readonly Row[], width: number): Element {
 /** One line for each row. */
 function asLines(rows: readonly Row[]): Element {
   const own = make('p');
+  own.style.whiteSpace = 'normal'; // the lines in a cell are only spaces here
   for (const [at, row] of rows.entries()) {
     if (at > 0) own.append(make('br'));
     for (const [i, cell] of cellsIn(row).entries()) {
