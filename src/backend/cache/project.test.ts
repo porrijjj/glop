@@ -77,6 +77,15 @@ test('what somebody saw of the files never takes out what was added since', () =
   expect(open.ask(namesIn)).toContain('Whisk');
 });
 
+test('what somebody read for the first look counts only where nothing changed since then', () => {
+  const { place } = fill(root, (all) => all.record(taskNamed('Whisk'), { what: 'created', to: 'to-do' }));
+  const { places, shut, text } = lookAt(root).files;
+  const texts = new Map(Array.from(places.keys(), (one) => [one, text(one)]));
+  put(root, textOf(place), JSON.stringify({ format: formats.task.number, ...taskNamed('Rolling pin') }));
+  open.look({ files: places, shut, since: open.version(), texts, names: new Map([[place, true]]) });
+  expect(open.ask(namesIn)).toContain('Rolling pin');
+});
+
 const cut = (share: number) => () => {
   truncateSync(cache(), Math.floor(readFileSync(cache()).length * share));
 };

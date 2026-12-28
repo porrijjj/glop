@@ -96,9 +96,14 @@ export class Texts implements Files {
   readonly #db: Database;
   readonly #read = new Set<string>();
   readonly #failed = new Set<string>();
+  readonly #given: Map<string, string>;
 
-  /** `before` are the files there were, of all that somebody wants to know about. */
-  constructor(root: string, db: Database, before: Marks, { files, shut }: Look) {
+  /**
+   * `before` are the files there were, of all that somebody wants to know about. `given` are texts that somebody has read
+   * already.
+   */
+  constructor(root: string, db: Database, before: Marks, { files, shut }: Look, given = new Map<string, string>()) {
+    this.#given = given;
     this.#root = root;
     this.#db = db;
     this.shut = shut;
@@ -125,6 +130,8 @@ export class Texts implements Files {
 
   text = (place: string): string => {
     const mark = this.places.get(place);
+    const given = this.#given.get(place);
+    if (given !== undefined && mark) return this.#keep(place, mark, given);
     const [kept] = this.#db.all<[string, number, number]>(
       'select text, size, changed from texts where place = ?',
       place,
@@ -132,14 +139,20 @@ export class Texts implements Files {
     if (typeof kept?.[0] === 'string' && isSame(mark, { size: kept[1], changed: kept[2] })) return kept[0];
     try {
       const text = readFileSync(join(this.#root, place), 'utf8');
-      if (mark) this.#db.run('insert or replace into texts values (?, ?, ?, ?)', place, mark.size, mark.changed, text);
-      this.#read.add(place);
-      return text;
+      return this.#keep(place, mark, text);
     } catch (error) {
       this.#failed.add(place);
       throw error;
     }
   };
+
+  /** Remembers what is in a file, so that nobody reads it again before it changes. */
+  #keep(place: string, mark: Mark | undefined, text: string): string {
+    if (mark) this.#db.run('insert or replace into texts values (?, ?, ?, ?)', place, mark.size, mark.changed, text);
+    this.#read.add(place);
+    this.#given.delete(place);
+    return text;
+  }
 
   /** From now on asks events with a problem for their size and date, since somebody can correct them, or Git finish them. */
   doubt(problems: readonly Problem[]): void {

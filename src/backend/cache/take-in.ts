@@ -1,6 +1,6 @@
 /** Takes in what changed in the files of a project since the last time. */
 import { look } from '#backend/files/look.ts';
-import { type Differences, type Names, withNewer, withThese } from '#backend/files/look-some.ts';
+import { type Differences, knownAt, type Names, withNewer, withThese } from '#backend/files/look-some.ts';
 import { atOnce, type Database, type Steps } from './database.ts';
 import type { Installed, Seen } from './from.ts';
 import { note, versionOf } from './notes.ts';
@@ -9,6 +9,13 @@ import { takingAll } from './take-in-all.ts';
 import { takingFew } from './take-in-few.ts';
 import type { Around } from './taking.ts';
 import { doubt, marksIn } from './texts.ts';
+
+/** What somebody read, but not where something changed since then. */
+function readBefore({ texts, names }: Seen): Map<string, string> {
+  const read = new Map(texts);
+  if (names) for (const place of knownAt(read.keys(), new Set(names.keys()))) read.delete(place);
+  return read;
+}
 
 /**
  * Gives the version of what is there now. None when somebody took in something since the files were seen, so that nothing
@@ -20,7 +27,7 @@ export const takingIn = (db: Database, root: string, installed: Installed, seen?
     if (seen?.names) doubt(db, root, seen.names.keys());
     const isTooOld = isOlder && seen.events !== undefined;
     const files = seen ? withNewer(root, seen, seen.names ?? new Map()) : look(root);
-    const around = { db, root, installed, contents: seen?.contents };
+    const around = { db, root, installed, contents: seen?.contents, ...(seen?.texts && { read: readBefore(seen) }) };
     return isTooOld || !files ? undefined : yield* takingAll(around, files, isOlder, seen?.events);
   });
 export const takeIn = (...from: Parameters<typeof takingIn>): string | undefined => atOnce(takingIn(...from));

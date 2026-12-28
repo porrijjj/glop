@@ -17,7 +17,7 @@ export function* takingAll(
 ): Steps<string | undefined> {
   const { db, root, installed } = around;
   if (events) yield* compared(db, root, events);
-  const texts = new Texts(root, db, marksIn(db), files);
+  const texts = new Texts(root, db, marksIn(db), files, around.read);
   if (isOlder && texts.changed.size > 0) return undefined;
   texts.refuseOther();
   const before = sourcesIn(db);
