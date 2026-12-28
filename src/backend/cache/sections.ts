@@ -3,7 +3,8 @@ import type { Section as Said } from '#backend/files/section.ts';
 import { isWhole } from '#backend/rules/whole-ids.ts';
 import type { Collection, Collections } from './collections.ts';
 import type { Columns } from './columns.ts';
-import { every, has, some, type Test } from './scope.ts';
+import type { Database } from './database.ts';
+import { isOfUsers } from './properties.ts';
 import { type Tab, tabFrom } from './tabs.ts';
 
 export interface Section {
@@ -40,8 +41,8 @@ export function cutPlace(place: string, sections: readonly Section[]): [owner: s
 }
 
 /** What a record names in a list of its own. */
-export const namedBy = (columns: Columns, record: string, list: string): string[] =>
-  columns.db
+export const namedBy = (db: Database, record: string, list: string): string[] =>
+  db
     .all<[string]>(
       'select value from facts where property = ? and n = (select n from items where id = ?) order by place',
       list,
@@ -62,25 +63,52 @@ export function repliesIn({ db }: Columns, record: string): ReadonlyMap<number, 
   return new Map(Array.from(byComment, ([comment, own]) => [comment, own.map(([, reply]) => reply)]));
 }
 
-/** Which items belong to a record. What happened to it does too, but there a reply stands with its comment. */
-export function belongsTo(
+/** The items that belong to a record. What happened to it does too, but there a reply stands with its comment. */
+export function belongingTo(
   record: string,
   { by, from }: Section,
-  { kinds, happened }: Collection,
-  columns: Columns,
+  { kinds, happened, properties }: Collection,
+  { db, item: itemOf }: Columns,
   replies: ReturnType<typeof repliesIn> = new Map(),
-): Test {
-  const within = new Set([...replies.values()].flat());
-  const isIn = (condition: string, ...values: readonly string[]): Test => {
-    const found = columns.found(condition, ...values);
-    return (item) => found.has(item);
+): ReadonlySet<number> {
+  const all = (sql: string, ...values: readonly string[]) => db.all<[number]>(sql, ...values).flat();
+  const [type] = db.all<[string | null]>('select type from items where id = ?', record).flat();
+  // A property for users never names another record, and looking there would mean to go through every event of the project
+  const isPossible = (id: string) => {
+    const property = properties.find((one) => one.id === id);
+    return type === 'user' || !property || !isOfUsers(property);
   };
-  const isAbout = some([
-    ...by.map((property) => has(columns.column(property, kinds), [record])),
-    ...(from === undefined
+  const naming = by
+    .filter(isPossible)
+    .flatMap((property) =>
+      kinds.flatMap((kind) =>
+        all('select n from facts where kind = ? and property = ? and value = ?', kind, property, record),
+      ),
+    );
+  const listed =
+    from === undefined
       ? []
-      : [isIn('id in (select value from json_each(?))', JSON.stringify(namedBy(columns, record, from)))]),
-    ...(happened ? [every([isIn("kind = 'activity' and record = ?", record), (item) => !within.has(item)])] : []),
-  ]);
-  return (item) => isAbout(item) && columns.id(item) !== record;
+      : all(
+          'select n from items where id in (select value from json_each(?))',
+          JSON.stringify(namedBy(db, record, from)),
+        );
+  const within = new Set([...replies.values()].flat());
+  const events = happened ? all("select n from items where record = ? and kind = 'activity'", record) : [];
+  const own = new Set([...naming, ...listed, ...events.filter((item) => !within.has(item))]);
+  own.delete(itemOf(record) ?? -1);
+  return own;
 }
+
+/** Besides these events, what a list of them asks about: the replies inside of them, and the records they are about. */
+export const besideEvents = (
+  db: Database,
+  events: Iterable<number>,
+  replies: ReturnType<typeof repliesIn>,
+): number[] => {
+  const all = [...events, ...[...replies.values()].flat()];
+  const about = db.all<[number]>(
+    `select n from items where id in (select record from items where n in (select value from json_each(?)))`,
+    JSON.stringify(all),
+  );
+  return [...all, ...about.flat()];
+};

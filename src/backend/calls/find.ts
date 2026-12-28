@@ -50,7 +50,7 @@ export const find: Answers<typeof definition> = (now, { tab, ...rest }) => {
     nests: list.nests,
     columns: [...list.columns],
     ...(asked.headings && list.widest && { widest: widestValues(now, list.widest, mentioned) }),
-    picture: happened ? null : widest(now, list.items, all),
+    picture: happened ? null : widest(now, list.items, all, gathered.columns.hasCover),
     ...shown,
     moved,
     names: mentioned.all(),

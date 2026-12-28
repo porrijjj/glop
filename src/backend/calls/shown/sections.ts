@@ -12,7 +12,7 @@ export const sectionsOf = ({ all, items, me }: Asking, { id, type = '' }: Stored
     const { tab, from, types } = section;
     if (types?.includes(type) === false) return [];
     const count = all.section(id, section, me.id).items.length;
-    const named = from === undefined ? [] : namedBy(all.columns, id, from);
+    const named = from === undefined ? [] : namedBy(all.columns.db, id, from);
     const lost = named.filter((one) => !items.named(one));
     if (count === 0 && lost.length === 0) return [];
     return Object.assign({ id: tab.id, name: tab.name, count }, lost.length > 0 && { lost });

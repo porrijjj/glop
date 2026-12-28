@@ -12,12 +12,16 @@ const SEVERAL = -2;
 export class Column {
   readonly values: Fact[] = [];
   readonly #numbers = new Map<Fact, number>();
-  readonly #of = new Numbers();
+  readonly #of: Numbers;
   readonly #several = new Map<number, readonly number[]>();
   /** How often each value is said, by its number. */
   readonly #uses: number[] = [];
   readonly #rooms: number[] = [];
   #ranks: readonly number[] | undefined;
+
+  constructor(numbers = new Numbers()) {
+    this.#of = numbers;
+  }
 
   /** The number of a value, if anything ever said it. */
   number = (value: Fact): number | undefined => this.#numbers.get(value);

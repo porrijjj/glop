@@ -1,6 +1,7 @@
 /** Finds items by the words somebody typed. */
 import type { Columns } from './columns.ts';
-import type { Gathered, Option } from './gathered.ts';
+import type { Gathered } from './gathered.ts';
+import type { Option } from './options.ts';
 import { every, some, type Test } from './scope.ts';
 
 /** Has this word in its own text, in the name of a choice it has, or in the name of the record it is about. */
