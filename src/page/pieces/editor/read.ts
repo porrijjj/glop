@@ -93,7 +93,7 @@ const kinds: { [One in keyof Blocks]: (token: Blocks[One]) => Node | undefined }
   heading: ({ depth, tokens }) =>
     nodes.heading.create(
       { level: depth },
-      inline(tokens).filter((node) => node.isText),
+      inline(tokens).map((node) => (node.isText ? node : schema.text(' '))), // it has only one line
     ),
   blockquote: ({ tokens }) => {
     const inside = blocks(tokens);
@@ -107,7 +107,20 @@ const isKnown = (token: Token): token is Blocks[keyof Blocks] => token.type in k
 const blockOf = <One extends keyof Blocks>(kind: One, token: Blocks[One]) => kinds[kind](token);
 const block = (token: Token) => (isKnown(token) ? blockOf<keyof Blocks>(token.type, token) : undefined);
 
+/** Which kinds of blocks are in it, in the words of the lexer. */
+export const kindsIn = (text: string): ReadonlySet<string> => new Set(lexer(text).map(({ type }) => type));
+
 const LINES = /\n*$/u;
+
+/** What somebody pastes, where each line stays one. In Markdown it would go on in the same line. */
+export const readPasted = (text: string): Fragment =>
+  Fragment.from(
+    lexer(text, { gfm: true, breaks: true }).flatMap((token) =>
+      token.type === 'space' ? [] : [block(token) ?? asRaw(token)],
+    ),
+  );
+
+const asRaw = ({ raw }: Token) => nodes.other.create(null, schema.text(raw.replace(LINES, '')));
 
 /** All of it as blocks. Each says how it was written, so it is saved as that again unless somebody changes it. */
 export function read(text: string): Node {
@@ -120,7 +133,7 @@ export function read(text: string): Node {
       continue;
     }
     const own = token.raw.replace(LINES, '');
-    const node = block(token) ?? nodes.other.create(null, schema.text(own));
+    const node = block(token) ?? asRaw(token);
     keepAs(node, { text: own, after: token.raw.slice(own.length) });
     if (last && was) keepAs(last, { ...was, next: node });
     all.push(node);

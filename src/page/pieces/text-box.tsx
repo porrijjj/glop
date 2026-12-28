@@ -1,6 +1,7 @@
 /** The one box for whatever somebody writes: a comment, a reply or an answer. */
 import { useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
-import { AttachedFiles, isEmpty, useDropping, type Attached } from './attached.tsx';
+import { AttachedFiles, useDropping, type Attached } from './attached.tsx';
+import { isEmpty } from './ends.ts';
 import { Button } from './button.tsx';
 import type { Now } from './editor/open.ts';
 import { useInUse } from './in-use.ts';

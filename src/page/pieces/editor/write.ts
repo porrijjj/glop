@@ -1,244 +1,160 @@
 /** Makes Markdown from what is in the box. What nobody touched is written exactly as it was. */
-import { Fragment, type Mark, type MarkType, type Node } from 'prosemirror-model';
-import { asSaved, keepAs, read } from './read.ts';
-import { schema, type MarkName } from './schema.ts';
+import { Fragment, type Node } from 'prosemirror-model';
+import { bare, FEWER, fitting } from './fitting.ts';
+import { asSaved, keepAs, kindsIn, read } from './read.ts';
+import { schema } from './schema.ts';
+import { shown } from './shown.ts';
+import { SAFEST, WAYS } from './signs.ts';
+import { isBlank, ticks, wordsOf } from './words.ts';
 
 const { nodes } = schema;
-/** Puts a stop before what would else be a mark. */
-type Stops = (text: string, isStart: boolean) => string;
-interface Way {
-  readonly stops: Stops;
-  /** What stands around leaning words. Two of the same kind beside each other can only be told apart by their signs. */
-  readonly italic: '*' | '_';
+
+/** Where words stand. The same signs can mean something else there. */
+interface Place {
+  /** The words with what is around them there. */
+  readonly put: (text: string) => string;
+  readonly within: (block: Node) => Node;
 }
+const ALONE: Place = { put: (text) => text, within: (block) => block };
+const inItem = (sign: string): Place => ({
+  put: (text) => indented(text, '  ', `${sign} `),
+  within: (block) => {
+    const first = block.type === nodes.paragraph ? [] : [nodes.paragraph.create()];
+    return nodes.bullets.create(null, nodes.item.create(null, [...first, block]));
+  },
+});
+/** A few signs of the same kind are a line, such as `- --`. After a number none of them is one. */
+const IN_ITEM: Readonly<Record<string, Place>> = { '-': inItem('-'), '*': inItem('*'), '+': inItem('+') };
+const IN_NUMBERS = inItem('+');
 
-const AROUND: Readonly<Partial<Record<MarkName, string>>> = { bold: '**', strike: '~~' };
-const isMark = (name: string): name is MarkName => name in schema.marks;
+const X = [schema.text('x'), nodes.break.create()];
+const IN_LINE: Place = {
+  put: (text) => `x  \n${text}`,
+  within: (block) => block.copy(Fragment.from([...X, ...block.children])),
+};
+/** Lines with nothing in them. */
+const EMPTY_ENDS = /^(?:\\\n)+|(?:(?: {2})?\n\\)*(?: {2})?$/gu;
 
-function openAs({ type: { name } }: Mark, { italic }: Way): string {
-  if (name === 'italic') return italic;
-  return name === 'link' ? '[' : ((isMark(name) ? AROUND[name] : undefined) ?? '');
-}
-function closeAs(mark: Mark, way: Way): string {
-  if (mark.type !== schema.marks.link) return openAs(mark, way);
-  const { href, title } = mark.attrs;
-  const address = String(href);
-  const to = /[\s()<>]/u.test(address) ? `<${address.replaceAll(/[<>]/gu, encodeURIComponent)}>` : address;
-  return `](${to}${typeof title === 'string' ? ` "${title.replaceAll('"', String.raw`\"`)}"` : ''})`;
-}
+const startOf = ({ type, attrs }: Node) => (type === nodes.heading ? `${'#'.repeat(Number(attrs['level']))} ` : '');
 
-/** Longer than any row of them in the text, so none of those ends it. */
-const ticks = (text: string, least: number) =>
-  '`'.repeat(Math.max(least, ...Array.from(text.matchAll(/`+/gu), ([row]) => row.length + 1)));
-
-function codeIn(text: string): string {
-  const around = ticks(text, 1);
-  const room = /^`|`$|^ .* $/u.test(text) ? ' ' : '';
-  return around + room + text + room + around;
-}
-
-const isIn = (mark: Mark, all: readonly Mark[]) => all.some((one) => one.eq(mark));
-
-/** A mark can't start or end at a space, so those go out of it. */
-function wordsOf(block: Node, way: Way, newLine: string): string {
-  let says = '';
-  let room = '';
-  let open: readonly Mark[] = [];
-  let isStart = true;
-  const turnTo = (next: readonly Mark[]) => {
-    const first = open.findIndex((mark) => !isIn(mark, next));
-    const stay = first === -1 ? open : open.slice(0, first);
-    says +=
-      open
-        .slice(stay.length)
-        .toReversed()
-        .map((mark) => closeAs(mark, way))
-        .join('') + room;
-    room = '';
-    const opens = next.filter((mark) => !isIn(mark, stay));
-    says += opens.map((mark) => openAs(mark, way)).join('');
-    open = [...stay, ...opens];
+/** The first way to write these words after which they show the same again. */
+function firstWay(
+  block: Node,
+  place: Place,
+  { as = block, isExact = false, isApart = false } = {},
+): string | undefined {
+  const wanted = shown(place.within(block), isExact);
+  const isSame = (text: string) => {
+    const { children } = read(place.put(text));
+    return children.length === 1 && children[0] !== undefined && shown(children[0], isExact) === wanted;
   };
-  block.forEach((node) => {
-    if (node.type === nodes.break) {
-      turnTo([]);
-      says += newLine;
-      isStart = true;
-      return;
-    }
-    const { text = '' } = node;
-    const isCode = node.marks.some(({ type }) => type === schema.marks.code);
-    const on = node.marks.filter(({ type }) => type !== schema.marks.code);
-    const [, before = '', words = '', after = ''] = isCode
-      ? [text, '', text]
-      : (/^(\s*)(.*?)(\s*)$/su.exec(text) ?? []);
-    room += before;
-    if (words === '') {
-      room += after;
-      return;
-    }
-    turnTo(on);
-    says += isCode ? codeIn(words) : way.stops(words, isStart);
-    room = after;
-    isStart = false;
-  });
-  turnTo([]);
-  return says;
+  return WAYS.map((way) => startOf(block) + wordsOf(as, way, isApart)).find(isSame);
+}
+
+const lettersOf = (all: readonly Node[]) => all.map((one) => one.textContent.replaceAll(/\s/gu, '')).join('');
+
+/** What somebody typed as Markdown that has no look here is meant as that, unless it would show less or something else then. */
+function isMeant(text: string, block: Node): boolean {
+  const { children, lastChild } = read(`${text}\n\nx`);
+  if (block.type !== nodes.paragraph || lastChild?.type !== nodes.paragraph) return false; // it would go on after its end
+  if (!children.some(({ type }) => type === nodes.other)) return false;
+  const kinds = kindsIn(text);
+  const isAsTyped = lettersOf(children.slice(0, -1)) === lettersOf([block]);
+  return !kinds.has('def') && (kinds.has('table') || isAsTyped);
+}
+
+/** Each line by itself, so what can't be written in one of them takes nothing from the others. */
+function lineByLine(block: Node, place: Place): string | undefined {
+  const lines: Node[][] = [[]];
+  for (const node of block.children)
+    if (node.type === nodes.break) lines.push([]);
+    else lines.at(-1)?.push(node);
+  if (lines.length === 1) return undefined;
+  return lines
+    .map((line) => block.copy(Fragment.from(line)))
+    .map((line, i) => (isBlank(line) ? '\\' : `${textIn(line, i === 0 ? place : IN_LINE)}  `))
+    .join('\n')
+    .replaceAll(EMPTY_ENDS, '');
+}
+
+function fewer(block: Node, place: Place): string {
+  for (const left of FEWER) {
+    const its = bare(block, left);
+    const text = firstWay(its, place, { as: fitting(its, true), isApart: true });
+    if (text !== undefined) return text;
+  }
+  return startOf(block) + wordsOf(bare(block, []), SAFEST, false);
+}
+
+const known = new WeakMap<Node, Map<Place, string>>();
+function textIn(block: Node, place: Place): string {
+  const before = known.get(block)?.get(place);
+  if (before !== undefined) return before;
+  const plain = wordsOf(block, WAYS[0] ?? SAFEST, false);
+  const text =
+    (place === ALONE && isMeant(plain, block) ? plain : undefined) ??
+    firstWay(block, place, { isExact: true }) ??
+    firstWay(block, place, { as: fitting(block, false) }) ??
+    firstWay(block, place, { as: fitting(block, true), isApart: true }) ??
+    lineByLine(block, place) ??
+    fewer(block, place);
+  known.set(block, (known.get(block) ?? new Map<Place, string>()).set(place, text));
+  return text;
 }
 
 const indented = (text: string, by: string, first = by) => first + text.replaceAll(/\n(?=[^\n])/gu, `\n${by}`);
 
-function itemsOf(list: Node, way: Way): string {
+/** Those that show something. One of two lists of the same kind gets another sign, or they would become one. `before` is what stands before the first. */
+function inside({ children }: Node, before?: Node): Node[] {
+  const all: Node[] = [];
+  for (const one of children)
+    if (!isBlank(one) || one.type !== nodes.paragraph) all.push(apart(one, all.at(-1) ?? before));
+  return all;
+}
+
+/** A list that starts with an empty item can't stand right under words, since its sign alone would be something else there. */
+const startsEmpty = ({ firstChild }: Node) => firstChild?.type === nodes.item && inside(firstChild).length === 0;
+
+function itemsOf(list: Node): string {
   const { loose, sign, start } = list.attrs;
   const isLoose = loose === true;
   const items = list.children.map((item, i) => {
+    const place = (list.type === nodes.bullets ? IN_ITEM[String(sign)] : undefined) ?? IN_NUMBERS;
     const mark = list.type === nodes.numbers ? `${Number(start) + i}${String(sign)} ` : `${String(sign)} `;
     let says = '';
-    item.forEach((one, _, at) => {
+    for (const [at, one] of inside(item, list).entries()) {
       // Only one that starts with 1 can stand right under words
-      const isTight = !isLoose && one.type !== nodes.paragraph && (one.attrs['start'] ?? 1) === 1;
-      says += (at === 0 ? '' : isTight ? '\n' : '\n\n') + blockOf(one, way);
-    });
-    return indented(says, ' '.repeat(mark.length), mark).trimEnd();
+      const isTight = !isLoose && one.type !== nodes.paragraph && (one.attrs['start'] ?? 1) === 1 && !startsEmpty(one);
+      says += (at === 0 ? '' : isTight ? '\n' : '\n\n') + blockOf(one, at === 0 ? place : ALONE_INSIDE);
+    }
+    return indented(says, ' '.repeat(mark.length), mark).replace(/[ \t\n]+$/u, '');
   });
   return items.join(isLoose ? '\n\n' : '\n');
 }
+/** In something else, where nothing can stand that has no look here, or all of it would have none. */
+const ALONE_INSIDE: Place = { ...ALONE };
 
-function blockOf(block: Node, way: Way): string {
+function blockOf(block: Node, place: Place): string {
   const { type, attrs, textContent: text } = block;
-  if (type === nodes.paragraph) return wordsOf(block, way, '  \n').trim();
-  if (type === nodes.heading) return `${'#'.repeat(Number(attrs['level']))} ${wordsOf(block, way, ' ').trim()}`;
   if (type === nodes.other) return text;
   if (type === nodes.lines) {
     const around = ticks(text, 3);
     return `${around}${String(attrs['language'])}\n${text}\n${around}`;
   }
+  if (block.isTextblock) return textIn(block, place);
   if (type === nodes.quote)
-    return block.children
-      .map((one) => blockOf(one, way))
+    return inside(block)
+      .map((one) => blockOf(one, ALONE_INSIDE))
       .join('\n\n')
       .replaceAll(/^/gmu, '> ')
       .replaceAll(/^> $/gmu, '>');
-  return itemsOf(block, way);
-}
-
-const markOf = ({ type, attrs }: Mark) => `${type.name} ${Object.values(attrs).join(' ')}`;
-
-/** What it shows, as text. It leaves out what makes no difference there, such as how many spaces stand between words. */
-function shown(block: Node): string {
-  const { type, attrs, textContent } = block;
-  const { loose: _, sign: __, ...says } = attrs;
-  const start = `<${type.name} ${Object.values(says).join(' ')}>`;
-  if (type.spec.code === true) return start + textContent;
-  if (!block.isTextblock) return start + block.children.map(shown).join('');
-  const words = block.children.map((node) => {
-    if (node.type === nodes.break) return '\n';
-    const on = node.marks.map(markOf).join();
-    if (node.marks.some(({ type: { name } }) => name === 'code')) return `<${on}>${node.textContent}`;
-    return node.textContent.replaceAll(/\S+/gu, `<${on}>$&`);
-  });
-  return (
-    start +
-    words
-      .join('')
-      .trim()
-      .replaceAll(/ *\n */gu, '\n')
-      .replaceAll(/ +/gu, ' ')
-  );
-}
-
-const STOP = '\\';
-const SIGNS = [/[\\`]/gu, /[*]/gu, /_/gu, /~/gu, /[[\]]/gu, /</gu, /&/gu, /[|]/gu, /#/gu, /!/gu, /:(?=\/\/)/gu];
-const ANY = /[\\`*_~[\]<&|#!]|:(?=\/\/)/gu;
-/** What makes something else of a line that starts with it. */
-const STARTS = /^(?<number>\d*)(?=[-+*#>=.)~`|])/u;
-const none: Stops = (text) => text;
-const before =
-  (signs: RegExp): Stops =>
-  (text) =>
-    text.replaceAll(signs, (sign) => STOP + sign);
-const atStart: Stops = (text, isStart) => (isStart ? text.replace(STARTS, (number) => number + STOP) : text);
-const everywhere: Stops = (text, isStart) => {
-  const all = before(ANY)(text, isStart);
-  return all.startsWith(STOP) ? all : atStart(all, isStart);
-};
-/** From those that change least. */
-const WAYS = [none, atStart, ...SIGNS.map(before), everywhere].flatMap((stops): Way[] => [
-  { stops, italic: '*' },
-  { stops, italic: '_' },
-]);
-
-/** Whether it is shown again as it is here. What somebody typed as Markdown that has no look here is meant as that. */
-function isWritten(text: string, block: Node): boolean {
-  const { children } = read(text);
-  if (children.some(({ type }) => type === nodes.other)) return true;
-  return children.length === 1 && children[0] !== undefined && shown(children[0]) === shown(block);
-}
-
-const isEmpty = ({ type, content }: Node) => type === nodes.paragraph && content.size === 0;
-
-const LETTER = /[^\s\p{P}\p{S}]/u;
-
-/** A letter with its marks, or as one a break, some code or the words of a link, which have signs around them. */
-interface Piece {
-  readonly nodes: readonly Node[];
-  readonly isLetter: boolean;
-  on: readonly Mark[];
-}
-function piecesOf(block: Node): Piece[] {
-  const { code, link } = schema.marks;
-  return block.children.flatMap((node): Piece[] => {
-    const { marks: on } = node;
-    if (!node.isText || code.isInSet(on) || link.isInSet(on)) return [{ nodes: [node], isLetter: false, on }];
-    return Array.from(node.textContent, (letter) => ({
-      nodes: [schema.text(letter)],
-      isLetter: LETTER.test(letter),
-      on,
-    }));
-  });
-}
-
-/**
- * Markdown knows no bold that ends with a sign right before a letter, as in "so:" with "this" right after it, or that starts
- * that way. There the sign is left out of it.
- */
-function fitting(block: Node): Node {
-  if (block.isLeaf || block.type.spec.code === true) return block;
-  if (!block.isTextblock) return block.copy(Fragment.from(block.children.map(fitting)));
-  const all = piecesOf(block);
-  const { bold, italic, strike } = schema.marks;
-  for (const type of [bold, italic, strike])
-    for (const pieces of [all, all.toReversed()]) {
-      let last: Piece | undefined;
-      for (const one of pieces) {
-        if (last?.isLetter === true && !type.isInSet(last.on) && !one.isLetter) one.on = type.removeFromSet(one.on);
-        last = one;
-      }
-    }
-  return block.copy(
-    Fragment.from(all.flatMap(({ nodes: own, on }) => own.map((node) => (node.isText ? node.mark(on) : node)))),
-  );
-}
-
-/** With only these marks, for when there is no way to write how the rest looks. */
-function bare(block: Node, left: readonly MarkType[] = []): Node {
-  if (!block.isTextblock) return block.copy(Fragment.from(block.children.map((one) => bare(one, left))));
-  const stay = (node: Node) => node.mark(node.marks.filter(({ type }) => left.includes(type)));
-  return block.copy(Fragment.from(block.children.map(stay)));
-}
-
-function writtenAs(block: Node): string | undefined {
-  return WAYS.map((way) => blockOf(block, way)).find((one) => isWritten(one, block));
+  return itemsOf(block);
 }
 
 function textOf(block: Node): string {
   const own = asSaved(block);
   if (own) return own.text;
-  const fits = fitting(block);
-  const text =
-    writtenAs(fits) ??
-    writtenAs(bare(fits, [schema.marks.code, schema.marks.link])) ??
-    blockOf(bare(fits), { stops: everywhere, italic: '*' });
+  const text = blockOf(block, ALONE);
   keepAs(block, { text, after: '' });
   return text;
 }
@@ -255,7 +171,7 @@ export function write(doc: Node): string {
   let text = '';
   let last: Node | undefined;
   for (const one of doc.children) {
-    if (isEmpty(one)) continue;
+    if (one.type === nodes.paragraph && isBlank(one)) continue;
     const was = last && asSaved(last);
     const block = was?.next === one ? one : apart(one, last);
     const isAsWas = was !== undefined && (was.next === one || was.after.includes('\n\n'));

@@ -1,6 +1,7 @@
 /** What somebody wrote, in a comment or in a reply. Whoever did can change it there, or delete it. */
-import type { ComponentProps, ReactNode, Ref } from 'react';
+import { useState, type ComponentProps, type ReactNode, type Ref } from 'react';
 import { CommentBar, hasBar, type BarProps } from './comment-bar.tsx';
+import { withoutEnds } from './ends.ts';
 import { EventLine, type EventLineProps } from './event-line.tsx';
 import { Reactions } from './reactions.tsx';
 import { useEntered, useRefocus } from './refocus.ts';
@@ -83,7 +84,7 @@ export function CommentWords({
         {isReady && <CommentBar ref={more} {...can} />}
         {isGone ? <p className="text-soft">This {kind} was deleted</p> : <Title who={who} did={did} />}
         {own && isOpen ? (
-          <Editing ref={enter} kind={kind} {...own} text={own.text ?? ''} deleted={deleted} />
+          <Editing ref={enter} {...{ kind, deleted }} {...own} text={own.text ?? ''} hasFiles={files !== undefined} />
         ) : (
           text !== undefined && <div className="mt-1">{text}</div>
         )}
@@ -167,16 +168,23 @@ interface EditingProps extends Own {
   kind: Kind;
   text: string;
   deleted: boolean;
+  /** Then it needs no words. */
+  hasFiles: boolean;
 }
 
 /** In the place of the words. Saved as they were, nothing has changed. */
-function Editing({ ref, kind, says, text, onChange, onSave, sending = false, failed, deleted }: EditingProps) {
-  const words = text.trim();
+function Editing({ ref, kind, says, text, onChange, onSave, sending = false, failed, ...its }: EditingProps) {
+  const { deleted, hasFiles } = its;
+  const [isTried, setTried] = useState(false);
+  const words = withoutEnds(text);
+  const isMissing = words.trim() === '' && !hasFiles;
   const save = () => {
     if (sending) return;
     if (words === says) onChange();
-    else if (words !== '') onSave(words);
+    else if (isMissing) setTried(true);
+    else onSave(words);
   };
+  const why = isTried && isMissing ? `Write something, or delete the ${kind} instead.` : failed;
   return (
     <div className="mt-1">
       <WordsBox
@@ -189,7 +197,7 @@ function Editing({ ref, kind, says, text, onChange, onSave, sending = false, fai
         sending={sending}
         lost={deleted ? `This ${kind} was deleted, so your changes cannot be saved. ${COPY}` : undefined}
         does="Save"
-        {...(failed !== undefined && { failed })}
+        {...(why !== undefined && { failed: why })}
       />
     </div>
   );

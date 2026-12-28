@@ -2,7 +2,7 @@
 import type { Before } from '#backend/calls/does.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Change } from '#backend/files/change.ts';
-import { sentAs } from '#backend/files/drafts.ts';
+import { forgetSent, sentAs } from '#backend/files/drafts.ts';
 import { commented, type Shows, showsSame } from '#backend/files/listed.ts';
 import { allUnsent } from '#backend/files/unsent-files.ts';
 import { hasComments } from '#backend/rules/comments.ts';
@@ -29,11 +29,11 @@ export interface Said {
   readonly info?: Readonly<Record<string, string>> | undefined;
 }
 
-/** The ID of what is saved already, because somebody sent it twice. */
+/** The ID of what is saved already, because somebody sent it twice. That of a draft says by itself which words and files it had. */
 function sentBefore(
   { saved }: Named,
   id: string | undefined,
-  { text, files, added }: Pick<Said, 'text'> & Shows,
+  { text, files, added, isDraft }: Pick<Said, 'text'> & Shows & { readonly isDraft: boolean },
   { answers, resolved, question }: Answering & Pick<Commented, 'question'>,
   all: Change,
 ): string | undefined {
@@ -44,7 +44,7 @@ function sentBefore(
     before.text === text &&
     before.answers === answers &&
     before.resolved === resolved &&
-    showsSame(saved, before, { files, added, question }, all);
+    (isDraft || showsSame(saved, before, { files, added, question }, all));
   if (!isSame) throw new Refused(`ID ${id} is already in use`);
   return id;
 }
@@ -60,7 +60,8 @@ export function say(now: Before, takes: Said, all: Change, answering: Answering,
   };
   const isDraft = draft !== undefined && (text !== undefined || ids !== undefined);
   const wanted = isDraft ? sentAs({ id: draft, text: text ?? '', files: ids?.map((id) => ({ id })) }) : takes.id;
-  const added = ids && allUnsent(now.home, ids);
+  const isThere = isDraft && saved.events.some((event) => event.id === wanted); // and then its files can be gone
+  const added = ids && !isThere ? allUnsent(now.home, ids) : undefined;
   const who = signedBy(now, takes);
   const save = () => {
     const said = {
@@ -78,6 +79,11 @@ export function say(now: Before, takes: Said, all: Change, answering: Answering,
     );
   };
   const id =
-    sentBefore(one, wanted, { text, files, added }, { ...answering, ...(question && { question }) }, all) ?? save();
-  return shownComment(record.id, answering.answers ?? id);
+    sentBefore(one, wanted, { text, files, added, isDraft }, { ...answering, ...(question && { question }) }, all) ??
+    save();
+  const shown = shownComment(record.id, answering.answers ?? id);
+  return (after: Parameters<typeof shown>[0]) => {
+    if (ids && wanted !== undefined) forgetSent(now.home, wanted, ids);
+    return shown(after);
+  };
 }

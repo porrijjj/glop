@@ -32,7 +32,7 @@ type Place = Readonly<z.infer<typeof place>>;
 const one = place.extend({ draft, from: turn, at: moment });
 type One = Readonly<z.infer<typeof one>>;
 const NAME = 'drafts.json';
-const drafts = new ListAtHome(NAME, 'drafts', 2, one);
+const drafts = new ListAtHome(NAME, 'drafts', 1, one);
 
 export const draftsChanged = drafts.changed;
 
@@ -127,9 +127,16 @@ export function keepDraft(home: string, its: Place, written: Write, isSaved: IsS
     if (mine && !here.some(isSame)) here = [...here, mine];
     return [...others, ...here];
   };
-  inWords(home, () => {
-    const all = drafts.change(home, next);
-    forgetUnsent(home, new Set(all.flatMap((own) => own.draft.files?.map((file) => file.id) ?? [])));
-  });
+  const all = inWords(home, () => drafts.change(home, next));
+  forgetUnsent(home, filesIn(all));
   return keptIn(here);
+}
+
+const filesIn = (all: readonly One[]) =>
+  new Set(all.flatMap(({ draft: { files = [] } }) => files.map((file) => file.id)));
+
+/** Forgets the files of a draft once they are saved under this ID, unless another draft has them too. */
+export function forgetSent(home: string, saved: string, files: readonly string[]): void {
+  const { saved: all, why } = drafts.tried(home);
+  if (why === undefined) forgetUnsent(home, filesIn(all.filter((own) => sentAs(own.draft) !== saved)), files);
 }

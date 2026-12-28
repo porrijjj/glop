@@ -1,8 +1,8 @@
 /** The box for a new comment on a file, and the button to point at a spot in it. */
 import { Suspense, use, useEffect, useRef } from 'react';
 import type { FileTypeId } from '#calls/shapes/ids.ts';
-import { isEmpty } from '#page/pieces/attached.tsx';
 import { Button } from '#page/pieces/button.tsx';
+import { isEmpty, withoutEnds } from '#page/pieces/ends.ts';
 import { Joined } from '#page/pieces/joined.tsx';
 import { TextBox, type TextBoxHandle } from '#page/pieces/text-box.tsx';
 import type { Aim } from './aim.ts';
@@ -25,7 +25,7 @@ export function NewComment({ type, talk, aim, clips }: Props) {
     if (isHeld) box.current?.focus();
   }, [isHeld]);
   const send = () => {
-    const words = text.trim();
+    const words = withoutEnds(text);
     if (!isEmpty(words, attached)) void add?.(words, spot);
   };
   const letGo = () => {

@@ -25,7 +25,7 @@ contextBridge.exposeInMainWorld('glopper', {
     if (navigator.userActivation.isActive) await ipcRenderer.invoke(RESTART, first === undefined ? [] : await first);
   },
   unfinished: () => ipcRenderer.invoke(UNFINISHED),
-  unkept: (why) => ipcRenderer.send(UNKEPT, why),
+  unkept: (why, file) => ipcRenderer.send(UNKEPT, why, file),
 } satisfies App);
 addEventListener('resize', () => {
   ipcRenderer.send(ZOOMED);

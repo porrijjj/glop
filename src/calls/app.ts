@@ -29,9 +29,9 @@ export interface App {
   readonly unfinished: () => Promise<readonly string[]>;
   /**
    * Says that Glopper doesn't have what somebody wrote here, so the window can't close yet. `why` is what Glopper said
-   * about it.
+   * about it, and `file` the name of one that is still being added when that is all.
    */
-  readonly unkept: (why?: string) => void;
+  readonly unkept: (why?: string, file?: string) => void;
 }
 
 declare global {

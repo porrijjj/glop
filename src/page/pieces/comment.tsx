@@ -1,7 +1,8 @@
 /** What somebody wrote, with the replies under it, the same in Activity and beside its file. */
 import { useEffect, useRef, type ReactNode, type Ref } from 'react';
-import { isEmpty, type Attached } from './attached.tsx';
+import type { Attached } from './attached.tsx';
 import { CommentBar, hasBar, type BarProps } from './comment-bar.tsx';
+import { isEmpty, withoutEnds } from './ends.ts';
 import { CommentWords, COPY, Under, WordsBox, type CommentWordsProps, type Settling } from './comment-words.tsx';
 import { useEntered } from './refocus.ts';
 import { TextBox, type TextBoxHandle } from './text-box.tsx';
@@ -142,7 +143,7 @@ interface ReplyingProps extends Writes {
 function Replying({ ref, resolved, answers, text, onChange, onSend, attached, deleted, ...going }: ReplyingProps) {
   const { sending = false, failed } = going;
   const send = () => {
-    if (!sending && !isEmpty(text, attached)) onSend(text.trim());
+    if (!sending && !isEmpty(text, attached)) onSend(withoutEnds(text));
   };
   const what = answers === true ? 'answer' : 'reply';
   const settled = resolved ? `This comment was resolved. Reopen it to send your ${what}.` : undefined;
@@ -180,7 +181,7 @@ interface NewProps {
 /** The box for a new comment. */
 export function NewComment({ label, text, onChange, onSend, attached, sending = false, failed }: NewProps) {
   const send = () => {
-    if (!sending && !isEmpty(text, attached)) onSend(text.trim());
+    if (!sending && !isEmpty(text, attached)) onSend(withoutEnds(text));
   };
   return (
     <div className="grid gap-2">

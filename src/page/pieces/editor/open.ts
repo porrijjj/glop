@@ -1,12 +1,12 @@
 /** The box in which somebody writes a comment. Outside of it, what is in it is Markdown. */
 import { history } from 'prosemirror-history';
-import { Slice, type Node } from 'prosemirror-model';
+import type { Node } from 'prosemirror-model';
 import { EditorState, Selection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
+import { asText, fromHtml, fromText } from './clipboard.ts';
 import { DEEDS, linkTo, nowIn, type Deed, type Now } from './deeds.ts';
 import { keys } from './keys.ts';
 import { read } from './read.ts';
-import { schema } from './schema.ts';
 import { typed } from './typed.ts';
 import { write } from './write.ts';
 
@@ -29,15 +29,7 @@ export interface Options {
 }
 
 const isEmpty = ({ childCount, firstChild }: Node) =>
-  childCount === 1 && firstChild?.type === schema.nodes.paragraph && firstChild.content.size === 0;
-
-/** What somebody copies out of the middle of a line is only its words. */
-function copied({ content, openStart }: Slice): string {
-  const { firstChild, childCount } = content;
-  if (childCount === 1 && openStart > 0 && firstChild?.isTextblock === true)
-    return firstChild.textBetween(0, firstChild.content.size, '\n', '\n');
-  return write(schema.nodes.doc.create(null, content));
-}
+  childCount === 1 && firstChild?.type.name === 'paragraph' && firstChild.content.size === 0;
 
 const attributesOf =
   ({ label, locked }: Options) =>
@@ -66,8 +58,9 @@ export function open(place: HTMLElement, first: Options) {
     state: begin(),
     attributes: attributesOf(first),
     editable: () => !now.locked,
-    clipboardTextParser: (text) => Slice.maxOpen(read(text).content),
-    clipboardTextSerializer: copied,
+    clipboardTextParser: fromText,
+    transformPastedHTML: fromHtml,
+    clipboardTextSerializer: asText,
     handleDOMEvents: {
       keydown: (_, event) => {
         if (event.isComposing) return true; // while a word is being composed, as in Japanese, the keys belong to that

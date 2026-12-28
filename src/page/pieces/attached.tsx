@@ -12,9 +12,6 @@ export interface Attached {
   onRemove: (id: string) => void;
 }
 
-/** Whether there is nothing to send. */
-export const isEmpty = (text: string, attached?: Attached) => text.trim() === '' && (attached?.files.length ?? 0) === 0;
-
 export const AttachedFiles = ({ files, onRemove, locked }: Omit<Attached, 'onAdd'> & { locked: boolean }) => (
   <ul className="flex min-w-0 flex-wrap gap-2">
     {files.map(({ id, name, shows }) => (
