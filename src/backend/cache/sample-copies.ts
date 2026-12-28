@@ -44,8 +44,8 @@ export const putCopies = (root: string, task: string, copies: readonly Copy[]): 
     );
     // All at once, since a hundred thousand one by one take many times longer
     db.run(
-      `${COPIES} insert into items (id, kind, type, record, name, called, sort, said, row, worked)
-        select copy.id, kind, type, copy.id, copy.name, copy.called, copy.sort, copy.called, row, worked
+      `${COPIES} insert into items (id, kind, type, record, name, called, sort, said, row, worked, mark)
+        select copy.id, kind, type, copy.id, copy.name, copy.called, copy.sort, copy.called, row, worked, ''
         from copy, items where items.id = ?`,
       all,
       task,

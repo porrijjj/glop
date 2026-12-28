@@ -1,5 +1,6 @@
 /** One thing that happened, as an item of its own. */
 import { filled, type Item } from '#backend/cache/item.ts';
+import { withoutNames } from '#backend/cache/said-names.ts';
 import type { AssetEvent } from '#backend/files/events.ts';
 import { calledOf } from '#backend/files/who.ts';
 import { addressOf, asFile } from '#backend/rules/files.ts';
@@ -33,10 +34,11 @@ export interface Happening {
   /** What puts it in order, whenever it happened. */
   readonly order: Date;
   readonly kind: 'moved' | 'assigned' | 'updated' | 'plan' | 'review' | 'comment' | 'comment-action';
+  /** With the ID of whatever it names, see `said-names.ts`. */
   readonly says: string;
   /** Left out when nobody knows. */
   readonly who?: AssetEvent['who'];
-  /** Whoever it was given to, whose name ends what it says. */
+  /** The ID of whoever it was given to, whose name ends what it says. */
   readonly whom?: string;
   /** Where the record stood then, by the ID its status has in the project. */
   readonly status?: string;
@@ -88,7 +90,7 @@ export function eventItem(owner: Owner, happening: Happening): Item {
     record: owner.id,
     name: says,
     order: order.toISOString(),
-    words: [says, text ?? ''],
+    words: [withoutNames(says), text ?? ''],
     facts: {
       ...infoIn(who),
       kind,

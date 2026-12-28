@@ -126,6 +126,9 @@ export class Columns {
     return about;
   }
 
+  /** What events say, each once. Many say the same. */
+  said = (): string[] => this.db.all<[string]>("select distinct name from items where kind = 'activity'").flat();
+
   /** The items that a condition in SQL is true for. */
   found(condition: string, ...values: readonly Value[]): ReadonlySet<number> {
     return new Set(this.db.all<[number]>(`select n from items where ${condition}`, ...values).map(([item]) => item));

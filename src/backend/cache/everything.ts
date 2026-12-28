@@ -5,9 +5,9 @@ import { Gathered } from './gathered.ts';
 import { Lately } from './lately.ts';
 import { type Opens, type Page, pagesOf, unknownPage } from './pages.ts';
 import { Refused } from './refused.ts';
-import type { Test } from './scope.ts';
 import { belongsTo, cutPlace, listsOf, repliesIn, type Section } from './sections.ts';
 import type { WholeSetup } from './setup.ts';
+import { withNames } from './said-names.ts';
 import { type Tab, tabFrom } from './tabs.ts';
 
 /** As many as a page has on screen at once, and some more to go back to. */
@@ -36,6 +36,8 @@ export class Everything {
   /** What somebody has to correct in the pages and the sections. */
   readonly notices: readonly string[];
   readonly #gathered = new Lately<Gathered>(MOST);
+  /** What an event says to somebody. */
+  readonly withNames = (says: string) => withNames(says, this.setup);
 
   constructor(columns: Columns, setup: WholeSetup) {
     this.columns = columns;
@@ -53,8 +55,8 @@ export class Everything {
     return found;
   }
 
-  #gather(tab: Tab, me: string | undefined, belongs: readonly Test[] = []): Gathered {
-    return new Gathered(this.columns, this.#collection(tab), tab, { belongs, me });
+  #gather(tab: Tab, me: string | undefined, belongs: readonly ReturnType<typeof belongsTo>[] = []): Gathered {
+    return new Gathered(this.columns, this.#collection(tab), tab, { belongs, me, withNames: this.withNames });
   }
 
   /** What belongs to a record in a section of Details, or in a tab beside it. */
@@ -63,7 +65,12 @@ export class Everything {
       const collection = this.#collection(section.tab);
       const replies = collection.happened ? repliesIn(this.columns, record) : undefined;
       const belongs = belongsTo(record, section, collection, this.columns, replies);
-      return new Gathered(this.columns, collection, section.tab, { belongs: [belongs], within: replies, me });
+      return new Gathered(this.columns, collection, section.tab, {
+        belongs: [belongs],
+        within: replies,
+        me,
+        withNames: this.withNames,
+      });
     });
   }
 
