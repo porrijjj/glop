@@ -108,6 +108,6 @@
     {"id": "activity", "name": "Activity", "data": "activity", "by": ["by"], "views": ["timeline"], "sort": "-when", "log": true}
   ],
   "tabs": [
-    {"id": "work", "name": "Work", "data": "work", "by": ["epic"], "group": "status-category", "nest": ["records"], "views": ["board", "grid", "table"], "sort": "-at"}
+    {"id": "work", "name": "Work", "data": "work", "by": ["epic"], "group": "status-category", "nest": ["records"], "views": ["table", "grid", "board"], "sort": "-at"}
   ]
 }
