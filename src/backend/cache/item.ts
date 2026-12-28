@@ -1,5 +1,6 @@
 /** What a list can show, as the cache saves it. */
 import type { Row } from '#backend/rules/calculated.ts';
+import { hasStages } from '#backend/rules/work.ts';
 import type { Fact } from './database.ts';
 
 /**
@@ -7,6 +8,13 @@ import type { Fact } from './database.ts';
  * of which only the ID and the name are known.
  */
 export type Kind = 'tasks' | 'assets' | 'team' | 'validations' | 'tools' | 'activity' | 'deleted';
+
+/** What has a status category. */
+export const WORK: readonly Kind[] = ['assets', 'tasks'];
+/** Those kinds in a condition in SQL. */
+export const inSql = (kinds: readonly Kind[]): string => `(${kinds.map((kind) => `'${kind}'`).join(', ')})`;
+/** That of work. */
+export const kindOfWork = (type: string): Kind => (hasStages(type) ? 'assets' : 'tasks');
 
 /** The users or records that a property holds. */
 export interface Refers {

@@ -8,31 +8,30 @@ import { checkAsset } from './checked.ts';
 import { refuseWithout, withoutValues } from './lines-of-values.ts';
 import { signedIfKnown } from './signed.ts';
 
-type Takes = Omit<TakesOf<'add'>, 'type'>;
-
 /** Gives its ID. */
-export function addAsset(now: Before, takes: Takes, all: Change): string {
+export function addAsset(now: Before, takes: TakesOf<'add'>, all: Change): string {
   const { name, assetType, folder: called, status, assets } = takes;
   if ((status ?? assets) !== undefined) throw new Refused('Assets cannot hold other assets or have a manual status');
   if (assetType === undefined) throw new Refused(`Choose an asset type for ${name}`, 'assetType');
   if (called === undefined) throw new Refused(`Specify a folder for ${name}`, 'folder');
   const kind = assetTypeCalled(now, assetType);
+  const type = { type: takes.type, subtype: kind.type.id };
   const folder = homeFor(all.root, called, (asset) => now.items.deleted(asset) !== undefined);
   const empty = {
-    type: kind.type.id,
+    type: type.subtype,
     name,
     about: null,
-    properties: withoutValues(now.setup.properties, 'asset', kind.type.id),
+    properties: withoutValues(now.setup.properties, type.type, type.subtype),
     steps: stepsFor(kind.type),
     data: null,
     fork: null,
   };
-  const { text, sets } = assetWith(now, { text: empty, events: [] }, takes);
-  refuseWithout(now.setup.properties, { type: 'asset', subtype: kind.type.id, name }, { text, events: sets });
+  const { text, sets } = assetWith(now, { ...type, text: empty, events: [] }, takes);
+  refuseWithout(now.setup.properties, { ...type, name }, { text, events: sets });
   const who = signedIfKnown(now, takes);
   const { id, place } = all.record('assets', text, { what: 'created', ...who }, takes.id);
-  for (const set of sets) all.happened('assets', place, { ...set, ...who });
-  checkAsset(now, kind.here, { kind: 'assets', id, place, text, parts: new Map(), events: [], folder });
+  for (const set of sets) all.happened(place, { ...set, ...who });
+  checkAsset(now, kind.here, { ...type, id, place, text, parts: new Map(), events: [], folder });
   all.own(folder, id);
   return id;
 }

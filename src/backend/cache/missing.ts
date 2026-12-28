@@ -5,7 +5,9 @@
 import { PROJECT } from '#backend/files/places.ts';
 import { isLostIn, readShared } from '#backend/files/read.ts';
 import { byCharacter } from '#backend/rules/lists.ts';
+import { workTypes } from '#backend/rules/work.ts';
 import type { Database } from './database.ts';
+import { inSql, WORK } from './item.ts';
 import { Kept } from './kept.ts';
 import { namedBySettings } from './named-extensions.ts';
 import type { WholeSetup } from './setup.ts';
@@ -17,14 +19,11 @@ type Row = readonly [extension: string, type: string, count: number];
 const namedByRecords = (db: Database): Row[] =>
   db.all<[string, string, number]>(
     `select named.value, items.type, count(*) from items, json_each(items.row, '$.extensions') as named
-      where items.kind in ('tasks', 'assets') group by named.value, items.type`,
+      where items.kind in ${inSql(WORK)} group by named.value, items.type`,
   );
 
 /** What names it. What records do comes before what only the settings of the project do. */
-const TYPES = [
-  ['asset', 'epic', 'task'],
-  ['page', 'tab', 'property'],
-];
+const TYPES = [workTypes.toSorted(byCharacter), ['page', 'tab', 'property']];
 const MANY: Readonly<Record<string, string>> = { property: 'properties' };
 const counted = (type: string, count: number) => `${count} ${count === 1 ? type : (MANY[type] ?? `${type}s`)}`;
 

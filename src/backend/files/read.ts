@@ -1,11 +1,11 @@
 /** Reads what the saved files of a project say. */
+import { hasStages } from '#backend/rules/work.ts';
 import { tooEarly } from './clock.ts';
 import { assetEvent, taskEvent, type AssetEvent, type TaskEvent } from './events.ts';
 import * as formats from './formats.ts';
 import { idIn } from './ids.ts';
 import type { Format } from './json.ts';
-import { type Files, type Found, type FoundAsset, textsIn } from './look.ts';
-import { word } from './pieces.ts';
+import { type Files, type Found, textsIn } from './look.ts';
 import * as places from './places.ts';
 import { saidNow } from './said.ts';
 import { type LeftOut, notOpen, type Problem, Problems } from './problems.ts';
@@ -15,10 +15,12 @@ export type Happened<Event> = Event & { readonly id: string; readonly at: Date }
 /** `order` is the moment in its name. Only that puts it in order, since the clock could have been wrong before it. */
 export type Placed<Event> = Happened<Event> & { readonly order: Date };
 
-/** A task or an asset with everything that happened to it, oldest first. */
-interface Saved<Kind extends places.Kind, Text, Event> {
-  readonly kind: Kind;
+/** A record with everything that happened to it, oldest first. */
+interface Saved<Text, Event> {
   readonly id: string;
+  readonly type: string;
+  /** Which kind of its type it is, by the ID that has everywhere. Only a type with such kinds has one. */
+  readonly subtype?: string;
   /** Its folder. */
   readonly place: string;
   readonly text: Text;
@@ -26,10 +28,11 @@ interface Saved<Kind extends places.Kind, Text, Event> {
 }
 
 /** Whether somebody deleted it. Then it counts as gone everywhere, and only its files stay. */
-export const isDeleted = ({ events }: SavedTask | SavedAsset): boolean => events.some(({ what }) => what === 'deleted');
+export const isDeleted = ({ events }: SavedRecord): boolean => events.some(({ what }) => what === 'deleted');
 
-export type SavedTask = Saved<'tasks', formats.Task, TaskEvent>;
-export interface SavedAsset extends Saved<'assets', formats.Asset, AssetEvent> {
+export type SavedTask = Saved<formats.Task, TaskEvent>;
+export interface SavedAsset extends Saved<formats.Asset, AssetEvent> {
+  readonly subtype: string;
   /**
    * The wrong values that are in its files and in nothing here, each with the ID of the event it is in. Whatever is written
    * from here into a new file has to name those it lacks.
@@ -37,9 +40,13 @@ export interface SavedAsset extends Saved<'assets', formats.Asset, AssetEvent> {
   readonly leftOut?: readonly (LeftOut & { readonly event: string | undefined })[];
   readonly parts: ReadonlyMap<string, formats.Part>;
   readonly folder: string | undefined;
-  /** As in `FoundAsset`. */
+  /** As in `Found`. */
   readonly shut?: readonly string[];
 }
+export type SavedRecord = SavedTask | SavedAsset;
+
+/** Whether the rules about steps are for it. Its type says so, and never the folder it is in. */
+export const goesThroughStages = (saved: SavedRecord): saved is SavedAsset => hasStages(saved.type);
 
 /** What is read, with what is wrong in its files. The value is missing when nothing can be said without the wrong one. */
 export interface Read<Of> {
@@ -154,17 +161,13 @@ class Reader {
   }
 }
 
-/** The name of a file without its ending. */
-const nameOf = (place: string) => /([^/]+)\.json$/u.exec(place)?.[1];
-/** The ID that a file is called after, unless nothing can have that. */
-const wordOf = (place: string) => word.safeParse(nameOf(place)).data;
 /** The properties that a project adds to records, without looking at anything else in it. */
 export const propertiesIn = (root: string): formats.Properties['properties'] =>
   new Problems().read(formats.properties, textsIn(root), places.PROPERTIES)?.properties ?? [];
 
 /** The ID of the user whose file this is. */
 export const userOf = (place: string): string | undefined =>
-  place.startsWith(`${places.TEAM}/`) ? idIn(nameOf(place) ?? '') : undefined;
+  place.startsWith(`${places.TEAM}/`) ? idIn(places.nameOf(place) ?? '') : undefined;
 
 export function readShared(files: Files): Read<Shared> {
   const reader = new Reader(files);
@@ -179,12 +182,12 @@ export function readShared(files: Files): Read<Shared> {
   return reader.read({ ...shared, lost: reader.problems.lost.filter(({ place }) => files.places.has(place)) });
 }
 
-export function readTask(files: Files, found: Found): Read<SavedTask | undefined> {
+function readTask(files: Files, found: Found): Read<SavedTask | undefined> {
   const reader = new Reader(files);
-  const text = reader.one(formats.task, places.textOf('tasks', found.place));
+  const text = reader.one(formats.task, places.textOf(found.place));
   const events = saidNow(reader.events(taskEvent, found));
   reader.shut(found);
-  return reader.read(text && { kind: 'tasks', id: found.id, place: found.place, text, events });
+  return reader.read(text && { id: found.id, type: text.type, place: found.place, text, events });
 }
 
 type Shown = NonNullable<Extract<AssetEvent, { what: 'commented' }>['files']>[number];
@@ -198,12 +201,21 @@ const withPlaces = (event: Placed<AssetEvent>, record: string): Placed<AssetEven
     ? { ...event, files: event.files.map((file) => withPlace(file, record)) }
     : event;
 
-export function readAsset(files: Files, found: FoundAsset): Read<SavedAsset | undefined> {
+/** The type of everything in the folder of assets, which no file there says. */
+const ASSET = 'asset';
+
+function readAsset(files: Files, found: Found): Read<SavedAsset | undefined> {
   const { id, place, folder, shut = [] } = found;
   const reader = new Reader(files);
-  const text = reader.one(formats.asset, places.textOf('assets', place));
+  const text = reader.one(formats.asset, places.textOf(place));
   const events = saidNow(reader.events(assetEvent, found)).map((event) => withPlaces(event, place));
-  const parts = reader.there(formats.part, inFolder(found.files, places.partsOf(place)), wordOf);
+  const parts = reader.there(formats.part, inFolder(found.files, places.partsOf(place)), places.wordOf);
   reader.shut(found);
-  return reader.read(text && { kind: 'assets', id, place, text, parts, events, folder, shut, leftOut: reader.leftOut });
+  const { leftOut } = reader;
+  const type = { type: ASSET, subtype: text?.type ?? '' };
+  return reader.read(text && { id, ...type, place, text, parts, events, folder, shut, leftOut });
 }
+
+/** What the files of a record say. */
+export const readRecord = (files: Files, found: Found): Read<SavedRecord | undefined> =>
+  places.kindOf(found.place) === 'assets' ? readAsset(files, found) : readTask(files, found);

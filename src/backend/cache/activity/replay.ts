@@ -39,7 +39,7 @@ export function* replay(
   { types }: ExtensionHere,
   { users }: Pick<Setup, 'users'>,
 ): Generator<Moment> {
-  const type = types.get(saved.text.type);
+  const type = types.get(saved.subtype);
   const history = new History();
   let before = NOTHING;
   for (const event of saved.events) {

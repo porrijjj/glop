@@ -10,12 +10,10 @@ import { inOrder, refuseWithout, withoutValues } from './lines-of-values.ts';
 import { signedIfKnown } from './signed.ts';
 import { taskWith } from './task-text.ts';
 
-type Takes = Omit<TakesOf<'add'>, 'type'> & { readonly type: 'epic' | 'task' };
-
 /** Each asset says itself which epics it is in. */
 function gather(now: Before, assets: readonly string[], epic: string, all: Change): void {
   for (const name of assets) {
-    all.edit(formats.asset, textOf('assets', assetCalled(now, name).place), (text) => {
+    all.edit(formats.asset, textOf(assetCalled(now, name).place), (text) => {
       const epics = new Set([text.properties['epic'] ?? [], epic].flat().map(String));
       return { ...text, properties: inOrder(Object.entries({ ...text.properties, epic: [...epics] })) };
     });
@@ -23,7 +21,7 @@ function gather(now: Before, assets: readonly string[], epic: string, all: Chang
 }
 
 /** Gives its ID. */
-export function addTask(now: Before, takes: Takes, all: Change): string {
+export function addTask(now: Before, takes: TakesOf<'add'>, all: Change): string {
   const { type, name, status, assets } = takes;
   if ((takes.assetType ?? takes.folder) !== undefined)
     throw new Refused('Only assets can have an asset type or folder');
@@ -43,7 +41,7 @@ export function addTask(now: Before, takes: Takes, all: Change): string {
   const { text, sets } = taskWith(now, { text: empty, events: [] }, takes);
   refuseWithout(now.setup.properties, { type, name }, { text, events: sets });
   const { id, place } = all.record('tasks', text, { what: 'created', to: first.id, ...who }, takes.id);
-  for (const set of sets) all.happened('tasks', place, { ...set, ...who });
+  for (const set of sets) all.happened(place, { ...set, ...who });
   gather(now, assets ?? [], id, all);
   return id;
 }

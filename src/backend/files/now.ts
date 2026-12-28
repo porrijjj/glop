@@ -23,7 +23,11 @@ interface Comment extends Pick<Commented, 'file' | 'deleted' | 'question' | 'clo
 
 const keyOf = (part: string | undefined, stage: string) => (part === undefined ? stage : `${part}.${stage}`);
 
-export function assetNow({ id, text, parts, events }: SavedAsset, history = new History(events), today?: Today): Asset {
+export function assetNow(
+  { id, subtype, text, parts, events }: SavedAsset,
+  history = new History(events),
+  today?: Today,
+): Asset {
   const { canceled } = history;
   const { fork } = text;
   const steps = (plan: typeof text.steps, part?: string) =>
@@ -31,7 +35,7 @@ export function assetNow({ id, text, parts, events }: SavedAsset, history = new 
       Object.assign(part === undefined ? {} : { part }, one, history.step(keyOf(part, one.stage), today)),
     );
   return {
-    type: text.type,
+    type: subtype,
     properties: valuesOf({ text, events }),
     id,
     name: text.name,

@@ -6,6 +6,7 @@ import type { AddedProperties } from '#backend/cache/record-properties.ts';
 import type { Setup } from '#backend/cache/setup.ts';
 import type { Values } from '#backend/files/values.ts';
 import { WAYS } from '#backend/rules/calculated.ts';
+import { slotsOf } from '#backend/rules/definitions.ts';
 import { fits, isFor } from '#backend/rules/properties.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 
@@ -16,6 +17,12 @@ export interface Whose {
   readonly type: string;
   /** Such as its asset type. */
   readonly subtype?: string;
+}
+
+/** Which kind of its type it is, as a value of the property that says so. */
+export function subtypeFacts({ type, subtype }: Whose): Facts {
+  const { subtype: property } = slotsOf(type);
+  return property === undefined || subtype === undefined ? {} : { [property]: subtype };
 }
 
 /** The IDs of what it has values for, and of each choice that an extension adds to a property of Glopper. */

@@ -1,6 +1,7 @@
 /** Takes all that is left to do from a user. What is over keeps who did it. */
 import type { Before, TakesOf } from '#backend/calls/does.ts';
 import type { Change } from '#backend/files/change.ts';
+import { goesThroughStages } from '#backend/files/read.ts';
 import { isOver } from '#backend/rules/category.ts';
 import { fitsIn } from '#backend/rules/filters.ts';
 import { categoryOfStep } from '#backend/rules/statuses.ts';
@@ -29,10 +30,10 @@ export function unassign(now: Before, user: string, takes: Signed, all: Change):
   const open = items.assignedTo(user).filter((item) => isOpen((property) => items.facts(item).get(property) ?? []));
   return open.map((item) => {
     const { saved } = changeable(now, items.record(item).id);
-    if (saved.kind === 'assets') fromSteps(now, saved.id, user, takes, all);
+    if (goesThroughStages(saved)) fromSteps(now, saved.id, user, takes, all);
     else {
       const set = { what: 'set', property: 'assignee', value: null } as const;
-      all.happened('tasks', saved.place, { ...set, ...signedIfKnown(now, takes) });
+      all.happened(saved.place, { ...set, ...signedIfKnown(now, takes) });
     }
     return saved.id;
   });

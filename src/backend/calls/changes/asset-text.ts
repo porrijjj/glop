@@ -9,16 +9,14 @@ import { type Sets, valuesWith } from './values-text.ts';
 /** The same with what somebody says about it now, and what happens to it with that. */
 export function assetWith(
   now: Before,
-  { text, events }: Pick<SavedAsset, 'text' | 'events'>,
+  { type, subtype, text, events }: Pick<SavedAsset, 'type' | 'subtype' | 'text' | 'events'>,
   said: Said,
   id?: string,
 ): { readonly text: formats.Asset; readonly sets: Sets } {
   const { rename, description, mentions, properties } = said;
   if (mentions) throw new Refused(`${text.name} is an asset; only epics and tasks can have mentions`);
   const itself = { id, name: text.name };
-  const values =
-    properties &&
-    valuesWith(now, { text, events }, Object.entries(properties), { type: 'asset', subtype: text.type, itself });
+  const values = properties && valuesWith(now, { text, events }, Object.entries(properties), { type, subtype, itself });
   return {
     text: {
       ...text,

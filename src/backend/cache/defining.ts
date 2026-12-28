@@ -3,11 +3,11 @@
  * in one sentence.
  */
 import { HELD, isOfOthers, lookOf, type OfOthers } from '#backend/rules/calculation.ts';
-import { hasComments } from '#backend/rules/comments.ts';
 import { definitions, type Filter, type Look, type ValueFrom } from '#backend/rules/definitions.ts';
 import { meant, partsOf } from '#backend/rules/filters.ts';
 import { eitherOf, joined, toUse } from '#backend/rules/lists.ts';
 import { extensionOf, isWhole, ownId } from '#backend/rules/whole-ids.ts';
+import { hasAny } from '#backend/rules/work.ts';
 import type { Calculation } from './calculation.ts';
 import { type Around, type Known, knownIn, OF_GLOPPER } from './known-properties.ts';
 import { ME } from './properties.ts';
@@ -119,8 +119,7 @@ export class Defining {
   #look(look: Look, type: string, owner: Owner): Looks {
     const { filter = {} } = look;
     if ('in' in look) {
-      const isThere = look.in === 'steps' ? type === 'asset' : hasComments(type);
-      if (!isThere) refuse(`cannot use ${look.in} because ${many([type])} do not have any`);
+      if (!hasAny(look.in, type)) refuse(`cannot use ${look.in} because ${many([type])} do not have any`);
       return { look: { in: look.in, filter: heldFilter(look.in, filter) }, types: [], isSeveral: true };
     }
     if ('by' in look) {

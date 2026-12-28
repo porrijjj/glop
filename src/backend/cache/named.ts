@@ -2,9 +2,10 @@
 import { plain, wordsIn } from '#backend/rules/names.ts';
 import { aRecord } from '#backend/rules/nesting.ts';
 import { type Sentence, within } from '#backend/rules/sentence.ts';
+import { workTypes } from '#backend/rules/work.ts';
 import { recordIn } from '#calls/shapes/record-link.ts';
 import type { Database } from './database.ts';
-import type { Kind } from './item.ts';
+import { type Kind, kindOfWork } from './item.ts';
 import { shutNotices } from './notices.ts';
 import { Refused } from './refused.ts';
 import type { StoredRecord } from './stored.ts';
@@ -15,11 +16,11 @@ type Row = readonly [item: number, id: string, name: string, type: string | null
 const MOST = 20;
 
 /** The types that a record can have which nobody can read. */
-const COULD_BE: Partial<Record<Kind, readonly string[]>> = { tasks: ['epic', 'task'], assets: ['asset'] };
+const COULD_BE: ReadonlyMap<Kind, readonly string[]> = Map.groupBy(workTypes, kindOfWork);
 
 /** Only records of some types, or of all. One that nobody can read counts too, or somebody would get another one instead. */
 const isOne = (types: readonly string[] | undefined, [, , , type, kind]: Row) =>
-  types === undefined || (type === null ? COULD_BE[kind] : [type])?.some((one) => types.includes(one)) === true;
+  types === undefined || (type === null ? COULD_BE.get(kind) : [type])?.some((one) => types.includes(one)) === true;
 
 /** What to say of one that nobody can read. */
 export const whyUnread = ({ name, row }: Pick<StoredRecord, 'name' | 'row'>): Sentence =>

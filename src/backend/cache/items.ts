@@ -4,7 +4,7 @@
  */
 import type { Database, Fact } from './database.ts';
 import type { Found } from '#backend/rules/disk.ts';
-import type { Kind } from './item.ts';
+import { inSql, type Kind, WORK } from './item.ts';
 import { fileAt, RECORD_COLUMNS, recordFrom, type RecordRow, type StoredRecord } from './stored.ts';
 
 /** More than any answer needs. */
@@ -96,7 +96,7 @@ export class Items {
   /** The tasks, epics and assets that a user is assigned to, by their numbers. For an asset that is only what is left to do. */
   assignedTo(user: string): number[] {
     const rows = this.#db.all<[number]>(
-      "select n from facts where kind in ('tasks', 'assets') and property = 'assignee' and value = ? order by n",
+      `select n from facts where kind in ${inSql(WORK)} and property = 'assignee' and value = ? order by n`,
       user,
     );
     return rows.map(([item]) => item);

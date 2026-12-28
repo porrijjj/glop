@@ -1,6 +1,5 @@
 /** Makes the items of every record whose files changed, and takes out those of records that are gone. */
-import { type Found, type FoundAsset, nested, type Outline } from '#backend/files/look.ts';
-import { assetItems } from './assets.ts';
+import { type Found, nested, type Outline } from '#backend/files/look.ts';
 import { hashOf } from './content.ts';
 import { type Database, folded, type Steps } from './database.ts';
 import type { From } from './from.ts';
@@ -8,7 +7,7 @@ import type { Item } from './item.ts';
 import { Keep } from './keep.ts';
 import { helpIn, helpItem, userItems } from './made/others.ts';
 import { told } from './made/unreadable.ts';
-import { taskItems } from './tasks.ts';
+import { workItems } from './work.ts';
 
 export interface Source {
   /** The folder of the record. A help has none. */
@@ -58,11 +57,7 @@ export class Records {
   }
 
   /** Makes a record again if a file of it is another one, or anything all records share. */
-  *#record<Of extends Found & Partial<FoundAsset>>(
-    found: Of,
-    shared: string,
-    itemsOf: (found: Of, from: From) => Item[],
-  ): Steps<void> {
+  *#record(found: Found, shared: string): Steps<void> {
     const { texts } = this.#from;
     const { id, files } = found;
     const from = [...files, String(found.folder), ...(found.shut ?? [])];
@@ -70,7 +65,7 @@ export class Records {
     yield* this.#made(
       { id, place: found.place },
       mark,
-      () => itemsOf(found, this.#from),
+      () => workItems(found, this.#from),
       () => (texts.markOf(files) === '' ? '' : mark), // read again the next time
     );
   }
@@ -130,7 +125,7 @@ export class Records {
     for (const one of help)
       yield* this.#made(one, hashOf(shared), () => [helpItem(one, setup.collections, this.#from)]);
     this.#forget(found, new Set(help.map(({ id }) => id)));
-    return [...told(found.problems), ...this.#nested(found.assets)];
+    return [...told(found.problems), ...this.#nested(found.records)];
   }
 
   /** Only these, which all have nothing to do with any others. Whatever else there was `before` is gone. */
@@ -139,22 +134,18 @@ export class Records {
     this.#forget(found, new Set());
   }
 
-  *#records({ tasks, assets }: Outline, shared: string): Steps<void> {
+  *#records({ records }: Outline, shared: string): Steps<void> {
     let done = 0;
-    const share = () => (done += 1) / (tasks.size + assets.size);
-    for (const found of tasks.values()) {
-      yield* this.#record(found, shared, taskItems);
-      yield share();
-    }
-    for (const found of assets.values()) {
-      yield* this.#record(found, shared, assetItems);
-      yield share();
+    for (const found of records.values()) {
+      yield* this.#record(found, shared);
+      done += 1;
+      yield done / records.size;
     }
   }
 
-  #forget({ tasks, assets }: Outline, others: ReadonlySet<string>): void {
+  #forget({ records }: Outline, others: ReadonlySet<string>): void {
     for (const [id, { listed }] of this.#before) {
-      if (tasks.has(id) || assets.has(id) || others.has(id)) continue;
+      if (records.has(id) || others.has(id)) continue;
       this.#keep.only(id, new Set());
       this.#db.run('delete from sources where record = ?', id);
       this.#db.run('delete from listed where record = ?', id);
@@ -163,10 +154,10 @@ export class Records {
   }
 
   /** Folders that somebody moved into the one of another asset. Those of a deleted one are nobody's. */
-  #nested(assets: ReadonlyMap<string, FoundAsset>): string[] {
+  #nested(records: ReadonlyMap<string, Found>): string[] {
     const isDeleted = (id: string) =>
       this.#db.one("select id from items where id = ? and kind = 'deleted'", id) !== undefined;
-    return nested(assets)
+    return nested(records)
       .filter(({ ids }) => !ids.some(isDeleted))
       .map(
         ({ folder, around }) => `${folder}: nested inside another asset folder (${around}). Move one of the assets out`,

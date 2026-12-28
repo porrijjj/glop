@@ -35,7 +35,7 @@ import {
 } from './merge.work.ts';
 import { commentsOf } from './now.ts';
 import * as places from './places.ts';
-import { isDeleted, readTask } from './read.ts';
+import { isDeleted } from './read.ts';
 import * as samples from './sample.ts';
 
 export interface Row {
@@ -202,9 +202,11 @@ export const ROWS: readonly Row[] = [
     one: both(deleteEggs, newTask),
     other: give({ branch: 'eggs' }),
     after: (sample) => {
-      const { tasks } = sample.merged.found;
-      const all = [...tasks.values()].flatMap((found) => readTask(sample.merged.files, found).value ?? []);
-      const own = all.filter(({ place, text }) => place.includes(sample.name) && !text.name.startsWith('Buy milk'));
+      const { files, found } = sample.merged;
+      const all = Array.from(found.records.keys(), (id) => samples.savedAt(files, found, id) ?? []).flat();
+      const own = all.filter(
+        ({ place, text }) => place.includes(sample.name) && !/^(?:Buy milk|Lantern)/u.test(text.name),
+      );
       return own.map((one) => [one.text.name.split(' ').at(1), one.text.properties['branch'], isDeleted(one)]);
     },
     is: [

@@ -1,7 +1,9 @@
 /** One thing that happened, as an item of its own. */
 import { type Facts, filled, type Item } from '#backend/cache/item.ts';
+import { subtypeFacts } from '#backend/cache/made/property-facts.ts';
 import { withoutNames } from '#backend/cache/said-names.ts';
 import type { AssetEvent } from '#backend/files/events.ts';
+import type { SavedRecord } from '#backend/files/read.ts';
 import { calledOf, infoOf } from '#backend/files/who.ts';
 import { addressOf, asFile } from '#backend/rules/files.ts';
 import type { Asked } from '#backend/rules/comments.ts';
@@ -68,12 +70,8 @@ export const madeFor = (step: string, files: readonly (string | ListedFile)[]): 
   made: { step, files: files.map((file) => addressOf(asFile(file))) },
 });
 
-export interface Owner {
-  readonly id: string;
-  readonly type: string;
-  /** Only of an asset. */
-  readonly assetType?: string;
-}
+/** The record that it happened to. */
+type Owner = Pick<SavedRecord, 'id' | 'type' | 'subtype'>;
 
 const factsOf = ({ stands, for: whom }: Question) => ({ question: stands, for: whom });
 
@@ -92,7 +90,7 @@ export function eventItem(owner: Owner, happening: Happening): Item {
       ...infoOf(who),
       kind,
       type: owner.type, // an event goes by what it is about
-      ...(owner.assetType !== undefined && { 'asset-type': owner.assetType }),
+      ...subtypeFacts(owner),
       ...(more.comment?.question && factsOf(more.comment.question)),
       ...(more.comment?.reactions && { reactions: pairsOf(more.comment.reactions) }),
       ...(who && { by: calledOf(who) }),

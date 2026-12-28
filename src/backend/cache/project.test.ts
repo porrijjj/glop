@@ -61,7 +61,7 @@ test('everything that somebody changes in a record gives a new version', () => {
   const place = fill(root, (all) => all.record('tasks', taskNamed('Whisk'), { what: 'created', to: 'to-do' })).place;
   const before = open.look();
   fill(root, (all) => {
-    all.edit(formats.task, textOf('tasks', place), (text) => ({ ...text, files: [{ link: 'https://a.example/b' }] }));
+    all.edit(formats.task, textOf(place), (text) => ({ ...text, files: [{ link: 'https://a.example/b' }] }));
   });
   const after = open.look();
   expect(after).not.toBe(before);

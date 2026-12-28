@@ -1,14 +1,16 @@
 /** What the cache keeps of a record that stands nowhere, because nobody can read it or somebody deleted it. */
 import type { Found } from '#backend/files/look.ts';
 import type { Problem } from '#backend/files/problems.ts';
-import type { SavedAsset, SavedTask } from '#backend/files/read.ts';
+import type { SavedRecord } from '#backend/files/read.ts';
 import type { Item, Kind } from '#backend/cache/item.ts';
 import { sortKey } from '#backend/cache/order.ts';
 import { type Sentence } from '#backend/rules/sentence.ts';
 import { INVALID } from '#backend/rules/statuses.ts';
 
+type Placed = Pick<Found, 'id' | 'place'>;
+
 /** The words that its folder was called after. */
-const wordsOf = ({ id, place }: Found) =>
+const wordsOf = ({ id, place }: Placed) =>
   place
     .slice(place.lastIndexOf('/') + 1, -id.length)
     .replaceAll('-', ' ')
@@ -25,7 +27,7 @@ interface Known {
   readonly problems: readonly Sentence[];
 }
 
-export function unreadable(found: Found, { name = wordsOf(found) || found.id, kind, problems }: Known): Item {
+export function unreadable(found: Placed, { name = wordsOf(found) || found.id, kind, problems }: Known): Item {
   return {
     id: found.id,
     kind,
@@ -39,8 +41,8 @@ export function unreadable(found: Found, { name = wordsOf(found) || found.id, ki
   };
 }
 
-/** What the cache keeps of a deleted task or asset, so whatever still names it can say what it was. */
-export const deletedItem = ({ id, text: { name } }: SavedTask | SavedAsset, type: string): Item => ({
+/** What the cache keeps of a deleted record, so whatever still names it can say what it was. */
+export const deletedItem = ({ id, type, text: { name } }: SavedRecord): Item => ({
   id,
   kind: 'deleted',
   type,

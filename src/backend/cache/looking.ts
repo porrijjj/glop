@@ -4,7 +4,7 @@ import { asksOf, type Calculation, nameIn } from './calculation.ts';
 import { type Database, unpacked } from './database.ts';
 import type { Own } from './item.ts';
 import { addressesOf } from './link-names.ts';
-import { LISTED, listed } from './naming.ts';
+import { HERE, LISTED, listed } from './naming.ts';
 
 export interface Known {
   readonly id: string;
@@ -41,7 +41,7 @@ export class Looking {
     const rows = this.#db.all<[number, Value]>(
       property === 'name'
         ? `select n, name from items where n in ${LISTED}`
-        : `select n, value from facts where kind in ('tasks', 'assets', 'team') and property = ? and n in ${LISTED}
+        : `select n, value from facts where kind in ${HERE} and property = ? and n in ${LISTED}
             order by n, place`,
       ...(property === 'name' ? [] : [property]),
       listed(items),

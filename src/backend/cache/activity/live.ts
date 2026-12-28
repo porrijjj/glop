@@ -18,7 +18,7 @@ export function liveEvents(
   here: ExtensionHere,
   media: Media,
 ): Item[] {
-  const { id, folder, text } = saved;
+  const { folder } = saved;
   if (folder === undefined) return [];
   const nameOf = stepNames(here, saved);
   return steps.flatMap((step) => {
@@ -26,17 +26,14 @@ export function liveEvents(
     if (dates.length === 0) return [];
     const key = keyOf(step);
     const at = new Date(Math.max(...dates));
-    return eventItem(
-      { id, type: 'asset', assetType: text.type },
-      {
-        id: `${key}.live`,
-        at,
-        order: at,
-        kind: 'updated',
-        says: `${nameOf(key)}: file updated`,
-        workflow: 'in progress',
-        ...madeFor(key, step.live ?? []),
-      },
-    );
+    return eventItem(saved, {
+      id: `${key}.live`,
+      at,
+      order: at,
+      kind: 'updated',
+      says: `${nameOf(key)}: file updated`,
+      workflow: 'in progress',
+      ...madeFor(key, step.live ?? []),
+    });
   });
 }

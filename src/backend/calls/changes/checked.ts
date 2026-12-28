@@ -43,5 +43,5 @@ export function usable(here: ExtensionHere): ExtensionHere {
 }
 
 /** The extension of an asset, for whoever changes it. */
-export const extensionFor = ({ setup }: Now, { text }: SavedAsset): ExtensionHere =>
-  usable(setup.extensionOf(text.type));
+export const extensionFor = ({ setup }: Now, { subtype }: SavedAsset): ExtensionHere =>
+  usable(setup.extensionOf(subtype));

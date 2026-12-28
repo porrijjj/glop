@@ -1,12 +1,12 @@
 /** Whom each record names in the properties along which something is calculated, as the cache keeps it. */
 import { categoryUnder, IN_PARTS } from '#backend/rules/calculated.ts';
 import { type Database, unpacked } from './database.ts';
-import type { Own } from './item.ts';
+import { inSql, type Own, WORK } from './item.ts';
 
 export const listed = (all: Iterable<number | string>) => JSON.stringify([...all]);
 export const LISTED = '(select value from json_each(?))';
-/** Those that something can look at. A deleted record isn't there any more. */
-const HERE = "('tasks', 'assets', 'team')";
+/** Those that name others and that something can look at. A deleted record isn't there any more. */
+export const HERE = inSql([...WORK, 'team']);
 
 export class Naming {
   readonly #db: Database;

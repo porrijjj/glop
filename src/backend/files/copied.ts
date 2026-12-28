@@ -31,11 +31,11 @@ export function copyRecord(all: Change, { place }: SavedAsset, name: string, id:
   const ids = new Map(events.map((event) => [event.id, event.now]));
   const newOf = (one: string) => ids.get(one) ?? one;
   const textOf = (file: string) => readFileSync(join(all.root, file), 'utf8').replaceAll(ANY_ID, newOf);
-  const text = places.textOf('assets', place);
+  const text = places.textOf(place);
   const before = textOf(text);
   const said = saysIn(formats.asset, text, usableText(formats.asset, before, leaves) ?? before);
   all.make(
-    places.textOf('assets', own),
+    places.textOf(own),
     writtenAfter(formats.asset, said, { ...said, name, properties: { ...said.properties, epic: null } }),
   );
   for (const file of filesIn(places.partsOf(place)))

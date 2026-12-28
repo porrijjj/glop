@@ -2,7 +2,7 @@
 import type { Drawing } from '#backend/files/drawn.ts';
 import { placed } from '#backend/files/entries.ts';
 import type { Category } from '#backend/rules/category.ts';
-import { standings } from '#backend/rules/definitions.ts';
+import { standings, subtypes } from '#backend/rules/definitions.ts';
 import { pairIn, pairText } from '#backend/rules/reactions.ts';
 import { extensionOf, isWhole, ownId, wholeId } from '#backend/rules/whole-ids.ts';
 import type { IconName } from '#calls/shapes/icons.ts';
@@ -58,6 +58,9 @@ export const isStatus = ({ names, choices = [] }: Property): boolean =>
 
 /** Whether it says where a record itself stands. */
 export const isStanding = ({ id }: Property): boolean => standings.has(id);
+
+/** Whether it says which kind of its type a record is, such as an asset type. */
+export const isSubtype = (id: string): boolean => subtypes.has(id);
 
 /** Which statuses are over and which are open. It says less than the status, so it is only a heading over them. */
 export const CATEGORY = 'status-category';

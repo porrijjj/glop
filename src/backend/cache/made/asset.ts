@@ -34,7 +34,6 @@ export function assetItem(
   return recordItem(
     saved,
     {
-      type: 'asset',
       status: { id, category },
       choice: ids.choice(owner, 'status', id),
       facts: factsOf(standing, here, setup),

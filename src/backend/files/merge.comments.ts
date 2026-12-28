@@ -6,13 +6,13 @@ import * as samples from './sample.ts';
 
 const edit = (text: string) =>
   saving((all, { milk, said }) => {
-    all.happened('tasks', milk.place, { what: 'comment edited', who, comment: said, text });
+    all.happened(milk.place, { what: 'comment edited', who, comment: said, text });
   });
 const remove = saving((all, { milk, said }) => {
-  all.happened('tasks', milk.place, { what: 'comment deleted', who, comment: said });
+  all.happened(milk.place, { what: 'comment deleted', who, comment: said });
 });
 const answer = saving((all, { milk, said }) => {
-  all.happened('tasks', milk.place, { what: 'commented', who, answers: said, text: 'Two.' });
+  all.happened(milk.place, { what: 'commented', who, answers: said, text: 'Two.' });
 });
 
 /** The words of each, and what became of it. */

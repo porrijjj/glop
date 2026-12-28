@@ -2,11 +2,14 @@
 import { Refused } from '#backend/cache/refused.ts';
 import type { Before, Changes, TakesOf } from '#backend/calls/does.ts';
 import type { Change } from '#backend/files/change.ts';
-import type { SavedAsset } from '#backend/files/read.ts';
+import { goesThroughStages, type SavedAsset } from '#backend/files/read.ts';
+import { isCalled } from '#backend/rules/names.ts';
 import type { calls } from '#calls/list.ts';
 import { changeable } from './changeable.ts';
 import { shownRecord } from './shown.ts';
 import { signedBy, signedIfKnown } from './signed.ts';
+
+const CANCELED = { id: 'canceled', name: 'Canceled' };
 
 const isCanceled = ({ events }: SavedAsset) =>
   events.findLast(({ what }) => what === 'canceled' || what === 'resumed')?.what === 'canceled';
@@ -17,17 +20,22 @@ export function reason(why: string | undefined): string {
   return why;
 }
 
-export function cancel(now: Before, saved: SavedAsset, takes: TakesOf<'move'>, all: Change): void {
+/** Somebody can only cancel it. */
+export function moveAsset(now: Before, saved: SavedAsset, takes: TakesOf<'move'>, all: Change): void {
+  if (!isCalled(takes.status, CANCELED))
+    throw new Refused(
+      `${saved.text.name} is an asset; its status is computed from its files and reviews and can only be set to canceled`,
+    );
   const canceled = { what: 'canceled', who: signedBy(now, takes), why: reason(takes.why) } as const;
-  if (!isCanceled(saved)) all.happened('assets', saved.place, canceled);
+  if (!isCanceled(saved)) all.happened(saved.place, canceled);
 }
 
 export const resume: Changes<typeof calls.resume> = (now, takes, all) => {
   const { saved } = changeable(now, takes.name);
   const { name } = saved.text;
-  if (saved.kind !== 'assets')
+  if (!goesThroughStages(saved))
     throw new Refused(`${name} is not an asset. Use glopper move to change its status instead`);
   if (!isCanceled(saved)) throw new Refused(`${name} is not canceled`);
-  all.happened('assets', saved.place, { what: 'resumed', ...signedIfKnown(now, takes) });
+  all.happened(saved.place, { what: 'resumed', ...signedIfKnown(now, takes) });
   return shownRecord(saved.id);
 };

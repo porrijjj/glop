@@ -29,12 +29,12 @@ export function* knownIn(db: Database, folders: Iterable<string>): Iterable<stri
       yield place;
 }
 
-/** The files that all records share, so everything in the folder of Glopper between and around its two folders of records. */
+/** The files that all records share, so everything in the folder of Glopper between and around its folders of records. */
 export function sharedIn(db: Database): Map<string, Mark> {
   const [from, end] = inside(places.HOME);
-  const others = (['assets', 'tasks'] as const).flatMap((kind) => inside(places.recordsIn(kind)));
-  const all = [from, ...others, end];
-  return together([0, 2, 4].map((at) => marksIn(db, IN, all[at] ?? '', all[at + 1] ?? '')));
+  const others = places.RECORDS.toSorted().map(inside);
+  const to = [...others.map(([first]) => first), end];
+  return together([from, ...others.map(([, last]) => last)].map((first, at) => marksIn(db, IN, first, to[at] ?? '')));
 }
 
 /** The markers that name one of these assets. */
@@ -62,19 +62,16 @@ const listingIn = (db: Database, names: Names): string[] =>
 const changedIn = (db: Database, found: Differences): [string, Mark | undefined][] =>
   Array.from(found).filter(([place, mark]) => !isSame(marksIn(db, 'where place = ?', place).get(place), mark));
 
-const kindOf = (folder: string) => (places.isIn(folder, places.recordsIn('tasks')) ? 'tasks' : 'assets');
-
 const isDeleted = (db: Database, folder: string): boolean =>
   db.one("select 1 from items where id = ? and kind = 'deleted'", idIn(folder) ?? '') !== undefined;
 
 /** Whether a record stays what it was for all others: the only one with its ID, and with the same files outside of here. */
 function isAlone(db: Database, folder: string, files: ReadonlyMap<string, Mark>): boolean {
-  const kind = kindOf(folder);
   const known = db.one('select place from sources where record = ?', idIn(folder) ?? '');
   if (known !== undefined && known !== folder) return false;
-  const isThere = files.has(places.textOf(kind, folder));
+  const isThere = files.has(places.textOf(folder));
   // A deleted one doesn't mind another one in its folder
-  if (kind === 'assets') return isThere && known !== undefined && !isDeleted(db, folder);
+  if (places.kindOf(folder) === 'assets') return isThere && known !== undefined && !isDeleted(db, folder);
   return isThere || !files.keys().some((place) => places.isIn(place, folder));
 }
 
@@ -95,15 +92,15 @@ export function someIn(db: Database, found: Differences, names: Names): Some | u
   // What is wrong between records can be over with any change
   if (note(db, 'between') !== '[]') return undefined;
   for (const [place] of changed) {
-    const folder = (['tasks', 'assets'] as const).some((kind) => places.isIn(place, places.recordsIn(kind)))
-      ? places.recordOf(place)
-      : undefined;
+    const folder = places.RECORDS.some((home) => places.isIn(place, home)) ? places.recordOf(place) : undefined;
     if (folder === undefined) return undefined;
     folders.add(folder);
   }
   const ids = Array.from(folders, (folder) => idIn(folder) ?? '');
   if (ids.includes('')) return undefined;
-  const assets = [...folders].filter((folder) => kindOf(folder) === 'assets').map((folder) => idIn(folder) ?? '');
+  const assets = [...folders]
+    .filter((folder) => places.kindOf(folder) === 'assets')
+    .map((folder) => idIn(folder) ?? '');
   const own = Array.from(folders, (folder) => marksIn(db, IN, ...inside(folder)));
   const before = together([sharedIn(db), ...own, markersOf(db, assets)]);
   const files = new Map(before);

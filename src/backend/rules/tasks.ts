@@ -13,7 +13,7 @@ export interface Status extends Named {
 
 /** An epic or a task. */
 export interface Task {
-  readonly type: 'epic' | 'task';
+  readonly type: string;
   readonly name: string;
   readonly about?: string;
   readonly status: string;

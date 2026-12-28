@@ -43,6 +43,8 @@ interface RecordType extends Named {
   readonly view?: 'list';
   readonly document?: true;
   readonly comments?: true;
+  /** It goes through stages, and its steps say where it stands. Somebody moves any other work by hand. */
+  readonly stages?: true;
   /** It is something that happened, which no record can name. */
   readonly happened?: true;
   readonly slots?: Slots;
