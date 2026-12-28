@@ -68,7 +68,7 @@ test('a validation that is required from now on has to run, and then only its re
   const { show, found, approve } = await approvedBefore({ validations: [taste, look] });
   const lacking = { why: 'no result', validations: ['look'] };
   expect(await show()).toMatchObject({ workflow: 'in review', reopened: lacking, needs: ['Needs Look'] });
-  await expect(approve('Fine')).rejects.toThrow('needs Look');
+  await expect(approve('Fine')).rejects.toThrow('needs Look\nRecord the missing result yourself');
 
   await found('look', 'fail', 'Flat');
   expect((await show())?.workflow).toBe('needs changes');

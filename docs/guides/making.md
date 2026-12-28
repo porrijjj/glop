@@ -32,8 +32,9 @@
 
 `glopper validation ID` explains what a validation proves. Record your finding with `glopper result ASSET VALIDATION OUTCOME FINDING --revision REVISION`. `glopper show` gives the revision.
 
+- You can record results yourself or leave them to the reviewer.
 - Record the outcome you saw, including `fail`. Use `open` when a reviewer has to settle it.
 - Write how you ran the validation and what you saw or measured, and add a file showing it with `--evidence` so a reviewer can judge the result.
-- A new hand-in gets a new revision, so verify it again.
+- Handing in different files creates a new revision, so results for earlier files do not count for it.
 
 You cannot review your own work. Report that it is handed in and leave the review to someone else.

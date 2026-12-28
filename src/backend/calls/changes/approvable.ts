@@ -4,17 +4,29 @@ import { Refused } from '#backend/cache/refused.ts';
 import { lostEvidence } from '#backend/rules/disk.ts';
 import { approvalProblems } from '#backend/rules/notes.ts';
 import { inLines, within } from '#backend/rules/sentence.ts';
-import { resultsFor, validationsFor } from '#backend/rules/validations.ts';
+import type { Asset, AssetType, Step, Validation } from '#backend/rules/shapes.ts';
+import { resultsFor, validationsFor, withoutResult, worst } from '#backend/rules/validations.ts';
 import type { checkAsset } from './checked.ts';
 import type { StepHere } from './step-called.ts';
 
 type After = ReturnType<typeof checkAsset>;
 
+/** The validations somebody only has to run before they approve. Nothing helps while another one failed. */
+function lackingAt(type: AssetType, asset: Asset, step: Step): Validation[] {
+  const validations = validationsFor(type, asset, step);
+  return worst(resultsFor(validations, step)) === 'fail' ? [] : withoutResult(validations, step);
+}
+
 /** An approval that leaves the step where it is only looks like one. */
 function refuseIdle({ type, key }: StepHere, { now, asset, problems }: After): void {
   const found = now?.steps.get(key);
   const why = found?.step.report?.review ? approvalProblems(type, asset, found) : problems;
-  if (why.length > 0) throw new Refused(within(inLines(why, ', '), (one) => `Approval not saved: ${one}`));
+  if (why.length === 0) return;
+  const says = within(inLines(why, ', '), (one) => `Approval not saved: ${one}`);
+  const lacking = found ? lackingAt(type, asset, found.step) : [];
+  const results = lacking.length > 1 ? 'results' : 'result';
+  const hint = `Record the missing ${results} yourself with glopper result, then approve`;
+  throw new Refused([says, ...(lacking.length > 0 ? [hint] : [])]);
 }
 
 /** It counts on what the results of its step show, so their evidence has to be what somebody recorded. */
