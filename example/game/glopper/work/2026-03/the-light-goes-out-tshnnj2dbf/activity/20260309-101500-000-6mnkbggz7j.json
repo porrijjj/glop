@@ -1,0 +1,14 @@
+{
+  "format": 3,
+  "what": "reviewed",
+  "who": {
+    "user": "n2jvrdrb7r"
+  },
+  "step": "script",
+  "hand_in": "j52kq8pxr4",
+  "finding": "Nobody can tell that the octopus lit the lantern. Show its arm before the light is back.",
+  "revision": "3e4333c6b2d6d2df7fae3085a63abc004fd015245a3b89a0dc7b76d06a1be198",
+  "verdict": "needs changes",
+  "user_type": "person",
+  "results": []
+}

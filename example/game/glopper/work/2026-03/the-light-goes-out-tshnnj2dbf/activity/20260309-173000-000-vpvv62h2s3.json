@@ -1,0 +1,19 @@
+{
+  "format": 3,
+  "what": "handed in",
+  "who": {
+    "user": "mnq2whrbbs"
+  },
+  "step": "script",
+  "revision": "c24028931b331e7aa1685436a64bbe87aca864f3460f9a6261afcd77875336b4",
+  "follows": [
+    "j52kq8pxr4"
+  ],
+  "files": [
+    {
+      "path": "script/the-light-goes-out.md",
+      "sha256": "92e4faaf4e1dd50a23d44fb8696039c56d40c64ddc59fa590c4aa20d97c539ac"
+    }
+  ],
+  "note": "The arm is now shot 5, right before the light."
+}
