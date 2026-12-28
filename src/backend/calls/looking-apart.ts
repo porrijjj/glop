@@ -96,8 +96,8 @@ export class LookingApart implements Looker {
     return promise;
   }
 
-  async all({ names = new Map(), tell, isLocked = false }: Wants = {}): Promise<Looked> {
-    const { looked } = await this.#ask({ names, all: { isFirst: tell !== undefined, isLocked } }, tell);
+  async all({ names = new Map(), tell, isLocked = false, isLost = false }: Wants = {}): Promise<Looked> {
+    const { looked } = await this.#ask({ names, all: { isFirst: tell !== undefined, isLocked, isLost } }, tell);
     if (!looked) throw new Error('The thread gave the answer to something else');
     return looked;
   }

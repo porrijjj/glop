@@ -33,9 +33,20 @@ function compare(db: Database, root: string, place: string): void {
     db.run('update texts set size = -1, text = null where place = ?', place); // no file is like this
 }
 
+/** Remembers with what size and date somebody made sure that an event still says the same. */
+const setCompared = (db: Database, place: string, { size, changed }: Mark): void => {
+  db.run('insert or replace into compared values (?, ?, ?)', place, size, changed);
+};
+
 /** The same for all of these. An event never changes by itself, so one that somebody named was corrected, or Git is done with it now. */
 export function doubt(db: Database, root: string, names: Iterable<string>): void {
-  for (const place of names) if (places.isEvent(place)) compare(db, root, place);
+  for (const place of names) {
+    if (!places.isEvent(place)) continue;
+    const file = statSync(join(root, place), { throwIfNoEntry: false });
+    compare(db, root, place);
+    if (file) setCompared(db, place, { size: file.size, changed: file.mtimeMs });
+    else db.run('delete from compared where place = ?', place);
+  }
 }
 
 /** The same for all there are, given the size and date of each. */
@@ -49,7 +60,7 @@ export function* compared(db: Database, root: string, events: ReadonlyMap<string
   for (const [place, mark] of events) {
     if (isSame(before.get(place), mark)) continue;
     compare(db, root, place);
-    db.run('insert or replace into compared values (?, ?, ?)', place, mark.size, mark.changed);
+    setCompared(db, place, mark);
     yield 0;
   }
 }
@@ -63,6 +74,14 @@ export const marksIn = (db: Database, where = '', ...values: readonly string[]):
       .all<[string, number, number]>(`select place, size, changed from texts ${where}`, ...values)
       .map(([place, size, changed]) => [place, { size, changed }]),
   );
+
+/** What there is of it now, when somebody saw this. An event that had a problem, see `doubt`, or was corrected has its real size and date. */
+const markNow = (root: string, place: string, before: Mark | undefined, seen: Mark): Mark =>
+  before && places.isEvent(place) && !isSame(before, seen) ? (markOf(root, place) ?? seen) : seen;
+
+/** Whether a file is another one than before, when somebody saw this of it. */
+export const isAnother = (root: string, place: string, before: Mark, seen: Mark | undefined): boolean =>
+  !seen || !isSame(before, markNow(root, place, before, seen));
 
 export class Texts implements Files {
   readonly places: Map<string, Mark>;
@@ -87,8 +106,7 @@ export class Texts implements Files {
     this.places = new Map(kept.length > 0 ? inOrder([...files, ...kept]) : files);
     for (const [place, mark] of before) {
       const now = this.places.get(place);
-      if (!now || !places.isEvent(place) || isSame(mark, now)) continue;
-      this.places.set(place, markOf(root, place) ?? now); // it had a problem, see `doubt`, or says something else than before
+      if (now) this.places.set(place, markNow(root, place, mark, now));
     }
     this.changed = new Set(
       [...before.keys(), ...this.places.keys()].filter((place) => !isSame(before.get(place), this.places.get(place))),

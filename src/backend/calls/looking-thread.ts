@@ -21,7 +21,7 @@ export interface Wanted {
   readonly installed: string;
   readonly names: Names;
   /** None for a look at only these names. */
-  readonly all?: { readonly isFirst: boolean; readonly isLocked: boolean };
+  readonly all?: { readonly isFirst: boolean; readonly isLocked: boolean; readonly isLost: boolean };
 }
 
 /** What somebody asks of the thread. */
@@ -106,7 +106,7 @@ class LookingThread {
     }
   }
 
-  #all(n: number, names: Names, { isFirst, isLocked }: NonNullable<Wanted['all']>): Promise<Looked> {
+  #all(n: number, names: Names, { isFirst, ...how }: NonNullable<Wanted['all']>): Promise<Looked> {
     if (this.#messages?.isElsewhere() === true) {
       this.#messages.close();
       this.#messages = undefined;
@@ -115,7 +115,7 @@ class LookingThread {
     const tell = (share: number) => {
       this.#say({ n, share });
     };
-    return this.#looking.all({ names, isLocked, ...(isFirst && { tell }) });
+    return this.#looking.all({ names, ...how, ...(isFirst && { tell }) });
   }
 
   async close(): Promise<void> {

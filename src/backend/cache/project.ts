@@ -1,6 +1,7 @@
 /** A project as the cache knows it, open for as many questions as somebody has. */
 import { onPage } from '#backend/rules/sentence.ts';
 import { isDamaged, type Steps } from './database.ts';
+import { differing } from './differing.ts';
 import type { Finds, Seen } from './from.ts';
 import { forget, keepWebsites, measuring, type Website } from './measuring.ts';
 import { isEmpty, versionOf } from './notes.ts';
@@ -70,6 +71,16 @@ export class Project {
       if (!isDamaged(error) || this.#isShared) throw error;
       this.#again();
       return this.version();
+    }
+  }
+
+  /** Where the files aren't what was taken in, given what somebody saw. None when only a look at everything can tell. */
+  *differing(seen: Parameters<typeof differing>[3]): ReturnType<typeof differing> {
+    try {
+      return yield* differing(this.#cache.db, this.#root, this.#finds(), seen);
+    } catch (error) {
+      if (!isDamaged(error) || this.#isShared) throw error;
+      return undefined; // that look makes it again
     }
   }
 

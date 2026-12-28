@@ -30,18 +30,21 @@ const notOpen = (place: string, code: string) =>
 export const isSame = (a: Mark | undefined, b: Mark | undefined): boolean =>
   a?.size === b?.size && a?.changed === b?.changed;
 
+/** A file with the size and date it had, which are none when it wasn't there. */
+export type Row = [place: string, size: number | null, changed: number | null];
+
+/** Whether it is another file now. */
+export function isAnother(folders: Folders, [place, size, changed]: Row): boolean {
+  const before = size === null || changed === null ? undefined : { size, changed };
+  const now = folders.mark(place, (one) => isSame(before, one));
+  return !isSame(before, typeof now === 'string' ? UNKNOWN : now);
+}
+
 /** Whether a file that an extension brings, and a record lists, is another one than when it was last seen. */
 export function isAnyBroughtChanged(db: Database, root: string, { extensions }: Installed): boolean {
   const folders = new Folders(root, extensions);
-  const rows = db.all<[string, number | null, number | null]>(
-    "select place, size, changed from media where place like ? || '%'",
-    placeOfExtension(''),
-  );
-  return rows.some(([place, size, changed]) => {
-    const before = size === null || changed === null ? undefined : { size, changed };
-    const now = folders.mark(place, (one) => isSame(before, one));
-    return !isSame(before, typeof now === 'string' ? UNKNOWN : now);
-  });
+  const rows = db.all<Row>("select place, size, changed from media where place like ? || '%'", placeOfExtension(''));
+  return rows.some((row) => isAnother(folders, row));
 }
 
 export class Media {

@@ -32,6 +32,8 @@ export class Kept {
   readonly #looks = new Map<string, Promise<string>>();
   /** How much of each project is read, while that is the first time. */
   readonly #read = new Map<string, number>();
+  /** Whether it stays, so that it is worth hearing from the system. */
+  readonly #isThorough: boolean;
   readonly #lookers: Lookers;
   readonly #seen: Looks;
   readonly #measures = new Measures();
@@ -41,6 +43,7 @@ export class Kept {
 
   constructor(folders: Folders, finds: Finds, { isThorough = false, thread, say }: KeptOptions) {
     this.#folders = folders;
+    this.#isThorough = isThorough;
     this.#lookers = new Lookers(finds, { isThorough, thread });
     this.#seen = new Looks(this.#lookers);
     this.#open = new Opened(finds, this.#seen, this.#measures, { say, isShared: thread !== undefined });
@@ -100,16 +103,19 @@ export class Kept {
   /** One that can't even be read the first time doesn't stay open. */
   async #takeIn(id: string, folder: string): Promise<string> {
     const due = this.#dueOf(id);
-    const began = due.begin();
+    const at = performance.now();
     const known = this.#open.get(id);
     let project = known;
     try {
       this.#folders.refuseMissing(id);
       this.#refuseOther(id);
       project ??= this.#open.make(id, folder);
+      const open = { project, folder };
+      if (this.#isThorough) due.hear(() => this.#lookers.hear(open)); // before the look, so that nothing is missed in between
+      const began = due.begin();
       const last = known?.version();
       const tell = known ? undefined : (share: number) => this.#read.set(id, share);
-      const version = await this.#seen.all({ project, folder }, { names: began.heard.names, tell });
+      const version = await this.#seen.all(open, { ...began.heard, tell });
       due.end(began, version !== last);
       this.#open.put(id, project);
       this.#failed.delete(id);
@@ -121,7 +127,7 @@ export class Kept {
         project?.close();
         void this.#seen.leave(id);
       }
-      const rest = Math.max(REST, (performance.now() - began.at) * CALMER);
+      const rest = Math.max(REST, (performance.now() - at) * CALMER);
       if (!(error instanceof Error) || isBusy(error)) due.put();
       else {
         this.#failed.set(id, { error, due: performance.now() + rest });
