@@ -9,13 +9,10 @@ import { useRefocus } from '#page/pieces/refocus.ts';
 interface Props {
   file: Pick<File, 'name' | 'bytes'>;
   kept: Pick<Kept, 'side' | 'turnTo'>;
-  /** Which one it is of several, such as "2 of 4". */
-  count?: string | undefined;
 }
 
 /** Above the file, with how large it is. */
-export function FileName({ file: { name, bytes }, kept: { side, turnTo }, count }: Props) {
-  const facts = [bytes === undefined ? undefined : sayBytes(bytes), count].filter((fact) => fact !== undefined);
+export function FileName({ file: { name, bytes }, kept: { side, turnTo } }: Props) {
   const open = side === 'info';
   const around = useRefocus<HTMLSpanElement>(open);
   return (
@@ -34,7 +31,7 @@ export function FileName({ file: { name, bytes }, kept: { side, turnTo }, count 
           <Icon name="info" />
         </Button>
       </span>
-      {facts.length > 0 && <span className="flex-none font-1 text-soft">{facts.join(' · ')}</span>}
+      {bytes !== undefined && <span className="flex-none font-1 text-soft">{sayBytes(bytes)}</span>}
     </span>
   );
 }

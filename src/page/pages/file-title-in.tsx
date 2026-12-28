@@ -27,12 +27,10 @@ interface TitleProps {
   known: Known;
   kept: Kept;
   part: string | undefined;
-  /** Which one it is of several, such as "2 of 4". */
-  count?: string | undefined;
 }
 
 /** Its name, for whatever is above it, or that of the part it is. */
-export function TitleIn({ known, kept, part, count }: TitleProps) {
+export function TitleIn({ known, kept, part }: TitleProps) {
   const { files } = comparedOf(known, useShown()(known.names), kept);
-  return <FileTitle files={files} kept={kept} title={part} count={count} />;
+  return <FileTitle files={files} kept={kept} title={part} />;
 }
