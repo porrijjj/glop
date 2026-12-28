@@ -2,6 +2,7 @@
 import { EditorState } from 'prosemirror-state';
 import { expect, test } from 'vitest';
 import { read } from './read.ts';
+import { lostIn, Sample } from './sample.ts';
 import { schema } from './schema.ts';
 import { write } from './write.ts';
 
@@ -79,4 +80,12 @@ test.each([
   '---',
 ])('%j that somebody typed as words is still that', (text) => {
   expect(read(write(paragraph(text))).textContent).toBe(text);
+});
+
+test('what somebody sees in the box is what is saved, whatever they wrote', () => {
+  const lost = Array.from({ length: 4000 }, (_, i) => new Sample(i + 1).doc()).map((doc) => {
+    const text = write(doc);
+    return { text, lost: lostIn(doc, read(text)) };
+  });
+  expect(lost.filter((one) => one.lost.length > 0)).toEqual([]);
 });

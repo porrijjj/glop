@@ -4,6 +4,9 @@ import { APART, LOOKS } from './looks.ts';
 
 export const WEB = /^(?:https?:\/\/|mailto:)/iu;
 
+/** Before the others for the same tag. */
+const FIRST = 60;
+
 const levels = [1, 2, 3, 4, 5, 6];
 
 const nodes = {
@@ -64,7 +67,8 @@ const nodes = {
     marks: '',
     code: true,
     defining: true,
-    toDOM: () => ['pre', { class: LOOKS.code, spellcheck: 'false' }, 0],
+    parseDOM: [{ tag: 'pre[data-markdown]', preserveWhitespace: 'full', priority: FIRST }],
+    toDOM: () => ['pre', { class: LOOKS.code, spellcheck: 'false', 'data-markdown': '' }, 0],
   },
   text: { group: 'inline' },
   break: {
@@ -90,9 +94,14 @@ const marks = {
           return WEB.test(href) ? { href } : false;
         },
       },
+      { tag: 'span[data-href]', getAttrs: (link) => ({ href: link.dataset['href'] ?? '' }) }, // copied in the box
     ],
     // Nothing it leads to opens from here, so a click only puts the cursor there
-    toDOM: ({ attrs }) => ['span', { class: LOOKS.link, title: String(attrs['href']) }, 0],
+    toDOM: ({ attrs }) => [
+      'span',
+      { class: LOOKS.link, title: String(attrs['href']), 'data-href': String(attrs['href']) },
+      0,
+    ],
   },
   bold: { parseDOM: [{ tag: 'strong' }, { tag: 'b' }], toDOM: () => ['strong', { class: LOOKS.bold }, 0] },
   italic: { parseDOM: [{ tag: 'em' }, { tag: 'i' }], toDOM: () => ['em', 0] },
