@@ -102,7 +102,7 @@ export function leftAt(root: string, names: Names): string[] {
 }
 
 /** Those of these files that are at one of the places, or in it. */
-function* knownAt(files: Iterable<string>, folders: ReadonlySet<string>): Iterable<string> {
+export function* knownAt(files: Iterable<string>, folders: ReadonlySet<string>): Iterable<string> {
   for (const place of files)
     for (let end = place.length; end > 0; end = place.lastIndexOf('/', end - 1))
       if (folders.has(place.slice(0, end))) {

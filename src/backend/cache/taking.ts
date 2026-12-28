@@ -15,6 +15,8 @@ export interface Around {
   readonly root: string;
   readonly installed: Installed;
   readonly contents: Contents | undefined;
+  /** What somebody has read by now. Each text is taken out once it is used. */
+  readonly read?: Map<string, string>;
 }
 
 /** The same as long as the `Setup` that comes of it is, given the same extensions on this computer. */

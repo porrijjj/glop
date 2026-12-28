@@ -22,6 +22,8 @@ export interface Seen extends Look {
   readonly since: string;
   /** Where somebody said that something changed since then. What was seen there can be too old. */
   readonly names?: Names;
+  /** What was in the files, from somebody who read all of them for the first time. */
+  readonly texts?: ReadonlyMap<string, string>;
   /** The large files somebody has read by now. */
   readonly contents?: Contents;
 }
