@@ -33,7 +33,7 @@ async function answerFor(argv: readonly string[], terminal: Terminal, finds: Fin
   try {
     const answer = await answered(here, name, asks);
     if (elsewhere === undefined || asks.isJson) return answer;
-    return `${answer}\n\nThis is in another project. Pass --project "${elsewhere}" to other commands about it`;
+    return `${answer}\n\nThis is in another project. Pass --project "${elsewhere}" to other commands unless you pass the link`;
   } catch (error) {
     throw error instanceof Refused ? new Mistyped(worded(error, name, call)) : error;
   } finally {

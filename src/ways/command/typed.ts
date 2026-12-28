@@ -63,7 +63,7 @@ class Reading {
     const { words, named } = this.#options;
     const option = [...words, ...named].find(({ field }) => field === COMMENT);
     if (!option)
-      throw new Mistyped(`${text} is a comment. For its record, use ${text.slice(0, text.lastIndexOf('/'))}`);
+      throw new Mistyped(`${text} points to a comment. For its record, use ${text.slice(0, text.lastIndexOf('/'))}`);
     if (option === words[this.#words]) this.#words += 1;
     this.#add({ field: COMMENT, form: option }, comment, COMMENT);
   }

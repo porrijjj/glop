@@ -72,7 +72,7 @@ const ALONE = [
   ],
   ['Icon button', <Button key="icon" icon="refresh" label="Refresh" />],
   ['Borderless icon button', <Button key="bare" look="plain" icon="close" label="Close" />],
-  ['Copy a link', <CopyLink key="copy" link="glopper://saltport/harbor-banner-b2ftttcx97" place="title" />],
+  ['Copy link button', <CopyLink key="copy" link="glopper://saltport/harbor-banner-b2ftttcx97" place="title" />],
   [
     'Compact and icon-only sizes',
     <span key="room" className="side-by-side">
