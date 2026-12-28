@@ -106,9 +106,9 @@ export class Meaning {
   }
 
   /** A filter that can't fit the others is let go as a whole, so what it says is nowhere. */
-  #letGo(filters: Filters): void {
+  #letGo(filters: Filters, not: Filters): void {
     if (this.ignored.length > 0) return;
-    const kept = this.#gathered.fitting(filters);
+    const kept = this.#gathered.fitting({ filters, not }).filters;
     for (const [id, choices] of filters) {
       const property = this.#gathered.property(id);
       if (kept.has(id) || !property || choices.length === 0) continue;
@@ -137,10 +137,11 @@ export class Meaning {
   /** The same with IDs, as far as anything goes by these names. */
   of({ filters, not, group, sort }: Asked): Asked {
     const own = filters && this.#filters(filters);
-    if (own) this.#letGo(own);
-    const { tab } = this.#gathered;
     const refused = not && this.#filters(not);
-    this.#refuseNobody([tab.filter, tab.not, own ?? tab.picked, refused ?? new Map()]);
+    if (own) this.#letGo(own, refused ?? new Map());
+    const { filter, not: without, picked } = this.#gathered.tab;
+    const starts = own ? [own] : [picked.filters, picked.not];
+    this.#refuseNobody([filter, without, ...starts, refused ?? new Map()]);
     return {
       filters: own,
       not: refused,

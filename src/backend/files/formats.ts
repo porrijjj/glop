@@ -86,7 +86,7 @@ export const tab = z.strictObject({
   /** What the tab is about, which nobody can take away. */
   filter: filter.exactOptional(),
   /** What the viewer's own filters start with. */
-  picked: z.record(anyWord, z.array(z.string()).min(1)).exactOptional(),
+  picked: filter.exactOptional(),
   sort: z
     .string()
     .regex(

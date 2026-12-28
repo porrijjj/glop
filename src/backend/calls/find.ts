@@ -1,5 +1,5 @@
-import type { Gathered } from '#backend/cache/gathered.ts';
-import type { Arrangement } from '#backend/cache/list.ts';
+import type { Filters, Gathered } from '#backend/cache/gathered.ts';
+import type { Arrangement } from '#backend/cache/starts.ts';
 import type { Given } from '#calls/call.ts';
 import type { find as definition } from '#calls/find.ts';
 import { shownFor, tabCalled } from './asked.ts';
@@ -11,9 +11,12 @@ import { widest, widestValues } from './shown/widest.ts';
 
 type Shown = Given<(typeof definition)['gives']>;
 
-const arrangementOf = ({ filters, ...rest }: Arrangement): Shown['uses'] => ({
+const byProperty = (filters: Filters) =>
+  Object.fromEntries(Array.from(filters, ([property, choices]) => [property, [...choices]]));
+const arrangementOf = ({ filters, not, ...rest }: Arrangement): Shown['uses'] => ({
   ...rest,
-  filters: Object.fromEntries(Array.from(filters, ([property, choices]) => [property, [...choices]])),
+  filters: byProperty(filters),
+  not: byProperty(not),
 });
 
 /** The types of what a tab has, or can have while it is empty, in the order of its collection. */
@@ -36,7 +39,7 @@ export const find: Answers<typeof definition> = (now, { tab, ...rest }) => {
   const shown = happened
     ? eventsIn(now, headings, lines, mentioned, { owner, filter: gathered.tab.filter })
     : recordsIn(now, headings, lines, mentioned);
-  for (const filters of [gathered.tab.filter, list.uses.filters])
+  for (const filters of [gathered.tab.filter, list.uses.filters, list.uses.not])
     for (const choice of Array.from(filters.values()).flat()) mentioned.add(choice);
   return {
     version: now.version,

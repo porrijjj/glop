@@ -66,10 +66,10 @@ function choiceLines(id: string, some: readonly unknown[], words: Words): string
 export function choicesText(
   { filters, groups, sorts, choices, all: declared, names }: Choices,
   { project }: Around,
-  { tab, words: searched, filters: picked }: Taken<typeof calls.choices>,
+  { tab, words: searched, filters: picked, not }: Taken<typeof calls.choices>,
 ): string[] {
   const words = new Words(project, names);
-  const isList = [tab, searched, picked].some((one) => one !== undefined);
+  const isList = [tab, searched, picked, not].some((one) => one !== undefined);
   const own = Object.entries(choices);
   if (own.length > 0)
     return own.flatMap(([id, some]) => choiceLines(id, isList ? some : (declared[id] ?? some), words));

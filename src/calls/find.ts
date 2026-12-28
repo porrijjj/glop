@@ -15,6 +15,8 @@ const grouping = propertyId.or(z.literal('none'));
 /** What decides which records are there, and in which order. */
 const arrangement = z.object({
   filters,
+  /** What leaves records out, in the same words. */
+  not: filters,
   group: grouping,
   sort: propertyId,
   down: z.boolean(),
@@ -34,6 +36,9 @@ export const wanted = {
     .describe(
       'Filter by property values, such as status. Use me for the current user in user filters. Defaults to the tab’s starting filters',
     ),
+  not: filters
+    .optional()
+    .describe('Exclude records matching a property value, such as --not status=done. Use none for no value'),
 };
 
 const group = z.object({
@@ -88,9 +93,6 @@ export const find = call({
   onlyPage: ['folds', 'stretches', 'headings', 'keep'],
   takes: z.strictObject({
     ...wanted,
-    not: filters
-      .optional()
-      .describe('Exclude records matching a property value, such as --not status=done. Use none for no value'),
     records: z.array(recordId).optional().describe('Only these'),
     view: z
       .string()

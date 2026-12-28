@@ -2,11 +2,11 @@
 import { definitions, onCard, slotsOf, standings } from '#backend/rules/definitions.ts';
 import { arrange, type Fold, type Heading, type Split } from './arrange.ts';
 import type { Filters, Gathered } from './gathered.ts';
-import type { Option } from './options.ts';
 import { ordered } from './order.ts';
 import { Column } from './column.ts';
-import { CATEGORY, isStanding, type Property } from './properties.ts';
+import { CATEGORY, type Choice, isStanding, type Property } from './properties.ts';
 import { Refused } from './refused.ts';
+import { type Arrangement, startsOf, usedIn } from './starts.ts';
 import { widestOf } from './widest.ts';
 import { hasWords } from './words.ts';
 
@@ -20,22 +20,13 @@ export interface Chosen {
   };
   readonly words?: string | undefined;
   readonly filters?: Filters | undefined;
-  /** Leaves out whatever has any of these. */
+  /** Leaves out whatever has any of these. Without `filters` that is besides what the tab starts with. */
   readonly not?: Filters | undefined;
   /** The IDs of items that stay, whatever the words and filters say. */
   readonly keep?: readonly string[] | undefined;
   readonly group?: string | undefined;
   readonly sort?: string | undefined;
   readonly down?: boolean | undefined;
-}
-
-/** What decides which items are there, and in which order. */
-export interface Arrangement {
-  readonly filters: Filters;
-  /** A property, or `none`. */
-  readonly group: string;
-  readonly sort: string;
-  readonly down: boolean;
 }
 
 const NONE = 'none';
@@ -77,7 +68,6 @@ function placesIn(column: Column, choices: readonly { readonly id: string }[]): 
 export class List {
   readonly #gathered: Gathered;
   readonly #view: Chosen['view'];
-  readonly #not: Filters;
   /** What the tab starts with in this view. */
   readonly starts: Arrangement;
   /** What this list is made with. */
@@ -87,10 +77,7 @@ export class List {
   #columns: readonly string[] | undefined;
   #widest: ReadonlyMap<string, number> | undefined;
 
-  constructor(
-    gathered: Gathered,
-    { view, words = '', filters, not = new Map(), keep = [], group, sort, down }: Chosen,
-  ) {
+  constructor(gathered: Gathered, { view, words = '', filters, not, keep = [], group, sort, down }: Chosen) {
     this.#gathered = gathered;
     this.#view = view;
     const { tab, collection } = gathered;
@@ -98,20 +85,20 @@ export class List {
       throw new Refused(`${tab.name} shows records; timeline view is only available for activity`);
     const [end = collection.order.id] = collection.types.flatMap((type) => slotsOf(type).end ?? []);
     const usual = this.#sort(tab.sort?.by ?? end, tab.sort?.down);
-    this.starts = { filters: gathered.startingFilters(), group: this.#group(), ...usual };
+    const starts = startsOf(gathered);
+    this.starts = { ...starts, group: this.#group(), ...usual };
     // A property that is gone sorts nothing, so then it is as the tab starts
     const by = gathered.property(sort) ? sort : undefined;
     this.uses = {
-      filters: filters ? gathered.fitting(filters) : this.starts.filters,
+      ...usedIn(gathered, starts, { filters, not }),
       group: this.#group(group),
       ...(by === undefined
         ? { ...usual, ...(sort === undefined && down !== undefined && { down }) }
         : this.#sort(by, down)),
     };
-    this.#not = not;
     const isFound = gathered.asks.found([
       ...gathered.asks.having(this.uses.filters),
-      ...gathered.asks.lacking(not),
+      ...gathered.asks.lacking(this.uses.not),
       hasWords(words, gathered),
     ]);
     const kept = new Set(keep.map(gathered.columns.item));
@@ -231,14 +218,14 @@ export class List {
   }
 
   /** Whether the filters leave a choice. A status goes with its status category, and the other way round. */
-  #isAskedFor({ id }: Property, option: Option): boolean {
+  #isAskedFor({ id }: Property, option: Choice): boolean {
     const leaves = (property: string, isFine: (choices: ReadonlySet<string>) => boolean) =>
       [this.#gathered.tab.filter, this.uses.filters].every((filters) => {
         const choices = new Set(this.#gathered.asks.meant(property, filters.get(property) ?? []));
         return choices.size === 0 || isFine(choices);
       });
     const isRefused = (property: string, choice: string) =>
-      [this.#gathered.tab.not, this.#not].some((filters) =>
+      [this.#gathered.tab.not, this.uses.not].some((filters) =>
         this.#gathered.asks.meant(property, filters.get(property) ?? []).includes(choice),
       );
     if (isRefused(id, option.id) || !leaves(id, (choices) => choices.has(option.id))) return false;
