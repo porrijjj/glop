@@ -34,7 +34,11 @@ export function useCode(hasWords: boolean) {
   return {
     there,
     isComing,
-    want: () => void want(),
+    /** Gives whether it is there then. */
+    want: async () => {
+      await want();
+      return code !== undefined;
+    },
     /** A word that is being composed, as in Japanese, would be lost with its box. */
     composes: (is: boolean) => {
       isComposing.current = is;

@@ -29,7 +29,7 @@ const under = (type: MarkType, tokens: readonly Token[], on: Marks, attrs?: Attr
 type Words = Pick<Kinds, 'text' | 'escape' | 'strong' | 'em' | 'del' | 'codespan' | 'br' | 'link'>;
 const words: { [One in keyof Words]: (token: Words[One], on: Marks) => Node[] } = {
   text: (token, on) => ('tokens' in token ? inline(token.tokens, on) : inWords(asWritten(token.text), on)),
-  escape: ({ text }, on) => inWords(text, on),
+  escape: ({ text }, on) => inWords(text, marks.literal.create().addToSet(on)),
   strong: ({ tokens }, on) => under(marks.bold, tokens, on),
   em: ({ tokens }, on) => under(marks.italic, tokens, on),
   del: ({ tokens }, on) => under(marks.strike, tokens, on),
@@ -38,7 +38,7 @@ const words: { [One in keyof Words]: (token: Words[One], on: Marks) => Node[] } 
   link: ({ raw, href, title, tokens }, on) =>
     raw.startsWith('[')
       ? under(marks.link, tokens, on, { href: asWritten(href), title: title ?? null })
-      : inWords(raw, on), // it is only its address
+      : inWords(asWritten(raw), on), // it is only its address
 };
 const isWords = (token: Token): token is Words[keyof Words] => token.type in words;
 const wordsOf = <One extends keyof Words>(kind: One, token: Words[One], on: Marks) => words[kind](token, on);
@@ -111,14 +111,6 @@ const block = (token: Token) => (isKnown(token) ? blockOf<keyof Blocks>(token.ty
 export const kindsIn = (text: string): ReadonlySet<string> => new Set(lexer(text).map(({ type }) => type));
 
 const LINES = /\n*$/u;
-
-/** What somebody pastes, where each line stays one. In Markdown it would go on in the same line. */
-export const readPasted = (text: string): Fragment =>
-  Fragment.from(
-    lexer(text, { gfm: true, breaks: true }).flatMap((token) =>
-      token.type === 'space' ? [] : [block(token) ?? asRaw(token)],
-    ),
-  );
 
 const asRaw = ({ raw }: Token) => nodes.other.create(null, schema.text(raw.replace(LINES, '')));
 

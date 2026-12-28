@@ -3,7 +3,7 @@ import { history } from 'prosemirror-history';
 import type { Node } from 'prosemirror-model';
 import { EditorState, Selection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
-import { asText, fromHtml, fromText } from './clipboard.ts';
+import { clipboard } from './clipboard.ts';
 import { DEEDS, linkTo, nowIn, type Deed, type Now } from './deeds.ts';
 import { keys } from './keys.ts';
 import { read } from './read.ts';
@@ -26,6 +26,12 @@ export interface Options {
   onLink: () => void;
   /** How what is chosen looks now. */
   onNow: (now: Now) => void;
+}
+
+/** What somebody pasted before the box was there. */
+export interface Pasted {
+  html: string;
+  text: string;
 }
 
 const isEmpty = ({ childCount, firstChild }: Node) =>
@@ -58,9 +64,7 @@ export function open(place: HTMLElement, first: Options) {
     state: begin(),
     attributes: attributesOf(first),
     editable: () => !now.locked,
-    clipboardTextParser: fromText,
-    transformPastedHTML: fromHtml,
-    clipboardTextSerializer: asText,
+    ...clipboard,
     handleDOMEvents: {
       keydown: (_, event) => {
         if (event.isComposing) return true; // while a word is being composed, as in Japanese, the keys belong to that
@@ -113,6 +117,7 @@ function handsOf(view: EditorView) {
     does: doing((deed: Deed) => DEEDS[deed](view.state, view.dispatch, view)),
     link: doing((address: string) => linkTo(address)(view.state, view.dispatch, view)),
     insert: doing((text: string) => view.dispatch(view.state.tr.insertText(text).scrollIntoView())),
+    paste: ({ html, text }: Pasted) => (html === '' ? view.pasteText(text) : view.pasteHTML(html)),
     close: () => view.destroy(),
   };
 }

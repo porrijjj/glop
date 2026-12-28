@@ -24,7 +24,7 @@ const SIGNS = [
 ];
 const ANY = /[\\`*_~[\]<&|#!@]|:(?=\/\/)|(?<=www)\./gu;
 /** What makes something else of a line that starts with it. */
-const STARTS = /^(?<number>\d*)(?=[-+*#>=.)~`|])/u;
+const STARTS = /^(?<number>\d*)(?=[-+*#>=.)~`|]|:-)/u;
 const none: Stops = (text) => text;
 const before =
   (signs: RegExp): Stops =>
