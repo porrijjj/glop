@@ -1,6 +1,6 @@
 # Writing an extension
 
-An extension is a folder with an `extension.json` file. It can add asset types with their stages, tags, validations, and tools. It can also add file types, views, sections, tabs, properties and a guide, with or without asset types. Here a made-up `flags` extension grows step by step.
+An extension is a folder with an `extension.json` file. It can add asset types with their stages, tags, validations, and tools. It can also add icons, file types, views, sections, tabs, properties and a guide, with or without asset types. Here a made-up `flags` extension grows step by step.
 
 ## Minimal extension
 
@@ -336,7 +336,7 @@ export default function Signals({ record }) {
 
 ## Tabs
 
-A record opens at Details. An extension can add tabs beside it, for what needs more room than a section has. This example shows the colors of a flag, which come from the [property](#properties) below. Add this to `extension.json`:
+Every record has a Details tab. An extension can add more tabs beside it for content that needs more room than a section. This example displays a task’s flag colors (from the [property](#properties) below) as one large flag. Add this to `extension.json`:
 
 ```json
 "tabs": [{
@@ -346,7 +346,7 @@ A record opens at Details. An extension can add tabs beside it, for what needs m
 }]
 ```
 
-`page` draws everything under the row of tabs. It says itself how that scrolls, for which there is `Room`. Save it as `flags/page/hoist.js`:
+`page` draws the full space below the tab row and controls its own scrolling (wrap it in `Room` from `glopper/page` to scroll). Save it as `flags/page/hoist.js`:
 
 ```js
 import { createElement as draw } from 'react';
@@ -374,11 +374,11 @@ Save this as `flags/page/hoist.css`:
 }
 ```
 
-- A tab takes the same fields as a section and is on the same records as a section with those fields would be. Its code receives the same too.
-- A tab can also list records without any code: `{ "id": "board", "name": "Board", "types": ["epic"], "data": "tasks", "by": ["epic"], "views": ["board", "table"] }` shows the tasks of an epic on a board.
-- **Use either a section or a tab for something, not both.** The same `id` in both is an error.
-- Tabs stand after Details and before the stages of an asset. `after` or `before` names another added tab, such as `flags/flag`.
-- An asset still opens at its furthest stage, and every other record at Details.
+- A tab accepts the same fields as a section, appears on the same matching records, and receives the same props (`record`, `files`, and `shown`).
+- A tab can also list records without any code: `{ "id": "board", "name": "Board", "types": ["epic"], "data": "tasks", "by": ["epic"], "views": ["board", "table"] }` shows an epic’s tasks on a board.
+- **Show a given feature as either a section or a tab, not both.** Reusing the same `id` in `sections` and `tabs` is an error.
+- Added tabs appear after Details and before an asset’s stages. Use `after` or `before` to place yours next to another added tab, such as `flags/flag`.
+- Staged assets still open at their furthest stage with work in Main (or Details if none yet), and every other record opens at Details.
 - If something goes wrong, only this tab fails.
 
 ## Properties

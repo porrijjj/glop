@@ -40,7 +40,7 @@ export default function OpenRecord() {
   return (
     <Topic
       name="Record detail"
-      about="Shown beside a list or in a popup when you open a record. After Details come the tabs that extensions add, then one for each stage of a staged asset."
+      about="Shown beside a list or in a popup when you open a record. Tabs added by extensions appear after Details, followed by one tab per stage for staged assets."
     >
       <Example
         name="Details"
