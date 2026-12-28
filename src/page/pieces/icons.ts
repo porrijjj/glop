@@ -2,7 +2,7 @@ import type { Drawings, OwnIcon } from '#calls/shapes/icons.ts';
 
 export type { IconName } from '#calls/shapes/icons.ts';
 
-/** The drawings of each. Those for groups of pills are only drawn for pills. */
+/** The drawings of each. Those for groups of pills are only drawn for pills, unless they also stand elsewhere. */
 export const icons: Readonly<Record<OwnIcon, Drawings>> = {
   filter: { 24: 'M4 7h16M7 12h10M10 17h4' },
   arrange: { 24: 'M4 7h16M4 12h11M4 17h6' },
@@ -85,9 +85,18 @@ export const icons: Readonly<Record<OwnIcon, Drawings>> = {
   },
   update: { 24: 'M12 16.500V8M8.500 11.250 12 7.750l3.500 3.500M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z' },
   copy: { 24: 'M9 9h11v11H9zM5 15H4V4h11v1' },
+  bold: { 24: 'M7.500 4.500h5.750a3.500 3.500 0 0 1 0 7H7.500zM7.500 11.500h6.500a4 4 0 0 1 0 8H7.500z' },
+  bullets: { 24: 'M9 6.250h11M9 12.250h11M9 18.250h11M4.500 6.250v.010M4.500 12.250v.010M4.500 18.250v.010' },
+  numbers: {
+    24: 'M10 6.250h10M10 12.250h10M10 18.250h10M4 5l1.500-1v5M4 15.500c.300-1 2.500-1 2.500.300 0 1-2.500 2-2.500 3.200h2.750',
+  },
   link: {
     24: 'M10 14a4 4 0 0 0 6 .500l3-3a4 4 0 0 0-5.700-5.700l-1.500 1.500M14 10a4 4 0 0 0-6-.500l-3 3a4 4 0 0 0 5.700 5.700l1.500-1.500',
   },
+  attach: {
+    24: 'm20 11-8.500 8.500a5 5 0 0 1-7-7L13 4a3.400 3.400 0 0 1 4.800 4.800L9.500 17a1.700 1.700 0 0 1-2.400-2.400L15 7',
+  },
+  emoji: { 24: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM8 14c1.500 2.600 6.500 2.600 8 0M9 9.500v.010M15 9.500v.010' },
   type: { 13: 'M6.500 1.500 9 5.500H4zM1.500 7.500h4v4h-4zM11.500 9.500a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z' },
   stage: { 13: 'M1.500 10.500h3v-4h4v-4h3' },
   requirement: { 13: 'M6.500 2.500v8M3 4.500l7 4M10 4.500l-7 4' },
@@ -97,7 +106,7 @@ export const icons: Readonly<Record<OwnIcon, Drawings>> = {
   flag: { 13: 'M3.500 11.500v-10h7l-2 2.500 2 2.500h-7' },
   pin: { 13: 'M6.500 11.500s4-3.500 4-6a4 4 0 0 0-8 0c0 2.500 4 6 4 6ZM6.500 5.490v.020' },
   ruler: { 13: 'M1.500 4.500h10v4h-10zM4.500 4.500v2M6.500 4.500v2M8.500 4.500v2' },
-  code: { 13: 'M4.500 3.500l-3 3 3 3M8.500 3.500l3 3-3 3' },
+  code: { 24: 'M8.500 7l-5 5 5 5M15.500 7l5 5-5 5', 13: 'M4.500 3.500l-3 3 3 3M8.500 3.500l3 3-3 3' },
   star: {
     13: 'M6.500 1.500 8 4.800l3.500.400L8.900 7.600l.700 3.600-3.100-1.800-3.100 1.800.700-3.600L1.500 5.200 5 4.800z',
   },

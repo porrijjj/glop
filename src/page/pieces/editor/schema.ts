@@ -1,0 +1,108 @@
+/** What the box for a comment can show as it will look. Anything else in a comment stands there as somebody wrote it. */
+import { Schema, type MarkSpec, type NodeSpec } from 'prosemirror-model';
+import { APART, LOOKS } from './looks.ts';
+
+export const WEB = /^(?:https?:\/\/|mailto:)/iu;
+
+const levels = [1, 2, 3, 4, 5, 6];
+
+const nodes = {
+  doc: { content: 'block+' },
+  paragraph: {
+    content: 'inline*',
+    group: 'block',
+    parseDOM: [{ tag: 'p' }],
+    toDOM: () => ['p', { class: APART }, 0],
+  },
+  heading: {
+    content: 'text*',
+    group: 'block',
+    defining: true,
+    attrs: { level: { default: 1 } },
+    parseDOM: levels.map((level) => ({ tag: `h${level}`, attrs: { level } })),
+    toDOM: () => ['h4', { class: LOOKS.heading }, 0],
+  },
+  quote: {
+    content: 'block+',
+    group: 'block',
+    defining: true,
+    parseDOM: [{ tag: 'blockquote' }],
+    toDOM: () => ['blockquote', { class: LOOKS.quote }, 0],
+  },
+  /** `sign` is what each item starts with, and `loose` whether a line is free between them. */
+  bullets: {
+    content: 'item+',
+    group: 'block',
+    attrs: { sign: { default: '-' }, loose: { default: false } },
+    parseDOM: [{ tag: 'ul' }],
+    toDOM: () => ['ul', { class: LOOKS.bullets }, 0],
+  },
+  /** `sign` stands after each number. */
+  numbers: {
+    content: 'item+',
+    group: 'block',
+    attrs: { start: { default: 1 }, sign: { default: '.' }, loose: { default: false } },
+    parseDOM: [{ tag: 'ol', getAttrs: (list) => ({ start: list instanceof HTMLOListElement ? list.start : 1 }) }],
+    toDOM: ({ attrs }) => ['ol', { class: LOOKS.numbers, start: Number(attrs['start']) }, 0],
+  },
+  item: { content: 'paragraph block*', defining: true, parseDOM: [{ tag: 'li' }], toDOM: () => ['li', 0] },
+  /** A block of code. */
+  lines: {
+    content: 'text*',
+    group: 'block',
+    marks: '',
+    code: true,
+    defining: true,
+    attrs: { language: { default: '' } },
+    parseDOM: [{ tag: 'pre', preserveWhitespace: 'full' }],
+    toDOM: () => ['pre', { class: LOOKS.code, spellcheck: 'false' }, 0],
+  },
+  /** Markdown that the box has no look for, such as a table. */
+  other: {
+    content: 'text*',
+    group: 'block',
+    marks: '',
+    code: true,
+    defining: true,
+    toDOM: () => ['pre', { class: LOOKS.code, spellcheck: 'false' }, 0],
+  },
+  text: { group: 'inline' },
+  break: {
+    inline: true,
+    group: 'inline',
+    selectable: false,
+    linebreakReplacement: true,
+    parseDOM: [{ tag: 'br' }],
+    toDOM: () => ['br'],
+  },
+} satisfies Record<string, NodeSpec>;
+
+/** The first one is around the others. */
+const marks = {
+  link: {
+    attrs: { href: {}, title: { default: null } },
+    inclusive: false,
+    parseDOM: [
+      {
+        tag: 'a[href]',
+        getAttrs: (link) => {
+          const href = link.getAttribute('href') ?? '';
+          return WEB.test(href) ? { href } : false;
+        },
+      },
+    ],
+    // Nothing it leads to opens from here, so a click only puts the cursor there
+    toDOM: ({ attrs }) => ['span', { class: LOOKS.link, title: String(attrs['href']) }, 0],
+  },
+  bold: { parseDOM: [{ tag: 'strong' }, { tag: 'b' }], toDOM: () => ['strong', { class: LOOKS.bold }, 0] },
+  italic: { parseDOM: [{ tag: 'em' }, { tag: 'i' }], toDOM: () => ['em', 0] },
+  strike: { parseDOM: [{ tag: 's' }, { tag: 'del' }], toDOM: () => ['del', 0] },
+  code: {
+    code: true,
+    parseDOM: [{ tag: 'code' }],
+    toDOM: () => ['code', { class: LOOKS.codeInWords, spellcheck: 'false' }, 0],
+  },
+} satisfies Record<string, MarkSpec>;
+
+export const schema = new Schema({ nodes, marks });
+export type MarkName = keyof typeof marks;

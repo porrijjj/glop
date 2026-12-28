@@ -1,6 +1,7 @@
 /** Text with formatting, as people and agents write it. All of it is drawn as text, so nothing in it can run. */
 import { lexer, type MarkedToken, type Token, type Tokens } from 'marked';
 import { createElement, Fragment, useMemo, type MouseEvent, type ReactNode } from 'react';
+import { APART, LOOKS } from './editor/looks.ts';
 import { asWritten } from './entities.ts';
 import { Guarded } from './guarded.ts';
 import { headingAt, headingsIn } from './headings.ts';
@@ -82,19 +83,16 @@ function draw(tokens: readonly Token[] = [], { depth = 0, ...how }: How = {}): R
 /** What is among words. */
 const drawIn = (tokens: readonly Token[], how: How) => draw(tokens, { ...how, inWords: true });
 
-/** A little room above it, but none above the first. */
-const APART = 'mt-2 first:mt-0';
-
 const draws: Draws = {
   heading: (heading, how) => (
-    <h4 ref={how.headings?.get(heading)?.place} className="mt-4 font-3 first:mt-0">
+    <h4 ref={how.headings?.get(heading)?.place} className={LOOKS.heading}>
       {drawIn(heading.tokens, how)}
     </h4>
   ),
   paragraph: ({ tokens }, how) => all(blocksOf(tokens, how).map((block) => drawBlock(block, how))),
   list: (list, how) => {
     const { ordered, start, items, loose } = list;
-    const look = `${APART} pl-5 ${ordered ? 'list-decimal' : 'list-disc'}`;
+    const look = ordered ? LOOKS.numbers : LOOKS.bullets;
     return createElement(
       ordered ? 'ol' : 'ul',
       { className: look, ...(start !== '' && { start }) },
@@ -103,13 +101,13 @@ const draws: Draws = {
   },
   list_item: ({ tokens }, how) => draw(tokens, how),
   blockquote: ({ tokens }, how) => (
-    <blockquote className={`${APART} beside-line text-soft`}>{draw(tokens, { ...how, quoted: true })}</blockquote>
+    <blockquote className={LOOKS.quote}>{draw(tokens, { ...how, quoted: true })}</blockquote>
   ),
   code: ({ lang, text }, { files }) =>
     lang === 'files' && files ? (
       files(filesIn(text).filter(({ path }) => isPath(path)))
     ) : (
-      <pre className={`${APART} rounded-2 bg-sunk px-3 py-2 font-mono text-2 whitespace-pre-wrap`}>{text}</pre>
+      <pre className={LOOKS.code}>{text}</pre>
     ),
   table: ({ header, rows }, how) => (
     <div className={`${APART} overflow-x-auto`}>
@@ -122,11 +120,11 @@ const draws: Draws = {
   hr: () => <hr className="my-4 border-line" />,
   space: () => null,
   def: () => null,
-  strong: ({ tokens }, how) => <strong className="font-3">{drawIn(tokens, how)}</strong>,
+  strong: ({ tokens }, how) => <strong className={LOOKS.bold}>{drawIn(tokens, how)}</strong>,
   em: ({ tokens }, how) => <em>{drawIn(tokens, how)}</em>,
   del: ({ tokens }, how) => <del>{drawIn(tokens, how)}</del>,
   codespan: ({ text }, { quoted }) => (
-    <code className={`rounded-1 bg-sunk px-1 font-mono text-2 ${quoted === true ? 'text-firm' : ''}`}>{text}</code>
+    <code className={`${LOOKS.codeInWords} ${quoted === true ? 'text-firm' : ''}`}>{text}</code>
   ),
   br: () => <br />,
   link: ({ href, tokens }, how) => {

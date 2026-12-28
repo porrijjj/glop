@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import type { TextBoxHandle } from './text-box.tsx';
 
 /**
  * Gives a button back the focus when what it turns on and off has changed and nothing else has the focus since, such as
@@ -26,19 +27,16 @@ export const handsFocusTo =
 /** Gives a box the focus once you opened it here, behind its words, and not when the page comes back with what you had written. */
 export function useEntered() {
   const pressed = useRef(false);
-  const there = useRef<HTMLTextAreaElement>(null);
+  const there = useRef<TextBoxHandle>(null);
   return {
     press: () => {
       pressed.current = true;
       there.current?.focus(); // for when it is open already
     },
-    enter: (box: HTMLTextAreaElement | null) => {
+    enter: (box: TextBoxHandle | null) => {
       there.current = box;
       if (!box) return; // the one that goes when it opens somewhere else
-      if (pressed.current) {
-        box.focus();
-        box.setSelectionRange(box.value.length, box.value.length);
-      }
+      if (pressed.current) box.focus();
       pressed.current = false;
     },
   };

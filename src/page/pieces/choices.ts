@@ -1,4 +1,5 @@
 /** What a menu lets you choose, and in a few words what is chosen. */
+import type { ReactNode } from 'react';
 import type { IconName } from './icons.ts';
 import type { Tone } from './tone.ts';
 
@@ -13,6 +14,8 @@ export interface Choice {
 }
 
 export interface MenuRow extends Omit<Choice, 'heading'> {
+  /** Its name as it looks, where that shows what it does. */
+  drawn?: ReactNode;
   /** Whether it is chosen, in a list where some are. */
   on?: boolean;
   /** It heads the rows under it. */
@@ -29,8 +32,9 @@ export interface MenuRow extends Omit<Choice, 'heading'> {
 }
 
 export interface MenuRows {
-  /** `one` closes when you choose, `several` stays open to tick more, and `plain` has nothing to choose from. */
-  kind: 'plain' | 'one' | 'several';
+  /** `one` closes when you choose, `several` stays open to tick more, `plain` has nothing to choose from, and `deeds` does something
+   * and closes. */
+  kind: 'plain' | 'deeds' | 'one' | 'several';
   /** The row for all or for none, above a line. */
   first?: MenuRow;
   rows: readonly MenuRow[];

@@ -1,10 +1,9 @@
 /** What somebody wrote, with the replies under it, the same in Activity and beside its file. */
 import { useEffect, useRef, type ReactNode, type Ref } from 'react';
-import { Button } from './button.tsx';
 import { CommentBar, hasBar, type BarProps } from './comment-bar.tsx';
 import { CommentWords, COPY, Under, WordsBox, type CommentWordsProps, type Settling } from './comment-words.tsx';
 import { useEntered } from './refocus.ts';
-import { TextBox } from './text-box.tsx';
+import { TextBox, type TextBoxHandle } from './text-box.tsx';
 
 interface Writes {
   /** Then nobody can reply until somebody reopens it. */
@@ -132,7 +131,7 @@ export function Answered({
 }
 
 interface ReplyingProps extends Writes {
-  ref: Ref<HTMLTextAreaElement>;
+  ref: Ref<TextBoxHandle>;
   text: string;
   deleted: boolean;
 }
@@ -154,10 +153,9 @@ function Replying({ ref, resolved, answers, text, onChange, onSend, sending = fa
         untouched={text.trim() === ''}
         sending={sending}
         lost={deleted ? `This comment was deleted, so your ${what} cannot be sent. ${COPY}` : settled}
+        does={answers === true ? 'Answer' : 'Reply'}
         {...(failed !== undefined && { failed })}
-      >
-        <Button onClick={send}>{answers === true ? 'Answer' : 'Reply'}</Button>
-      </WordsBox>
+      />
     </div>
   );
 }
@@ -179,16 +177,16 @@ export function NewComment({ label, text, onChange, onSend, sending = false, fai
     if (!sending && text.trim() !== '') onSend(text.trim());
   };
   return (
-    <div className="grid justify-items-start gap-2">
+    <div className="grid gap-2">
       <TextBox
         label={label}
         value={text}
         onChange={onChange}
         onSend={send}
+        does="Comment"
         sending={sending}
         {...(failed !== undefined && { failed })}
       />
-      <Button onClick={send}>Add comment</Button>
     </div>
   );
 }

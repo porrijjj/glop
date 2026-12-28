@@ -1,11 +1,10 @@
 /** What somebody wrote, in a comment or in a reply. Whoever did can change it there, or delete it. */
 import type { ComponentProps, ReactNode, Ref } from 'react';
-import { Button } from './button.tsx';
 import { CommentBar, hasBar, type BarProps } from './comment-bar.tsx';
 import { EventLine, type EventLineProps } from './event-line.tsx';
 import { Reactions } from './reactions.tsx';
 import { useEntered, useRefocus } from './refocus.ts';
-import { TextBox } from './text-box.tsx';
+import { TextBox, type TextBoxHandle } from './text-box.tsx';
 
 type Kind = 'comment' | 'reply';
 
@@ -129,8 +128,8 @@ export const Under = ({ question, reactions, settle, failed }: UnderProps) => (
   </>
 );
 
-interface BoxProps extends Pick<ComponentProps<typeof TextBox>, 'label' | 'sending' | 'failed'> {
-  ref: Ref<HTMLTextAreaElement>;
+interface BoxProps extends Pick<ComponentProps<typeof TextBox>, 'label' | 'does' | 'sending' | 'failed'> {
+  ref: Ref<TextBoxHandle>;
   text: string;
   /** Without anything it closes the box. */
   onChange: (text?: string) => void;
@@ -139,15 +138,13 @@ interface BoxProps extends Pick<ComponentProps<typeof TextBox>, 'label' | 'sendi
   untouched: boolean;
   /** Why nothing can be sent from it any more. Only its words are left then. */
   lost: string | undefined;
-  /** What sends it. */
-  children: ReactNode;
 }
 
 /** What to do with the words when what they are about is deleted. */
 export const COPY = 'Copy your text if you want to keep it.';
 
 /** Where somebody answers what was said, or changes it. It keeps what they wrote also when that is deleted meanwhile. */
-export function WordsBox({ ref, text, onChange, untouched, lost, failed, children, ...box }: BoxProps) {
+export function WordsBox({ ref, text, onChange, untouched, lost, failed, ...box }: BoxProps) {
   const why = lost ?? failed;
   return (
     <div className="grid gap-2">
@@ -156,22 +153,17 @@ export function WordsBox({ ref, text, onChange, untouched, lost, failed, childre
         value={text}
         onChange={onChange}
         onEscape={untouched ? () => onChange() : undefined}
+        onCancel={() => onChange()}
         {...box}
         locked={lost !== undefined}
         {...(why !== undefined && { failed: why })}
       />
-      <div className="flex flex-wrap items-center gap-2">
-        {lost === undefined && children}
-        <Button look="plain" onClick={() => onChange()}>
-          Cancel
-        </Button>
-      </div>
     </div>
   );
 }
 
 interface EditingProps extends Own {
-  ref: Ref<HTMLTextAreaElement>;
+  ref: Ref<TextBoxHandle>;
   kind: Kind;
   text: string;
   deleted: boolean;
@@ -196,10 +188,9 @@ function Editing({ ref, kind, says, text, onChange, onSave, sending = false, fai
         untouched={text === says}
         sending={sending}
         lost={deleted ? `This ${kind} was deleted, so your changes cannot be saved. ${COPY}` : undefined}
+        does="Save"
         {...(failed !== undefined && { failed })}
-      >
-        <Button onClick={save}>Save</Button>
-      </WordsBox>
+      />
     </div>
   );
 }

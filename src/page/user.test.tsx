@@ -1,8 +1,13 @@
 // @vitest-environment happy-dom
-import { expect, onTestFinished, test } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import { EXAMPLE, glopperWith } from '#page/testing/glopper.ts';
 import { soon } from '#page/testing/soon.ts';
 import { openPage } from './open.tsx';
+
+// The box with looks is for a real browser
+vi.mock('#page/pieces/editor/open.ts', () => {
+  throw new Error('not here');
+});
 
 /** A window with a task in a popup, beside whatever other windows there are. */
 function openWindow(calls: string) {

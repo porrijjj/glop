@@ -390,12 +390,34 @@
   grid-template-columns: repeat(auto-fill, minmax(min(50% - var(--spacing-3) / 2, var(--spacing-tile)), 1fr));
   gap: var(--spacing-3);
 }
-/* It grows with what is in it, from two lines to six, and then scrolls. */
+/* It grows with what is in it, up to ten lines, and then scrolls. */
 @utility text-box {
-  --edges: calc(2 * (var(--spacing-2) + var(--spacing-hair)));
   field-sizing: content;
-  min-height: calc(2lh + var(--edges));
-  max-height: calc(6lh + var(--edges));
+  max-height: calc(10lh + 2 * var(--spacing-2));
+  overflow-y: auto;
+}
+/* The same, with its words as they will look. While it is empty it says what it is for. */
+@utility formatted {
+  position: relative;
+  white-space: break-spaces;
+  overflow-wrap: anywhere;
+  font-variant-ligatures: none; /* or the cursor couldn't stand inside of one */
+}
+@utility formatted-empty {
+  &::before {
+    content: attr(data-says);
+    float: left;
+    height: 0;
+    color: var(--color-soft);
+    pointer-events: none;
+  }
+}
+/* The keyboard's ring is around the whole box while somebody writes in it. */
+@utility writing-box {
+  &:has(.text-box:focus-visible) {
+    outline: var(--spacing-thick) solid var(--color-focus);
+    outline-offset: var(--spacing-thick);
+  }
 }
 /* The line beside a quote or an answer. */
 @utility beside-line {
@@ -611,7 +633,7 @@
     border-radius: var(--radius-2);
     background: var(--lit, transparent);
   }
-  &:is(:hover, :focus-visible, :has(:focus-visible:not(textarea)), :has(:popover-open)) {
+  &:is(:hover, :focus-visible, :has(:focus-visible:not(textarea, .text-box)), :has(:popover-open)) {
     --lit: var(--color-point);
     --bar: 1;
     --bar-takes: auto;
