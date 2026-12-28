@@ -174,6 +174,15 @@ export const closeLink = () => {
   location.hash = toAddress({ ...place, over: place.over?.slice(0, -1) });
 };
 
+/** Puts another one in its place, as long as it is still the last one. Going back then leads to where that one was opened. */
+export function replaceLink(from: Link, to: Link): void {
+  const place = readPlace(location.hash);
+  const { over = [] } = place;
+  const last = over.at(-1);
+  if (last && nameLink(last) === nameLink(from))
+    location.replace(toAddress({ ...place, over: [...over.slice(0, -1), to] }));
+}
+
 export const readProject = () => new URLSearchParams(location.search).get('project');
 
 /** Where a project opens at the page it starts with. */

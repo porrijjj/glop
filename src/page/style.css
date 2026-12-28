@@ -1206,7 +1206,12 @@
 /* What opens over the page, as large as what it shows needs: to read, to look at or only a text. */
 @utility over-page {
   --spacing-side: var(--spacing-5);
-  --tall: min(90%, 100% - 2 * var(--window-top)); /* Never under the buttons of the system */
+  --most: min(90%, 100% - 2 * var(--window-top)); /* Never under the buttons of the system */
+  --tall: calc(var(--most) - var(--given-below, 0px));
+  --page-wide: 1240px;
+  --text-wide: calc(var(--spacing-column) + 2 * var(--spacing-side) + var(--spacing-4));
+  bottom: var(--given-below, 0);
+  width: var(--popup-wide);
   margin: auto;
   max-width: none;
   max-height: var(--tall);
@@ -1215,23 +1220,64 @@
   }
 }
 @utility popup {
-  width: min(calc(var(--spacing-reading) + 2 * var(--spacing-side) + var(--spacing-4)), 96%);
+  --popup-wide: min(calc(var(--spacing-reading) + 2 * var(--spacing-side) + var(--spacing-4)), 96%);
 }
 @utility popup-large {
-  width: min(1240px, 96%);
-  height: var(--tall);
+  --popup-wide: min(var(--page-wide), 96%, 100% - 2 * var(--at-sides, 0px));
+  --popup-high: var(--tall);
+  height: var(--popup-high);
 }
 @utility popup-text {
-  width: min(calc(var(--spacing-column) + 2 * var(--spacing-side) + var(--spacing-4)), 96%);
+  --popup-wide: min(var(--text-wide), 96%);
 }
 /* A file with words is as high as any other, and one that is only heard needs less. */
 @utility popup-column {
   @apply popup-text;
-  height: var(--tall);
+  --popup-high: var(--tall);
+  height: var(--popup-high);
 }
 @utility popup-low {
-  width: min(1240px, 96%);
-  height: min(var(--tall), 460px);
+  @apply popup-large;
+  --popup-high: min(var(--tall), 460px);
+}
+/* The arrows to the files around this one are outside it, where there is room: at its sides, as long as a text still has its full
+   width between them, and otherwise below it. `--spare` is what is left then, so each clamp is all of its last value or nothing. */
+@utility popup-beside {
+  --arrow: calc(var(--spacing-title) + 2 * var(--spacing-3)); /* One with the room around it */
+  --spare: calc((100vw - 2 * var(--arrow) - var(--text-wide)) * 9999);
+  --at-sides: clamp(0px, var(--spare), var(--arrow));
+  --given-below: max(0px, var(--arrow) - var(--at-sides) - (100% - var(--most)) / 2);
+}
+/* All the room around one belongs to it, so a click that just misses it doesn't close the popup. */
+@utility next-arrow {
+  --out: clamp(0px, var(--spare), var(--popup-wide) / 2);
+  position: fixed;
+  top: calc(
+    (100% - var(--given-below) + var(--popup-high)) / 2 -
+      clamp(0px, var(--spare), (var(--popup-high) + var(--arrow)) / 2)
+  );
+  display: flex;
+  width: var(--arrow);
+  height: var(--arrow);
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  &[aria-disabled='true'] {
+    cursor: default;
+  }
+  &:focus-visible {
+    outline: none;
+  }
+  &:focus-visible > * {
+    outline: var(--spacing-thick) solid var(--color-focus);
+    outline-offset: var(--spacing-thick);
+  }
+}
+@utility next-arrow-left {
+  right: calc(50% + var(--out));
+}
+@utility next-arrow-right {
+  left: calc(50% + var(--out));
 }
 /* Until it is known what the next one needs. */
 @utility popup-coming {

@@ -1,17 +1,13 @@
-import { recordNamed } from '#backend/cache/named.ts';
-import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
-import { commentsAbout, listing, type StoredRecord } from '#backend/cache/stored.ts';
+import { commentsAbout, listing } from '#backend/cache/stored.ts';
 import type { file as definition } from '#calls/file.ts';
 import type { Answers } from './does.ts';
+import { recordsFor } from './shown/asked-records.ts';
+import { filesBeside } from './shown/beside.ts';
 import { commentOf } from './shown/comment.ts';
 import { StepFile } from './shown/listed.ts';
 import { Mentioned } from './shown/names.ts';
 import { listedFile } from './shown/own-files.ts';
-
-/** The only record somebody asks about, or each that lists the file. */
-const recordsFor = ({ db, items }: Now, all: readonly string[], name: string | undefined): StoredRecord[] =>
-  name === undefined ? all.flatMap((id) => items.named(id) ?? []) : [items.record(recordNamed(db, name))];
 
 export const file: Answers<typeof definition> = (now, { path, name, step }) => {
   const mentioned = new Mentioned(now);
@@ -29,6 +25,7 @@ export const file: Answers<typeof definition> = (now, { path, name, step }) => {
     file: shown,
     ...(own && { of: { record: mentioned.add(own.record.id), step: own.step } }),
     comments: comments.flatMap((comment) => commentOf(now, comment, mentioned) ?? []),
+    beside: others.flatMap((record) => filesBeside(now, record, path)),
     alike: own ? own.alike(now, mentioned) : [],
     names: mentioned.all(),
   };

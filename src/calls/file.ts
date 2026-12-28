@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { call, inProject, record, version } from './call.ts';
 import { comment } from './shapes/activity.ts';
-import { file as shown } from './shapes/files.ts';
+import { cover, file as shown } from './shapes/files.ts';
 import { path, recordId, stepId } from './shapes/ids.ts';
 import { names } from './shapes/records.ts';
 
@@ -23,6 +23,8 @@ export const file = call({
     of: z.object({ record: recordId, step: stepId }).exactOptional(),
     /** All that are about it, also those that are resolved. */
     comments: z.array(comment),
+    /** All files of the comment that has it, with this one, in the order it has them. None for any other file. */
+    beside: z.array(cover.pick({ path: true, type: true, state: true })),
     /** The same file in each fork it can be compared with. */
     alike: z.array(z.object({ record: recordId, file: shown })),
     names,
