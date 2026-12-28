@@ -129,6 +129,10 @@ function change(keep: Keep, items: Map<string, Item>): void {
   keep.put(item);
 }
 
+/** Somebody can add or take out a definition at any time. */
+const defined = (now: typeof calculations) =>
+  random.below(5) === 0 ? calculations.filter(() => random.below(4) > 0) : now;
+
 test('nothing is wrong with these definitions', () => {
   expect(notices).toEqual([]);
 });
@@ -138,8 +142,7 @@ test('one change comes to the same as working out everything', () => {
   const items = new Map<string, Item>();
   let used = calculations;
   for (let n = 0; n < Number(GLOPPER_ROUNDS); n += 1) {
-    // Somebody can add or take out a definition at any time
-    if (random.below(5) === 0) used = calculations.filter(() => random.below(4) > 0);
+    used = defined(used);
     const keep = new Keep(db, used);
     for (let more = random.below(2); more >= 0; more -= 1) change(keep, items);
     keep.workOut();

@@ -29,6 +29,8 @@ export interface Property {
   readonly icon?: IconName;
   readonly color?: string;
   readonly names?: boolean;
+  /** It says where the record itself stands, and not only others. */
+  readonly stands?: true;
   /** What having none is called, when that isn't No and its name. */
   readonly none?: string;
   /** In order. One without them has whatever its records say. */
@@ -48,7 +50,7 @@ export interface Property {
   readonly drawing?: Drawing;
 }
 
-/** Whether it says where a record stands, as a dot and a name. What a status counts as is only words. */
+/** Whether its choices are statuses, each a dot and a name. What a status counts as is only words. */
 export const isStatus = ({ names, choices = [] }: Property): boolean =>
   names !== true && choices.some(({ tone }) => tone !== undefined);
 

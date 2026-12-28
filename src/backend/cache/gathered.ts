@@ -291,7 +291,7 @@ export class Gathered {
   sortable(): Property[] {
     const { order, properties } = this.collection;
     const own = properties.filter(({ id }) => id !== CATEGORY && id !== order.id);
-    const all = [order, ...own.filter(isStatus), ...own.filter((property) => !isStatus(property))];
+    const all = [order, ...own.filter(({ stands }) => stands), ...own.filter(({ stands }) => !stands)];
     return all.filter((property) => this.isSortable(property)).toSorted((a, b) => leadOf(a) - leadOf(b));
   }
 }

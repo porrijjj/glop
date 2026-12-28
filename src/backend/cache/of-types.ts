@@ -64,6 +64,7 @@ function ours(one: OwnProperty): Property {
   return {
     ...listed(one),
     ...(color !== undefined && { color }),
+    ...(one.stands && { stands: one.stands }),
   };
 }
 

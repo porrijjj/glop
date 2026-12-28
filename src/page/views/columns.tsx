@@ -5,12 +5,14 @@ import { NameRoom, type Column } from '#page/pieces/table.tsx';
 import { Value } from '#page/pieces/value.tsx';
 import { startsDown } from './arrangement.ts';
 import { valueOf, type Said, type Shown } from './facts.tsx';
-import { isStatus, useSetupById, type Property } from './named.ts';
+import { useSetupById, type Property } from './named.ts';
 import { useOrder } from './order.ts';
 import { isSplit } from './rows.ts';
 
 /** What stands in a column: a property, or the words of the records, which go on in more lines. */
 export type Fact = Property | { id: 'about'; name: string; kind: 'words' };
+
+const isStanding = (one: Property) => one.stands === true;
 
 /** Where a record stands, then its words when they have a name, then the rest. */
 export function useFacts({ columns, types }: Found): Fact[] {
@@ -18,9 +20,9 @@ export function useFacts({ columns, types }: Found): Fact[] {
   const all = columns.flatMap((id) => properties.get(id) ?? []);
   const name = types.flatMap((type) => typeOf({ type })?.column ?? [])[0];
   return [
-    ...all.filter(isStatus),
+    ...all.filter(isStanding),
     ...(name === undefined ? [] : [{ id: 'about', name, kind: 'words' } as const]),
-    ...all.filter((one) => !isStatus(one)),
+    ...all.filter((one) => !isStanding(one)),
   ];
 }
 

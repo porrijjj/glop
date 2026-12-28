@@ -5,24 +5,40 @@ import { Calculations } from './calculations.ts';
 import { type Collections, collectionsOf } from './collections.ts';
 import type { Defined } from './defined.ts';
 import type { Declared } from './of-types.ts';
-import type { Property } from './properties.ts';
+import { isStatus, type Property } from './properties.ts';
 import type { AddedProperties } from './record-properties.ts';
 import type { Fault } from './wrong.ts';
+
+/** Whether it says where others stand. A card has only the status of its own record, so that has room only in a table. */
+const isOfOthers = (one: Property) => isStatus(one) && one.stands !== true;
 
 /** What only takes the values of another property has the choices of that. */
 function completed({ all, properties, ids }: Collections, defined: ReadonlyMap<string, Defined>): Collections {
   const byId = new Map(properties.map((one) => [one.id, one]));
   const own = (one: Property): Property => {
     const { choices, names } = byId.get(defined.get(one.id)?.copies ?? '') ?? {};
-    return { ...one, ...(choices && { choices }), ...(names !== undefined && { names }) };
+    const whole = { ...one, ...(choices && { choices }), ...(names !== undefined && { names }) };
+    if (!isOfOthers(whole)) return whole;
+    const { color: _, icon: __, ...plain } = whole; // those are for pills
+    return plain;
   };
+  const inTable = new Set(properties.filter((one) => isOfOthers(own(one))).map(({ id }) => id));
   const ofEvent = (one: Property): Property => {
     const { ofRecord } = defined.get(one.id) ?? {};
     return ofRecord === undefined ? own(one) : { ...own(one), ofRecord };
   };
   const lists = Array.from(
     all,
-    ([name, one]) => [name, { ...one, properties: one.properties.map(one.happened ? ofEvent : own) }] as const,
+    ([name, one]) =>
+      [
+        name,
+        {
+          ...one,
+          properties: one.properties.map(one.happened ? ofEvent : own),
+          shows: one.shows.filter((id) => !inTable.has(id)),
+          inTable: [...(one.inTable ?? []), ...one.shows.filter((id) => inTable.has(id))],
+        },
+      ] as const,
   );
   return { all: new Map(lists), properties: properties.map(own), ids };
 }

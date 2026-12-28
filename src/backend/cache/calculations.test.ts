@@ -71,3 +71,14 @@ test.each<[object, string]>([
   expect(own.has('right')).toBe(true);
   expect(own.has('mine')).toBe(false);
 });
+
+test('a status that is taken from others is never where a record itself stands', () => {
+  const taken = one('choice', { task: { values: { through: 'epic', property: 'status' } } });
+  const { collections } = inProject(taken);
+  const tasks = collections.all.get('tasks');
+  expect(tasks?.shows).not.toContain('mine');
+  expect(tasks?.inTable).toContain('mine');
+  const mine = tasks?.properties.find(({ id }) => id === 'mine');
+  expect(mine?.choices).toContainEqual(expect.objectContaining({ tone: 'blue' }));
+  expect(mine).not.toHaveProperty('stands');
+});

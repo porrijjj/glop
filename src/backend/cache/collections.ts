@@ -62,7 +62,15 @@ const activityOf = (declared: Declared, named: Naming): Collection => ({
 /** Work of some types. What all work has stands around what only these have, on cards as well. */
 function workWith(types: readonly string[], properties: readonly Property[], shows: readonly string[]) {
   const known = new Set(idsOf(properties));
-  const all = [...idsOf(properties.filter(isStatus)), 'assignee', ...shows, 'progress', 'open-work', 'comments', 'at'];
+  const all = [
+    ...idsOf(properties.filter(({ stands }) => stands)),
+    'assignee',
+    ...shows,
+    'progress',
+    'open-work',
+    'comments',
+    'at',
+  ];
   return { types, properties, order: NAME, shows: all.filter((id) => known.has(id)) };
 }
 

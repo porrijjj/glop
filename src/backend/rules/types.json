@@ -37,8 +37,8 @@
   "properties": [
     {"id": "name", "name": "Name", "kind": "text", "types": {"epic": "saved", "task": "saved", "asset": "saved", "user": "saved", "validation": "saved", "tool": "saved"}},
     {"id": "type", "name": "Type", "kind": "choice", "plain": true, "choices": "types", "types": {"epic": "code", "task": "code", "asset": "code", "user": "code", "validation": "code", "tool": "code", "event": "code"}},
-    {"id": "status", "name": "Status", "kind": "choice", "choices": "added", "types": {"epic": "saved", "task": "saved", "asset": "code"}},
-    {"id": "user-status", "name": "Status", "kind": "choice", "types": {"user": "code"}, "choices": [
+    {"id": "status", "name": "Status", "kind": "choice", "stands": true, "choices": "added", "types": {"epic": "saved", "task": "saved", "asset": "code"}},
+    {"id": "user-status", "name": "Status", "kind": "choice", "stands": true, "types": {"user": "code"}, "choices": [
       {"id": "working", "name": "Working", "tone": "blue"},
       {"id": "free", "name": "Free", "tone": "plain"}
     ]},

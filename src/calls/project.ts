@@ -36,6 +36,8 @@ const property = z.object({
   color: z.string().exactOptional(),
   /** Its choices are the names of things, such as users, and not labels. */
   names: z.boolean().exactOptional(),
+  /** It says where the record itself stands. One that takes a status from others only tells about those. */
+  stands: z.boolean().exactOptional(),
   /** What having none is called, such as Unassigned. */
   none: z.string(),
   /** In order. Left out when they come from the records, such as epics and branches. */
