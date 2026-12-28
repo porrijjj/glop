@@ -15,13 +15,15 @@ import { basename, join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 import { servingOn } from '#backend/calls/at-home.ts';
 import { tell } from '#ways/tell.ts';
-import { command, crash, node, program, start, updates } from './driven.ts';
+import { command, crash, node, program, sayVersion, start, updates } from './driven.ts';
 import { feed } from './feed.ts';
 
 const home = mkdtempSync(join(tmpdir(), 'glopper-'));
 /** What the page is asked for: the link to a task, and where somebody writes a comment. */
 const link = `[...document.links].find((one) => one.textContent.includes('Bake bread'))`;
 const box = `document.querySelector('textarea')`;
+/** What takes its place once it has words. */
+const editor = `document.querySelector('[contenteditable=true]')`;
 /** Presses a link to a website, both ways it can open. */
 const leaving = `for (const target of ['_blank', '']) {
   const link = Object.assign(document.createElement('a'), { href: 'https://example.com/' + target, target });
@@ -178,9 +180,41 @@ test('a link of Glopper opens in the window however somebody presses it, and a p
   }
 });
 
+/** So that it looks for updates like an installed one. */
+const FROM = 'provider: github\nowner: porrijjj\nrepo: glopper\nupdaterCacheDirName: updates\n';
+
+test.each([
+  {
+    version: '0.1.0-beta.1',
+    releases: ['0.1.0-beta.2', '0.1.0-beta.1'],
+    gets: ['v0.1.0-beta.2/beta.yml', 'v0.1.0-beta.2/latest.yml', 'v0.1.0-beta.2/install-glopper.exe'],
+  },
+  {
+    version: '0.1.0-beta.2',
+    releases: ['0.1.0', '0.1.0-beta.2'],
+    gets: ['v0.1.0/latest.yml', 'v0.1.0/install-glopper.exe'],
+  },
+  { version: '0.1.0', releases: ['0.2.0-beta.1', '0.1.0'], gets: ['v0.1.0/latest.yml'] },
+])('$version only gets what is for it from $releases', async ({ version, releases, gets }) => {
+  const github = await feed(home, ...releases);
+  const undo = sayVersion(version);
+  writeFileSync(updates, FROM);
+  const { run, end } = await start(home, project);
+  try {
+    await run(github.instead);
+    const got = () => github.asked.flatMap(({ path }) => path.split('/download/').slice(1));
+    await expect.poll(got, { timeout: 15_000 }).toEqual(gets);
+  } finally {
+    undo();
+    rmSync(updates);
+    github.end();
+    await end();
+  }
+});
+
 test('an update is only installed after a click, keeps what somebody writes and what is left to update, and the app opens where they were', async () => {
   const [version, github] = ['900.0.0', await feed(home, '900.0.0')];
-  writeFileSync(updates, 'provider: github\nowner: porrijjj\nrepo: glopper\nupdaterCacheDirName: updates\n');
+  writeFileSync(updates, FROM);
   const told = `new Promise((done) => { const end = glopper.onUpdate((one) => one && (done(one), end())); })`;
   const { run, ended, end } = await start(home, project);
   const page = (code: string, isPressed = true) =>
@@ -197,11 +231,11 @@ test('an update is only installed after a click, keeps what somebody writes and 
     for (const one of [basename(home), 'Ann', 'Bakery', String(await page('navigator.userAgent', false))])
       expect(said).not.toContain(one);
     await page(`${link}.click()`, false);
-    await expect.poll(() => page(`${box} !== null`, false)).toBe(true);
+    await expect.poll(() => page(`${editor} !== null`, false)).toBe(true);
     hash = await page('location.hash', false);
     expect(existsSync(join(home, 'installed.txt')), 'nobody clicked yet').toBe(false);
     await page(
-      `${box}.focus(); document.execCommand('insertText', false, 'Rye next.'); glopper.restartToUpdate(Promise.resolve(['flags'])); true`,
+      `${editor}.focus(); document.execCommand('insertText', false, 'Rye next.'); glopper.restartToUpdate(Promise.resolve(['flags'])); true`,
     );
     expect(await ended()).toBe(0);
     await expect.poll(() => existsSync(join(home, 'installed.txt'))).toBe(true);
@@ -218,7 +252,7 @@ test('an update is only installed after a click, keeps what somebody writes and 
   try {
     await after.run(github.instead);
     await expect.poll(() => there('location.hash')).toBe(hash);
-    await expect.poll(() => there(`${box}?.value`)).toContain('Rye next.');
+    await expect.poll(() => there(`${editor}?.textContent`)).toContain('Rye next.');
     expect(await there(`${told}.then(({ version, why }) => version + ': ' + why)`)).toContain(
       `${version}: Could not update Glopper`,
     );

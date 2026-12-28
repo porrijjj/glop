@@ -59,7 +59,9 @@ const configFor = (output: string) => ({
   },
   nsis: {
     artifactName: 'install-glopper.exe',
-    include: join(top, 'src/app/installer.nsh'),
+    include: join(top, 'src/app/installer.nsh'), // which also makes the shortcuts, for whoever wants them
+    createStartMenuShortcut: false,
+    createDesktopShortcut: false,
     uninstallDisplayName: 'Glopper',
     installerLanguages: ['en_US'],
     packElevateHelper: false, // it never needs more rights

@@ -16,6 +16,14 @@ Var heldNode
 Var heldCommand
 Var heldApp
 
+!ifndef BUILD_UNINSTALLER
+  ; For each shortcut, 1 when it has to be there and 0 when not
+  Var inMenu
+  Var onDesktop
+  Var menuBox
+  Var desktopBox
+!endif
+
 ; Opens one for writing, which Windows refuses while it runs, so $R0 is -1 then. It can still be moved and deleted
 !macro hold HELD PROGRAM
   StrCpy $R0 ${HELD}
@@ -198,9 +206,72 @@ Var heldApp
   ${endIf}
 !macroend
 
-!macro customInstall
+; What the boxes show at first, and what counts without a window: a shortcut in the start menu, or over an installed Glopper
+; those that are there now
+!macro customInit
+  StrCpy $inMenu 1
+  StrCpy $onDesktop 0
+  ${if} $perUserInstallationFolder != ""
+    !insertmacro setLinkVars
+    ${ifNot} ${FileExists} "$newStartMenuLink"
+      StrCpy $inMenu 0
+    ${endIf}
+    ${if} ${FileExists} "$newDesktopLink"
+      StrCpy $onDesktop 1
+    ${endIf}
+  ${endIf}
+!macroend
+
+; electron-builder shows this page before it installs, by this name. Its own function leaves it out for an update. That has to
+; be for this page alone, or the next one wouldn't install anything
+!macro licensePage
+  !define SKIP_WHEN_UPDATED ${MUI_PAGE_CUSTOMFUNCTION_PRE}
+  !undef MUI_PAGE_CUSTOMFUNCTION_PRE
+  Page custom askForShortcuts keepAnswers
+
+  Function askForShortcuts
+    Call ${SKIP_WHEN_UPDATED}
+    !insertmacro MUI_HEADER_TEXT "Install Glopper" "Choose which shortcuts you want."
+    nsDialogs::Create 1018
+    Pop $0
+    ${NSD_CreateCheckbox} 0 0 100% 12u "Start menu"
+    Pop $menuBox
+    ${NSD_SetState} $menuBox $inMenu
+    ${NSD_CreateCheckbox} 0 18u 100% 12u "Desktop"
+    Pop $desktopBox
+    ${NSD_SetState} $desktopBox $onDesktop
+    nsDialogs::Show
+  FunctionEnd
+
+  Function keepAnswers
+    ${NSD_GetState} $menuBox $inMenu
+    ${NSD_GetState} $desktopBox $onDesktop
+  FunctionEnd
+!macroend
+
+; One that is there already keeps everything somebody set in it. One that goes stays pinned in the taskbar
+!macro putShortcut SHORTCUT WANTED
+  ${if} ${WANTED} == 0
+    Delete "${SHORTCUT}"
+  ${elseIfNot} ${FileExists} "${SHORTCUT}"
+    CreateShortCut "${SHORTCUT}" "$appExe" "" "$appExe" 0 "" "" "${APP_DESCRIPTION}"
+    !insertmacro sayApp "${SHORTCUT}" "${APP_ID}"
+  ${endIf}
+  ClearErrors
+!macroend
+
+!macro putShortcuts
+  ${ifNot} ${isUpdated}
+    !insertmacro putShortcut "$newStartMenuLink" $inMenu
+    !insertmacro putShortcut "$newDesktopLink" $onDesktop
+    StrCpy $launchLink "$appExe" ; not one that is gone now
+  ${endIf}
   !insertmacro respell "$newStartMenuLink"
   !insertmacro respell "$newDesktopLink"
+!macroend
+
+!macro customInstall
+  !insertmacro putShortcuts
 
   ; electron-builder keeps this installer for the next update, which would then only download what changed. Glopper
   ; downloads all of it
@@ -235,6 +306,10 @@ Var heldApp
 
 !macro customUnInstall
   ${ifNot} ${isUpdated}
+    !insertmacro unpin "$oldStartMenuLink"
+    Delete "$oldStartMenuLink"
+    !insertmacro unpin "$oldDesktopLink"
+    Delete "$oldDesktopLink"
     nsExec::Exec `"$INSTDIR\resources\on-path.exe" remove "$INSTDIR\bin"`
     Pop $0
     !searchparse "${APP_INSTALLER_STORE_FILE}" "" UPDATES "\"

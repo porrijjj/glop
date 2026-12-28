@@ -24,16 +24,30 @@ async function installerIn(folder: string): Promise<Buffer> {
   return readFileSync(program);
 }
 
-/** `asked` is every question, with what came along. `instead` is what the app has to run. */
-export async function feed(folder: string, version: string) {
-  const installer = await installerIn(folder);
+/** The files of one release, which are the same for a beta. */
+const filesOf = (version: string, installer: Buffer) => {
   const sha512 = createHash('sha512').update(installer).digest('base64');
+  return {
+    'latest.yml': `version: ${version}\nfiles:\n  - url: install-glopper.exe\n    sha512: ${sha512}\n    size: ${installer.length}\npath: install-glopper.exe\nsha512: ${sha512}\nreleaseDate: '2026-01-01T00:00:00.000Z'\n`,
+    'install-glopper.exe': installer,
+  };
+};
+
+/**
+ * `versions` begin with the newest. GitHub calls the newest one that is no beta the latest. `asked` is every question, with
+ * what came along. `instead` is what the app has to run.
+ */
+export async function feed(folder: string, ...versions: readonly string[]) {
+  const installer = await installerIn(folder);
   const releases = '/porrijjj/glopper/releases';
   const answers: Readonly<Record<string, string | Buffer>> = {
-    [`${releases}.atom`]: `<?xml version="1.0"?><feed><entry><title>${version}</title><link href="https://github.com${releases}/tag/v${version}"/><content>Hi</content></entry></feed>`,
-    [`${releases}/latest`]: JSON.stringify({ tag_name: `v${version}` }),
-    [`${releases}/download/v${version}/latest.yml`]: `version: ${version}\nfiles:\n  - url: install-glopper.exe\n    sha512: ${sha512}\n    size: ${installer.length}\npath: install-glopper.exe\nsha512: ${sha512}\nreleaseDate: '2026-01-01T00:00:00.000Z'\n`,
-    [`${releases}/download/v${version}/install-glopper.exe`]: installer,
+    [`${releases}.atom`]: `<?xml version="1.0"?><feed>${versions.map((one) => `<entry><title>${one}</title><link href="https://github.com${releases}/tag/v${one}"/><content>Hi</content></entry>`).join('')}</feed>`,
+    [`${releases}/latest`]: JSON.stringify({ tag_name: `v${versions.find((one) => !one.includes('-'))}` }),
+    ...Object.fromEntries(
+      versions.flatMap((one) =>
+        Object.entries(filesOf(one, installer)).map(([name, file]) => [`${releases}/download/v${one}/${name}`, file]),
+      ),
+    ),
   };
   const asked: { readonly path: string; readonly headers: IncomingMessage['headers'] }[] = [];
   const server = createServer(({ url = '', headers }, response) => {
