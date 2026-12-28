@@ -5,7 +5,7 @@ import { youOn } from '#backend/files/you.ts';
 import type { Given, Taken } from '#calls/call.ts';
 import type { drafts as all, keepDraft as definition } from '#calls/comments.ts';
 import type { Here } from './here.ts';
-import { pause } from './patience.ts';
+import { oneAtATime, pause } from './patience.ts';
 import { refusalIn, Refused } from './refusal.ts';
 
 /** So what somebody writes in one window is in the other before they are. */
@@ -52,10 +52,13 @@ export async function* drafts(
   }
 }
 
+/** In the order they came, so the last words are the last ones on the disk, however long that takes. */
+const inLine = oneAtATime();
+
 function kept(here: Here, { project, by, place, ...written }: Taken<typeof definition>) {
   here.folder(project); // or it is none of this computer
-  return besides(here, project, (isSaved) => ({
-    now: keep(here.home, { project, user: by, place }, written, isSaved),
+  return inLine(here.home, Promise.resolve(), async () => ({
+    now: await keep(here.home, { project, user: by, place }, written, (question) => besides(here, project, question)),
   }));
 }
 

@@ -53,12 +53,16 @@ function whyNot(home: string, error: unknown): string | undefined {
   return undefined;
 }
 
-function inWords<Of>(home: string, does: () => Of): Of {
+function inWords(home: string, error: unknown): unknown {
+  const why = whyNot(home, error);
+  return why === undefined ? error : new NotSaved(why, { cause: error });
+}
+
+function readIn(home: string): readonly One[] {
   try {
-    return does();
+    return drafts.read(home);
   } catch (error) {
-    const why = whyNot(home, error);
-    throw why === undefined ? error : new NotSaved(why, { cause: error });
+    throw inWords(home, error);
   }
 }
 
@@ -94,8 +98,7 @@ export const draftsOn = (
   { project, user }: Omit<Place, 'place'>,
   isSaved: IsSaved,
 ): Record<string, Kept[]> => {
-  const known = inWords(home, () => drafts.read(home));
-  const all = left(known, project, isSaved).filter((own) => own.project === project && own.user === user);
+  const all = left(readIn(home), project, isSaved).filter((own) => own.project === project && own.user === user);
   return Object.fromEntries([...Map.groupBy(all, (own) => own.place)].map(([at, own]) => [at, keptIn(own)]));
 };
 
@@ -108,16 +111,20 @@ interface Write {
 const isKnownTo = ({ from, was }: Write, own: One) =>
   own.from.window === from.window || was.some((known) => isDeepStrictEqual(known, own.from));
 
+/** Asks something that depends on which drafts were sent. */
+type Asks = <Of>(question: (isSaved: IsSaved) => Of) => Promise<Of>;
+
 /**
  * Puts one in the place of those its window knew, and gives all that are there now. What another window wrote meanwhile stays
- * beside it, so it is still the same draft when it turns out to be sent. One that was sent is nothing to keep.
+ * beside it, so it is still the same draft when it turns out to be sent. One that was sent is nothing to keep, and that is
+ * asked only once its turn has come. While it goes on, nobody in this program may keep another one.
  */
-export function keepDraft(home: string, its: Place, written: Write, isSaved: IsSaved): Kept[] {
+export async function keepDraft(home: string, its: Place, written: Write, asks: Asks): Promise<Kept[]> {
   const { draft: now, from } = written;
-  const mine =
-    now && !wasSent(its.place, now, isSaved) ? { ...its, draft: now, from, at: new Date().toISOString() } : undefined;
   let here: readonly One[] = [];
-  const next = (before: readonly One[]) => {
+  const next = (before: readonly One[], isSaved: IsSaved) => {
+    const mine =
+      now && !wasSent(its.place, now, isSaved) ? { ...its, draft: now, from, at: new Date().toISOString() } : undefined;
     const all = left(before, its.project, isSaved);
     here = all.filter((own) => own.project === its.project && own.user === its.user && own.place === its.place);
     const others = all.filter((own) => !here.includes(own));
@@ -127,8 +134,12 @@ export function keepDraft(home: string, its: Place, written: Write, isSaved: IsS
     if (mine && !here.some(isSame)) here = [...here, mine];
     return [...others, ...here];
   };
-  const all = inWords(home, () => drafts.change(home, next));
-  forgetUnsent(home, filesIn(all));
+  try {
+    const all = await drafts.changeAside(home, (before) => asks((isSaved) => next(before, isSaved)));
+    forgetUnsent(home, filesIn(all));
+  } catch (error) {
+    throw inWords(home, error);
+  }
   return keptIn(here);
 }
 

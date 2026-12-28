@@ -26,4 +26,12 @@ export class ListAtHome<Of> {
     const now = this.#file.change(home, (all) => ({ [this.#called]: work(all?.[this.#called] ?? []) }));
     return now[this.#called] ?? [];
   }
+
+  /** The same while everything else goes on. */
+  async changeAside(home: string, work: (before: readonly Of[]) => Promise<readonly Of[]>): Promise<readonly Of[]> {
+    const now = await this.#file.changeAside(home, async (all) => ({
+      [this.#called]: await work(all?.[this.#called] ?? []),
+    }));
+    return now[this.#called] ?? [];
+  }
 }
