@@ -4,7 +4,7 @@ Assets go through stages, and so do some of the types that extensions add, such 
 
 ## Before you begin
 
-1. Run `glopper show NAME` to view each open stage's goal, completion criteria, next actions, and matching tools and validations, along with approved files, reviews, results, and notes from earlier steps.
+1. Run `glopper show NAME` to view each open stage's goal, completion criteria, next actions, and matching tools and validations, along with the files, reviews, results, and notes of earlier steps that are Done.
 2. Run `glopper show NAME --stage STAGE` to see one step in full, even when it is done. Add `--part PART` for a part.
 3. Read the extension's guide to see how to do the work.
 4. Read the open comments and the last review. They tell you what to change first.
@@ -12,27 +12,38 @@ Assets go through stages, and so do some of the types that extensions add, such 
 
 ## While you work
 
-- `glopper live`, `glopper hand-in`, `glopper result`, `glopper assign`, and `glopper review` use the only open step. When several steps are open, pick one with `--stage STAGE` and `--part PART`.
+- `glopper attach`, `glopper result`, `glopper assign`, and `glopper move` use the only open step. When several steps are open, pick one with `--stage STAGE` and `--part PART`.
+- Set the step to In progress when you start: `glopper move NAME in-progress`.
 - Keep your files in the asset's folder. Work of any other type has its files in `made/` inside its own folder in `glopper/`.
-- `glopper live NAME FILES` previews work-in-progress files on the dashboard without handing them in for review.
+- `glopper attach NAME FILES` adds files to the step, so everybody sees them on the dashboard. Attach early: it never changes the status. The step keeps the files it had, except that a stage with one main file replaces it.
+- Add supporting files, such as the working file a model was exported from, with `--supporting`.
+- Record external sources and licenses with `--file-info`. Always credit third-party material.
+- `glopper detach NAME FILES` takes files off the step. The files themselves stay.
 - `glopper tools ID` shows details for a tool, and `glopper tool ID` runs it.
 - `glopper choices asset-type` and `glopper choices tags` explain when to pick each choice. This works for any property.
 - `glopper add-part NAME PART STAGES` adds a part that is made and reviewed on its own.
 - `glopper plan NAME STAGE` adds an optional stage. Use `--after STEP` to add extra dependencies beyond the default stage order.
-- `glopper fork` creates a separate copy so you can try something different without losing what is done.
 
-## Hand in
+Whoever attaches a file counts as one of its makers, and makers cannot review those files.
 
-`glopper hand-in NAME FILES` hands in a step.
+## Ask for a review
 
-- List all files for the step each time. They replace the ones it had.
-- Add working files, such as the file a model was exported from, with `--attachments`.
-- Tell the reviewer what they need to know with `--note`.
-- Record external sources and licenses with `--file-info`. Always credit third-party material.
+`glopper move NAME in-review NOTE` asks for a review of the files the step has now. Tell the reviewer in NOTE what they need to know, or leave it out.
 
-## Stages without approval
+Do not change the files while the step is In review, or nobody can set it to Done. If something has to change, set it to In progress first.
 
-Some stages need no approval, and `glopper show` says so. Hand in their files as usual if they have any, then move the step yourself with `glopper move NAME done --stage STAGE`. It stays Done until someone moves it again, even if its files change.
+## A new version, or trying something out
+
+Never copy an asset's folder to continue somewhere else. Glopper does not know about the copy, so nobody sees it or can review it.
+
+- **A new version of this asset:** set the stage to In progress with `glopper move NAME in-progress --stage STAGE`, even when it is Done. Earlier files, reviews, and results stay in Activity.
+- **Trying something out:** `glopper fork NAME STAGE FOLDER` makes a separate asset in a new folder. It keeps every stage before STAGE, which have to be Done, and goes its own way from there. The original stays as it is, and you can compare the two side by side.
+
+When the files of a Done stage change, or those of an earlier stage, it shows as Changed and needs another review.
+
+## Stages without a review
+
+Some stages need no review, and `glopper show` says so. Attach their files as usual if they have any, then set the stage to Done yourself with `glopper move NAME done --stage STAGE`. It stays Done until someone sets another status, even if its files change.
 
 ## Record the results
 
@@ -40,7 +51,8 @@ Some stages need no approval, and `glopper show` says so. Hand in their files as
 
 - You can record results yourself or leave them to the reviewer.
 - Record the outcome you saw, including `fail`. Use `open` when a reviewer has to settle it.
+- A result never changes the status, not even a `fail`.
 - Write how you ran the validation and what you saw or measured, and add a file showing it with `--evidence` so a reviewer can judge the result.
-- Handing in different files creates a new revision, so results for earlier files do not count for it.
+- Different files make a new revision, so results for earlier files do not count for it.
 
-You cannot review your own work. Report that it is handed in and leave the review to someone else.
+You cannot review your own work. Report that it is In review and leave the review to someone else.

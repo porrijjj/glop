@@ -51,7 +51,7 @@ const attaching = (file: typeof path) =>
 
 export const attach = call({
   kind: 'change',
-  help: 'Attach files to a stage or part',
+  help: 'Attach files to a stage or part. Whoever attaches a file counts as one of its makers and cannot review it',
   words: ['name', 'files...'],
   takes: attaching(path),
   fromTerminal: attaching(anyPath),

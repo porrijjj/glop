@@ -9,7 +9,7 @@ import { formerly, MARKER } from './places.ts';
 import type { SavedStaged } from './read.ts';
 import { NotSaved } from './write.ts';
 
-/** These are how Glopper itself knows a record with stages, so nobody hands them in. */
+/** These are how Glopper itself knows a record with stages, so nobody attaches them. */
 const OWN = new Set([MARKER, ATTRIBUTES]);
 
 /** Where the files of a record are, with the last `/`. */

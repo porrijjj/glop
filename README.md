@@ -35,7 +35,7 @@ Ask an AI for the same thing twice and you get two different results. Glopper ta
 
 ## Visual review &nbsp;<img src="docs/images/slime-points.svg" height="44" alt="">
 
-Describing a small visual fix in chat takes forever. Mark the spot on a 3D model, image, video, or sound to pin a comment right there. Your agent can read it and hand in a new version.
+Describing a small visual fix in chat takes forever. Mark the spot on a 3D model, image, video, or sound to pin a comment right there. Your agent can read it and make a new version.
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/review-phone-dark.webp">
@@ -57,7 +57,7 @@ Sometimes the AI says a file is done when it still has mistakes. An asset only c
 
 ## Approval history &nbsp;<img src="docs/images/slime-stack.svg" height="44" alt="">
 
-It is easy to forget which version got approved. Glopper saves every review and approval with its date, and moves the asset back to In review if an approved file changes. Keep the project in Git if you want older copies of your files back.
+It is easy to forget which version got approved. Glopper saves every review and approval with its date, and shows the stage as Changed if one of its files is different afterwards. Keep the project in Git if you want older copies of your files back.
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/history-phone-dark.webp">

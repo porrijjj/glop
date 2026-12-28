@@ -113,9 +113,9 @@ test.each([
   expect(isMaker(TEAM, makersOf(MADE, 'a'), name)).toBe(isOwn);
 });
 
-const made = (texture: string) => ({
-  files: [{ path: 'cake.glb', sha256: '1', sources: [{ path: texture }] }],
-  supporting: [{ path: texture, sha256: '2' }],
+const made = (picture: string) => ({
+  files: [{ path: 'cake.glb', sha256: '1', sources: [{ path: picture }] }],
+  supporting: [{ path: picture, sha256: '2' }],
 });
 
 test.each<[string, FilesOfStep, boolean]>([

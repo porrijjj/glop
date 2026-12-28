@@ -70,7 +70,7 @@ export const textOf = (record: string): string => `${record}/work.json`;
 export const partsOf = (record: string): string => `${record}/parts`;
 export const partAt = (record: string, id: string): string => wordAt(partsOf(record), id);
 export const eventsOf = (record: string): string => `${record}/${EVENTS}`;
-/** What a record with stages of a type from an extension hands in. An asset has a folder of the project for that. */
+/** The files of a record with stages of a type from an extension. An asset has a folder of the project for that. */
 export const madeOf = (record: string): string => `${record}/made`;
 /** Copies of files that belong to a task or to a comment on any record. */
 export const allFilesOf = (record: string): string => `${record}/files`;

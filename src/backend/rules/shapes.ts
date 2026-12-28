@@ -120,7 +120,7 @@ export interface ChoiceProperty extends RecordProperty {
 export interface Stage extends Named {
   readonly goal: string;
   readonly done: string;
-  /** Whether a step here hands in one main file or several. */
+  /** Whether a step here has one main file or several. */
   readonly holds: 'one' | 'several';
   /** Whether links count as files here. */
   readonly links?: boolean;

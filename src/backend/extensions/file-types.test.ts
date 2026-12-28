@@ -122,6 +122,6 @@ test('a model can only be attached with every picture it names', () => {
   put(folder, 'lamp.glb', glb({ images, buffers: [{ byteLength: 4 }] }));
   put(folder, 'dark wood.png', 'a picture');
   const types = finding(folder, extensionsIn(OWN))().types;
-  expect(lacking(types, folder, ['lamp.glb'])).toEqual(['lamp.glb depends on dark wood.png; hand it in together']);
+  expect(lacking(types, folder, ['lamp.glb'])).toEqual(['lamp.glb depends on dark wood.png; attach it too']);
   expect(lacking(types, folder, ['lamp.glb', 'dark wood.png'])).toEqual([]);
 });
