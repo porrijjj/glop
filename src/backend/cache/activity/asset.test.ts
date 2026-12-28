@@ -18,7 +18,8 @@ const text = {
 /** What it says after these events. */
 function saidAfter(...events: readonly AssetEvent[]) {
   const saved: SavedAsset = {
-    kind: 'assets',
+    type: 'asset',
+    subtype: text.type,
     id: 'layer-cake',
     place: 'layer-cake',
     text: { ...text, steps: [{ stage: 'bake' }], data: null, fork: null },

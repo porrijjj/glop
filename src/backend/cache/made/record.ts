@@ -1,20 +1,19 @@
 /** What the cache keeps of tasks and assets alike. */
-import { type Facts, filled, type Item, type Own } from '#backend/cache/item.ts';
+import { type Facts, filled, type Item, kindOfWork, type Own } from '#backend/cache/item.ts';
 import { extensionsIn } from '#backend/cache/named-extensions.ts';
 import { sortKey } from '#backend/cache/order.ts';
 import type { Setup } from '#backend/cache/setup.ts';
 import { commentsOf } from '#backend/files/now.ts';
-import type { SavedAsset, SavedTask } from '#backend/files/read.ts';
+import type { SavedRecord } from '#backend/files/read.ts';
 import { valuesOf } from '#backend/files/values.ts';
 import { type Sentence } from '#backend/rules/sentence.ts';
 import { commentProblems, threadsOf } from '#backend/rules/comments.ts';
-import { addedFacts, addedWords, namesIn, parentsOf, refersOf, type Whose } from './property-facts.ts';
+import { addedFacts, addedWords, namesIn, parentsOf, refersOf, subtypeFacts } from './property-facts.ts';
 
 type Status = NonNullable<Own['row']['status']>;
 
 /** What only a task or only an asset can say. */
 interface Said extends Pick<Item, 'row'>, Pick<Own, 'origin'> {
-  readonly type: string;
   /** What it sits under besides what its properties say. */
   readonly names: Own['names'];
   readonly status: Status;
@@ -27,25 +26,30 @@ interface Said extends Pick<Item, 'row'>, Pick<Own, 'origin'> {
   readonly problems: readonly Sentence[];
 }
 
-export function recordItem(saved: SavedTask | SavedAsset, said: Said, setup: Setup): Item {
-  const { id, kind, events } = saved;
+export function recordItem(saved: SavedRecord, said: Said, setup: Setup): Item {
+  const { id, type, subtype, events } = saved;
   const { name, about } = saved.text;
-  const { type, status, choice, facts, row, names, origin, steps, problems } = said;
+  const { status, choice, facts, row, names, origin, steps, problems } = said;
   const [created, at] = [events.at(0), events.at(-1)].map((event) => event?.at.getTime());
   const comments = commentsOf(saved);
   const values = valuesOf(saved);
-  const whose: Whose = { type, ...(kind === 'assets' && { subtype: saved.text.type }) };
-  const refers = refersOf(values, whose, setup);
-  const extensions = extensionsIn([saved.text.type, ...namesIn(values, setup.properties)]);
+  const refers = refersOf(values, saved, setup);
+  const extensions = extensionsIn([type, subtype ?? '', ...namesIn(values, setup.properties)]);
   return {
     id,
-    kind,
+    kind: kindOfWork(type),
     type,
     record: id,
     name,
     order: sortKey(name),
-    words: [name, about ?? '', ...addedWords(values, whose, setup)],
-    facts: { ...addedFacts(values, whose, setup), ...facts, ...filled({ created, at }), status: choice },
+    words: [name, about ?? '', ...addedWords(values, saved, setup)],
+    facts: {
+      ...addedFacts(values, saved, setup),
+      ...subtypeFacts(saved),
+      ...facts,
+      ...filled({ created, at }),
+      status: choice,
+    },
     row: {
       place: saved.place,
       ...filled({ about: about ?? undefined, folder: 'folder' in saved ? saved.folder : saved.place }),
@@ -63,7 +67,7 @@ export function recordItem(saved: SavedTask | SavedAsset, said: Said, setup: Set
           comments: threadsOf(comments).flatMap(({ comment, resolved }) => (comment.deleted ? [] : { resolved })),
         },
       },
-      names: { ...parentsOf(values, whose, setup), ...names },
+      names: { ...parentsOf(values, saved, setup), ...names },
       ...(refers.length > 0 && { refers }),
       ...(origin !== undefined && { origin }),
     },

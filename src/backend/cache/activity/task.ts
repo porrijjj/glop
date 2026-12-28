@@ -10,7 +10,7 @@ import { setHappening } from './new-value.ts';
 type Event = SavedTask['events'][number];
 
 export function taskEvents(saved: SavedTask, setup: Setup): Item[] {
-  const { id, text, events } = saved;
+  const { events } = saved;
   const { collections } = setup;
   const idOf = (own: string) => collections.ids.choice('', 'status', own);
   // With a wrong clock somebody can say something before it was there
@@ -22,7 +22,7 @@ export function taskEvents(saved: SavedTask, setup: Setup): Item[] {
     if (event.what === 'commented') return commentHappening(event, { status }, { question: questions.get(event.id) });
     if (event.what === 'answered')
       return answerHappening(event, threads.get(event.comment) ?? event.comment, { status });
-    if (event.what === 'set') return setHappening(event, { type: text.type }, setup);
+    if (event.what === 'set') return setHappening(event, saved, setup);
     const { who, at, order, what, to } = event;
     const own = { id: event.id, at, order, ...(who && { who }) };
     status = idOf(to);
@@ -37,6 +37,6 @@ export function taskEvents(saved: SavedTask, setup: Setup): Item[] {
 
   return events.flatMap((event) => {
     const happened = event.what === 'deleted' ? undefined : happening(event);
-    return happened ? eventItem({ id, type: text.type }, happened) : [];
+    return happened ? eventItem(saved, happened) : [];
   });
 }

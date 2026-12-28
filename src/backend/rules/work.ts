@@ -10,3 +10,8 @@ const counted = definitions.properties.find(({ id }) => id === 'status-category'
 export const workTypes: readonly string[] = definitions.types.map(({ id }) => id).filter((id) => id in counted);
 
 export const isWork = (type: string): boolean => type in counted;
+
+const staged: ReadonlySet<string> = new Set(definitions.types.filter(({ stages }) => stages).map(({ id }) => id));
+
+/** Whether the rules about steps say where a record of this type stands. Somebody moves any other by hand. */
+export const hasStages = (type: string): boolean => staged.has(type);

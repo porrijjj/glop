@@ -20,7 +20,7 @@ test('a task in a deleted epic says which one that was, and nothing else gets it
   const { row, path = '' } = await asking.show({ name: (await asking.add(party)).row.id });
   await asking.set({ name: EGGS, properties: { epic: row.id } });
   await byHand((all) => {
-    all.happened('tasks', path, { what: 'deleted' });
+    all.happened(path, { what: 'deleted' });
   });
   expect((await asking.show({ name: EGGS })).problems).toEqual([
     `${EGGS} references deleted epic Party. Choose another or remove it.`,
@@ -34,7 +34,7 @@ test('another asset can have the folder of a deleted one', async () => {
   await expect(asking.add(cake)).rejects.toThrow('is already used by another asset');
   const { path = '' } = await asking.show({ name: LANTERN });
   await byHand((all) => {
-    all.happened('assets', path, { what: 'deleted' });
+    all.happened(path, { what: 'deleted' });
   });
   const { row } = await asking.add(cake);
   await asking.handIn({ name: row.id, stage: 'bake', files: ['base.txt'], by: 'ann' });

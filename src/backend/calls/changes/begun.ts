@@ -9,6 +9,6 @@ export function begun({ saved, step: { stage, part } }: StepHere, all: Change): 
   const isPlanned = ({ steps }: formats.Asset) => part !== undefined || steps.some((one) => one.stage === stage);
   if (isPlanned(text)) return text;
   const planning = (before: formats.Asset) => ({ ...before, steps: [...before.steps, { stage }] });
-  all.edit(formats.asset, textOf('assets', place), planning);
+  all.edit(formats.asset, textOf(place), planning);
   return planning(text);
 }

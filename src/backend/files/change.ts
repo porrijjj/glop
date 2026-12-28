@@ -73,8 +73,8 @@ export class Change {
     id = newId(),
   ): { id: string; place: string } {
     const place = places.newRecord(kind, text.name, id);
-    this.add(kinds[kind].format, places.textOf(kind, place), text);
-    this.happened(kind, place, first);
+    this.add(kinds[kind].format, places.textOf(place), text);
+    this.happened(place, first);
     return { id, place };
   }
 
@@ -157,12 +157,12 @@ export class Change {
    * Adds an event to a record. Its name is never earlier than the last one, so a wrong clock can't put an answer before its
    * question. When that makes it wrong, the event says itself when it happened. One that happened to another record before does so too.
    */
-  happened(kind: places.Kind, record: string, event: AnyEvent, id = newId()): string {
+  happened(record: string, event: AnyEvent, id = newId()): string {
     const now = Date.now();
     const at = Math.max(now, (this.#last.get(record) ?? this.#lastOf(record)) + 1);
     this.#last.set(record, at);
     const said = at - now < NOTICED ? event : { happened_at: new Date(now).toISOString(), ...event };
-    this.make(places.eventAt(record, new Date(at), id), written<AnyEvent>(kinds[kind].event, said));
+    this.make(places.eventAt(record, new Date(at), id), written<AnyEvent>(kinds[places.kindOf(record)].event, said));
     return id;
   }
 

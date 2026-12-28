@@ -11,7 +11,7 @@ import { type Database, unpacked } from './database.ts';
 import type { Own } from './item.ts';
 import { addressesOf, nameOfLink } from './link-names.ts';
 import { type Known, Looking, pushed } from './looking.ts';
-import { LISTED, listed, Naming } from './naming.ts';
+import { HERE, LISTED, listed, Naming } from './naming.ts';
 import { note, setNote } from './notes.ts';
 import { sortKey } from './order.ts';
 
@@ -205,7 +205,7 @@ export class FromOthers {
     return this.#db
       .all<[number]>(
         `select distinct n from facts join items using (n)
-          where facts.kind in ('tasks', 'assets', 'team') and property = ? and type = ? and value in ${LISTED}`,
+          where facts.kind in ${HERE} and property = ? and type = ? and value in ${LISTED}`,
         one.property,
         one.type,
         listed(called.flatMap(({ known }) => known.map(({ id }) => id))),

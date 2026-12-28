@@ -45,6 +45,6 @@ export function addEvent(
   const stands = checkAsset(now, here, { ...saved, text, events }, saved, fresh);
   const revision = stands.now?.steps.get(key)?.revision;
   const isNamed = event.what === 'handed in' || event.what === 'reviewed';
-  all.happened('assets', saved.place, isNamed && revision !== undefined ? { ...event, revision } : event, id);
+  all.happened(saved.place, isNamed && revision !== undefined ? { ...event, revision } : event, id);
   return stands;
 }

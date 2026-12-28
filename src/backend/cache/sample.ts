@@ -84,7 +84,7 @@ export class RandomProject {
     const sample = fill(this.root, (all) => addSample(this.root, all, `lantern-${this.#count}`));
     const steps = [{ stage: 'bake' }, { stage: 'pack' }];
     fill(this.root, (all) => {
-      all.edit(formats.asset, places.textOf('assets', sample.lantern.place), (now) => ({ ...now, steps }));
+      all.edit(formats.asset, places.textOf(sample.lantern.place), (now) => ({ ...now, steps }));
     });
     this.#samples.push(sample);
   };
@@ -96,8 +96,8 @@ export class RandomProject {
     if (sample && this.#random.below(2) === 0) {
       const { eggs, lantern } = sample;
       fill(this.root, (all) => {
-        all.happened('tasks', eggs.place, { what: 'deleted' });
-        all.happened('assets', lantern.place, { what: 'deleted' });
+        all.happened(eggs.place, { what: 'deleted' });
+        all.happened(lantern.place, { what: 'deleted' });
       });
       return;
     }
@@ -106,25 +106,25 @@ export class RandomProject {
 
   readonly #move = (): void => {
     const to = this.#random.one(STATUSES);
-    fill(this.root, (all) => all.happened('tasks', this.#task(), { what: 'moved', to }));
+    fill(this.root, (all) => all.happened(this.#task(), { what: 'moved', to }));
   };
 
   readonly #assign = (): void => {
     const value = this.#random.one([ANN, null, newId(), 'Di']);
-    fill(this.root, (all) => all.happened('tasks', this.#task(), { what: 'set', property: 'assignee', value }));
+    fill(this.root, (all) => all.happened(this.#task(), { what: 'set', property: 'assignee', value }));
   };
 
   readonly #comment = (): void => {
     const said = { what: 'commented', who: WHO, text: `Number ${this.#count}` } as const;
     fill(this.root, (all) => {
-      all.happened('tasks', this.#task(), said);
-      all.happened('assets', this.#sample().lantern.place, said);
+      all.happened(this.#task(), said);
+      all.happened(this.#sample().lantern.place, said);
     });
   };
 
   readonly #discuss = (): void => {
     const { milk, lantern } = this.#sample();
-    const of = this.#random.one([{ kind: 'tasks', ...milk } as const, { kind: 'assets', ...lantern } as const]);
+    const of = this.#random.one([milk, lantern]);
     discuss(this.root, of, this.#random);
   };
 
@@ -134,7 +134,7 @@ export class RandomProject {
     const epic = this.#random.one([null, newId(), ...this.#samples.map(({ eggs }) => eggs.id)]);
     const name = `${this.#count % 12} eggs`;
     fill(this.root, (all) => {
-      all.edit(formats.task, places.textOf('tasks', this.#samples[0]?.eggs.place ?? ''), (now) => ({
+      all.edit(formats.task, places.textOf(this.#samples[0]?.eggs.place ?? ''), (now) => ({
         ...now,
         name,
         type,
@@ -145,7 +145,7 @@ export class RandomProject {
 
   readonly #gather = (): void => {
     const epics = this.#samples.filter(() => this.#random.below(3) === 0).map(({ eggs }) => eggs.id);
-    const place = places.textOf('assets', this.#sample().lantern.place);
+    const place = places.textOf(this.#sample().lantern.place);
     fill(this.root, (all) => {
       all.edit(formats.asset, place, (now) => ({
         ...now,
@@ -167,7 +167,7 @@ export class RandomProject {
     const files = [fileIn(this.#folder(sample), path)];
     const step = this.#random.one(['base.bake', 'top.bake', 'pack']);
     const follows = this.#following(id, 'handed in', step);
-    fill(this.root, (all) => all.happened('assets', place, { what: 'handed in', who: WHO, step, ...follows, files }));
+    fill(this.root, (all) => all.happened(place, { what: 'handed in', who: WHO, step, ...follows, files }));
     judge(this.root, sample.lantern, this.#random);
   };
 
@@ -176,9 +176,7 @@ export class RandomProject {
     const { id, place } = sample.lantern;
     const files = [{ path: 'idea.txt' }];
     const follows = this.#following(id, 'live', 'pack');
-    fill(this.root, (all) =>
-      all.happened('assets', place, { what: 'live', who: WHO, step: 'pack', ...follows, files }),
-    );
+    fill(this.root, (all) => all.happened(place, { what: 'live', who: WHO, step: 'pack', ...follows, files }));
     writeFileSync(join(this.#folder(sample), 'idea.txt'), `Idea ${this.#count}`);
   };
 
@@ -197,7 +195,7 @@ export class RandomProject {
 
   /** So that nobody can read it, and back again the next time. */
   readonly #break = (): void => {
-    const file = join(this.root, places.textOf('tasks', this.#sample().milk.place));
+    const file = join(this.root, places.textOf(this.#sample().milk.place));
     const text = readFileSync(file, 'utf8');
     writeFileSync(file, text.startsWith('<') ? text.slice(1) : `<${text}`);
   };
@@ -212,7 +210,7 @@ export class RandomProject {
     }
     const { place } = this.#sample().milk;
     const events = join(this.root, places.eventsOf(place));
-    fill(this.root, (all) => all.happened('tasks', place, { what: 'moved', to: 'done' }));
+    fill(this.root, (all) => all.happened(place, { what: 'moved', to: 'done' }));
     const file = join(events, readdirSync(events).toSorted().at(-1) ?? '');
     const text = readFileSync(file, 'utf8');
     this.#half = { file, text };
@@ -239,7 +237,7 @@ export class RandomProject {
     };
     const properties = this.#random.one([[], [saved], [calculated]]);
     fill(this.root, (all) => {
-      all.edit(formats.task, places.textOf('tasks', this.#sample().eggs.place), (now) => ({
+      all.edit(formats.task, places.textOf(this.#sample().eggs.place), (now) => ({
         ...now,
         properties: { ...now.properties, tray: ANN },
       }));

@@ -1,5 +1,6 @@
 /** Which assets are forks of one another. */
 import type { Database } from './database.ts';
+import { inSql, WORK } from './item.ts';
 
 const originOf = (db: Database, id: string): string | undefined =>
   db.all<[string]>(
@@ -10,7 +11,7 @@ const originOf = (db: Database, id: string): string | undefined =>
 const forksOf = (db: Database, id: string): string[] =>
   db
     .all<[string]>(
-      `select id from items join facts using (n) where facts.kind = 'assets' and property = 'origin' and value = ?
+      `select id from items join facts using (n) where facts.kind in ${inSql(WORK)} and property = 'origin' and value = ?
         order by sort, id`,
       id,
     )

@@ -6,9 +6,8 @@ import type { Category } from '#backend/rules/category.ts';
 import { ownProperty } from '#backend/rules/definitions.ts';
 import type { Standing } from './standing.ts';
 
-/** What its type and stages say. Only its type while it breaks a rule, since the others could be wrong too. */
-export const factsOf = ({ asset, now }: Standing, { extension }: ExtensionHere, setup: Setup): Facts => ({
-  'asset-type': asset.type,
+/** What its stages say. Nothing while it breaks a rule, since that could be wrong too. */
+export const factsOf = ({ now }: Standing, { extension }: ExtensionHere, setup: Setup): Facts => ({
   ...(now && { stage: setup.collections.ids.choice(extension.id, 'stage', now.whole.stage) }),
 });
 

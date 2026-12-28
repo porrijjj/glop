@@ -89,7 +89,7 @@ test('an event corrected by hand is found by the first look of the Glopper that 
   try {
     const id = change(root, (all) => {
       const { place } = add('Sugar')(all);
-      return all.happened('tasks', place, { what: 'commented', text: 'Salty' });
+      return all.happened(place, { what: 'commented', text: 'Salty' });
     });
     await first(looksOf());
     await first(looksOf({ isThorough: true }));

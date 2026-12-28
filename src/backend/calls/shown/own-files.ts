@@ -8,13 +8,12 @@ import type { ListedFile } from '#backend/rules/shapes.ts';
 import { fullOf } from './address.ts';
 import type { File } from './facts.ts';
 import { Files } from './files.ts';
-import { type AssetHere, filesWithoutPlan, savedAsset, savedRecord } from './saved.ts';
+import { type AssetHere, filesBesideSteps, savedAsset, savedRecord } from './saved.ts';
 
 /** The files that a record itself lists. Those of an asset belong to its steps, as long as somebody can say where it stands. */
 function listOf(now: Now, record: StoredRecord, saved = savedRecord(now, record)): readonly ListedFile[] {
   if (record.row.files) return record.row.files.map(asFile);
-  if (saved?.kind === 'assets') return record.row.stages ? [] : filesWithoutPlan(saved);
-  return saved ? saved.text.files.map(asFile) : [];
+  return saved ? filesBesideSteps(saved, record.row.stages !== undefined) : [];
 }
 
 /** What is known about files of a record, besides those of a step. An extension has properties of its own for its files. */

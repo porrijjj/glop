@@ -33,11 +33,7 @@ export const alsoWrong = (known: readonly Sentence[], broken: readonly string[])
 
 /** What is wrong with what an asset says of its properties. Without its extension nobody knows its rules, and that comes first. */
 export const saidProblems = (
-  saved: Pick<SavedAsset, 'text' | 'events'>,
+  saved: SavedAsset,
   { unknown }: ExtensionHere,
   { properties }: Pick<Setup, 'properties'>,
-): Sentence[] =>
-  eachOnce([
-    ...(unknown === undefined ? [] : [unknown]),
-    ...valuesProblems(saved, { type: 'asset', subtype: saved.text.type }, properties),
-  ]);
+): Sentence[] => eachOnce([...(unknown === undefined ? [] : [unknown]), ...valuesProblems(saved, saved, properties)]);

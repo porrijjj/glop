@@ -15,7 +15,7 @@ afterAll(() => {
   remove(root);
 });
 
-const eggs = () => places.textOf('tasks', sample.eggs.place);
+const eggs = () => places.textOf(sample.eggs.place);
 const about = (words: string) => (now: formats.Task) => ({ ...now, about: words });
 
 test('nothing takes the place of what somebody else changed by hand at the same time', () => {

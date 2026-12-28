@@ -44,7 +44,7 @@ export function standingOf(
   media: Pick<Media, 'look'>,
 ): Standing {
   const { types, unknown } = here;
-  const { asset: recorded, ...known } = currentAsset(types.get(saved.text.type), saved, setup.users);
+  const { asset: recorded, ...known } = currentAsset(types.get(saved.subtype), saved, setup.users);
   const wrong = saidProblems(saved, here, setup);
   if (unknown !== undefined) return { ...known, asset: recorded, recorded, now: undefined, problems: wrong };
   const { found, closed = [] } = filesOf(recorded, saved.folder, media);

@@ -1,10 +1,9 @@
 import { join } from 'node:path';
 import type { AssetEvent } from '#backend/files/events.ts';
 import { currentAsset } from '#backend/files/current.ts';
-import { fill } from '#backend/files/sample.ts';
+import { fill, lookAt, savedAt } from '#backend/files/sample.ts';
 import { History } from '#backend/files/history.ts';
-import { onDisk, outline } from '#backend/files/look.ts';
-import { readAsset, type SavedAsset } from '#backend/files/read.ts';
+import { goesThroughStages, type SavedAsset } from '#backend/files/read.ts';
 import { contentOf } from './content.ts';
 import type { Random } from './random.ts';
 import { SETUP } from './sample-extension.ts';
@@ -13,10 +12,9 @@ import { SETUP } from './sample-extension.ts';
 export const fileIn = (folder: string, path: string) => ({ path, sha256: contentOf(join(folder, path)).sha256 });
 
 function savedIn(root: string, id: string) {
-  const files = onDisk(root);
-  const found = outline(files).assets.get(id);
-  const saved = found && readAsset(files, found).value;
-  if (!saved) throw new Error(`${id} can't be read`);
+  const { files, found } = lookAt(root);
+  const saved = savedAt(files, found, id);
+  if (!saved || !goesThroughStages(saved)) throw new Error(`${id} can't be read`);
   return saved;
 }
 
@@ -26,7 +24,7 @@ export function following(root: string, id: string, what: 'handed in' | 'live', 
   return follows.length > 0 ? { follows } : {};
 }
 
-const typeOf = ({ text }: SavedAsset) => SETUP.extensionOf(text.type).types.get(text.type);
+const typeOf = ({ subtype }: SavedAsset) => SETUP.extensionOf(subtype).types.get(subtype);
 
 /** What a result or a review of the last hand-in of an asset has to name, and the results there are of it. */
 function lastHandIn(root: string, id: string) {
@@ -46,7 +44,7 @@ export function judge(
 ): void {
   const { names, results: seen, reviews } = lastHandIn(root, id);
   let results = seen;
-  const happened = (event: AssetEvent) => fill(root, (all) => all.happened('assets', place, event));
+  const happened = (event: AssetEvent) => fill(root, (all) => all.happened(place, event));
   const who = { name: 'Cy' }; // nobody reviews their own work
   const validate = () => {
     const outcome = random.one(['pass', 'fail', 'open'] as const);

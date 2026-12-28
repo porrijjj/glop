@@ -5,7 +5,7 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import * as formats from './formats.ts';
 import { onDisk, outline } from './look.ts';
 import * as places from './places.ts';
-import { readShared, readTask } from './read.ts';
+import { readRecord, readShared } from './read.ts';
 import { ANN, addProject, addSample, addUser, newProject, put, read, remove, type Sample } from './sample.ts';
 import { change } from './save.ts';
 
@@ -33,7 +33,7 @@ const everything = () => {
   ]);
 };
 
-const eggs = () => places.textOf('tasks', sample.eggs.place);
+const eggs = () => places.textOf(sample.eggs.place);
 const about = (words: string) => (now: formats.Task) => ({ ...now, about: words });
 
 test.each([Number.NaN, Number.POSITIVE_INFINITY])(
@@ -44,7 +44,7 @@ test.each([Number.NaN, Number.POSITIVE_INFINITY])(
       change(root, (all) => {
         all.edit(formats.task, eggs(), about('Ten.'));
         const judged = { step: 'base.bake', hand_in: sample.handIn, finding: 'Good.', data: { value } };
-        all.happened('assets', sample.lantern.place, {
+        all.happened(sample.lantern.place, {
           what: 'validated',
           ...judged,
           validation: 'taste',
@@ -83,12 +83,12 @@ test.each([
   ['"format": 0', 'uses an older format that this version of Glopper cannot read'],
   ['"other": 1', 'missing format; expected format 2'],
 ])('a file with %s is refused for that alone, and nothing else is', (says, why) => {
-  const place = places.textOf('tasks', sample.milk.place);
+  const place = places.textOf(sample.milk.place);
   const before = readFileSync(join(root, place), 'utf8');
   put(root, place, before.replace('"format": 2', says).replace('"name"', '"called"'));
   const files = onDisk(root);
-  const { tasks, problems } = outline(files);
-  const wrong = [...tasks.values()].flatMap((one) => readTask(files, one).problems);
+  const { records, problems } = outline(files);
+  const wrong = [...records.values()].flatMap((one) => readRecord(files, one).problems);
   put(root, place, before);
   expect([...problems, ...wrong]).toEqual([{ place, why, isLost: true }]);
 });
@@ -122,11 +122,11 @@ function movedLater(hours: number, id: string): string {
 }
 const milk = () => {
   const files = onDisk(root);
-  const found = outline(files).tasks.get(sample.milk.id);
+  const found = outline(files).records.get(sample.milk.id);
   if (!found) throw new Error('The sample is gone');
-  return readTask(files, found);
+  return readRecord(files, found);
 };
-const moveMilk = () => change(root, (all) => all.happened('tasks', sample.milk.place, { what: 'moved', to: 'to-do' }));
+const moveMilk = () => change(root, (all) => all.happened(sample.milk.place, { what: 'moved', to: 'to-do' }));
 
 test('an event comes after the last one, but nothing comes after one from the future', () => {
   movedLater(1, 'wwwwwwwwww');
@@ -141,7 +141,7 @@ test('an event comes after the last one, but nothing comes after one from the fu
 });
 
 test('two changes that Git put together can break a rule, which stops no other change and can be corrected', () => {
-  const place = places.textOf('tasks', sample.milk.place);
+  const place = places.textOf(sample.milk.place);
   const before = readFileSync(join(root, place), 'utf8');
   put(root, place, before.replace('"pull-request": null', '"pull-request": "https://example.org/pull/3"'));
   const { value, problems } = milk();
@@ -180,7 +180,7 @@ test('what a stopped program left halfway is undone by the next change', async (
     change(process.argv[1], (all) => {
       all.copy(process.argv[1] + '/glopper/project.json', 'art/empty/new/deep');
       all.edit(formats.task, process.argv[2], (now) => ({ ...now, about: 'Ten.' }));
-      all.happened('tasks', process.argv[3], { what: 'moved', to: 'done' });
+      all.happened(process.argv[3], { what: 'moved', to: 'done' });
     });`;
   await running(program, eggs(), sample.eggs.place);
   expect(everything()).not.toEqual(before);
@@ -202,7 +202,7 @@ test('a new file is never half written, also where one file cannot have two name
     };
     syncBuiltinESMExports();
     const { change } = await import('#backend/files/save.ts');
-    change(process.argv[1], (all) => all.happened('tasks', process.argv[2], { what: 'moved', to: 'done' }));`;
+    change(process.argv[1], (all) => all.happened(process.argv[2], { what: 'moved', to: 'done' }));`;
   expect(await running(program, sample.eggs.place)).toBe(0);
   const added = everything().filter(([name]) => !before.some(([known]) => known === name));
   expect(added.map(([, text]) => text?.trim())).toEqual([expect.stringMatching(/^\{.*"done".*\}$/su)]);
@@ -248,8 +248,8 @@ test('what is wrong is named, and hides nothing else', () => {
   expect(() => places.partAt(sample.lantern.place, 'aux')).toThrow('reserved file name on Windows');
   put(root, 'glopper/tasks/half-xxxxxxxxxx/task.json', readFileSync(join(root, eggs()), 'utf8'));
   const files = onDisk(root);
-  const { tasks, problems } = outline(files);
-  const half = [tasks.get('xxxxxxxxxx')].filter((found) => found !== undefined);
+  const { records, problems } = outline(files);
+  const half = [records.get('xxxxxxxxxx')].filter((found) => found !== undefined);
   const shared = readShared(files);
   expect(problems.map((one) => one.place).toSorted()).toEqual(
     [
@@ -260,8 +260,8 @@ test('what is wrong is named, and hides nothing else', () => {
       'art/lantern/glopper.json',
     ].toSorted(),
   );
-  expect([...tasks.keys()].toSorted()).toEqual([sample.eggs.id, 'xxxxxxxxxx'].toSorted());
-  expect(half.flatMap((found) => readTask(files, found).problems).map((one) => one.place)).toEqual([
+  expect([...records.keys()].toSorted()).toEqual([sample.eggs.id, sample.lantern.id, 'xxxxxxxxxx'].toSorted());
+  expect(half.flatMap((found) => readRecord(files, found).problems).map((one) => one.place)).toEqual([
     'glopper/tasks/half-xxxxxxxxxx',
   ]);
   expect(read(sample).asset?.folder).toBeUndefined();

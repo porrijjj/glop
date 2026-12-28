@@ -38,23 +38,23 @@ export const handIn = (step: string, name: string, text: string) =>
     saving((all, sample) => {
       const files = [{ path: `${name}.txt`, sha256: createHash('sha256').update(text).digest('hex') }];
       const event = { what: 'handed in', who, step, ...following(step, sample), files } as const;
-      all.happened('assets', sample.lantern.place, event);
+      all.happened(sample.lantern.place, event);
     }),
   );
 export const again = handIn('base.bake', 'base', 'base, once more\n');
 export const renamed = saving((all, { lantern, handIn: id }) => {
   const files = [{ path: 'bottom.txt', sha256: samples.HASH }];
-  all.happened('assets', lantern.place, { what: 'handed in', who, step: 'base.bake', follows: [id], files });
+  all.happened(lantern.place, { what: 'handed in', who, step: 'base.bake', follows: [id], files });
 });
 export const openTaste = saving((all, { lantern, handIn: id, taste }) => {
   const about = { step: 'base.bake', hand_in: id, follows: [taste] };
   const found = { validation: 'taste', outcome: 'open', finding: 'Too salty? Somebody has to decide.' } as const;
-  all.happened('assets', lantern.place, { what: 'validated', ...about, ...found });
+  all.happened(lantern.place, { what: 'validated', ...about, ...found });
 });
 export const review = (verdict: 'approved' | 'needs changes') =>
   saving((all, { lantern, handIn: id, taste }) => {
     const about = { step: 'base.bake', hand_in: id, results: [taste] };
-    all.happened('assets', lantern.place, {
+    all.happened(lantern.place, {
       what: 'reviewed',
       who,
       ...about,
@@ -68,22 +68,22 @@ export const approveNow = saving((all, sample) => {
   const [id = ''] = new History(samples.read(sample).asset?.events).last('handed in', 'base.bake');
   const about = { step: 'base.bake', hand_in: id, results: [] };
   const said = { user_type: 'person', verdict: 'approved', finding: 'Seen.' } as const;
-  all.happened('assets', sample.lantern.place, { what: 'reviewed', who, ...about, ...said });
+  all.happened(sample.lantern.place, { what: 'reviewed', who, ...about, ...said });
 });
 /** Records the first result again, and approves with only that. */
 export const passAgain = saving((all, { lantern, handIn: id, taste }) => {
   const about = { step: 'base.bake', hand_in: id } as const;
   const found = { validation: 'taste', outcome: 'pass', finding: 'Better than before.' } as const;
-  const result = all.happened('assets', lantern.place, { what: 'validated', ...about, follows: [taste], ...found });
+  const result = all.happened(lantern.place, { what: 'validated', ...about, follows: [taste], ...found });
   const said = { user_type: 'person', verdict: 'approved', finding: 'Seen.' } as const;
-  all.happened('assets', lantern.place, { what: 'reviewed', who, ...about, ...said, results: [result] });
+  all.happened(lantern.place, { what: 'reviewed', who, ...about, ...said, results: [result] });
 });
 /** Hands in one file in place of what the step has now. */
 export const instead = (name: string, digit: string) =>
   saving((all, sample) => {
     const follows = new History(samples.read(sample).asset?.events).last('handed in', 'base.bake');
     const files = [{ path: `${name}.txt`, sha256: samples.HASH.replaceAll('1', digit) }];
-    all.happened('assets', sample.lantern.place, { what: 'handed in', who, step: 'base.bake', follows, files });
+    all.happened(sample.lantern.place, { what: 'handed in', who, step: 'base.bake', follows, files });
   });
 export const better = both(instead('better', '2'), approveNow);
 /** Shows a picture that has the same name as that of somebody else. */
@@ -93,10 +93,10 @@ export const showPicture = (words: string) =>
     const source = `elsewhere/${name}-${id}/shot.png`;
     samples.put(root, source, words);
     const path = all.copy(join(root, source), places.filesOf(eggs.place, id)).slice(eggs.place.length + 1);
-    all.happened('tasks', eggs.place, { what: 'commented', who, text: words, files: [{ path }] }, id);
+    all.happened(eggs.place, { what: 'commented', who, text: words, files: [{ path }] }, id);
   });
 export const deleteEggs = saving((all, { eggs }) => {
-  all.happened('tasks', eggs.place, { what: 'deleted' });
+  all.happened(eggs.place, { what: 'deleted' });
 });
 export const deleteTop = saving((all, { lantern }) => {
   all.edit(formats.part, places.partAt(lantern.place, 'top'), (now) => ({ ...now, deleted: true }));
@@ -106,29 +106,29 @@ export const callTop = (name: string) =>
     all.edit(formats.part, places.partAt(lantern.place, 'top'), (now) => ({ ...now, name }));
   });
 export const comment = saving((all, { lantern }) => {
-  all.happened('assets', lantern.place, { what: 'commented', who, text: 'Nice.' });
+  all.happened(lantern.place, { what: 'commented', who, text: 'Nice.' });
 });
 export const move = (task: 'eggs' | 'milk', to: string) =>
   saving((all, sample) => {
-    all.happened('tasks', sample[task].place, { what: 'moved', to });
+    all.happened(sample[task].place, { what: 'moved', to });
   });
 export const assign = saving((all, { eggs }) => {
-  all.happened('tasks', eggs.place, { what: 'set', property: 'assignee', value: samples.ANN });
+  all.happened(eggs.place, { what: 'set', property: 'assignee', value: samples.ANN });
 });
 export const say = (words: Partial<formats.Task>) =>
   saving((all, { eggs }) => {
-    all.edit(formats.task, places.textOf('tasks', eggs.place), (now) => ({ ...now, ...words }));
+    all.edit(formats.task, places.textOf(eggs.place), (now) => ({ ...now, ...words }));
   });
 export const give = (values: formats.Task['properties']) =>
   saving((all, { eggs }) => {
-    all.edit(formats.task, places.textOf('tasks', eggs.place), (now) => ({
+    all.edit(formats.task, places.textOf(eggs.place), (now) => ({
       ...now,
       properties: { ...now.properties, ...values },
     }));
   });
 export const tag = (id: string) =>
   saving((all, { lantern }) => {
-    all.edit(formats.asset, places.textOf('assets', lantern.place), ({ properties, ...now }) => ({
+    all.edit(formats.asset, places.textOf(lantern.place), ({ properties, ...now }) => ({
       ...now,
       properties: { ...properties, tags: ['cakes/small', id] },
     }));

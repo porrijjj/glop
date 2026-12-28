@@ -63,7 +63,7 @@ class Told {
       case 'validated':
         return this.#moved(own, event, moment);
       case 'set':
-        return setHappening(event, { type: 'asset', subtype: this.#saved.text.type }, this.#setup);
+        return setHappening(event, this.#saved, this.#setup);
       case 'live': // the files themselves say when somebody last changed them
       case 'assigned':
       case 'deleted':
@@ -163,11 +163,10 @@ function copiedIn({ text: { fork } }: SavedAsset): (event: Moment['event']) => b
 
 export function assetEvents(saved: SavedAsset, now: Now, here: ExtensionHere, setup: Setup): Item[] {
   const told = new Told(saved, now, here, setup);
-  const owner = { id: saved.id, type: 'asset', assetType: saved.text.type };
   const isCopied = copiedIn(saved);
   return Array.from(replay(saved, here, setup), (moment) =>
     isCopied(moment.event) ? [] : [told.itself(moment) ?? [], told.consequences(moment)],
   )
     .flat(2)
-    .map((one) => eventItem(owner, one));
+    .map((one) => eventItem(saved, one));
 }

@@ -6,15 +6,12 @@ import { byCharacter } from '#backend/rules/lists.ts';
 import { ColumnOfRecords } from './column-of-records.ts';
 import { Column } from './column.ts';
 import type { Database, Fact, Value } from './database.ts';
-import type { Kind } from './item.ts';
+import { type Kind, WORK } from './item.ts';
 import { changedSince, versionOf } from './notes.ts';
 import { NOTHING, Numbers } from './numbers.ts';
 
 /** With more changes than this, loading everything again takes no longer. */
 const MANY = 5000;
-
-/** What something can happen to. */
-const WORK: readonly Kind[] = ['assets', 'tasks'];
 
 interface Known {
   readonly id: string;

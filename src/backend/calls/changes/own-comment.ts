@@ -37,7 +37,6 @@ export const editComment: Changes<typeof calls.editComment> = (now, takes, all) 
   // Whoever goes back to words they have saved before wants them once more
   const isNew = id !== undefined && !isSavedAs(now.db, saved.place, id);
   all.happened(
-    saved.kind,
     saved.place,
     { what: 'comment edited', ...event, ...(text !== undefined && { text }) },
     isNew ? id : undefined,
@@ -47,6 +46,6 @@ export const editComment: Changes<typeof calls.editComment> = (now, takes, all) 
 
 export const deleteComment: Changes<typeof calls.deleteComment> = (now, takes, all) => {
   const { saved, event, shown } = ownSaid(now, takes);
-  all.happened(saved.kind, saved.place, { what: 'comment deleted', ...event });
+  all.happened(saved.place, { what: 'comment deleted', ...event });
   return shown;
 };

@@ -30,9 +30,9 @@ const missing = () => {
 };
 /** Gives a task a value of a property that an extension brings. */
 function paint(property: string) {
-  const [task] = lookAt(root).found.tasks.values();
+  const [task] = lookAt(root).found.records.values();
   fill(root, (all) => {
-    all.edit(formats.task, textOf('tasks', task?.place ?? ''), (now) => ({
+    all.edit(formats.task, textOf(task?.place ?? ''), (now) => ({
       ...now,
       properties: { [property]: 'red' },
     }));

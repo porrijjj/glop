@@ -39,13 +39,14 @@ export class Kept implements Files {
 
   /** Those that are about the whole project. */
   static shared(db: Database): Kept {
-    const { HOME, recordsIn } = places;
-    const [first, second] = [recordsIn('assets'), recordsIn('tasks')];
-    return new Kept(db, [
-      ...Kept.#between(db, `${HOME}/`, `${first}/`),
-      ...Kept.#between(db, after(first), `${second}/`),
-      ...Kept.#between(db, after(second), after(HOME)),
-    ]);
+    const { HOME } = places;
+    const folders = places.RECORDS.toSorted();
+    const from = [`${HOME}/`, ...folders.map(after)];
+    const to = [...folders.map((folder) => `${folder}/`), after(HOME)];
+    return new Kept(
+      db,
+      from.flatMap((first, at) => Kept.#between(db, first, to[at] ?? '')),
+    );
   }
 }
 

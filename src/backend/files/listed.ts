@@ -8,9 +8,7 @@ import type { TaskEvent } from './events.ts';
 import { anyFileAt, placeInside } from './file-at.ts';
 import { newId } from './ids.ts';
 import { filesOf, formerly, hasRoom } from './places.ts';
-import { type SavedAsset, type SavedTask, withPlace } from './read.ts';
-
-type Saved = SavedTask | SavedAsset;
+import { goesThroughStages, type SavedRecord as Saved, withPlace } from './read.ts';
 
 /** The folders that each of these places is in, below the last one that all of them are in. */
 function foldersOf(all: readonly string[]): Map<string, string[]> {
@@ -51,7 +49,7 @@ type Said = Omit<Extract<TaskEvent, { what: 'commented' }>, 'files'>;
 
 /** One that an asset has in its own folder stays there. */
 function listedWith(saved: Saved, all: readonly string[], id: string, change: Change): Listed[] {
-  if (saved.kind === 'tasks') return copiedTo(saved, all, id, change);
+  if (!goesThroughStages(saved)) return copiedTo(saved, all, id, change);
   const own = new Map(all.map((place) => [place, isAddress(place) ? undefined : ownFile(saved, place, change)]));
   const others = all.filter((place) => !own.get(place));
   const copies = new Map(copiedTo(saved, others, id, change).map((file, at) => [others[at], file]));
@@ -83,7 +81,7 @@ export function commented(
   all: Change,
 ): string {
   const files = (places ?? added) && shownWith(saved, { files: places, added }, id, all);
-  return all.happened(saved.kind, saved.place, { ...said, ...(files && { files }) }, id);
+  return all.happened(saved.place, { ...said, ...(files && { files }) }, id);
 }
 
 /** Whether a comment that is saved shows exactly these files, as they are now, and asks the same. */
@@ -94,7 +92,7 @@ export function showsSame(
   all: Change,
 ): boolean {
   const listed = shownWith(saved, shows, id, all).map((file) =>
-    saved.kind === 'assets' ? withPlace(file, saved.place) : file,
+    goesThroughStages(saved) ? withPlace(file, saved.place) : file,
   );
   return isDeepStrictEqual([files, question], [listed, asked]);
 }

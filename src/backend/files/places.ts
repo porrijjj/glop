@@ -24,13 +24,17 @@ export const MARKER = 'glopper.json';
 /** What can be made again at any time. Git leaves it out. */
 export const MADE = '.glopper';
 
-export const recordsIn = (kind: Kind): string => `${HOME}/${kind}`;
+const recordsIn = (kind: Kind): string => `${HOME}/${kind}`;
 /** What only records of one kind have. */
 const KINDS: Readonly<Record<Kind, { readonly text: string; readonly isByMonth: boolean }>> = {
   // Those made in one month share a folder, so no folder gets too large
   tasks: { text: 'task.json', isByMonth: true },
   assets: { text: 'asset.json', isByMonth: false },
 };
+/** The folders that all records are in. */
+export const RECORDS: readonly string[] = Object.keys(KINDS).map((kind) => `${HOME}/${kind}`);
+/** How the record in this folder is saved, as long as that differs. Only what finds, reads and writes files asks. */
+export const kindOf = (record: string): Kind => (isIn(record, recordsIn('assets')) ? 'assets' : 'tasks');
 /** Where a new one goes. A record can also lie in any other folder in there. */
 export function newRecord(kind: Kind, name: string, id: string, made = new Date()): string {
   const month = KINDS[kind].isByMonth ? `${made.toISOString().slice(0, 'YYYY-MM'.length)}/` : '';
@@ -52,8 +56,13 @@ function wordAt(folder: string, id: string): string {
   return `${folder}/${id}.json`;
 }
 
+/** The name of a file without its ending. */
+export const nameOf = (place: string): string | undefined => /([^/]+)\.json$/u.exec(place)?.[1];
+/** The ID that a file is called after, unless nothing can have that. */
+export const wordOf = (place: string): string | undefined => word.safeParse(nameOf(place)).data;
+
 /** What is said about a record. */
-export const textOf = (kind: Kind, record: string): string => `${record}/${KINDS[kind].text}`;
+export const textOf = (record: string): string => `${record}/${KINDS[kindOf(record)].text}`;
 export const partsOf = (record: string): string => `${record}/parts`;
 export const partAt = (record: string, id: string): string => wordAt(partsOf(record), id);
 export const eventsOf = (record: string): string => `${record}/${EVENTS}`;

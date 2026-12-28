@@ -37,14 +37,14 @@ export const answer: Changes<typeof calls.answer> = (now, takes, all) => {
   if (option !== null && (text ?? rest.added) !== undefined)
     throw new Refused('Text is only allowed with other. Use glopper reply to say more');
   if (option === null) say(now, { ...rest, text }, all, { answers: thread }, () => ({}));
-  if (option !== before) all.happened(saved.kind, saved.place, { what: 'answered', ...event, option });
+  if (option !== before) all.happened(saved.place, { what: 'answered', ...event, option });
   return shown;
 };
 
 export const deleteAnswer: Changes<typeof calls.deleteAnswer> = (now, takes, all) => {
   const { saved, before, event, shown } = answering(now, takes);
   if (before === undefined) throw new Refused(`You have not answered question ${takes.comment}`);
-  all.happened(saved.kind, saved.place, { what: 'answer deleted', ...event });
+  all.happened(saved.place, { what: 'answer deleted', ...event });
   return shown;
 };
 
@@ -54,6 +54,6 @@ export const closeQuestion: Changes<typeof calls.closeQuestion> = (now, takes, a
   if (one.who?.by !== calledOf(event.who))
     throw new Refused(`Question ${id} was asked by another user. You can only close your own questions`);
   if (question.stands === 'closed') throw new Refused(`Question ${id} is already closed`);
-  all.happened(saved.kind, saved.place, { what: 'question closed', ...event });
+  all.happened(saved.place, { what: 'question closed', ...event });
   return shown;
 };

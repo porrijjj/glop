@@ -43,23 +43,21 @@ export interface Files extends Pick<Look, 'shut'> {
   readonly text: (place: string) => string;
 }
 
-/** A task or an asset by its files, none of them read. */
+/** A record by its files, none of them read. */
 export interface Found {
   readonly id: string;
   /** Its folder. */
   readonly place: string;
   readonly files: readonly string[];
-}
-export interface FoundAsset extends Found {
-  /** Where its own files are. None while no folder, or more than one, says it is this asset's. */
-  readonly folder: string | undefined;
+  /** Where the files of an asset are. None while no folder, or more than one, says it is this asset's. */
+  readonly folder?: string | undefined;
   /** Why nobody knows that, one sentence for each folder that can be it and that nobody can look into. */
   readonly shut?: readonly string[];
 }
 
 export interface Outline {
-  readonly tasks: ReadonlyMap<string, Found>;
-  readonly assets: ReadonlyMap<string, FoundAsset>;
+  /** By their IDs. */
+  readonly records: ReadonlyMap<string, Found>;
   /** What is wrong between files, such as two with one ID. */
   readonly problems: readonly Problem[];
 }
@@ -207,18 +205,17 @@ export function onDisk(root: string): Files {
   return { places: files, shut, ...textsIn(root) };
 }
 
-/** The files of each record of a kind, by its folder. */
-function foldersOf(kind: places.Kind, files: Files, problems: Problems): Map<string, readonly string[]> {
-  const home = `${places.recordsIn(kind)}/`;
+/** The files of each record in a folder of records, by its own folder. */
+function foldersIn(home: string, files: Files, problems: Problems): Map<string, readonly string[]> {
   const folders = Map.groupBy(
-    [...files.places.keys()].filter((place) => place.startsWith(home)),
+    [...files.places.keys()].filter((place) => place.startsWith(`${home}/`)),
     (place) => places.recordOf(place) ?? '',
   );
   for (const place of folders.get('') ?? [])
     problems.add(place, 'not inside a folder ending with a valid ID; move it elsewhere');
   folders.delete('');
   for (const place of folders.keys()) {
-    const text = places.textOf(kind, place);
+    const text = places.textOf(place);
     if (files.places.has(text) || files.shut.has(text)) continue;
     problems.add(place, 'parent record was deleted; delete this file too or restore the record from Git');
     folders.delete(place);
@@ -227,25 +224,17 @@ function foldersOf(kind: places.Kind, files: Files, problems: Problems): Map<str
 }
 
 /** Those with an ID that no other record has, whatever it is. */
-function recordsIn(
-  { tasks, assets }: Readonly<Record<places.Kind, ReadonlyMap<string, readonly string[]>>>,
-  problems: Problems,
-): Record<places.Kind, Map<string, Found>> {
-  const named = Map.groupBy([...tasks.keys(), ...assets.keys()], (place) => idIn(place) ?? '');
-  const only = [...problems.apart(named)];
-  const found = (folders: ReadonlyMap<string, readonly string[]>) =>
-    new Map(
-      only.flatMap(([id, place]): [string, Found][] => {
-        const own = folders.get(place);
-        return own ? [[id, { id, place, files: own }]] : [];
-      }),
-    );
-  return { tasks: found(tasks), assets: found(assets) };
+function recordsIn(files: Files, problems: Problems): Map<string, Found> {
+  const folders = new Map(places.RECORDS.flatMap((home) => [...foldersIn(home, files, problems)]));
+  const named = Map.groupBy(folders.keys(), (place) => idIn(place) ?? '');
+  return new Map(
+    Array.from(problems.apart(named), ([id, place]) => [id, { id, place, files: folders.get(place) ?? [] }]),
+  );
 }
 
 /** Each folder of an asset that is in the one of another, with the IDs of both. */
-export function nested(assets: ReadonlyMap<string, FoundAsset>) {
-  const all = new Map(Array.from(assets.values(), ({ id, folder }) => [folder, id]));
+export function nested(records: ReadonlyMap<string, Found>) {
+  const all = new Map(Array.from(records.values(), ({ id, folder }) => [folder, id]));
   return [...all].flatMap(([folder = '', id]) => {
     const names = folder.split('/');
     const above = folder === '' ? [] : names.map((_, at) => names.slice(0, at).join('/'));
@@ -256,33 +245,30 @@ export function nested(assets: ReadonlyMap<string, FoundAsset>) {
   });
 }
 
+/** Nobody has read what type it is, so only its place can say. */
+const canHaveFolder = (found: Found | undefined) => found !== undefined && places.kindOf(found.place) === 'assets';
+
 export function outline(files: Files): Outline {
   const problems = new Problems();
-  const { tasks, assets } = recordsIn(
-    { tasks: foldersOf('tasks', files, problems), assets: foldersOf('assets', files, problems) },
-    problems,
+  const records = recordsIn(files, problems);
+  const isWhole = ![...files.shut.keys()].some((place) =>
+    places.RECORDS.some((home) => places.kindOf(home) === 'assets' && places.isAlong(place, home)),
   );
-  const isWhole = ![...files.shut.keys()].some((place) => places.isAlong(place, places.recordsIn('assets')));
   const folders = new Map<string, string[]>();
   for (const place of files.places.keys()) {
     if (place.startsWith(`${places.HOME}/`)) continue;
     const id = problems.read(formats.marker, files, place)?.asset;
     if (id === undefined) continue;
-    if (!assets.has(id) && isWhole) problems.add(place, `no asset found with ID ${id}`);
+    if (!canHaveFolder(records.get(id)) && isWhole) problems.add(place, `no asset found with ID ${id}`);
     folders.set(id, [...(folders.get(id) ?? []), place]);
   }
   const only = problems.apart(folders);
-  const isLost = [...assets.keys()].some((id) => !folders.has(id));
-  tellShut(files, new Set([...tasks.values(), ...assets.values()].map(({ place }) => place)), isLost, problems);
+  const isLost = [...records].some(([id, one]) => canHaveFolder(one) && !folders.has(id));
+  tellShut(files, new Set(Array.from(records.values(), ({ place }) => place)), isLost, problems);
   const shut = canBeIts(files);
-  return {
-    tasks,
-    assets: new Map(
-      Array.from(assets, ([id, asset]) => [
-        id,
-        { ...asset, folder: places.folderOf(only.get(id)), ...(!folders.has(id) && { shut }) },
-      ]),
-    ),
-    problems: problems.all,
-  };
+  const withFolder = (one: Found): Found =>
+    canHaveFolder(one)
+      ? { ...one, folder: places.folderOf(only.get(one.id)), ...(!folders.has(one.id) && { shut }) }
+      : one;
+  return { records: new Map(Array.from(records, ([id, one]) => [id, withFolder(one)])), problems: problems.all };
 }

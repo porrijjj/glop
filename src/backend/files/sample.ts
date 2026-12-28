@@ -19,7 +19,7 @@ import { EDITION } from './edition.ts';
 import { fingerprint, newId } from './ids.ts';
 import { type Files, onDisk, type Outline, outline } from './look.ts';
 import * as places from './places.ts';
-import { readAsset, readTask, type SavedAsset, type SavedTask } from './read.ts';
+import { goesThroughStages, readRecord, type SavedAsset, type SavedRecord, type SavedTask } from './read.ts';
 
 export const ANN = newId();
 export const HASH = '1'.repeat(64);
@@ -144,17 +144,17 @@ export function addSample(root: string, all: Change, name: string): Sample {
   const to = { what: 'created', to: 'to-do' } as const;
   const eggs = all.record('tasks', taskNamed(`Buy eggs ${name}`), to);
   const milk = all.record('tasks', taskNamed(`Buy milk ${name}`), to);
-  const said = all.happened('tasks', milk.place, { what: 'commented', who: { user: ANN }, text: 'Fresh?' });
+  const said = all.happened(milk.place, { what: 'commented', who: { user: ANN }, text: 'Fresh?' });
   const lantern = all.record('assets', assetNamed(`Lantern ${name}`), { what: 'created' });
   all.own(`art/${name}`, lantern.id);
   for (const part of ['base', 'top']) addPart(all, lantern.place, part);
-  const handIn = all.happened('assets', lantern.place, {
+  const handIn = all.happened(lantern.place, {
     what: 'handed in',
     who: { user: ANN },
     step: 'base.bake',
     files: [{ path: 'base.txt', sha256: HASH }],
   });
-  const taste = all.happened('assets', lantern.place, {
+  const taste = all.happened(lantern.place, {
     what: 'validated',
     step: 'base.bake',
     hand_in: handIn,
@@ -174,12 +174,20 @@ export function lookAt(root: string): Project {
   return { files, found: outline(files) };
 }
 
+/** What the files of a record say. */
+export function savedAt(files: Files, { records }: Outline, id: string): SavedRecord | undefined {
+  const found = records.get(id);
+  return found && readRecord(files, found).value;
+}
+
 /** What the files of a sample say. */
 export function read(
   { root, lantern, eggs }: Sample,
   { files, found }: Project = lookAt(root),
 ): { asset: SavedAsset | undefined; task: SavedTask | undefined } {
-  const { tasks, assets } = found;
-  const [asset, task] = [assets.get(lantern.id), tasks.get(eggs.id)];
-  return { asset: asset && readAsset(files, asset).value, task: task && readTask(files, task).value };
+  const [asset, task] = [lantern, eggs].map(({ id }) => savedAt(files, found, id));
+  return {
+    asset: asset && goesThroughStages(asset) ? asset : undefined,
+    task: task && !goesThroughStages(task) ? task : undefined,
+  };
 }
