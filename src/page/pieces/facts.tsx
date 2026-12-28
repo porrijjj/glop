@@ -47,7 +47,7 @@ export function QuietLine({ facts, at, note, end }: LineProps) {
   ));
   if (note !== undefined) {
     return (
-      <div className="hides-first-dots flex flex-wrap items-baseline wrap-anywhere text-soft">
+      <div className="holds-ring overflow-x-clip flex flex-wrap items-baseline wrap-anywhere text-soft">
         {after > 0 && <span className="max-w-full">{drawn.slice(0, after)}</span>}
         <span className="flex max-w-full min-w-0 flex-auto flex-wrap items-baseline">
           {drawn.slice(after)}
@@ -58,7 +58,7 @@ export function QuietLine({ facts, at, note, end }: LineProps) {
   }
   // No paragraph, since what ends it can open facts of its own
   return (
-    <div className="hides-first-dots wrap-anywhere text-soft">
+    <div className="holds-ring overflow-x-clip wrap-anywhere text-soft">
       {drawn.slice(0, after)}
       {after === 0 ? drawn : <span className="inline-block max-w-full">{drawn.slice(after)}</span>}
     </div>
@@ -78,7 +78,7 @@ const Note = ({ says, end }: { says: string; end: ReactNode }) => (
 
 /**
  * Stands in the room that the fact before leaves, and has none of its own. At the start of a line that is outside of it, and
- * hidden there. No line can end between it and what follows.
+ * cut off there. No line can end between it and what follows.
  */
 const Before = () => (
   <span aria-hidden className="whitespace-nowrap">

@@ -897,11 +897,6 @@
   margin-inline: calc(-1 * var(--spacing-1));
   padding-inline: var(--spacing-1);
 }
-/* A line of facts, each with a dot in front of it. That of the first in a line stands left of it. What has the keyboard's ring is
-   still whole. */
-@utility hides-first-dots {
-  clip-path: inset(-100% -100% -100% calc(-1 * var(--spacing-1)));
-}
 @utility no-scroll-bar {
   scrollbar-width: none;
 }
