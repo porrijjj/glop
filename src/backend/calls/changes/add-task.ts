@@ -6,6 +6,7 @@ import * as formats from '#backend/files/formats.ts';
 import { textOf } from '#backend/files/places.ts';
 import { assetCalled } from './changeable.ts';
 import { choose } from './choose.ts';
+import { withoutValues } from './lines-of-values.ts';
 import { signedIfKnown, someone, userIn } from './signed.ts';
 import { taskWith } from './task-text.ts';
 
@@ -41,7 +42,7 @@ export function addTask(now: Before, takes: Takes, all: Change): string {
     pull_request: null,
     mentions: [],
     files: [],
-    properties: {},
+    properties: withoutValues(now.setup.properties, type),
   };
   const who = signedIfKnown(now, takes);
   const text = taskWith(now, empty, takes);

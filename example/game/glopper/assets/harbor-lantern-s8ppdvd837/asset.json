@@ -23,7 +23,9 @@
   ],
 
   "properties": {
-    "flags/colors": "gold crimson"
+    "flags/colors": "gold crimson",
+
+    "hull": null
   },
 
   "steps": [

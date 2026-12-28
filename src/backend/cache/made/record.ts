@@ -2,34 +2,40 @@
 import { type Facts, filled, type Item, type Own } from '#backend/cache/item.ts';
 import { extensionsIn } from '#backend/cache/missing.ts';
 import { sortKey } from '#backend/cache/order.ts';
+import type { Setup } from '#backend/cache/setup.ts';
 import { commentsOf } from '#backend/files/now.ts';
 import type { SavedAsset, SavedTask } from '#backend/files/read.ts';
+import { valuesOf } from '#backend/files/values.ts';
 import { type Sentence } from '#backend/rules/sentence.ts';
 import { commentProblems, threadsOf } from '#backend/rules/comments.ts';
+import { addedFacts, addedRefers, addedWords } from './property-facts.ts';
 
 type Status = NonNullable<Own['row']['status']>;
 
 /** What only a task or only an asset can say. */
-interface Said extends Pick<Item, 'row'>, Pick<Own, 'names' | 'refers' | 'origin'> {
+interface Said extends Pick<Item, 'row'>, Pick<Own, 'names' | 'origin'> {
   readonly type: string;
   readonly status: Status;
   /** The ID its status has in the project. */
   readonly choice: string;
+  /** Besides what its properties say. */
   readonly facts: Facts;
-  /** What somebody could look for besides its name and description. */
+  /** The same for what somebody could look for. */
   readonly words?: readonly string[];
   /** How far each step is, with the user who works on it. */
   readonly steps?: readonly { readonly workflow: string; readonly by?: string }[];
   readonly problems: readonly Sentence[];
 }
 
-export function recordItem(saved: SavedTask | SavedAsset, said: Said): Item {
+export function recordItem(saved: SavedTask | SavedAsset, said: Said, setup: Setup): Item {
   const { id, kind, events } = saved;
   const { name, about } = saved.text;
-  const { type, status, choice, facts, words = [], row, names, refers = [], origin, steps, problems } = said;
+  const { type, status, choice, facts, words = [], row, names, origin, steps, problems } = said;
   const [created, at] = [events.at(0), events.at(-1)].map((event) => event?.at.getTime());
   const comments = commentsOf(saved);
-  const extensions = extensionsIn([saved.text.type, ...Object.keys(saved.text.properties)]);
+  const values = valuesOf(saved);
+  const refers = addedRefers(values, type, setup);
+  const extensions = extensionsIn([saved.text.type, ...Object.keys(values)]);
   return {
     id,
     kind,
@@ -37,8 +43,8 @@ export function recordItem(saved: SavedTask | SavedAsset, said: Said): Item {
     record: id,
     name,
     order: sortKey(name),
-    words: [name, about ?? '', ...words],
-    facts: { ...facts, ...filled({ created, at }), status: choice },
+    words: [name, about ?? '', ...addedWords(values, type, setup), ...words],
+    facts: { ...addedFacts(values, type, setup), ...facts, ...filled({ created, at }), status: choice },
     row: {
       place: saved.place,
       ...filled({ about: about ?? undefined, folder: 'folder' in saved ? saved.folder : saved.place }),

@@ -24,6 +24,7 @@ import {
   deleteTop,
   showPicture,
   say,
+  give,
   tag,
   newTag,
   newTask,
@@ -192,6 +193,11 @@ export const ROWS: readonly Row[] = [
     other: say({ epic: samples.ANN }),
     after: (sample) => [taskOf(sample)?.branch, taskOf(sample)?.epic],
     is: ['eggs', samples.ANN],
+  },
+  {
+    name: 'two properties, one below the other, get their first value',
+    one: give({ cost: 3 }),
+    other: give({ due: '2026-01-02' }),
   },
   {
     name: 'a task is deleted and another one added, and somebody changes the first',

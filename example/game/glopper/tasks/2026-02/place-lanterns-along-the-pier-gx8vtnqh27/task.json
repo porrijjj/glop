@@ -33,14 +33,24 @@
   ],
 
   "properties": {
+    "copies": 14,
+
+    "due": "2026-03-15",
+
+    "flags/colors": "crimson gold",
+
     "flags/crew": [
       "mnq2whrbbs"
     ],
-    "flags/colors": "crimson gold",
+
+    "flags/flagship": null,
+
     "milestone": "level-2",
-    "priority": "must",
+
     "place": "pier",
-    "due": "2026-03-15",
-    "copies": 14
+
+    "priority": "must",
+
+    "size": null
   }
 }

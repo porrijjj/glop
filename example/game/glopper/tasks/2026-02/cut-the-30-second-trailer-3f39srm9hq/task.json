@@ -26,8 +26,22 @@
   "files": [],
 
   "properties": {
-    "milestone": "release",
+    "copies": null,
+
     "due": "2026-03-21",
+
+    "flags/colors": null,
+
+    "flags/crew": null,
+
+    "flags/flagship": null,
+
+    "milestone": "release",
+
+    "place": null,
+
+    "priority": null,
+
     "size": "week"
   }
 }

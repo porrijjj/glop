@@ -119,6 +119,13 @@ export const say = (words: Partial<formats.Task>) =>
   saving((all, { eggs }) => {
     all.edit(formats.task, places.textOf('tasks', eggs.place), (now) => ({ ...now, ...words }));
   });
+export const give = (values: formats.Task['properties']) =>
+  saving((all, { eggs }) => {
+    all.edit(formats.task, places.textOf('tasks', eggs.place), (now) => ({
+      ...now,
+      properties: { ...now.properties, ...values },
+    }));
+  });
 export const tag = (id: string) =>
   saving((all, { lantern }) => {
     all.edit(formats.asset, places.textOf('assets', lantern.place), (now) => ({ ...now, tags: [...now.tags, id] }));

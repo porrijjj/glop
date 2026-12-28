@@ -3,10 +3,9 @@ import type { Facts, Refers } from '#backend/cache/item.ts';
 import { linkFacts, nameOfLink } from '#backend/cache/link-names.ts';
 import type { Added, AddedProperties } from '#backend/cache/record-properties.ts';
 import type { Setup } from '#backend/cache/setup.ts';
-import type { Task } from '#backend/files/formats.ts';
+import type { Values } from '#backend/files/values.ts';
 import { fits } from '#backend/rules/properties.ts';
 
-type Values = Task['properties'];
 type Value = string | number;
 
 /** The properties that a record of this type has values for. One that doesn't fit is a problem, and nothing to show. */

@@ -22,7 +22,22 @@
   "files": [],
 
   "properties": {
+    "copies": null,
+
+    "due": null,
+
+    "flags/colors": null,
+
+    "flags/crew": null,
+
+    "flags/flagship": null,
+
     "milestone": "release",
+
+    "place": null,
+
+    "priority": null,
+
     "size": "week"
   }
 }

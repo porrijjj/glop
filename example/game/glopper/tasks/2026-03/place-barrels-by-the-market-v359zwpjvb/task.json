@@ -24,9 +24,22 @@
   "files": [],
 
   "properties": {
+    "copies": 24,
+
+    "due": null,
+
+    "flags/colors": null,
+
+    "flags/crew": null,
+
+    "flags/flagship": null,
+
     "milestone": "level-2",
-    "priority": "nice",
+
     "place": "market",
-    "copies": 24
+
+    "priority": "nice",
+
+    "size": null
   }
 }

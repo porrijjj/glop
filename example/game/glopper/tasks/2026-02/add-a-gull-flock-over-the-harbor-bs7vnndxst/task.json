@@ -24,10 +24,22 @@
   "files": [],
 
   "properties": {
-    "milestone": "level-2",
-    "priority": "nice",
-    "place": "shore",
+    "copies": 7,
+
     "due": "2026-03-18",
-    "copies": 7
+
+    "flags/colors": null,
+
+    "flags/crew": null,
+
+    "flags/flagship": null,
+
+    "milestone": "level-2",
+
+    "place": "shore",
+
+    "priority": "nice",
+
+    "size": null
   }
 }

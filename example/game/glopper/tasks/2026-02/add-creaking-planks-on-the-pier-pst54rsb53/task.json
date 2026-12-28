@@ -22,9 +22,22 @@
   "files": [],
 
   "properties": {
+    "copies": 6,
+
+    "due": null,
+
+    "flags/colors": null,
+
+    "flags/crew": null,
+
+    "flags/flagship": null,
+
     "milestone": "level-2",
-    "priority": "must",
+
     "place": "pier",
-    "copies": 6
+
+    "priority": "must",
+
+    "size": null
   }
 }

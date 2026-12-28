@@ -19,7 +19,11 @@
     "reusable"
   ],
 
-  "properties": {},
+  "properties": {
+    "flags/colors": null,
+
+    "hull": null
+  },
 
   "steps": [
     {

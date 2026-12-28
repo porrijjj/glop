@@ -6,7 +6,7 @@ import type { Read, SavedTask } from '#backend/files/read.ts';
 import { filesProblems } from './comment-files.ts';
 import { valuesProblems } from './property-problems.ts';
 import { recordItem } from './record.ts';
-import { type AroundTask, factsOf, refersOf, shownOf, wordsOf } from './task-facts.ts';
+import { type AroundTask, factsOf, shownOf, wordsOf } from './task-facts.ts';
 import { taskProblems } from '#backend/rules/tasks.ts';
 import { isLost, told, unreadable } from './unreadable.ts';
 
@@ -25,15 +25,18 @@ export function taskItem(
   const { text } = saved;
   const { epic } = text;
   const category = statuses.find((one) => one.id === task.status)?.category ?? 'to-do';
-  return recordItem(saved, {
-    type: text.type,
-    status: { id: task.status, category },
-    choice: collections.ids.choice('', 'status', task.status),
-    facts: factsOf(text, setup),
-    words: wordsOf(text, setup),
-    row: shownOf(saved, around),
-    names: { ...(epic !== null && { epic }), ...(task.assignee !== undefined && { assignee: task.assignee }) },
-    refers: refersOf(text, setup),
-    problems: [...told(problems), ...valuesProblems(text.properties, text.type, properties), ...filesProblems(saved)],
-  });
+  return recordItem(
+    saved,
+    {
+      type: text.type,
+      status: { id: task.status, category },
+      choice: collections.ids.choice('', 'status', task.status),
+      facts: factsOf(saved),
+      words: wordsOf(saved),
+      row: shownOf(saved, around),
+      names: { ...(epic !== null && { epic }), ...(task.assignee !== undefined && { assignee: task.assignee }) },
+      problems: [...told(problems), ...valuesProblems(saved, text.type, properties), ...filesProblems(saved)],
+    },
+    setup,
+  );
 }

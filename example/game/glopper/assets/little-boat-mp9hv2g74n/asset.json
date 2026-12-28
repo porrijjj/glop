@@ -23,6 +23,8 @@
   ],
 
   "properties": {
+    "flags/colors": null,
+
     "hull": "white teal"
   },
 

@@ -5,6 +5,7 @@ import { homeFor } from '#backend/files/home.ts';
 import { assetWith } from './asset-text.ts';
 import { assetTypeCalled, stepsFor } from './asset-type.ts';
 import { checkAsset } from './checked.ts';
+import { withoutValues } from './lines-of-values.ts';
 import { signedIfKnown } from './signed.ts';
 
 type Takes = Omit<TakesOf<'add'>, 'type'>;
@@ -28,7 +29,7 @@ export function addAsset(now: Before, takes: Takes, all: Change): string {
       epics: [],
       tags: [],
       project_tags: [],
-      properties: {},
+      properties: withoutValues(now.setup.properties, 'asset'),
       steps: stepsFor(kind.type),
       data: null,
       fork: null,

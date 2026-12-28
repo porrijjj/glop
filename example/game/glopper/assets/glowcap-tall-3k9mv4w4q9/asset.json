@@ -19,7 +19,11 @@
     "reusable"
   ],
 
-  "properties": {},
+  "properties": {
+    "flags/colors": null,
+
+    "hull": null
+  },
 
   "steps": [
     {
@@ -43,7 +47,9 @@
       "id": "rtkd8mqsnp",
       "name": "Glowcap"
     },
+
     "stage": "build",
+
     "inherited": {
       "sketch": "35gcdtfckn"
     }

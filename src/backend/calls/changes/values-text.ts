@@ -4,6 +4,7 @@ import type { Before } from '#backend/calls/does.ts';
 import type { Task } from '#backend/files/formats.ts';
 import { holdsItself } from '#backend/rules/nesting.ts';
 import { type Given, given } from './choose.ts';
+import { inOrder } from './lines-of-values.ts';
 import { type For, propertyCalled, strayCalled } from './property-called.ts';
 import { valueOf } from './value-text.ts';
 
@@ -27,8 +28,8 @@ export function valuesWith(
     const own = [...new Set(given(value, property, isSeveral).map((one) => valueOf(now, property, one)))];
     if (property.kind === 'record' && record.itself && own.some((one) => one === record.itself?.id))
       throw new Refused(holdsItself(property.name, record.itself.name));
-    if (own[0] === undefined) all.delete(property.id);
-    else all.set(property.id, isSeveral ? own : own[0]);
+    const [first = null] = own;
+    all.set(property.id, isSeveral && first !== null ? own : first);
   }
-  return Object.fromEntries(all);
+  return inOrder(all);
 }

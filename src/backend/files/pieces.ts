@@ -57,8 +57,13 @@ export const step = z.string().regex(/^[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*
 export const anything = z.record(z.string(), z.json());
 const value = z.union([z.string(), z.number()]);
 const values = z.record(word, value);
-/** A record can also have properties that extensions bring, each with its extension in front. Some can have several values. */
-export const valuesOfRecord = z.record(anyWord, z.union([value, z.array(value).min(1)]));
+const valueOfRecord = z.union([value, z.array(value).min(1)]).nullable();
+/**
+ * A record can also have properties that extensions bring, each with its extension in front. Some can have several values.
+ * One without a value says `null`, so its line is there already when somebody gives it one. Two people who each add the
+ * first line for another property still change the same place in the file, and Git asks them which comes first.
+ */
+export const valuesOfRecord = z.record(anyWord, valueOfRecord);
 
 /** A user by their ID, or the plain name of anyone who isn't on the team. */
 const named = <Shape extends z.ZodRawShape>(shape: Shape) =>

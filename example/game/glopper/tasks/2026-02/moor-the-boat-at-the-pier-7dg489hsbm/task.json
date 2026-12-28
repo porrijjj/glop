@@ -24,15 +24,25 @@
   "files": [],
 
   "properties": {
+    "copies": 1,
+
+    "due": "2026-03-08",
+
+    "flags/colors": null,
+
     "flags/crew": [
       "n2jvrdrb7r",
       "b2vvq95zqz"
     ],
+
     "flags/flagship": "mp9hv2g74n",
+
     "milestone": "level-2",
-    "priority": "must",
+
     "place": "pier",
-    "due": "2026-03-08",
-    "copies": 1
+
+    "priority": "must",
+
+    "size": null
   }
 }

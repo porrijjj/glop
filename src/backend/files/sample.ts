@@ -34,7 +34,7 @@ export const taskNamed = (name: string): formats.Task => ({
   pull_request: null,
   mentions: [],
   files: [],
-  properties: {},
+  properties: { cost: null, due: null },
 });
 const assetNamed = (name: string): formats.Asset => ({
   type: 'cakes/cake',

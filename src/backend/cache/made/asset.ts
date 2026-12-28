@@ -5,7 +5,6 @@ import type { Read, SavedAsset } from '#backend/files/read.ts';
 import { statusOfAsset } from '#backend/rules/statuses.ts';
 import { factsOf, stagesOf, stepsOf, workersIn } from './asset-facts.ts';
 import { type Choosing, coverOfAsset } from './cover.ts';
-import { addedFacts, addedRefers, addedWords } from './property-facts.ts';
 import { recordItem } from './record.ts';
 import type { Standing } from './standing.ts';
 import { isLost, told } from './unreadable.ts';
@@ -23,7 +22,7 @@ export function assetItem(
   { here, setup, ...by }: Around,
 ): Item {
   const { text } = saved;
-  const { epics, fork, properties } = text;
+  const { epics, fork } = text;
   const standing: Standing = isLost(problems) ? { ...found, now: undefined } : found;
   const { now } = standing;
   const { ids } = setup.collections;
@@ -32,21 +31,23 @@ export function assetItem(
   const cover = coverOfAsset(standing, saved.folder, by);
   const stages = stagesOf(standing, owner, setup);
   const steps = stepsOf(standing, setup);
-  return recordItem(saved, {
-    type: 'asset',
-    status: { id, category },
-    choice: ids.choice(owner, 'status', id),
-    facts: { ...addedFacts(properties, 'asset', setup), ...factsOf(standing, here, setup) },
-    words: addedWords(properties, 'asset', setup),
-    row: {
-      ...(stages && { stages }),
-      ...(cover && { cover }),
-      ...(fork && now && { fork: { name: fork.origin.name, stage: ids.choice(owner, 'stage', fork.stage) } }),
+  return recordItem(
+    saved,
+    {
+      type: 'asset',
+      status: { id, category },
+      choice: ids.choice(owner, 'status', id),
+      facts: factsOf(standing, here, setup),
+      row: {
+        ...(stages && { stages }),
+        ...(cover && { cover }),
+        ...(fork && now && { fork: { name: fork.origin.name, stage: ids.choice(owner, 'stage', fork.stage) } }),
+      },
+      names: { epics, assignee: workersIn(steps, category) },
+      ...(fork && now && { origin: fork.origin.id }),
+      ...(steps && { steps }),
+      problems: [...told(problems), ...standing.problems],
     },
-    names: { epics, assignee: workersIn(steps, category) },
-    refers: addedRefers(properties, 'asset', setup),
-    ...(fork && now && { origin: fork.origin.id }),
-    ...(steps && { steps }),
-    problems: [...told(problems), ...standing.problems],
-  });
+    setup,
+  );
 }
