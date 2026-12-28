@@ -23,17 +23,24 @@ interface Props {
   className?: string;
 }
 
-const STROKE = drawnAt[24].line;
-
-const toDrawing = (svg: SVGSVGElement | null) => {
-  if (!svg) return;
-  svg.style.marginLeft = `calc(var(--drawn) * ${(STROKE / 2 - svg.getBBox().x) / 24})`;
+/** How wide and high a drawing is with the air around it. */
+const sideOf = (drawn: IconSize) => {
+  const [before, after] = drawnAt[drawn].air;
+  return before + drawn + after;
 };
+
+const toDrawing = (drawn: IconSize) => (svg: SVGSVGElement | null) => {
+  if (!svg) return;
+  const { line, air } = drawnAt[drawn];
+  svg.style.marginLeft = `calc(var(--drawn) * ${(line / 2 - air[0] - svg.getBBox().x) / sideOf(drawn)})`;
+};
+/** One for each, so it only looks again when another drawing is there. */
+const flushTo = { 24: toDrawing(24), 13: toDrawing(13) } satisfies Record<IconSize, unknown>;
 
 /** One of the smallest size is an arrow, whose line is one whole pixel there. */
 const strokeOf = (size: keyof typeof sizes, bold: boolean) => {
   if (bold) return 3;
-  return size === 1 ? 2 : STROKE;
+  return size === 1 ? 2 : drawnAt[24].line;
 };
 
 /** Every size, from the nearest to this one. */
@@ -42,9 +49,10 @@ const nearestTo = (wanted: IconSize) => iconSizes.toSorted((a, b) => Math.abs(a 
 /** None for one that nobody has. */
 function drawingOf(all: Drawings, wanted: IconSize, size: keyof typeof sizes, bold: boolean) {
   const drawn = nearestTo(wanted).find((one) => all[one] !== undefined) ?? wanted;
-  const [before, after] = drawnAt[drawn].air;
-  const side = before + drawn + after;
+  const [before] = drawnAt[drawn].air;
+  const side = sideOf(drawn);
   return {
+    drawn,
     path: all[drawn],
     viewBox: `${-before} ${-before} ${side} ${side}`,
     stroke: drawn === 24 ? strokeOf(size, bold) : drawnAt[drawn].line,
@@ -56,14 +64,14 @@ const isOwn = (name: string): name is keyof typeof icons => Object.hasOwn(icons,
 export function Icon({ name, size = 2, drawnFor = 24, label, flush = false, bold = false, className = '' }: Props) {
   const brought = use(BroughtIcons);
   const own = isOwn(name);
-  const { path, viewBox, stroke } = drawingOf(own ? icons[name] : (brought[name] ?? {}), drawnFor, size, bold);
+  const { drawn, path, viewBox, stroke } = drawingOf(own ? icons[name] : (brought[name] ?? {}), drawnFor, size, bold);
   return (
     <span
       className={`inline-block flex-none ${sizes[size]} ${className}`}
       {...(label === undefined ? { 'aria-hidden': true } : { role: 'img', 'aria-label': label })}
     >
       <svg
-        ref={flush ? toDrawing : null}
+        ref={flush ? flushTo[drawn] : null}
         viewBox={viewBox}
         className={`sign inline ${own ? 'overflow-visible' : 'overflow-hidden'}`} // nobody looked at every curve of the others
         fill="none"
