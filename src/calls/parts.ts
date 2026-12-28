@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { atStep, call, inProject, record, version } from './call.ts';
 import { asset } from './shapes/asset.ts';
 import { allOf, stepId, words } from './shapes/ids.ts';
-import { names, row } from './shapes/records.ts';
+import { mismatches, names, row } from './shapes/records.ts';
 
 const gives = z.object({
   version,
@@ -13,6 +13,7 @@ const gives = z.object({
   /** As it is afterwards. Left out while nobody can say where it stands. */
   asset: asset.exactOptional(),
   names,
+  mismatches,
 });
 const ofPart = gives.extend({
   /** The ID of the part. */

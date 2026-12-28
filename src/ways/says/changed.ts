@@ -16,6 +16,24 @@ function adviceOn(text: string | null | undefined): string[] {
 
 type Changed = Given<(typeof calls.set)['gives']>;
 
+const WORK = {
+  'to-do': 'none of its work has started',
+  'in-progress': 'its work is in progress',
+  done: 'all of its work is completed',
+} as const;
+
+/** Only a remark, and the same after every change. */
+export const mismatchText = (
+  { mismatches = [] }: Pick<Changed, 'mismatches'>,
+  project: Around['project'],
+): string[] => {
+  const words = new Words(project, {});
+  return mismatches.map(
+    ({ id, type, name, status, work }) =>
+      `${words.type(type)} ${name} (${id}) is ${words.choice('status', status)}, but ${WORK[work]}.`,
+  );
+};
+
 /** The record as it is now. */
 export const recordText = ({ row, names }: Changed, { project }: Around): string[] => [
   rowLine(row, new Words(project, names)),

@@ -65,6 +65,20 @@ export const row = name.extend({
   problems: z.object({ first: z.string(), count: z.number() }).exactOptional(),
 });
 
+/** Each record whose work says something else about where it stands since this change. There are none in nearly every answer. */
+export const mismatches = z
+  .array(
+    z.object({
+      id: recordId,
+      type: typeId,
+      name: z.string(),
+      status: choiceId,
+      /** What all of its work says together. Done also stands for canceled work. */
+      work: z.enum(['to-do', 'in-progress', 'done']),
+    }),
+  )
+  .exactOptional();
+
 export type Face = z.infer<typeof face>;
 export type User = z.infer<typeof user>;
 export type Name = z.infer<typeof name>;
