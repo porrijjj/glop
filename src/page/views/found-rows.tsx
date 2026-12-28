@@ -7,7 +7,7 @@ import type { Shown } from './facts.tsx';
 import { Files } from './files.tsx';
 import type { Opened } from './folds.ts';
 import { Behind, outcomes } from './results.tsx';
-import { decidedBy, waitedFor, type Step } from './steps.ts';
+import { decidedBy, waitedFor, type Stage, type Step } from './steps.ts';
 import { ByReviewer } from './who.tsx';
 
 /** A step, and what it is called where there are several. */
@@ -122,8 +122,8 @@ interface Waiting {
   how?: string;
 }
 
-/** One row for everything that a validation, or the review, still has to look at. */
-export function notYet(shown: Shown, steps: readonly Named[], opened: Opened, place: string): Row[] {
+/** One row for everything that a validation, or the review when the stage needs one, still has to look at. */
+export function notYet(shown: Shown, stage: Stage, steps: readonly Named[], opened: Opened, place: string): Row[] {
   const rowOf = ({ id, name, proves, how }: Waiting, own: readonly Named[], behind: readonly ReactNode[]) => {
     if (own.length === 0) return [];
     const parts = own.flatMap(({ step, of }) => (step.part === undefined || of === undefined ? [] : [of]));
@@ -155,7 +155,10 @@ export function notYet(shown: Shown, steps: readonly Named[], opened: Opened, pl
     return rowOf({ id, name, proves, how: decidedBy(validation) }, own, behind);
   });
   const unseen = steps.filter(
-    ({ step }) => step.outcome === undefined && (step.validations.length > 0 || step.review !== undefined),
+    ({ step }) =>
+      stage.unreviewed !== true &&
+      step.outcome === undefined &&
+      (step.validations.length > 0 || step.review !== undefined),
   );
   return [
     ...validations,
