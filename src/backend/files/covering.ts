@@ -33,12 +33,18 @@ export const hasEnded = (last: readonly Known<Found>[], saw: Seen) =>
  * Whether somebody who saw these signed this one off. A pass that only took the place of what they signed off needs nobody
  * again, and one that took the place of a fail does.
  */
-export function isSigned(one: Known<Found>, saw: Seen): boolean {
+export const isSigned = (one: Known<Found>, saw: Seen): boolean => hasPassedSince(one, saw, false);
+
+/** The same while no rule asks for it. Then nobody has to look at the first one either, as long as it passed. */
+export const isQuiet = (one: Known<Found>, saw: Seen): boolean => hasPassedSince(one, saw, true);
+
+/** Whether it and all that it goes back to passed, up to those that somebody saw. `canBegin` lets it go back to none of them. */
+function hasPassedSince(one: Known<Found>, saw: Seen, canBegin: boolean): boolean {
   const all = new Set([one]);
   for (const each of all) {
     if (saw.has(each)) continue;
     const before = replacedBy(each);
-    if (each.event.result.outcome !== 'pass' || before.length === 0) return false;
+    if (each.event.result.outcome !== 'pass' || (before.length === 0 && !canBegin)) return false;
     for (const other of before) all.add(other);
   }
   return true;

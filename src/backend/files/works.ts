@@ -38,6 +38,14 @@ export interface Work {
   readonly judgements: Map<string, Judgement>;
 }
 
+/** What the plan and the files say about a step now. */
+export interface Around {
+  /** The steps it is built on. */
+  readonly below: readonly string[];
+  /** Whether a step has other files than were handed in. */
+  readonly isEdited: (step: string) => boolean;
+}
+
 export type Makers = Pick<Step, 'maker' | 'other_makers'>;
 export function makersOf({ makers }: Work): Makers {
   const [maker, ...others] = makers.map(({ who }) => whoOf(who));
@@ -52,6 +60,10 @@ export interface Today {
   /** Whether whoever gave this review may review what they made. */
   readonly mayReview: (made: Makers, review: Parameters<MayReview>[0]) => boolean;
 }
+
+/** Anybody may until the plan, the type and the team are known. */
+export const mayReviewIn = (today: Today | undefined, work?: Work): MayReview =>
+  work && today ? (review) => today.mayReview(makersOf(work), review) : () => true;
 
 const begun = (step: string, holds: string, handIn?: HandIn): Work => ({
   step,
@@ -125,15 +137,8 @@ export class Works {
 
   #heldBy = (id: string) => this.#known.get(id)?.holds ?? id;
 
-  /**
-   * What is different from what a step was built on. Only a plan can add one or take one away. `below` are the steps it is
-   * built on now, and `isEdited` says that one has other files than were handed in.
-   */
-  since(
-    then: BuiltOn,
-    now: BuiltOn,
-    { below, isEdited }: { readonly below: readonly string[]; readonly isEdited: (step: string) => boolean },
-  ): Since {
+  /** What is different from what a step was built on. Only a plan can add one or take one away. */
+  since(then: BuiltOn, now: BuiltOn, { below, isEdited }: Around): Since {
     const isOther = (id: string | undefined, before: string | undefined) =>
       id !== undefined && before !== undefined && this.#heldBy(id) !== this.#heldBy(before);
     return {

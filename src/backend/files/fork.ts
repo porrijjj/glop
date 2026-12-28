@@ -67,10 +67,23 @@ export class Inherited {
     if (judged && step.maker) this.#made(key, step.maker, judged);
     else if (moved) this.handIns[key] = null;
     else throw new Error(`${key} is not finished`);
-    if (!moved) return;
-    const { at, happened_at: _late, hand_in: _first, ...said } = this.#said('moved', [moved.id]);
+    // One that an approval came after says nothing any more
+    if (!moved || step.moved === undefined) return;
+    const { at, happened_at: _late, hand_in: _first, built_on: before, ...said } = this.#said('moved', [moved.id]);
     const handIn = (step.finished && this.handIns[key]) ?? undefined;
-    this.#tell(at, { ...said, ...(handIn !== undefined && { hand_in: handIn }) });
+    // What was something else before is still something else there
+    const isSame = step.finished?.revision === this.#current.today?.revisions.get(key);
+    const builtOn = isSame ? this.#below(before) : step.finished && before;
+    this.#tell(at, {
+      ...said,
+      ...(handIn !== undefined && { hand_in: handIn }),
+      ...(builtOn && { built_on: builtOn }),
+    });
+  }
+
+  /** The same steps with the hand-ins that the second record has. */
+  #below(before: Names['built_on']): Names['built_on'] {
+    return before && Object.fromEntries(Object.keys(before).map((one) => [one, this.handIns[one] ?? '']));
   }
 
   #made(key: string, maker: NonNullable<Step['maker']>, judged: Judged): void {
@@ -80,10 +93,9 @@ export class Inherited {
     const named = allWithOrigins(made, this.#current.history.names.now);
     const own = { step: key, ...(revision !== undefined && { revision }), ...named };
     const handIn = this.#tell(at, { what: 'handed in', who: whoFrom(maker), ...own });
-    const { built_on: before } = judged.names;
-    const below = Object.keys(before ?? {}).map((one): [string, string] => [one, this.handIns[one] ?? '']);
+    const below = this.#below(judged.names.built_on);
     this.handIns[key] = handIn;
-    this.#report({ step: key, hand_in: handIn, ...(before && { built_on: Object.fromEntries(below) }) }, judged);
+    this.#report({ step: key, hand_in: handIn, ...(below && { built_on: below }) }, judged);
   }
 
   #report(names: Names, { results, approvals }: Judged): void {

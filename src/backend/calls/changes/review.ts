@@ -2,6 +2,7 @@ import { Refused } from '#backend/cache/refused.ts';
 import type { Changes } from '#backend/calls/does.ts';
 import type { calls } from '#calls/list.ts';
 import { refuseUnearned, signedOff } from './approvable.ts';
+import { judgedByNow } from './judged-by.ts';
 import { judgedStep, shownBy } from './judged.ts';
 import { shownStep } from './shown-step.ts';
 import { signedBy, userTypeOf } from './signed.ts';
@@ -30,6 +31,7 @@ export const review: Changes<typeof calls.review> = (now, takes, all) => {
     user_type: userType,
     results: isApproval ? signedOff(own) : results.map(({ id }) => id),
     ...(evidence.length > 0 && { evidence }),
+    ...(isApproval && { judged_by: judgedByNow(own) }),
   } as const;
   const after = addEvent(now, own, { event, id: takes.id, fresh: evidence }, all);
   if (isApproval) refuseUnearned(own, after);

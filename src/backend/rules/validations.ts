@@ -1,7 +1,7 @@
 /** Which validations and tools are for a step, and what the results of its report come to. */
 import { addressOf } from './files.ts';
 import { suitsWork } from './asked.ts';
-import type { StagedWork, StagedType, Outcome, Result, Step, Tool, Validation } from './shapes.ts';
+import type { StagedWork, StagedType, Outcome, Report, Result, Step, Tool, Validation } from './shapes.ts';
 
 const suits = (one: Validation | Tool, work: StagedWork, step: Step) =>
   one.stages.includes(step.stage) && suitsWork(one, work);
@@ -18,8 +18,10 @@ export const toolsFor = (type: StagedType, work: StagedWork, step: Step): Tool[]
  * The results that count: of a validation that applies, also one that asks for evidence only since then. The others stay in
  * the file, unused.
  */
-export const resultsFor = (validations: readonly Validation[], { report }: Step): Result[] =>
-  (report?.results ?? []).filter((result) => validations.some(({ id }) => id === result.validation));
+export const resultsFor = (
+  validations: readonly Validation[],
+  { report }: { readonly report?: Report | undefined },
+): Result[] => (report?.results ?? []).filter((result) => validations.some(({ id }) => id === result.validation));
 
 const WORST_FIRST = ['fail', 'open', 'pass'] as const;
 

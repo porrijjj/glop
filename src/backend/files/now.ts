@@ -57,6 +57,7 @@ export function stagedNow(
       parts: Array.from(parts, ([part, { name, parent }]) => ({ id: part, name, ...(parent !== null && { parent }) })),
     }),
     steps: [...steps(text.steps), ...Array.from(parts, ([part, { steps: plan }]) => steps(plan, part)).flat()],
+    ...(history.had && { had: history.had }),
     ...(text.data && { data: text.data }),
   };
 }

@@ -2,9 +2,9 @@ import type { Before, Changes, TakesOf } from '#backend/calls/does.ts';
 import type { Change } from '#backend/files/change.ts';
 import { byHand } from '#backend/rules/staged.ts';
 import type { calls } from '#calls/list.ts';
+import { movedTo } from './judged-by.ts';
 import { choose } from './choose.ts';
 import { shownStep } from './shown-step.ts';
-import { signedIfKnown } from './signed.ts';
 import { stepCalled } from './step-called.ts';
 import { addEvent } from './step-event.ts';
 import { refuseUndone } from './undone.ts';
@@ -14,11 +14,10 @@ export function moveStep(now: Before, takes: TakesOf<'move'>, all: Change): Retu
   const own = stepCalled(now, takes, 'move');
   const { saved, key, step } = own;
   const { id: to } = choose(byHand, takes.status, 'a status of a stage');
-  // Other files need somebody to say again that it is done
-  if (step.moved === to && (to !== 'done' || step.finished)) return shownStep(saved.id, key, false);
-  const handIn = own.history.judged(key)?.names.hand_in;
-  const about = { step: key, to, ...(handIn !== undefined && { hand_in: handIn }) };
-  const event = { what: 'moved', ...signedIfKnown(now, takes), ...about } as const;
+  // Other files, also those of an earlier stage, need somebody to say again that it is done
+  const isFinished = step.finished !== undefined && step.finished.revision === own.today?.revisions.get(key);
+  if (step.moved === to && (to !== 'done' || isFinished)) return shownStep(saved.id, key, false);
+  const event = movedTo(now, takes, own, to);
   const after = addEvent(now, own, { event, id: undefined, fresh: [] }, all);
   if (to === 'done') refuseUndone(own, after);
   return shownStep(saved.id, key, true);

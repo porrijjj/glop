@@ -203,6 +203,8 @@ export interface Result {
   readonly evidence?: readonly (Fixed & { readonly against?: string })[];
   readonly data?: Data;
 }
+/** What the rules went by when somebody finished a step: the values they can ask about, and the stages it then had. */
+export type JudgedBy = Pick<StagedWork, 'properties'> & { readonly stages: Ids };
 export interface Review {
   readonly at: string;
   readonly who: Who;
@@ -213,11 +215,14 @@ export interface Review {
   readonly validations: Ids;
   readonly evidence?: readonly Fixed[];
   readonly data?: Data;
+  readonly judged_by?: JudgedBy;
 }
 /** All that was said about one revision. */
 export interface Report {
   readonly revision: string;
   readonly results: readonly Result[];
+  /** The validations with a result that somebody has to look at even when no rule asks for it. */
+  readonly unseen?: Ids;
   readonly review?: Review;
 }
 
@@ -241,8 +246,8 @@ export interface Step {
   readonly report?: Report;
   /** Where somebody moved it last. It only counts in a stage without approval. */
   readonly moved?: Moved;
-  /** Somebody moved it to done with the files it has now. That still counts when its stage needs an approval later. */
-  readonly finished?: true;
+  /** Somebody moved it to done with its files of now. That also counts when its stage needs an approval later, for this revision. */
+  readonly finished?: { readonly revision: string; readonly judged_by?: JudgedBy };
   readonly data?: Data;
 }
 
@@ -261,6 +266,8 @@ export interface StagedWork extends Named {
   };
   readonly parts?: readonly (Named & { readonly parent?: string })[];
   readonly steps: readonly Step[];
+  /** The stages it had when somebody last approved a step or moved it to done. None when that wasn't saved. */
+  readonly had?: Ids;
   readonly data?: Data;
 }
 

@@ -159,6 +159,19 @@ const judged = {
   data: anything.exactOptional(),
 };
 
+/**
+ * What the rules went by when somebody approved a step or moved it to done, since they can change later: what the record said
+ * for the properties that they can ask about, and the stages it had. In an older event nobody knows it.
+ */
+const judgedBy = {
+  judged_by: z
+    .strictObject({
+      properties: z.record(anyWord, valueOfRecord.unwrap()).exactOptional(),
+      stages: z.array(word).min(1).readonly(),
+    })
+    .exactOptional(),
+};
+
 /** What can happen to work that goes through stages. */
 export const stagedEvent = saved(
   EVENT,
@@ -168,8 +181,11 @@ export const stagedEvent = saved(
     event('resumed', {}),
     /** Who works on a step, or nobody any more. Whoever hands in its files is their maker. */
     event('assigned', { step, to: somebody.nullable() }),
-    /** Somebody moved a step of a stage without approval by hand, with the files of this hand-in. None while it had no files. */
-    event('moved', { step, to: z.enum(MOVES), hand_in: id.exactOptional() }),
+    /**
+     * Somebody moved a step of a stage without approval by hand, with the files of this hand-in. None while it had no files.
+     * Done also says what it was built on, as a review does.
+     */
+    event('moved', { step, to: z.enum(MOVES), hand_in: id.exactOptional(), built_on: judged.built_on, ...judgedBy }),
     /** The files someone is still changing. They take the place of those named before. */
     event('live', { step, follows, files: z.array(z.union([link, file])).readonly() }),
     /** The files of a step, in place of all it had. */
@@ -204,6 +220,7 @@ export const stagedEvent = saved(
       /** The results it is about. An approval leaves out those that an earlier one for the same files covers already. */
       results: z.array(id),
       evidence: z.array(kept).min(1).readonly().exactOptional(),
+      ...judgedBy,
     }),
     commentOnStaged,
     commentEdited,

@@ -39,7 +39,7 @@ function needsOf(own: StagedHere, found: StepWorkflow, isFresh: boolean): string
   const { type, work } = own;
   const isCurrent = currentReport(found.step, found.revision) !== undefined;
   const needs = isFresh
-    ? choicesNeeded(standing(type, work, step, found.revision))
+    ? choicesNeeded(standing(type, work, found))
     : approvalProblems(type, work, isCurrent ? found : { ...found, step });
   return [...(isEdited(own, keyOf(step)) ? ['hand in the current files first'] : []), ...needs].map(sentence);
 }
@@ -61,7 +61,11 @@ export function stepOf(
     workflowProgress,
     before: [...before],
     waiting: [...waiting],
-    ...own.history.changedSince(key, own.today?.below.get(key) ?? [], (one) => isEdited(own, one)),
+    ...own.history.changedSince(key, {
+      below: own.today?.below.get(key) ?? [],
+      isEdited: (one) => isEdited(own, one),
+      isMoved: step.finished !== undefined && workflowProgress === 'changed',
+    }),
     open: !work.canceled && workflowProgress !== 'waiting' && workflowProgress !== 'done',
     needs: needsOf(own, found, isFresh),
     inherited: work.fork?.inherited[key] !== undefined,
