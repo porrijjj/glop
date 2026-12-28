@@ -7,6 +7,21 @@ import { face, user, userColor } from './shapes/records.ts';
 /** Whether it is light or dark, or as the system says. */
 export const theme = z.enum(['system', 'light', 'dark']);
 
+/** Those somebody can put on a comment with one click until they choose others. */
+export const QUICK: readonly string[] = ['👍', '👀', '✅'];
+
+/** Which skin tone an emoji of a person has, from light to dark. */
+export const tone = z.number().int().min(1).max(5);
+
+const atHand = z.object({
+  /** Those that need only one click. */
+  quick: z.array(z.string()),
+  /** What they choose often, most often first. */
+  often: z.array(z.string()),
+  /** None is the usual yellow. */
+  tone: tone.nullable(),
+});
+
 export const projects = call({
   kind: 'ask',
   help: 'List the projects on this computer',
@@ -25,6 +40,8 @@ export const projects = call({
       }),
     ),
     theme,
+    /** The emoji somebody has at hand here. */
+    emoji: atHand,
     /** Which Glopper this is. */
     version: z.string(),
     /** What somebody has to correct on this computer, one sentence each. */
@@ -102,6 +119,17 @@ export const settings = call({
     theme: theme.describe('Color theme: light, dark, or system'),
   }),
   gives: z.object({ theme }),
+});
+
+export const emoji = call({
+  kind: 'change',
+  help: 'Change which emoji are at hand on this computer',
+  takes: z.strictObject({
+    quick: z.array(words).length(QUICK.length).optional().describe('The emoji for one click'),
+    used: words.optional().describe('One that was just chosen'),
+    tone: tone.nullable().optional().describe('Skin tone, from 1 (light) to 5 (dark)'),
+  }),
+  gives: z.object({ emoji: atHand }),
 });
 
 export const watch = call({

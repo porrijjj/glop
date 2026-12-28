@@ -82,6 +82,9 @@ const question = z.object({
   other: z.array(recordId),
 });
 
+/** Everybody who chose an emoji for it. */
+const reaction = z.object({ emoji: z.string(), by: z.array(choiceId) });
+
 const reply = z.object({
   id: commentId,
   at: moment,
@@ -95,6 +98,8 @@ const reply = z.object({
   /** Whoever wrote it has taken it back. Then it has no words and no files, and nobody can answer it. */
   deleted: z.literal(true).exactOptional(),
   question: question.exactOptional(),
+  /** In the order they were first chosen. */
+  reactions: z.array(reaction).exactOptional(),
 });
 
 export const comment = reply.extend({
@@ -177,6 +182,7 @@ export const event = z.object({
     .exactOptional(),
   /** Of a comment or a reply outside the activity of its own record. */
   question: question.exactOptional(),
+  reactions: z.array(reaction).exactOptional(),
   /**
    * In the activity of one record a comment is one event with its replies. Anywhere else every reply is one too, and only
    * one that asks a question also has its whole thread here.
@@ -187,6 +193,7 @@ export const event = z.object({
 export type Who = z.infer<typeof who>;
 export type Spot = z.infer<typeof spot>;
 export type Question = z.infer<typeof question>;
+export type Reaction = z.infer<typeof reaction>;
 export type Reply = z.infer<typeof reply>;
 export type Comment = z.infer<typeof comment>;
 export type Result = z.infer<typeof result>;

@@ -4,13 +4,14 @@ import type { Filters, Gathered } from '#backend/cache/gathered.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { toUse } from '#backend/rules/lists.ts';
 import { allCalled, isCalled } from '#backend/rules/names.ts';
-import { isOfUsers, ME, type Property } from '#backend/cache/properties.ts';
+import { isFilter, isOfUsers, ME, type Property, userIn, withUser } from '#backend/cache/properties.ts';
 import { recordIn } from '#calls/shapes/record-link.ts';
 import type { Me } from './agent.ts';
 import { noneOf } from './none.ts';
 
 interface Asked {
   readonly filters?: Filters | undefined;
+  readonly not?: Filters | undefined;
   readonly group?: string | undefined;
   readonly sort?: string | undefined;
 }
@@ -58,7 +59,7 @@ export class Meaning {
     const isAsked = filters.some((all) =>
       Array.from(all).some(([id, choices]) => {
         const property = this.#gathered.property(id);
-        return property !== undefined && isOfUsers(property) && choices.includes(ME.id);
+        return property !== undefined && isOfUsers(property) && choices.some((one) => userIn(property, one) === ME.id);
       }),
     );
     if (isAsked && this.#me.why !== undefined) this.ignored.push(this.#me.why);
@@ -67,6 +68,7 @@ export class Meaning {
   /** The ID of a choice. An empty one is for having none. Several can go by one name, such as those that are open. */
   #choice(property: Property, called: string): string {
     if (called === '') return called;
+    if (property.kind === 'reaction') return this.#reaction(property, called);
     if (isOfUsers(property) && isCalled(called, ME)) return ME.id;
     const options = this.#gathered.options(property);
     const found = calledIn(options, called) ?? calledIn(this.#gathered.unused(property), called);
@@ -77,9 +79,23 @@ export class Meaning {
     return called;
   }
 
+  /** A user, an emoji or both. */
+  #reaction(property: Property, called: string): string {
+    if ([NONE, { id: '', name: noneOf(property) }].some((none) => isCalled(called, none))) return '';
+    const users = [...this.#gathered.options(property), ...this.#gathered.unused(property)].filter(
+      ({ item }) => item !== undefined,
+    );
+    return withUser(property, called, (by) => {
+      if (isCalled(by, ME)) return ME.id;
+      const found = calledIn(users, by) ?? this.#gathered.options(property).find(({ id }) => id === by);
+      if (!found) this.ignored.push(`${by} is not a user or an emoji${instead(users)}`);
+      return found?.id ?? by;
+    });
+  }
+
   #filters(filters: Filters): Filters {
     const { properties } = this.#gathered.collection;
-    const all = properties.filter(({ kind }) => kind === 'choice');
+    const all = properties.filter(isFilter);
     const own = Array.from(filters, ([called, choices]): [string, string[]] => {
       const property = calledIn(all, called);
       if (property) return [property.id, choices.map((choice) => this.#choice(property, choice))];
@@ -119,13 +135,15 @@ export class Meaning {
   }
 
   /** The same with IDs, as far as anything goes by these names. */
-  of({ filters, group, sort }: Asked): Asked {
+  of({ filters, not, group, sort }: Asked): Asked {
     const own = filters && this.#filters(filters);
     if (own) this.#letGo(own);
     const { tab } = this.#gathered;
-    this.#refuseNobody([tab.filter, own ?? tab.picked]);
+    const refused = not && this.#filters(not);
+    this.#refuseNobody([tab.filter, tab.not, own ?? tab.picked, refused ?? new Map()]);
     return {
       filters: own,
+      not: refused,
       group: group === undefined ? group : this.#group(group),
       sort: sort === undefined ? sort : this.#sort(sort),
     };

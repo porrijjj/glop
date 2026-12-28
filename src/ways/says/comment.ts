@@ -43,9 +43,20 @@ function optionsIn({ options, other }: NonNullable<Reply['question']>, words: Wo
   return `Options: ${all.join(' | ')}`;
 }
 
-/** Everything in it, with what it asks last. */
-const saidIn = ({ text, files, question }: Reply, words: Words): string =>
-  [text ?? [], filesOf({ ...(files && { files }) }), question ? optionsIn(question, words) : []].flat().join('\n');
+/** What anybody chose for it, and who. */
+export const reactionsIn = (reactions: NonNullable<Reply['reactions']>, words: Words) =>
+  `Reactions: ${reactions.map(({ emoji, by }) => `${emoji} ${by.map((one) => words.record(String(one))).join(', ')}`).join(' | ')}`;
+
+/** Everything in it, with what others did with it last. */
+const saidIn = ({ text, files, question, reactions }: Reply, words: Words): string =>
+  [
+    text ?? [],
+    filesOf({ ...(files && { files }) }),
+    question ? optionsIn(question, words) : [],
+    reactions ? reactionsIn(reactions, words) : [],
+  ]
+    .flat()
+    .join('\n');
 
 /** Where its question stands, and for whom it waits. */
 function asksIn({ question }: Reply, words: Words): string {

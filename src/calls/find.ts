@@ -88,6 +88,9 @@ export const find = call({
   onlyPage: ['folds', 'stretches', 'headings', 'keep'],
   takes: z.strictObject({
     ...wanted,
+    not: filters
+      .optional()
+      .describe('Exclude records matching a property value, such as --not status=done. Use none for no value'),
     records: z.array(recordId).optional().describe('Only these'),
     view: z
       .string()

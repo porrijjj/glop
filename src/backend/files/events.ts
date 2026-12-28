@@ -3,6 +3,7 @@
  * has nothing to say about. `formats.ts` says what the number is.
  */
 import { z } from 'zod';
+import type { Reaction } from '#backend/rules/reactions.ts';
 import { saved } from './json.ts';
 import {
   about,
@@ -90,6 +91,14 @@ const answerDeleted = signed('answer deleted', { comment: id });
 /** Whoever asked has acted on the answers, or needs none any more. */
 const questionClosed = signed('question closed', { comment: id });
 
+/**
+ * Somebody chose an emoji for a comment. Any text is valid here, since a newer Glopper can know more of them. Each user has
+ * each only once.
+ */
+const reacted = signed('reacted', { comment: id, emoji: text });
+/** They have taken it back. */
+const reactionDeleted = signed('reaction deleted', { comment: id, emoji: text });
+
 /** The record stays with everything that happened to it, and nobody sees it any more. */
 const deleted = event('deleted', {});
 
@@ -105,6 +114,8 @@ export const taskEvent = saved(
     answered,
     answerDeleted,
     questionClosed,
+    reacted,
+    reactionDeleted,
     deleted,
   ]),
 );
@@ -182,6 +193,8 @@ export const assetEvent = saved(
     answered,
     answerDeleted,
     questionClosed,
+    reacted,
+    reactionDeleted,
     deleted,
   ]),
 );
@@ -196,9 +209,17 @@ interface Since {
   readonly deleted?: true;
   /** Of its question. */
   readonly closed?: true;
+  /** What anybody chose for it, in the order it was first chosen. */
+  readonly reactions?: readonly Reaction[];
 }
 /** What only changes something said before. */
-export type OfComment = 'comment edited' | 'comment deleted' | 'answer deleted' | 'question closed';
+export type OfComment =
+  | 'comment edited'
+  | 'comment deleted'
+  | 'answer deleted'
+  | 'question closed'
+  | 'reacted'
+  | 'reaction deleted';
 /**
  * As it is known once everything is read, where each comment is as it is now, and of all that somebody chose for a question
  * only the answer they have now is left. `said.ts` works that out.

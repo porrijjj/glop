@@ -1,5 +1,6 @@
 /** What a tab gathers and how it starts. A section of Details is one too, which gathers what belongs to a record. */
 import type { Filter, SectionOfRecords } from '#backend/rules/definitions.ts';
+import { meant, partsOf } from '#backend/rules/filters.ts';
 import type { IconName } from '#calls/shapes/icons.ts';
 import type { Ids } from './properties.ts';
 
@@ -32,6 +33,8 @@ export interface Tab {
   readonly options?: SavedTab['options'];
   /** Which records it is about. Nobody can take that away. */
   readonly filter: ReadonlyMap<string, readonly string[]>;
+  /** Those it is not about: whatever has any of these. */
+  readonly not: ReadonlyMap<string, readonly string[]>;
   /** What the filters start with. */
   readonly picked: ReadonlyMap<string, readonly string[]>;
   readonly group?: string;
@@ -46,20 +49,22 @@ export interface Tab {
   readonly columns: 'all' | 'used' | readonly string[];
 }
 
+/** The types of records that a tab leaves, of all that its collection has. */
+export function typesLeft({ filter, not }: Tab, types: readonly string[]): string[] {
+  const refused = new Set(meant('type', not.get('type') ?? []));
+  return meant('type', filter.get('type') ?? types).filter((type) => !refused.has(type));
+}
+
 /** Records under each other, and no property. */
 const RECORDS = 'records';
 
 /** A tab as a layout has it, with the IDs its properties and choices have in the project. */
 export function tabFrom(saved: SavedTab | Section, ids: Ids): Tab {
-  const { id, name, data = '', nest = [], group, sort, views, filter = {} } = saved;
+  const { id, name, data = '', nest = [], group, sort, views } = saved;
+  const filter = partsOf(saved.filter);
   const property = (own: string) => ids.property('', own);
-  const mapped = (all: Readonly<Record<string, unknown>>) =>
-    new Map(
-      Object.entries(all).map(([own, choices]) => [
-        property(own),
-        [choices].flat().map((choice) => ids.choice('', own, String(choice))),
-      ]),
-    );
+  const mapped = (all: Iterable<readonly [property: string, choices: readonly string[]]>) =>
+    new Map(Array.from(all, ([own, choices]) => [property(own), choices.map((one) => ids.choice('', own, one))]));
   const columns = 'columns' in saved ? saved.columns : undefined;
   const options = 'options' in saved ? saved.options : undefined;
   const icon = 'icon' in saved ? saved.icon : undefined;
@@ -67,8 +72,9 @@ export function tabFrom(saved: SavedTab | Section, ids: Ids): Tab {
     id,
     name,
     data,
-    filter: mapped(filter),
-    picked: mapped('picked' in saved ? (saved.picked ?? {}) : {}),
+    filter: mapped(filter.has),
+    not: mapped(filter.not),
+    picked: mapped(Object.entries('picked' in saved ? (saved.picked ?? {}) : {})),
     splits: nest.filter((one) => one !== RECORDS).map(property),
     nests: nest.includes(RECORDS),
     columns: typeof columns === 'object' ? columns.map((one) => ids.choice('', group ?? '', one)) : (columns ?? 'used'),

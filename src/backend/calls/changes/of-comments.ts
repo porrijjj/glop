@@ -4,6 +4,7 @@ import { changing } from './changing.ts';
 import { comment, reopen, reply, resolve } from './comments.ts';
 import { deleteComment, editComment } from './own-comment.ts';
 import { answer, closeQuestion, deleteAnswer } from './questions.ts';
+import { deleteReaction, react } from './reactions.ts';
 
 export const ofComments: Pick<
   Does<'change'>,
@@ -16,6 +17,8 @@ export const ofComments: Pick<
   | 'answer'
   | 'deleteAnswer'
   | 'closeQuestion'
+  | 'react'
+  | 'deleteReaction'
 > = {
   comment: changing<All['comment']>(comment),
   reply: changing<All['reply']>(reply),
@@ -26,4 +29,6 @@ export const ofComments: Pick<
   answer: changing<All['answer']>(answer),
   deleteAnswer: changing<All['deleteAnswer']>(deleteAnswer),
   closeQuestion: changing<All['closeQuestion']>(closeQuestion),
+  react: changing<All['react']>(react),
+  deleteReaction: changing<All['deleteReaction']>(deleteReaction),
 };

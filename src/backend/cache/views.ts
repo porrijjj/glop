@@ -1,12 +1,11 @@
 /** Which views a tab offers. */
-import { meant } from '#backend/rules/filters.ts';
 import { hasRecords, type RecordView, type View } from '#backend/files/view.ts';
 import { definitions } from '#backend/rules/definitions.ts';
 import { idsOf, toUse } from '#backend/rules/lists.ts';
 import { extensionOf, isWhole } from '#backend/rules/whole-ids.ts';
 import type { Collection } from './collections.ts';
 import { lacking } from './for-page.ts';
-import type { Tab } from './tabs.ts';
+import { type Tab, typesLeft } from './tabs.ts';
 
 /** Every view a tab can have in a project, in the order it offers them. */
 interface Known {
@@ -24,15 +23,16 @@ export const recordViews = ({ views }: Known): readonly RecordView[] => views.fi
  * nobody here has is left out. Records of several types that start in different ones start in the grid.
  */
 export function viewsOf(
-  { views = [], filter, isInRecord }: Tab,
+  tab: Tab,
   { types, happened }: Collection,
   all: Known,
 ): { readonly all: readonly RecordView[]; readonly first: RecordView } {
+  const { views = [], isInRecord } = tab;
   const known = recordViews(all).filter(({ opens }) => isInRecord !== true || opens !== 'beside');
   const [named] = views.flatMap((id) => known.find((one) => one.id === id) ?? []);
   if (named) return { all: known.filter(({ id }) => views.includes(id)), first: named };
   const own = known.filter(({ id, lines }) => !isWhole(id) && (lines === 'days') === (happened === true));
-  const starts = new Set(meant('type', filter.get('type') ?? types).map((type) => STARTS.get(type)));
+  const starts = new Set(typesLeft(tab, types).map((type) => STARTS.get(type)));
   const usual = starts.size === 1 ? starts.values().next().value : 'grid';
   const first = own.find(({ id }) => id === usual) ?? own[0];
   if (!first) throw new Error('Glopper has no view of its own for this');

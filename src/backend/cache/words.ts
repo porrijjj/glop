@@ -22,7 +22,7 @@ function hasWord(word: string, gathered: Gathered, columns: Columns): Test {
   return some([
     (item) => said.has(item),
     ...chosen.map(([id, fit]) =>
-      gathered.has(
+      gathered.asks.has(
         id,
         fit.map((option) => option.id),
       ),

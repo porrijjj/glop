@@ -1,6 +1,7 @@
 /** Every comment and answer as it is now. Nothing after this can still see the words of a deleted one, or what an edited one said before. */
 import type { AssetEvent, OfComment, SavedAssetEvent, SavedTaskEvent, TaskEvent } from './events.ts';
 import type { Placed } from './read.ts';
+import { Reactions } from './reactions.ts';
 import { calledOf } from './who.ts';
 
 type Saved = Placed<SavedAssetEvent | SavedTaskEvent>;
@@ -12,6 +13,8 @@ const CHANGES: Readonly<Record<OfComment, true>> = {
   'comment deleted': true,
   'answer deleted': true,
   'question closed': true,
+  reacted: true,
+  'reaction deleted': true,
 };
 
 /** Whether somebody can choose that. A comment that asks nothing, or isn't there any more, offers nothing. */
@@ -26,6 +29,7 @@ class Since {
   readonly #edits = new Map<string, string>();
   readonly #deleted = new Set<string>();
   readonly #closed = new Set<string>();
+  readonly #reactions = new Reactions();
   /** The event with the answer that each user has now, by the question and them. */
   readonly #answers = new Map<string, string>();
 
@@ -40,6 +44,7 @@ class Since {
       else if (event.what === 'answered' && offers(questions.get(event.comment), event.option))
         this.#answers.set(answerOf(event), event.id);
       else if (event.what === 'answer deleted') this.#answers.delete(answerOf(event));
+      else if (event.what === 'reacted' || event.what === 'reaction deleted') this.#reactions.add(event);
   }
 
   counts(event: Answered): boolean {
@@ -52,10 +57,12 @@ class Since {
       return { ...rest, deleted: true };
     }
     const text = this.#edits.get(one.id);
+    const reactions = this.#reactions.of(one.id);
     return {
       ...one,
       ...(text !== undefined && { text, edited: true }),
       ...(one.question && this.#closed.has(one.id) && { closed: true }),
+      ...(reactions.length > 0 && { reactions }),
     };
   }
 }

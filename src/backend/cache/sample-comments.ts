@@ -48,6 +48,9 @@ export function discuss(root: string, of: Of, random: Random): void {
     { what: 'answered', ...own, option: 'Six' },
     { what: 'answer deleted', ...own },
     { what: 'question closed', ...own },
+    { what: 'reacted', ...own, emoji: '👀' },
+    { what: 'reacted', ...own, emoji: random.one(['👀', '✅']) },
+    { what: 'reaction deleted', ...own, emoji: '👀' },
     { what: 'comment edited', ...own, text: 'How many eggs?' },
     { what: 'comment deleted', ...own },
   ]);

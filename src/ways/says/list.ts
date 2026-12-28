@@ -30,6 +30,7 @@ export const says: { readonly [Name in keyof All]: Text<All[Name]> | null } = {
   faces: null, // only the page can show a picture
   you: youText,
   settings: ({ theme }) => [`Theme: ${theme}`],
+  emoji: null, // only the page has them at hand
   installed: null, // `glopper extensions` and `glopper libraries` say all of this
   updates: null,
   libraries: null,
@@ -73,6 +74,8 @@ export const says: { readonly [Name in keyof All]: Text<All[Name]> | null } = {
   answer: (answer, around, { text }) => commentText(answer, around, text === undefined ? {} : { text }),
   deleteAnswer: (answer, around) => commentText(answer, around, {}),
   closeQuestion: (answer, around) => commentText(answer, around, {}),
+  react: (answer, around) => commentText(answer, around, {}),
+  deleteReaction: (answer, around) => commentText(answer, around, {}),
   drafts: null, // only the page has a place to write them
   keepDraft: null,
   watch: null, // the page needs it, and a command is over once it has answered

@@ -43,7 +43,8 @@ export function answerHappening(
   comment: string,
   then: Pick<Happening, 'status' | 'workflow'>,
 ): Happening {
-  return { id, at, order, who, kind: 'comment', says: `Answered: ${option ?? 'Other'}`, answered: comment, ...then };
+  const says = `Answered: ${option ?? 'Other'}`;
+  return { id, at, order, who, kind: 'comment-action', says, answered: comment, ...then };
 }
 
 function wordFor({ answers, resolved }: Commented): string {
@@ -67,7 +68,7 @@ export function commentHappening(
   then: Pick<Happening, 'status' | 'workflow'>,
   { step, name, question }: About,
 ): Happening {
-  const { id, at, order, who, text, files, answers, resolved, file, edited, deleted } = event;
+  const { id, at, order, who, text, files, answers, resolved, file, edited, deleted, reactions } = event;
   const about = step === undefined ? '' : ` on ${step}`;
   // Whoever resolved a comment still did, also when what they wrote with it is gone
   const since = deleted && resolved === undefined ? ' (deleted)' : '';
@@ -75,7 +76,7 @@ export function commentHappening(
     id,
     at,
     order,
-    kind: 'comment',
+    kind: (text ?? files) === undefined ? 'comment-action' : 'comment',
     says: `${wordFor(event)}${about}${since}`,
     ...(who && { who }),
     text,
@@ -88,6 +89,7 @@ export function commentHappening(
       ...(edited && { edited }),
       ...(deleted && { deleted }),
       ...(question && { question }),
+      ...(reactions && { reactions }),
       ...(file && { file: { ...file, ...(name !== undefined && { name }) } }),
     },
   };
