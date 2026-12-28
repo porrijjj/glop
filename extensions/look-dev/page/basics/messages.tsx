@@ -4,22 +4,35 @@ import { Captioned, Example, Topic } from '#extensions/look-dev/page/topic.tsx';
 
 const AWAY = { title: 'Connection lost', says: 'Reconnecting…' };
 const STUCK = { title: 'Can’t refresh' };
+const FAILED = {
+  title: 'Couldn’t update Glopper to 0.2.0',
+  says: 'There isn’t enough free disk space. Free up some space and try again.',
+};
 const TRIED = 'look-dev';
+const CLOSED = 'look-dev-closed';
+const nothing = () => {};
 
-/** The real one, at the bottom of this page. */
+/** The real ones, at the bottom of this page. */
 function Try() {
   const [isOn, setOn] = useState(false);
-  useEffect(() => () => hideToast(TRIED), []);
+  useEffect(
+    () => () => {
+      hideToast(TRIED);
+      hideToast(CLOSED);
+    },
+    [],
+  );
   const turn = () => {
     if (isOn) hideToast(TRIED);
     else showToast(TRIED, AWAY);
     setOn(!isOn);
   };
   return (
-    <div>
+    <div className="flex flex-wrap gap-2">
       <Button on={isOn} onClick={turn}>
         Show toast
       </Button>
+      <Button onClick={() => showToast(CLOSED, { ...FAILED, onClose: nothing })}>Show toast with close button</Button>
     </div>
   );
 }
@@ -38,12 +51,13 @@ export default function Messages() {
       </Example>
       <Example
         name="Toast"
-        about="Appears at the bottom of the page, above any popup, while a page-wide problem lasts. Disappears automatically when it ends."
+        about="Appears at the bottom of the page, above any popup, for page-wide notices. Ongoing problems disappear automatically once they end; one-time notices stay until you close them."
       >
         <Captioned
           of={[
             ['With details', <Toast key="details" {...AWAY} />],
             ['Title only', <Toast key="title" {...STUCK} />],
+            ['With close button', <Toast key="close" {...FAILED} onClose={nothing} />],
           ]}
         />
         <Try />

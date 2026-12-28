@@ -21,7 +21,7 @@ interface ListProps {
   extensions: readonly Newer[];
 }
 
-export function List({ glopper: { ready, coming }, extensions }: ListProps) {
+export function List({ glopper: { ready, coming, why }, extensions }: ListProps) {
   const going = useUpdates();
   const isRunning = useUpdatingAll();
   const newest = ready ?? coming;
@@ -33,7 +33,7 @@ export function List({ glopper: { ready, coming }, extensions }: ListProps) {
           version={newest.version}
           repo={GLOPPER}
           running={coming ? DOWNLOADING : isRunning ? UPDATING : undefined}
-          failed={newest.why}
+          failed={why}
         />
       )}
       {extensions.map((one) => {

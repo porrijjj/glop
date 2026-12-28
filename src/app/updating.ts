@@ -17,13 +17,12 @@ import { type Download, FROM, isWhole, kept, updater } from './updater.ts';
 const FIRST = 5000;
 const EACH = 4 * 60 * 60 * 1000;
 
-/** Why the installer has changed nothing, by what it calls that. Each goes on after the version. */
+/** Why the installer has changed nothing, by what it calls that. */
 const STOPPED: Readonly<Record<string, string>> = {
-  room: '. There isn’t enough free disk space. Free up some space and try again.',
-  use: ' because it was still in use. Close any other programs or terminals using Glopper and try again.',
+  room: 'There isn’t enough free disk space. Free up some space and try again.',
+  use: 'Glopper was still in use. Close any other programs or terminals using it and try again.',
 };
-const why = (version: string, stopped = '') =>
-  `Couldn’t update Glopper to ${version}${STOPPED[stopped] ?? '. Try again, or download it from https://github.com/porrijjj/glopper/releases'}`;
+const UNKNOWN = 'Try again, or download it from https://github.com/porrijjj/glopper/releases';
 
 const damaged = (version: string) =>
   `The downloaded update for Glopper ${version} is missing or corrupted, so it needs to be downloaded again.`;
@@ -42,7 +41,7 @@ const ONLINE = 'Make sure you’re connected to the internet and try again.';
 /** The newest one. It has a download once that is there. */
 type Found = { readonly version: string; readonly download?: Download } | null;
 /** One that somebody wanted and didn't get. */
-type Failed = Required<Pick<Update, 'version' | 'why'>> | undefined;
+type Failed = Update['stopped'];
 
 const quiet = () => {};
 
@@ -62,7 +61,7 @@ class Updates {
     this.#its = its;
     this.#asking = asking;
     if (before && before.version !== VERSION)
-      this.#stopped = { version: before.version, why: why(before.version, asking.stopped) };
+      this.#stopped = { version: before.version, why: STOPPED[asking.stopped ?? ''] ?? UNKNOWN };
     its.on('update-available', ({ version }) => {
       if (version !== this.#found?.version) this.#change({ version }); // the one before is deleted
     });
@@ -81,10 +80,14 @@ class Updates {
   }
 
   get said(): Update | null {
-    const failed = this.#damaged ?? this.#stopped;
-    if (!this.#found) return failed ? { ...failed, is: 'failed' } : null;
+    const last = this.#damaged ?? this.#stopped;
+    const wrong = {
+      ...(this.#damaged && { why: this.#damaged.why }),
+      ...(this.#stopped && { stopped: this.#stopped }),
+    };
+    if (!this.#found) return last ? { version: last.version, is: 'failed', ...wrong } : null;
     const { version, download } = this.#found;
-    return { version, is: download ? 'ready' : 'coming', ...(failed && { why: failed.why }) };
+    return { version, is: download ? 'ready' : 'coming', ...wrong };
   }
 
   #change(now: Found): void {

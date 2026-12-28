@@ -283,9 +283,9 @@ test('an update is only installed after a click, keeps what somebody writes and 
     await after.run(OFFLINE);
     await expect.poll(() => there('location.hash')).toBe(hash);
     await expect.poll(() => there(`${editor}?.textContent`)).toContain('Rye next.');
-    expect(
-      await there(`${told.replace("one?.is === 'ready'", 'one')}.then(({ version, why }) => version + ': ' + why)`),
-    ).toContain(`${version}: Couldn’t update Glopper to ${version}. There isn’t enough free disk space.`);
+    const last = `new Promise((done) => glopper.onUpdate((one) => one && done(one)))`;
+    const why: unknown = expect.stringContaining('enough free disk space');
+    expect(await there(last), 'without internet').toEqual({ version, is: 'failed', stopped: { version, why } });
   } finally {
     rmSync(updates);
     github.end();

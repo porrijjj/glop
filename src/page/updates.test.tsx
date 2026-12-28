@@ -18,11 +18,12 @@ async function open(lookForUpdate: () => Promise<string | undefined>) {
   const { calls, end } = await glopper.start();
   onTestFinished(end);
   const hearing: Hear[] = [];
+  let now: Parameters<Hear>[0] = null;
   const app: Pick<App, 'lookForUpdate' | 'onUpdate' | 'unfinished'> = {
     lookForUpdate,
     onUpdate: (hear) => {
       hearing.push(hear);
-      hear(null);
+      hear(now);
       return () => {};
     },
     unfinished: () => Promise.resolve([]),
@@ -35,7 +36,8 @@ async function open(lookForUpdate: () => Promise<string | undefined>) {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
-  const tell = (update: Parameters<Hear>[0]) => {
+  const tell = (update: typeof now) => {
+    now = update;
     for (const hear of hearing) hear(update);
   };
   const panel = () => page.querySelector('[popover][aria-label="Updates"]');
@@ -71,12 +73,29 @@ test('looking for updates starts once, says that Glopper is still downloading, a
 });
 
 test('what could not be looked for says so once, with Retry, beside what was found', async () => {
-  const { updates, panel, press, tell } = await open(() => Promise.resolve(FAILED));
+  const { updates, panel, press } = await open(() => Promise.resolve(FAILED));
   updates.mockResolvedValue({ updates: [FLAGS], why: FAILED });
   await press('Check for updates');
   await soon(() => expect(panel()?.textContent).toContain('Retry'));
   expect(panel()?.textContent.split(FAILED)).toHaveLength(2);
   expect(panel()?.textContent).toContain('Flags');
-  tell({ version: '900.0.0', is: 'failed', why: 'The disk is full.' });
-  await soon(() => expect(panel()?.textContent).toContain(`The disk is full. ${FAILED}`));
+});
+
+test('an update that failed says so at once until somebody closes that, and stays in the list', async () => {
+  const { page, panel, press, tell } = await open(() => Promise.resolve(FAILED));
+  onTestFinished(() => sessionStorage.clear());
+  const failed = {
+    version: '900.0.0',
+    is: 'failed',
+    stopped: { version: '900.0.0', why: 'The disk is full.' },
+  } as const;
+  const toast = () => page.querySelector('.toast');
+  tell(failed);
+  await soon(() => expect(toast()?.textContent).toBe('Couldn’t update Glopper to 900.0.0The disk is full.'));
+  toast()?.querySelector('button')?.click();
+  await soon(() => expect(toast()).toBeNull());
+  tell({ ...failed, is: 'ready' });
+  await press('Updates');
+  await soon(() => expect(panel()?.textContent).toContain('The disk is full.'));
+  expect(toast()).toBeNull();
 });

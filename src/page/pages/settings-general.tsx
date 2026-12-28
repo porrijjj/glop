@@ -17,7 +17,7 @@ const THEMES: readonly { id: Theme; name: string }[] = [
 
 export function General() {
   const { theme, version, change, failed } = useSettings();
-  const { ready: update, failed: last } = useNewGlopper();
+  const { ready: update, why } = useNewGlopper();
   return (
     <>
       <Section title="Theme" first>
@@ -45,7 +45,7 @@ export function General() {
                 <Facts all={[`Version ${update.version} available`, <WhatsNew key="new" repo={GLOPPER} />]} />
               ) : undefined
             }
-            notice={<Failed why={(update ?? last)?.why} />}
+            notice={<Failed why={why} />}
           >
             {update && <UpdateGlopper />}
           </Entry>

@@ -5,6 +5,7 @@ import { useLook, useNewer, useNewGlopper, useUnfinished, useUpdateAll } from '#
 import { Button } from '#page/pieces/button.tsx';
 import { Panel, useOpen } from '#page/pieces/panel.tsx';
 import { useRefocus } from '#page/pieces/refocus.ts';
+import { useFailedUpdate } from './failed-update.ts';
 import { Foot, List } from './update-list.tsx';
 import { AllUpdated } from './updates.tsx';
 import { WithRetry } from './with-retry.tsx';
@@ -18,9 +19,10 @@ export function Updates({ project }: { project: ProjectId | undefined }) {
   const [glopper, extensions] = [useNewGlopper(), useNewer()];
   const { why: unseen, isLooking, look, forget } = useLook();
   useUnfinished(useUpdateAll(project));
+  useFailedUpdate(glopper.stopped);
   const isDone = !glopper.ready && extensions.length === 0;
   const isEmpty = isDone && !glopper.coming;
-  const all = [glopper.failed?.why, unseen].filter((one) => one !== undefined);
+  const all = [glopper.failed && glopper.why, unseen].filter((one) => one !== undefined);
   const why = all.length > 0 ? all.join(' ') : undefined;
   const around = useRefocus<HTMLSpanElement>(`${isDone} ${why}`, panel.open);
   const press = () => {

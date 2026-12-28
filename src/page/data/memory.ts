@@ -86,6 +86,8 @@ const visit = <T>(kind: string, shape: z.ZodType<T>) => keep(() => sessionStorag
 const good = <T>(kind: string, shape: z.ZodType<T>) => keep(() => localStorage, kind, shape);
 
 export const memory = {
+  /** Whether somebody has closed the toast about an update that failed. It belongs to no project, and the app starts anew with the next one. */
+  failedUpdate: visit('failed-update', z.literal(true)),
   /** The address the project was left at. */
   home: visit('home', z.string()),
   /** Of a list. */
