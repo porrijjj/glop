@@ -70,15 +70,16 @@
             "board"
           ],
           "data": "team",
+          "filter": {
+            "not": {
+              "user-status": [
+                "archived"
+              ]
+            }
+          },
           "nest": [
             "records"
           ],
-          "picked": {
-            "user-status": [
-              "working",
-              "free"
-            ]
-          },
           "sort": "name"
         },
         {

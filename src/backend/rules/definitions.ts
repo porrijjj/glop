@@ -111,8 +111,6 @@ export interface SectionOfRecords extends Named {
   /** It gathers the records this one lists in that field. */
   readonly from?: 'mentions';
   readonly filter?: Filter;
-  /** What the viewer's own filters start with. */
-  readonly picked?: Readonly<Record<string, Ids>>;
   readonly group?: string;
   readonly nest?: Ids;
   readonly views: Ids;
