@@ -50,6 +50,25 @@ test('a change knows what another program saved right before it, and what it sav
   }
 });
 
+test('a command believes another Glopper only about the very cache it has itself, and otherwise looks at everything', async () => {
+  const project = new Project('bakery', root, INSTALLED);
+  const told = async (version: string) => {
+    await looksOf({}, () => Promise.resolve({ version, changes: 0 })).all({ project, folder: root });
+    return project.ask(names);
+  };
+  try {
+    await looksOf().all({ project, folder: root });
+    const [made, version] = project.version().split('.');
+    change(root, add('Yeast'));
+    expect(await told(`${made}.${version}`)).not.toContain('Yeast');
+    expect(await told(`${made}.${Number(version) + 1}`)).toContain('Yeast');
+    change(root, add('Rye'));
+    expect(await told(`other.${version}`)).toContain('Rye');
+  } finally {
+    project.close();
+  }
+});
+
 test('a change that a program left halfway is undone before anybody sees it', async () => {
   const project = new Project('bakery', root, INSTALLED);
   try {

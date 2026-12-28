@@ -2,7 +2,7 @@
  * The way in for a terminal, such as `glopper find lantern --status "In review"`. It is made from the list of calls and
  * decides nothing.
  */
-import { hereWith } from '#backend/calls/around.ts';
+import { hereFor } from './other.ts';
 import { Refused, typedIn } from '#backend/calls/refusal.ts';
 import { HELP, helpOn, itself } from './command/itself.ts';
 import { Mistyped } from './command/mistyped.ts';
@@ -13,7 +13,7 @@ import { given } from './command/given.ts';
 import { ownNamed } from './command/own.ts';
 import { worded } from './command/worded.ts';
 
-type Finds = Parameters<typeof hereWith>[1];
+type Finds = Parameters<typeof hereFor>[1];
 type Terminal = Parameters<typeof given>[3];
 
 async function answerFor(argv: readonly string[], terminal: Terminal, finds: Finds): Promise<string | number> {
@@ -29,7 +29,7 @@ async function answerFor(argv: readonly string[], terminal: Terminal, finds: Fin
   if (own) return own.does({ ...given(first, own.call, rest, terminal), terminal, finds });
   const [name, call] = callNamed(first);
   const { around, elsewhere, ...asks } = given(name, call, rest, terminal);
-  const here = hereWith(around, finds, terminal.home);
+  const here = hereFor(around, finds, terminal.home);
   try {
     const answer = await answered(here, name, asks);
     if (elsewhere === undefined || asks.isJson) return answer;

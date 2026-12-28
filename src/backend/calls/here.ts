@@ -91,6 +91,9 @@ export class Here {
   /** Takes in what changed in the files of a project, once Git is done with them. Only the first look at it is for everybody. */
   look = (id: string): Promise<string> => this.#kept.look(id);
 
+  /** What is known of the project in a folder, for a command. It never opens one, so nothing comes in this way. */
+  known: Kept['known'] = (folder) => this.#kept.known(folder);
+
   /** How much of it is read, while that is the first time. */
   read = (id: string): number | undefined => this.#kept.read(id);
 

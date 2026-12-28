@@ -17,6 +17,12 @@ export const setNote = (db: Database, name: Note, value: string): void => {
 /** A text that is another one after each change. No two caches ever say the same. */
 export const versionOf = (db: Database): string => `${note(db, 'made') ?? ''}.${note(db, 'version') ?? '0'}`;
 
+/** Whether this is the same cache and has everything that was in it at that version. */
+export function isSince(db: Database, before: string): boolean {
+  const [made, version] = before.split('.');
+  return made === note(db, 'made') && Number(version) <= Number(note(db, 'version'));
+}
+
 /** Whether nobody has taken in anything yet. */
 export const isEmpty = (db: Database): boolean => note(db, 'version') === undefined;
 

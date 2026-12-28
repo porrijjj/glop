@@ -97,6 +97,7 @@ export async function keepServing({ home, finds, page, outside = website, rest =
       return { address: glopper.open(`/?project=${encodeURIComponent(here.remember(folder))}${at}`) };
     },
     find: async ({ at = '' }) => ({ file: await fileFor(here, at) }),
+    known: async ({ folder = '' }) => ({ known: await here.known(folder) }),
     choose: ({ folder }) => {
       if (folder === undefined) return {};
       const id = fresh();

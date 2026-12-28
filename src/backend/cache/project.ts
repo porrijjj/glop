@@ -4,7 +4,7 @@ import { isDamaged, type Steps } from './database.ts';
 import { differing } from './differing.ts';
 import type { Finds, Seen } from './from.ts';
 import { forget, keepWebsites, measuring, type Website } from './measuring.ts';
-import { isEmpty, versionOf } from './notes.ts';
+import { isEmpty, isSince, versionOf } from './notes.ts';
 import { type Now, nowOf } from './now.ts';
 import { type Cache, openCache, renew, renewed } from './opening.ts';
 import { type Named, takeIn, type Taken, takingIn, takingSome } from './take-in.ts';
@@ -110,6 +110,10 @@ export class Project {
 
   /** Whether extensions, or files that they bring, are others than when somebody looked last. */
   isOtherInstalled = (): boolean => this.#sound(() => isOtherInstalled(this.#cache.db, this.#root, this.#finds()));
+
+  /** Whether that is a version of this very cache, and nothing that was in it is missing. */
+  isSince = (version: string): boolean =>
+    this.#sound(() => this.#cache.db.read(() => isSince(this.#cache.db, version)));
 
   /** Whether nobody has looked at its files yet, since its cache was made. */
   isNew = (): boolean => this.#sound(() => isEmpty(this.#cache.db));

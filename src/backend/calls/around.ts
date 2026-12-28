@@ -7,6 +7,8 @@ import { hostFor } from '#calls/shapes/record-link.ts';
 import { inTerminal } from '#backend/rules/sentence.ts';
 import { Here } from './here.ts';
 
+type HereOptions = NonNullable<ConstructorParameters<typeof Here>[3]>;
+
 export { worktreeAround } from '#backend/files/around.ts';
 
 /** The project that a folder is in, or the one that is `named` instead. */
@@ -36,8 +38,14 @@ export function needed(project: string | undefined): string {
   return project;
 }
 
-/** Only this project, or none, for a command. */
-export const hereWith = (project: string | undefined, finds: Finds, home: string): Here =>
+/** Only this project, or none, for a command. `asksOther` can spare it a look at every file. */
+export const hereWith = (
+  project: string | undefined,
+  finds: Finds,
+  home: string,
+  asksOther: NonNullable<HereOptions['asksOther']>,
+): Here =>
   new Here(project === undefined ? [] : [{ id: project, folder: project }], finds, home, {
     say: inTerminal,
+    asksOther,
   });

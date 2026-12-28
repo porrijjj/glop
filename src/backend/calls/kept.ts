@@ -3,7 +3,7 @@ import type { Finds } from '#backend/cache/from.ts';
 import { Due } from './due.ts';
 import type { Folders } from './folders.ts';
 import { Lookers, type LookersOptions, type Open } from './lookers.ts';
-import { Looks, type Saved, type Saving, type Work } from './looks.ts';
+import { type AsksOther, Looks, type Saved, type Saving, type Work } from './looks.ts';
 import { Measures } from './measures.ts';
 import { Opened, type OpenedOptions } from './opened.ts';
 import { besideGit, isBusy, patiently, StillReading } from './patience.ts';
@@ -21,7 +21,9 @@ const REST = 2000;
 /** How much longer it rests after it couldn't look at all. */
 const CALMER = 10;
 
-export interface KeptOptions extends LookersOptions, Pick<OpenedOptions, 'say'> {}
+export interface KeptOptions extends LookersOptions, Pick<OpenedOptions, 'say'> {
+  readonly asksOther?: AsksOther;
+}
 
 export class Kept {
   readonly #folders: Folders;
@@ -41,11 +43,11 @@ export class Kept {
     this.#letGo(id);
   });
 
-  constructor(folders: Folders, finds: Finds, { isThorough = false, thread, say }: KeptOptions) {
+  constructor(folders: Folders, finds: Finds, { isThorough = false, thread, say, asksOther }: KeptOptions) {
     this.#folders = folders;
     this.#isThorough = isThorough;
     this.#lookers = new Lookers(finds, { isThorough, thread });
-    this.#seen = new Looks(this.#lookers);
+    this.#seen = new Looks(this.#lookers, asksOther);
     this.#open = new Opened(finds, this.#seen, this.#measures, { say, isShared: thread !== undefined });
   }
 
@@ -201,6 +203,16 @@ export class Kept {
       return false;
     }
   }
+
+  /**
+   * What is known of the project in a folder, once everything that changed until now is taken in. None when it isn't open here,
+   * or only a look at everything can tell.
+   */
+  known: AsksOther = async (folder) => {
+    const id = this.#folders.at(folder);
+    const isOpen = id !== undefined && this.#open.has(id);
+    return isOpen && (await this.#uses.during(id, () => this.#named(id))) ? this.#seen.known(id) : undefined;
+  };
 
   save<Of>(open: Open, work: Work<Of>, fingerprints?: Saving['fingerprints']): Promise<Saved<Of>> {
     const { id } = open.project;

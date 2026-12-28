@@ -1,6 +1,6 @@
 /** The command that lists the extensions of this computer, and those that the project is missing. */
 import { z } from 'zod';
-import { hereWith } from '#backend/calls/around.ts';
+import { hereFor } from '#ways/other.ts';
 import { findExtensions, placesOn, type remove, usedIn } from '#backend/calls/installed.ts';
 import { extensionsFor } from '#backend/calls/missing.ts';
 import { typedIn } from '#backend/calls/refusal.ts';
@@ -23,7 +23,7 @@ type Missing = Awaited<ReturnType<typeof extensionsFor>>['missing'];
 /** What the project is missing. One that nobody can read hides nothing else. */
 async function missingFrom({ around, finds, terminal }: Typed): Promise<{ missing: Missing; lost: string[] }> {
   if (around === undefined) return { missing: [], lost: [] };
-  const here = hereWith(around, finds, terminal.home);
+  const here = hereFor(around, finds, terminal.home);
   try {
     return { missing: (await extensionsFor(here, around)).missing, lost: [] };
   } catch (error) {
