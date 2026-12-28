@@ -24,6 +24,11 @@ export function nameIn({ from }: Calculation): string | undefined {
   if ('by' in look) return look.by;
   return 'through' in look ? look.through : undefined;
 }
+
+/** Whether it is worked out from what other records have for the same share, which can go on at any depth. */
+export const goesOn = ({ property, from }: Calculation): boolean =>
+  from !== 'itself' && 'share' in from && from.share.property === property;
+
 const namesIn = (filter?: Filter): string[] => {
   const { has, not } = partsOf(filter);
   return [...has, ...not].map(([property]) => property);
@@ -33,7 +38,7 @@ const namesIn = (filter?: Filter): string[] => {
 export function asksOf({ from, isLink }: Calculation): readonly string[] {
   if (from === 'itself') return [];
   const asked = namesIn(lookOf(from).filter);
-  if ('share' in from) return [...asked, ...namesIn(from.share.done)];
+  if ('share' in from) return [...asked, ...namesIn(from.share.done), ...[from.share.property ?? []].flat()];
   if ('count' in from) return asked;
   const { property } = from.values;
   return [...asked, property, ...(isLink ? [addressesOf(property)] : [])];

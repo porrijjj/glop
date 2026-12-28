@@ -53,6 +53,10 @@ test.each<[object, string]>([
     'takes Mood, so use kind choice',
   ],
   [
+    one('share', { user: { share: { by: 'crew', done: { mood: 'good' }, property: 'size' } } }),
+    'cannot count Size because its kind is number. Use a property of kind share',
+  ],
+  [
     one('number', { event: 'saved' }),
     'types.event: only epic, task, asset, and user can have saved values. Calculate the value or remove this type',
   ],

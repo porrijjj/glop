@@ -101,6 +101,35 @@ const OWN: readonly Definition[] = [
       asset: { count: { through: 'friend' } },
     },
   },
+  { id: 'inside', name: 'Inside', kind: 'record', of: [...WORK], types: SAVED, several: ['asset'] },
+  {
+    id: 'eaten',
+    name: 'Eaten',
+    kind: 'share',
+    types: {
+      asset: 'saved',
+      epic: { share: { by: 'inside', done: { 'status-category': 'done' }, property: 'eaten' } },
+      task: {
+        share: {
+          by: 'inside',
+          filter: { not: { 'status-category': 'canceled' } },
+          done: { status: 'done' },
+          property: 'eaten',
+        },
+      },
+    },
+  },
+  {
+    id: 'served',
+    name: 'Served',
+    kind: 'share',
+    types: {
+      user: { share: { by: 'keeps', done: { 'status-category': 'done' }, property: 'eaten' } },
+      epic: { share: { through: 'inside', done: { 'status-category': 'done' }, property: 'served' } },
+      asset: { share: { through: 'inside', done: { 'status-category': 'done' }, property: 'served' } },
+      task: 'saved',
+    },
+  },
   {
     id: 'unanswered',
     name: 'Unanswered',
@@ -137,8 +166,10 @@ function anItem(id: string): Item {
     ? some('manager', USERS)
     : { ...fitting('assignee', USERS), ...fitting('epic', ['eggs', 'milk']) };
   const held = [random.one([...IDS, 'gone']), random.one(IDS)];
+  const insides = Array.from({ length: type === 'asset' ? 2 : 1 }, () => random.one(Object.keys(MOSTLY)));
   const refers = [
     { property: 'keeps', called: 'Keeps', of: ['user', 'asset'], others: false, all: held },
+    { property: 'inside', called: 'Inside', of: WORK, others: false, all: random.below(2) === 0 ? [] : insides },
     // This can also be the name of somebody who isn't there, and then somebody comes who has it as their ID
     { property: 'friend', called: 'Friend', of: ['user'], others: true, all: [random.one(IDS)] },
   ];
@@ -156,6 +187,8 @@ function anItem(id: string): Item {
       : {
           status: random.one(['to-do', 'doing', 'done']),
           size: 1 + random.below(3),
+          ...(type === 'asset' && { eaten: random.below(5) / 4 }),
+          ...(type === 'task' && { served: random.below(5) / 4 }),
           ...linkFacts('read', type === 'epic' ? [link] : []),
         },
     row: {},

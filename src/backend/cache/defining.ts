@@ -147,6 +147,15 @@ export class Defining {
     return taken;
   }
 
+  /** The share that each of them counts as while it isn't done. */
+  #counted(named: string, { look, types }: Looks, owner: Owner): string {
+    if ('in' in look) refuse(`cannot use property with ${look.in} because they do not have a share. Remove property`);
+    const { id, name, kind, types: has } = this.#named(named, owner);
+    if (kind !== 'share') refuse(`cannot count ${name} because its kind is ${kind}. Use a property of kind share`);
+    if (!canHave({ types: has }, types)) refuse(`cannot count ${name} because ${many(types)} do not have it`);
+    return id;
+  }
+
   /** How one type of it is calculated. `taken` is told of the property that it takes values from. */
   calculation(
     of: Known,
@@ -178,9 +187,19 @@ export class Defining {
     const [way, kind] = 'count' in from ? ['count', 'number'] : ['share', 'share'];
     if (of.kind !== kind) refuse(`${way} requires kind ${kind}`);
     if ('count' in from) return { ...own, types, from: { count: look } };
-    const { done } = from.share;
+    const { done, property } = from.share;
     const finished = 'in' in look ? heldFilter(look.in, done) : this.#filter(done, types, owner);
-    return { ...own, types, from: { share: { ...look, done: finished } } };
+    return {
+      ...own,
+      types,
+      from: {
+        share: {
+          ...look,
+          done: finished,
+          ...(property !== undefined && { property: this.#counted(property, looks, owner) }),
+        },
+      },
+    };
   }
 
   /** What an event takes from the record it happened to, which a list looks up itself. */
