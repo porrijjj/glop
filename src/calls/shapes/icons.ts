@@ -102,7 +102,6 @@ export const lineIcon = z.enum([
   'bold',
   'bullets',
   'numbers',
-  'link',
   'attach',
   'emoji',
 ]);

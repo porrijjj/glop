@@ -3,7 +3,8 @@
 /** Asks for a picture where the same character is also a sign. */
 const AS_PICTURE = '\u{FE0F}';
 const SIGN = /(?!\p{Emoji_Presentation})\p{Emoji}(?!\p{Emoji_Modifier})/gu;
-const ONE = /^\p{RGI_Emoji}$/v;
+/** Also one that is newer than what Node knows, since Unicode has set places for those apart. */
+const ONE = /^(?:\p{RGI_Emoji}|[\p{Unassigned}&&\p{Extended_Pictographic}]\p{Emoji_Modifier}?)$/v;
 
 /** One way to write each, since keyboards leave out what asks for a picture or not. Any other text stays a text. */
 export const asEmoji = (text: string): string =>

@@ -28,12 +28,19 @@ function ownSaid(now: Before, takes: Takes) {
 
 export const editComment: Changes<typeof calls.editComment> = (now, takes, all) => {
   const { saved, one, event, shown } = ownSaid(now, takes);
-  const { text, draft } = takes;
+  const { text: words, draft } = takes;
+  const text = words.trim() === '' ? undefined : words;
   if (text === one.text) return shown;
-  const id = draft === undefined ? undefined : sentAs({ id: draft, text });
+  if ((text ?? one.files) === undefined) throw new Refused(`Comment ${one.id} has no files, so it needs text`);
+  const id = draft === undefined ? undefined : sentAs({ id: draft, text: words });
   // Whoever goes back to words they have saved before wants them once more
   const isNew = id !== undefined && !isSavedAs(now.db, saved.place, id);
-  all.happened(saved.kind, saved.place, { what: 'comment edited', ...event, text }, isNew ? id : undefined);
+  all.happened(
+    saved.kind,
+    saved.place,
+    { what: 'comment edited', ...event, ...(text !== undefined && { text }) },
+    isNew ? id : undefined,
+  );
   return shown;
 };
 

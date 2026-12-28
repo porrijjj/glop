@@ -26,7 +26,8 @@ const answerOf = ({ comment, who }: Pick<Answered, 'comment' | 'who'>) => `${com
 
 /** What was done to comments since. A deleted one stays deleted, whatever else happened to it on another branch. */
 class Since {
-  readonly #edits = new Map<string, string>();
+  /** What each says since then, if anything. */
+  readonly #edits = new Map<string, { readonly text?: string }>();
   readonly #deleted = new Set<string>();
   readonly #closed = new Set<string>();
   readonly #reactions = new Reactions();
@@ -38,7 +39,8 @@ class Since {
       events.flatMap((event) => (event.what === 'commented' ? [[event.id, event.question]] : [])),
     );
     for (const event of events)
-      if (event.what === 'comment edited') this.#edits.set(event.comment, event.text);
+      if (event.what === 'comment edited')
+        this.#edits.set(event.comment, event.text === undefined ? {} : { text: event.text });
       else if (event.what === 'comment deleted') this.#deleted.add(event.comment);
       else if (event.what === 'question closed') this.#closed.add(event.comment);
       else if (event.what === 'answered' && offers(questions.get(event.comment), event.option))
@@ -56,11 +58,12 @@ class Since {
       const { text: _, files: _files, question: _question, ...rest } = one;
       return { ...rest, deleted: true };
     }
-    const text = this.#edits.get(one.id);
     const reactions = this.#reactions.of(one.id);
+    const { text: _, ...rest } = one;
+    const edit = this.#edits.get(one.id);
     return {
-      ...one,
-      ...(text !== undefined && { text, edited: true }),
+      ...(edit ? { ...rest, ...edit } : one),
+      ...(edit && { edited: true }),
       ...(one.question && this.#closed.has(one.id) && { closed: true }),
       ...(reactions.length > 0 && { reactions }),
     };

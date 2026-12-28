@@ -7,7 +7,7 @@ export interface Spot {
 }
 
 /** What scrolls without it: a menu, and what somebody writes in. */
-const WITHOUT = '[popover], textarea';
+const WITHOUT = '[popover], textarea, [contenteditable]';
 const KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 /** How long after the wheel or a key something still scrolls because of it. */
 const BECAUSE = 500;
@@ -84,6 +84,6 @@ const scrolls = (one: Element) =>
 /** The browser does it itself while the focus is in something that scrolls. */
 export const goesByItself = (from: Element | null): boolean => {
   for (let one = from; one && one !== document.body; one = one.parentElement)
-    if (one.matches(`input, select, video, audio, [contenteditable], ${WITHOUT}`) || scrolls(one)) return true;
+    if (one.matches(`input, select, video, audio, ${WITHOUT}`) || scrolls(one)) return true;
   return false;
 };

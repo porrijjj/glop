@@ -79,8 +79,8 @@ const commentOnTask = comment(event('commented', { ...said, files: listing(file)
  */
 const commentOnAsset = comment(event('commented', { ...said, files: listing(z.union([kept, file])) }));
 
-/** Whoever wrote a comment has written it anew. The files it shows stay. */
-const commentEdited = signed('comment edited', { comment: id, text });
+/** Whoever wrote a comment has written it anew. The files it shows stay, and only with some can it be without words. */
+const commentEdited = signed('comment edited', { comment: id, text: text.exactOptional() });
 /** Whoever wrote a comment has taken it back. Its words stay only in the event that made it. */
 const commentDeleted = signed('comment deleted', { comment: id });
 

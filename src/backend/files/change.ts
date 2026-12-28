@@ -187,9 +187,13 @@ export class Change {
 
   #isThere = (place: string): boolean => this.#writes.has(place) || existsSync(join(this.root, place));
 
-  /** Copies a file of one folder to the same place in another one, where nothing is yet. It has to be as it was. */
-  bring(from: string, to: string, { path, sha256 }: { readonly path: string; readonly sha256: string }): void {
-    this.copies.push({ place: `${to}/${path}`, source: join(this.root, from, path), sha256 });
+  /** Copies a file of one folder into another one, where nothing is yet, to the same place or to `as`. It has to be as it was. */
+  bring(
+    from: string,
+    to: string,
+    { path, sha256, as = path }: { readonly path: string; readonly sha256: string; readonly as?: string },
+  ): void {
+    this.copies.push({ place: `${to}/${as}`, source: join(this.root, from, path), sha256 });
   }
 
   /** Adds a file with this in it. */

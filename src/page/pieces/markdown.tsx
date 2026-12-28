@@ -60,6 +60,8 @@ function Formatted({ text, ...how }: Omit<Props, 'wide'>) {
 function read(text: string) {
   try {
     const tokens = lexer(text);
+    // Where a link leads isn't shown, but when that is all somebody wrote, they meant the words
+    if (tokens.every(({ type }) => type === 'def' || type === 'space')) return null;
     return { tokens, headings: headingsIn(tokens) };
   } catch {
     return null;

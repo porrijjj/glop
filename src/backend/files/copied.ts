@@ -10,7 +10,8 @@ import * as places from './places.ts';
 import type { SavedAsset } from './read.ts';
 import type { LeftOut } from './without-wrong.ts';
 
-const ANY_ID = /(?<=")[a-z0-9]{10}(?=")/gu;
+/** Alone, or as the folder with the files of a comment. */
+const ANY_ID = /(?<="|\bfiles\/)[a-z0-9]{10}(?=["/])/gu;
 
 /** Gives it everything the first one has, with new IDs for all that happened. Returns what was wrong there, which it lacks. */
 export function copyRecord(all: Change, { place }: SavedAsset, name: string, id: string): LeftOut[] {
@@ -28,8 +29,8 @@ export function copyRecord(all: Change, { place }: SavedAsset, name: string, id:
     return event ? [{ ...event, file, now: newId() }] : [];
   });
   const ids = new Map(events.map((event) => [event.id, event.now]));
-  const textOf = (file: string) =>
-    readFileSync(join(all.root, file), 'utf8').replaceAll(ANY_ID, (one) => ids.get(one) ?? one);
+  const newOf = (one: string) => ids.get(one) ?? one;
+  const textOf = (file: string) => readFileSync(join(all.root, file), 'utf8').replaceAll(ANY_ID, newOf);
   const text = places.textOf('assets', place);
   const before = textOf(text);
   const said = saysIn(formats.asset, text, usableText(formats.asset, before, leaves) ?? before);
@@ -46,7 +47,7 @@ export function copyRecord(all: Change, { place }: SavedAsset, name: string, id:
     if (!file.isFile()) continue;
     const from = join(file.parentPath, file.name);
     const path = relative(join(all.root, place), from).replaceAll('\\', '/');
-    all.bring(place, own, { path, sha256: all.fingerprint(from) });
+    all.bring(place, own, { path, as: path.replaceAll(ANY_ID, newOf), sha256: all.fingerprint(from) });
   }
   return leftOut;
 }

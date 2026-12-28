@@ -145,7 +145,9 @@ export const editComment = call({
   takes: z.strictObject({
     ...own,
     ...drafted,
-    text: words.describe('Replacement comment text in Markdown. Attached files are kept'),
+    text: z
+      .string()
+      .describe('Replacement comment text in Markdown. Attached files are kept, and only with files can it be empty'),
   }),
   gives,
 });
