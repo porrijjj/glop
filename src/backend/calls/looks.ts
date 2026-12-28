@@ -75,6 +75,8 @@ export class Looks {
   async named(open: Open, due: Due): Promise<string | undefined> {
     const changes = await this.lookers.untilNow(open);
     if (changes === undefined) return undefined;
+    // Whoever only asks takes nothing then, or that would count as lost, and everybody would have to look at everything again
+    if (due.isUnsure) return undefined;
     const version = await due.some(async (_, names) => names && (await this.lookers.some(open, names)));
     if (version !== undefined) this.#seen.set(open.project.id, { version, changes });
     return version;

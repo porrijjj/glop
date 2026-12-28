@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { Project } from '#backend/cache/project.ts';
+import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { newProject, put, remove } from './sample.ts';
 import { Messages } from '#backend/files/messages.ts';
 import { Due } from './due.ts';
+import { looksOf } from './sample-looks.ts';
 
 const own = { root: '', due: new Due() };
 const next = (isOther = false) => own.due.next(() => isOther);
@@ -68,4 +71,16 @@ test('where the system says nothing, it is time every two seconds, until it does
   look();
   vi.advanceTimersByTime(50_000);
   expect(next()).toBeUndefined();
+});
+
+test('whoever asks while somebody looks at everything never makes another look necessary', async () => {
+  const project = new Project('bakery', own.root, INSTALLED);
+  const looks = looksOf();
+  vi.spyOn(looks.lookers, 'untilNow').mockResolvedValue(0);
+  hear(own.root);
+  const began = own.due.begin();
+  expect(await looks.named({ project, folder: own.root }, own.due)).toBeUndefined();
+  own.due.end(began, true);
+  expect(own.due.isUnsure).toBe(false);
+  project.close();
 });
