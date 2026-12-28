@@ -21,9 +21,11 @@ test('nothing is lost when two windows write in the same place while Glopper is 
     return { write: (text: string) => unsent.change('here', { text }), text: () => unsent.get('here')?.text };
   });
   one?.write('Hang');
+  expect(closes()).toBe(true); // it is handed over
   await soon(() => expect(other?.text()).toBe('Hang'));
   end();
   one?.write('Hang it higher.');
+  await soon(() => expect(closes()).toBe(false));
   other?.write('Hang');
   other?.write('Hang it lower.');
   onTestFinished((await glopper.start(port)).end);
@@ -33,6 +35,7 @@ test('nothing is lost when two windows write in the same place while Glopper is 
   });
   one?.write('Hang it.');
   await soon(() => expect(other?.text()).toBe('Hang it.'));
+  expect(closes()).toBe(true);
 });
 
 /** Whether nothing on the page keeps it open. */

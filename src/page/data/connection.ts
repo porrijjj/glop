@@ -51,7 +51,7 @@ export function connect(address: string) {
     /** What a user writes in a project. */
     unsentBy: (by: RecordId, project: ProjectId) => {
       const name = JSON.stringify([by, project]);
-      const known = unsent.get(name) ?? new Unsent(client, { by, project });
+      const known = unsent.get(name) ?? new Unsent(client, { by, project }, () => isLost(socket.connectionState));
       unsent.set(name, known);
       return known;
     },
@@ -133,6 +133,11 @@ export function useConnection() {
 }
 
 /** Whether Glopper can't be reached, as opposed to not yet. */
+function isLost(state: ReturnType<typeof createWSClient>['connectionState']): boolean {
+  const now = state.get();
+  return now.state === 'connecting' && now.error !== null;
+}
+
 export function useLost() {
   const { state } = useConnection();
   return useSyncExternalStore(
@@ -140,7 +145,7 @@ export function useLost() {
       const watching = state.subscribe({ next: changed });
       return () => watching.unsubscribe();
     },
-    () => state.get().state === 'connecting' && state.get().error !== null,
+    () => isLost(state),
   );
 }
 
