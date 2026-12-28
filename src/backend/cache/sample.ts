@@ -5,12 +5,20 @@ import * as formats from '#backend/files/formats.ts';
 import { newId } from '#backend/files/ids.ts';
 import * as places from '#backend/files/places.ts';
 import { ANN, addProject, addSample, addUser, fill, newProject, put, type Sample } from '#backend/files/sample.ts';
+import type { Database } from './database.ts';
 import { Random } from './random.ts';
 import { EXTENSION, STATUSES, statusesWith } from './sample-extension.ts';
 import { fileIn, following, judge } from './sample-hand-in.ts';
 
 const MOST = 3;
 const WHO = { user: ANN };
+
+/** All that a cache has, without the numbers it gives by itself. */
+export const everything = (own: Database) => ({
+  items: own.all('select id, kind, type, record, name, called, sort, said, row, own, worked from items order by id'),
+  facts: own.all('select id, property, place, value from facts join items using (n) order by id, property, place'),
+  notices: own.all("select value from notes where name = 'notices'"),
+});
 
 export class RandomProject {
   readonly root = newProject();
