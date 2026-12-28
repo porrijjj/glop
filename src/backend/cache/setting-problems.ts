@@ -3,7 +3,6 @@ import { meant } from '#backend/rules/filters.ts';
 import { PAGES } from '#backend/files/places.ts';
 import { idsOf, toUse } from '#backend/rules/lists.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
-import { iconName, noIcon } from '#calls/shapes/icons.ts';
 import type { Collections } from './collections.ts';
 import { inFile } from './list-problems.ts';
 import { isOfUsers, ME, type Property } from './properties.ts';
@@ -13,20 +12,10 @@ import { lackingViews, viewProblems } from './views.ts';
 interface Named {
   readonly id: string;
   readonly name: string;
-  readonly icon?: string;
 }
 interface Saved extends Named {
   readonly tabs: readonly Named[];
 }
-
-const unknownIcon = (place: string, icon: string | undefined): string[] =>
-  icon === undefined || iconName.safeParse(icon).success ? [] : [`${place}: ${noIcon(icon)}`];
-
-/** A page or a tab with a name that no icon has shows as if it named none. */
-const iconProblems = ({ name, icon, tabs }: Saved): string[] => [
-  ...unknownIcon(`Page ${name}`, icon),
-  ...tabs.flatMap((tab) => unknownIcon(`Tab ${tab.name}`, tab.icon)),
-];
 
 /** The choices of a property that it doesn't have. An empty one is for having none. */
 function unknownChoices(property: Property, named: readonly string[]): string[] {
@@ -89,9 +78,8 @@ export function defaultProblems(named: string | undefined, saved: readonly Saved
       ]);
 }
 
-export function pageProblems(saved: readonly Saved[], { tabs, filters }: Written, around: Around): string[] {
+export function pageProblems({ tabs, filters }: Written, around: Around): string[] {
   const inPages = inFile(PAGES, [
-    ...saved.flatMap(iconProblems),
     ...tabs.flatMap((tab) => problemsOf(tab, around).map((why) => `Tab ${tab.name} ${why}`)),
     ...new Set(
       filters

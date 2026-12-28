@@ -103,6 +103,22 @@ Add this to `extension.json`:
 - `prepare` runs once, and again whenever its `lock` changes.
 - `programs` are ZIP files that Glopper downloads. Find the `uv` files and their SHA256 values at https://pypi.org/project/uv/#files, including `windows-arm64` and `linux-arm64`.
 
+## Icons
+
+An extension can define its own icons as line drawings, written as the `d` value of an SVG path. Add this to `extension.json`:
+
+```json
+"icons": {
+  "pennant": { "24": "M5.250 20.250V3.750L18.750 8.250 5.250 12.750", "13": "M3.500 11.500v-10l7 3-7 3" }
+}
+```
+
+- Draw icons on a `24` (24×24) canvas for most places and `13` (13×13) for pills. Include at least one size.
+- If a size is omitted, Glopper scales the other—an icon without `13` looks slightly softer in pills.
+- Glopper sets color, size, and stroke width. Keep every point within `0` to `24` (or `0` to `13`).
+- Reference the icon as `flags/pennant` anywhere an icon is accepted: views, file types, properties, and tag groups in your extension, or pages, tabs, properties, and tag groups in a project that uses it. In page code, write `<Icon name="flags/pennant" />`.
+- An extension can only use its own icons and those of Glopper.
+
 ## File types
 
 An extension can show file types that Glopper does not know yet. This example shows a `.flag.json` file, such as `{ "stripes": ["navy", "white"] }`, as a flag. Add this to `extension.json`:
@@ -174,7 +190,7 @@ A view is a way to show the records of a tab, such as the list or the board. Thi
 
 ```json
 "views": [{
-  "id": "pennants", "name": "Pennants", "icon": "flag", "after": "grid",
+  "id": "pennants", "name": "Pennants", "icon": "flags/pennant", "after": "grid",
   "lines": "groups", "opens": "over",
   "page": "page/pennants.js", "style": "page/pennants.css"
 }]

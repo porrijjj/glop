@@ -1,4 +1,9 @@
-import { groupIcons, icons, isGroupIcon, type IconName } from './icons.ts';
+import { createContext, use } from 'react';
+import { type Drawings, drawnAt, type IconSize, iconSizes } from '#calls/shapes/icons.ts';
+import { icons, type IconName } from './icons.ts';
+
+/** Those that the extensions of the project bring, by their whole names. */
+export const BroughtIcons = createContext<Readonly<Record<string, Drawings>>>({});
 
 /** How wide and high it is. The names are the sizes in `style.css`. */
 const sizes = { 1: 'icon-1', 2: 'icon-2', 3: 'icon-3', 4: 'icon-4' };
@@ -6,6 +11,8 @@ const sizes = { 1: 'icon-1', 2: 'icon-2', 3: 'icon-3', 4: 'icon-4' };
 interface Props {
   name: IconName;
   size?: keyof typeof sizes;
+  /** The size it should be drawn for. */
+  drawnFor?: IconSize;
   /** What it says when no word beside it does. */
   label?: string;
   /** It starts at its drawing and not at the empty edge around that, so it stands on the margin like words do. */
@@ -16,36 +23,57 @@ interface Props {
   className?: string;
 }
 
-const STROKE = 1.7;
-
-const toDrawing = (svg: SVGSVGElement | null) => {
-  if (!svg) return;
-  svg.style.marginLeft = `calc(var(--drawn) * ${(STROKE / 2 - svg.getBBox().x) / 24})`;
+/** How wide and high a drawing is with the air around it. */
+const sideOf = (drawn: IconSize) => {
+  const [before, after] = drawnAt[drawn].air;
+  return before + drawn + after;
 };
+
+const toDrawing = (drawn: IconSize) => (svg: SVGSVGElement | null) => {
+  if (!svg) return;
+  const { line, air } = drawnAt[drawn];
+  svg.style.marginLeft = `calc(var(--drawn) * ${(line / 2 - air[0] - svg.getBBox().x) / sideOf(drawn)})`;
+};
+/** One for each, so it only looks again when another drawing is there. */
+const flushTo = { 24: toDrawing(24), 13: toDrawing(13) } satisfies Record<IconSize, unknown>;
 
 /** One of the smallest size is an arrow, whose line is one whole pixel there. */
 const strokeOf = (size: keyof typeof sizes, bold: boolean) => {
   if (bold) return 3;
-  return size === 1 ? 2 : STROKE;
+  return size === 1 ? 2 : drawnAt[24].line;
 };
 
-/** The icon of a group of pills has a little air around its 13 pixels, and a line of one. */
-const drawingOf = (name: IconName, size: keyof typeof sizes, bold: boolean) =>
-  isGroupIcon(name)
-    ? { path: groupIcons[name], viewBox: '-1 -1 16 16', stroke: 1 }
-    : { path: icons[name], viewBox: '0 0 24 24', stroke: strokeOf(size, bold) };
+/** Every size, from the nearest to this one. */
+const nearestTo = (wanted: IconSize) => iconSizes.toSorted((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted));
 
-export function Icon({ name, size = 2, label, flush = false, bold = false, className = '' }: Props) {
-  const { path, viewBox, stroke } = drawingOf(name, size, bold);
+/** None for one that nobody has. */
+function drawingOf(all: Drawings, wanted: IconSize, size: keyof typeof sizes, bold: boolean) {
+  const drawn = nearestTo(wanted).find((one) => all[one] !== undefined) ?? wanted;
+  const [before] = drawnAt[drawn].air;
+  const side = sideOf(drawn);
+  return {
+    drawn,
+    path: all[drawn],
+    viewBox: `${-before} ${-before} ${side} ${side}`,
+    stroke: drawn === 24 ? strokeOf(size, bold) : drawnAt[drawn].line,
+  };
+}
+
+const isOwn = (name: string): name is keyof typeof icons => Object.hasOwn(icons, name);
+
+export function Icon({ name, size = 2, drawnFor = 24, label, flush = false, bold = false, className = '' }: Props) {
+  const brought = use(BroughtIcons);
+  const own = isOwn(name);
+  const { drawn, path, viewBox, stroke } = drawingOf(own ? icons[name] : (brought[name] ?? {}), drawnFor, size, bold);
   return (
     <span
       className={`inline-block flex-none ${sizes[size]} ${className}`}
       {...(label === undefined ? { 'aria-hidden': true } : { role: 'img', 'aria-label': label })}
     >
       <svg
-        ref={flush ? toDrawing : null}
+        ref={flush ? flushTo[drawn] : null}
         viewBox={viewBox}
-        className="sign inline overflow-visible"
+        className={`sign inline ${own ? 'overflow-visible' : 'overflow-hidden'}`} // nobody looked at every curve of the others
         fill="none"
         stroke="currentColor"
         strokeWidth={stroke}

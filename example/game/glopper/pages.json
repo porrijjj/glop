@@ -193,7 +193,7 @@
         {
           "id": "release",
           "name": "Release",
-          "icon": "board",
+          "icon": "flags/pennant",
           "views": [
             "board",
             "list",

@@ -1,9 +1,9 @@
 /** What the shared files of a project say, in the shapes the rules take. */
-import { STATUSES } from '#backend/files/places.ts';
-import { isLostIn, readShared, type Shared, unread } from '#backend/files/read.ts';
-import { type ExtensionHere, extensionIn, neededBy } from './extension-here.ts';
+import { readShared, type Shared, whyNoStatus } from '#backend/files/read.ts';
+import { type ExtensionHere, extensionIn, neededBy, wantedBy } from './extension-here.ts';
 import type { Database } from './database.ts';
 import { type InstalledHere, kindsFor, lacking, sectionsFor, viewsFor } from './for-page.ts';
+import { type DrawnPage, iconsFor, iconsIn } from './icons.ts';
 import { Kept } from './kept.ts';
 import { listProblems } from './list-problems.ts';
 import { listsOf, ofProject } from './lists-of.ts';
@@ -39,13 +39,17 @@ export interface Setup {
    */
   readonly uses: ReadonlySet<string>;
   /** The extensions of the project that nobody here can use, by their ID, with the reason. */
-  readonly without: ReturnType<typeof neededBy>['without'];
+  readonly without: ReturnType<typeof wantedBy>['without'];
 }
 export interface WholeSetup extends Setup {
   readonly name: string;
   /** The extensions of the project, with the address of each that has one, and what somebody has to correct first. */
   readonly extensions: ReturnType<typeof neededBy>['extensions'];
-  readonly pages: NonNullable<Shared['pages']>;
+  readonly pages: readonly DrawnPage[];
+  /** Where it opens, as its pages say. */
+  readonly defaultPage: string | undefined;
+  /** Those that its extensions bring. */
+  readonly icons: InstalledHere['icons'];
   /** Those that a tab can have, in the order it offers them. */
   readonly views: InstalledHere['views'];
   /** Those that a record can have, in the order they stand in. */
@@ -61,17 +65,17 @@ export const userWith = ({ team, left }: Setup, id: string | undefined): User | 
 /** `installed` is what there is on this computer. */
 export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
   const { statuses } = shared.statuses ?? { statuses: [] };
-  const { properties: own } = shared.properties ?? { properties: [] };
-  const tags = tagsOf(shared.tags);
-  const needs = shared.project?.extensions ?? [];
-  const { notices, ...needed } = neededBy(needs, installed, tags);
-  const { extensions, withAssets } = needed;
-  const uses = new Set([...installed.own, ...needed.uses]);
+  const { wanted, without, ...needs } = wantedBy(shared.project?.extensions ?? [], installed);
+  const uses = new Set([...installed.own, ...needs.uses]);
+  const icons = iconsFor(installed, uses);
+  const { notices: ofIcons, pages, properties: own, tags: tagGroups } = iconsIn(shared, { icons, uses, without });
+  const tags = tagsOf(tagGroups);
+  const { notices, extensions, withAssets } = neededBy(wanted, tags);
   const all = Array.from(withAssets.values(), ({ extension }) => extension);
   const groups = [...tags.tag_groups, ...all.flatMap(({ tag_groups = [] }) => tag_groups)];
   const { notices: ofProperties, ...properties } = addedBy(own, installed, {
     uses,
-    without: needed.without,
+    without,
     groups,
     lost: shared.lost,
   });
@@ -79,18 +83,22 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
   const lists = listsOf({ statuses, ...tags, extensions: all }, properties);
   return {
     name: shared.project?.name ?? '',
-    ...needed,
+    extensions,
+    withAssets,
     uses,
+    without,
     team: usersOf(shared.users, true),
     left: usersOf(shared.users, false),
     lost: shared.lost,
     statuses,
-    whyNoStatus: isLostIn(shared.lost, STATUSES) ? unread('Status is', STATUSES) : undefined,
+    whyNoStatus: whyNoStatus(shared.lost),
     properties,
     extensionOf: extensionIn(withAssets, properties.whyWithout),
     collections: lists.collections,
     calculations: lists.calculations,
-    pages: shared.pages ?? { pages: [] },
+    pages,
+    defaultPage: shared.pages?.default_page,
+    icons,
     views: viewsFor(installed, uses),
     sections,
     notices: [
@@ -98,6 +106,7 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
         { statuses, properties: own, tags },
         { ofProperties: [...ofProperties, ...ofProject(lists)], ofTags: notices },
       ),
+      ...ofIcons,
       ...extensions.flatMap(({ problems }) => problems),
       ...lacking('section', sections),
       ...lacking('property kind', kindsFor(installed, uses)),

@@ -1,5 +1,6 @@
 /** The tags and the users of a project, in the shapes the rules take. Each is by its name. */
 import type { Shared } from '#backend/files/read.ts';
+import type { DrawnTagGroup } from './icons.ts';
 import type { Tag, TagGroup } from '#backend/rules/shapes.ts';
 import type { User } from '#backend/rules/team.ts';
 import { sortKey } from './order.ts';
@@ -14,17 +15,11 @@ const byName = <Of extends { readonly name: string }>(all: ReadonlyMap<string, O
   });
 
 /** The project's own icon and name of a tag group, in the shape an extension gives them. */
-const groupOf = ({
-  id,
-  name,
-  about,
-  icon,
-  several,
-}: Shared['tags'] extends ReadonlyMap<string, infer Of> ? Of & { readonly id: string } : never) =>
-  Object.assign({ id, name, about: about ?? name }, icon === null ? {} : { icon }, several ? { several } : {});
+const groupOf = ({ id, name, about, icon, several }: DrawnTagGroup & { readonly id: string }) =>
+  Object.assign({ id, name, about: about ?? name }, icon === undefined ? {} : { icon }, several ? { several } : {});
 
 /** Its tags and tag groups, in the shape an extension gives them. */
-export function tagsOf(groups: Shared['tags']): { tags: Tag[]; tag_groups: TagGroup[] } {
+export function tagsOf(groups: ReadonlyMap<string, DrawnTagGroup>): { tags: Tag[]; tag_groups: TagGroup[] } {
   const all = byName(groups);
   return {
     tags: all.flatMap(({ id, tags }) =>

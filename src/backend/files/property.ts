@@ -3,10 +3,10 @@
  * `properties` of its `extension.json`. An extension can also bring kinds of properties, which draw a value their own way.
  */
 import { z } from 'zod';
-import { chosenIcon } from '#calls/shapes/icons.ts';
 import { type Drawing, inFolder, isInOneFolder, notInOneFolder } from './drawn.ts';
 import { workTypes } from '#backend/rules/work.ts';
 import type { Entry } from './entries.ts';
+import { pillIcon } from './icon.ts';
 import { anyWord, text, whole, word } from './pieces.ts';
 
 /** What a value of a file can be. */
@@ -41,7 +41,7 @@ const said = {
   several: z.array(type).min(1).exactOptional(),
   /** One of Glopper, or one that an extension brings, such as `flags/stripes`. */
   kind: z.string().refine(isKind, NO_KIND),
-  icon: chosenIcon.exactOptional(),
+  icon: pillIcon.exactOptional(),
   choices: choices.exactOptional(),
   /** Whether its choices are plain text and no pills. */
   plain: z.literal(true).exactOptional(),
@@ -115,5 +115,5 @@ export interface PropertyKind extends Omit<z.output<typeof propertyKind>, 'id' |
 /** What an extension says of each property of its files. */
 export const fileProperty = z.discriminatedUnion('kind', [
   z.strictObject({ id: word, name: text, kind: z.enum(PLAIN) }),
-  z.strictObject({ id: word, name: text, kind: z.literal('choice'), icon: chosenIcon.exactOptional(), choices }),
+  z.strictObject({ id: word, name: text, kind: z.literal('choice'), icon: pillIcon.exactOptional(), choices }),
 ]);

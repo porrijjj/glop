@@ -1,8 +1,7 @@
 /** The pages of a project with their tabs, the way the project wrote them. Glopper has none of its own. */
-import { WORK } from '#backend/files/first-page.ts';
-import type { Pages } from '#backend/files/formats.ts';
 import { idsOf, toUse } from '#backend/rules/lists.ts';
-import { iconName, type IconName } from '#calls/shapes/icons.ts';
+import type { IconName } from '#calls/shapes/icons.ts';
+import type { DrawnPage } from './icons.ts';
 import { defaultProblems, pageProblems } from './setting-problems.ts';
 import type { WholeSetup } from './setup.ts';
 import { type SavedTab, type Tab, tabFrom } from './tabs.ts';
@@ -37,14 +36,11 @@ function opensAt(named: string | undefined, pages: readonly Page[]): Opens {
   return { page: page.id, ...(tab !== undefined && { tab }) };
 }
 
-/** A project whose file of pages can't be read still shows its work. */
-export function pagesOf({ without, uses, views, collections, pages: saved }: WholeSetup): Given {
-  const written = saved.pages.length > 0 ? saved.pages : [WORK];
+export function pagesOf({ without, uses, views, collections, pages: written, defaultPage }: WholeSetup): Given {
   const tabOf = (tab: SavedTab) => tabFrom(tab, collections.ids);
   const isKnown = (tab: Tab) =>
     tab.data === '' ? viewAlone(tab, { views }) !== undefined : collections.all.has(tab.data);
-  const pages = written.map(({ tabs, icon: named, filter, id, name }: Pages['pages'][number]): Page => {
-    const icon = iconName.safeParse(named).data;
+  const pages = written.map(({ tabs, icon, filter, id, name }: DrawnPage): Page => {
     const all = tabs.map((tab) => tabOf({ ...tab, filter: { ...filter, ...tab.filter } }));
     return { id, name, ...(icon !== undefined && { icon }), tabs: all.filter(isKnown) };
   });
@@ -56,10 +52,10 @@ export function pagesOf({ without, uses, views, collections, pages: saved }: Who
   );
   const all = { tabs: written.flatMap(({ tabs }) => tabs.map(tabOf)), filters };
   const notices = [
-    ...pageProblems(written, all, { collections, uses, without, views }),
-    ...defaultProblems(saved.default_page, written),
+    ...pageProblems(all, { collections, uses, without, views }),
+    ...defaultProblems(defaultPage, written),
   ];
-  return { pages, opens: opensAt(saved.default_page, pages), notices };
+  return { pages, opens: opensAt(defaultPage, pages), notices };
 }
 
 /** What to say about a page that isn't there. */

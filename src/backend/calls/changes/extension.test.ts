@@ -129,6 +129,39 @@ test('an icon that Glopper does not have is named, and what asked for it is stil
   expect(pages).toMatchObject([{ name: 'Mine', tabs: [{ name: 'All' }] }]);
 });
 
+const LADLE = { 24: 'M5 3v18', 13: 'M3.5 1.5v10a1 1 0 01 2 0z' };
+test('a project can use the icons of its extensions by their whole names', async () => {
+  const { root, asking } = bakeryWith({ icons: { ladle: LADLE } });
+  const tabs = ['cakes/ladle', 'cakes/spoon', 'pies/ladle'].map((icon, at) => ({
+    id: `${at}`,
+    name: icon,
+    icon,
+    data: 'tasks',
+  }));
+  put(root, 'glopper/pages.json', JSON.stringify({ format: 1, pages: [{ id: 'mine', name: 'Mine', tabs }] }));
+  const { icons, pages, notices } = await asking.project();
+  expect(icons).toEqual({ 'cakes/ladle': LADLE });
+  expect(pages[0]?.tabs.map(({ icon }) => icon)).toEqual(['cakes/ladle', undefined, undefined]);
+  expect(notices.filter((one) => one.includes('icon'))).toEqual([
+    'glopper/pages.json: Tab cakes/spoon: unknown icon cakes/spoon. Use cakes/ladle',
+    'glopper/pages.json: Tab pies/ladle: icon pies/ladle is not available here. Fix the name or add its extension to this project',
+  ]);
+});
+
+const WHISK = { id: 'whisk', name: 'Whisk', icon: 'cakes/ladle', lines: 'none', page: 'page/whisk.js' };
+test.each([
+  [{ icons: { ladle: { 24: 'a spoon' } } }, 'icons.ladle.24: use the d value of an SVG path'],
+  [{ icons: { ladle: { 24: 'M5 3v' } } }, 'icons.ladle.24: use the d value of an SVG path'],
+  [{ icons: { ladle: { 13: 'M5 3v11' } } }, 'icons.ladle.13: keep every point between 0 and 13'],
+  [{ icons: { ladle: { 16: 'M5 3v11' } } }, 'icons.ladle: unknown size 16; use 24 or 13'],
+  [{ icons: { ladle: {} } }, 'icons.ladle: add an SVG path for 24 or 13'],
+  [{ views: [WHISK] }, 'View Whisk: unknown icon cakes/ladle; fix the name or add it'],
+  [{ views: [{ ...WHISK, icon: 'pies/ladle' }] }, 'View Whisk: cannot use icon pies/ladle; an extension can only use'],
+])('an extension with a wrong icon cannot be used, and says why: %j', async (other, why) => {
+  const { asking } = bakeryWith(other);
+  expect((await asking.project()).notices.join('\n')).toContain(why);
+});
+
 test.each([[{}], [{ needs: [{ id: 'glopper', version: '900.0.0' }] }]])(
   'a page of the project for some asset types has all of their assets, also while nobody can use their extension: %j',
   async (other) => {

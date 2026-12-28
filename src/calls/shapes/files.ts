@@ -1,7 +1,7 @@
 /** A file, or something on another website that is listed beside files. */
 import { z } from 'zod';
 import { address } from './address.ts';
-import { iconName } from './icons.ts';
+import { anyIcon } from './icons.ts';
 import { fileTypeId, mark, moment, path, propertyId, workflowId, url, words } from './ids.ts';
 
 const fact = z.object({
@@ -9,7 +9,7 @@ const fact = z.object({
   name: z.string(),
   kind: z.enum(['text', 'number', 'share', 'date', 'date-time', 'choice', 'bytes', 'file-type', 'user', 'link']),
   value: z.union([z.string(), z.number()]),
-  icon: iconName.exactOptional(),
+  icon: anyIcon.exactOptional(),
   /** Only of one that is shown as a pill. */
   color: z.string().exactOptional(),
 });

@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { address } from '#calls/shapes/address.ts';
 import { extensionProblems, rowProblems } from '#backend/rules/extension.ts';
 import { broughtForAssets, forAssets, type ForAssets } from './for-assets.ts';
-import { broughtForPage, type ForPage, forPage, NOTHING_FOR_PAGE, pageProblems } from './for-page.ts';
+import { broughtForPage, type ForPage, forPage, NOTHING_FOR_PAGE, pageProblems, strangeIcons } from './for-page.ts';
 import { parsed, saved, Unreadable, withoutNumber } from './json.ts';
 import { hash, path, text, version, word } from './pieces.ts';
 import { Problems } from './problems.ts';
@@ -157,8 +157,14 @@ export function extensionIn(id: string, folder: string, content: string): Instal
   }
   const said = readable();
   const all = problems.all.map(({ why }) => why);
-  if (!said) return { ...none, why: `Could not read extension ${id} (${place}): ${all.join('\n')}` };
+  const unread = (whys: readonly string[]) => ({
+    ...none,
+    why: `Could not read extension ${id} (${place}): ${whys.join('\n')}`,
+  });
+  if (!said) return unread(all);
   if (said.id !== id) return { ...none, why: `${folder} now contains extension ${said.id} instead of ${id}` };
+  const strange = strangeIcons(said);
+  if (strange.length > 0) return unread(strange);
   const { name, version: its, about: when, guide, prepare = [], programs = {} } = said;
   const brings = broughtForAssets(said);
   const drawn = broughtForPage(said);

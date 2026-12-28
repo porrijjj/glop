@@ -1,13 +1,13 @@
 /** What a tab gathers and how it starts. A section of Details is one too, which gathers what belongs to a record. */
 import type { Filter, SectionOfRecords } from '#backend/rules/definitions.ts';
-import { type IconName, iconName } from '#calls/shapes/icons.ts';
+import type { IconName } from '#calls/shapes/icons.ts';
 import type { Ids } from './properties.ts';
 
 /** A tab as pages.json has it. */
 export interface SavedTab {
   readonly id: string;
   readonly name: string;
-  readonly icon?: string;
+  readonly icon?: IconName;
   readonly views?: readonly string[];
   readonly data?: string;
   readonly nest?: readonly string[];
@@ -62,7 +62,7 @@ export function tabFrom(saved: SavedTab | Section, ids: Ids): Tab {
     );
   const columns = 'columns' in saved ? saved.columns : undefined;
   const options = 'options' in saved ? saved.options : undefined;
-  const icon = 'icon' in saved ? iconName.safeParse(saved.icon).data : undefined;
+  const icon = 'icon' in saved ? saved.icon : undefined;
   return {
     id,
     name,

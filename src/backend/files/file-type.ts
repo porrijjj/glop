@@ -5,9 +5,9 @@
 import { z } from 'zod';
 import { isAddress } from '#backend/rules/files.ts';
 import { ownId } from '#backend/rules/whole-ids.ts';
-import { iconName } from '#calls/shapes/icons.ts';
 import { type Drawing, inFolder, isInOneFolder, notInOneFolder } from './drawn.ts';
 import type { Entry } from './entries.ts';
+import { anyIcon } from './icon.ts';
 import { path, text, word } from './pieces.ts';
 import type { TypeCode } from './type-code.ts';
 
@@ -19,7 +19,7 @@ export const fileType = z
     id: word,
     /** What people call one, such as "Image". */
     name: text,
-    icon: iconName,
+    icon: anyIcon,
     /** In small letters, such as `.png` or `.level.json`. */
     endings: z.record(
       z.string().regex(/^(?:\.[a-z0-9]+)+$/u, 'use a lowercase file extension such as .png'),

@@ -1,13 +1,17 @@
-/** What an extension brings to the page, in its `extension.json`: types of files, views, sections, and properties of records. */
+/** What an extension brings to the page, in its `extension.json`: icons, types of files, views, sections, and properties of records. */
 import { z } from 'zod';
 import { duplicates } from '#backend/rules/lists.ts';
 import { addedProblems } from '#backend/rules/properties.ts';
+import { extensionOf, isWhole, wholeId } from '#backend/rules/whole-ids.ts';
+import type { Entry } from './entries.ts';
 import { type FileType, fileType } from './file-type.ts';
+import { icons } from './icon.ts';
 import { type BroughtProperty, broughtProperty, type PropertyKind, propertyKind } from './property.ts';
 import { type Section, section, SECTIONS } from './section.ts';
 import { type View, view, VIEWS } from './view.ts';
 
 export const forPage = {
+  icons: icons.exactOptional(),
   file_types: z.array(fileType).exactOptional(),
   views: z.array(view).exactOptional(),
   sections: z.array(section).exactOptional(),
@@ -17,6 +21,7 @@ export const forPage = {
 
 type Said = z.output<z.ZodObject<typeof forPage>>;
 export interface ForPage {
+  readonly icons: z.output<typeof icons>;
   readonly fileTypes: readonly z.output<typeof fileType>[];
   readonly views: readonly z.output<typeof view>[];
   readonly sections: readonly z.output<typeof section>[];
@@ -24,10 +29,17 @@ export interface ForPage {
   readonly propertyKinds: readonly z.output<typeof propertyKind>[];
 }
 
+export interface BroughtIcon extends Entry {
+  readonly drawings: ForPage['icons'][string];
+}
+export const iconsOf = ({ id: extension, icons: own }: ForPage & { readonly id: string }): BroughtIcon[] =>
+  Object.entries(own).map(([id, drawings]) => ({ id: wholeId(extension, id), extension, drawings }));
+
 /** The same of everything on this computer, with all that Glopper has to know to use it. */
 export interface Brought {
   /** The IDs of the extensions that come with Glopper, which every project can use. */
   readonly own: readonly string[];
+  readonly icons: readonly BroughtIcon[];
   readonly types: readonly FileType[];
   readonly views: readonly View[];
   readonly sections: readonly Section[];
@@ -38,15 +50,23 @@ export interface Brought {
 /** What Glopper itself brings to the page, besides its types of files, which come with extensions of its own. */
 export const OWN_FOR_PAGE = { views: VIEWS, sections: SECTIONS };
 
-export const NOTHING_FOR_PAGE: ForPage = { fileTypes: [], views: [], sections: [], properties: [], propertyKinds: [] };
+export const NOTHING_FOR_PAGE: ForPage = {
+  icons: {},
+  fileTypes: [],
+  views: [],
+  sections: [],
+  properties: [],
+  propertyKinds: [],
+};
 /** What an extension says of these, as Glopper uses it. */
 export const broughtForPage = ({
+  icons: own = {},
   file_types: fileTypes = [],
   views = [],
   sections = [],
   properties = [],
   property_kinds: propertyKinds = [],
-}: Said): ForPage => ({ fileTypes, views, sections, properties, propertyKinds });
+}: Said): ForPage => ({ icons: own, fileTypes, views, sections, properties, propertyKinds });
 
 /** What is wrong with their IDs, one sentence each. `groups` are its tag groups, which are properties too. */
 export const pageProblems = (
@@ -67,3 +87,43 @@ export const pageProblems = (
     .filter(({ id }) => groups.some((group) => group.id === id))
     .map(({ id, name }) => `Property ${name}: conflicts with tag group ID ${id}. Use another ID`),
 ];
+
+/** What it names an icon for. */
+interface Naming {
+  readonly name: string;
+  readonly icon?: string;
+}
+interface WithIcons extends Pick<Said, 'icons' | 'file_types' | 'views' | 'properties'> {
+  readonly id: string;
+  readonly tag_groups?: readonly Naming[];
+  readonly file_properties?: readonly Naming[];
+}
+
+/** An extension only knows the icons of Glopper and its own. One sentence for each other that it names. */
+export function strangeIcons({
+  id: extension,
+  icons: own = {},
+  file_types = [],
+  views = [],
+  properties = [],
+  tag_groups = [],
+  file_properties = [],
+}: WithIcons): string[] {
+  const known = new Set(Object.keys(own).map((id) => wholeId(extension, id)));
+  const strange = (what: string, all: readonly Naming[]) =>
+    all.flatMap(({ name, icon }) => {
+      if (icon === undefined || !isWhole(icon) || known.has(icon)) return [];
+      const why =
+        extensionOf(icon) === extension
+          ? `unknown icon ${icon}; fix the name or add it to icons`
+          : `cannot use icon ${icon}; an extension can only use its own icons and those of Glopper`;
+      return `${what} ${name}: ${why}`;
+    });
+  return [
+    ...strange('File type', file_types),
+    ...strange('View', views),
+    ...strange('Property', properties),
+    ...strange('Tag group', tag_groups),
+    ...strange('File property', file_properties),
+  ];
+}

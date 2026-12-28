@@ -65,13 +65,18 @@ function extensionOfWanted(
   };
 }
 
-/** All that a project needs, each with its address if it has one, and what somebody has to correct about it first. */
-export function neededBy(
-  needs: readonly Wanted[],
-  installed: AllInstalled,
-  tags: Parameters<typeof extensionOfWanted>[1],
-) {
+/** All that a project needs, with the IDs of those that can be used here, and of the others with the reason. */
+export function wantedBy(needs: readonly Wanted[], installed: AllInstalled) {
   const wanted = wantedOf(needs, installed);
+  return {
+    wanted,
+    uses: new Set(wanted.flatMap(({ id, why }) => (why === undefined ? id : []))),
+    without: new Map(wanted.flatMap(({ id, why }) => (why === undefined ? [] : [[id, why] as const]))),
+  };
+}
+
+/** Each of them with its address if it has one, and what somebody has to correct about it first. */
+export function neededBy(wanted: readonly WantedHere[], tags: Parameters<typeof extensionOfWanted>[1]) {
   const all = wanted.map((one) => {
     const { here, notices = [] } = extensionOfWanted(one, tags) ?? {};
     const { found, why, whyOther, ...needed } = one;
@@ -84,8 +89,6 @@ export function neededBy(
   return {
     extensions: all.map(({ extension }) => extension),
     withAssets: new Map(all.flatMap(({ here }) => (here ? [[here.extension.id, here] as const] : []))),
-    uses: new Set(wanted.flatMap(({ id, why }) => (why === undefined ? id : []))),
-    without: new Map(wanted.flatMap(({ id, why }) => (why === undefined ? [] : [[id, why] as const]))),
     notices: all.flatMap(({ notices }) => notices),
   };
 }

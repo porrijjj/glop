@@ -20,7 +20,7 @@ export function HeaderMenu({ name, icon, does, label, children }: Props) {
   const panel = useOpen();
   return (
     <span className="-mx-hair flex min-w-0">
-      <Button look="plain" {...(icon && { icon })} opens={{ id, kind: 'dialog', open: panel.open }}>
+      <Button look="plain" {...(icon !== undefined && { icon })} opens={{ id, kind: 'dialog', open: panel.open }}>
         <span className="truncate">{name}</span>
         <span className="sr-only">, {does}</span>
         <Icon name="down" size={1} className="text-soft" />

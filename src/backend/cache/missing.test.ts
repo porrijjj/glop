@@ -79,6 +79,12 @@ test('records that name one count before the pages and properties that do', () =
     ['flags', '1 tab, 1 property'],
     ['maps', '1 tab'],
   ]);
+  page({ icon: 'signs/arrow' });
+  expect(missing()).toEqual([
+    ['flags', '1 property'],
+    ['signs', '1 tab'],
+  ]);
+  page({ filter: { 'asset-type': ['maps/island'] } });
   paint('flags/colors');
   expect(missing()).toEqual([
     ['flags', '1 task'],

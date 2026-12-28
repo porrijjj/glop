@@ -1,6 +1,6 @@
 /** What an extension says about assets, in the lists at the top of its `extension.json`. */
 import { z } from 'zod';
-import { chosenIcon } from '#calls/shapes/icons.ts';
+import { pillIcon } from './icon.ts';
 import { anything, file, link, path, text, ownWord, word } from './pieces.ts';
 import { fileProperty } from './property.ts';
 import { command } from './run.ts';
@@ -58,7 +58,7 @@ const tag = z.strictObject({ ...named, about: text, types: owns.exactOptional(),
 const tagGroup = z.strictObject({
   ...named,
   about: text,
-  icon: chosenIcon.exactOptional(),
+  icon: pillIcon.exactOptional(),
   several: z.boolean().exactOptional(),
 });
 
