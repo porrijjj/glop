@@ -22,6 +22,17 @@ const home = mkdtempSync(join(tmpdir(), 'glopper-'));
 /** What the page is asked for: the link to a task, and where somebody writes a comment. */
 const link = `[...document.links].find((one) => one.textContent.includes('Bake bread'))`;
 const box = `document.querySelector('textarea')`;
+/** Presses a link to a website, both ways it can open. */
+const leaving = `for (const target of ['_blank', '']) {
+  const link = Object.assign(document.createElement('a'), { href: 'https://example.com/' + target, target });
+  document.body.append(link);
+  link.click();
+}`;
+/** Why nothing was copied or read. It has nothing to copy in the end, so what somebody has copied on this computer stays. */
+const copying = `Promise.all([
+  navigator.clipboard.write([new ClipboardItem({ 'text/plain': Promise.reject(new Error('none')) })]),
+  navigator.clipboard.readText(),
+].map((asked) => asked.catch(({ message }) => message.replace(/^.*: /u, ''))))`;
 const [project, other] = [join(home, 'Bakery'), join(home, 'Pier')];
 afterAll(async () => {
   await tell(servingOn(home), 'end');
@@ -55,18 +66,10 @@ test('somebody who has only the app sees a project, in one window that nothing e
       'unkept',
     ]);
 
-    await page(`for (const target of ['_blank', '']) {
-      const link = Object.assign(document.createElement('a'), { href: 'https://example.com/' + target, target });
-      document.body.append(link);
-      link.click();
-    }`);
+    await page(leaving);
     await expect.poll(() => run('opened')).toEqual(['https://example.com/_blank', 'https://example.com/']);
-    // It has nothing to copy in the end, so whatever somebody has copied on this computer stays
     await run('focused()');
-    const why = `(error) => error.message.replace(/^.*: /u, '')`;
-    const none = `new ClipboardItem({ 'text/plain': Promise.reject(new Error('none')) })`;
-    expect(await page(`navigator.clipboard.write([${none}]).catch(${why})`)).not.toContain('denied');
-    expect(await page(`navigator.clipboard.readText().catch(${why})`)).toBe('Read permission denied.');
+    expect(await page(copying)).toEqual(['none', 'Read permission denied.']);
 
     await run(`globalThis.chosen = ${JSON.stringify(other)}`);
     expect(await page('glopper.chooseFolder().then(({ folder }) => folder)')).toBe(other);
