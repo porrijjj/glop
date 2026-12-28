@@ -11,7 +11,7 @@ import { parsed, saved, Unreadable, withoutNumber } from './json.ts';
 import { hash, path, text, version, word } from './pieces.ts';
 import { Problems } from './problems.ts';
 import { command, OWN_FILE } from './run.ts';
-import { isOlder, VERSION } from './version.ts';
+import { isOlder, RELEASE, VERSION } from './version.ts';
 
 export const EXTENSION = 'extension.json';
 /** It rises when an `extension.json` that somebody wrote already would stop being valid or mean something else. `needs` says the rest. */
@@ -126,7 +126,7 @@ function newer(content: string): Pick<InstalledExtension, 'name' | 'why'> | unde
   const needs = data?.needs.find(({ id }) => id === GLOPPER)?.version;
   // With its version, since the one that is here already can still work
   const own = [data?.name, version.safeParse(data?.version).data].filter((one) => one !== undefined).join(' ');
-  return data && needs !== undefined && isOlder(VERSION, needs)
+  return data && needs !== undefined && isOlder(RELEASE, needs)
     ? { name: data.name, why: `${own} needs Glopper ${needs} or newer, and you have ${VERSION}. Update Glopper first.` }
     : undefined;
 }

@@ -23,7 +23,7 @@ Make a folder `flags` outside any project, and put this in `flags/extension.json
 ```
 
 - `about` tells agents when to use this extension. It is all they read before deciding.
-- `needs` names the oldest Glopper version that can use it. Run `glopper --version` to see yours.
+- `needs` names the oldest Glopper version that can use it. Run `glopper --version` to see yours. For a beta such as `0.1.0-beta.1`, write `0.1.0` (which also works with betas of `0.1.0`).
 - `approval` sets who can approve steps for this asset type. With `block`, nobody can approve while a result is open.
 
 ## Try it

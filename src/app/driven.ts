@@ -1,5 +1,6 @@
 /** Drives the packed app from outside, for its test. Its window never shows, and it opens nothing else on this computer. */
 import { once } from 'node:events';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { text } from 'node:stream/consumers';
@@ -13,6 +14,16 @@ export const program = join(packed, 'glopper.exe');
 export const node = join(packed, 'resources/node.exe');
 /** Says where updates are. Only an installed app has one, so a test takes it away again. */
 export const updates = join(packed, 'resources/app-update.yml');
+
+/** Lets the app think it is another version. Gives what undoes that. */
+export function sayVersion(version: string): () => void {
+  const about = join(packed, 'resources/app/package.json');
+  const says = readFileSync(about, 'utf8');
+  writeFileSync(about, says.replace(/"version":"[^"]*"/u, `"version":"${version}"`));
+  return () => {
+    writeFileSync(about, says);
+  };
+}
 
 /** As if somebody has only this app: no Node, and nothing of ours. */
 const envOf = (home: string) => ({
