@@ -97,7 +97,7 @@ export interface OwnProperty extends Named {
   readonly before?: string;
 }
 
-/** A section of Details for the records that belong to one. */
+/** A section of Details, or a tab beside it, for the records that belong to one. */
 export interface SectionOfRecords extends Named {
   readonly data: string;
   /** It gathers the records that have this one as any of these properties. */
@@ -120,6 +120,8 @@ interface Definitions {
   /** In the order they stand in. */
   readonly properties: readonly OwnProperty[];
   readonly sections: readonly SectionOfRecords[];
+  /** Beside Details, for what needs more room than a section has. */
+  readonly tabs: readonly SectionOfRecords[];
 }
 
 /** What types.json says every record can be, and what is worked out for it. */

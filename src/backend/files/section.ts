@@ -85,12 +85,13 @@ export interface Section extends Partial<Omit<SectionOfRecords, 'id' | 'name' | 
 }
 
 const gloppers = { extension: '', drawing: '', missing: [], folder: () => '' };
+const ownOf = (all: typeof definitions.sections) => all.map((one): Section => Object.assign({}, gloppers, one));
 /** The sections of Glopper, in the order they always stand in. */
 export const SECTIONS: readonly Section[] = placed([
   { ...gloppers, id: 'problems', name: 'Problems', before: 'open-work' },
   { ...gloppers, id: 'description', name: 'Description', before: 'open-work' },
   { ...gloppers, id: 'properties', name: 'Properties', before: 'activity' },
-  ...definitions.sections.map((one) => Object.assign({}, gloppers, one)),
+  ...ownOf(definitions.sections),
 ]);
 /** And its tabs, between Details and the stages of an asset. */
-export const RECORD_TABS: readonly Section[] = [];
+export const RECORD_TABS: readonly Section[] = ownOf(definitions.tabs);
