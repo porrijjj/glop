@@ -115,7 +115,7 @@ export class Looking implements Looker {
   async all({ names, tell, ...how }: Wants = {}): Promise<Looked> {
     if (names && names.size > 0 && !tell) await this.some(names);
     for (let tries = 0; tries < TRIES; tries += 1) {
-      const looked = await this.#once({ tell, ...how });
+      const looked = await this.#once({ tell, ...how }, tries === TRIES - 1);
       if (looked) return looked;
     }
     return this.#inLine(() => {
@@ -137,7 +137,7 @@ export class Looking implements Looker {
     return this.#options.isThorough && !isLocked && (isLost || isLate);
   }
 
-  async #once(wants: Wants): Promise<Looked | undefined> {
+  async #once(wants: Wants, isLast: boolean): Promise<Looked | undefined> {
     const { tell, isLocked = false } = wants;
     const count = () => {
       if (isLocked) return -1;
@@ -156,10 +156,11 @@ export class Looking implements Looker {
       const isEach = this.#isEach(wants);
       if (isEach && !tell) await this.#only(seen); // the events take as long again, and most changes show by now
       const events = isEach ? await eventsAside(this.#folder, seen.files) : undefined;
-      // Half of what is there can be from before a change that came meanwhile
-      if (count() !== changes) return undefined;
+      const isOld = count() !== changes;
       const all = { ...seen, ...(events && { events }) };
-      const version = tell ? undefined : await this.#only(all);
+      const version = tell ? undefined : await this.#only(all); // looks again at each place, so it can be old
+      // Otherwise half of what is there can be from before that change. Whoever counts knows, also after the last time
+      if (version === undefined && isOld && !isLast) return undefined;
       const looked =
         version === undefined ? await this.#inLine(() => this.#take(walk, all, changes, tell)) : { version, changes };
       if (looked && events) this.#compared = began;
