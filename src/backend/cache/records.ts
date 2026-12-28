@@ -39,7 +39,7 @@ export class Records {
   constructor(db: Database, from: From, before: ReadonlyMap<string, Source>) {
     this.#db = db;
     this.#from = from;
-    this.#keep = new Keep(db);
+    this.#keep = new Keep(db, from.setup.calculations);
     this.#before = before;
   }
 
@@ -139,7 +139,7 @@ export class Records {
 
   /** What follows for other records. Gives every item that is another one now. */
   finish(): ReadonlySet<number> {
-    if (this.#keep.changed.size > 0) this.#keep.workOut();
+    if (!this.#keep.isDone) this.#keep.workOut();
     return this.#keep.changed;
   }
 }

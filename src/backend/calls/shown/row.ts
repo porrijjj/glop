@@ -1,8 +1,8 @@
 /** A record the way cards, list rows and table rows show it. */
 import type { Fact } from '#backend/cache/database.ts';
 import type { Now } from '#backend/cache/now.ts';
+import { addressesOf } from '#backend/cache/link-names.ts';
 import type { Property } from '#backend/cache/properties.ts';
-import type { StoredRecord } from '#backend/cache/stored.ts';
 import type { Given } from '#calls/call.ts';
 import type { row } from '#calls/shapes/records.ts';
 import { coverOf } from './cover.ts';
@@ -21,15 +21,16 @@ const dateOf = (at: Fact) => new Date(Number(at)).toISOString();
 export function valueOf(
   { id, kind }: Property,
   facts: readonly Fact[],
-  { row: { links } }: StoredRecord,
+  all: ReadonlyMap<string, readonly Fact[]>,
 ): Value | undefined {
   if (kind === 'choice') return facts.length > 0 ? facts.map(String) : undefined;
-  const all = facts.map((fact, at) => {
+  const addresses = kind === 'link' ? all.get(addressesOf(id)) : undefined;
+  const values = facts.map((fact, at) => {
     if (kind === 'date-time') return dateOf(fact);
-    const link = links?.[id]?.[at];
-    return kind === 'link' && link !== undefined ? { name: String(fact), link } : fact;
+    const link = addresses?.[at];
+    return link === undefined ? fact : { name: String(fact), link: String(link) };
   });
-  return all.length > 1 ? { several: all } : all[0];
+  return values.length > 1 ? { several: values } : values[0];
 }
 
 export function rowOf(now: Now, item: number, mentioned: Mentioned): Row {
@@ -42,7 +43,7 @@ export function rowOf(now: Now, item: number, mentioned: Mentioned): Row {
     // What leads others is under itself there, and that goes without saying
     const all = (facts.get(property.id) ?? []).filter((one) => one !== id);
     if (property.kind === 'choice') for (const choice of all) mentioned.add(String(choice));
-    const value = valueOf(property, all, found);
+    const value = valueOf(property, all, facts);
     return value === undefined ? [] : [[property.id, value]];
   });
   const [status] = facts.get('status') ?? [];

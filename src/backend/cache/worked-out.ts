@@ -1,7 +1,6 @@
-/** What only several records together can say: what sits under what, how much of it is done, and who has what to do. */
+/** What only several records together can say: what sits under what, and who has what to do. */
 import { calculate, openWork, type Row, type Rows } from '#backend/rules/calculated.ts';
 import { ID } from '#backend/files/ids.ts';
-import { definitions } from '#backend/rules/definitions.ts';
 import { leadsBack, turns, walk } from '#backend/rules/graph.ts';
 import { type Known, nest, whyNotHeld } from '#backend/rules/nesting.ts';
 import type { Facts, Own } from './item.ts';
@@ -20,12 +19,6 @@ export interface Worked {
 
 /** How much of the open work of a user is named. How much there is, is a property. */
 const FEW = 3;
-
-const numbers = new Set(definitions.properties.filter(({ kind }) => kind === 'number').map(({ id }) => id));
-
-/** Nobody looks for the records with none of something, so that is the same as saying nothing. */
-const said = (values: Facts): Facts =>
-  Object.fromEntries(Object.entries(values).filter(([id, value]) => value !== 0 || !numbers.has(id)));
 
 /** What each fork comes from, as long as that doesn't lead back to it. */
 function originsOf(records: ReadonlyMap<string, Told>, refuse: (id: string, why: string) => void) {
@@ -78,7 +71,7 @@ export function workedOut(records: ReadonlyMap<string, Told>, wanted: ReadonlySe
       const held = told && itself ? heldBy(told, itself, known) : { facts: {}, refused: [] };
       const facts = {
         ...held.facts,
-        ...said(own),
+        ...own,
         works: works.get(id)?.slice(0, FEW) ?? [],
         ...(origin !== undefined && { origin }),
       };

@@ -1,26 +1,17 @@
 /**
- * What types.json says is worked out from other records or from what a record holds. An epic has tasks from one place and
- * assets from others, so this takes all records together.
+ * What only all records together can say, and no data: what each sits under, since one of them can be missing or lead back to
+ * itself, and what somebody has to do. `calculation.ts` has everything that data says.
  */
+import { categoryIn, type Held } from './calculation.ts';
 import { type Category, isOver } from './category.ts';
-import { definitions, type ValueFrom } from './definitions.ts';
-import { fitsIn } from './filters.ts';
+import { definitions } from './definitions.ts';
 import { byCharacter } from './lists.ts';
 import type { Parents } from './nesting.ts';
-import { categoryOfStep } from './statuses.ts';
 
 /** Where a record stands. A record of an extension can be without one, and then there is nothing to do or finish. */
 interface Status {
   readonly id: string;
   readonly category?: Category;
-}
-
-/** Something a record holds itself, such as a step or a comment. */
-interface Held {
-  readonly workflow?: string;
-  readonly resolved?: boolean;
-  /** The user who works on it. */
-  readonly by?: string;
 }
 
 /** A record as far as this asks about it. The type is missing while its file can't be read. */
@@ -30,8 +21,6 @@ export interface Row {
   readonly status?: Status | null;
   /** When it last changed. */
   readonly at?: string;
-  /** What an event is about, by link. */
-  readonly mentions?: readonly string[];
   readonly detail?: Readonly<Record<string, readonly Held[]>>;
 }
 
@@ -41,107 +30,81 @@ export type Rows = ReadonlyMap<string, Row>;
 /** What a property of one record is worked out from. */
 interface About {
   readonly row: Row;
-  readonly rows: Rows;
   /** The IDs of what it sits under in a way. */
   readonly above: (way: string) => readonly string[];
-  /** What each record that sits under it in a way counts as there. */
-  readonly below: (way: string) => readonly (Category | undefined)[];
+  /** What each record that somebody works on counts as for them. */
+  readonly work: () => readonly (Category | undefined)[];
 }
 
 const isDone = (category: Category | undefined) => category !== undefined && isOver(category);
 
-/** What a record is. An event goes by the first thing it is about. */
-function typeOf({ row, rows }: About): string | undefined {
-  const type = definitions.types.find((one) => one.id === row.type);
-  return type?.about ? rows.get(row[type.about]?.[0] ?? '')?.type : type?.id;
-}
-
-type Value = string | number | readonly string[];
+type Value = string | readonly string[];
 type Work = (about: About) => Value | undefined;
 
-/** What no data can say. The other ones that types.json names are worked out from the files of one record, where those are read. */
+/** By the property. The code for the others is where the files of one record are read. */
 const CODE: Readonly<Record<string, Work>> = {
-  type: typeOf,
+  type: ({ row }) => row.type,
   'status-category': ({ row }) => row.status?.category,
-  'user-status': ({ below }) => (below('assignee').includes('in-progress') ? 'working' : 'free'),
+  'user-status': ({ work }) => (work().includes('in-progress') ? 'working' : 'free'),
 };
 
-type Said = Readonly<Record<string, string | undefined>>;
-type Among = Extract<ValueFrom, { readonly count: unknown }>['count'];
-
-const said = ({ workflow, resolved }: Held): Said => ({ workflow, resolved: String(resolved === true) });
-
-/** What a filter can ask about each thing that something is counted from. */
-function among(from: Among): (about: About) => readonly Said[] {
-  const fits = fitsIn(from.filter);
-  if ('by' in from)
-    return ({ below }) =>
-      below(from.by)
-        .map((one) => ({ 'status-category': one }))
-        .filter(fits);
-  return ({ row }) => (row.detail?.[from.of] ?? []).map(said).filter(fits);
-}
-
-/** How to work out a property from there. None for what a file says or something else works out. */
-function workFor(id: string, from: ValueFrom): Work | undefined {
-  if (from === 'itself') return ({ row }) => [row.id];
-  if (typeof from === 'object') {
-    if ('code' in from) return CODE[from.code];
-    if ('count' in from) {
-      const all = among(from.count);
-      return (about) => all(about).length;
-    }
-    if ('share' in from) {
-      const [all, isFinished] = [among(from.share), fitsIn(from.share.done)];
-      return (about) => {
-        const counted = all(about);
-        return counted.length === 0 ? undefined : counted.filter(isFinished).length / counted.length;
-      };
-    }
-    if ('info' in from || 'through' in from.values) return undefined;
-  }
-  // What it sits under is looked up for all records at once, since one of them can be missing or lead back to itself
-  if (definitions.parents.every((way) => way.id !== id)) return undefined;
-  return ({ above }) => {
-    const ids = above(id);
-    return ids.length > 0 ? ids : undefined;
-  };
-}
+/** The ways a record can sit under another. */
+export const WAYS: ReadonlySet<string> = new Set(definitions.parents.map(({ id }) => id));
 
 type Works = readonly (readonly [property: string, work: Work])[];
 /** By the type of record. */
 const WORKS: ReadonlyMap<string | undefined, Works> = new Map(
   definitions.types.map(({ id: type }) => [
     type,
-    definitions.properties.flatMap(({ id, types }) => {
+    definitions.properties.flatMap(({ id, types }): Works => {
       const from = types[type];
-      const work = from === undefined ? undefined : workFor(id, from);
-      return work ? [[id, work] as const] : [];
+      if (from === undefined) return [];
+      const code = from === 'code' ? CODE[id] : undefined;
+      if (code) return [[id, code]];
+      if (!WAYS.has(id)) return [];
+      if (from === 'itself') return [[id, ({ row }) => [row.id]]];
+      return [
+        [
+          id,
+          ({ above }) => {
+            const ids = above(id);
+            return ids.length > 0 ? ids : undefined;
+          },
+        ],
+      ];
     }),
   ]),
 );
 /** While its file can't be read nobody knows what a record is, and its status still says where it belongs. */
 const UNREAD: Works = [['status-category', ({ row }) => row.status?.category]];
 
-/** The links of all with a status that sit under each record in one way. */
-function linksUnder(way: string, rows: Rows, under: ReadonlyMap<string, Parents>): ReadonlyMap<string, string[]> {
+/** The links of all work that each user has. */
+function linksOf(rows: Rows, under: ReadonlyMap<string, Parents>): ReadonlyMap<string, string[]> {
   const links = [...under]
     .filter(([child]) => rows.get(child)?.status)
-    .flatMap(([child, ways]) => (ways[way] ?? []).map((parent) => ({ child, parent })));
-  const byParent = Map.groupBy(links, (link) => link.parent);
-  return new Map(Array.from(byParent, ([parent, all]) => [parent, all.map((link) => link.child)]));
+    .flatMap(([child, ways]) => (ways['assignee'] ?? []).map((user) => ({ child, user })));
+  const byUser = Map.groupBy(links, (link) => link.user);
+  return new Map(Array.from(byUser, ([user, all]) => [user, all.map((link) => link.child)]));
 }
+
+/** The records that sit under another only with a part of them, such as the steps that somebody works on. `each` is the list with those. */
+export const IN_PARTS = definitions.parents.flatMap(({ id: way, children }) =>
+  children.flatMap(({ type, each }) => (each === undefined ? [] : { way, type, each })),
+);
 
 /**
  * What a record counts as for one it sits under. Where each of its steps says who that is, only theirs count, and as one:
- * somebody can have several steps of an asset. Once the record is over, nothing in it is left to do.
+ * somebody can have several steps of an asset.
  */
-function categoryUnder(way: string, { type, status, detail }: Row, parent: string | undefined): Category | undefined {
+export function categoryUnder(
+  way: string,
+  { type, status, detail }: Omit<Row, 'id'>,
+  parent: string | undefined,
+): Category | undefined {
   const { category } = status ?? {};
-  const children = definitions.parents.find(({ id }) => id === way)?.children ?? [];
-  const { each } = children.find((child) => child.type === type) ?? {};
+  const each = IN_PARTS.find((one) => one.way === way && one.type === type)?.each;
   if (each === undefined || isDone(category)) return category;
-  const own = (detail?.[each] ?? []).filter(({ by }) => by === parent).map((one) => categoryOfStep(one.workflow ?? ''));
+  const own = (detail?.[each] ?? []).filter(({ by }) => by === parent).map((one) => categoryIn(one, category));
   return own.find((one) => one === 'in-progress') ?? own.find((one) => !isOver(one)) ?? own[0];
 }
 
@@ -151,16 +114,15 @@ export function calculate(
   under: ReadonlyMap<string, Parents>,
   links: Iterable<string> = rows.keys(),
 ): Map<string, Record<string, Value>> {
-  const all = new Map(definitions.parents.map(({ id }) => [id, linksUnder(id, rows, under)]));
+  const all = linksOf(rows, under);
   const valuesOf = (link: string, row: Row) => {
     const about: About = {
       row,
-      rows,
       above: (way) => (under.get(link)?.[way] ?? []).flatMap((one) => rows.get(one)?.id ?? []),
-      below: (way) =>
-        (all.get(way)?.get(link) ?? [])
+      work: () =>
+        (all.get(link) ?? [])
           .flatMap((child) => rows.get(child) ?? [])
-          .map((child) => categoryUnder(way, child, row.id)),
+          .map((child) => categoryUnder('assignee', child, row.id)),
     };
     return (row.type === undefined ? UNREAD : (WORKS.get(row.type) ?? [])).flatMap(([id, work]) => {
       const value = work(about);
@@ -183,7 +145,7 @@ export function openWork(rows: Rows, under: ReadonlyMap<string, Parents>): Map<s
     return !row || !isDone(categoryUnder('assignee', row, rows.get(user)?.id));
   };
   return new Map(
-    [...linksUnder('assignee', rows, under)].map(([user, links]) => [
+    [...linksOf(rows, under)].map(([user, links]) => [
       user,
       links
         .filter((link) => isLeft(link, user))

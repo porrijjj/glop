@@ -17,7 +17,7 @@ function changing(root: string, work: (db: Database, keep: Keep) => void): void 
   const db = new Database(join(folderFor(root), 'cache.db'));
   try {
     db.change(() => {
-      const keep = new Keep(db);
+      const keep = new Keep(db, []);
       work(db, keep);
       newVersion(db, keep.changed);
     });

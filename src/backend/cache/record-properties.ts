@@ -2,19 +2,12 @@
 import type { Drawing } from '#backend/files/drawn.ts';
 import { entriesFor } from '#backend/files/entries.ts';
 import { PROJECT, PROPERTIES } from '#backend/files/places.ts';
-import {
-  type BroughtProperty,
-  kindOfGlopper,
-  type OwnProperty,
-  type PropertyKind,
-  typesOf,
-  whyUnusable,
-} from '#backend/files/property.ts';
+import type { BroughtProperty, OwnProperty } from '#backend/files/property.ts';
 import { isLostIn, type Shared, unread } from '#backend/files/read.ts';
 import { takenBy } from '#backend/rules/lists.ts';
 import type { RecordProperty } from '#backend/rules/properties.ts';
-import { extensionOf, ownId } from '#backend/rules/whole-ids.ts';
 import { type InstalledHere, kindsFor } from './for-page.ts';
+import { kindOf, typesFrom } from './property-kinds.ts';
 import { notNeeded } from './wanted.ts';
 
 type Sentence = ReturnType<typeof notNeeded>;
@@ -25,6 +18,10 @@ interface Notice {
 }
 
 export interface Added extends RecordProperty {
+  /** Where the values of each of those types come from. */
+  readonly from: ReturnType<typeof typesFrom>['from'];
+  /** Why nobody can tell where its values come from. */
+  readonly wrong?: string;
   /** The property it stands right after or before. */
   readonly after?: string;
   readonly before?: string;
@@ -50,30 +47,6 @@ export interface AddedProperties {
   readonly isStrange: (extension: string) => boolean;
 }
 
-type Kind = Pick<Added, 'kind' | 'drawing' | 'fixed'>;
-
-/** Without the extension of its kind, a value stays as it is and is shown as text. So does that of a property that is wrong itself. */
-function kindOf(one: OwnProperty | BroughtProperty, kinds: readonly PropertyKind[], why: Why) {
-  const { kind, name } = one;
-  const unusable = whyUnusable(one);
-  if (unusable !== undefined) {
-    const place = 'extension' in one ? `Extension ${one.extension}` : PROPERTIES;
-    return { is: { kind: 'text', fixed: `${place}: ${unusable}` } satisfies Kind };
-  }
-  const own = kindOfGlopper(kind);
-  if (own) return { is: { kind: own } satisfies Kind };
-  const found = kinds.find(({ id }) => id === kind);
-  if (found) return { is: { kind: found.as, drawing: found } satisfies Kind };
-  const extension = extensionOf(kind);
-  const wrong = why(extension) ?? `Extension ${extension} has no property kind ${ownId(kind)}`;
-  return {
-    is: { kind: 'text', fixed: wrong } satisfies Kind,
-    notice: { name, why: wrong },
-    extension,
-  };
-}
-type Why = AddedProperties['whyWithout'];
-
 /** Its own come first, and those of extensions by their ID. The notices are about `properties.json`. */
 export function addedBy(
   own: readonly OwnProperty[],
@@ -94,20 +67,19 @@ export function addedBy(
   const isTaken = takenBy(groups);
   const notices: Notice[] = [];
   /** A tag group of assets keeps its ID and its name, so nobody has to tell the two apart. */
-  const typesLeft = (one: OwnProperty): string[] => {
-    const types = typesOf(one);
-    if (!types.includes('asset') || isTaken(one).length === 0) return types;
+  const isLeft = (one: OwnProperty): ((type: string) => boolean) => {
+    if (!Object.hasOwn(one.types, 'asset') || isTaken(one).length === 0) return () => true;
     notices.push({
       name: one.name,
       why: 'conflicts with an asset tag group ID or name. Use a different ID and name',
     });
-    return types.filter((type) => type !== 'asset');
+    return (type) => type !== 'asset';
   };
   const added = (one: OwnProperty | BroughtProperty, isOwn: boolean): Added => {
     const { is, notice, extension = '' } = kindOf(one, kinds, whyWithout);
     // Of an extension that the project needs, something else says already that it is missing
     if (isOwn && notice !== undefined && !without.has(extension)) notices.push(notice);
-    return { ...one, types: isOwn ? typesLeft(one) : typesOf(one), ...is };
+    return { ...one, ...typesFrom(one, isOwn ? isLeft(one) : () => true), ...is };
   };
   return {
     all: [

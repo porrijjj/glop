@@ -20,19 +20,21 @@ const isKind = (kind: string) => kindOfGlopper(kind) !== undefined || whole.safe
 const NO_KIND = `use ${KINDS.join(', ')}, or EXTENSION/ID if it comes from an extension`;
 
 const choices = z.array(z.strictObject({ id: word, name: text })).min(1);
-const TYPES = `use ${workTypes.join(', ')}`;
-const type = z.enum(workTypes, TYPES);
+const type = z.enum([...workTypes, 'user', 'event']);
+const EXAMPLE = 'such as { "task": "saved" }';
 const said = {
   id: word,
   name: text,
   /** The types of records that can have it, each with where its value comes from. */
   types: z
-    .partialRecord(type, z.literal('saved', 'use "saved"'), {
+    .record(z.string(), z.json(), {
       error: ({ code }) =>
-        code === 'invalid_type' ? 'use an object mapping each type to "saved", such as { "task": "saved" }' : TYPES,
+        code === 'invalid_type'
+          ? `use an object mapping each type to where its value comes from, ${EXAMPLE}`
+          : undefined,
     })
     .refine((types) => Object.keys(types).length > 0, {
-      error: 'include at least one type, such as { "task": "saved" }',
+      error: `include at least one type, ${EXAMPLE}`,
       when: ({ issues }) => issues.length === 0,
     }),
   /** Those of them that can have several values. */
@@ -54,11 +56,12 @@ type Said = z.output<typeof own>;
 
 /** What only goes with one kind, and whether that needs it. */
 const ONLY = [
-  { field: 'choices', kind: 'choice', isNeeded: true },
-  { field: 'of', kind: 'record', isNeeded: true },
-  { field: 'others', kind: 'user', isNeeded: false },
-  { field: 'icon', kind: 'choice', isNeeded: false },
-  { field: 'plain', kind: 'choice', isNeeded: false },
+  // One that only takes values from others has the choices of those
+  { field: 'choices', kind: 'choice', isNeeded: ({ types }: Said) => Object.values(types).includes('saved') },
+  { field: 'of', kind: 'record', isNeeded: () => true },
+  { field: 'others', kind: 'user', isNeeded: () => false },
+  { field: 'icon', kind: 'choice', isNeeded: () => false },
+  { field: 'plain', kind: 'choice', isNeeded: () => false },
 ] as const;
 
 const lacks = (kind: string) => `required when kind is ${kind}`;
@@ -66,7 +69,9 @@ const lacks = (kind: string) => `required when kind is ${kind}`;
 /** Why nobody can tell what its values have to be, although its file can be read. The problems of that file say it too. */
 export function whyUnusable(one: Said): string | undefined {
   if (!isKind(one.kind)) return `kind: ${NO_KIND}`;
-  const lacking = ONLY.find(({ field, kind, isNeeded }) => isNeeded && kind === one.kind && one[field] === undefined);
+  const lacking = ONLY.find(
+    ({ field, kind, isNeeded }) => isNeeded(one) && kind === one.kind && one[field] === undefined,
+  );
   return lacking && `${lacking.field}: ${lacks(one.kind)}`;
 }
 
@@ -76,7 +81,7 @@ function check({ value, issues }: z.core.ParsePayload<Said>): void {
   for (const { field, kind, isNeeded } of ONLY) {
     const isThere = value[field] !== undefined;
     if (isThere && value.kind !== kind) refuse(field, `only allowed when kind is ${kind}; remove it or change kind`);
-    if (!isThere && isNeeded && value.kind === kind) refuse(field, lacks(kind));
+    if (!isThere && value.kind === kind && isNeeded(value)) refuse(field, lacks(kind));
   }
   const strange = value.several?.find((one) => !Object.hasOwn(value.types, one));
   if (strange !== undefined) refuse('several', `${strange} is not in types; add it to types or remove it from several`);
@@ -106,9 +111,6 @@ export const propertyKind = z
 export type OwnProperty = z.output<typeof property>;
 export interface BroughtProperty extends Omit<z.output<typeof broughtProperty>, 'id'>, Entry {}
 export interface PropertyKind extends Omit<z.output<typeof propertyKind>, 'id' | 'page' | 'style'>, Entry, Drawing {}
-
-/** The types of records that can have it. */
-export const typesOf = ({ types }: Pick<OwnProperty, 'types'>): string[] => Object.keys(types);
 
 /** What an extension says of each property of its files. */
 export const fileProperty = z.discriminatedUnion('kind', [

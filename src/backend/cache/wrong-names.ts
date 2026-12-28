@@ -1,10 +1,11 @@
 /** What the author of an extension can't see in its own file: names in it that nothing has, and those that others have too. */
 import type { OwnProperty } from '#backend/files/property.ts';
 import { idsOf, joined } from '#backend/rules/lists.ts';
+import { inTerminal } from '#backend/rules/sentence.ts';
 import { extensionOf, isWhole, wholeId } from '#backend/rules/whole-ids.ts';
-import { collectionsOf } from './collections.ts';
 import { withoutRules } from './extension-here.ts';
 import type { Installed } from './from.ts';
+import { listsOf } from './lists-of.ts';
 import { sameName } from './properties.ts';
 import { addedBy } from './record-properties.ts';
 
@@ -19,11 +20,21 @@ const usesOf = (installed: Installed): ReadonlySet<string> =>
 /** All there is on this computer, as a project with these properties that uses every extension would have it. */
 function everythingOf(installed: Installed, own: readonly OwnProperty[]) {
   const uses = usesOf(installed);
-  const { all: properties } = addedBy(own, installed, { uses, without: new Map(), groups: [], lost: [] });
+  const properties = addedBy(own, installed, { uses, without: new Map(), groups: [], lost: [] });
   // The lists of all assets are only there with an extension that has some, so there is always one here
   const extensions = [...usableOf(installed).flatMap(({ forAssets }) => forAssets ?? []), withoutRules('', '')];
-  return collectionsOf({ statuses: [], properties, tags: [], tag_groups: [], extensions });
+  return listsOf({ statuses: [], tags: [], tag_groups: [], extensions }, properties);
 }
+
+/**
+ * What is wrong with how the values of its properties are calculated, one sentence each. An extension names only Glopper and
+ * itself, so nothing else has to be here.
+ */
+export const wrongCalculations = (installed: Installed): readonly Wrong[] =>
+  everythingOf(installed, []).wrong.map(({ id, name, why }) => [
+    extensionOf(id),
+    `Property ${name}: ${inTerminal(why)}`,
+  ]);
 
 /** `wrong` is what to say about a name when its `owner` is here, or when nobody but Glopper can have such a name. */
 function sayIn(installed: Installed) {
@@ -40,7 +51,7 @@ function sayIn(installed: Installed) {
  * can be right. Any other property that nobody knows can be one of a project, so nothing says that it is wrong.
  */
 export function wrongInSections(installed: Installed): readonly Wrong[] {
-  const { all: lists, ids, properties } = everythingOf(installed, []);
+  const { all: lists, ids, properties } = everythingOf(installed, []).collections;
   const own = installed.sections.filter(({ id }) => !isWhole(id));
   const names = [...lists.keys()].filter((name) => !name.includes('.'));
 
@@ -92,7 +103,7 @@ export function wrongKinds(installed: Installed): readonly Wrong[] {
  * apart. `own` are those of the project that somebody is in.
  */
 export function sameNames(installed: Installed, own: readonly OwnProperty[]): readonly Wrong[] {
-  const { all, ids } = everythingOf(installed, own);
+  const { all, ids } = everythingOf(installed, own).collections;
   const { properties = [], order } = all.get('work') ?? {};
   const byName = Map.groupBy([...properties, ...(order ? [order] : [])], ({ name }) => sameName(name));
   const ofProject = new Set(own.map(({ id }) => ids.property('', id)));

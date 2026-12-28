@@ -16,6 +16,8 @@ export interface For {
   readonly itself?: { readonly id: string | undefined; readonly name: string };
 }
 
+const isCalculated = ({ calculated = [] }: Added, type: string) => calculated.includes(type);
+
 /** One whose extension is missing, or that nobody can read, stays as it is, since nobody here knows what it can be. */
 export function propertyCalled(
   { all, whyWithout }: AddedProperties,
@@ -24,11 +26,13 @@ export function propertyCalled(
 ): Added {
   const known = all.filter(({ types }) => types.includes(type));
   const found = calledIn(known, called);
+  if (found && isCalculated(found, type)) throw new Refused(`${found.name} is calculated and cannot be set`);
   const why = found ? found.fixed : whyWithout(extensionOf(called));
   if (why !== undefined)
     throw new Refused(within(why, (one) => `Cannot change ${found?.name ?? called} until this is fixed: ${one}`));
   if (found) return found;
-  const instead = toUse([...others, ...known.map((one) => one.name)]) || ' (none defined)';
+  const settable = known.filter((one) => !isCalculated(one, type));
+  const instead = toUse([...others, ...settable.map((one) => one.name)]) || ' (none defined)';
   throw new Refused(`${called} is not a property of ${aRecord(type)}${instead}`, 'properties');
 }
 
@@ -40,7 +44,7 @@ export function strayCalled(
   type: string,
 ) {
   const here = all.filter((one) => one.types.includes(type) || Object.hasOwn(values, one.id));
-  const { id, types = [] } = calledIn(here, called) ?? { id: called };
-  const isKnown = types.includes(type) || whyWithout(extensionOf(id)) !== undefined;
+  const { id, types = [], calculated = [] } = calledIn(here, called) ?? { id: called };
+  const isKnown = (types.includes(type) && !calculated.includes(type)) || whyWithout(extensionOf(id)) !== undefined;
   return Object.hasOwn(values, id) && !isKnown ? id : undefined;
 }

@@ -39,8 +39,8 @@ export interface Property {
   readonly of?: readonly string[];
   /** Each of its choices is a user, or a name of somebody else. */
   readonly who?: true;
-  /** Nothing in the list says it itself, only the record that each thing happened to. */
-  readonly ofRecord?: true;
+  /** The property of the record that each thing in the list happened to, which says it there. */
+  readonly ofRecord?: string;
   /** The property it wants to stand right after or before, for one that an extension brings. */
   readonly after?: string;
   readonly before?: string;

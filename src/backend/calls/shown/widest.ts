@@ -30,13 +30,14 @@ export function widestValues(
   columns: ReadonlyMap<string, number>,
   mentioned: Mentioned,
 ): Record<string, Value> {
-  const all = Array.from(columns, ([id, item]): [string, Value | undefined] => {
+  const values = Array.from(columns, ([id, item]): [string, Value | undefined] => {
     const found = items.record(item);
     const property = setup.collections.properties.find((one) => one.id === id);
     if (!property || id === 'name') return [id, found.name];
-    const facts = items.facts(item).get(id) ?? [];
+    const all = items.facts(item);
+    const facts = all.get(id) ?? [];
     if (property.kind === 'choice') for (const choice of facts) mentioned.add(String(choice));
-    return [id, valueOf(property, facts, found)];
+    return [id, valueOf(property, facts, all)];
   });
-  return Object.fromEntries(all.flatMap(([id, value]) => (value === undefined ? [] : [[id, value]])));
+  return Object.fromEntries(values.flatMap(([id, value]) => (value === undefined ? [] : [[id, value]])));
 }

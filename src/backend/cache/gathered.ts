@@ -67,10 +67,12 @@ export class Gathered {
     return this.columns.inOrder(this.collection.kinds);
   }
 
-  column = (property: string): Column =>
-    this.property(property)?.ofRecord
-      ? this.columns.ofRecords(property)
-      : this.columns.column(property, this.collection.kinds);
+  column = (property: string): Column => {
+    const { ofRecord } = this.property(property) ?? {};
+    return ofRecord === undefined
+      ? this.columns.column(property, this.collection.kinds)
+      : this.columns.ofRecords(ofRecord);
+  };
 
   /** The choices a filter names, as the records say them. Whoever asks and their own name are one user. */
   meant(property: string, choices: readonly string[]): string[] {

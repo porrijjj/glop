@@ -2,11 +2,11 @@
 import { STATUSES } from '#backend/files/places.ts';
 import { isLostIn, readShared, type Shared, unread } from '#backend/files/read.ts';
 import { type ExtensionHere, extensionIn, neededBy } from './extension-here.ts';
-import { type Collections, collectionsOf } from './collections.ts';
 import type { Database } from './database.ts';
 import { type InstalledHere, kindsFor, lacking, sectionsFor, viewsFor } from './for-page.ts';
 import { Kept } from './kept.ts';
 import { listProblems } from './list-problems.ts';
+import { listsOf, ofProject } from './lists-of.ts';
 import { addedBy, type AddedProperties } from './record-properties.ts';
 import { tagsOf, usersOf } from './shared-lists.ts';
 
@@ -31,7 +31,8 @@ export interface Setup {
   readonly withAssets: ReadonlyMap<string, ExtensionHere>;
   /** The extension of an asset type, whatever an asset says there. */
   readonly extensionOf: (type: string) => ExtensionHere;
-  readonly collections: Collections;
+  readonly collections: ReturnType<typeof listsOf>['collections'];
+  readonly calculations: ReturnType<typeof listsOf>['calculations'];
   /**
    * The IDs of the extensions that come with Glopper, and of those that the project needs and that can be used here.
    * Nothing else on this computer counts in it.
@@ -75,6 +76,7 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
     lost: shared.lost,
   });
   const sections = sectionsFor(installed, uses);
+  const lists = listsOf({ statuses, ...tags, extensions: all }, properties);
   return {
     name: shared.project?.name ?? '',
     ...needed,
@@ -86,17 +88,16 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
     whyNoStatus: isLostIn(shared.lost, STATUSES) ? unread('Status is', STATUSES) : undefined,
     properties,
     extensionOf: extensionIn(withAssets, properties.whyWithout),
-    collections: collectionsOf({
-      statuses,
-      properties: properties.all,
-      ...tags,
-      extensions: all,
-    }),
+    collections: lists.collections,
+    calculations: lists.calculations,
     pages: shared.pages ?? { pages: [] },
     views: viewsFor(installed, uses),
     sections,
     notices: [
-      ...listProblems({ statuses, properties: own, tags }, { ofProperties, ofTags: notices }),
+      ...listProblems(
+        { statuses, properties: own, tags },
+        { ofProperties: [...ofProperties, ...ofProject(lists)], ofTags: notices },
+      ),
       ...extensions.flatMap(({ problems }) => problems),
       ...lacking('section', sections),
       ...lacking('property kind', kindsFor(installed, uses)),

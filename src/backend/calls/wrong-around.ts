@@ -1,6 +1,6 @@
 /** What is wrong with the extensions on this computer that none of their own files says. */
 import type { Installed } from '#backend/cache/from.ts';
-import { sameNames, wrongInSections, wrongKinds } from '#backend/cache/wrong-names.ts';
+import { sameNames, wrongCalculations, wrongInSections, wrongKinds } from '#backend/cache/wrong-names.ts';
 import { wrongFiles } from '#backend/extensions/file-types.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import { propertiesIn } from '#backend/files/read.ts';
@@ -16,7 +16,12 @@ export function wrongAround(
 ) {
   const files = wrongFiles(home, own);
   const properties = project === undefined ? [] : propertiesIn(project);
-  const names = [...wrongInSections(installed), ...wrongKinds(installed), ...sameNames(installed, properties)];
+  const names = [
+    ...wrongInSections(installed),
+    ...wrongKinds(installed),
+    ...wrongCalculations(installed),
+    ...sameNames(installed, properties),
+  ];
   return (id: string): string[] => [
     ...(files.get(id) ?? []),
     ...names.filter(([extension]) => extension === id).map(([, why]) => why),

@@ -1,0 +1,73 @@
+import { expect, test } from 'vitest';
+import { broughtProperty, property } from '#backend/files/property.ts';
+import { inTerminal } from '#backend/rules/sentence.ts';
+import { setupWith } from './sample-extension.ts';
+
+type Types = Record<string, unknown>;
+const TASK = { task: 'saved' };
+/** What each other property here can name. */
+const AROUND = [
+  { id: 'crew', name: 'Crew', kind: 'user', types: TASK, several: ['task'] },
+  { id: 'size', name: 'Size', kind: 'number', types: TASK },
+  { id: 'mood', name: 'Mood', kind: 'choice', types: TASK, choices: [{ id: 'good', name: 'Good' }] },
+];
+const LAYERS = { id: 'layers', name: 'Layers', kind: 'number', types: TASK };
+
+const inProject = (...own: object[]) =>
+  setupWith(
+    [...AROUND, ...own].map((said) => property.parse(said)),
+    [{ ...broughtProperty.parse(LAYERS), id: 'cakes/layers', extension: 'cakes' }],
+  );
+const one = (kind: string, types: Types, more: object = {}) => ({ id: 'mine', name: 'Mine', kind, types, ...more });
+const count = (look: object) => one('number', { user: { count: look } });
+
+test.each<[object, string]>([
+  [count({ by: 'team' }), 'uses unknown property team'],
+  [count({ by: 'cakes/eggs' }), 'Extension cakes has no property with ID eggs'],
+  [count({ by: 'pies/eggs' }), 'Extension pies isn’t installed'],
+  [count({ by: 'size' }), 'cannot use by size, because Size does not name users'],
+  [count({ by: 'crew', through: 'epic' }), 'types.user: count: use exactly one of by, through, and of'],
+  [count({ by: 'crew', filter: { size: '3' } }), 'cannot filter by Size, because it has no list of choices'],
+  [count({ by: 'crew', filter: { mood: 'bad' } }), 'uses unknown value bad for Mood'],
+  [count({ by: 'crew', filter: { crew: 'me' } }), 'cannot filter by me, because this value is the same for everyone'],
+  [count({ by: 'crew', filter: { manager: '' } }), 'cannot filter by Manager, because tasks do not have it'],
+  [count({ of: 'steps' }), 'cannot use steps, because users do not have any'],
+  [one('text', { user: { count: { by: 'crew' } } }), 'count requires kind number'],
+  [
+    one('text', { user: { sum: { by: 'crew' } } }),
+    'types.user: use "saved", "itself", or an object with count, share, or values',
+  ],
+  [
+    one('number', { user: { values: { by: 'crew', property: 'size' } } }),
+    'can have several values for users, so add user to several',
+  ],
+  [
+    one('number', { user: { values: { by: 'crew', property: 'mood' } } }, { several: ['user'] }),
+    'takes Mood, so use kind choice',
+  ],
+  [
+    one('number', { user: 'saved' }),
+    'types.user: only epic, task, asset can have saved values. Calculate it or remove it',
+  ],
+  [
+    one('number', { tool: { count: { by: 'crew' } } }),
+    'types.tool: no record names a tool, so nothing can be calculated for one. Remove it',
+  ],
+  [
+    one(
+      'number',
+      {
+        asset: { values: { through: 'epic', property: 'mine' } },
+        epic: { values: { through: 'epic', property: 'mine' } },
+      },
+      { several: ['asset'] },
+    ),
+    'is calculated from itself. Remove one of these references',
+  ],
+])('a wrong definition is one sentence, and the others still work: %j', (wrong, why) => {
+  const { notices, calculations } = inProject(wrong, { ...count({ by: 'crew' }), id: 'right', name: 'Right' });
+  expect(notices.map(inTerminal)).toEqual([expect.stringContaining(`glopper/properties.json: Property Mine: ${why}`)]);
+  const own = new Set(calculations.map((right) => right.property));
+  expect(own.has('right')).toBe(true);
+  expect(own.has('mine')).toBe(false);
+});

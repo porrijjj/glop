@@ -1,11 +1,12 @@
 /** What an epic or a task says of its properties, by the IDs the project has for them. */
 import type { Facts } from '#backend/cache/item.ts';
+import { linkFacts, nameOfLink } from '#backend/cache/link-names.ts';
 import type { Setup } from '#backend/cache/setup.ts';
 import type { Task } from '#backend/files/formats.ts';
 import type { SavedTask } from '#backend/files/read.ts';
 import { calledOf } from '#backend/files/who.ts';
 import { type Choosing, coverOfTask } from './cover.ts';
-import { addedFacts, addedLinks, addedWords, nameOfLink } from './property-facts.ts';
+import { addedFacts, addedRefers, addedWords } from './property-facts.ts';
 
 /** What it needs to know besides the task. */
 export interface AroundTask extends Choosing {
@@ -18,7 +19,7 @@ export function factsOf(task: Task, setup: Setup): Facts {
     ...addedFacts(properties, type, setup),
     'requested-by': calledOf(asker),
     ...(branch !== null && { branch }),
-    ...(pull !== null && { 'pull-request': nameOfLink(pull) }),
+    ...(pull !== null && linkFacts('pull-request', [pull])),
     mentions,
   };
 }
@@ -29,10 +30,11 @@ export const wordsOf = ({ type, properties, pull_request: pull }: Task, setup: S
   ...(pull === null ? [] : [nameOfLink(pull)]),
 ];
 
+/** The users and records that it names in what somebody added. */
+export const refersOf = ({ type, properties }: Task, setup: Setup) => addedRefers(properties, type, setup);
+
 /** What else is shown of it. */
 export function shownOf(saved: SavedTask, by: AroundTask): object {
-  const { type, pull_request: pull, properties } = saved.text;
   const cover = coverOfTask(saved, by);
-  const links = addedLinks(properties, type, by.setup, pull === null ? {} : { 'pull-request': [pull] });
-  return { ...links, ...(cover && { cover }) };
+  return cover ? { cover } : {};
 }

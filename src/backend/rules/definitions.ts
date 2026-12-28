@@ -42,8 +42,13 @@ interface Workflow extends Named {
   readonly asset?: string;
 }
 
-/** What a value is worked out from: the records that name this one in a property, or what it holds itself. A filter leaves only some. */
-type Among = ({ readonly by: string } | { readonly of: 'steps' | 'comments' }) & { readonly filter?: Filter };
+/**
+ * What a value is calculated from: the records that name this one in a property, those that this one names in one, or what it
+ * holds itself. A filter leaves only some.
+ */
+export type Look = ({ readonly by: string } | { readonly through: string } | { readonly of: 'steps' | 'comments' }) & {
+  readonly filter?: Filter;
+};
 /** What an event says about how somebody made it. */
 export interface Info {
   /** What it is while an environment variable is set. */
@@ -51,23 +56,18 @@ export interface Info {
   readonly note?: string;
 }
 
-/** Where the value of a property comes from: a file says it, or it is worked out. */
+/** Where the value of a property comes from: a file says it, or it is calculated. */
 export type ValueFrom =
   | 'saved'
   /** The record that has it. */
   | 'itself'
-  | { readonly count: Among }
+  | { readonly count: Look }
   /** How much of them is `done`, from 0 to 1. */
-  | { readonly share: Among & { readonly done: Filter } }
-  /** What others say for a property: its steps, or the record that an event happened to. */
-  | {
-      readonly values: { readonly property: string } & (
-        | { readonly through: 'record' }
-        | (Among & { readonly of: 'steps' })
-      );
-    }
-  /** One of Glopper's own ways that no data can say, by its name. */
-  | { readonly code: string }
+  | { readonly share: Look & { readonly done: Filter } }
+  /** What they say for a property. An event goes `through` its `record`. */
+  | { readonly values: Look & { readonly property: string } }
+  /** In a way that no data can say, which only Glopper's own have. */
+  | 'code'
   | { readonly info: Info };
 
 type OwnChoice = Named & { readonly tone?: Tone; readonly hollow?: true };
