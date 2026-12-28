@@ -119,6 +119,8 @@ export const taskEvent = saved(
   z.discriminatedUnion('what', [
     event('created', { to: word }),
     event('moved', { to: word }),
+    /** Who works on it, or nobody any more. */
+    event('assigned', { to: somebody.nullable() }),
     commentOnTask,
     commentEdited,
     commentDeleted,

@@ -4811,7 +4811,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"text\": \"Good.\"\n}\n"
   },
   "project/glopper/work/2025-12/bake-12-dthc27wqq5/activity/20260103-100000-000-f88gnjp963.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
   },
   "project/glopper/work/2025-12/bake-12-dthc27wqq5/activity/20260103-130000-000-skgs8ktwt2.json": {
     "text": "{\n  \"format\": 3,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"text\": \"Good.\"\n}\n"
@@ -4892,7 +4892,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-13-xqwgrbb4hp/activity/20260103-100000-001-tntxgqk7th.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-13-xqwgrbb4hp/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 13\",\n\n  \"about\": \"Too dark.\",\n\n  \"mentions\": [\n    \"2vzfh9kgmp\",\n    \"pghb6wswcn\"\n  ],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null,\n\n    \"epic\": null,\n\n    \"requested-by\": \"Dee\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"
@@ -4901,7 +4901,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-14-47f3xcf2cv/activity/20260103-100000-001-f5v68fnrrx.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"mn29g95q37\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"mn29g95q37\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-14-47f3xcf2cv/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 14\",\n\n  \"about\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null,\n\n    \"epic\": null,\n\n    \"requested-by\": \"5qqz3jv5v2\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"
@@ -4922,7 +4922,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"mn29g95q37\"\n  },\n  \"text\": \"Good.\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-16-xxwj5r2fbs/activity/20260103-100000-000-s9j2hmdb2g.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"mn29g95q37\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"mn29g95q37\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-16-xxwj5r2fbs/activity/20260104-050000-000-s6fchjh6dp.json": {
     "text": "{\n  \"format\": 3,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"text\": \"Good.\"\n}\n"
@@ -4937,7 +4937,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"dropped\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-17-7g47crd3zx/activity/20260103-100000-001-47qbc695c7.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"7xs79gwsbn\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"7xs79gwsbn\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-17-7g47crd3zx/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 17\",\n\n  \"about\": \"It leans to the left.\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null,\n\n    \"epic\": null,\n\n    \"requested-by\": \"Dee\",\n\n    \"branch\": \"bake-17\",\n\n    \"pull-request\": \"https://example.org/pull/17\"\n  }\n}\n"
@@ -4946,7 +4946,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"done\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-18-d6vkn2ggnv/activity/20260103-100000-001-mxv7mf3hmn.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"mn29g95q37\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"mn29g95q37\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-18-d6vkn2ggnv/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 18\",\n\n  \"about\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null,\n\n    \"epic\": \"2sd3gfpkbs\",\n\n    \"requested-by\": \"5qqz3jv5v2\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"
@@ -4955,7 +4955,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"dropped\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-19-6bprk6kb9d/activity/20260103-100000-001-3bfxf8whtv.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"7xs79gwsbn\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"7xs79gwsbn\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-19-6bprk6kb9d/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 19\",\n\n  \"about\": \"Ça va, 良い.\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": 19,\n\n    \"epic\": \"2sd3gfpkbs\",\n\n    \"requested-by\": \"Dee\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"
@@ -4964,7 +4964,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"done\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-2-jrt36bb4b5/activity/20260103-100000-001-5bfvz63svn.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-2-jrt36bb4b5/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"epic\",\n\n  \"name\": \"Bake 2\",\n\n  \"about\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null,\n\n    \"requested-by\": \"5qqz3jv5v2\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"
@@ -4988,7 +4988,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"text\": \"It leans to the left.\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-20-bz7mtc2cjm/activity/20260103-100000-000-x8tvpxmvkb.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-20-bz7mtc2cjm/activity/20260103-100000-001-9r4dftrrqp.json": {
     "text": "{\n  \"format\": 3,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"mn29g95q37\"\n  },\n  \"text\": \"Too dark.\",\n  \"answers\": \"wjr5qzwk9n\",\n  \"resolved\": true\n}\n"
@@ -5006,7 +5006,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"dropped\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-22-nnxm9x7hgx/activity/20260103-100000-001-542ntk3wsv.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"mn29g95q37\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"mn29g95q37\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-22-nnxm9x7hgx/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 22\",\n\n  \"about\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null,\n\n    \"epic\": \"tbhrkjg2b6\",\n\n    \"requested-by\": \"Dee\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"
@@ -5033,7 +5033,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-25-c55hpgj7jb/activity/20260103-100000-001-mg5hdfc6hj.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-25-c55hpgj7jb/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 25\",\n\n  \"about\": \"It leans to the left.\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null,\n\n    \"epic\": \"3b26phfk5b\",\n\n    \"requested-by\": \"5qqz3jv5v2\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"
@@ -5042,7 +5042,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-26-psf74tdsms/activity/20260103-100000-001-gxctzjghrj.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"7xs79gwsbn\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"7xs79gwsbn\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-26-psf74tdsms/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 26\",\n\n  \"about\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null,\n\n    \"epic\": null,\n\n    \"requested-by\": \"Dee\",\n\n    \"branch\": \"bake-26\",\n\n    \"pull-request\": \"https://example.org/pull/26\"\n  }\n}\n"
@@ -5060,7 +5060,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"text\": \"Too dark.\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-28-pbg2pg9qnv/activity/20260103-100000-000-6s3whh7hpk.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-28-pbg2pg9qnv/activity/20260104-020000-000-vw95v7pjbd.json": {
     "text": "{\n  \"format\": 3,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"mn29g95q37\"\n  },\n  \"text\": \"Ça va, 良い.\"\n}\n"
@@ -5087,7 +5087,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"dropped\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-30-9kdjm9zpdb/activity/20260103-100000-001-7fm58tj34j.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"7xs79gwsbn\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"7xs79gwsbn\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-30-9kdjm9zpdb/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 30\",\n\n  \"about\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null,\n\n    \"epic\": \"cxt7b6zcjp\",\n\n    \"requested-by\": \"5qqz3jv5v2\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"
@@ -5105,7 +5105,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"mn29g95q37\"\n  },\n  \"text\": \"Ça va, 良い.\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-32-qhw2pdfr52/activity/20260103-100000-000-2b2gcr4ppz.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"mn29g95q37\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"mn29g95q37\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-32-qhw2pdfr52/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 32\",\n\n  \"about\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null,\n\n    \"epic\": \"2sd3gfpkbs\",\n\n    \"requested-by\": \"5qqz3jv5v2\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"
@@ -5114,7 +5114,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"done\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-33-xp45vj9d63/activity/20260103-100000-001-28hp9hmmnc.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"7xs79gwsbn\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"7xs79gwsbn\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-33-xp45vj9d63/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 33\",\n\n  \"about\": \"Ça va, 良い.\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null,\n\n    \"epic\": \"cxt7b6zcjp\",\n\n    \"requested-by\": \"Dee\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"
@@ -5123,7 +5123,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-34-bhq8grnffg/activity/20260103-100000-001-z8x8rn7kz8.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-34-bhq8grnffg/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 34\",\n\n  \"about\": null,\n\n  \"mentions\": [\n    \"tfvz8r86sz\",\n    \"2mgw323xcp\"\n  ],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null,\n\n    \"epic\": \"2sd3gfpkbs\",\n\n    \"requested-by\": \"Dee\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"
@@ -5132,7 +5132,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-35-5qn45fbwsv/activity/20260103-100000-001-9ftj993zht.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-35-5qn45fbwsv/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 35\",\n\n  \"about\": \"Too dark.\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": 35,\n\n    \"epic\": \"3b26phfk5b\",\n\n    \"requested-by\": \"Dee\",\n\n    \"branch\": \"bake-35\",\n\n    \"pull-request\": \"https://example.org/pull/35\"\n  }\n}\n"
@@ -5141,7 +5141,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"doing\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-37-rvd2khq766/activity/20260103-100000-001-qfzd2mp2xc.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-37-rvd2khq766/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 37\",\n\n  \"about\": \"Good.\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null,\n\n    \"epic\": \"jrt36bb4b5\",\n\n    \"requested-by\": \"Dee\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"
@@ -5150,7 +5150,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"dropped\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-38-skzw4rbmwk/activity/20260103-100000-001-h8nn9sc8bb.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"mn29g95q37\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"mn29g95q37\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-38-skzw4rbmwk/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 38\",\n\n  \"about\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null,\n\n    \"epic\": \"rbnnq8h39f\",\n\n    \"requested-by\": \"Dee\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"
@@ -5192,7 +5192,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"doing\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-41-m3mp32h4sf/activity/20260103-100000-001-g9wggzg8wn.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"7xs79gwsbn\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"7xs79gwsbn\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-41-m3mp32h4sf/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 41\",\n\n  \"about\": \"Good.\",\n\n  \"mentions\": [\n    \"9tn766tm7m\",\n    \"kmptnrnfp5\"\n  ],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null,\n\n    \"epic\": \"cxt7b6zcjp\",\n\n    \"requested-by\": \"Dee\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"
@@ -5201,7 +5201,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"done\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-42-rnkh8xzwpd/activity/20260103-100000-001-75kg5jtk7n.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"mn29g95q37\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"mn29g95q37\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-42-rnkh8xzwpd/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 42\",\n\n  \"about\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null,\n\n    \"epic\": null,\n\n    \"requested-by\": \"Dee\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"
@@ -5222,7 +5222,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"text\": \"It leans to the left.\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-44-p2x9998svr/activity/20260103-100000-000-8z69qqfn3s.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"7xs79gwsbn\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"7xs79gwsbn\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-44-p2x9998svr/activity/20260103-140000-000-f5bmd5pbsj.json": {
     "text": "{\n  \"format\": 3,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"text\": \"Too dark.\"\n}\n"
@@ -5234,7 +5234,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"dropped\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-45-tkbb9wdsf3/activity/20260103-100000-001-wb3dfmz7ds.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-45-tkbb9wdsf3/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 45\",\n\n  \"about\": \"Ça va, 良い.\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null,\n\n    \"epic\": null,\n\n    \"requested-by\": \"Dee\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"
@@ -5243,7 +5243,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"dropped\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-46-z7248g3p9w/activity/20260103-100000-001-wpq3z42322.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-46-z7248g3p9w/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 46\",\n\n  \"about\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null,\n\n    \"epic\": \"tbhrkjg2b6\",\n\n    \"requested-by\": \"Dee\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"
@@ -5252,7 +5252,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"done\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-47-6cpb62585h/activity/20260103-100000-001-hh4w4mffpd.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"7xs79gwsbn\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"7xs79gwsbn\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-47-6cpb62585h/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 47\",\n\n  \"about\": \"Good.\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": 47,\n\n    \"epic\": \"2sd3gfpkbs\",\n\n    \"requested-by\": \"Dee\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"
@@ -5261,7 +5261,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-48-fcgpgmv6r2/activity/20260103-100000-001-868kkhfjc3.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"7xs79gwsbn\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"7xs79gwsbn\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-48-fcgpgmv6r2/activity/20260103-220000-000-mzcxx93gps.json": {
     "text": "{\n  \"format\": 3,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"mn29g95q37\"\n  },\n  \"text\": \"It leans to the left.\"\n}\n"
@@ -5273,7 +5273,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"done\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-49-wx7cnd29vd/activity/20260103-100000-001-hbh9jzxj3j.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-49-wx7cnd29vd/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 49\",\n\n  \"about\": \"It leans to the left.\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null,\n\n    \"epic\": null,\n\n    \"requested-by\": \"Dee\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"
@@ -5288,7 +5288,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"doing\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-50-57nkrrzfzt/activity/20260103-100000-001-hd459fc7fn.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"7xs79gwsbn\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"7xs79gwsbn\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-50-57nkrrzfzt/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 50\",\n\n  \"about\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null,\n\n    \"epic\": null,\n\n    \"requested-by\": \"Dee\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"
@@ -5297,7 +5297,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"done\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-51-p6pkwn7w6p/activity/20260103-100000-001-2vcft7fpjc.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-51-p6pkwn7w6p/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 51\",\n\n  \"about\": \"Too dark.\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": 51,\n\n    \"epic\": \"cxt7b6zcjp\",\n\n    \"requested-by\": \"Dee\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"
@@ -5321,7 +5321,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-53-4q6fb557jb/activity/20260103-100000-001-c9jvr8ttrw.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-53-4q6fb557jb/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 53\",\n\n  \"about\": \"Too dark.\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null,\n\n    \"epic\": \"2sd3gfpkbs\",\n\n    \"requested-by\": \"Dee\",\n\n    \"branch\": \"bake-53\",\n\n    \"pull-request\": \"https://example.org/pull/53\"\n  }\n}\n"
@@ -5330,7 +5330,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"dropped\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-54-63txkf9zw3/activity/20260103-100000-001-v85xw7gmrg.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"mn29g95q37\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"mn29g95q37\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-54-63txkf9zw3/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 54\",\n\n  \"about\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null,\n\n    \"epic\": null,\n\n    \"requested-by\": \"5qqz3jv5v2\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"
@@ -5363,7 +5363,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"text\": \"It leans to the left.\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-59-4j7h4qbsg6/activity/20260103-150000-000-58hwrfhzzf.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-59-4j7h4qbsg6/activity/20260103-150000-001-4wfb9bvcvh.json": {
     "text": "{\n  \"format\": 3,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"text\": \"Good.\",\n  \"answers\": \"67nxcrwdpj\"\n}\n"
@@ -5375,7 +5375,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"done\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-59-rq2pq3sj4x/activity/20260103-100000-001-vwktzmn425.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-59-rq2pq3sj4x/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 59\",\n\n  \"about\": \"Too dark.\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": 59,\n\n    \"epic\": \"cxt7b6zcjp\",\n\n    \"requested-by\": \"5qqz3jv5v2\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"
@@ -5384,7 +5384,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-6-j482jrvh2c/activity/20260103-100000-001-pbfncwk749.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-6-j482jrvh2c/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 6\",\n\n  \"about\": null,\n\n  \"mentions\": [\n    \"9pb5z52r94\",\n    \"7jdntw24q8\"\n  ],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null,\n\n    \"epic\": \"3b26phfk5b\",\n\n    \"requested-by\": \"Dee\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"
@@ -5405,7 +5405,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"text\": \"Too dark.\",\n  \"answers\": \"2wqtrw9m58\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-8-snzjzvsgkg/activity/20260103-100000-000-tks5gr9tc4.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"7xs79gwsbn\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"7xs79gwsbn\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-8-snzjzvsgkg/activity/20260103-160000-000-2wqtrw9m58.json": {
     "text": "{\n  \"format\": 3,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"text\": \"Ça va, 良い.\",\n  \"answers\": \"npg8mhs3g5\"\n}\n"
@@ -5417,7 +5417,7 @@
     "text": "{\n  \"format\": 3,\n  \"what\": \"created\",\n  \"to\": \"dropped\"\n}\n"
   },
   "project/glopper/work/2026-01/bake-9-6z43gtdqnn/activity/20260103-100000-001-3hj5c4rcd5.json": {
-    "text": "{\n  \"format\": 3,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"mn29g95q37\"\n}\n"
+    "text": "{\n  \"format\": 3,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"mn29g95q37\"\n  }\n}\n"
   },
   "project/glopper/work/2026-01/bake-9-6z43gtdqnn/work.json": {
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 9\",\n\n  \"about\": \"Ça va, 良い.\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null,\n\n    \"epic\": \"cxt7b6zcjp\",\n\n    \"requested-by\": \"Dee\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"

@@ -31,10 +31,7 @@ export function unassign(now: Before, user: string, takes: Signed, all: Change):
   return open.map((item) => {
     const { saved } = changeable(now, items.record(item).id);
     if (goesThroughStages(saved)) fromSteps(now, saved.id, user, takes, all);
-    else {
-      const set = { what: 'set', property: 'assignee', value: null } as const;
-      all.happened(saved.place, { ...set, ...signedIfKnown(now, takes) });
-    }
+    else all.happened(saved.place, { what: 'assigned', ...signedIfKnown(now, takes), to: null });
     return saved.id;
   });
 }

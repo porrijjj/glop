@@ -113,7 +113,7 @@ export const move = (task: 'eggs' | 'milk', to: string) =>
     all.happened(sample[task].place, { what: 'moved', to });
   });
 export const assign = saving((all, { eggs }) => {
-  all.happened(eggs.place, { what: 'set', property: 'assignee', value: samples.ANN });
+  all.happened(eggs.place, { what: 'assigned', to: { user: samples.ANN } });
 });
 export const say = (words: Partial<formats.Task>) =>
   saving((all, { eggs }) => {

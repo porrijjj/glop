@@ -1,9 +1,10 @@
 {
   "format": 3,
-  "what": "set",
+  "what": "assigned",
   "who": {
     "user": "mnq2whrbbs"
   },
-  "property": "assignee",
-  "value": "n2jvrdrb7r"
+  "to": {
+    "user": "n2jvrdrb7r"
+  }
 }

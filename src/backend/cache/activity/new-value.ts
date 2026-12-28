@@ -7,7 +7,7 @@ import type { AssetEvent, TaskEvent } from '#backend/files/events.ts';
 import type { Placed } from '#backend/files/read.ts';
 import type { Happening } from './event.ts';
 
-type Set = Placed<Extract<AssetEvent | TaskEvent, { what: 'set' }>>;
+type Set = Omit<Placed<Extract<AssetEvent | TaskEvent, { what: 'set' }>>, 'what'>;
 
 /** A new value that a property got. None while nobody wants to see how it changed. */
 export function setHappening(event: Set, whose: Whose, setup: Setup): Happening | undefined {
