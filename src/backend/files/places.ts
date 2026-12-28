@@ -16,6 +16,8 @@ export const STATUSES = `${HOME}/statuses.json`;
 export const PROPERTIES = `${HOME}/properties.json`;
 /** The project's own pages and their tabs. */
 export const PAGES = `${HOME}/pages.json`;
+/** The files that say what all records share, each only once. */
+export const SETTINGS = { project: PROJECT, statuses: STATUSES, properties: PROPERTIES, pages: PAGES };
 export const TEAM = `${HOME}/team`;
 /** In the folder with a record's own files, which can be anywhere. */
 export const MARKER = 'glopper.json';
@@ -108,6 +110,19 @@ export function nameIn(folder: string, file: string, number?: number): string {
   // Never half of a letter, nor what Windows drops at the end of a name
   const start = (isEnding ? name : file).slice(0, room - end.length).replaceAll(/[\p{Cs} .]+$/gu, '');
   return start + end;
+}
+
+/**
+ * Whether a file is one that `read.ts` or `outline` reads as text. Others can lie beside them and be of any size, such as those
+ * of a comment. Whoever reads many ahead asks this, and one that it doesn't know is only read later.
+ */
+export function isRead(place: string): boolean {
+  if (nameOf(place) === undefined) return false;
+  if (!isIn(place, HOME)) return parse(place).base === MARKER;
+  if (!isIn(place, WORK)) return isIn(place, TEAM) || Object.values(SETTINGS).includes(place);
+  const record = recordOf(place);
+  if (record === undefined) return false;
+  return place === textOf(record) || isIn(place, partsOf(record)) || isIn(place, eventsOf(record));
 }
 
 /** The name a copied file had, for whoever reads it, when the one it has in this folder is shorter. */

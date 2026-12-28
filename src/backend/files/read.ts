@@ -173,11 +173,12 @@ export const userOf = (place: string): string | undefined =>
 export function readShared(files: Files): Read<Shared> {
   const reader = new Reader(files);
   const all = [...files.places.keys()];
+  const { project, statuses, properties, pages } = places.SETTINGS;
   const shared = {
-    project: reader.one(formats.project, places.PROJECT),
-    statuses: reader.one(formats.statuses, places.STATUSES),
-    properties: reader.one(formats.properties, places.PROPERTIES),
-    pages: reader.one(formats.pages, places.PAGES),
+    project: reader.one(formats.project, project),
+    statuses: reader.one(formats.statuses, statuses),
+    properties: reader.one(formats.properties, properties),
+    pages: reader.one(formats.pages, pages),
     users: new Map(reader.many(formats.user, inFolder(all, places.TEAM), userOf).map(([id, , one]) => [id, one])),
   };
   return reader.read({ ...shared, lost: reader.problems.lost.filter(({ place }) => files.places.has(place)) });
