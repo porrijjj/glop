@@ -32,7 +32,7 @@ export function questionsOf(saved: SavedAsset | SavedTask, { team }: Pick<Setup,
       const chosen = Map.groupBy(answered, ({ option }) => option);
       const byWhom = (option: string | null) => (chosen.get(option) ?? []).map(({ by }) => by);
       const options = question.options.map((text) => ({ text, by: byWhom(text) }));
-      return [[id, { ...now, options, other: byWhom(null) }]];
+      return [[id, { ...now, for: question.for, options, other: byWhom(null) }]];
     }),
   );
 }

@@ -1,4 +1,4 @@
-/** What becomes of a question: its answers, and that whoever asked it no longer waits for them. */
+/** What becomes of a question: its answers, and that whoever asked it has closed it. */
 import { Refused } from '#backend/cache/refused.ts';
 import type { Before, Changes } from '#backend/calls/does.ts';
 import { calledIn, instead } from '#backend/calls/meant.ts';
@@ -14,10 +14,11 @@ function answering(now: Before, takes: Takes) {
   const { one, first, question, resolved, thread, event } = found;
   const { comment: id } = takes;
   const user = userIn(now, calledOf(event.who));
-  if (one.cleared) throw new Refused(`Question ${id} was cleared and can no longer be answered`);
+  if (one.closed) throw new Refused(`Question ${id} is closed and can no longer be answered`);
   if (first.deleted) throw new Refused(`Comment ${thread} was deleted`);
   if (resolved) throw new Refused(`Comment ${thread} is resolved. Reopen it first`);
-  if (!question.isOpen) throw new Refused(`None of the users asked in question ${id} are still on the team`);
+  if (question.stands === 'closed')
+    throw new Refused(`None of the users asked in question ${id} are still on the team`);
   return { ...found, before: one.answered?.find(({ by }) => by === user)?.option };
 }
 
@@ -46,12 +47,12 @@ export const deleteAnswer: Changes<typeof calls.deleteAnswer> = (now, takes, all
   return shown;
 };
 
-export const clearQuestion: Changes<typeof calls.clearQuestion> = (now, takes, all) => {
+export const closeQuestion: Changes<typeof calls.closeQuestion> = (now, takes, all) => {
   const { saved, one, question, event, shown } = asked(now, takes);
   const { comment: id } = takes;
   if (one.who?.by !== calledOf(event.who))
-    throw new Refused(`Question ${id} was asked by another user. You can only clear your own questions`);
-  if (question.stands !== 'awaiting') throw new Refused(`Question ${id} is not awaiting an answer`);
-  all.happened(saved.kind, saved.place, { what: 'question cleared', ...event });
+    throw new Refused(`Question ${id} was asked by another user. You can only close your own questions`);
+  if (question.stands === 'closed') throw new Refused(`Question ${id} is already closed`);
+  all.happened(saved.kind, saved.place, { what: 'question closed', ...event });
   return shown;
 };

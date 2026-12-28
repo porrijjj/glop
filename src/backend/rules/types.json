@@ -90,9 +90,9 @@
     {"id": "question", "name": "Question", "kind": "choice", "plain": true, "none": "No question", "types": {"event": "code"}, "choices": [
       {"id": "awaiting", "name": "Awaiting"},
       {"id": "answered", "name": "Answered"},
-      {"id": "unanswered", "name": "Unanswered"}
+      {"id": "closed", "name": "Closed"}
     ]},
-    {"id": "awaiting", "name": "Awaiting user", "kind": "user", "none": "Nobody", "several": ["event"], "types": {"event": "code"}},
+    {"id": "for", "name": "Question for", "kind": "user", "none": "Nobody", "several": ["event"], "types": {"event": "code"}},
     {"id": "by", "name": "By", "kind": "user", "others": true, "none": "Unknown", "types": {"event": "saved"}},
     {"id": "agent-harness", "name": "Agent harness", "kind": "choice", "choices": "any", "types": {"event": {"info": {"note": "Sent by {}", "signs": {"CLAUDECODE": "Claude Code", "CODEX_SANDBOX_NETWORK_DISABLED": "Codex", "GEMINI_CLI": "Gemini CLI"}}}}},
     {"id": "agent-model", "name": "Agent model", "kind": "choice", "choices": "any", "types": {"event": {"info": {}}}},

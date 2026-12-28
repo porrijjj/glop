@@ -176,9 +176,9 @@ export const deleteAnswer = call({
   gives,
 });
 
-export const clearQuestion = call({
+export const closeQuestion = call({
   kind: 'change',
-  help: 'Stop awaiting answers to your own question, marking it unanswered',
+  help: 'Close your own question once you have acted on the answers, or no longer need them. The answers stay visible',
   words: ['name', 'comment'],
   takes: z.strictObject(asked),
   gives,

@@ -127,7 +127,9 @@ export function useReply(
   const { write, text } = useDraftOf(place, deleted === true || resolved);
   const { other, answerWith } = useOther(place);
   // One that somebody resolved can be reopened, so what is written for it stays that
-  const question = asks.find((one) => one?.id === other && (one?.isOpen === true || (resolved && !deleted)))?.id;
+  const question = asks.find(
+    (one) => one !== undefined && one.id === other && (one.stands !== 'closed' || (resolved && !deleted)),
+  )?.id;
   /** What is written is an answer, also once nobody can send it any more. */
   const answers = question !== undefined || (deleted === true && other !== undefined);
   const { send, ...sent } = useSending(place);

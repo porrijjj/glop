@@ -67,7 +67,7 @@ export class Asking {
   deleteComment = this.#asks(calls.deleteComment, does.deleteComment);
   answer = this.#asks(calls.answer, does.answer);
   deleteAnswer = this.#asks(calls.deleteAnswer, does.deleteAnswer);
-  clearQuestion = this.#asks(calls.clearQuestion, does.clearQuestion);
+  closeQuestion = this.#asks(calls.closeQuestion, does.closeQuestion);
 
   /** What there is to filter and to see in a tab. Gives the records in it. */
   async tab(tab: string, views: readonly string[]): Promise<string[]> {

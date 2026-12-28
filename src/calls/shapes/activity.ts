@@ -73,14 +73,13 @@ const commented = z.object({
 const question = z.object({
   /** The comment or the reply that asks it. */
   id: commentId,
-  stands: z.enum(['awaiting', 'answered', 'unanswered']),
-  /** Of those it is for: whoever has not answered. None once it is answered. */
+  /** Until it is closed anybody can answer it, or change their answer. */
+  stands: z.enum(['awaiting', 'answered', 'closed']),
+  /** Of those it is for: whoever has not answered. None once all have. */
   missing: z.array(recordId),
   options: z.array(z.object({ text: z.string(), by: z.array(recordId) })),
   /** Whoever says something else, in a reply. */
   other: z.array(recordId),
-  /** Whether anybody can answer it, or change their answer. */
-  isOpen: z.boolean(),
 });
 
 const reply = z.object({

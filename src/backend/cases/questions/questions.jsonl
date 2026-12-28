@@ -5,10 +5,10 @@
 {"team":["ann","cy"],"comments":[{"id":"c0","question":{"for":["ann","bo"]},"answered":[{"by":"ann"}]}]}
 {"team":["cy"],"comments":[{"id":"c0","question":{"for":["ann","bo"]}}]}
 {"team":["cy"],"comments":[{"id":"c0","question":{"for":["ann","bo"]},"answered":[{"by":"bo"}]}]}
-{"team":["ann","bo","cy"],"comments":[{"id":"c0","question":{"for":["ann","bo"]},"answered":[{"by":"ann"}],"cleared":true}]}
-{"team":["ann","bo","cy"],"comments":[{"id":"c0","question":{"for":["ann","bo"]},"answered":[{"by":"ann"},{"by":"bo"}],"cleared":true}]}
+{"team":["ann","bo","cy"],"comments":[{"id":"c0","question":{"for":["ann","bo"]},"answered":[{"by":"ann"}],"closed":true}]}
+{"team":["ann","bo","cy"],"comments":[{"id":"c0","question":{"for":["ann","bo"]},"answered":[{"by":"ann"},{"by":"bo"}],"closed":true}]}
 {"team":["ann","bo","cy"],"comments":[{"id":"c0","question":{"for":["ann","bo"]}},{"id":"c1","answers":"c0","resolved":true}]}
 {"team":["ann","bo","cy"],"comments":[{"id":"c0","question":{"for":["ann","bo"]},"answered":[{"by":"ann"},{"by":"bo"}]},{"id":"c1","answers":"c0","resolved":true}]}
 {"team":["ann","bo","cy"],"comments":[{"id":"c0","question":{"for":["ann","bo"]}},{"id":"c1","answers":"c0","resolved":true},{"id":"c2","answers":"c0","resolved":false}]}
-{"team":["ann","bo","cy"],"comments":[{"id":"c0","question":{"for":["ann","bo"]},"cleared":true},{"id":"c1","answers":"c0","resolved":true},{"id":"c2","answers":"c0","resolved":false}]}
+{"team":["ann","bo","cy"],"comments":[{"id":"c0","question":{"for":["ann","bo"]},"closed":true},{"id":"c1","answers":"c0","resolved":true},{"id":"c2","answers":"c0","resolved":false}]}
 {"team":["ann","bo","cy"],"comments":[{"id":"c0","question":{"for":["ann","bo"]}},{"id":"c1","question":{"for":["ann","bo"]},"answers":"c0","answered":[{"by":"ann"},{"by":"bo"}]},{"id":"c2","question":{"for":["ann","bo"]},"answers":"c0"}]}

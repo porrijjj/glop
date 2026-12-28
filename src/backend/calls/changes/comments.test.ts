@@ -178,7 +178,7 @@ test('a question waits until everyone it is for has chosen an option, whatever o
   expect(stands((await asking.reopen({ ...one, by: 'Mia' })).comment)[0]).toBe('awaiting');
 });
 
-test('whoever asked finds what still waits, and only they can stop waiting', async () => {
+test('a question stays with whoever it is for, and with whoever asked, until that one closes it', async () => {
   const asked = { text: 'Delete this?', options: ['Yes', 'No'], for: ['Ann'], by: 'Baker' };
   const { comment } = await asking.comment({ name: LANTERN, ...asked });
   const one = { name: LANTERN, comment: comment.id };
@@ -193,14 +193,20 @@ test('whoever asked finds what still waits, and only they can stop waiting', asy
     return eventsIn(answer).map(({ question }) => question?.id);
   };
   await asking.answer({ ...second, option: 'No', by: 'Ann' });
-  expect(await found({ awaiting: ['Ann'], question: ['awaiting'] })).toContain(comment.id);
-  await expect(asking.clearQuestion({ ...one, by: 'Ann' })).rejects.toThrow('only clear your own');
-  await expect(asking.clearQuestion({ ...second, by: 'Baker' })).rejects.toThrow('is not awaiting');
-  const { comment: cleared } = await asking.clearQuestion({ ...one, by: 'Baker' });
-  expect(stands(cleared)).toEqual(['unanswered', [ANN], [[], []], []]);
-  await expect(asking.answer({ ...one, option: 'Yes', by: 'Ann' })).rejects.toThrow('was cleared');
-  expect(await found({ question: ['unanswered'] })).toEqual([comment.id]);
+  expect(await found({ for: ['Ann'], question: ['awaiting'] })).not.toContain(second.comment);
+  const open = await found({ for: ['Ann'], question: ['awaiting', 'answered'] });
+  expect(open).toEqual(expect.arrayContaining([one.comment, second.comment]));
   expect(await found({ question: ['answered'] })).toContain(second.comment);
+
+  await expect(asking.closeQuestion({ ...second, by: 'Ann' })).rejects.toThrow('only close your own');
+  const { comment: acted } = await asking.closeQuestion({ ...second, by: 'Baker' });
+  expect(acted.replies.map(stands)).toEqual([['closed', [], [[], [ANN]], []]]);
+  await expect(asking.answer({ ...second, option: 'Yes', by: 'Ann' })).rejects.toThrow('is closed');
+  await expect(asking.closeQuestion({ ...second, by: 'Baker' })).rejects.toThrow('already closed');
+  const { comment: left } = await asking.closeQuestion({ ...one, by: 'Baker' });
+  expect(stands(left)).toEqual(['closed', [ANN], [[], []], []]);
+  const closed = await found({ question: ['closed'] });
+  expect(new Set(closed)).toEqual(new Set([one.comment, second.comment]));
 });
 
 test('a task keeps a copy of what is shown with a comment', async () => {

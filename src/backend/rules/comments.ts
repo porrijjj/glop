@@ -15,20 +15,19 @@ interface Comment {
   readonly resolved?: boolean;
   readonly question?: { readonly for: readonly string[] };
   readonly deleted?: true;
-  readonly cleared?: true;
+  /** Whoever asked needs no answer any more. */
+  readonly closed?: true;
   readonly answered?: readonly { readonly by: string }[];
 }
 
-/** How far a question is. Only while it is awaiting does anybody still have to answer it. */
-type Stands = 'awaiting' | 'answered' | 'unanswered';
+/** How far a question is. Until it is closed anybody can answer it, or change their answer. */
+type Stands = 'awaiting' | 'answered' | 'closed';
 
 /** A question as it is now. */
 export interface Asked {
   readonly stands: Stands;
-  /** Of those it is for: whoever has not answered. None once it is answered. */
+  /** Of those it is for: whoever has not answered. None once all have. */
   readonly missing: readonly string[];
-  /** Whether anybody can answer it, or change their answer. */
-  readonly isOpen: boolean;
 }
 
 interface Thread<Of> {
@@ -66,10 +65,9 @@ function askedIn({ question, answered = [] }: Comment, isOver: boolean, team: Re
   const answers = new Set(answered.map(({ by }) => by));
   const others = question.for.filter((one) => !answers.has(one));
   const missing = others.filter((one) => team.has(one));
-  if (missing.length === 0 && others.length < question.for.length)
-    return { stands: 'answered', missing, isOpen: !isOver };
-  if (missing.length === 0) return { stands: 'unanswered', missing: others, isOpen: false }; // all of them left
-  return { stands: isOver ? 'unanswered' : 'awaiting', missing, isOpen: !isOver };
+  if (missing.length === 0 && others.length === question.for.length) return { stands: 'closed', missing: others }; // all of them left
+  if (isOver) return { stands: 'closed', missing };
+  return { stands: missing.length > 0 ? 'awaiting' : 'answered', missing };
 }
 
 /** Every question in these comments and their replies, by the ID of what asks it. `team` has the IDs of all who are on it. */
@@ -77,7 +75,7 @@ export function questionsIn(comments: readonly Comment[], team: ReadonlySet<stri
   return new Map(
     threadsOf(comments).flatMap(({ comment, replies, resolved }) =>
       [comment, ...replies].flatMap((one): [string, Asked][] => {
-        const asked = askedIn(one, resolved || comment.deleted === true || one.cleared === true, team);
+        const asked = askedIn(one, resolved || comment.deleted === true || one.closed === true, team);
         return asked ? [[one.id, asked]] : [];
       }),
     ),

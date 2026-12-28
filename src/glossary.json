@@ -72,7 +72,7 @@
   "branch": "The Git branch where a task's changes are built, different from an asset fork.",
   "pull request": "The pull request that brings a task's changes into main.",
   "comment": "Something a user writes on an epic, task, or asset, or on a file or spot in an asset. Others can reply to it while it is open, resolve it, and reopen it. Only the user who wrote it can edit or delete it.",
-  "question": "A comment or reply asking one or more users to choose from preset options. It stays awaiting until every named user still on the team answers, or becomes unanswered if cleared or its comment is resolved first. A reply is never an answer.",
+  "question": "A comment or reply asking one or more users to choose from preset options. It is awaiting until every named user still on the team has answered, then answered until whoever asked closes it. Resolving its comment closes it too. A reply is never an answer.",
   "option": "A selectable answer offered by a question, chosen with one click. Every question also has Other, for an answer in a user's own words.",
   "answer": "The option a user chose for a question, shown as their picture on it. Each user has one answer and can change or remove it. Anyone can answer, though a question only awaits the users it names.",
   "spot": "Where a comment points inside a file, such as a location, a time, or both.",
