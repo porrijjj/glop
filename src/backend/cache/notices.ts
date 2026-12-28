@@ -26,6 +26,20 @@ export const unreadNotices = (db: Database): Sentence[] =>
     .all<[string]>("select row from items where kind = 'unread' order by sort, id")
     .flatMap(([row]) => unpacked<{ readonly problems: readonly Sentence[] }>(row).problems);
 
+/** Users who aren't on the team any more and still have work, such as after two branches were merged. */
+export const archivedNotices = (db: Database): string[] =>
+  db
+    .all<[string, string]>(
+      `select id, name from items join facts as stands using (n) join facts as work using (n)
+        where items.kind = 'team' and stands.property = 'user-status' and stands.value = 'archived'
+          and work.property = 'open-work' and work.value > 0
+        order by sort, id`,
+    )
+    .map(
+      ([id, name]) =>
+        `${name} is archived but still assigned to open work. Run glopper archive-user ${id} to unassign them`,
+    );
+
 /** What nobody could look into when the project was taken in, with the code the system gave. */
 export const shutIn = (db: Database): Look['shut'] => new Map(unpacked<[string, string][]>(note(db, 'shut') ?? '[]'));
 
