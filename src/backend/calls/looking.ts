@@ -78,11 +78,14 @@ export class Looking implements Looker {
   }
 
   /** Only one takes in something at a time, since all use the same connection. */
-  #inLine<Of>(work: () => Promise<Of>): Promise<Of> {
+  readonly #inLine = <Of>(work: () => Of | Promise<Of>): Promise<Of> => {
     const mine = this.#last.then(work);
     this.#last = mine.catch(() => {});
     return mine;
-  }
+  };
+
+  /** Nobody can ask for it while somebody takes in something. */
+  #version = (): Promise<string> => this.#inLine(() => this.#project.version());
 
   /** While others ask the same project, nobody may ask anything halfway. */
   #done = <Of>(steps: Steps<Of>): Of | Promise<Of> => (this.#options.isAlone ? inTurns(steps) : atOnce(steps));
@@ -114,7 +117,7 @@ export class Looking implements Looker {
       this.#project.look();
       const version = this.#project.version();
       this.#tell(before, version);
-      return Promise.resolve({ version, changes: -1 }); // nobody counted, so the next change looks again
+      return { version, changes: -1 }; // nobody counted, so the next change looks again
     });
   }
 
@@ -134,8 +137,11 @@ export class Looking implements Looker {
     };
     const changes = count();
     const began = performance.now();
-    const walk: Walk = { since: this.#project.version(), names: new Map(), newer: undefined };
-    this.#walks.add(walk);
+    const walk = await this.#inLine(() => {
+      const begun: Walk = { since: this.#project.version(), names: new Map(), newer: undefined };
+      this.#walks.add(begun); // at once, so that it hears of whatever anybody takes in from here on
+      return begun;
+    });
     try {
       const look = await lookAside(this.#folder);
       const isEach = this.#isEach(wants);
@@ -156,8 +162,8 @@ export class Looking implements Looker {
 
   /** Takes in only what isn't what was known, so that others have a turn in between. None when that isn't enough. */
   async #only(look: Parameters<Project['differing']>[0]): Promise<string | undefined> {
-    const names = await inTurns(this.#project.differing(look));
-    return names?.size === 0 ? this.#project.version() : names && this.some(names);
+    const names = await inTurns(this.#project.differing(look), { inLine: this.#inLine });
+    return names?.size === 0 ? this.#version() : names && this.some(names);
   }
 
   async #take(
@@ -171,7 +177,7 @@ export class Looking implements Looker {
     const seen = { ...look, since, names };
     // Nobody asks anything before the first look is over
     const version = tell
-      ? await inTurns(this.#project.lookInSteps(seen), tell)
+      ? await inTurns(this.#project.lookInSteps(seen), { tell })
       : await besideLarge((contents) => this.#done(this.#project.lookInSteps({ ...seen, contents })));
     if (version === undefined) return undefined;
     const looked = { version, changes };
