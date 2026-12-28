@@ -1,11 +1,27 @@
+import { createHash } from 'node:crypto';
 import { expect, test } from 'vitest';
+import { z } from 'zod';
+import { byCharacter } from '#backend/rules/lists.ts';
+import { EDITION } from './edition.ts';
 import * as events from './events.ts';
 import * as formats from './formats.ts';
-import { EDITION } from './edition.ts';
+import type { Format } from './json.ts';
 
-test('the edition rises with the format of every kind of file', () => {
-  const kinds = Object.values({ ...formats, ...events }).filter((one) => 'number' in one);
-  const raised = kinds.reduce((sum, { number }) => sum + number - 1, 0);
-  expect(kinds.length).toBeGreaterThan(9);
-  expect(EDITION).toBeGreaterThan(raised);
+/** What the last release writes. After each release, both get the values of the new one. */
+const RELEASED = { edition: 3, says: 'd024c5f225064a84b217e2beb8f674834271eb42c22a0de23723d7663b23abd3' };
+
+type Kind = [name: string, format: Format<unknown>];
+/** These files also hold pieces that no file consists of. */
+const isKind = (one: [string, object]): one is Kind => 'number' in one[1];
+
+test('the edition rises with the first change since the last release to what is saved', () => {
+  const kinds = Object.entries<object>({ ...formats, ...events }).filter(isKind);
+  const schemas = kinds
+    .toSorted(([a], [b]) => byCharacter(a, b))
+    .map(([name, { says }]) => [name, z.toJSONSchema(says, { io: 'input', unrepresentable: 'any' })]);
+  const says = createHash('sha256').update(JSON.stringify(schemas)).digest('hex');
+  expect(
+    EDITION > RELEASED.edition,
+    `Glopper saves something else than edition ${RELEASED.edition} did, so raise EDITION in edition.ts, and the format number of each kind of file (${kinds.map(([name]) => name).join(', ')}) that would no longer be valid or mean something else. What it saves now is ${says}`,
+  ).toBe(says !== RELEASED.says);
 });

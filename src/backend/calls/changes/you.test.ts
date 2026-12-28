@@ -56,7 +56,7 @@ test('you are the same user in every project, and on a team from the first thing
   expect((await cafe.project()).users).toEqual([you]);
   expect(teamOf(folders.cafe)).toEqual([`glopper/team/${you.id}.json`]);
   expect(JSON.parse(textsIn(folders.cafe).text(`glopper/team/${you.id}.json`))).toEqual({
-    format: 1,
+    format: 2,
     name: 'Theo',
     type: 'person',
     about: null,

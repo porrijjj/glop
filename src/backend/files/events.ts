@@ -111,7 +111,7 @@ const set = event('set', { property: anyWord, value: valueOfRecord });
 const deleted = event('deleted', {});
 
 export const taskEvent = saved(
-  1,
+  2,
   z.discriminatedUnion('what', [
     event('created', { to: word }),
     event('moved', { to: word }),
@@ -153,7 +153,7 @@ const judged = {
 };
 
 export const assetEvent = saved(
-  1,
+  2,
   z.discriminatedUnion('what', [
     event('created', {}),
     signed('canceled', { why: text }),

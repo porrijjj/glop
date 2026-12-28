@@ -112,7 +112,7 @@ export const pages = saved(
 );
 
 export const user = saved(
-  1,
+  2,
   z
     .strictObject({
       name: text,
@@ -159,7 +159,7 @@ const valuesOfTask = valuesOfRecord.check(({ value, issues }) => {
 });
 
 export const task = saved(
-  1,
+  2,
   z
     .strictObject({
       type: z.enum(['epic', 'task']),
@@ -180,7 +180,7 @@ const plan = z.array(
 );
 
 export const asset = saved(
-  1,
+  2,
   z.strictObject({
     /** Its asset type, after the extension that brings it. */
     type: whole,

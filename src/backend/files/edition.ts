@@ -2,9 +2,9 @@
  * Keeps a Glopper away from a project that another one saved, before it writes anything there.
  *
  * Every file says its own `format`, which is how to read that file. The project has a number as well, for all of them
- * together: its edition. A Glopper that doesn't know it can't use anything in the project. It rises by one whenever the
- * format of any kind of file does, and also when an older Glopper would refuse what this one writes, such as a new
- * field.
+ * together: its edition. A Glopper that doesn't know it can't use anything in the project. It rises by one, once for each
+ * release, when the format of any kind of file does, and also when an older Glopper would refuse what this one writes, such
+ * as a new field.
  *
  * Whoever raises a number keeps to three rules, since Git can bring an old file into a new project at any time:
  *
@@ -21,7 +21,7 @@ import { z } from 'zod';
 import { parsed, Unreadable } from './json.ts';
 
 /** The one that this Glopper reads and writes. */
-export const EDITION = 3;
+export const EDITION = 4;
 
 /** Only this field, since any other can be another one there. */
 const SAYS = z.looseObject({ edition: z.int().default(0) });
