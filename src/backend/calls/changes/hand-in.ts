@@ -4,10 +4,10 @@ import { isSameMade } from '#backend/files/hand-in.ts';
 import { addressOf, handedIn, withoutLinks } from '#backend/rules/files.ts';
 import type { calls } from '#calls/list.ts';
 import { givenFiles } from './given-files.ts';
-import { shownStep } from './shown-step.ts';
+import { sentBefore, shownStep } from './shown-step.ts';
 import { signedBy } from './signed.ts';
 import { stepCalled } from './step-called.ts';
-import { addEvent, sentBefore } from './step-event.ts';
+import { addEvent } from './step-event.ts';
 
 export const handIn: Changes<typeof calls.handIn> = (now, takes, all) => {
   const who = signedBy(now, takes);

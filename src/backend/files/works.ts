@@ -6,6 +6,7 @@ import type { StagedEvent } from './events.ts';
 import type { Judgement, MayReview } from './judgement.ts';
 import type { Happened } from './read.ts';
 import { asSameWork, isExactly, type Views } from './views.ts';
+import { type Event, type Judged, NO_REVISION } from './step-now.ts';
 import { whoOf } from './who.ts';
 
 export type HandIn = Happened<Extract<StagedEvent, { what: 'handed in' }>>;
@@ -19,6 +20,13 @@ export interface Since {
   readonly newer: string[];
   /** The plan builds it on other steps. */
   readonly replanned: boolean;
+}
+
+/** What a step has now. */
+interface Now {
+  readonly work: Work | undefined;
+  readonly built_on?: Judged['built_on'];
+  readonly revision: string | undefined;
 }
 
 /** Handing it in again with renamed files doesn't make it another one. */
@@ -146,6 +154,21 @@ export class Works {
       replanned:
         Object.keys(now).some((step) => !(step in then)) || Object.keys(then).some((step) => !below.includes(step)),
     };
+  }
+
+  /**
+   * That somebody moved a step to done, with a revision when it had the files it has now. That is only the one of now while it
+   * is built on the same too. An older event doesn't say what that was, so it is taken for the same.
+   */
+  finishedBy(
+    { to, hand_in: id = '', judged_by: judgedBy, built_on: before }: Event<'moved'>,
+    { work, built_on: now, revision }: Now,
+  ): Step['finished'] {
+    if (to !== 'done') return undefined;
+    const said = { ...(judgedBy && { judged_by: judgedBy }) };
+    if (this.get(id) !== work) return said;
+    const isSame = !judgedBy || this.groundOf(before) === this.groundOf(now);
+    return { ...said, revision: (isSame ? revision : undefined) ?? NO_REVISION };
   }
 
   /** What a step was built on, the same for hand-ins that hold the same. One that is missing is like no other. */

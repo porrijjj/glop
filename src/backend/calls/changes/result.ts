@@ -4,9 +4,9 @@ import { whoOf } from '#backend/files/who.ts';
 import type { calls } from '#calls/list.ts';
 import { judgedStep, shownBy } from './judged.ts';
 import { aboutOf } from './result-about.ts';
-import { shownStep } from './shown-step.ts';
+import { sentBefore, shownStep } from './shown-step.ts';
 import { signedIfKnown } from './signed.ts';
-import { addEvent, sentBefore } from './step-event.ts';
+import { addEvent } from './step-event.ts';
 
 export const result: Changes<typeof calls.result> = (now, takes, all) => {
   const before = sentBefore(now, takes, 'validated');

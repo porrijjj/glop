@@ -3,10 +3,10 @@
  * counts. When only the rules change, nothing does.
  */
 import { suitsWork, unchosenFor } from './asked.ts';
-import type { JudgedBy, StagedType, StagedWork, Step } from './shapes.ts';
+import type { JudgedBy, StagedType, StagedWork, Step, Validation } from './shapes.ts';
 import { currentReport } from './revision.ts';
 import type { StepWorkflow } from './steps.ts';
-import { unsettled, validationsFor, withoutResult } from './validations.ts';
+import { outcomeOf, resultsFor, unsettled, validationsFor, withoutResult } from './validations.ts';
 
 /** A step with what decides where it stands. */
 export interface At {
@@ -24,7 +24,7 @@ export interface Finish {
 
 /** What finished a step, only with what it has now when that is given as `revision`. */
 export function finishOf({ finished, report }: Step, revision?: string): Finish | undefined {
-  const isNow = (one: { readonly revision: string }) => revision === undefined || one.revision === revision;
+  const isNow = (one: { readonly revision?: string }) => revision === undefined || one.revision === revision;
   if (finished && isNow(finished)) return finished;
   return report && isNow(report) && report.review?.verdict === 'approved' ? report.review : undefined;
 }
@@ -64,14 +64,17 @@ export function sinceFinished(at: At, finish: Finish): Since {
   const validations = validationsFor(type, work, step);
   const open = unsettled(type, validations, now);
   const lacking = new Set([...withoutResult(validations, now), ...open]);
-  const required = validations.filter(
-    (one) => one.required && (lacking.has(one) || report?.review?.validations.includes(one.id) !== true),
+  const results = resultsFor(validations, { report });
+  const isLoud = ({ id }: Validation) => report?.unseen?.includes(id) === true;
+  // One that isn't required only has to be looked at when it passed after something else
+  const asked = validations.filter((one) =>
+    one.required
+      ? lacking.has(one) || report?.review?.validations.includes(one.id) !== true
+      : isLoud(one) && outcomeOf(one, results) === 'pass',
   );
   const isOpen =
-    open.length > 0 ||
-    required.some((one) => isStrict || !suitsWork(one, then) || report?.unseen?.includes(one.id) === true) ||
-    lacksChoice(at, finish);
+    open.length > 0 || asked.some((one) => isStrict || !suitsWork(one, then) || isLoud(one)) || lacksChoice(at, finish);
   return isOpen
-    ? { reopened: required, unchosen: unchosenAt(type, work, step), isDone: false }
+    ? { reopened: asked, unchosen: unchosenAt(type, work, step), isDone: false }
     : { reopened: [], unchosen: [], isDone: true };
 }

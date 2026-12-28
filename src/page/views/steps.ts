@@ -56,8 +56,8 @@ export function changedSince(shown: Shown, workflow: Workflow, from: Step): stri
   const files = from.newer.includes(from.id) ? ['Files'] : namesFrom(shown, workflow, from, from.newer);
   const [first, ...others] = [...files, ...(from.replanned ? [files.length > 0 ? 'the plan' : 'The plan'] : [])];
   if (first === undefined) return undefined;
-  const isReported = from.review !== undefined || from.validations.some(({ results }) => results.length > 0);
-  const [then, next] = isReported ? ['this report', 'Review again.'] : ['this step was moved to Done', 'Review it.'];
+  const [then, next] =
+    from.sinceMove === true ? ['this step was moved to Done', 'Review it.'] : ['this report', 'Review again.'];
   return others.length > 0
     ? `Changed after ${then}: ${[first, ...others].join(', ')}. ${next}`
     : `${first} changed after ${then}. ${next}`;

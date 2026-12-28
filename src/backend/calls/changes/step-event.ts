@@ -1,28 +1,12 @@
-/** Adds what somebody did to a step, once however often they send it. */
+/** Adds what somebody did to a step. */
 import type { Now } from '#backend/cache/now.ts';
-import { Refused } from '#backend/cache/refused.ts';
 import type { Change } from '#backend/files/change.ts';
 import type { StagedEvent } from '#backend/files/events.ts';
 import { newId } from '#backend/files/ids.ts';
 import { begun } from './begun.ts';
-import { stagedCalled } from './changeable.ts';
 import { checkStaged } from './checked.ts';
-import { shownStep } from './shown-step.ts';
+import { withStanding } from './judged-by.ts';
 import type { StepHere } from './step-called.ts';
-
-/** What was saved already because somebody sent it before. */
-export function sentBefore(
-  now: Now,
-  { name, id }: { readonly name: string; readonly id?: string | undefined },
-  what: StagedEvent['what'],
-): ReturnType<typeof shownStep> | undefined {
-  if (id === undefined) return undefined;
-  const saved = stagedCalled(now, name);
-  const before = saved.events.find((event) => event.id === id);
-  if (!before) return undefined;
-  if (before.what !== what || !('step' in before)) throw new Refused(`ID ${id} is already in use`);
-  return shownStep(saved.id, before.step, false);
-}
 
 interface Adding {
   readonly event: StagedEvent;
@@ -31,20 +15,18 @@ interface Adding {
   readonly fresh: Parameters<typeof checkStaged>[4];
 }
 
-/** Gives where the record then stands. A hand-in and a review also keep the revision their step then has. */
+/** Gives where the record then stands. */
 export function addEvent(
   now: Now,
   own: StepHere,
   { event, id = newId(), fresh }: Adding,
   all: Change,
 ): ReturnType<typeof checkStaged> {
-  const { saved, here, key } = own;
+  const { saved, here } = own;
   const text = begun(own, all);
   const at = new Date();
   const events = [...saved.events, { ...event, id, at, order: at }];
   const stands = checkStaged(now, here, { ...saved, text, events }, saved, fresh);
-  const revision = stands.now?.steps.get(key)?.revision;
-  const isNamed = event.what === 'handed in' || event.what === 'reviewed';
-  all.happened(saved.place, isNamed && revision !== undefined ? { ...event, revision } : event, id);
+  all.happened(saved.place, withStanding(event, own, stands), id);
   return stands;
 }

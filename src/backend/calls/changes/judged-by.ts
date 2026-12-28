@@ -1,23 +1,33 @@
 /** What the rules go by when somebody finishes a step, which stays with that. */
+import type { Standing } from '#backend/cache/made/standing.ts';
 import type { Before, TakesOf } from '#backend/calls/does.ts';
 import type { StagedEvent } from '#backend/files/events.ts';
 import { todayIn } from '#backend/files/today.ts';
 import { valuesOf } from '#backend/files/values.ts';
 import { idsOf } from '#backend/rules/lists.ts';
-import { countedStages } from '#backend/rules/staged.ts';
+import { areDone, countedStages } from '#backend/rules/staged.ts';
 import { signedIfKnown } from './signed.ts';
 import type { StepHere } from './step-called.ts';
 
 type Moved = Extract<StagedEvent, { what: 'moved' }>;
 
 /** Also what no rule asks about yet, since the next version of its extension can. */
-export function judgedByNow({ type, saved, work, stands, step, here }: StepHere): NonNullable<Moved['judged_by']> {
+export function judgedByNow({ saved, here }: StepHere): NonNullable<Moved['judged_by']> {
   const asked = new Set(idsOf(here.extension.properties));
   const said = Object.entries(valuesOf(saved)).filter(([id]) => asked.has(id));
-  return {
-    ...(said.length > 0 && { properties: Object.fromEntries(said) }),
-    stages: [...new Set([...countedStages(type, work, stands), step.stage])],
-  };
+  return said.length > 0 ? { properties: Object.fromEntries(said) } : {};
+}
+
+/** The same event with what only `after` can say: the revision its step then has, and all stages when that finishes the record. */
+export function withStanding(event: StagedEvent, own: StepHere, { now: after }: Pick<Standing, 'now'>): StagedEvent {
+  const revision = after?.steps.get(own.key)?.revision;
+  if (!after || revision === undefined) return event;
+  if (event.what === 'handed in') return { ...event, revision };
+  if (event.what !== 'reviewed' && event.what !== 'moved') return event;
+  const named = event.what === 'reviewed' ? { ...event, revision } : event;
+  const { judged_by: judgedBy } = event;
+  const stages = [...new Set([...countedStages(own.type, own.work, own.stands), own.step.stage])];
+  return judgedBy && areDone(stages, after.steps) ? { ...named, judged_by: { ...judgedBy, stages } } : named;
 }
 
 /** Where somebody moves a step, and for done everything that this is about. */

@@ -13,7 +13,7 @@ export function asset(one: { extension: Extension; asset: StagedWork; users?: re
   const type = stagedTypesOf(one.extension).get(one.asset.type);
   if (!type) throw new Error(`No case may have an asset type that isn't there, such as ${one.asset.type}`);
   const steps = workflowOf(type, one.asset, one.users ?? []);
-  const { stages, ...status } = stagedStatus(type, one.asset, steps);
+  const { stages, counted: _, ...status } = stagedStatus(type, one.asset, steps);
   return {
     ...status,
     stages: stages.map((stage) =>

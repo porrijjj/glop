@@ -57,6 +57,8 @@ const step = z.object({
   newer: z.array(stepId),
   /** The plan builds it on other steps since then, which ends what was said just the same. */
   replanned: z.boolean(),
+  /** That was after somebody moved it to done, and not after a report. */
+  sinceMove: z.literal(true).exactOptional(),
   /** Something can be done on it now. */
   open: z.boolean(),
   /** What it still needs, one sentence each, also while it waits. */

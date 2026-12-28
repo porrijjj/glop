@@ -4,7 +4,16 @@ import { apartIn, withFiles } from './branches.ts';
 import type { StagedEvent } from './events.ts';
 import { Judgement, type MayReview, resultFrom, type Said, verdictFrom } from './judgement.ts';
 import { Names } from './renamed.ts';
-import { apartAt, assigneeOf, type Event, type Judged, NO_REVISION, stepBegun, type StepNow } from './step-now.ts';
+import {
+  apartAt,
+  assigneeOf,
+  movedLast,
+  type Event,
+  type Judged,
+  NO_REVISION,
+  stepBegun,
+  type StepNow,
+} from './step-now.ts';
 import type { Report, Result, Step } from '#backend/rules/shapes.ts';
 import type { Happened } from './read.ts';
 import { printsOf, type Views, viewsOf } from './views.ts';
@@ -61,6 +70,7 @@ export class History {
       case 'moved':
         this.#step(event.step).moved = event;
         if (event.to === 'done') this.#finished = event;
+        else this.#step(event.step).back = event;
         break;
       case 'handed in':
         this.#handIn(event);
@@ -78,6 +88,7 @@ export class History {
           });
         });
         if (event.verdict === 'approved') this.#finished = event;
+        else this.#step(event.step).asked = event;
         break;
       case 'created':
       case 'commented':
@@ -129,7 +140,7 @@ export class History {
     return isWhole ? this.#works.same(event.step, views) : undefined;
   }
 
-  /** The stages the record had when somebody last approved a step or moved it to done. */
+  /** The stages the record had when the last approval or move to done finished it. */
   get had(): readonly string[] | undefined {
     return this.#finished?.judged_by?.stages;
   }
@@ -200,7 +211,7 @@ export class History {
    * step back by hand.
    */
   #shown(key: string, today: Today | undefined): Shown | undefined {
-    const { work, handIns, moved } = this.#steps.get(key) ?? {};
+    const { work, handIns, moved, back } = this.#steps.get(key) ?? {};
     if (!work) return undefined;
     const steps = today?.below.get(key);
     const now = steps && work.judgements.get(this.#works.groundOf(this.#builtOn(steps)));
@@ -212,24 +223,12 @@ export class History {
       reviewed = '',
     } = judgement.said(mayReview);
     const revision = (now && today?.revisions.get(key)) ?? NO_REVISION;
-    const isLater = !moved || this.#placeOf(moved.id) < this.#placeOf(reviewed);
+    const isAfter = (one: Event<'moved'> | undefined) => !one || this.#placeOf(one.id) < this.#placeOf(reviewed);
     const isApproval = review?.verdict === 'approved';
-    const isTakenBack = isApproval && !isLater && moved.to !== 'done';
+    const isTakenBack = isApproval && !isAfter(back);
     const counts = review !== undefined && !isTakenBack && (!handIns || apartIn(handIns) === undefined);
     const report: Report = { revision, ...found, ...(counts && { review }) };
-    return { judgement, mayReview, report, isApprovedSince: counts && isApproval && isLater };
-  }
-
-  /**
-   * That somebody moved it to done with the files it has now. The revision is only that of now while it is built on the same
-   * too. An older event doesn't say what that was, so it is taken for the same.
-   */
-  #finishedBy(key: string, moved: Event<'moved'>, today: Today | undefined): Step['finished'] {
-    if (moved.to !== 'done' || this.#works.get(moved.hand_in ?? '') !== this.#steps.get(key)?.work) return undefined;
-    const { judged_by: judgedBy, built_on: before } = moved;
-    const isSame = !judgedBy || this.#works.groundOf(before) === this.#works.groundOf(this.ground(key, today).built_on);
-    const revision = (isSame ? today?.revisions.get(key) : undefined) ?? NO_REVISION;
-    return { revision, ...(judgedBy && { judged_by: judgedBy }) };
+    return { judgement, mayReview, report, isApprovedSince: counts && isApproval && isAfter(moved) };
   }
 
   #placeOf = (id: string): number => this.#places.get(id) ?? 0;
@@ -254,11 +253,13 @@ export class History {
 
   /** What a step has besides its plan. */
   step(key: string, today?: Today): Omit<Step, 'stage'> {
-    const { work, live: all, moved } = this.#steps.get(key) ?? {};
+    const { work, live: all } = this.#steps.get(key) ?? {};
+    const moved = movedLast(this.#steps.get(key), this.#placeOf);
     const handIn = work?.handIn;
     const live = all && withFiles(all).at(-1);
     const { report, isApprovedSince = false } = this.#shown(key, today) ?? {};
-    const finished = moved && !isApprovedSince ? this.#finishedBy(key, moved, today) : undefined;
+    const now = { work, revision: today?.revisions.get(key), ...this.ground(key, today) };
+    const finished = moved && !isApprovedSince ? this.#works.finishedBy(moved, now) : undefined;
     const made = work && makersOf(work);
     const maker = made?.maker ?? this.assignee(key);
     return {

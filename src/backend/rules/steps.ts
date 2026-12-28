@@ -21,7 +21,7 @@ export interface StepWorkflow {
   readonly revision: string;
   /** The steps that have to be done first. */
   readonly waiting: readonly string[];
-  /** The required validations without a result that its approvals cover, once something opened it again. */
+  /** The validations without a result that its approvals cover although they need one, once something opened it again. */
   readonly reopened: readonly Validation[];
   /** What its stage requires and the record has no value for yet. */
   readonly unchosen: readonly Unchosen[];
@@ -57,7 +57,7 @@ function reviewed(at: At, finish: Finish | undefined): Judged {
   });
   const report = currentReport(step, revision);
   if (!step.files && !finish) return only(unmade(step));
-  if (!finish && !report && (step.report || step.finished)) return only('changed');
+  if (!finish && !report && (step.report || step.finished?.revision !== undefined)) return only('changed');
   const isFailed = worst(resultsFor(validationsFor(type, work, step), { report })) === 'fail';
   if (report?.review?.verdict === 'needs changes' || isFailed) return only('needs changes');
   if (!finish) return only('in review');
@@ -75,7 +75,7 @@ function movedByHand(at: At, finish: Finish | undefined): Judged {
   const found = reviewed(at, finish);
   if (step.moved === undefined && found.workflowProgress === 'done') return found;
   const workflowProgress = byHand(step);
-  // Other files of an earlier stage open nothing here, so what finished it still counts then
+  // Other files open nothing here, so what finished it still counts then
   const before = finish ?? finishOf(step);
   const isDone = workflowProgress === 'done' && before !== undefined && !lacksChoice(at, before);
   const unchosen = isDone ? [] : unchosenAt(type, work, step);
