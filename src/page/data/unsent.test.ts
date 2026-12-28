@@ -60,6 +60,9 @@ test('the app never closes while a file is still on its way', async () => {
   unsent.adding.add('here', [new File(['eggs'], 'list.txt')]);
   expect(closes()).toBe(false);
   expect(unkept).toHaveBeenLastCalledWith(undefined, 'list.txt');
+  unsent.change('here', { text: 'Two dozen.' });
+  expect(closes()).toBe(false);
+  expect(unkept).not.toHaveBeenLastCalledWith(undefined, 'list.txt'); // it isn't all
   arrives.resolve(Response.json({ type: null }));
   await soon(() => expect(unsent.get('here')?.files).toMatchObject([{ name: 'list.txt' }]));
   await soon(() => expect(closes()).toBe(true));

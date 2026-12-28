@@ -151,9 +151,9 @@ export class Unsent {
   /** The app only closes its window once Glopper has everything, also each file that is still on its way. */
   readonly #stay = (event: Event): void => {
     const coming = this.adding.first();
-    if (coming === undefined && !this.#here.values().some(({ draft, state }) => state !== 'kept' && isWritten(draft)))
-      return;
-    window.glopper?.unkept(this.#failed, coming);
+    const isUnkept = this.#here.values().some(({ draft, state }) => state !== 'kept' && isWritten(draft));
+    if (coming === undefined && !isUnkept) return;
+    window.glopper?.unkept(this.#failed, isUnkept ? undefined : coming); // the words count for more
     event.preventDefault();
   };
 
