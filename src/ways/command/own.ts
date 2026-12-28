@@ -20,7 +20,7 @@ export interface Typed {
 }
 export type Own = { readonly call: AnyCall } & (
   | { readonly does: (typed: Typed) => Promise<string> }
-  /** It gets all that somebody typed as it is, says its answer by itself and gives how that ended. */
+  /** It gets all that somebody typed as it is, except for the project before it, says its answer by itself and gives how that ended. */
   | { readonly passes: (argv: readonly string[], terminal: Terminal) => Promise<number> }
 );
 

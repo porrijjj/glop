@@ -8,6 +8,7 @@ import { HELP, helpOn, itself } from './command/itself.ts';
 import { Mistyped } from './command/mistyped.ts';
 import { answered } from './answered.ts';
 import { callNamed } from './named.ts';
+import { before } from './command/before.ts';
 import { given } from './command/given.ts';
 import { ownNamed } from './command/own.ts';
 import { worded } from './command/worded.ts';
@@ -20,8 +21,10 @@ async function answerFor(argv: readonly string[], terminal: Terminal, finds: Fin
   const about = itself(first, rest[0], terminal.commit);
   if (about !== undefined) return about;
   const own = ownNamed(first);
-  if (own && 'passes' in own)
-    return rest[0] === undefined || HELP.has(rest[0]) ? helpOn(first) : own.passes(rest, terminal);
+  if (own && 'passes' in own) {
+    const { rest: passed, folder } = before(rest, terminal.folder);
+    return passed[0] === undefined || HELP.has(passed[0]) ? helpOn(first) : own.passes(passed, { ...terminal, folder });
+  }
   if (rest.some((one) => one !== 'help' && HELP.has(one))) return helpOn(first);
   if (own) return own.does({ ...given(first, own.call, rest, terminal), terminal, finds });
   const [name, call] = callNamed(first);
