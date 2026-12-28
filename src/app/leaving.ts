@@ -29,12 +29,22 @@ const SOON = 2000;
 /** For how long it waits for Glopper to say something. The installer waits a little longer. */
 const LONGEST = 17_000;
 
+/** Why it doesn't close, in words for whoever wants that. */
+interface Why {
+  readonly message: string;
+  readonly detail: string;
+}
+const unsaved = (detail: string): Why => ({ message: 'Your comment draft could not be saved', detail });
+const adding = (file: string): Why => ({
+  message: 'A file is still being added',
+  detail: `${file} has not finished yet. If you close Glopper now, it won’t be saved.`,
+});
+
 /** Whether somebody wants to close it although what they wrote there can't be kept. */
-async function isMeant(window: BrowserWindow, why: string): Promise<boolean> {
+async function isMeant(window: BrowserWindow, why: Why): Promise<boolean> {
   const { response } = await dialog.showMessageBox(window, {
     type: 'warning',
-    message: 'Your comment draft could not be saved',
-    detail: why,
+    ...why,
     buttons: ['Keep open', 'Close anyway'],
     defaultId: 0,
     cancelId: 0,
@@ -44,11 +54,7 @@ async function isMeant(window: BrowserWindow, why: string): Promise<boolean> {
 }
 
 /** Tries until it is closed, or gives why it can't be. `said` is what the page says about that. */
-async function closing(
-  window: BrowserWindow,
-  glopper: Keeper,
-  said: () => string | undefined,
-): Promise<string | undefined> {
+async function closing(window: BrowserWindow, glopper: Keeper, said: () => Why | undefined): Promise<Why | undefined> {
   const began = performance.now();
   let isBack: boolean | undefined;
   const bring = async () => {
@@ -58,9 +64,9 @@ async function closing(
   while (!window.isDestroyed()) {
     const time = performance.now() - began;
     const why = said();
-    if (isBack === false) return 'Glopper stopped running and could not be restarted';
+    if (isBack === false) return unsaved('Glopper stopped running and could not be restarted');
     if (time > SOON && why !== undefined) return why;
-    if (time > LONGEST) return 'Glopper is not responding';
+    if (time > LONGEST) return unsaved('Glopper is not responding');
     window.close();
     await pause(PAUSE);
   }
@@ -74,7 +80,7 @@ async function closing(
 export function closeOnceKept(window: BrowserWindow, home: string, glopper: Keeper): () => Promise<boolean> {
   let isClosing = false;
   let isTrying = false;
-  let said: string | undefined;
+  let said: Why | undefined;
   let stays: (() => void) | undefined;
 
   async function tryAgain(): Promise<void> {
@@ -84,8 +90,9 @@ export function closeOnceKept(window: BrowserWindow, home: string, glopper: Keep
     else stays?.();
   }
 
-  ipcMain.on(UNKEPT, ({ senderFrame }, why: unknown) => {
-    if (isPage(home, senderFrame)) said = typeof why === 'string' ? why : undefined;
+  ipcMain.on(UNKEPT, ({ senderFrame }, why: unknown, file: unknown) => {
+    if (!isPage(home, senderFrame)) return;
+    said = typeof why === 'string' ? unsaved(why) : typeof file === 'string' ? adding(file) : undefined;
   });
   window.on('close', () => {
     isClosing = true;

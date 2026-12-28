@@ -147,7 +147,9 @@ export const editComment = call({
     ...drafted,
     text: z
       .string()
-      .describe('Replacement comment text in Markdown. Attached files are kept, and only with files can it be empty'),
+      .describe(
+        'Replacement comment text in Markdown. Attached files are kept; text can be empty only if the comment has files',
+      ),
   }),
   gives,
 });

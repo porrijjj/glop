@@ -31,7 +31,8 @@ export const editComment: Changes<typeof calls.editComment> = (now, takes, all) 
   const { text: words, draft } = takes;
   const text = words.trim() === '' ? undefined : words;
   if (text === one.text) return shown;
-  if ((text ?? one.files) === undefined) throw new Refused(`Comment ${one.id} has no files, so it needs text`);
+  if ((text ?? one.files) === undefined)
+    throw new Refused(`Comment ${one.id} has no files, so it cannot be empty. Add text, or delete it instead`);
   const id = draft === undefined ? undefined : sentAs({ id: draft, text: words });
   // Whoever goes back to words they have saved before wants them once more
   const isNew = id !== undefined && !isSavedAs(now.db, saved.place, id);

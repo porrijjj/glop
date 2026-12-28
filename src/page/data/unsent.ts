@@ -153,7 +153,7 @@ export class Unsent {
     const coming = this.adding.first();
     if (coming === undefined && !this.#here.values().some(({ draft, state }) => state !== 'kept' && isWritten(draft)))
       return;
-    window.glopper?.unkept(this.#failed ?? (coming === undefined ? undefined : `${coming} is still being attached`));
+    window.glopper?.unkept(this.#failed, coming);
     event.preventDefault();
   };
 
