@@ -113,11 +113,13 @@ export class Here {
     this.#kept.during(id, () => this.#change(id, work));
 
   async #change<Of>(id: string, work: Work<Question<Of>>): Promise<Of> {
-    const look = this.look(id);
+    const isReady = this.#kept.upToDate(id);
     // It gets in line before anything else, so that the last one to come is saved last. Only one that has to read a large
     // file first gets in line again after that, because nobody else waits for it meanwhile
     const saving = () =>
-      onceRead((fingerprints) => this.#inLine(id, look, () => this.#kept.save(this.#kept.of(id), work, fingerprints)));
+      onceRead((fingerprints) =>
+        this.#inLine(id, isReady, () => this.#kept.save(this.#kept.of(id), work, fingerprints)),
+      );
     const saved = await this.#kept.using(id, saving, true);
     // From here on it is saved, so nothing may do that again
     try {

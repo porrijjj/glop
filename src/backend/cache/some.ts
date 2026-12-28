@@ -30,7 +30,7 @@ export function* knownIn(db: Database, folders: Iterable<string>): Iterable<stri
 }
 
 /** The files that all records share, so everything in the folder of Glopper between and around its two folders of records. */
-function sharedIn(db: Database): Map<string, Mark> {
+export function sharedIn(db: Database): Map<string, Mark> {
   const [from, end] = inside(places.HOME);
   const others = (['assets', 'tasks'] as const).flatMap((kind) => inside(places.recordsIn(kind)));
   const all = [from, ...others, end];
@@ -88,10 +88,12 @@ export interface Some {
 
 /** None when the changes can matter to any record, such as one of a shared file, or of what an asset has outside of here. */
 export function someIn(db: Database, found: Differences, names: Names): Some | undefined {
-  // What is wrong between records can be over with any change
-  if (note(db, 'shut') !== '[]' || note(db, 'between') !== '[]') return undefined;
+  if (note(db, 'shut') !== '[]') return undefined;
   const changed = changedIn(db, found);
   const folders = new Set(listingIn(db, names));
+  if (changed.length === 0 && folders.size === 0) return { ids: [], before: new Map(), files: new Map() };
+  // What is wrong between records can be over with any change
+  if (note(db, 'between') !== '[]') return undefined;
   for (const [place] of changed) {
     const folder = (['tasks', 'assets'] as const).some((kind) => places.isIn(place, places.recordsIn(kind)))
       ? places.recordOf(place)

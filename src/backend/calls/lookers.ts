@@ -22,6 +22,16 @@ export interface LookersOptions {
   readonly thread?: string | undefined;
 }
 
+/** None from a thread that ended. */
+async function unlessStopped<Of>(answer: Promise<Of>): Promise<Of | undefined> {
+  try {
+    return await answer;
+  } catch (error) {
+    if (!(error instanceof Stopped)) throw error;
+    return undefined;
+  }
+}
+
 export class Lookers {
   readonly #isThorough: boolean;
   readonly #thread: string | undefined;
@@ -54,6 +64,13 @@ export class Lookers {
     return looker instanceof LookingApart ? looker.hear() : new Messages(open.folder);
   }
 
+  /** Hears everything that changed until now. Gives what `Looked` says, or none when only a look at everything can tell. */
+  async untilNow(open: Open): Promise<number | undefined> {
+    const looker = this.#lookerFor(open);
+    const changes = looker instanceof LookingApart ? await unlessStopped(looker.untilNow()) : undefined;
+    return changes;
+  }
+
   /** Takes in everything that changed, and gives the version there is then. Another thread takes over from one that ended. */
   all(open: Open, wants?: Wants): Promise<Looked> {
     const look = () => {
@@ -67,14 +84,7 @@ export class Lookers {
   }
 
   /** Takes in only what changed at these places. None when only a look at everything can tell. */
-  async some(open: Open, names: Names): Promise<string | undefined> {
-    try {
-      return await this.#lookerFor(open).some(names);
-    } catch (error) {
-      if (!(error instanceof Stopped)) throw error;
-      return undefined;
-    }
-  }
+  some = (open: Open, names: Names): Promise<string | undefined> => unlessStopped(this.#lookerFor(open).some(names));
 
   /** Lets go of a project that is closed. */
   async leave(id: string): Promise<void> {

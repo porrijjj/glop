@@ -1,5 +1,6 @@
 /** Says when to look at the files of a project again: once the system says that something changed there, or else now and then. */
 import type { Heard } from '#backend/files/heap.ts';
+import type { Names } from '#backend/files/look-some.ts';
 import type { Messages } from '#backend/files/messages.ts';
 
 /** Nobody waits longer than this for what an editor or Git changed where the system says nothing, unless looking takes long itself. */
@@ -10,8 +11,6 @@ const SOON = 100;
 const LOST = 60_000;
 /** How much longer it rests than a look kept a processor busy, so that a large project takes a quarter of one at most. */
 const CALM = 3;
-/** A clock that goes on by this much more than time does means that the computer slept, and nobody heard anything then. */
-const SLEPT = 5000;
 
 /** A look that is going on. */
 interface Began {
@@ -43,14 +42,12 @@ export class Due {
   #isHurried = false;
   /** When somebody last looked at what isn't in the folder of the project. */
   #asked = -LOST;
-  /** How far the clock was ahead of the time this program has run. */
-  #ahead = Date.now() - performance.now();
+  /** What somebody took and isn't done with yet, so that a change can't count on it. */
+  readonly #taken = new Set<Heard>();
 
   /** Hears from the system from now on, if it can. Only for whoever stays, since a command looks once. */
   hear(begin: () => Hears): void {
-    const ahead = Date.now() - performance.now();
-    if (this.#messages?.isOver === true || ahead - this.#ahead > SLEPT) this.quiet();
-    this.#ahead = ahead;
+    if (this.#messages?.isOver === true) this.quiet();
     if (this.#messages || performance.now() < this.#tried + LOST) return;
     this.#tried = performance.now();
     try {
@@ -75,24 +72,52 @@ export class Due {
     return isOther() ? 'all' : undefined;
   }
 
-  /** Where the system said that something changed. */
-  names = (): Heard['names'] => (this.#messages?.heap.take(false) ?? NOTHING).names;
+  #take(all: boolean): Heard {
+    const heard = this.#messages?.heap.take(all) ?? NOTHING;
+    this.#taken.add(heard);
+    return heard;
+  }
+
+  /** Every place that isn't taken in by now, also those that somebody else is still taking in. None when more than that can be. */
+  #open(): Names | undefined {
+    const isUnsure = !this.#messages || this.#messages.isOver || this.#messages.heap.isLost;
+    if (isUnsure || this.#taken.values().some(({ isLost }) => isLost)) return undefined;
+    const open = new Map<string, boolean>();
+    for (const { names } of this.#taken)
+      for (const [name, isMoved] of names) open.set(name, isMoved || open.get(name) === true);
+    return open;
+  }
+
+  /** Lets somebody take in where the system said that something changed. When that fails, or gives nothing, it wasn't enough. */
+  async some<Of>(takeIn: (names: Names, open: Names | undefined) => Promise<Of | undefined>): Promise<Of | undefined> {
+    const heard = this.#take(false);
+    let taken: Of | undefined;
+    try {
+      taken = await takeIn(heard.names, this.#open());
+    } finally {
+      this.#taken.delete(heard);
+      if (taken === undefined) this.missed();
+    }
+    return taken;
+  }
 
   /** Somebody looks at everything now, so only what comes from here on is new. */
   begin(): Began {
-    const heard = this.#messages?.heap.take(true) ?? NOTHING;
+    const heard = this.#take(true);
     this.#isHurried = heard.isLost;
     return { at: performance.now(), busy: process.cpuUsage(), heard };
   }
 
   /** What is new is taken in only once, and that can take many times as long as any other look. */
   end(began: Began, isNew: boolean): void {
+    this.#taken.delete(began.heard);
     if (!isNew) this.#rest = restAfter(began);
     this.#looked = performance.now();
   }
 
   /** What the system said wasn't enough, or nobody could take it in. */
-  missed(): void {
+  missed(began?: Began): void {
+    if (began) this.#taken.delete(began.heard);
     this.#messages?.heap.lose();
   }
 

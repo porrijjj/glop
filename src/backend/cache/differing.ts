@@ -6,9 +6,8 @@ import { isAddress } from '#backend/rules/files.ts';
 import type { Database, Steps } from './database.ts';
 import type { Installed, Seen } from './from.ts';
 import { isAnother as isAnotherListed, isSame, type Row } from './media.ts';
-import { note } from './notes.ts';
-import { isOtherInstalled } from './taking.ts';
 import { isAnother } from './texts.ts';
+import { isMore } from './unsaid.ts';
 
 /** So many are compared before somebody else has a turn. */
 const PAGE = 1000;
@@ -27,12 +26,6 @@ const rowsOf = (db: Database, table: 'texts' | 'compared'): Rows => {
   const sql = `select place, size, changed from ${table} where place > ? order by place limit ?`;
   return (after) => db.all<Row>(sql, after, PAGE);
 };
-
-/** Whether only a look at everything together can tell what is another one now. */
-const isMore = (db: Database, root: string, installed: Installed): boolean =>
-  note(db, 'shut') !== '[]' ||
-  db.one("select 1 from sources where mark = '' limit 1") !== undefined ||
-  isOtherInstalled(db, root, installed);
 
 interface Around {
   readonly db: Database;

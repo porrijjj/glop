@@ -3,7 +3,9 @@ import type { Installed } from '#backend/cache/from.ts';
 import { Project } from '#backend/cache/project.ts';
 import type { Names } from '#backend/files/look-some.ts';
 import type { Heap } from '#backend/files/heap.ts';
+import { changesOf } from '#backend/files/lock.ts';
 import { Messages } from '#backend/files/messages.ts';
+import { settleFirst } from '#backend/files/save.ts';
 import { insideThread } from '#backend/files/thread.ts';
 import { type Carried, packed } from './carried.ts';
 import { type Looked, Looking } from './looking.ts';
@@ -19,7 +21,8 @@ export interface Wanted {
   readonly n: number;
   /** All that is installed, as JSON. */
   readonly installed: string;
-  readonly names: Names;
+  /** None for whoever only wants to hear what changed until now. */
+  readonly names?: Names;
   /** None for a look at only these names. */
   readonly all?: { readonly isFirst: boolean; readonly isLocked: boolean; readonly isLost: boolean };
 }
@@ -31,6 +34,8 @@ export type Said =
   | { readonly n: number; readonly looked: Looked }
   | { readonly n: number; readonly version: string | undefined }
   | { readonly n: number; readonly share: number }
+  /** What the system said until now was told before this. See `Looked`. */
+  | { readonly n: number; readonly changes: number | undefined }
   | { readonly n: number; readonly failed: Carried }
   /** What the system said, or that it says nothing more. */
   | { readonly heard: Names; readonly isLost: boolean }
@@ -39,10 +44,17 @@ export type Said =
 
 /** How often it says that it goes on. */
 const ALIVE = 1000;
+/** When it couldn't for this long, the computer slept, and nobody knows what happened to the project then. */
+const SLEPT = 10_000;
 /** So that many files that change at once are told as one. */
 const TOGETHER = 20;
 
 type Say = (said: Said) => void;
+
+function tellNow(say: Say, heap: Heap): void {
+  const { names, isLost } = heap.take(true);
+  say({ heard: names, isLost });
+}
 
 /** Tells what the system says, a moment later, so that what came together is told together. */
 function telling(say: Say): (heap: Heap) => void {
@@ -52,8 +64,7 @@ function telling(say: Say): (heap: Heap) => void {
     isTelling = true;
     setTimeout(() => {
       isTelling = false;
-      const { names, isLost } = heap.take(true);
-      say({ heard: names, isLost });
+      tellNow(say, heap);
     }, TOGETHER);
   };
 }
@@ -66,6 +77,8 @@ class LookingThread {
   readonly #alive: NodeJS.Timeout;
   #installed: { readonly text: string; readonly all: Installed } | undefined;
   #messages: Messages | undefined;
+  /** When it last said that it goes on. This clock also counts while the computer sleeps. */
+  #said = Date.now();
 
   constructor({ id, folder, isThorough }: Given, say: Say) {
     this.#folder = folder;
@@ -73,6 +86,8 @@ class LookingThread {
     this.#project = new Project(id, folder, this.#finds, { isShared: true });
     this.#looking = new Looking(this.#project, folder, { isThorough, isAlone: true });
     this.#alive = setInterval(() => {
+      if (this.#hasSlept()) this.#stopHearing();
+      this.#said = Date.now();
       say({ isAlive: true });
     }, ALIVE);
   }
@@ -90,28 +105,55 @@ class LookingThread {
     };
     try {
       this.#messages = new Messages(this.#folder, { onNews: telling(this.#say), onOver });
+      this.#messages.heap.take(true); // whoever asked for it looks at everything after this anyway
     } catch {
       this.#messages = undefined;
       onOver();
     }
   }
 
-  async look({ n, installed: text, names, all }: Wanted): Promise<void> {
+  readonly #hasSlept = (): boolean => Date.now() - this.#said > SLEPT;
+
+  /** Somebody has to listen again, and look at everything after that. */
+  #stopHearing(): void {
+    if (!this.#messages) return;
+    this.#messages.close();
+    this.#messages = undefined;
+    this.#say({ isOver: true });
+  }
+
+  /** Tells everything that changed until now. Gives how often a Glopper had changed the project before, or none when only a look at everything can tell. */
+  async #untilNow(): Promise<number | undefined> {
+    const messages = this.#messages;
+    if (!messages || messages.isElsewhere() || this.#hasSlept()) return undefined;
+    settleFirst(this.#folder);
+    const changes = changesOf(this.#folder);
+    if (!(await messages.isUpToDate())) return undefined;
+    const unsaid = await this.#looking.unsaid();
+    if (!unsaid) return undefined;
+    for (const [name, isMoved] of unsaid) messages.heap.add(name, isMoved);
+    tellNow(this.#say, messages.heap);
+    return changes;
+  }
+
+  async #answer({ n, names, all }: Wanted): Promise<Said> {
+    if (!names) return { n, changes: await this.#untilNow() };
+    return all ? { n, looked: await this.#all(n, names, all) } : { n, version: await this.#looking.some(names) };
+  }
+
+  async look(wanted: Wanted): Promise<void> {
+    const { n, installed: text } = wanted;
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it was one before, and nothing here runs its code
     if (this.#installed?.text !== text) this.#installed = { text, all: JSON.parse(text) as Installed };
     try {
-      this.#say(all ? { n, looked: await this.#all(n, names, all) } : { n, version: await this.#looking.some(names) });
+      this.#say(await this.#answer(wanted));
     } catch (error) {
       this.#say({ n, failed: packed(error) });
     }
   }
 
   #all(n: number, names: Names, { isFirst, ...how }: NonNullable<Wanted['all']>): Promise<Looked> {
-    if (this.#messages?.isElsewhere() === true) {
-      this.#messages.close();
-      this.#messages = undefined;
-      this.#say({ isOver: true });
-    }
+    if (this.#messages?.isElsewhere() === true) this.#stopHearing();
     const tell = (share: number) => {
       this.#say({ n, share });
     };

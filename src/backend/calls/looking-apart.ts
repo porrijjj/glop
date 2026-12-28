@@ -18,6 +18,7 @@ const PATIENCE = 2000;
 interface Answered {
   readonly looked?: Looked;
   readonly version?: string | undefined;
+  readonly changes?: number | undefined;
 }
 
 interface Waiting {
@@ -85,7 +86,7 @@ export class LookingApart implements Looker {
     this.#over.resolve();
   };
 
-  #ask(wanted: Pick<Wanted, 'names' | 'all'>, tell?: Wants['tell']): Promise<Answered> {
+  #ask(wanted: Pick<Wanted, 'names' | 'all'> = {}, tell?: Wants['tell']): Promise<Answered> {
     const { promise, resolve: done, reject: fail } = Promise.withResolvers<Answered>();
     if (this.#isOver) fail(new Stopped('The thread that looks at the project ended'));
     else {
@@ -103,6 +104,9 @@ export class LookingApart implements Looker {
   }
 
   some = async (names: Names): Promise<string | undefined> => (await this.#ask({ names })).version;
+
+  /** Once this is over, everything that changed until now was heard. Gives what `Looked` says, or none when only `all` can tell. */
+  untilNow = async (): Promise<number | undefined> => (await this.#ask()).changes;
 
   /** Hears what the system says about the project, which the thread takes from it at once. */
   hear(): Hears {

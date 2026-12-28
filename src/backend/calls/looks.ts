@@ -5,6 +5,7 @@ import type { Fingerprints } from '#backend/files/fingerprints.ts';
 import { changeAside } from '#backend/files/save.ts';
 import type { Open, Lookers } from './lookers.ts';
 import type { Looked, Wants } from './looking.ts';
+import type { Due } from './due.ts';
 import { patiently } from './patience.ts';
 
 /** How often it looks again because somebody changed something meanwhile. */
@@ -18,7 +19,13 @@ export type Question<Of> = (now: Now) => Of;
 /** What changes a project, given it as it is then. */
 export type Work<Of> = (now: Now, all: Change) => Of;
 
-interface Saved<Of> {
+export interface Saving {
+  readonly fingerprints?: Fingerprints | undefined;
+  /** Takes in what others changed since the last look, before it tries again. */
+  readonly again: (isLocked: boolean) => Promise<unknown>;
+}
+
+export interface Saved<Of> {
   readonly answer: Of;
   readonly all: Change;
 }
@@ -39,17 +46,26 @@ export class Looks {
     return looked.version;
   }
 
+  /** Takes in only what the system has named until now. None when only a look at everything can tell. */
+  async named(open: Open, due: Due): Promise<string | undefined> {
+    const changes = await this.lookers.untilNow(open);
+    if (changes === undefined) return undefined;
+    const version = await due.some(async (_, names) => names && (await this.lookers.some(open, names)));
+    if (version !== undefined) this.#seen.set(open.project.id, { version, changes });
+    return version;
+  }
+
   /**
    * Changes a project right after a look at it, while everything else goes on. It looks again only when a Glopper has
    * changed something since, and lets others change the project meanwhile. After a few times it no longer does, so that
    * its turn comes. Once this gives something, that is saved, so only `follow` may be tried again from then on.
    */
-  async save<Of>(open: Open, work: Work<Of>, fingerprints?: Fingerprints): Promise<Saved<Of>> {
+  async save<Of>(open: Open, work: Work<Of>, { fingerprints, again }: Saving): Promise<Saved<Of>> {
     for (let tries = 1; ; tries += 1) {
       const isLast = tries === TRIES;
-      const saved = await patiently(() => this.#save(open, work, { fingerprints, isLast }), LONGEST);
+      const saved = await patiently(() => this.#save(open, work, { fingerprints, again, isLast }), LONGEST);
       if (saved) return saved;
-      await patiently(() => this.all(open));
+      await again(false);
     }
   }
 
@@ -57,7 +73,7 @@ export class Looks {
   #save<Of>(
     open: Open,
     work: Work<Of>,
-    { fingerprints, isLast }: { readonly fingerprints: Fingerprints | undefined; readonly isLast: boolean },
+    { fingerprints, again, isLast }: Saving & { readonly isLast: boolean },
   ): Promise<Saved<Of> | null> {
     this.lookers.goOn();
     const { project, folder } = open;
@@ -75,7 +91,7 @@ export class Looks {
         });
         return { answer, all };
       },
-      { fingerprints, first: (changes) => (isLast && isOld(changes) ? this.all(open, { isLocked: true }) : undefined) },
+      { fingerprints, first: (changes) => (isLast && isOld(changes) ? again(true) : undefined) },
     );
   }
 
