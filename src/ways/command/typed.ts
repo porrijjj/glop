@@ -1,5 +1,5 @@
 /** Makes what a call takes from what somebody typed after its name. */
-import { linkIn } from '#calls/shapes/record-link.ts';
+import { isLink, linkIn } from '#calls/shapes/record-link.ts';
 import { Mistyped } from './mistyped.ts';
 import { type Form, nameOf, type Option, type Options, wordFor } from './options.ts';
 
@@ -55,11 +55,15 @@ class Reading {
 
   /** A link to a comment says both the record and the comment, so nobody types that one again. */
   #linked(text: string): void {
-    const { comment, record } = linkIn(text) ?? {};
+    if (!isLink(text)) return;
+    const link = linkIn(text);
+    if (!link) throw new Mistyped(`${text} is not a complete link. Copy it again`);
+    const { comment } = link;
     if (comment === undefined) return;
     const { words, named } = this.#options;
     const option = [...words, ...named].find(({ field }) => field === COMMENT);
-    if (!option) throw new Mistyped(`${text} is a comment. For its record, use ${record}`);
+    if (!option)
+      throw new Mistyped(`${text} is a comment. For its record, use ${text.slice(0, text.lastIndexOf('/'))}`);
     if (option === words[this.#words]) this.#words += 1;
     this.#add({ field: COMMENT, form: option }, comment, COMMENT);
   }

@@ -67,11 +67,12 @@ export function idAtEnd(name: string): string | undefined {
   return MADE.test(id) && (before === undefined || before === '-') ? id : undefined;
 }
 
+/** Whether it begins like one, also when the rest of it got lost. */
+export const isLink = (text: string): boolean => text.toLowerCase().startsWith(START);
+
 /** None when it is anything else. */
 export function linkIn(text: string): RecordLink | undefined {
-  const [project = '', record = '', comment, ...more] = text.startsWith(START)
-    ? text.slice(START.length).split('/')
-    : [];
+  const [project = '', record = '', comment, ...more] = isLink(text) ? text.slice(START.length).split('/') : [];
   if (project === '' || record === '' || more.length > 0 || (comment !== undefined && !MADE.test(comment)))
     return undefined;
   try {
