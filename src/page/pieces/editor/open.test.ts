@@ -60,6 +60,12 @@ test.each([
   [{ text: `${CODE.replace('\n', '\r\n')}\r\n` }, { lines: CODE }],
   [{ html: '<p style="white-space: pre">def <b>f</b>():<br>    return 1</p>' }, { lines: CODE }],
   [
+    {
+      html: '<ol style="white-space: pre-wrap"><li>a</li><li>Run:<div>if b:\n  c</div></li><li>if b:\n  c</li></ol><h2>T</h2>',
+    }, // of a chat
+    { numbers: 'aRun:if b:\n  cif b:\n  c', heading: 'T' },
+  ],
+  [
     { html: `<table>${row('<th>A', '<th>B')}${row('<td rowspan=2>1', '<td>2')}${row('<td>3')}</table>` },
     { other: '| A | B |\n| - | - |\n| 1 | 2 |\n|  | 3 |' },
   ],
@@ -76,6 +82,15 @@ test.each([
   const { children } = read(saved);
   const seen = children.map((one) => [one.type.name, one.textBetween(0, one.content.size, '', '\n')]);
   expect(Object.fromEntries(seen)).toEqual(says);
+});
+
+test('pasted words keep their look and where they lead, also over several lines', () => {
+  const { options, editor } = box();
+  editor.paste({
+    html: '<b style="white-space: pre-wrap">a\nb</b> <a href="https://c.example" style="white-space: pre-wrap">c\nd</a>',
+    text: '',
+  });
+  expect(options.onChange).toHaveBeenLastCalledWith('**a**  \n**b** [c](https://c.example)  \n[d](https://c.example)');
 });
 
 test('a table that somebody types stays one around what they paste', () => {
