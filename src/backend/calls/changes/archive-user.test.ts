@@ -27,7 +27,7 @@ test('an archived user loses only what is left to do, and all they did keeps the
   const sweep = { type: 'task', name: 'Sweep', properties: { 'requested-by': 'Bo', assignee: 'Bo' }, status: 'Done' };
   await asking.add({ ...sweep, by: 'Bo' });
   const { row, work } = await asking.archiveUser({ name: 'bo', by: 'Ann' });
-  expect(row).toMatchObject({ id: bo, properties: { 'user-status': ['archived'] } });
+  expect(row).toMatchObject({ id: bo, status: 'archived' });
   expect(work.map(({ name }) => name).toSorted()).toEqual([EGGS, LANTERN]);
   for (const name of [EGGS, LANTERN]) expect(JSON.stringify(await propertiesOf(name))).not.toContain(bo);
   expect(await propertiesOf('Sweep')).toMatchObject({ assignee: [bo], 'requested-by': [bo] });

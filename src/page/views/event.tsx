@@ -1,7 +1,7 @@
 /** One thing that happened, in a log about many records. */
 import type { ComponentProps, ReactNode } from 'react';
 import type { Event as Happened } from '#calls/shapes/activity.ts';
-import type { About } from '#page/data/lines.ts';
+import type { About, Names } from '#page/data/lines.ts';
 import { Event } from '#page/pieces/timeline.tsx';
 import { dotOf, isWritten, What, Written } from './event-words.tsx';
 import { usePicture, type Shown } from './facts.tsx';
@@ -28,7 +28,7 @@ export function RecordEvent({ shown, place, event, beside, last, fold }: Props) 
   const own = usePicture(shown, { ...record, ...(beside?.cover && { cover: beside.cover }) });
   const written = isWritten(event);
   const says = <What shown={shown} event={event} />;
-  const type = assetTypeOf(shown, beside);
+  const subtype = subtypeOf(shown, record, beside);
   const draw = (bar?: ReactNode, under?: ReactNode) => (
     <Event
       dot={dotOf(shown, event)}
@@ -45,7 +45,7 @@ export function RecordEvent({ shown, place, event, beside, last, fold }: Props) 
       facts={[
         ...(written ? [] : [{ id: 'says', value: says, goesOn: true }]),
         ...(who ? [{ id: 'who', value: <ByWhom shown={shown} who={who} /> }] : []),
-        ...(type === undefined ? [] : [{ id: 'asset-type', value: type }]),
+        ...(subtype === undefined ? [] : [{ id: 'subtype', value: subtype }]),
       ]}
       at={at}
       {...(edited && { edited })}
@@ -64,8 +64,8 @@ export function RecordEvent({ shown, place, event, beside, last, fold }: Props) 
   );
 }
 
-function assetTypeOf({ byId, names }: Shown, beside: Props['beside']) {
-  const property = byId.properties.get('asset-type');
-  const type = beside?.assetType;
-  return property && type !== undefined ? namedIn(byId, names, property, String(type)).name : undefined;
+function subtypeOf({ byId, names }: Shown, record: Names[string] | undefined, beside: Props['beside']) {
+  const property = byId.properties.get(byId.typeOf(record ?? {})?.slots.subtype ?? '');
+  const own = beside?.subtype;
+  return property && own !== undefined ? namedIn(byId, names, property, String(own)).name : undefined;
 }

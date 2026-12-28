@@ -12,11 +12,10 @@ import { isSplit } from './rows.ts';
 /** What stands in a column: a property, or the words of the records, which go on in more lines. */
 export type Fact = Property | { id: 'about'; name: string; kind: 'words' };
 
-const isStanding = (one: Property) => one.stands === true;
-
 /** Where a record stands, then its words when they have a name, then the rest. */
 export function useFacts({ columns, types }: Found): Fact[] {
-  const { properties, typeOf } = useSetupById();
+  const { properties, standings, typeOf } = useSetupById();
+  const isStanding = ({ id }: Property) => standings.has(id);
   const all = columns.flatMap((id) => properties.get(id) ?? []);
   const name = types.flatMap((type) => typeOf({ type })?.column ?? [])[0];
   return [

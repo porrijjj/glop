@@ -16,7 +16,8 @@ const user = (
   type: 'user',
   name,
   face: { letters, color, shape: userType === 'Person' ? 'circle' : 'square', userType },
-  properties: { 'user-status': ['working'], 'user-type': [userType.toLowerCase()] },
+  status: 'working',
+  properties: { 'user-type': [userType.toLowerCase()] },
   ...more,
 });
 

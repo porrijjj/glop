@@ -36,12 +36,12 @@ const property = z.object({
   color: z.string().exactOptional(),
   /** Its choices are the names of things, such as users, and not labels. */
   names: z.boolean().exactOptional(),
-  /** It says where the record itself stands. One that takes a status from others only tells about those. */
-  stands: z.boolean().exactOptional(),
   /** What having none is called, such as Unassigned. */
   none: z.string(),
   /** In order. Left out when they come from the records, such as epics and branches. */
   choices: z.array(choice).exactOptional(),
+  /** What its choices stand under in a filter: the status categories of a status, which each choice names. */
+  headings: z.array(z.object({ id: choiceId, name: z.string() })).exactOptional(),
   /** What draws its values. Left out when Glopper does. */
   drawn: drawn.exactOptional(),
 });
@@ -89,6 +89,18 @@ const view = z.object({
   drawn: drawn.exactOptional(),
 });
 
+/** What each slot is for, `definitions.ts` says. */
+const slots = z.object({
+  subtype: propertyId.exactOptional(),
+  status: propertyId.exactOptional(),
+  beside: propertyId.exactOptional(),
+  who: propertyId.exactOptional(),
+  strip: propertyId.exactOptional(),
+  middle: propertyId.exactOptional(),
+  facts: z.array(propertyId).readonly().exactOptional(),
+  end: propertyId.exactOptional(),
+});
+
 const type = z.object({
   id: typeId,
   name: z.string(),
@@ -100,8 +112,8 @@ const type = z.object({
   picture: z.enum(['cover', 'face']),
   /** What its description is called where that is a column of a table. Left out when it is none. */
   column: z.string().exactOptional(),
-  /** What its card shows, in order. */
-  shows: z.array(propertyId),
+  /** Which property fills each slot of a card, a row or a table. */
+  slots,
   /** Whether people can write comments on it. */
   comments: z.boolean(),
   /** Whether its files are something to read, such as those of a tool. */

@@ -1,6 +1,7 @@
 /** The records an answer mentions, so whoever shows it can name them without asking again. */
 import type { Now } from '#backend/cache/now.ts';
 import { ME } from '#backend/cache/properties.ts';
+import { standingOf } from '#backend/rules/definitions.ts';
 import type { Given } from '#calls/call.ts';
 import type { names } from '#calls/shapes/records.ts';
 
@@ -28,7 +29,7 @@ export class Mentioned {
     const records = Object.fromEntries(
       Array.from(found, ([id, item]): [string, Names[string]] => {
         const { type, name, row } = items.record(item);
-        const [status] = items.facts(item).get('status') ?? [];
+        const [status] = items.facts(item).get(standingOf(type)) ?? [];
         return [
           id,
           {

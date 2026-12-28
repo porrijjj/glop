@@ -12,6 +12,26 @@ export interface Filter {
   readonly not?: Choices;
 }
 
+/** Which property fills which slot, wherever a record is shown. */
+export interface Slots {
+  /** Which kind of its type it is, such as the asset type of an asset. */
+  readonly subtype?: string;
+  /** Where it stands: on a card, in a row and beside Activity. */
+  readonly status?: string;
+  /** What the status is about, right after it. */
+  readonly beside?: string;
+  /** Who works on it, before all other facts. */
+  readonly who?: string;
+  /** How far it is, along a card. */
+  readonly strip?: string;
+  /** How many there are of what the middle of a card names. */
+  readonly middle?: string;
+  /** Everything else on a card, in order. What somebody adds comes after these. */
+  readonly facts?: Ids;
+  /** When it last changed, at the end. */
+  readonly end?: string;
+}
+
 /** A type of record. */
 interface RecordType extends Named {
   readonly article: 'a' | 'an';
@@ -25,6 +45,7 @@ interface RecordType extends Named {
   readonly comments?: true;
   /** It is something that happened, which no record can name. */
   readonly happened?: true;
+  readonly slots?: Slots;
   readonly types?: readonly (Named & { readonly shape: 'circle' | 'square' })[];
 }
 
@@ -92,8 +113,6 @@ export interface OwnProperty extends Named {
   readonly groups?: readonly (Named & { readonly choices: Ids })[];
   /** Its choices are plain text and no pills. */
   readonly plain?: true;
-  /** It says where the record itself stands. One that takes a status from others only tells about those. */
-  readonly stands?: true;
   /** The types of records that it can name. */
   readonly of?: Ids;
   /** It can also have the name of somebody who isn't on the team. */
@@ -146,3 +165,21 @@ export function ownProperty(id: string): OwnProperty {
   if (!found) throw new Error(`types.json has no property ${id}`);
   return found;
 }
+
+/** Which property fills each slot of a record of this type. Nobody asks for one of these by its ID. */
+export const slotsOf = (type: string | undefined): Slots =>
+  definitions.types.find(({ id }) => id === type)?.slots ?? {};
+
+/** The properties that say where a record itself stands. One that takes a status from others only tells about those. */
+export const standings: ReadonlySet<string> = new Set(definitions.types.flatMap(({ slots }) => slots?.status ?? []));
+const [usual] = standings;
+/** That of a record. One whose file can't be read doesn't say its type, and has that of work. */
+export const standingOf = (type: string | undefined): string =>
+  (type === undefined ? usual : slotsOf(type).status) ?? '';
+
+/** The properties that say which kind of its type a record is. */
+export const subtypes: ReadonlySet<string> = new Set(definitions.types.flatMap(({ slots }) => slots?.subtype ?? []));
+
+/** All that a card shows of a record. */
+export const onCard = ({ status, who, beside, facts = [], strip, end }: Slots): string[] =>
+  [status, who, beside, ...facts, strip, end].filter((id) => id !== undefined);

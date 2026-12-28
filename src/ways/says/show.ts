@@ -19,9 +19,7 @@ const MOST = 200;
 
 /** Everything it says about itself. Its type and status are in the line above. */
 const facts = ({ row }: Shown, words: Words) =>
-  Object.entries(row.properties).flatMap(([id, value]) =>
-    id === 'user-status' ? [] : `${words.property(id)?.name ?? id}: ${words.value(id, value)}`,
-  );
+  Object.entries(row.properties).map(([id, value]) => `${words.property(id)?.name ?? id}: ${words.value(id, value)}`);
 
 /** The section with what happened to a record and what people wrote. */
 const logIn = ({ project }: Around): string => project.sections.find(({ log }) => log === true)?.id ?? '';

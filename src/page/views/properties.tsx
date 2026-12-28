@@ -8,14 +8,11 @@ import { valueOf, type Shown } from './facts.tsx';
 import { namedIn, signOf } from './named.ts';
 import { hasList, type GivenSection } from './section-code.ts';
 
-/** The status stands beside Activity, and its category says nothing more. */
-const ELSEWHERE = new Set(['name', 'status-category']);
-
 export function Properties({ shown, record: row, known, toOrigin }: GivenSection) {
   // Without a log, where it stands is here
   const stands = !shown.byId.setup.sections.some((one) => one.log === true && hasList(shown, known, one));
   const facts = shown.byId.setup.properties
-    .filter((one) => !ELSEWHERE.has(one.id) && (stands || one.stands !== true))
+    .filter(({ id }) => stands || !shown.byId.standings.has(id))
     .flatMap((property) => {
       const { id, name, kind } = property;
       const value = String(id) === 'type' ? typeOf(shown, row) : drawn(shown, row, property);
@@ -38,7 +35,7 @@ function drawn(...asked: Parameters<typeof valueOf>): ReactNode {
 type ForkProps = Pick<GivenSection, 'shown' | 'toOrigin'> & { fork: NonNullable<Row['fork']> };
 
 function Fork({ shown: { byId, names }, fork: { origin, name, stage }, toOrigin }: ForkProps) {
-  const stages = byId.properties.get('stage');
+  const { stages } = byId;
   return (
     <>
       <RecordName

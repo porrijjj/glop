@@ -1,10 +1,10 @@
 /** One list as somebody asked for it: which items are in it, in which order, and under which headings. */
-import { definitions } from '#backend/rules/definitions.ts';
+import { definitions, onCard, slotsOf, standings } from '#backend/rules/definitions.ts';
 import { arrange, type Fold, type Heading, type Split } from './arrange.ts';
-import { CATEGORY, type Filters, type Gathered, type Option } from './gathered.ts';
+import type { Filters, Gathered, Option } from './gathered.ts';
 import { ordered } from './order.ts';
 import { Column } from './column.ts';
-import type { Property } from './properties.ts';
+import { CATEGORY, isStanding, type Property } from './properties.ts';
 import { Refused } from './refused.ts';
 import { widestOf } from './widest.ts';
 import { hasWords } from './words.ts';
@@ -95,7 +95,8 @@ export class List {
     const { tab, collection } = gathered;
     if (view.lines === 'days' && !collection.happened)
       throw new Refused(`${tab.name} shows records; timeline view is only available for activity`);
-    const usual = this.#sort(tab.sort?.by ?? 'at', tab.sort?.down);
+    const [end = collection.order.id] = collection.types.flatMap((type) => slotsOf(type).end ?? []);
+    const usual = this.#sort(tab.sort?.by ?? end, tab.sort?.down);
     this.starts = { filters: gathered.startingFilters(), group: this.#group(), ...usual };
     // A property that is gone sorts nothing, so then it is as the tab starts
     const by = gathered.property(sort) ? sort : undefined;
@@ -130,9 +131,10 @@ export class List {
 
   #saying(): readonly string[] {
     const { collection, column, columns } = this.#gathered;
-    const { shows, inTable = [] } = collection;
-    const own = collection.properties.filter(({ id }) => shows.includes(id) || inTable.includes(id));
-    const inOrder = [...own.filter(({ stands }) => stands), ...own.filter(({ stands }) => !stands)].map(({ id }) => id);
+    const { slots, inTable = [], properties } = collection;
+    const shown = new Set([...Object.values(slots).flatMap(onCard), ...inTable]);
+    const own = properties.map(({ id }) => id).filter((id) => shown.has(id));
+    const inOrder = [...own.filter((id) => standings.has(id)), ...own.filter((id) => !standings.has(id))];
     return inOrder.filter((id) => {
       const { of, values } = column(id);
       return this.items.some((item) => {
@@ -158,7 +160,7 @@ export class List {
     if (this.#view.lines !== 'columns') return NONE;
     // Several types of record with statuses of their own have only the status category in common
     const isMixed = collection.kinds.length > 1 && this.#gathered.asks.typesOf(collection.types).length !== 1;
-    const status = collection.properties.find(({ stands }) => stands);
+    const status = collection.properties.find(isStanding);
     const usual = tab.splits[0] ?? tab.group ?? (isMixed ? CATEGORY : status?.id);
     const needed = this.#gathered.choosable(usual) ?? status;
     return (

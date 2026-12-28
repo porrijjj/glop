@@ -31,7 +31,7 @@ export function filtersOf({ byId, offers, uses, onFilter }: Asked): Filter[] {
     const offered = [...new Set([...(offers.choices[id] ?? picked).map(String), ...picked])];
     const all = offered.map((choice) => namedIn(byId, offers.names, property, choice));
     const options = isStatus(property)
-      ? underCategories(byId, all)
+      ? underHeadings(property, all)
       : all.map(({ id: own, name }) => ({ id: own, name }));
     const onPick = (choices: readonly string[]) => onFilter(withFilter(uses, id, choices));
     return [
@@ -51,10 +51,9 @@ function withFilter(uses: Filters, id: PropertyId, choices: readonly string[]): 
 }
 
 /** Each status category is a heading over its statuses. One with a single status isn't there, since that says as much. */
-function underCategories({ properties }: Asked['byId'], statuses: readonly Named[]): Choice[] {
-  const categories = properties.get('status-category')?.choices ?? [];
+function underHeadings({ headings = [] }: Property, statuses: readonly Named[]): Choice[] {
   return statuses.map(({ id, name, category, ...tone }) => {
-    const heading = categories.find((one) => String(one.id) === category);
+    const heading = headings.find((one) => String(one.id) === category);
     const isAlone = statuses.filter((other) => other.category === category).length < 2;
     const status = { tone: tone.tone ?? 'plain', hollow: tone.hollow ?? false } as const;
     return {

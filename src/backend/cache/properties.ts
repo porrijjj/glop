@@ -2,6 +2,7 @@
 import type { Drawing } from '#backend/files/drawn.ts';
 import { placed } from '#backend/files/entries.ts';
 import type { Category } from '#backend/rules/category.ts';
+import { standings } from '#backend/rules/definitions.ts';
 import { pairIn, pairText } from '#backend/rules/reactions.ts';
 import { extensionOf, isWhole, ownId, wholeId } from '#backend/rules/whole-ids.ts';
 import type { IconName } from '#calls/shapes/icons.ts';
@@ -30,8 +31,6 @@ export interface Property {
   readonly icon?: IconName;
   readonly color?: string;
   readonly names?: boolean;
-  /** It says where the record itself stands, and not only others. */
-  readonly stands?: true;
   /** What having none is called, when that isn't No and its name. */
   readonly none?: string;
   /** In order. One without them has whatever its records say. */
@@ -54,6 +53,12 @@ export interface Property {
 /** Whether its choices are statuses, each a dot and a name. What a status counts as is only words. */
 export const isStatus = ({ names, choices = [] }: Property): boolean =>
   names !== true && choices.some(({ tone }) => tone !== undefined);
+
+/** Whether it says where a record itself stands. */
+export const isStanding = ({ id }: Property): boolean => standings.has(id);
+
+/** Which statuses are over and which are open. It says less than the status, so it is only a heading over them. */
+export const CATEGORY = 'status-category';
 
 /** Whoever asks, in every filter for a user. It is never an ID, since those are longer and have no vowels. */
 export const ME = { id: 'me', name: 'Me' } as const;

@@ -1,14 +1,14 @@
 {
   "types": [
-    {"id": "epic", "name": "Epic", "article": "an", "many": "epics", "icon": "layers", "picture": "cover", "comments": true},
-    {"id": "task", "name": "Task", "article": "a", "many": "tasks", "icon": "task", "picture": "cover", "comments": true},
-    {"id": "asset", "name": "Asset", "article": "an", "many": "assets", "icon": "shapes", "picture": "cover", "view": "list", "comments": true},
-    {"id": "user", "name": "User", "article": "a", "many": "users", "icon": "person", "picture": "face", "types": [
+    {"id": "epic", "name": "Epic", "article": "an", "many": "epics", "icon": "layers", "picture": "cover", "comments": true, "slots": {"status": "status", "who": "assignee", "strip": "progress", "end": "at"}},
+    {"id": "task", "name": "Task", "article": "a", "many": "tasks", "icon": "task", "picture": "cover", "comments": true, "slots": {"status": "status", "who": "assignee", "end": "at"}},
+    {"id": "asset", "name": "Asset", "article": "an", "many": "assets", "icon": "shapes", "picture": "cover", "view": "list", "comments": true, "slots": {"subtype": "asset-type", "status": "status", "beside": "stage", "who": "assignee", "strip": "progress", "end": "at"}},
+    {"id": "user", "name": "User", "article": "a", "many": "users", "icon": "person", "picture": "face", "slots": {"status": "user-status", "middle": "open-work", "facts": ["user-type", "manager"]}, "types": [
       {"id": "person", "name": "Person", "shape": "circle"},
       {"id": "agent", "name": "Agent", "shape": "square"}
     ]},
-    {"id": "validation", "name": "Validation", "article": "a", "many": "validations", "icon": "check", "picture": "cover", "document": true},
-    {"id": "tool", "name": "Tool", "article": "a", "many": "tools", "icon": "wrench", "picture": "cover", "document": true},
+    {"id": "validation", "name": "Validation", "article": "a", "many": "validations", "icon": "check", "picture": "cover", "document": true, "slots": {"subtype": "asset-type", "facts": ["needed", "on", "asset-type", "stage", "tags"]}},
+    {"id": "tool", "name": "Tool", "article": "a", "many": "tools", "icon": "wrench", "picture": "cover", "document": true, "slots": {"subtype": "asset-type", "facts": ["asset-type", "stage", "tags"]}},
     {"id": "event", "name": "Event", "article": "an", "many": "events", "icon": "clock", "picture": "cover", "happened": true}
   ],
   "parents": [
@@ -37,8 +37,8 @@
   "properties": [
     {"id": "name", "name": "Name", "kind": "text", "types": {"epic": "field", "task": "field", "asset": "field", "user": "field", "validation": "field", "tool": "field"}},
     {"id": "type", "name": "Type", "kind": "choice", "plain": true, "choices": "types", "types": {"epic": "code", "task": "code", "asset": "code", "user": "code", "validation": "code", "tool": "code", "event": "code"}},
-    {"id": "status", "name": "Status", "kind": "choice", "stands": true, "choices": "added", "types": {"epic": "field", "task": "field", "asset": "code"}},
-    {"id": "user-status", "name": "Status", "kind": "choice", "stands": true, "types": {"user": "code"}, "choices": [
+    {"id": "status", "name": "Status", "kind": "choice", "choices": "added", "types": {"epic": "field", "task": "field", "asset": "code"}},
+    {"id": "user-status", "name": "Status", "kind": "choice", "types": {"user": "code"}, "choices": [
       {"id": "working", "name": "Working", "tone": "blue"},
       {"id": "free", "name": "Free", "tone": "plain"},
       {"id": "archived", "name": "Archived", "tone": "plain", "hollow": true}

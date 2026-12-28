@@ -2,6 +2,7 @@
 import type { Heading } from '#backend/cache/arrange.ts';
 import type { Now } from '#backend/cache/now.ts';
 import type { Placed } from '#backend/calls/placed.ts';
+import { slotsOf, subtypes } from '#backend/rules/definitions.ts';
 import type { Given } from '#calls/call.ts';
 import type { find } from '#calls/find.ts';
 import { coverOf } from './cover.ts';
@@ -43,20 +44,22 @@ export function recordsIn(
   };
 }
 
-/** The picture of each record that something happened to, and its asset type where several come together. */
+/** The picture of each record that something happened to, and its subtype where several come together. */
 function aboutOf(now: Now, records: readonly string[], saysType: boolean): NonNullable<Shown['about']> {
   const found = now.items.numbers(records);
   now.items.fetch(found.values());
   return Object.fromEntries(
     Array.from(found, ([id, item]) => {
-      const { cover: own } = now.items.record(item).row;
+      const { type, row } = now.items.record(item);
+      const { cover: own } = row;
+      const { subtype = '' } = slotsOf(type);
       const cover = own && coverOf(now, own);
-      const [type] = saysType ? (now.items.facts(item).get('asset-type') ?? []) : [];
+      const [finer] = saysType ? (now.items.facts(item).get(subtype) ?? []) : [];
       return [
         id,
         {
           ...(cover && { cover }),
-          ...(type !== undefined && { assetType: String(type) }),
+          ...(finer !== undefined && { subtype: String(finer) }),
         },
       ];
     }),
@@ -66,8 +69,8 @@ function aboutOf(now: Now, records: readonly string[], saysType: boolean): NonNu
 interface AllAbout {
   /** The record that all of it is about, if it is one. */
   readonly owner: string | undefined;
-  /** Whether it can be about several asset types. */
-  readonly saysType: boolean;
+  /** What the tab is about. In one for some subtypes, such as one asset type, everybody knows them. */
+  readonly filter: ReadonlyMap<string, unknown>;
 }
 
 /** What happened, under the days it happened on. */
@@ -76,7 +79,7 @@ export function eventsIn(
   headings: readonly Heading[],
   lines: readonly Placed[],
   mentioned: Mentioned,
-  { owner, saysType }: AllAbout,
+  { owner, filter }: AllAbout,
 ): Pick<Shown, 'groups' | 'lines' | 'about'> {
   const events = lines.map((one) => ({ one, event: eventOf(now, one.line.item, mentioned, owner) }));
   return {
@@ -85,7 +88,7 @@ export function eventsIn(
     about: aboutOf(
       now,
       events.map(({ event }) => event.record),
-      saysType,
+      ![...subtypes].some((id) => filter.has(id)),
     ),
   };
 }

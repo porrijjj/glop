@@ -61,10 +61,10 @@ const saidIn = ({ text, files, question, reactions }: Reply, words: Words): stri
 /** Where its question stands, and for whom it waits. */
 function asksIn({ question }: Reply, words: Words): string {
   if (!question) return '';
-  const { stands, missing } = question;
+  const { stands, says, missing } = question;
   const names = missing.map(words.record).join(', ');
   const whom = names === '' ? '' : `${stands === 'closed' ? ', unanswered by' : ''} ${names}`;
-  return `, ${words.choice('question', stands).toLowerCase()}${whom}`;
+  return `, ${says.toLowerCase()}${whom}`;
 }
 
 /** Nothing changes one without words, so that needs no ID. */
