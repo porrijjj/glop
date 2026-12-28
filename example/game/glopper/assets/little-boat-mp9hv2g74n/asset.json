@@ -7,24 +7,26 @@
 
   "about": "Moored at the end of the pier. The player sails it in the final chapter.",
 
-  "tags": [
-    "hero",
-    "mid-range"
-  ],
-
-  "project_tags": [
-    "arrival",
-    "calm",
-    "reusable"
-  ],
-
   "properties": {
+    "chapter": "arrival",
+
     "flags/colors": null,
 
     "hull": "white teal",
 
+    "mood": [
+      "calm"
+    ],
+
+    "props/camera-distance": "mid-range",
+
     "epic": [
       "kgwv82q2q8"
+    ],
+
+    "tags": [
+      "props/hero",
+      "reusable"
     ]
   },
 

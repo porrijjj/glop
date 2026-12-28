@@ -22,7 +22,7 @@ export const listsOf = (all: readonly Said[], { all: collections, ids }: Collect
     data !== undefined && collections.has(data)
       ? {
           tab: { ...tabFrom({ ...section, data }, ids), isInRecord: true },
-          by: by.map((property) => ids.property('', property)),
+          by,
           from,
           types,
         }

@@ -1,6 +1,6 @@
 /** What the cache keeps of tasks and assets alike. */
 import { type Facts, filled, type Item, type Own } from '#backend/cache/item.ts';
-import { extensionsIn } from '#backend/cache/missing.ts';
+import { extensionsIn } from '#backend/cache/named-extensions.ts';
 import { sortKey } from '#backend/cache/order.ts';
 import type { Setup } from '#backend/cache/setup.ts';
 import { commentsOf } from '#backend/files/now.ts';
@@ -8,7 +8,7 @@ import type { SavedAsset, SavedTask } from '#backend/files/read.ts';
 import { valuesOf } from '#backend/files/values.ts';
 import { type Sentence } from '#backend/rules/sentence.ts';
 import { commentProblems, threadsOf } from '#backend/rules/comments.ts';
-import { addedFacts, addedWords, parentsOf, refersOf } from './property-facts.ts';
+import { addedFacts, addedWords, namesIn, parentsOf, refersOf, type Whose } from './property-facts.ts';
 
 type Status = NonNullable<Own['row']['status']>;
 
@@ -34,8 +34,9 @@ export function recordItem(saved: SavedTask | SavedAsset, said: Said, setup: Set
   const [created, at] = [events.at(0), events.at(-1)].map((event) => event?.at.getTime());
   const comments = commentsOf(saved);
   const values = valuesOf(saved);
-  const refers = refersOf(values, type, setup);
-  const extensions = extensionsIn([saved.text.type, ...Object.keys(values)]);
+  const whose: Whose = { type, ...(kind === 'assets' && { subtype: saved.text.type }) };
+  const refers = refersOf(values, whose, setup);
+  const extensions = extensionsIn([saved.text.type, ...namesIn(values, setup.properties)]);
   return {
     id,
     kind,
@@ -43,8 +44,8 @@ export function recordItem(saved: SavedTask | SavedAsset, said: Said, setup: Set
     record: id,
     name,
     order: sortKey(name),
-    words: [name, about ?? '', ...addedWords(values, type, setup)],
-    facts: { ...addedFacts(values, type, setup), ...facts, ...filled({ created, at }), status: choice },
+    words: [name, about ?? '', ...addedWords(values, whose, setup)],
+    facts: { ...addedFacts(values, whose, setup), ...facts, ...filled({ created, at }), status: choice },
     row: {
       place: saved.place,
       ...filled({ about: about ?? undefined, folder: 'folder' in saved ? saved.folder : saved.place }),
@@ -62,7 +63,7 @@ export function recordItem(saved: SavedTask | SavedAsset, said: Said, setup: Set
           comments: threadsOf(comments).flatMap(({ comment, resolved }) => (comment.deleted ? [] : { resolved })),
         },
       },
-      names: { ...parentsOf(values, type, setup), ...names },
+      names: { ...parentsOf(values, whose, setup), ...names },
       ...(refers.length > 0 && { refers }),
       ...(origin !== undefined && { origin }),
     },

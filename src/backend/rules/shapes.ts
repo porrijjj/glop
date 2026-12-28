@@ -3,7 +3,9 @@
  * `#backend/files/formats.ts`, and `now.ts` there makes these out of it.
  */
 import type { IconName } from '#calls/shapes/icons.ts';
+import type { Filter } from './definitions.ts';
 import type { Named } from './lists.ts';
+import type { Sentence } from './sentence.ts';
 
 type Ids = readonly string[];
 type Data = Readonly<Record<string, unknown>>;
@@ -63,20 +65,47 @@ export interface Property extends Named {
   readonly choices?: readonly Named[];
 }
 
-/** A tag group. An asset has at most one tag of it, unless it allows several. */
-export interface TagGroup extends Named {
-  readonly about: string;
-  readonly icon?: IconName;
-  readonly several?: boolean;
+/** One value of a choice property. */
+export interface Choice extends Named {
+  /** When to choose it. */
+  readonly about?: string;
+  /** The subtypes of records that can have it, such as some asset types. Without them all can. */
+  readonly subtypes?: Ids;
 }
-export interface Tag extends Named {
-  readonly about: string;
-  readonly group?: string;
+
+/** A property that a project or an extension adds to records. */
+export interface RecordProperty extends Omit<Property, 'kind' | 'choices'> {
+  readonly kind: Property['kind'] | 'date-time' | 'link' | 'user' | 'record';
+  /** What it is for. */
+  readonly about?: string;
+  /** `any` is whatever somebody says. */
+  readonly choices?: readonly Choice[] | 'any';
+  /** The project and its extensions add choices to it. Those of an extension have its ID in front. */
+  readonly grows?: true;
+  /** The types of records that can have it. */
+  readonly types: Ids;
+  /** The subtypes of them that can, such as some asset types. Without them all can. */
+  readonly subtypes?: Ids;
+  /** Those types that can have several values. */
+  readonly several?: Ids;
+  /** Its choices are plain text and no pills. */
+  readonly plain?: true;
+  /** The types of records that it can name. */
+  readonly of?: Ids;
+  /** Whether it can also have the name of somebody who isn't on the team. */
+  readonly others?: true;
+  /** Nobody can add a record without a value for it. */
+  readonly required?: true;
+  /** Each change of a value is saved as something that happened, and Activity shows it. */
+  readonly activity?: true;
+  /** Those types for which its values are calculated, so nobody can say one. */
+  readonly calculated?: Ids;
+  /** Why nobody can change its values, such as that what they have to be isn't known here. */
+  readonly fixed?: Sentence;
 }
-/** A tag group with the tags in it, or those of them that can be chosen. */
-export interface GroupWithTags<T extends Tag = Tag> {
-  readonly group: TagGroup;
-  readonly tags: readonly T[];
+/** One with a list of choices. */
+export interface ChoiceProperty extends RecordProperty {
+  readonly choices: readonly Choice[];
 }
 
 export interface Stage extends Named {
@@ -86,16 +115,16 @@ export interface Stage extends Named {
   readonly holds: 'one' | 'several';
   /** Whether links count as files here. */
   readonly links?: boolean;
-  /** The tag groups an asset needs a tag of before this stage can be approved. */
+  /** The properties an asset needs a value for before this stage can be approved. */
   readonly requires?: Ids;
 }
 
 /** Which assets and steps a validation or tool is for. */
-interface Fitting extends Named {
+export interface Fitting extends Named {
   readonly types: Ids;
   readonly stages: Ids;
-  /** Only for assets with at least one of these. */
-  readonly tags?: Ids;
+  /** Only for assets with one of these choices of each property. */
+  readonly filter?: Filter;
   readonly files?: Files;
 }
 export interface Validation extends Fitting {
@@ -126,8 +155,8 @@ export interface Extension extends Named {
     readonly approval: Approval;
   })[];
   readonly stages: readonly Stage[];
-  readonly tags: readonly (Tag & { readonly types: Ids })[];
-  readonly tag_groups?: readonly TagGroup[];
+  /** The choice properties its rules can ask about: its own, and those of Glopper with the choices it adds. */
+  readonly properties: readonly ChoiceProperty[];
   readonly validations: readonly Validation[];
   readonly tools: readonly Tool[];
   readonly file_properties?: readonly Property[];
@@ -187,9 +216,8 @@ export interface Step {
 export interface Asset extends Named {
   /** A whole ID, such as `flags/banner`. */
   readonly type: string;
-  readonly tags?: Ids;
-  readonly project_tags?: Ids;
   readonly about?: string;
+  readonly properties?: Readonly<Record<string, string | number | readonly (string | number)[]>>;
   readonly canceled?: { readonly who: Who; readonly at: string; readonly why: string };
   readonly fork?: {
     readonly origin: Named;
@@ -216,11 +244,8 @@ export interface AssetType {
   readonly stages: readonly Stage[];
   /** The IDs of the stages it can do without. */
   readonly optional: readonly string[];
-  /** Every tag and tag group of its extension, also those for other types. */
-  readonly tags: Extension['tags'];
-  readonly tag_groups: readonly TagGroup[];
-  /** The tags that fit it. */
-  readonly choices: readonly GroupWithTags[];
+  /** The properties that a stage, a validation or a tool of its extension names, also those for other types. */
+  readonly asked: readonly ChoiceProperty[];
   readonly validations: readonly Validation[];
   readonly tools: readonly Tool[];
   readonly approval: Approval;

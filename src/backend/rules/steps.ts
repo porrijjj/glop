@@ -3,8 +3,8 @@ import { assetProblems, type Planned } from './check.ts';
 import { refuse } from './invalid.ts';
 import { contentProblems, planOf, withMissing } from './plan.ts';
 import { currentReport, revisionsOf } from './revision.ts';
-import type { Asset, AssetType, GroupWithTags, Review, Step, Validation } from './shapes.ts';
-import { tagProblems } from './tags.ts';
+import { askedProblems, type Unchosen, unchosenFor } from './asked.ts';
+import type { Asset, AssetType, Review, Step, Validation } from './shapes.ts';
 import type { User } from './team.ts';
 import { resultsFor, unsettled, validationsFor, withoutResult, worst } from './validations.ts';
 
@@ -24,19 +24,14 @@ export interface StepWorkflow {
   readonly waiting: readonly string[];
   /** The required validations its approval doesn't cover, so it no longer counts. */
   readonly reopened: readonly Validation[];
-  /** The tag groups its stage requires and the asset has no tag of yet. */
-  readonly unchosen: readonly GroupWithTags[];
+  /** What its stage requires and the asset has no value for yet. */
+  readonly unchosen: readonly Unchosen[];
 }
 
-/**
- * The tag groups the stage of this step requires and the asset has no tag of yet, each with the tags to choose from. One
- * choice is for the whole asset, also for its parts. A type that no tag of a group fits has nothing to choose there.
- */
-function tagGroupsLeft(type: AssetType, { tags = [] }: Asset, { stage }: Step): GroupWithTags[] {
-  const required = type.stages.find((one) => one.id === stage)?.requires ?? [];
-  return type.choices.filter(
-    ({ group, tags: fit }) => required.includes(group.id) && !fit.some((tag) => tags.includes(tag.id)),
-  );
+/** What the stage of this step requires and nobody has chosen yet. */
+function unchosenAt(type: AssetType, asset: Asset, { stage }: Step): Unchosen[] {
+  const at = type.stages.find((one) => one.id === stage);
+  return at ? unchosenFor(type, asset, at) : [];
 }
 
 type Judged = Pick<StepWorkflow, 'workflow' | 'reopened'>;
@@ -64,17 +59,17 @@ function judge(type: AssetType, validations: readonly Validation[], step: Step, 
   return { workflow: reopened.length > 0 || open.length > 0 ? 'in review' : 'done', reopened };
 }
 
-/** Nothing about these counts as finished while a tag is missing, whether anything is handed in or not. */
-const NEEDS_TAG: ReadonlySet<WorkflowProgress> = new Set(['to do', 'in progress', 'done']);
+/** Nothing about these counts as finished while something has to be chosen, whether anything is handed in or not. */
+const NEEDS_CHOICE: ReadonlySet<WorkflowProgress> = new Set(['to do', 'in progress', 'done']);
 
 const WAITING = { workflow: 'waiting', reopened: [], unchosen: [] } as const;
 
 /** Where a step stands that waits for no other. */
 export function standing(type: AssetType, asset: Asset, step: Step, revision: string) {
   const { workflow, reopened } = judge(type, validationsFor(type, asset, step), step, revision);
-  const unchosen = tagGroupsLeft(type, asset, step);
-  const needsTag = unchosen.length > 0 && NEEDS_TAG.has(workflow);
-  return { workflow: needsTag ? 'in review' : workflow, reopened, unchosen } as const;
+  const unchosen = unchosenAt(type, asset, step);
+  const needsChoice = unchosen.length > 0 && NEEDS_CHOICE.has(workflow);
+  return { workflow: needsChoice ? 'in review' : workflow, reopened, unchosen } as const;
 }
 
 /**
@@ -100,7 +95,7 @@ export const workflowThen = (type: AssetType, asset: Asset): ReadonlyMap<string,
   standingIn(type, plannedAs(type, asset));
 
 function plannedAs(type: AssetType, asset: Asset, problemsOf: typeof contentProblems = () => []): Planned {
-  refuse(tagProblems(type, asset));
+  refuse(askedProblems(type, asset));
   const plan = planOf(type, asset, problemsOf(type, asset));
   return { asset, plan, revisions: revisionsOf(plan) };
 }

@@ -7,16 +7,20 @@
 
   "about": "Lights the tables at the market.",
 
-  "tags": [],
-
-  "project_tags": [],
-
   "properties": {
+    "chapter": null,
+
     "flags/colors": null,
 
     "hull": null,
 
-    "epic": null
+    "mood": null,
+
+    "props/camera-distance": null,
+
+    "epic": null,
+
+    "tags": null
   },
 
   "steps": [

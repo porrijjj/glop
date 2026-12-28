@@ -7,18 +7,20 @@
 
   "about": "Continuous ambient bed under the pier with no noticeable loop boundary.",
 
-  "tags": [],
-
-  "project_tags": [],
-
   "properties": {
+    "chapter": null,
+
     "flags/colors": null,
 
     "hull": null,
 
+    "mood": null,
+
     "epic": [
       "8vp2wkcqdn"
-    ]
+    ],
+
+    "tags": null
   },
 
   "steps": [

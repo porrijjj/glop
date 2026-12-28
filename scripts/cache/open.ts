@@ -2,7 +2,9 @@
 import { readFileSync, utimesSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterAll } from 'vitest';
-import { extensionIn, type InstalledExtension } from '#backend/files/extension.ts';
+import type { Installed } from '#backend/cache/from.ts';
+import { broughtBy } from '#backend/extensions/brought.ts';
+import { extensionIn } from '#backend/files/extension.ts';
 import { newProject, put, remove } from '#backend/files/sample.ts';
 
 const PROJECTS = join(import.meta.dirname, 'projects');
@@ -14,12 +16,16 @@ type Files = Readonly<Record<string, { readonly text: string; readonly at?: numb
 const filesOf = (name: string) =>
   Object.entries(JSON.parse(readFileSync(join(PROJECTS, `${name}.json`), 'utf8')) as Files);
 
-export const installedOf = (name: string): InstalledExtension[] =>
-  filesOf(name).flatMap(([place, { text }]) => {
+/** The extensions a project needs, with what they bring to its records. */
+export function installedOf(name: string): Pick<Installed, 'extensions' | 'properties' | 'choices'> {
+  const extensions = filesOf(name).flatMap(([place, { text }]) => {
     if (!place.endsWith(EXTENSION)) return [];
     const { id } = JSON.parse(text) as { readonly id: string };
     return [extensionIn(id, dirname(place), text)];
   });
+  const { properties, choices } = broughtBy(extensions, []);
+  return { extensions, properties, choices };
+}
 
 /** By name. Nothing here changes one, and making it takes most of the time. */
 const roots = new Map<string, string>();

@@ -8,15 +8,23 @@ const [smallest = '', ...later] = Array.from(said.matchAll(/^```json\n([^]*?)^``
 /** The other blocks are for a project. */
 const fields = later.filter((text) => text.startsWith('"'));
 const read = (text: string) => z.record(z.string(), z.unknown()).parse(JSON.parse(text));
+/** A list that is there already gets what comes later too. */
+const withMore = (all: Readonly<Record<string, unknown>>, more: Readonly<Record<string, unknown>>) => ({
+  ...all,
+  ...Object.fromEntries(
+    Object.entries(more).map(([field, now]) => {
+      const had = all[field];
+      return [field, Array.isArray(had) && Array.isArray(now) ? [...(had as unknown[]), ...(now as unknown[])] : now];
+    }),
+  ),
+});
 
 test('Glopper takes the extension in its guide, as it is at first and with all that comes later', () => {
-  const whole = Object.fromEntries(
-    [smallest, ...fields.map((text) => `{${text}}`)].flatMap((text) => Object.entries(read(text))),
-  );
+  const whole = [smallest, ...fields.map((text) => `{${text}}`)].map(read).reduce(withMore);
   expect(extensionIn('flags', 'flags', smallest)).toMatchObject({ why: undefined, problems: [] });
   expect(extensionIn('flags', 'flags', JSON.stringify(whole))).toMatchObject({
     why: undefined,
     problems: [],
-    forAssets: { tools: [{ id: 'stripes', types: ['banner'] }], tags: [{ types: ['banner'] }, { types: ['banner'] }] },
+    forAssets: { tools: [{ id: 'stripes', types: ['banner'] }], properties: [{ id: 'tags' }, { id: 'flags/size' }] },
   });
 });

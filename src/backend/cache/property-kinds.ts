@@ -36,10 +36,9 @@ export function kindOf(one: OwnProperty | BroughtProperty, kinds: readonly Prope
   };
 }
 
-/** The types of records that can have it, as far as they are left for it. */
-export function typesFrom({ types: all }: Pick<OwnProperty, 'types'>, isLeft: (type: string) => boolean) {
-  const { from: said, why } = typesIn(all);
-  const from = Object.fromEntries(Object.entries(said).filter(([type]) => isLeft(type)));
+/** The types of records that can have it. */
+export function typesFrom({ types: all }: Pick<OwnProperty, 'types'>) {
+  const { from, why } = typesIn(all);
   const types = Object.keys(from);
   const calculated = types.filter((type) => from[type] !== 'saved');
   return { types, calculated, from, ...(why !== undefined && { wrong: why }) };

@@ -32,8 +32,7 @@ export function assetNow({ id, text, parts, events }: SavedAsset, history = new 
     );
   return {
     type: text.type,
-    tags: text.tags,
-    project_tags: text.project_tags,
+    properties: valuesOf({ text, events }),
     id,
     name: text.name,
     ...(text.about !== null && { about: text.about }),

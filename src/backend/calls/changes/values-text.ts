@@ -3,6 +3,7 @@ import { Refused } from '#backend/cache/refused.ts';
 import type { Before } from '#backend/calls/does.ts';
 import type { Task } from '#backend/files/formats.ts';
 import { type Saying, setIn, valuesOf } from '#backend/files/values.ts';
+import { extensionOf } from '#backend/rules/whole-ids.ts';
 import { holdsItself } from '#backend/rules/nesting.ts';
 import { type Given, given } from './choose.ts';
 import { inOrder } from './lines-of-values.ts';
@@ -33,9 +34,7 @@ export function valuesWith(now: Before, saved: Saying, said: Iterable<readonly [
   };
   for (const [called, value] of said) {
     const stray =
-      value === null
-        ? strayCalled(properties, called, { ...saved.text.properties, ...before }, record.type)
-        : undefined;
+      value === null ? strayCalled(properties, called, { ...saved.text.properties, ...before }, record) : undefined;
     if (stray !== undefined) {
       all.delete(stray);
       if (Object.hasOwn(happened, stray)) happens(stray, null);
@@ -43,7 +42,14 @@ export function valuesWith(now: Before, saved: Saying, said: Iterable<readonly [
     }
     const property = propertyCalled(properties, called, record);
     const isSeveral = property.several?.includes(record.type) === true;
-    const own = [...new Set(given(value, property, isSeveral).map((one) => valueOf(now, property, one)))];
+    // A choice of an extension that isn't here stays as it is, since nobody knows what it can be
+    const isAway = (one: string | number) =>
+      property.grows === true &&
+      [before[property.id] ?? []].flat().includes(one) &&
+      properties.whyWithout(extensionOf(String(one))) !== undefined;
+    const own = [
+      ...new Set(given(value, property, isSeveral).map((one) => (isAway(one) ? one : valueOf(now, property, one)))),
+    ];
     if (['record', 'user'].includes(property.kind) && record.itself && own.some((one) => one === record.itself?.id))
       throw new Refused(holdsItself(property.name, record.itself.name));
     const [first = null] = own;

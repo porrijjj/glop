@@ -11,24 +11,17 @@ const all = [...onDisk(root).places.keys()];
 const placeOf = (...parts: readonly string[]) => all.find((place) => parts.every((part) => place.includes(part))) ?? '';
 const ASSET = placeOf('/assets/', 'asset.json');
 const EGGS = placeOf('/buy-eggs', 'task.json');
+const SPEED = { property: 'tags', choices: [{ id: 'fast', name: 'Fast' }] };
 const PRICE = { id: 'price', name: 'Price', types: { task: 'saved', asset: 'saved' }, kind: 'text' };
 beforeAll(() => {
-  put(root, places.PROPERTIES, JSON.stringify({ format: formats.properties.number, properties: [PRICE] }));
-  put(root, places.tagGroupAt('speed'), JSON.stringify({ format: formats.tagGroup.number, ...SPEED }));
+  const says = { format: formats.properties.number, properties: [PRICE], choices: [SPEED] };
+  put(root, places.PROPERTIES, JSON.stringify(says));
   fill(root, (change) => {
-    change.edit(formats.asset, ASSET, (now) => ({ ...now, project_tags: ['fast'], properties: { price: '3' } }));
+    change.edit(formats.asset, ASSET, (now) => ({ ...now, properties: { price: '3', tags: ['fast'] } }));
     change.edit(formats.task, EGGS, (now) => ({ ...now, properties: { price: '3' } }));
   });
 });
 afterAll(end);
-const SPEED = {
-  name: 'Speed',
-  about: null,
-  icon: null,
-  several: false,
-  tags: [{ id: 'fast', name: 'Fast' }],
-  deleted: false,
-};
 
 /** Raises the format of a file while `work` goes on. */
 async function newer(place: string, work: () => Promise<void>): Promise<void> {
@@ -52,7 +45,6 @@ test.each([
   ['the start of an asset', placeOf('/assets/', '/activity/')],
   ['the statuses', places.STATUSES],
   ['the properties', places.PROPERTIES],
-  ['a tag group', places.tagGroupAt('speed')],
   ['the project', places.PROJECT],
 ])('nobody is told that something is missing because %s cannot be read', async (_, place) => {
   await newer(place, async () => {

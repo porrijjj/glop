@@ -115,6 +115,84 @@
         "asset": "saved"
       },
       "kind": "flags/stripes"
+    },
+    {
+      "id": "chapter",
+      "name": "Chapter",
+      "about": "The chapter it first appears in.",
+      "types": {
+        "asset": "saved"
+      },
+      "kind": "choice",
+      "details_only": true,
+      "after": "tags",
+      "choices": [
+        {
+          "id": "arrival",
+          "name": "Arrival",
+          "about": "The first steps ashore."
+        },
+        {
+          "id": "night-market",
+          "name": "Night market",
+          "about": "The harbor after dark."
+        },
+        {
+          "id": "storm",
+          "name": "The storm",
+          "about": "The last night, once the tide turns."
+        }
+      ]
+    },
+    {
+      "id": "mood",
+      "name": "Mood",
+      "about": "How the player should feel around it. Pick as many as fit.",
+      "types": {
+        "asset": "saved"
+      },
+      "several": [
+        "asset"
+      ],
+      "kind": "choice",
+      "icon": "bolt",
+      "details_only": true,
+      "after": "tags",
+      "choices": [
+        {
+          "id": "calm",
+          "name": "Calm",
+          "about": "Slow, soft and never in the way."
+        },
+        {
+          "id": "cozy",
+          "name": "Cozy",
+          "about": "Warm light and small spaces."
+        },
+        {
+          "id": "eerie",
+          "name": "Eerie",
+          "about": "Something is not quite right."
+        }
+      ]
+    }
+  ],
+
+  "choices": [
+    {
+      "property": "tags",
+      "choices": [
+        {
+          "id": "reusable",
+          "name": "Reusable",
+          "about": "Made to be used in more than one level."
+        },
+        {
+          "id": "trailer",
+          "name": "Trailer",
+          "about": "Used in the trailer, so finish it first."
+        }
+      ]
     }
   ]
 }

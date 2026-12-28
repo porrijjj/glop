@@ -7,16 +7,20 @@
 
   "about": "Three barrels tied together at the corner of the market. The player hides behind them.",
 
-  "tags": [],
-
-  "project_tags": [],
-
   "properties": {
+    "chapter": null,
+
     "flags/colors": null,
 
     "hull": null,
 
-    "epic": null
+    "mood": null,
+
+    "props/camera-distance": null,
+
+    "epic": null,
+
+    "tags": null
   },
 
   "steps": [

@@ -7,18 +7,20 @@
 
   "about": "Slow water under the far end of the pier, where nothing else plays.",
 
-  "tags": [],
-
-  "project_tags": [
-    "calm"
-  ],
-
   "properties": {
+    "chapter": null,
+
     "flags/colors": null,
 
     "hull": null,
 
-    "epic": null
+    "mood": [
+      "calm"
+    ],
+
+    "epic": null,
+
+    "tags": null
   },
 
   "steps": [

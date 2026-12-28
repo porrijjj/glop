@@ -40,7 +40,7 @@ function lineOf(db: Database, { n, id, type, name, sort, row, worked }: Item): s
 /** `isSettled` says whether taking it in again found nothing new. */
 export function takenIn(name: string) {
   const root = open(name);
-  const installed = { ...finding(root, own)(), extensions: installedOf(name) };
+  const installed = { ...finding(root, own)(), ...installedOf(name) };
   const db = new Database(join(folderFor(root), 'cache.db')); // where whoever asks about the project finds it
   const version = takeIn(db, root, installed);
   const setup = setupIn(db, installed);

@@ -1,27 +1,27 @@
 /** What is wrong with the lists of a project. People write them by hand, so each mistake is said in one sentence, with its file. */
-import { PROPERTIES, STATUSES, tagGroupAt, TAGS } from '#backend/files/places.ts';
+import { PROPERTIES, STATUSES } from '#backend/files/places.ts';
 import type { Properties, Statuses } from '#backend/files/formats.ts';
+import { unknownSubtypes } from '#backend/files/property.ts';
 import { duplicates } from '#backend/rules/lists.ts';
 import { addedProblems } from '#backend/rules/properties.ts';
 import { type Sentence, within } from '#backend/rules/sentence.ts';
-import { declaredProblems } from '#backend/rules/tags.ts';
 
 export const inFile = (place: string, all: readonly string[]): string[] => all.map((why) => `${place}: ${why}`);
 
 interface Noticed {
+  /** The asset types of an extension that the project uses. */
+  readonly typesOf: Parameters<typeof unknownSubtypes>[1];
   /** About properties whose kind or name can't be used. */
   readonly ofProperties: readonly { readonly name: string; readonly why: Sentence }[];
-  /** About tags of the project that an extension already has. */
-  readonly ofTags: readonly string[];
 }
 
 /** Of the lists for records. Whether a kind is there doesn't count for what is wrong with a property itself. */
 export const listProblems = (
-  { statuses, properties, tags }: Statuses & Properties & { readonly tags: Parameters<typeof declaredProblems>[0] },
-  { ofProperties, ofTags }: Noticed,
+  { statuses, properties, choices = [] }: Statuses & Properties,
+  { typesOf, ofProperties }: Noticed,
 ): Sentence[] => [
   ...inFile(STATUSES, duplicates(statuses, 'status')),
-  ...inFile(PROPERTIES, addedProblems(properties.map(({ id, name, choices = [] }) => ({ id, name, choices })))),
+  ...inFile(PROPERTIES, addedProblems(properties, choices)),
+  ...inFile(PROPERTIES, unknownSubtypes({ properties, choices }, typesOf)),
   ...ofProperties.map(({ name, why }) => within(why, (one) => `${PROPERTIES}: Property ${name}: ${one}`)),
-  ...inFile(TAGS, [...declaredProblems(tags, tagGroupAt), ...ofTags]),
 ];

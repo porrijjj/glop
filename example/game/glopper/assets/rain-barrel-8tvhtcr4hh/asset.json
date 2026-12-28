@@ -7,18 +7,20 @@
 
   "about": "Stands under the gutter of the harbor office and fills up when it rains.",
 
-  "tags": [
-    "mid-range"
-  ],
-
-  "project_tags": [],
-
   "properties": {
+    "chapter": null,
+
     "flags/colors": null,
 
     "hull": null,
 
-    "epic": null
+    "mood": null,
+
+    "props/camera-distance": "mid-range",
+
+    "epic": null,
+
+    "tags": null
   },
 
   "steps": [

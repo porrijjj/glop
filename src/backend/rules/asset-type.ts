@@ -1,7 +1,7 @@
 /** Gathers what an asset type is made of, so that no rule has to look for what fits it. */
+import { askedIn } from './asked.ts';
 import { Invalid } from './invalid.ts';
 import type { AssetType, Extension, Stage } from './shapes.ts';
-import { choicesOf } from './tags.ts';
 import { wholeId } from './whole-ids.ts';
 
 /** By the whole ID of each. */
@@ -9,7 +9,7 @@ export type AssetTypes = ReadonlyMap<string, AssetType>;
 
 function gathered(extension: Extension, type: Extension['asset_types'][number]): AssetType {
   const { id, name, stages, optional = [], approval } = type;
-  const { tags, tag_groups = [], file_properties = [], data = {} } = extension;
+  const { file_properties = [], data = {} } = extension;
   const fits = ({ types }: { readonly types: readonly string[] }) => types.includes(id);
   return {
     id: wholeId(extension.id, id),
@@ -18,9 +18,7 @@ function gathered(extension: Extension, type: Extension['asset_types'][number]):
     extension: { id: extension.id, name: extension.name },
     stages: stages.flatMap((stage) => extension.stages.find((one) => one.id === stage) ?? []),
     optional,
-    tags,
-    tag_groups,
-    choices: choicesOf({ tags: tags.filter(fits), tag_groups }),
+    asked: askedIn(extension),
     validations: extension.validations.filter(fits),
     tools: extension.tools.filter(fits),
     approval,

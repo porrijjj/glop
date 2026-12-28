@@ -15,7 +15,7 @@ const flags = extensionIn(
   'flags',
   '/made-up/flags',
   JSON.stringify({
-    format: 2,
+    format: 3,
     id: 'flags',
     name: 'Flags',
     version: '1.0.0',
@@ -70,7 +70,9 @@ test('a property that is added to an asset or a task takes only what fits, on th
   await expect(wrong(EGGS, { winds: 3 })).rejects.toThrow(
     'winds is not a property of a task. Use Epic, Requested by, Branch, Pull request, Assignee, Priority, Colors',
   );
-  await expect(wrong(LANTERN, { priority: 3 })).rejects.toThrow('priority is not a property of an asset. Use Tags');
+  await expect(wrong(LANTERN, { priority: 3 })).rejects.toThrow(
+    'priority is not a property of an asset. Use Epic, Tags',
+  );
 });
 
 test('each new value of a property whose changes are in Activity is there, and only the last one counts', async () => {

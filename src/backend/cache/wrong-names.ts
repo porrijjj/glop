@@ -2,7 +2,7 @@
 import type { OwnProperty } from '#backend/files/property.ts';
 import { idsOf, joined, toUse } from '#backend/rules/lists.ts';
 import { inTerminal } from '#backend/rules/sentence.ts';
-import { extensionOf, isWhole, wholeId } from '#backend/rules/whole-ids.ts';
+import { extensionOf, isWhole } from '#backend/rules/whole-ids.ts';
 import { withoutRules } from './extension-here.ts';
 import type { Installed } from './from.ts';
 import { listsOf } from './lists-of.ts';
@@ -20,10 +20,10 @@ const usesOf = (installed: Installed): ReadonlySet<string> =>
 /** All there is on this computer, as a project with these properties that uses every extension would have it. */
 function everythingOf(installed: Installed, own: readonly OwnProperty[]) {
   const uses = usesOf(installed);
-  const properties = addedBy(own, installed, { uses, without: new Map(), groups: [], lost: [] });
+  const properties = addedBy({ properties: [...own] }, installed, { uses, without: new Map(), lost: [] });
   // The lists of all assets are only there with an extension that has some, so there is always one here
   const extensions = [...usableOf(installed).flatMap(({ forAssets }) => forAssets ?? []), withoutRules('', '')];
-  return listsOf({ statuses: [], tags: [], tag_groups: [], extensions }, properties);
+  return listsOf({ statuses: [], extensions }, properties);
 }
 
 /**
@@ -51,7 +51,7 @@ function sayIn(installed: Installed) {
  * can be right. Any other property that nobody knows can be one of a project, so nothing says that it is wrong.
  */
 export function wrongInSections(installed: Installed): readonly Wrong[] {
-  const { all: lists, ids, properties } = everythingOf(installed, []).collections;
+  const { all: lists, properties } = everythingOf(installed, []).collections;
   const names = [...lists.keys()].filter((name) => !name.includes('.'));
 
   const say = sayIn(installed);
@@ -69,7 +69,7 @@ export function wrongInSections(installed: Installed): readonly Wrong[] {
   };
   const ofProperty = (named: string): string[] => {
     const owner = extensionOf(named);
-    if (owner === '' || properties.some(({ id }) => id === ids.property('', named))) return [];
+    if (owner === '' || properties.some(({ id }) => id === named)) return [];
     return say(named, owner, `references ${named}, which does not exist in extension ${owner}`);
   };
 
@@ -106,17 +106,11 @@ export function wrongKinds(installed: Installed): readonly Wrong[] {
  * apart. `own` are those of the project that somebody is in.
  */
 export function sameNames(installed: Installed, own: readonly OwnProperty[]): readonly Wrong[] {
-  const { all, ids } = everythingOf(installed, own).collections;
+  const { all } = everythingOf(installed, own).collections;
   const { properties = [], order } = all.get('work') ?? {};
   const byName = Map.groupBy([...properties, ...(order ? [order] : [])], ({ name }) => sameName(name));
-  const ofProject = new Set(own.map(({ id }) => ids.property('', id)));
-  const ofGroups = new Map(
-    installed.extensions.flatMap(({ id, forAssets }) =>
-      (forAssets?.tag_groups ?? []).map((group) => [ids.property(id, group.id), wholeId(id, group.id)]),
-    ),
-  );
-  const said = (id: string) =>
-    (isWhole(id) ? id : ofGroups.get(id)) ?? `one from ${ofProject.has(id) ? 'this project' : 'Glopper'}`;
+  const ofProject = new Set(own.map(({ id }) => id));
+  const said = (id: string) => (isWhole(id) ? id : `one from ${ofProject.has(id) ? 'this project' : 'Glopper'}`);
   return installed.properties.flatMap(({ id, extension, name }) =>
     (byName.get(sameName(name)) ?? [])
       .filter((other) => other.id !== id)

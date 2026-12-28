@@ -1,4 +1,4 @@
-/** In place of a file: the tag to choose, and why there is no file when that says something new. */
+/** In place of a file: what has to be chosen, and why there is no file when that says something new. */
 import { Says } from '#page/pieces/says.tsx';
 import type { Shown } from '#page/views/facts.tsx';
 import { waitsFor, type Asset, type Stage, type Step } from '#page/views/steps.ts';

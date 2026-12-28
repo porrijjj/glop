@@ -22,7 +22,7 @@ const said = {
   properties: z
     .record(words, z.union([value, z.array(value), z.null()]))
     .optional()
-    .describe('Property values, such as priority, or asset tags grouped by tag group'),
+    .describe('Property values, such as priority, or tags'),
 };
 
 const instructions = 'Instructions in Markdown for an agent user, shown at the top of glopper guide';

@@ -1,9 +1,17 @@
 /** The properties that records can have saved values for: those of Glopper, and those that a project and its extensions add. */
 import { entriesFor } from '#backend/files/entries.ts';
 import { PROJECT, PROPERTIES } from '#backend/files/places.ts';
-import type { BroughtProperty, OwnProperty } from '#backend/files/property.ts';
+import type { Properties } from '#backend/files/formats.ts';
+import {
+  type BroughtChoices,
+  type BroughtProperty,
+  choicesIn,
+  forSubtypes,
+  type MoreChoices,
+  type OwnProperty,
+} from '#backend/files/property.ts';
 import { isLostIn, type Shared, unread } from '#backend/files/read.ts';
-import { takenBy } from '#backend/rules/lists.ts';
+import type { Choice } from '#backend/rules/shapes.ts';
 import { type Added, OF_GLOPPER } from './added.ts';
 import { type InstalledHere, kindsFor } from './for-page.ts';
 import { kindOf, typesFrom } from './property-kinds.ts';
@@ -36,11 +44,27 @@ export interface AddedProperties {
   readonly isStrange: (extension: string) => boolean;
 }
 
+/** The choices of one of Glopper's. When two have the same name, that of an extension says whose it is. */
+function grownBy(property: string, brought: readonly BroughtChoices[], own: readonly MoreChoices[]): Choice[] {
+  const ofProject = own.filter((one) => one.property === property).flatMap((one) => choicesIn(one));
+  const others = brought
+    .filter((one) => one.property === property)
+    .flatMap((one) => choicesIn(one, one.extension).map((choice) => ({ choice, by: one.by })));
+  const names = [...ofProject, ...others.map(({ choice }) => choice)].map(({ name }) => name.toLowerCase());
+  const isShared = (name: string) => names.filter((one) => one === name.toLowerCase()).length > 1;
+  return [
+    ...others.map(({ choice, by }) =>
+      isShared(choice.name) ? Object.assign({}, choice, { name: `${choice.name} (${by})` }) : choice,
+    ),
+    ...ofProject,
+  ];
+}
+
 /** Its own come first, and those of extensions by their ID. The notices are about `properties.json`. */
 export function addedBy(
-  own: readonly OwnProperty[],
+  { properties: own, choices: more = [] }: Properties,
   installed: InstalledHere,
-  { uses, without, groups, lost }: Here & { readonly groups: Parameters<typeof takenBy>[0] },
+  { uses, without, lost }: Here,
 ): AddedProperties & { readonly notices: readonly Notice[] } {
   const isStrange = (extension: string) => !uses.has(extension) && !without.has(extension);
   const whyNoOwn = isLostIn(lost, PROPERTIES) ? unread('Properties are', PROPERTIES) : undefined;
@@ -53,30 +77,32 @@ export function addedBy(
     return uses.has(extension) ? undefined : whyNot(extension);
   };
   const kinds = kindsFor(installed, uses);
-  const isTaken = takenBy(groups);
   const notices: Notice[] = [];
-  /** A tag group of assets keeps its ID and its name, so nobody has to tell the two apart. */
-  const isLeft = (one: OwnProperty): ((type: string) => boolean) => {
-    if (!Object.hasOwn(one.types, 'asset') || isTaken(one).length === 0) return () => true;
-    notices.push({
-      name: one.name,
-      why: 'conflicts with an asset tag group ID or name. Use a different ID and name',
-    });
-    return (type) => type !== 'asset';
-  };
   const added = (one: OwnProperty | BroughtProperty, isOwn: boolean): Added => {
     const { is, notice, extension = '' } = kindOf(one, kinds, whyWithout);
     // Of an extension that the project needs, something else says already that it is missing
     if (isOwn && notice !== undefined && !without.has(extension)) notices.push(notice);
-    return { ...one, ...typesFrom(one, isOwn ? isLeft(one) : () => true), ...is };
+    const { filter: _, choices, details_only: detailsOnly, ...said } = one;
+    return {
+      ...said,
+      ...typesFrom(one),
+      ...forSubtypes(one),
+      ...(choices && { choices: choicesIn(one) }),
+      ...(detailsOnly && { detailsOnly }),
+      ...is,
+    };
   };
   const all = [
     ...own.map((one) => added(one, true)),
     ...entriesFor(installed.properties, uses).map((one) => added(one, false)),
   ];
+  const brought = installed.choices.filter(({ extension }) => uses.has(extension));
+  const grown = OF_GLOPPER.map((one) =>
+    one.grows ? Object.assign({}, one, { choices: grownBy(one.id, brought, more) }) : one,
+  );
   return {
     all,
-    withOwn: [...OF_GLOPPER, ...all],
+    withOwn: [...grown, ...all],
     whyWithout,
     isStrange,
     notices,

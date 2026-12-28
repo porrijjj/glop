@@ -7,7 +7,7 @@ import { type AssetStatus, assetStatus } from '#backend/rules/asset.ts';
 import { typeWith } from '#backend/rules/asset-type.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
 import { workflowOf, type StepWorkflow } from '#backend/rules/steps.ts';
-import { saidProblems } from './property-problems.ts';
+import { alsoWrong, saidProblems } from './property-problems.ts';
 import { asOnDisk, lookFor, type OnDisk, lostProblems, missingProblems, turnedProblems } from './on-disk.ts';
 
 type Asset = CurrentAsset['asset'];
@@ -40,7 +40,7 @@ function filesOf(asset: Asset, folder: string | undefined, media: Pick<Media, 'l
 
 export function standingOf(
   saved: SavedAsset,
-  { setup, ...here }: ExtensionHere & { readonly setup: Pick<Setup, 'users' | 'properties' | 'lost'> },
+  { setup, ...here }: ExtensionHere & { readonly setup: Pick<Setup, 'users' | 'properties'> },
   media: Pick<Media, 'look'>,
 ): Standing {
   const { types, unknown } = here;
@@ -71,7 +71,7 @@ export function standingOf(
     return { ...known, asset, recorded, now: { steps, whole }, problems };
   } catch (error) {
     if (error instanceof Invalid)
-      return { ...known, asset, recorded, now: undefined, problems: [...problems, ...error.problems] };
+      return { ...known, asset, recorded, now: undefined, problems: alsoWrong(problems, error.problems) };
     throw error;
   }
 }

@@ -11,7 +11,7 @@ import { setupOf } from './setup.ts';
 
 /** What the extension that brings its asset types says. */
 export const EXTENSION = {
-  format: 2,
+  format: 3,
   id: 'cakes',
   name: 'Cakes',
   version: '1.2.0',
@@ -35,7 +35,13 @@ export const EXTENSION = {
       approval: { by: ['person'], open_results: 'block' },
     },
   ],
-  tags: [{ id: 'small', name: 'Small', about: 'For one.', types: ['cake'] }],
+  choices: [
+    {
+      property: 'tags',
+      filter: { 'asset-type': 'cakes/cake' },
+      choices: [{ id: 'small', name: 'Small', about: 'For one.' }],
+    },
+  ],
   tools: [
     {
       id: 'mixer',
@@ -87,6 +93,7 @@ const all: Installed = {
   sections: SECTIONS,
   recordTabs: RECORD_TABS,
   properties: [],
+  choices: installed().choices.map((more) => Object.assign({}, more, { extension: EXTENSION.id, by: EXTENSION.name })),
   propertyKinds: [],
 };
 
@@ -107,7 +114,6 @@ const nothing = {
   project: undefined,
   pages: undefined,
   users: new Map(),
-  tags: new Map(),
   lost: [],
 };
 /** One with these properties of its own, and those that its extension brings. */

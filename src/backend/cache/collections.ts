@@ -3,11 +3,10 @@ import { type Slots, slotsOf } from '#backend/rules/definitions.ts';
 import { looksOf } from '#backend/rules/pills.ts';
 import type { Extension } from '#backend/rules/shapes.ts';
 import { OF_ASSETS } from '#backend/rules/statuses.ts';
-import { besideExtension } from '#backend/rules/tags.ts';
 import { isWork, workTypes } from '#backend/rules/work.ts';
 import type { Kind } from './item.ts';
-import { ofTags, stageOf, typeOf } from './of-extensions.ts';
-import { addedTo, type Declared, ofStatuses, ofTypes, own, statusOf } from './of-types.ts';
+import { askedBy, forAssetsOf, stageOf, typeOf } from './of-extensions.ts';
+import { addedTo, type Declared, grown, ofStatuses, ofTypes, own, statusOf } from './of-types.ts';
 import { countedLast, Ids, isOfUsers, isStatus, type Property, together } from './properties.ts';
 
 /** What records are in order of, and what happened to them. */
@@ -39,25 +38,25 @@ const idsOf = (properties: readonly Property[]) => properties.map(({ id }) => id
 const isOnCards = (one: Property) =>
   ['date', 'choice', 'share'].includes(one.kind) && (one.names !== true || isOfUsers(one));
 /** Of those that somebody adds, a card shows what looks the same on each: a pill, a user, a date or a bar. */
-const onCards = (added: readonly Property[]) => idsOf(added.filter(isOnCards));
+const onCards = (added: readonly Property[]) => idsOf(added.filter((one) => !one.detailsOnly && isOnCards(one)));
 /** Numbers are there to compare, so every one is only in a table. Of those that somebody adds it has room for records, links and moments as well. */
 const onlyInTable = (all: readonly Property[], added: readonly Property[]) => [
-  ...idsOf(all.filter(({ kind }) => kind === 'number')),
-  ...idsOf(added.filter((one) => ['date-time', 'choice', 'link'].includes(one.kind) && !isOnCards(one))),
+  ...idsOf(all.filter(({ kind, detailsOnly }) => kind === 'number' && !detailsOnly)),
+  ...idsOf(
+    added.filter((one) => ['date-time', 'choice', 'link'].includes(one.kind) && !one.detailsOnly && !isOnCards(one)),
+  ),
 ];
 
-/** Gives properties the IDs they have in the project. */
-type Naming = (all: readonly Property[]) => Property[];
+/** Gives the choices of a property the IDs they have in the project. */
+type Naming = (one: Property) => Property;
 
-const activityOf = (declared: Declared, named: Naming): Collection => ({
+const activityOf = (declared: Declared): Collection => ({
   name: 'activity',
   kinds: ['activity'],
   types: ['event'],
   happened: true,
   // The asset types are those of the assets, whose extensions have them
-  properties: named(
-    ofTypes(['event'], { order: WHEN, added: addedTo(declared, 'event'), instead: { 'asset-type': [] } }),
-  ),
+  properties: ofTypes(['event'], { order: WHEN, added: addedTo(declared, 'event'), instead: { 'asset-type': [] } }),
   order: WHEN,
   slots: {},
 });
@@ -67,7 +66,7 @@ interface More {
   readonly instead?: Readonly<Record<string, readonly Property[]>>;
 }
 
-/** What each of these types says, with every tag group in the place of the tags. */
+/** What each of these types says, with everything that stands in the place of one of its own. */
 const slotsFor = (types: readonly string[], { added = [], instead = {} }: More): Collection['slots'] =>
   Object.fromEntries(
     types.map((type) => {
@@ -78,13 +77,15 @@ const slotsFor = (types: readonly string[], { added = [], instead = {} }: More):
   );
 
 /** The assets of one extension. No tab shows only those, but their properties are declared together. */
-function assetsOf(extension: Extension, declared: Declared, named: Naming, added: readonly Property[]): Collection {
-  const ofProject = besideExtension(extension, declared).own;
-  const groups = [...(extension.tag_groups ?? []), ...ofProject.tag_groups];
-  const tags = ofTags(groups, [...extension.tags, ...ofProject.tags]);
-  const [status, type, stage] = named([statusOf(OF_ASSETS), typeOf(extension, declared), stageOf(extension)]);
-  if (!status || !type || !stage) throw new Error('an extension with asset types always has these');
-  const instead = { status: [status], 'asset-type': [type], tags: named(tags), stage: [stage] };
+function assetsOf(extension: Extension, all: Declared, named: Naming): Collection {
+  const declared = forAssetsOf(extension, all);
+  const added = addedTo(declared, 'asset');
+  const instead = {
+    ...grown(declared),
+    status: [named(statusOf(OF_ASSETS))],
+    'asset-type': [typeOf(extension, all)],
+    stage: [named(stageOf(extension))],
+  };
   const properties = ofTypes(['asset'], { order: NAME, added, instead });
   return {
     name: 'assets',
@@ -99,14 +100,11 @@ function assetsOf(extension: Extension, declared: Declared, named: Naming, added
 
 /** What an extension has to work with. */
 function helpOf(extension: Extension, declared: Declared, named: Naming): Collection[] {
-  const [type, stage, ...tags] = named([
-    typeOf(extension, declared),
-    stageOf(extension),
-    ...ofTags(extension.tag_groups ?? [], extension.tags),
-  ]);
-  if (!type || !stage) throw new Error('an extension with asset types always has these');
-  const [needed, on] = [named([own('needed')]), named([own('on')])];
-  const instead = { 'asset-type': [type], tags, stage: [stage], needed, on };
+  const instead = {
+    ...askedBy(extension, declared),
+    'asset-type': [typeOf(extension, declared)],
+    stage: [named(stageOf(extension))],
+  };
   return [
     {
       name: 'validations',
@@ -171,27 +169,22 @@ function workOf(all: readonly Collection[]): Collection {
 function tasksOf(declared: Declared, named: Naming): Collection {
   const added = addedTo(declared, 'epic', 'task');
   const types = ['epic', 'task'];
-  const properties = ofTypes(types, { order: NAME, added, instead: { status: [ofStatuses(declared)] } });
+  const properties = ofTypes(types, { order: NAME, added, instead: { status: [named(ofStatuses(declared))] } });
   return {
     name: 'tasks',
     kinds: ['tasks'],
     called: 'task',
     types,
-    properties: named(properties),
+    properties,
     order: NAME,
     slots: slotsFor(types, { added }),
     inTable: onlyInTable(properties, added),
   };
 }
 
-/** Only these get the IDs that others can share. Its status has the name of that of work, and is another one. */
-const SHARED_BY_TEAM = ['user-type', 'manager'];
-function teamOf(declared: Declared, named: Naming): Collection {
-  const added = named(addedTo(declared, 'user'));
-  const instead = Object.fromEntries(
-    named(SHARED_BY_TEAM.map(own)).map((one, at) => [SHARED_BY_TEAM[at] ?? '', [one]]),
-  );
-  const properties = ofTypes(['user'], { order: NAME, added, instead });
+function teamOf(declared: Declared): Collection {
+  const added = addedTo(declared, 'user');
+  const properties = ofTypes(['user'], { order: NAME, added });
   return {
     name: 'team',
     kinds: ['team'],
@@ -225,18 +218,16 @@ export function collectionsOf(declared: Declared): Collections {
   const ids = new Ids();
   const naming =
     (owner: string): Naming =>
-    (all) =>
-      ids.in(owner, all);
-  const ofOurs = naming('');
+    (one) =>
+      ids.in(owner, one);
   // What the project calls its own comes first, so its IDs stay as they are
-  const tasks = tasksOf(declared, ofOurs);
-  const team = teamOf(declared, ofOurs);
-  const added = ofOurs(addedTo(declared, 'asset'));
-  const assets = declared.extensions.map((one) => assetsOf(one, declared, naming(one.id), added));
+  const tasks = tasksOf(declared, naming(''));
+  const team = teamOf(declared);
+  const assets = declared.extensions.map((one) => assetsOf(one, declared, naming(one.id)));
   const help = declared.extensions.flatMap((one) => helpOf(one, declared, naming(one.id)));
   const ofKind = (kind: Kind) => help.filter(({ kinds }) => kinds.includes(kind));
   const types = assets.map((one) => one.properties.filter(({ id }) => id === 'asset-type'));
-  const activity = activityOf(declared, ofOurs);
+  const activity = activityOf(declared);
   const lists = [tasks, team, ...assets, ...help];
   const all = [
     tasks,

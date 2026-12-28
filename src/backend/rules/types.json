@@ -51,7 +51,7 @@
     ], "groups": [{"id": "open", "name": "Open", "choices": ["to-do", "in-progress"]}]},
     {"id": "epic", "name": "Epic", "kind": "record", "of": ["epic"], "several": ["asset"], "types": {"epic": "itself", "task": "saved", "asset": "saved"}},
     {"id": "asset-type", "name": "Asset type", "kind": "choice", "icon": "type", "choices": "added", "several": ["validation", "tool"], "types": {"asset": "field", "validation": "field", "tool": "field", "event": "code"}},
-    {"id": "tags", "name": "Tags", "kind": "choice", "icon": "tag", "choices": "added", "several": ["asset", "validation", "tool"], "types": {"asset": "field", "validation": "field", "tool": "field"}},
+    {"id": "tags", "name": "Tags", "kind": "choice", "icon": "tag", "choices": "added", "several": ["asset", "validation", "tool"], "types": {"asset": "saved", "validation": "field", "tool": "field"}},
     {"id": "stage", "name": "Stage", "kind": "choice", "icon": "stage", "choices": "added", "several": ["validation", "tool"], "types": {"asset": "code", "validation": "field", "tool": "field"}},
     {"id": "needed", "name": "Requirement", "kind": "choice", "icon": "requirement", "types": {"validation": "field"}, "choices": [
       {"id": "yes", "name": "Required"},

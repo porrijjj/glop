@@ -4,15 +4,16 @@ import type { AddedProperties } from '#backend/cache/record-properties.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { calledIn } from '#backend/calls/meant.ts';
 import { toUse } from '#backend/rules/lists.ts';
+import { isFor } from '#backend/rules/properties.ts';
 import { nearest } from '#backend/rules/names.ts';
 import { aRecord } from '#backend/rules/nesting.ts';
 import { within } from '#backend/rules/sentence.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 
-/** `others` are what somebody could name as well, such as the tag groups of an asset. */
 export interface For {
   readonly type: string;
-  readonly others?: readonly string[];
+  /** Such as its asset type. */
+  readonly subtype?: string;
   /** The record. A new one has no ID that anything could name yet. */
   readonly itself?: { readonly id: string | undefined; readonly name: string };
 }
@@ -23,9 +24,9 @@ const isCalculated = ({ calculated = [] }: Added, type: string) => calculated.in
 export function propertyCalled(
   { withOwn: all, whyWithout }: AddedProperties,
   called: string,
-  { type, others = [] }: For,
+  { type, subtype }: For,
 ): Added {
-  const known = all.filter(({ types }) => types.includes(type));
+  const known = all.filter((one) => one.types.includes(type) && isFor(one, subtype));
   const found = calledIn(known, called);
   if (found?.from[type] === 'itself')
     throw new Refused(`${found.name} cannot be set on ${aRecord(type)}; its value is always the ${type} itself`);
@@ -33,10 +34,13 @@ export function propertyCalled(
   const why = found ? found.fixed : whyWithout(extensionOf(called));
   if (why !== undefined)
     throw new Refused(within(why, (one) => `Cannot change ${found?.name ?? called} until this is fixed: ${one}`));
-  if (found) return found;
+  if (found) {
+    const { choices } = found;
+    return typeof choices === 'object' ? { ...found, choices: choices.filter((one) => isFor(one, subtype)) } : found;
+  }
   const settable = known.filter((one) => !isCalculated(one, type));
   const near = nearest(settable, called);
-  const instead = toUse([...others, ...settable.map((one) => one.name)]) || ' (none defined)';
+  const instead = toUse(settable.map((one) => one.name)) || ' (none defined)';
   const isNone = `is not a property of ${aRecord(type)}`;
   throw new Refused(
     {
@@ -52,10 +56,12 @@ export function strayCalled(
   { withOwn: all, whyWithout }: AddedProperties,
   called: string,
   values: Readonly<Record<string, unknown>>,
-  type: string,
+  { type, subtype }: For,
 ) {
   const here = all.filter((one) => one.types.includes(type) || Object.hasOwn(values, one.id));
-  const { id, types = [], calculated = [] } = calledIn(here, called) ?? { id: called };
-  const isKnown = (types.includes(type) && !calculated.includes(type)) || whyWithout(extensionOf(id)) !== undefined;
+  const found = calledIn(here, called);
+  const { id, types = [], calculated = [] } = found ?? { id: called };
+  const isHad = types.includes(type) && !calculated.includes(type) && isFor(found ?? {}, subtype);
+  const isKnown = isHad || whyWithout(extensionOf(id)) !== undefined;
   return Object.hasOwn(values, id) && !isKnown ? id : undefined;
 }

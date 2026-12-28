@@ -7,20 +7,22 @@
 
   "about": "Stackable wooden barrel for the harbor market.",
 
-  "tags": [
-    "mid-range"
-  ],
-
-  "project_tags": [],
-
   "properties": {
+    "chapter": null,
+
     "flags/colors": null,
 
     "hull": null,
 
+    "mood": null,
+
+    "props/camera-distance": "mid-range",
+
     "epic": [
       "kgwv82q2q8"
-    ]
+    ],
+
+    "tags": null
   },
 
   "steps": [

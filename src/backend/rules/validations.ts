@@ -1,9 +1,10 @@
 /** Which validations and tools are for a step, and what the results of its report come to. */
 import { addressOf } from './files.ts';
+import { suitsAsset } from './asked.ts';
 import type { Asset, AssetType, Outcome, Result, Step, Tool, Validation } from './shapes.ts';
 
-const suits = ({ stages, tags }: Validation | Tool, asset: Asset, step: Step) =>
-  stages.includes(step.stage) && (!tags || tags.some((tag) => (asset.tags ?? []).includes(tag)));
+const suits = (one: Validation | Tool, asset: Asset, step: Step) =>
+  one.stages.includes(step.stage) && suitsAsset(one, asset);
 
 export const validationsFor = (type: AssetType, asset: Asset, step: Step): Validation[] =>
   type.validations.filter(

@@ -18,8 +18,8 @@ export interface Around {
 }
 
 /** The same as long as the `Setup` that comes of it is, given the same extensions on this computer. */
-const markOf = ({ project, statuses, properties, users, tags, lost }: Shared): string =>
-  hashOf(JSON.stringify([project?.extensions, statuses, properties, [...users], [...tags], lost]));
+const markOf = ({ project, statuses, properties, users, lost }: Shared): string =>
+  hashOf(JSON.stringify([project?.extensions, statuses, properties, [...users], lost]));
 
 export const hashOfInstalled = (installed: Installed): string => hashOf(JSON.stringify(installed));
 

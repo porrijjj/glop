@@ -1,5 +1,5 @@
 /** A step of an asset with everything somebody needs to work on it or to review it. */
-import { approvalProblems, tagsNeeded } from '#backend/rules/notes.ts';
+import { approvalProblems, choicesNeeded } from '#backend/rules/notes.ts';
 import { keyOf } from '#backend/rules/plan.ts';
 import { contentOf, currentReport } from '#backend/rules/revision.ts';
 import { standing, type StepWorkflow } from '#backend/rules/steps.ts';
@@ -39,7 +39,7 @@ function needsOf(own: AssetHere, found: StepWorkflow, isFresh: boolean): string[
   const { type, asset } = own;
   const isCurrent = currentReport(found.step, found.revision) !== undefined;
   const needs = isFresh
-    ? tagsNeeded(standing(type, asset, step, found.revision))
+    ? choicesNeeded(standing(type, asset, step, found.revision))
     : approvalProblems(type, asset, isCurrent ? found : { ...found, step });
   return [...(isEdited(own, keyOf(step)) ? ['hand in the current files first'] : []), ...needs].map(sentence);
 }

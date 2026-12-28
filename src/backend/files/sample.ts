@@ -36,9 +36,7 @@ const assetNamed = (name: string): formats.Asset => ({
   type: 'cakes/cake',
   name,
   about: 'A cake that glows.',
-  tags: ['small'],
-  project_tags: [],
-  properties: { epic: null },
+  properties: { epic: null, tags: ['cakes/small'] },
   steps: [{ stage: 'pack' }],
   data: null,
   fork: null,
@@ -113,16 +111,6 @@ export const addUser = (all: Change, name: string, id = newId()): void => {
     deleted: false,
   });
 };
-export const addTags = (all: Change, id: string): void => {
-  all.add(formats.tagGroup, places.tagGroupAt(id), {
-    name: id,
-    about: 'Choose one.',
-    icon: null,
-    several: false,
-    tags: [{ id: `${id}-warm`, name: 'Warm', about: 'Like a fire.' }],
-    deleted: false,
-  });
-};
 export const addPart = (all: Change, record: string, id: string): void => {
   all.add(formats.part, places.partAt(record, id), {
     name: id,
@@ -150,10 +138,9 @@ export interface Sample {
   readonly taste: string;
 }
 
-/** Two tasks, a tag group, and an asset with two parts whose files are in art/NAME. */
+/** Two tasks and an asset with two parts whose files are in art/NAME. */
 export function addSample(root: string, all: Change, name: string): Sample {
   for (const file of ['base', 'top', 'idea']) put(root, `art/${name}/${file}.txt`, `${file} of ${name}\n`.repeat(9));
-  addTags(all, name);
   const to = { what: 'created', to: 'to-do' } as const;
   const eggs = all.record('tasks', taskNamed(`Buy eggs ${name}`), to);
   const milk = all.record('tasks', taskNamed(`Buy milk ${name}`), to);

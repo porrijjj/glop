@@ -4,7 +4,7 @@
  */
 import { z } from 'zod';
 import { address } from '#calls/shapes/address.ts';
-import { extensionProblems, rowProblems } from '#backend/rules/extension.ts';
+import { extensionProblems, rowProblems, typesOf } from '#backend/rules/extension.ts';
 import { broughtForAssets, forAssets, type ForAssets } from './for-assets.ts';
 import { broughtForPage, type ForPage, forPage, NOTHING_FOR_PAGE, pageProblems, strangeIcons } from './for-page.ts';
 import { parsed, saved, Unreadable, withoutNumber } from './json.ts';
@@ -15,7 +15,7 @@ import { isOlder, RELEASE, VERSION } from './version.ts';
 
 export const EXTENSION = 'extension.json';
 /** It rises when an `extension.json` that somebody wrote already would stop being valid or mean something else. `needs` says the rest. */
-const FORMAT = 2;
+const FORMAT = 3;
 const GLOPPER = 'glopper';
 /** The guides that Glopper brings, which people read by these names. */
 export const OWN_GUIDES: readonly string[] = ['start', 'making', 'reviewing', 'extending'];
@@ -178,7 +178,11 @@ export function extensionIn(id: string, folder: string, content: string): Instal
     ...drawn,
     prepare,
     programs,
-    problems: [...all, ...pageProblems(drawn, brings.tag_groups ?? []), ...extensionProblems(brings)],
+    problems: [
+      ...all,
+      ...pageProblems(drawn, (one) => (one === id ? typesOf(brings) : undefined)),
+      ...extensionProblems(brings),
+    ],
   };
 }
 

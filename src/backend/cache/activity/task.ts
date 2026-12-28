@@ -22,7 +22,7 @@ export function taskEvents(saved: SavedTask, setup: Setup): Item[] {
     if (event.what === 'commented') return commentHappening(event, { status }, { question: questions.get(event.id) });
     if (event.what === 'answered')
       return answerHappening(event, threads.get(event.comment) ?? event.comment, { status });
-    if (event.what === 'set') return setHappening(event, text.type, setup);
+    if (event.what === 'set') return setHappening(event, { type: text.type }, setup);
     const { who, at, order, what, to } = event;
     const own = { id: event.id, at, order, ...(who && { who }) };
     status = idOf(to);

@@ -128,12 +128,10 @@ export const give = (values: formats.Task['properties']) =>
   });
 export const tag = (id: string) =>
   saving((all, { lantern }) => {
-    all.edit(formats.asset, places.textOf('assets', lantern.place), (now) => ({ ...now, tags: [...now.tags, id] }));
-  });
-export const newTag = (id: string) =>
-  saving((all, { name }) => {
-    const row = { id, name: id, about: 'For it.' };
-    all.edit(formats.tagGroup, places.tagGroupAt(name), (now) => ({ ...now, tags: [...now.tags, row] }));
+    all.edit(formats.asset, places.textOf('assets', lantern.place), ({ properties, ...now }) => ({
+      ...now,
+      properties: { ...properties, tags: ['cakes/small', id] },
+    }));
   });
 export const newTask = saving((all, { name }) => {
   all.record('tasks', samples.taskNamed(`Fix the door ${name}`), { what: 'created', to: 'to-do' });
@@ -149,9 +147,6 @@ export const partCalled = (name: string) =>
   });
 export const newUser = saving((all, { name }) => {
   samples.addUser(all, `Bo ${name}`);
-});
-export const newGroup = saving((all, { name }) => {
-  samples.addTags(all, `${name}-size`);
 });
 export const renameTo =
   (to: string): Work =>
