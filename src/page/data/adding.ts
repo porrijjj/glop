@@ -36,6 +36,9 @@ export class Adding {
 
   coming = (place: string): readonly Coming[] => this.#coming.get(place) ?? NONE;
 
+  /** The name of one that is still on its way to any place. */
+  first = (): string | undefined => this.#coming.values().next().value?.[0]?.name;
+
   /** Why the last ones were not added. */
   failed = (place: string): string | undefined => this.#failed.get(place);
 

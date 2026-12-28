@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import { newId } from '#backend/files/ids.ts';
-import { newProject, remove } from '#backend/files/sample.ts';
+import { newProject, put, remove } from '#backend/files/sample.ts';
 import { calls } from '#calls/list.ts';
 import { Asking } from './ask-all.ts';
 import { drafts, keepDraft } from './drafts.ts';
@@ -63,6 +63,18 @@ test('only the user of this computer gets what they have written and not sent', 
   expect(await draftsOf(other)).toEqual({});
   await write(ann, ['a', 2]);
   expect(await draftsOf(ann)).toEqual({});
+});
+
+test('what was written before drafts could have files is still there, and stays', async () => {
+  const { here, draftsOf, write, be } = its;
+  const ann = await be('Ann');
+  const draft = { id: newId(), text: 'Two liters' };
+  const place = { project: 'bakery', user: ann, place: 'say/milk' };
+  const before = { ...place, draft, from: { window: 'z', turn: 1 }, at: new Date().toISOString() };
+  put(here.home, '.glopper/drafts.json', JSON.stringify({ format: 1, drafts: [before] }));
+  expect(await draftsOf(ann)).toMatchObject({ 'say/milk': [{ text: 'Two liters' }] });
+  await write(ann, ['a', 1], 'Six eggs');
+  expect(Object.keys(await draftsOf(ann)).toSorted()).toEqual(['say/eggs', 'say/milk']);
 });
 
 test('a window never writes over what it does not know, and after 90 days it is forgotten', async () => {

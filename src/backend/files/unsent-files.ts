@@ -76,13 +76,18 @@ export const allUnsent = (home: string, ids: readonly string[]): string[] =>
     return place;
   });
 
-/** Forgets those that nobody is about to send. `used` are the IDs of those in a draft. */
-export function forgetUnsent(home: string, used: ReadonlySet<string>): void {
+function forgetOne(folder: string, isSent: boolean): void {
+  try {
+    const { mtimeMs = Infinity } = statSync(folder, { throwIfNoEntry: false }) ?? {};
+    if (isSent || Date.now() - mtimeMs > LONGEST) rmSync(folder, { recursive: true, force: true });
+  } catch {
+    // Another program has it open. It goes another time
+  }
+}
+
+/** Forgets those that nobody is about to send. `used` are the IDs of those in a draft, and `sent` of those just sent. */
+export function forgetUnsent(home: string, used: ReadonlySet<string>, sent: readonly string[] = []): void {
   const all = join(home, MADE, UNSENT);
   if (!existsSync(all)) return;
-  for (const id of readdirSync(all)) {
-    const folder = join(all, id);
-    const { mtimeMs = Infinity } = statSync(folder, { throwIfNoEntry: false }) ?? {};
-    if (!used.has(id) && Date.now() - mtimeMs > LONGEST) rmSync(folder, { recursive: true, force: true });
-  }
+  for (const id of readdirSync(all)) if (!used.has(id)) forgetOne(join(all, id), sent.includes(id));
 }

@@ -10,9 +10,8 @@ import { MADE } from './places.ts';
 import { moveTo } from './saving.ts';
 
 /**
- * One of those files. Its format rises when files that are saved already would stop being valid or mean something else,
- * and also when an older Glopper would refuse what this one writes, such as a new field. Nobody but its own number
- * keeps that one away.
+ * One of those files. Its format rises only when files that are saved already would stop being valid or mean something else,
+ * since nothing converts them and nobody could go on with what is in them.
  */
 export class AtHome<Of> {
   readonly #name: string;

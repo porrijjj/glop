@@ -1,6 +1,7 @@
-import { existsSync, readFileSync, utimesSync } from 'node:fs';
+import fs, { existsSync, readFileSync, utimesSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { join } from 'node:path';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, onTestFinished, test, vi } from 'vitest';
 import { doing } from '#backend/calls/list.ts';
 import { bakery } from '#backend/calls/sample.ts';
 import { keepDraft } from '#calls/comments.ts';
@@ -45,6 +46,7 @@ test('files that somebody adds on the page go into their comment once, and none 
     'a-b-',
   ]);
   expect(readFileSync(join(root, String(comment.files?.[1]?.path)), 'utf8')).toBe('1');
+  expect(added.map((id) => existsSync(join(here.home, '.glopper/unsent', id)))).not.toContain(true);
   await expect(asking.comment({ ...sent, added: [newId()] })).rejects.toThrow('no longer available');
 });
 
@@ -63,18 +65,33 @@ test('only a page of Glopper brings one, never over another, and it comes back a
   ]);
 });
 
-test('one that is in no draft goes after a day', async () => {
+/** Refuses to delete this, as Windows does while another program has it open. */
+function keepThere(place: string): void {
+  const { rmSync } = fs;
+  const deletes = vi.spyOn(fs, 'rmSync').mockImplementation((path, how) => {
+    if (path === place) throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+    rmSync(path, how);
+  });
+  syncBuiltinESMExports(); // for everything that imported it by name
+  onTestFinished(() => {
+    deletes.mockRestore();
+    syncBuiltinESMExports();
+  });
+}
+
+test('one that is in no draft goes after a day, and one that nobody can delete stops nothing', async () => {
   const { you } = await doing('you')(here, { name: 'Ann' });
-  const [kept, left] = [newId(), newId()];
+  const [kept, left, stuck] = [newId(), newId(), newId()];
   const folder = (id: string) => join(here.home, '.glopper/unsent', id);
-  for (const id of [kept, left]) {
+  for (const id of [kept, left, stuck]) {
     await bring(id, 'Cake.txt');
     utimesSync(folder(id), 0, 0);
   }
+  keepThere(folder(stuck));
   const files = [{ id: kept, name: 'Cake.txt', bytes: 8, type: null }];
   const draft = { id: newId(), text: '', files };
   const written = { project: 'bakery', by: you.id, place: 'say/a', draft, from: { window: 'a', turn: 1 }, was: [] };
   const { now } = await doing('keepDraft')(here, keepDraft.takes.parse(written));
   expect(now).toMatchObject([{ files }]);
-  expect([kept, left].map((id) => existsSync(folder(id)))).toEqual([true, false]);
+  expect([kept, left, stuck].map((id) => existsSync(folder(id)))).toEqual([true, false, true]);
 });

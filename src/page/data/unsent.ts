@@ -148,10 +148,12 @@ export class Unsent {
     removeEventListener('beforeunload', this.#stay);
   }
 
-  /** The app only closes its window once Glopper has everything. */
+  /** The app only closes its window once Glopper has everything, also each file that is still on its way. */
   readonly #stay = (event: Event): void => {
-    if (!this.#here.values().some(({ draft, state }) => state !== 'kept' && isWritten(draft))) return;
-    window.glopper?.unkept(this.#failed);
+    const coming = this.adding.first();
+    if (coming === undefined && !this.#here.values().some(({ draft, state }) => state !== 'kept' && isWritten(draft)))
+      return;
+    window.glopper?.unkept(this.#failed ?? (coming === undefined ? undefined : `${coming} is still being attached`));
     event.preventDefault();
   };
 
