@@ -20,7 +20,14 @@ interface Glopper {
   readonly start: () => void;
 }
 
+/** Whoever reads an answer can have enough before its end, as `head` does. Windows has a name of its own for that. */
+const ENOUGH = new Set(['EPIPE', 'EOF']);
+function endQuietly(error: NodeJS.ErrnoException): void {
+  if (!ENOUGH.has(error.code ?? '')) throw error;
+}
+
 export async function start({ home, page, guides, own: folder, start: starts }: Glopper): Promise<void> {
+  for (const said of [process.stdout, process.stderr]) said.on('error', endQuietly);
   const own = extensionsIn(folder);
   const { isFine, code, text } = await command(
     process.argv.slice(2),
