@@ -5,10 +5,11 @@
  */
 import { z } from 'zod';
 import { definitions, type SectionOfRecords } from '#backend/rules/definitions.ts';
+import { eitherOf } from '#backend/rules/lists.ts';
 import { type Drawing, inFolder, isInOneFolder, notInOneFolder } from './drawn.ts';
 import { type Entry, placed } from './entries.ts';
 import { tab } from './formats.ts';
-import { anyWord, text, word } from './pieces.ts';
+import { anyWord, text, whole, word } from './pieces.ts';
 
 /** Something that happened has no page of its own, so it has neither. */
 const TYPES = definitions.types.filter(({ happened }) => happened !== true).map(({ id }) => id);
@@ -22,7 +23,7 @@ const SHAPE = {
   before: anyWord.exactOptional(),
   /** Only records of these types can have it. */
   types: z
-    .array(z.enum(TYPES, `use ${TYPES.join(', ')}`))
+    .array(z.union([z.enum(TYPES), whole], `use ${eitherOf([...TYPES, 'EXTENSION/ID if it comes from an extension'])}`))
     .min(1)
     .exactOptional(),
   /** What it lists, like a tab. */

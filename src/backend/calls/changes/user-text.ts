@@ -13,10 +13,16 @@ type Values = NonNullable<TakesOf<'set'>['properties']>;
 /** Why nobody else gets them. */
 export const NO_INSTRUCTIONS = 'Only agent users have instructions';
 
+/** Refuses for any other new record what only a user has. */
+export function refuseOfUser({ userType, instructions }: Pick<TakesOf<'add'>, 'userType' | 'instructions'>): void {
+  if (userType !== undefined) throw new Refused('Only users have a user type (person or agent)');
+  if (instructions !== undefined) throw new Refused(NO_INSTRUCTIONS);
+}
+
 /** What a new user has for each property. */
 export function valuesOfNew(now: Before, itself: { readonly id: string; readonly name: string }, said: Values) {
   const { properties: known } = now.setup;
-  const empty = { text: { properties: withoutValues(known, 'user') }, events: [] };
+  const empty = { text: { properties: withoutValues(known, { type: 'user' }) }, events: [] };
   const { properties } = valuesWith(now, empty, Object.entries(said), { type: 'user', itself });
   refuseWithout(known, { type: 'user', name: itself.name }, { text: { properties }, events: [] });
   return properties;

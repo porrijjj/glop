@@ -43,7 +43,7 @@ export function refuseNamesake({ setup: { name, team } }: Now, you: You): void {
 export function withThem<Of>(you: You, now: Now, all: Change, work: (now: WithYou) => Of): Of {
   const answer = work(withYou(now, you));
   if (all.writes.some(({ content, before }) => isNamedIn(you, content) && !isNamedIn(you, before?.toString())))
-    addYou(all, you, withoutValues(now.setup.properties, 'user'));
+    addYou(all, you, withoutValues(now.setup.properties, { type: 'user' }));
   return answer;
 }
 
@@ -51,6 +51,7 @@ export function withThem<Of>(you: You, now: Now, all: Change, work: (now: WithYo
 export const tell = (here: Here, project: string, you: You): Promise<void> =>
   here.change(project, (now, all) => {
     refuseNamesake(now, you);
-    if (now.setup.team.some(({ id }) => id === you.id)) addYou(all, you, withoutValues(now.setup.properties, 'user'));
+    if (now.setup.team.some(({ id }) => id === you.id))
+      addYou(all, you, withoutValues(now.setup.properties, { type: 'user' }));
     return () => {};
   });

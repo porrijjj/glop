@@ -4,11 +4,13 @@ import type { AddedProperties } from '#backend/cache/record-properties.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { calledIn } from '#backend/calls/meant.ts';
 import { toUse } from '#backend/rules/lists.ts';
-import { isFor } from '#backend/rules/properties.ts';
+import { isCalculated, isFor, isOf } from '#backend/rules/properties.ts';
 import { nearest } from '#backend/rules/names.ts';
-import { aRecord } from '#backend/rules/nesting.ts';
+import { aRecord, nameOf } from '#backend/rules/type-names.ts';
 import { within } from '#backend/rules/sentence.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
+
+export { isSeveral } from '#backend/rules/properties.ts';
 
 export interface For {
   readonly type: string;
@@ -18,18 +20,15 @@ export interface For {
   readonly itself?: { readonly id: string | undefined; readonly name: string };
 }
 
-const isCalculated = ({ calculated = [] }: Added, type: string) => calculated.includes(type);
-
 /** One whose extension is missing, or that nobody can read, stays as it is, since nobody here knows what it can be. */
-export function propertyCalled(
-  { withOwn: all, whyWithout }: AddedProperties,
-  called: string,
-  { type, subtype }: For,
-): Added {
-  const known = all.filter((one) => one.types.includes(type) && isFor(one, subtype));
+export function propertyCalled({ withOwn: all, whyWithout }: AddedProperties, called: string, whose: For): Added {
+  const { type, subtype } = whose;
+  const known = all.filter((one) => isOf(one, whose));
   const found = calledIn(known, called);
   if (found?.from[type] === 'itself')
-    throw new Refused(`${found.name} cannot be set on ${aRecord(type)}; its value is always the ${type} itself`);
+    throw new Refused(
+      `${found.name} cannot be set on ${aRecord(type)}; its value is always the ${nameOf(type)} itself`,
+    );
   if (found && isCalculated(found, type)) throw new Refused(`${found.name} is calculated and cannot be set`);
   const why = found ? found.fixed : whyWithout(extensionOf(called));
   if (why !== undefined)
@@ -56,12 +55,12 @@ export function strayCalled(
   { withOwn: all, whyWithout }: AddedProperties,
   called: string,
   values: Readonly<Record<string, unknown>>,
-  { type, subtype }: For,
+  whose: For,
 ) {
-  const here = all.filter((one) => one.types.includes(type) || Object.hasOwn(values, one.id));
+  const here = all.filter((one) => isOf({ types: one.types }, whose) || Object.hasOwn(values, one.id));
   const found = calledIn(here, called);
-  const { id, types = [], calculated = [] } = found ?? { id: called };
-  const isHad = types.includes(type) && !calculated.includes(type) && isFor(found ?? {}, subtype);
+  const { id } = found ?? { id: called };
+  const isHad = found !== undefined && isOf(found, whose) && !isCalculated(found, whose.type);
   const isKnown = isHad || whyWithout(extensionOf(id)) !== undefined;
   return Object.hasOwn(values, id) && !isKnown ? id : undefined;
 }

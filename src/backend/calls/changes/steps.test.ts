@@ -127,7 +127,7 @@ test('somebody takes a step, also one with files from somebody else', async () =
   expect(taken?.assignee).toMatchObject({ name: 'Rosa' });
   expect(taken?.maker).not.toMatchObject({ name: 'Rosa' });
   await expect(asking.assign({ name: 'Buy eggs lantern-0', stage: 'bake', user: 'ann' })).rejects.toThrow(
-    'is not an asset',
+    'has no stages',
   );
 });
 

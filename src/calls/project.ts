@@ -104,7 +104,6 @@ const slots = z.object({
 const type = z.object({
   id: typeId,
   name: z.string(),
-  article: z.enum(['a', 'an']),
   /** What several are called, as in the middle of a sentence. */
   many: z.string(),
   icon: anyIcon,
@@ -177,7 +176,7 @@ const fitting = {
   /** What explains it: the full path of each file, or the address of a link. */
   files: z.array(z.string()),
 };
-const forSteps = 'glopper show ASSET lists those that fit its open steps';
+const forSteps = 'glopper show NAME lists those that fit its open steps';
 
 export const tools = call({
   kind: 'ask',

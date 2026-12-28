@@ -6,11 +6,12 @@
  * that are saved already would stop being valid or mean something else. `edition.ts` says what else has to happen then.
  */
 import { z } from 'zod';
+import { isWhole } from '#backend/rules/whole-ids.ts';
 import { movedTypes, stagedTypes } from '#backend/rules/work.ts';
 import { address, alone, pullRequest } from '#calls/shapes/address.ts';
 import { EDITION } from './edition.ts';
 import { filterOf } from './filter.ts';
-import { saved } from './json.ts';
+import { type Format, saved } from './json.ts';
 import { moreChoices, property } from './property.ts';
 import {
   anything,
@@ -182,37 +183,52 @@ const plan = z.array(
 );
 
 /** Work that goes through stages. */
-export const staged = saved(
+const throughStages = {
+  name: text,
+  about: text.nullable(),
+  mentions: mentions.max(0, NONE),
+  files: files.max(0, NONE).readonly(),
+  properties: valuesOfRecord,
+  steps: plan,
+  data: anything.nullable(),
+  fork: z
+    .strictObject({
+      origin: z.strictObject({ id, name: text }),
+      stage: word,
+      /** The own hand-in of each step that has to stay as the origin had it, or `null` for one without files. */
+      inherited: z.record(step, id.nullable()),
+      /** What its files were made from and it didn't get, each with the moment it was handed in. One path can have had several. */
+      made_from: z
+        .array(file.omit({ note: true, properties: true }).extend({ sha256: hash.exactOptional(), at: moment }))
+        .min(1)
+        .exactOptional(),
+    })
+    .nullable(),
+};
+const asset = saved(
   WORK,
   z.strictObject({
     type: z.enum(stagedTypes),
     /** Which kind of its type it is, after the extension that brings it. */
     subtype: whole,
-    name: text,
-    about: text.nullable(),
-    mentions: mentions.max(0, NONE),
-    files: files.max(0, NONE).readonly(),
-    properties: valuesOfRecord,
-    steps: plan,
-    data: anything.nullable(),
-    fork: z
-      .strictObject({
-        origin: z.strictObject({ id, name: text }),
-        stage: word,
-        /** The own hand-in of each step that has to stay as the origin had it, or `null` for one without files. */
-        inherited: z.record(step, id.nullable()),
-        /** What its files were made from and it didn't get, each with the moment it was handed in. One path can have had several. */
-        made_from: z
-          .array(file.omit({ note: true, properties: true }).extend({ sha256: hash.exactOptional(), at: moment }))
-          .min(1)
-          .exactOptional(),
-      })
-      .nullable(),
+    ...throughStages,
   }),
 );
+/** Its type is that of an extension, so it has no finer one. */
+const brought = saved(WORK, z.strictObject({ type: whole, ...throughStages }));
 
-/** Whatever its type says it is. */
-export const work = saved(WORK, z.discriminatedUnion('type', [task.says, staged.says]));
+type OfAsset = Says<typeof asset>;
+export interface StagedWork extends Omit<OfAsset, 'subtype'>, Partial<Pick<OfAsset, 'subtype'>> {}
+export type Work = Task | StagedWork;
+
+/** How a record of this type with stages is saved. */
+export const staged = (type: string): Format<StagedWork> => (isWhole(type) ? brought : asset);
+
+/** How a record is saved whose type isn't known yet. */
+export const typed: Format<{ type: string }> = { says: z.looseObject({ type: z.string() }) };
+const own = saved(WORK, z.discriminatedUnion('type', [task.says, asset.says]));
+/** Whatever its type says it is. One that nobody can know is refused as if Glopper brought it. */
+export const work = (type: string): Format<Work> => (isWhole(type) ? brought : own);
 
 /** A part of a record. Its file is called after its ID. */
 export const part = saved(1, z.strictObject({ name: text, parent: word.nullable(), steps: plan, deleted }));
@@ -230,6 +246,4 @@ export type Properties = Says<typeof properties>;
 export type Pages = Says<typeof pages>;
 export type User = Says<typeof user>;
 export type Task = Says<typeof task>;
-export type StagedWork = Says<typeof staged>;
-export type Work = Task | StagedWork;
 export type Part = Says<typeof part>;

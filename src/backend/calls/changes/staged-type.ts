@@ -1,51 +1,78 @@
-/** Finds the type of a new record, and what it has to go through. */
+/** Finds the type of a new record. */
 import { allCalled } from '#backend/rules/names.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { ExtensionHere } from '#backend/cache/setup.ts';
-import type { StagedWork } from '#backend/files/formats.ts';
-import { neededIn } from '#backend/rules/staged-type.ts';
+import { definitions } from '#backend/rules/definitions.ts';
 import { idsOf, toUse } from '#backend/rules/lists.ts';
 import type { StagedType } from '#backend/rules/shapes.ts';
 import { allBrought } from '#backend/rules/whole-ids.ts';
+import { isWork } from '#backend/rules/work.ts';
 import { usable } from './checked.ts';
 
 /** A type with the extension it is from. */
-interface Found {
+export interface Found {
   readonly here: ExtensionHere;
   readonly type: StagedType;
 }
 
-/** The one type somebody means. Two extensions can have one with the same name. */
-export function stagedTypeCalled(now: Now, called: string): Found {
-  const all = [...now.setup.withTypes.values()];
-  const without = [...now.setup.without.values()];
-  if (all.every(({ unknown }) => unknown !== undefined)) {
-    const none = 'This project has no extension with asset types yet. Add one with glopper install';
-    throw new Refused(without.length > 0 ? without : none);
-  }
-  const { choices = [] } = now.setup.collections.properties.find(({ id }) => id === 'asset-type') ?? {};
+/** The types that a property lists, with the names it has for them. Two extensions can have one with the same name. */
+function listed({ setup }: Now, property: 'asset-type' | 'type') {
+  const { choices = [] } = setup.collections.properties.find(({ id }) => id === property) ?? {};
   const names = new Map(choices.map(({ id, name }) => [id, name]));
-  const kinds = all.flatMap((here) =>
+  const all = [...setup.withTypes.values()].flatMap((here) =>
     Array.from(here.types.values(), (type) => ({ id: type.id, name: type.name, here, type })),
   );
-  const shown = kinds.map((one) => ({ id: one.id, name: names.get(one.id) ?? one.name, one }));
-  const own = allBrought(kinds, called);
-  const [found, ...others] = own.length > 0 ? own : allCalled(shown, called).map(({ one }) => one);
-  if (!found) {
-    const why = `${called} is not an asset type here${toUse(shown.map(({ name }) => name))}`;
-    throw new Refused([why, ...without]);
-  }
-  if (others.length > 0) {
-    const whole = idsOf([found, ...others]).join(' or ');
-    throw new Refused(`Multiple extensions define asset type ${called}. Use ${whole}`);
-  }
+  return all.flatMap((one) => {
+    const shown = names.get(one.id);
+    return shown === undefined ? [] : [{ ...one, shown }];
+  });
+}
+type Listed = ReturnType<typeof listed>;
+
+/** All that somebody can mean, by what their extensions call them or else by the names they have here. */
+function calledIn(all: Listed, called: string): Listed {
+  const own = allBrought(all, called);
+  if (own.length > 0) return own;
+  const shown = all.map((one) => ({ id: one.id, name: one.shown, one }));
+  return allCalled(shown, called).map(({ one }) => one);
+}
+
+function onlyOne([found, ...others]: Listed, what: string, called: string): Found | undefined {
+  if (found && others.length > 0)
+    throw new Refused(`Multiple extensions define ${what} ${called}. Use ${idsOf([found, ...others]).join(' or ')}`);
+  return found;
+}
+
+/** Nobody can add anything while something is wrong with the extension of its type. */
+export function usableType(found: Found): Found {
   usable(found.here);
   return found;
 }
 
-/** With every stage its type has to go through, and at least one. */
-export function stepsFor(type: StagedType): StagedWork['steps'] {
-  const needed = neededIn(type);
-  return (needed.length > 0 ? needed : type.stages.slice(0, 1)).map(({ id }) => ({ stage: id }));
+/** The one asset type somebody means. */
+export function stagedTypeCalled(now: Now, called: string): Found {
+  const all = listed(now, 'asset-type');
+  const without = [...now.setup.without.values()];
+  if (all.length === 0) {
+    const none = 'This project has no extension with asset types yet. Add one with glopper install';
+    throw new Refused(without.length > 0 ? without : none);
+  }
+  const found = onlyOne(calledIn(all, called), 'asset type', called);
+  if (found) return usableType(found);
+  throw new Refused([`${called} is not an asset type here${toUse(all.map(({ shown }) => shown))}`, ...without]);
+}
+
+/** Those of Glopper that somebody can add. */
+const OWN = definitions.types.filter(({ id }) => id === 'user' || isWork(id));
+
+/** The type of a new record: one of Glopper by its ID, or one that an extension brings. */
+export function typeCalled(now: Now, called: string): string | Found {
+  const [own] = allCalled(OWN, called);
+  if (own) return own.id;
+  const all = listed(now, 'type');
+  const found = onlyOne(calledIn(all, called), 'type', called);
+  if (found) return found;
+  const names = [...OWN.map(({ id }) => id), ...all.map(({ shown }) => shown.toLowerCase())];
+  throw new Refused([`${called} is not a type here${toUse(names)}`, ...now.setup.without.values()]);
 }

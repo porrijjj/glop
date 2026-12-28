@@ -15,7 +15,7 @@ type Sets = ReturnType<typeof taskWith>['sets'];
 function setStaged(now: Before, saved: SavedStaged, said: Said, all: Change): Sets {
   const here = extensionFor(now, saved);
   let sets: Sets = [];
-  all.edit(formats.staged, textOf(saved.place), (before) => {
+  all.edit(formats.staged(saved.type), textOf(saved.place), (before) => {
     const { text, ...after } = stagedWith(now, { ...saved, text: before }, said, saved.id);
     ({ sets } = after);
     checkStaged(now, here, { ...saved, text }, saved);

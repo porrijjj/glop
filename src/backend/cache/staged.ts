@@ -9,7 +9,7 @@ import { shownIn } from './made/shown.ts';
 import { standingOf } from './made/standing.ts';
 
 export function stagedItems({ value: saved, problems }: Read<SavedStaged>, { media, setup, types }: From): Item[] {
-  const here = setup.extensionOf(saved.subtype);
+  const here = setup.extensionOf(saved.stagedType);
   if (saved.folder !== undefined) media.know(shownIn(saved.folder, saved.events, saved.text.fork?.made_from));
   const standing = standingOf(saved, { ...here, setup }, media);
   return [

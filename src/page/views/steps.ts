@@ -70,10 +70,9 @@ export function backInReview({ validations }: Step, { why, validations: again }:
   return `Back in review: only the new ${isSeveral ? 'results' : 'result'} for ${and(names)} ${isSeveral ? 'need' : 'needs'} review.`;
 }
 
-/** Everything one row still waits for, the whole asset last. A long list is cut short, and `all` has the rest. */
+/** Everything one row still waits for, the whole last. A long list is cut short, and `all` has the rest. */
 export function waitedFor(parts: readonly string[], withWhole: boolean) {
-  const whole = parts.length > 0 ? 'the whole asset' : 'Whole asset';
-  const names = withWhole ? [...parts, whole] : parts;
+  const names = withWhole ? [...parts, 'Whole'] : parts;
   if (names.length <= 4) return { says: and(names) };
   return { says: `${names.slice(0, 3).join(', ')} and ${names.length - 3} more`, all: and(names) };
 }

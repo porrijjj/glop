@@ -8,30 +8,52 @@ import type { Added } from './added.ts';
 import { addedTo, type Declared, grown, own } from './of-types.ts';
 import type { Property } from './properties.ts';
 
-/** Two extensions can have a type with one name. Those say which extension they are from. */
-export function typeOf(
-  { id: extension, name: owner, asset_types: types }: Extension,
-  { extensions }: Declared,
-): Property {
-  const all = extensions.flatMap((one) => one.asset_types.map(({ name }) => name.toLowerCase()));
+/** These types of an extension as choices. Two extensions can have one with the same name, and those say whose they are. */
+function choicesOf({ id: extension, name: owner }: Extension, types: Extension['types'], { extensions }: Declared) {
+  const all = extensions.flatMap((one) => one.types.map(({ name }) => name.toLowerCase()));
   const isShared = (name: string) => all.filter((other) => other === name.toLowerCase()).length > 1;
-  return {
-    ...own('asset-type'),
-    choices: types.map(({ id, name, about }) => ({
-      id: wholeId(extension, id),
-      name: isShared(name) ? `${name} (${owner})` : name,
-      about,
-    })),
-  };
+  return types.map(({ id, name, about }) => ({
+    id: wholeId(extension, id),
+    name: isShared(name) ? `${name} (${owner})` : name,
+    about,
+  }));
 }
 
-export const stageOf = ({ stages, asset_types: types }: Extension): Property => ({
+const isFiner = ({ of }: Extension['types'][number]) => of !== undefined;
+/** The types that an extension brings and that are no finer ones of one of Glopper. */
+export const typesOf = ({ id, types }: Extension): string[] =>
+  types.filter((one) => !isFiner(one)).map((one) => wholeId(id, one.id));
+/** Whether it has any finer types of one of Glopper, or can have some while nobody can use it. */
+export const hasFiner = ({ types }: Extension): boolean => types.length === 0 || types.some(isFiner);
+
+/** Its finer types, which say which kind of asset something is. */
+export const finerOf = (extension: Extension, declared: Declared): Property => ({
+  ...own('asset-type'),
+  choices: choicesOf(extension, extension.types.filter(isFiner), declared),
+});
+
+/** What a record of its own types can be. */
+export const typeOf = (extension: Extension, declared: Declared): Property => ({
+  ...own('type'),
+  choices: choicesOf(
+    extension,
+    extension.types.filter((one) => !isFiner(one)),
+    declared,
+  ),
+});
+
+/** Which of its types its validations and tools are for. */
+export const appliesTo = (extension: Extension, declared: Declared): Property => ({
+  ...own('applies-to'),
+  choices: choicesOf(extension, extension.types, declared),
+});
+
+export const stageOf = ({ stages }: Extension, types: Extension['types']): Property => ({
   ...own('stage'),
-  choices: stages.map(({ id, name }) => ({
-    id,
-    name,
-    types: types.filter((type) => type.stages.includes(id)).map((type) => type.id),
-  })),
+  choices: stages.flatMap(({ id, name }) => {
+    const having = types.filter((type) => type.stages.includes(id)).map((type) => type.id);
+    return having.length === 0 ? [] : [{ id, name, types: having }];
+  }),
 });
 
 const isOf =
@@ -39,9 +61,10 @@ const isOf =
   ({ subtypes }: Pick<RecordProperty, 'subtypes'>): boolean =>
     subtypes === undefined || subtypes.some((type) => extensionOf(type) === extension);
 
-/** The same with only what the records of this extension can have. */
-export function forStagedOf({ id }: Extension, declared: Declared): Declared {
-  const isHere = isOf(id);
+/** The same with only what can be said of its finer types, or of its own, which have none of those. */
+export function forStagedOf({ id }: Extension, declared: Declared, which: 'finer' | 'own'): Declared {
+  const isHere =
+    which === 'finer' ? isOf(id) : ({ subtypes }: Pick<RecordProperty, 'subtypes'>) => subtypes === undefined;
   const withThose = (one: Added) =>
     typeof one.choices === 'object' ? Object.assign({}, one, { choices: one.choices.filter(isHere) }) : one;
   return { ...declared, properties: declared.properties.filter(isHere).map(withThose) };
@@ -53,6 +76,7 @@ export function askedBy(extension: Extension, declared: Declared): Readonly<Reco
   const others = addedTo(
     { ...declared, properties: declared.properties.filter(({ id }) => asked.has(id)) },
     ...stagedTypes,
+    ...typesOf(extension),
   );
   return Object.fromEntries(
     Object.entries(grown(declared)).map(([id, all], at) => {

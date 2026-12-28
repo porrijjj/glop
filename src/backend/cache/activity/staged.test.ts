@@ -23,6 +23,7 @@ function saidAfter(...events: readonly StagedEvent[]) {
   const saved: SavedStaged = {
     type: text.type,
     subtype: text.subtype,
+    stagedType: text.subtype,
     id: 'layer-cake',
     place: 'layer-cake',
     text: { ...text, steps: [{ stage: 'bake' }], data: null, fork: null },

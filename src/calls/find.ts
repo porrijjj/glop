@@ -82,7 +82,7 @@ const stretch = z.strictObject({
 
 export const find = call({
   kind: 'ask',
-  help: 'List epics, tasks, assets, or activity',
+  help: 'List work, users, or activity',
   words: ['words...'],
   others: 'filters',
   onlyPage: ['folds', 'stretches', 'headings', 'keep'],

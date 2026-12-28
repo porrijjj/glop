@@ -1,4 +1,4 @@
-/** Everything somebody can do with a step of an asset: hand in what they made, and judge what is handed in. */
+/** Everything somebody can do with a step: hand in what they made, and judge what is handed in. */
 import { z } from 'zod';
 import { atStep, call, inProject, record, signed, version } from './call.ts';
 import { asset } from './shapes/asset.ts';
@@ -26,7 +26,7 @@ const judging = (file: typeof path) => ({
     .array(file)
     .min(1, 'provide at least one file or omit this option')
     .optional()
-    .describe('Evidence files (files outside the asset folder are copied into its evidence/ folder)'),
+    .describe('Evidence files (files outside the asset’s folder are copied into its evidence/ folder)'),
 });
 
 const gives = z.object({
@@ -78,7 +78,7 @@ const handingIn = (file: typeof path) =>
       .record(file, fileInfo)
       .optional()
       .describe(
-        'Metadata for a file, replacing previous info, such as {"note": "Why it is there", "sources": [{"file": "another file of the asset"}, {"name": "Bell", "author": "Creator", "link": "https://…", "license": {"name": "CC BY 4.0"}}], "tools": [{"name": "Mixer", "version": "2.1"}]}. Use "sources": "none" if there are no external sources',
+        'Metadata for a file, replacing previous info, such as {"note": "Why it is there", "sources": [{"file": "another of its files"}, {"name": "Bell", "author": "Creator", "link": "https://…", "license": {"name": "CC BY 4.0"}}], "tools": [{"name": "Mixer", "version": "2.1"}]}. Use "sources": "none" if there are no external sources',
       ),
   });
 

@@ -5,7 +5,7 @@ import type { Extension } from '#backend/rules/shapes.ts';
 import { OF_ASSETS } from '#backend/rules/statuses.ts';
 import { isWork, movedTypes, stagedTypes, workTypes } from '#backend/rules/work.ts';
 import { type Kind, WORK } from './item.ts';
-import { askedBy, forStagedOf, stageOf, typeOf } from './of-extensions.ts';
+import { appliesTo, askedBy, finerOf, forStagedOf, hasFiner, stageOf, typeOf, typesOf } from './of-extensions.ts';
 import { addedTo, type Declared, grown, ofStatuses, ofTypes, own, statusOf } from './of-types.ts';
 import { countedLast, Ids, isOfUsers, isStatus, type Property, together } from './properties.ts';
 
@@ -78,36 +78,63 @@ const slotsFor = (types: readonly string[], { added = [], instead = {} }: More):
     }),
   );
 
-/** The records of one extension. No tab shows only those, but their properties are declared together. */
-function assetsOf(extension: Extension, all: Declared, named: Naming): Collection {
-  const declared = forStagedOf(extension, all);
-  const added = addedTo(declared, ...stagedTypes);
-  const subtype = typeOf(extension, all);
+interface Staged extends Pick<Collection, 'name' | 'kinds' | 'types'> {
+  /** What says which of the types each is. */
+  readonly which: Property;
+  readonly declared: Declared;
+  readonly stage: Property;
+}
+
+/** Records with stages of one extension. No tab shows only those, but their properties are declared together. */
+function stagedOf({ which, declared, stage, ...its }: Staged, named: Naming): Collection {
+  const { types } = its;
+  const added = addedTo(declared, ...types);
   const instead = {
     ...grown(declared),
     status: [named(statusOf(OF_ASSETS))],
-    [subtype.id]: [subtype],
-    stage: [named(stageOf(extension))],
+    [which.id]: [which],
+    stage: [named(stage)],
   };
-  const properties = ofTypes(stagedTypes, { order: NAME, added, instead });
+  const properties = ofTypes(types, { order: NAME, added, instead });
   return {
-    name: 'assets',
-    kinds: ['assets'],
-    types: stagedTypes,
+    ...its,
     properties,
     order: NAME,
-    slots: slotsFor(stagedTypes, { added, instead }),
+    slots: slotsFor(types, { added, instead }),
     inTable: onlyInTable(properties, added),
   };
 }
 
+/** Its assets, if it has any asset type. */
+function assetsOf(extension: Extension, all: Declared, named: Naming): Collection[] {
+  if (!hasFiner(extension)) return [];
+  const stage = stageOf(
+    extension,
+    extension.types.filter(({ of }) => of !== undefined),
+  );
+  const its = { which: finerOf(extension, all), declared: forStagedOf(extension, all, 'finer'), stage };
+  return [stagedOf({ ...its, name: 'assets', kinds: ['assets'], types: stagedTypes }, named)];
+}
+
+/** The records of the types it brings itself, which only stand among all work. */
+function broughtBy(extension: Extension, all: Declared, named: Naming): Collection[] {
+  const types = typesOf(extension);
+  if (types.length === 0) return [];
+  const stage = stageOf(
+    extension,
+    extension.types.filter(({ of }) => of === undefined),
+  );
+  const its = { which: typeOf(extension, all), declared: forStagedOf(extension, all, 'own'), stage };
+  return [stagedOf({ ...its, name: 'work', kinds: ['brought'], types }, named)];
+}
+
 /** What an extension has to work with. */
 function helpOf(extension: Extension, declared: Declared, named: Naming): Collection[] {
-  const subtype = typeOf(extension, declared);
+  const subtype = appliesTo(extension, declared);
   const instead = {
     ...askedBy(extension, declared),
     [subtype.id]: [subtype],
-    stage: [named(stageOf(extension))],
+    stage: [named(stageOf(extension, extension.types))],
   };
   return [
     {
@@ -160,13 +187,14 @@ function every(all: readonly Collection[]): Collection[] {
 /** Everything that is open, done or canceled. That is also a record with stages while nobody has its extension, and what nobody can read. */
 function workOf(all: readonly Collection[]): Collection {
   const work = all.filter(({ types }) => types.some(isWork));
+  const types = [...new Set([...workTypes, ...work.flatMap((one) => one.types)])];
   return {
     name: 'work',
     kinds: WORK,
-    types: workTypes,
+    types,
     properties: together(work.map((one) => one.properties)),
     order: NAME,
-    ...shownOf(workTypes, work),
+    ...shownOf(types, work),
   };
 }
 
@@ -226,16 +254,17 @@ export function collectionsOf(declared: Declared): Collections {
   // What the project calls its own comes first, so its IDs stay as they are
   const tasks = tasksOf(declared, naming(''));
   const team = teamOf(declared);
-  const assets = declared.extensions.map((one) => assetsOf(one, declared, naming(one.id)));
+  const assets = declared.extensions.flatMap((one) => assetsOf(one, declared, naming(one.id)));
+  const brought = declared.extensions.flatMap((one) => broughtBy(one, declared, naming(one.id)));
   const help = declared.extensions.flatMap((one) => helpOf(one, declared, naming(one.id)));
   const ofKind = (kind: Kind) => help.filter(({ kinds }) => kinds.includes(kind));
   const types = assets.map((one) => one.properties.filter(({ id }) => subtypes.has(id)));
   const activity = activityOf(declared);
-  const lists = [tasks, team, ...assets, ...help];
+  const lists = [tasks, team, ...assets, ...brought, ...help];
   const all = [
     tasks,
     team,
-    workOf([...assets, tasks, team]),
+    workOf([...assets, ...brought, tasks, team]),
     ...every(assets),
     ...every(ofKind('validations')),
     ...every(ofKind('tools')),

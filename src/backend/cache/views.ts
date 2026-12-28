@@ -1,6 +1,6 @@
 /** Which views a tab offers. */
 import { hasRecords, type RecordView, type View } from '#backend/files/view.ts';
-import { definitions } from '#backend/rules/definitions.ts';
+import { canDo } from '#backend/rules/definitions.ts';
 import { idsOf, toUse } from '#backend/rules/lists.ts';
 import { extensionOf, isWhole } from '#backend/rules/whole-ids.ts';
 import type { Collection } from './collections.ts';
@@ -11,9 +11,6 @@ import { type Tab, typesLeft } from './tabs.ts';
 interface Known {
   readonly views: readonly View[];
 }
-
-/** The view that the records of each type start in. */
-const STARTS = new Map(definitions.types.map(({ id, view = 'grid' }) => [id, view]));
 
 /** Those that show records. */
 export const recordViews = ({ views }: Known): readonly RecordView[] => views.filter(hasRecords);
@@ -32,7 +29,7 @@ export function viewsOf(
   const [named] = views.flatMap((id) => known.find((one) => one.id === id) ?? []);
   if (named) return { all: known.filter(({ id }) => views.includes(id)), first: named };
   const own = known.filter(({ id, lines }) => !isWhole(id) && (lines === 'days') === (happened === true));
-  const starts = new Set(typesLeft(tab, types).map((type) => STARTS.get(type)));
+  const starts = new Set(typesLeft(tab, types).map((type) => canDo(type)?.view ?? 'grid'));
   const usual = starts.size === 1 ? starts.values().next().value : 'grid';
   const first = own.find(({ id }) => id === usual) ?? own[0];
   if (!first) throw new Error('Glopper has no view of its own for this');

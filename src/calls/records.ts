@@ -1,4 +1,4 @@
-/** Everything somebody can do with an epic, a task or an asset itself, and how somebody joins the team. What is made for an asset comes with its steps. */
+/** Everything somebody can do with a record itself, and how somebody joins the team. What is made for one with stages comes with its steps. */
 import { z } from 'zod';
 import { atStep, call, inProject, record, signed, version } from './call.ts';
 import { asset } from './shapes/asset.ts';
@@ -17,8 +17,8 @@ const said = {
   description: words
     .nullable()
     .optional()
-    .describe('Description in Markdown (what is wanted, what the asset is for, or what a user does)'),
-  mentions: allOf(record).optional().describe('Assets referenced by a task or epic'),
+    .describe('Description in Markdown (what is wanted, what it is for, or what a user does)'),
+  mentions: allOf(record).optional().describe('Work that a task or epic mentions'),
   properties: z
     .record(words, z.union([value, z.array(value), z.null()]))
     .optional()
@@ -29,7 +29,7 @@ const instructions = 'Instructions in Markdown for an agent user, shown at the t
 
 /** What somebody can say about a new user. Nothing keeps who added them, since a user has no activity of their own. */
 export const newUser = {
-  type: z.enum(['epic', 'task', 'asset', 'user']).describe('Type to add'),
+  type: words.describe('Type to add: epic, task, asset, user, or a type from an extension'),
   name: words.describe('Record name'),
   description: said.description,
   userType: userType.optional().describe('Whether the user is a person or an agent (required for users)'),
@@ -39,7 +39,7 @@ export const newUser = {
 
 export const add = call({
   kind: 'change',
-  help: 'Add an epic, task, asset, or team user',
+  help: 'Add a task, epic, asset, team user, or a type from an extension',
   words: ['type', 'name'],
   others: 'properties',
   takes: z.strictObject({
@@ -62,21 +62,21 @@ export const add = call({
 /** What it has, except for what is wrong there. */
 const givesSecond = gives.extend({ leftOut: z.array(leftOut) });
 
-/** An asset that begins with what another one has. */
+/** A record that begins with what another one has. */
 const second = {
-  called: words.optional().describe('Asset name. Uses the folder name if left out'),
+  called: words.optional().describe('Name. Uses the folder name if left out'),
   id: newRecordId.optional().describe('Optional idempotency ID so retries do not duplicate the fork'),
 };
 
 export const fork = call({
   kind: 'change',
-  help: 'Fork an asset from a stage into a new asset without changing the original',
+  help: 'Fork work from a stage into new work without changing the original',
   words: ['name', 'stage', 'folder'],
   takes: z.strictObject({
     ...inProject,
     name: record,
     stage: words.describe('Stage ID or name to diverge from. Earlier stages must be Done and stay fixed in the fork'),
-    folder: path.describe('New folder path for the fork, relative to the project folder'),
+    folder: path.optional().describe('New folder path relative to the project folder, for an asset only'),
     ...second,
     ...signed,
   }),
@@ -97,7 +97,7 @@ export const newId = call({
 
 export const set = call({
   kind: 'change',
-  help: 'Edit an epic, task, asset, or user',
+  help: 'Edit a record or user',
   words: ['name'],
   others: 'properties',
   takes: z.strictObject({
@@ -118,7 +118,9 @@ export const move = call({
   takes: z.strictObject({
     ...inProject,
     name: record,
-    status: words.describe('New status. Asset status is computed from files and reviews, except when canceling'),
+    status: words.describe(
+      'New status. For work with stages, status is computed from files and reviews, except when canceling',
+    ),
     why: words.optional().describe('Reason for canceling'),
     ...signed,
   }),
@@ -127,7 +129,7 @@ export const move = call({
 
 export const resume = call({
   kind: 'change',
-  help: 'Resume a canceled asset',
+  help: 'Resume canceled work with stages',
   words: ['name'],
   takes: z.strictObject({ ...inProject, name: record, ...signed }),
   gives,
@@ -135,17 +137,19 @@ export const resume = call({
 
 export const assign = call({
   kind: 'change',
-  help: 'Assign an epic, task, or asset step to someone',
+  help: 'Assign work, or a step of it, to someone',
   words: ['name', 'user'],
   takes: z.strictObject({
     ...inProject,
     name: record,
-    user: someone.nullable().describe('Assignee (user ID or name). For an asset, can also be someone outside the team'),
+    user: someone
+      .nullable()
+      .describe('Assignee (user ID or name). For work with stages, can also be someone outside the team'),
     ...atStep,
     ...signed,
   }),
   gives: gives.extend({
-    /** The one of an asset that this was about, with the asset as it is afterwards. */
+    /** The one that this was about, with everything else as it is afterwards. */
     step: stepId.exactOptional(),
     asset: asset.exactOptional(),
   }),

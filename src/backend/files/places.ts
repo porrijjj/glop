@@ -68,7 +68,9 @@ export const textOf = (record: string): string => `${record}/work.json`;
 export const partsOf = (record: string): string => `${record}/parts`;
 export const partAt = (record: string, id: string): string => wordAt(partsOf(record), id);
 export const eventsOf = (record: string): string => `${record}/${EVENTS}`;
-/** Copies of files that belong to a task or to a comment on any record. A record with stages has its own files in its own folder. */
+/** What a record with stages of a type from an extension hands in. An asset has a folder of the project for that. */
+export const madeOf = (record: string): string => `${record}/made`;
+/** Copies of files that belong to a task or to a comment on any record. */
 export const allFilesOf = (record: string): string => `${record}/files`;
 /**
  * Those of one comment, in the folder of its event, or those of the task itself, in one of an ID of its own. So two people can
@@ -130,7 +132,7 @@ export const isAlong = (one: string, other: string): boolean => isIn(one, other)
 export const folderOf = (place: string | undefined): string | undefined =>
   place?.slice(0, Math.max(0, place.lastIndexOf('/')));
 
-const EVENT_FOLDER = new RegExp(`^${HOME}/(?:[^/]+/)+${EVENTS}/`, 'u');
+const EVENT_FOLDER = new RegExp(`^${HOME}/(?:(?!made/)[^/]+/)+${EVENTS}/`, 'u');
 /** Whether a file is among the events of a record. */
 export const isEvent = (place: string): boolean => EVENT_FOLDER.test(place);
 

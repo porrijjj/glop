@@ -1,6 +1,6 @@
 # Working with Glopper
 
-A project with a `glopper` folder stores its epics, tasks, and assets there. Use the `glopper` command for all of them, and never edit their files directly. The CLI catches errors and suggests how to fix them.
+A project with a `glopper` folder stores its epics, tasks, assets, and other work there. Use the `glopper` command for all of it, and never edit their files directly. The CLI catches errors and suggests how to fix them.
 
 Edit only the project's settings files directly: its name in `project.json`, plus `statuses.json`, `properties.json`, and `pages.json`. Run `glopper project` afterward to list any problems.
 
@@ -21,7 +21,7 @@ Every file starts with a `format` number that tells Glopper how to read it. Keep
 1. Identify yourself by setting `GLOPPER_BY` to your name (or passing `--by NAME` to commands). Agents also set `GLOPPER_INFO` with event details, such as `agent-model=NAME, agent-effort=NAME`.
    Once `GLOPPER_BY` is set, every `glopper guide` (including `making`, `reviewing`, and extension guides) starts with your agent's instructions. Run `glopper guide` again and follow them. Only edit an agent's instructions when a person asks: `glopper set NAME --instructions TEXT`.
 2. Run `glopper project` to view the project configuration, statuses, and properties.
-3. Run `glopper find` to list the work, and `glopper show NAME` to see everything about one task or asset, including its open comments. Read those before you start.
+3. Run `glopper find` to list the work, and `glopper show NAME` to see everything about one of them, including its open comments. Read those before you start.
    When given a `glopper://` link (such as `glopper://PROJECT/RECORD/COMMENT`), run `glopper show LINK` from any folder to view that exact record, comment, or reply. Other commands also accept it in place of the record and comment.
 4. Run `glopper help COMMAND` for help on any command.
 
@@ -37,9 +37,9 @@ An agent user represents a role with its own instructions (such as Reviewer or W
 
 ## Next guides
 
-- **Make or change an asset:** `glopper guide making`
-- **Review an asset:** `glopper guide reviewing`
-- **Work on a specific asset type:** its extension's guide. The list below names the ones on this computer.
+- **Make or change an asset, or other work with stages:** `glopper guide making`
+- **Review it:** `glopper guide reviewing`
+- **Work on a specific type:** its extension's guide. The list below names the ones on this computer.
 
 A task about anything else needs no other guide.
 
@@ -66,4 +66,4 @@ A task about anything else needs no other guide.
 
 ## Writing extensions
 
-Run `glopper guide extending` to learn how to write an extension with your own asset types, validations, tools, or guide.
+Run `glopper guide extending` to learn how to write an extension with your own types, validations, tools, or guide.

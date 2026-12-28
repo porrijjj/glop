@@ -40,14 +40,14 @@ interface FilesProps {
   place: string;
 }
 
-function Files({ known: { asset, names }, step, place }: FilesProps) {
+function Files({ known: { row, asset, names }, step, place }: FilesProps) {
   const shown = useShown()(names);
   const stage = asset?.stages.find(({ id }) => id === step.stage);
   return (
     <Room>
       <Kept place={place} />
       {step.note !== undefined && <Ahead note={step.note} />}
-      {asset && stage && <StepHolds {...{ shown, asset, stage, step, place }} />}
+      {asset && stage && <StepHolds record={row} {...{ shown, asset, stage, step, place }} />}
     </Room>
   );
 }

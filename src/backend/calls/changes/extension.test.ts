@@ -31,7 +31,7 @@ test.each([
   'the assets of an extension with a mistake are shown, but nobody changes them before it is corrected: %j',
   async (other, wrong) => {
     const { asking } = bakeryWith(other);
-    const why = `Cannot change assets of Cakes until this is fixed: ${wrong}`;
+    const why = `Cannot change work from Cakes until this is fixed: ${wrong}`;
     expect((await asking.project()).notices.join('\n')).toContain(why);
     expect((await asking.show({ name: CAKE })).asset?.steps.length).toBeGreaterThan(0);
     await expect(asking.live({ name: CAKE, part: 'base', files: ['base.txt'] })).rejects.toThrow(why);
@@ -62,18 +62,18 @@ test.each([
 test.each([
   [
     'type',
-    { asset_types: [{ ...EXTENSION.asset_types[0], id: 'pie' }], choices: [], tools: [], validations: [] },
-    'Unknown asset type cakes/cake',
+    { types: [{ ...EXTENSION.types[0], id: 'pie' }], choices: [], tools: [], validations: [] },
+    'Unknown type cakes/cake',
   ],
   [
     'stage',
     {
-      asset_types: [{ ...EXTENSION.asset_types[0], stages: ['fry', 'pack'] }],
+      types: [{ ...EXTENSION.types[0], stages: ['fry', 'pack'] }],
       stages: [{ ...EXTENSION.stages[0], id: 'fry' }, EXTENSION.stages[1]],
       tools: [],
       validations: [],
     },
-    'stage bake is not in asset type cake',
+    'stage bake is not in type cake',
   ],
 ])('the files of an asset stay in sight when its extension calls its %s something else', async (_, other, why) => {
   const { asking } = bakeryWith(other);

@@ -1,6 +1,6 @@
 # Writing an extension
 
-An extension is a folder with an `extension.json` file. It can add asset types with their stages, tags, validations, and tools. It can also add icons, file types, views, sections, tabs, properties and a guide, with or without asset types. Here a made-up `flags` extension grows step by step.
+An extension is a folder with an `extension.json` file. It can add asset types and types of its own with their stages, tags, validations, and tools. It can also add icons, file types, views, sections, tabs, properties and a guide, with or without types. Here a made-up `flags` extension grows step by step.
 
 ## Minimal extension
 
@@ -8,11 +8,11 @@ Make a folder `flags` outside any project, and put this in `flags/extension.json
 
 ```json
 {
-  "format": 3, "id": "flags", "name": "Flags", "version": "0.1.0",
+  "format": 4, "id": "flags", "name": "Flags", "version": "0.1.0",
   "about": "Make, change or review flags. Use it for every banner in a game.",
   "needs": [{ "id": "glopper", "version": "0.0.0" }],
-  "asset_types": [{
-    "id": "banner", "name": "Banner", "about": "Hangs from a pole.", "stages": ["sketch", "cloth"],
+  "types": [{
+    "id": "banner", "of": "asset", "name": "Banner", "about": "Hangs from a pole.", "stages": ["sketch", "cloth"],
     "approval": { "by": ["person", "agent"], "open_results": "block" }
   }],
   "stages": [
@@ -24,7 +24,8 @@ Make a folder `flags` outside any project, and put this in `flags/extension.json
 
 - `about` tells agents when to use this extension. It is all they read before deciding.
 - `needs` names the oldest Glopper version that can use it. Run `glopper --version` to see yours. For a beta such as `0.1.0-beta.1`, write `0.1.0` (which also works with betas of `0.1.0`).
-- `approval` sets who can approve steps for this asset type. With `block`, nobody can approve while a result is open.
+- `"of": "asset"` makes it an asset type. Leave it out for [a type of its own](#types-of-its-own).
+- `approval` sets who can approve steps for this type. With `block`, nobody can approve while a result is open.
 
 ## Try it
 
@@ -69,8 +70,33 @@ Add these lists to `extension.json` in any order:
 - With `"filter": { "flags/size": "small" }` or `"filter": { "tags": "flags/torn" }`, a validation or tool applies only to assets with that choice. Multiple choices for one property match any of them, multiple properties match all of them, and `not` excludes matching assets. Use `files` to list images or documents that explain it.
 - With `"requires": ["flags/size"]` in a stage, nobody can approve the stage until the asset has a choice for that property.
 - `requires` and `filter` can only reference `tags` and your extension's own saved choice properties. If an asset has a choice in one of these that doesn't apply to its asset type, it is marked Invalid until fixed. With `"optional": ["sketch"]` in an asset type, assets only include that stage when planned.
-- Keep each `id` once an asset uses it. You can change a `name` anytime.
+- Keep each `id` once a record uses it. You can change a `name` anytime.
 - When an update adds a required validation, each approved step it applies to returns to In review until a result is recorded and approved. No other change to a validation reopens a step. If existing steps must be validated again, add a validation with a new `id`.
+
+## Types of its own
+
+Not all work with stages is an asset. A story goes through stages too, but it has no folder in the game. A type without `of` stands beside Epic, Task and Asset: it has its own name and icon, and people can add it, filter by it and mention it like a task.
+
+```json
+"types": [{
+  "id": "legend", "name": "Legend", "many": "Legends", "icon": "text",
+  "about": "The story behind a flag.", "stages": ["text"],
+  "approval": { "by": ["person"], "open_results": "allowed" }
+}],
+"stages": [
+  { "id": "text", "name": "Text", "goal": "Write what happened.", "done": "It reads well aloud.", "holds": "one" }
+]
+```
+
+```
+glopper add legend "The torn banner"
+```
+
+- `many` is the name for several of them, and `icon` an icon of Glopper or one of [your own](#icons).
+- It has stages, parts, validations, tools, reviews and comments like an asset. It belongs to one epic, and has no asset type, tags, branch or pull request.
+- Its files are in `made/` in the folder of the record, so it needs no `--folder`.
+- To limit a property to it, use `"types": { "flags/legend": "saved" }`. To limit a validation or tool to it, use `"types": ["legend"]`.
+- No other type of the project can have the same name. One called Task, for example, is refused.
 
 ## A guide
 

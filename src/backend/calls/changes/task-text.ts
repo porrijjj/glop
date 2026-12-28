@@ -2,6 +2,8 @@
 import type { Before } from '#backend/calls/does.ts';
 import type { Task } from '#backend/files/formats.ts';
 import type { SavedTask } from '#backend/files/read.ts';
+import { BROUGHT } from '#backend/rules/definitions.ts';
+import { workTypes } from '#backend/rules/work.ts';
 import { idsIn, type Said } from './said.ts';
 import { type Sets, valuesWith } from './values-text.ts';
 
@@ -22,7 +24,7 @@ export function taskWith(
       ...text,
       ...(rename !== undefined && { name: rename }),
       ...(description !== undefined && { about: description }),
-      ...(mentions && { mentions: idsIn(now, mentions, 'asset') }),
+      ...(mentions && { mentions: idsIn(now, mentions, ...workTypes, BROUGHT) }),
       ...(Object.keys(properties).length > 0 && values),
     },
     sets,

@@ -14,7 +14,7 @@ import type { LeftOut } from './without-wrong.ts';
 const ANY_ID = /(?<="|\bfiles\/)[a-z0-9]{10}(?=["/])/gu;
 
 /** Gives it everything the first one has, with new IDs for all that happened. Returns what was wrong there, which it lacks. */
-export function copyRecord(all: Change, { place }: SavedStaged, name: string, id: string): LeftOut[] {
+export function copyRecord(all: Change, { place, type }: SavedStaged, name: string, id: string): LeftOut[] {
   const leftOut: LeftOut[] = [];
   const leaves = (one: LeftOut) => {
     leftOut.push(one);
@@ -33,10 +33,11 @@ export function copyRecord(all: Change, { place }: SavedStaged, name: string, id
   const textOf = (file: string) => readFileSync(join(all.root, file), 'utf8').replaceAll(ANY_ID, newOf);
   const text = places.textOf(place);
   const before = textOf(text);
-  const said = saysIn(formats.staged, text, usableText(formats.staged, before, leaves) ?? before);
+  const format = formats.staged(type);
+  const said = saysIn(format, text, usableText(format, before, leaves) ?? before);
   all.make(
     places.textOf(own),
-    writtenAfter(formats.staged, said, { ...said, name, properties: { ...said.properties, epic: null } }),
+    writtenAfter(format, said, { ...said, name, properties: { ...said.properties, epic: null } }),
   );
   for (const file of filesIn(places.partsOf(place)))
     all.make(`${places.partsOf(own)}/${file}`, textOf(`${places.partsOf(place)}/${file}`));

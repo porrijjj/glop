@@ -49,7 +49,7 @@ test('the built command works by itself, with its guides and the types of files'
   ]);
   expect(found.stdout).toContain('This one rose.');
   expect(found.stdout).toContain('"type": "markdown"');
-  expect(guide.stdout).toContain('# Making an asset');
+  expect(guide.stdout).toContain('# Making work with stages');
   expect(shown.stdout).toContain('Bake bread');
   expect(others.map(({ status }) => status)).toEqual([0, 0, 0]);
   expect(readdirSync(outDir).toSorted()).toEqual(['glopper.mjs', ...readdirSync(guides)].toSorted());

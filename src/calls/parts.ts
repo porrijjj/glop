@@ -1,4 +1,4 @@
-/** Everything somebody can do with the parts of an asset, and with the steps it goes through. */
+/** Everything somebody can do with the parts of a record, and with the steps it goes through. */
 import { z } from 'zod';
 import { atStep, call, inProject, record, version } from './call.ts';
 import { asset } from './shapes/asset.ts';
@@ -28,7 +28,7 @@ const stages = z.array(words).min(1, 'specify at least one stage');
 
 export const addPart = call({
   kind: 'change',
-  help: 'Add a part to an asset',
+  help: 'Add a part to work with stages',
   words: ['name', 'part', 'stages...'],
   takes: z.strictObject({
     ...inProject,
@@ -59,7 +59,7 @@ export const setPart = call({
 
 export const removePart = call({
   kind: 'change',
-  help: 'Remove a part from an asset (previous hand-ins stay saved)',
+  help: 'Remove a part (previous hand-ins stay saved)',
   words: ['name', 'part'],
   takes: z.strictObject({ ...inProject, name: record, part }),
   gives: ofPart.extend(kept),
@@ -67,7 +67,7 @@ export const removePart = call({
 
 export const plan = call({
   kind: 'change',
-  help: 'Add an optional stage to an asset or set step dependencies',
+  help: 'Plan an optional stage or set step dependencies',
   words: ['name', 'stage'],
   takes: z.strictObject({
     ...inProject,
@@ -85,7 +85,7 @@ export const plan = call({
 
 export const unplan = call({
   kind: 'change',
-  help: 'Remove an optional stage from an asset. Its hand-ins stay saved',
+  help: 'Remove an optional stage from the plan. Its hand-ins stay saved',
   words: ['name', 'stage'],
   takes: z.strictObject({ ...inProject, name: record, stage: words.describe('Stage ID or name') }),
   gives: gives.extend(kept),

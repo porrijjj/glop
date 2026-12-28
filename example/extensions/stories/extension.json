@@ -1,0 +1,59 @@
+{
+  "format": 4,
+  "id": "stories",
+  "name": "Stories",
+  "version": "0.0.0",
+  "about": "Write, draw, and review the short scenes that play between levels.",
+  "needs": [
+    {
+      "id": "glopper",
+      "version": "0.0.0"
+    }
+  ],
+  "icons": {
+    "book": {
+      "24": "M12 6.250v13.500M12 6.250C9.500 4.500 6.500 4.250 3.750 4.250v13.500c2.750 0 5.750.250 8.250 2 2.500-1.750 5.500-2 8.250-2V4.250c-2.750 0-5.750.250-8.250 2"
+    }
+  },
+  "types": [
+    {
+      "id": "story",
+      "name": "Story",
+      "many": "Stories",
+      "icon": "stories/book",
+      "about": "A short scene that plays once, told without voices.",
+      "stages": ["script", "storyboard"],
+      "approval": {
+        "by": ["person"],
+        "open_results": "allowed"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "id": "script",
+      "name": "Script",
+      "goal": "Write what happens, shot by shot.",
+      "done": "Somebody who doesn't know the game can retell it after reading it once.",
+      "holds": "one"
+    },
+    {
+      "id": "storyboard",
+      "name": "Storyboard",
+      "goal": "Draw one frame for each shot of the script.",
+      "done": "The frames tell the scene in order without the script beside them.",
+      "holds": "several"
+    }
+  ],
+  "validations": [
+    {
+      "id": "without-words",
+      "name": "Clear without words",
+      "proves": "Somebody who has not read the script says what happens in each frame.",
+      "stages": ["storyboard"],
+      "on": ["whole"],
+      "required": true,
+      "evidence": false
+    }
+  ]
+}

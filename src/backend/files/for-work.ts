@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import type { ChoiceProperty } from '#backend/rules/shapes.ts';
 import { filterOf } from './filter.ts';
+import { anyIcon } from './icon.ts';
 import { anything, anyWord, file, link, path, text, ownWord, word } from './pieces.ts';
 import { askableIn, fileProperty } from './property.ts';
 import { command } from './run.ts';
@@ -22,7 +23,7 @@ const fits = {
   files: once(z.union([path, link, file])).exactOptional(),
 };
 
-const assetType = z.strictObject({
+const ofAnyType = {
   ...named,
   about: text,
   stages: owns,
@@ -31,7 +32,21 @@ const assetType = z.strictObject({
     by: some(z.enum(['person', 'agent'])),
     open_results: z.enum(['allowed', 'block']),
   }),
-});
+};
+/** A finer type of asset, or a type of its own, which is then beside Epic, Task and Asset everywhere. */
+const type = z.discriminatedUnion(
+  'of',
+  [
+    z.strictObject({ ...ofAnyType, of: z.literal('asset') }),
+    z.strictObject({
+      ...ofAnyType,
+      of: z.undefined().optional(),
+      many: z.string('missing; add the plural name, such as Stories').regex(/\S/u, 'cannot be empty'),
+      icon: anyIcon,
+    }),
+  ],
+  'must be asset, or remove it',
+);
 const stage = z.strictObject({
   ...named,
   links: z.boolean().exactOptional(),
@@ -58,7 +73,7 @@ const tool = z.strictObject({
 });
 /** Each of these can be left out. */
 export const forWork = {
-  asset_types: z.array(assetType).exactOptional(),
+  types: z.array(type).exactOptional(),
   stages: z.array(stage).exactOptional(),
   validations: z.array(validation).exactOptional(),
   tools: z.array(tool).exactOptional(),
@@ -80,7 +95,7 @@ type Fitting<Of extends { readonly types?: unknown }> = Omit<Of, 'types'> & { re
 export interface ForWork extends Pick<Said, 'file_properties' | 'data'> {
   readonly id: string;
   readonly name: string;
-  readonly asset_types: readonly z.infer<typeof assetType>[];
+  readonly types: readonly z.infer<typeof type>[];
   readonly stages: readonly z.infer<typeof stage>[];
   readonly validations: readonly Fitting<z.infer<typeof validation>>[];
   readonly tools: readonly Fitting<z.infer<typeof tool>>[];
@@ -93,19 +108,19 @@ export function broughtForWork({
   properties,
   choices,
   ...said
-}: Said & Parameters<typeof askableIn>[1] & { readonly id: string; readonly name: string }): ForWork {
-  const { asset_types: types = [], stages = [], validations = [], tools = [] } = said;
+}: Said & Parameters<typeof askableIn>[2] & { readonly id: string; readonly name: string }): ForWork {
+  const { types = [], stages = [], validations = [], tools = [] } = said;
   const { file_properties, data } = said;
   const withStage = (wanted: readonly string[]) =>
-    types.filter((type) => type.stages.some((one) => wanted.includes(one))).map((type) => type.id);
+    types.filter((its) => its.stages.some((one) => wanted.includes(one))).map(({ id: own }) => own);
   return {
     id,
     name,
-    asset_types: types,
+    types,
     stages,
     validations: validations.map((one) => Object.assign({ types: withStage(one.stages) }, one)),
     tools: tools.map((one) => Object.assign({ types: withStage(one.stages) }, one)),
-    properties: askableIn(id, { ...(properties && { properties }), ...(choices && { choices }) }),
+    properties: askableIn(id, types, { ...(properties && { properties }), ...(choices && { choices }) }),
     ...(file_properties && { file_properties }),
     ...(data && { data }),
   };

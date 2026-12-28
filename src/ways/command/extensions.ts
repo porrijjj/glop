@@ -30,7 +30,7 @@ const guided = z.strictObject({
   id: some
     .optional()
     .describe(
-      'Extension ID, making or reviewing for assets, or extending to write an extension. Omit for the main guide',
+      'Extension ID, making or reviewing for work with stages, or extending to write an extension. Omit for the main guide',
     ),
   by: worksAs,
 });

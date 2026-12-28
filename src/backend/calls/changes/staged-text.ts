@@ -3,6 +3,7 @@ import type { Before } from '#backend/calls/does.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type * as formats from '#backend/files/formats.ts';
 import type { SavedStaged } from '#backend/files/read.ts';
+import { aRecord } from '#backend/rules/type-names.ts';
 import type { Said } from './said.ts';
 import { type Sets, valuesWith } from './values-text.ts';
 
@@ -14,9 +15,15 @@ export function stagedWith(
   id?: string,
 ): { readonly text: formats.StagedWork; readonly sets: Sets } {
   const { rename, description, mentions, properties } = said;
-  if (mentions) throw new Refused(`${text.name} is an asset; only epics and tasks can have mentions`);
+  if (mentions) throw new Refused(`${text.name} is ${aRecord(type)}; only epics and tasks can have mentions`);
   const itself = { id, name: text.name };
-  const values = properties && valuesWith(now, { text, events }, Object.entries(properties), { type, subtype, itself });
+  const values =
+    properties &&
+    valuesWith(now, { text, events }, Object.entries(properties), {
+      type,
+      ...(subtype !== undefined && { subtype }),
+      itself,
+    });
   return {
     text: {
       ...text,

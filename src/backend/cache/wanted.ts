@@ -60,7 +60,9 @@ function whyNot(
 ): Sentence | undefined {
   const { id, version, from } = wanted;
   if (!found) return whyUnknown ?? notInstalled(id, from);
-  const { name, why, version: own, origin } = found;
+  const { name, why, version: own, origin, isOutdated } = found;
+  const update = typeof origin === 'object' ? wayOut.update : wayOut.askWhoGave(name);
+  if (why !== undefined && isOutdated) return within(update, (way) => `${why} ${way}`);
   if (why !== undefined || own === undefined) return why;
   if (!isOlder(own, version)) return undefined;
   const two = twoRepos(wanted, found);
@@ -76,10 +78,7 @@ function whyNot(
       wayOut.askForNewer,
       (way) => `${needs} you have ${own}, and there is no download link for it. ${way}`,
     );
-  return within(
-    typeof origin === 'object' ? wayOut.update : wayOut.askWhoGave(name),
-    (way) => `${needs} you have ${own}. ${way}`,
-  );
+  return within(update, (way) => `${needs} you have ${own}. ${way}`);
 }
 
 /** Why nobody can use an extension that something names while the project doesn't need it. */

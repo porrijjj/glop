@@ -8,7 +8,7 @@ import { answerHappening, commentHappening, type Commented, fileNames, questions
 import { eventItem, type Happening, madeFor } from './event.ts';
 import { setHappening } from './new-value.ts';
 import { type Moment, type Now, replay } from './replay.ts';
-import { failed, stepNames } from './step-names.ts';
+import { addedAs, failed, stepNames } from './step-names.ts';
 
 type Event<What> = Extract<Moment['event'], { what: What }>;
 type Common = Pick<Happening, 'id' | 'at' | 'order' | 'who'>;
@@ -44,8 +44,8 @@ class Told {
     const own = { id: event.id, at: event.at, order: event.order, ...(event.who && { who: event.who }) };
     switch (event.what) {
       case 'created': {
-        const { fork } = this.#saved.text;
-        return { ...own, kind: 'plan', says: fork ? `Forked from ${fork.origin.name}` : 'Asset added' };
+        const { fork, type } = this.#saved.text;
+        return { ...own, kind: 'plan', says: fork ? `Forked from ${fork.origin.name}` : addedAs(type) };
       }
       case 'canceled':
         return { ...own, kind: 'moved', says: 'Canceled', text: event.why, status: this.#statusId('canceled') };

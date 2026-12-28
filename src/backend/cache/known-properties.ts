@@ -1,5 +1,7 @@
 /** Every property that the definition of a calculated one can name: Glopper's own and those that somebody adds. */
-import { definitions, type ValueFrom } from '#backend/rules/definitions.ts';
+import { BROUGHT, definitions, saysFor, type ValueFrom } from '#backend/rules/definitions.ts';
+import { recordsOf } from '#backend/rules/type-names.ts';
+import { isWhole } from '#backend/rules/whole-ids.ts';
 import type { Collections } from './collections.ts';
 import type { Added } from './added.ts';
 import type { AddedProperties } from './record-properties.ts';
@@ -44,3 +46,22 @@ export const OF_GLOPPER: ReadonlyMap<string, Known> = new Map(
 /** By what somebody writes to name them. */
 export const knownIn = ({ properties }: Pick<Around, 'properties'>): ReadonlyMap<string, Known> =>
   new Map([...properties.all.map((one) => [one.id, knownFrom(one, one.from)] as const), ...OF_GLOPPER]);
+
+/** What others can name and be counted as, besides the types that extensions bring. */
+const RECORDS = definitions.types
+  .filter(({ happened, document }) => happened !== true && document !== true)
+  .map(({ id }) => id);
+export const ALL = [...RECORDS, BROUGHT];
+export const many = (types: readonly string[]) =>
+  types.map((type) => (type === BROUGHT ? 'records of other types' : recordsOf(type))).join(' or ');
+
+/** The types of records that have a property, also as one word for all that extensions bring. */
+export const having = ({ types }: Pick<Known, 'types'>) => [
+  ...ALL.filter((one) => one in types),
+  ...Object.keys(types).filter(isWhole),
+];
+/** Whether records of any of these types have it. Of all that extensions bring, some can. */
+export const canHave = (property: Pick<Known, 'types'>, types: readonly string[]) =>
+  types.some(
+    (type) => saysFor(property.types, type) !== undefined || (type === BROUGHT && having(property).some(isWhole)),
+  );

@@ -33,7 +33,7 @@ interface Current extends Pick<StagedHere, 'saved' | 'here'> {
 function currentIn(now: Now, name: string): Current {
   const saved = stagedCalled(now, name);
   const here = extensionFor(now, saved);
-  const type = here.types.get(saved.subtype);
+  const type = here.types.get(saved.stagedType);
   return { saved, here, type, current: currentStaged(type, saved, now.setup.users) };
 }
 

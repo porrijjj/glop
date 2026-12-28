@@ -1,5 +1,5 @@
 /** The extensions that something in a project names. */
-import { subtypesIn } from '#backend/files/property.ts';
+import { subtypesIn, wholeTypesIn } from '#backend/files/property.ts';
 import type { Shared } from '#backend/files/read.ts';
 import { subtypes } from '#backend/rules/definitions.ts';
 import { partsOf } from '#backend/rules/filters.ts';
@@ -31,7 +31,7 @@ function namedIn({
     group,
     sort.replace(/^-/u, ''),
     ...filters.map(([property]) => property),
-    ...filters.flatMap(([property, choices]) => (subtypes.has(property) ? choices : [])),
+    ...filters.flatMap(([property, choices]) => (property === 'type' || subtypes.has(property) ? choices : [])),
   ];
 }
 
@@ -41,7 +41,9 @@ const named = (type: string, names: readonly string[]): Named => extensionsIn(na
 
 /** The extensions that each property, page and tab of the project names. */
 export const namedBySettings = ({ properties, pages }: Shared): Named => [
-  ...(properties?.properties ?? []).flatMap((one) => named('property', [one.kind, one.icon ?? '', ...subtypesIn(one)])),
+  ...(properties?.properties ?? []).flatMap((one) =>
+    named('property', [one.kind, one.icon ?? '', ...wholeTypesIn(one), ...subtypesIn(one)]),
+  ),
   ...(properties?.choices ?? []).flatMap((one) => named('property', subtypesIn(one))),
   ...(pages?.pages ?? []).flatMap(({ icon = '' }) => named('page', [icon])),
   ...(pages?.pages ?? []).flatMap(({ filter = {}, tabs }) =>

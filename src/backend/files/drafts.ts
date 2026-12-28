@@ -42,9 +42,9 @@ function whyNot(home: string, error: unknown): string | undefined {
   const cause = error instanceof Unreadable ? error.cause : error; // what was wrong when the file was read
   if (cause instanceof Unreadable) {
     if (cause.format === 'none') return undefined;
-    return cause.format === 'other'
-      ? `The drafts file ${cause.message}`
-      : `The drafts file at ${file} is corrupted; move or rename it to keep a copy so Glopper can create a new one`;
+    return cause.format === undefined
+      ? `The drafts file at ${file} is corrupted; move or rename it to keep a copy so Glopper can create a new one`
+      : `The drafts file ${cause.message}`;
   }
   const code = cause instanceof Error && 'syscall' in cause && 'code' in cause ? cause.code : undefined;
   if (code === 'ENOSPC') return 'There is not enough disk space to save drafts';

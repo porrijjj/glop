@@ -3,7 +3,7 @@ import type { Change } from '#backend/files/change.ts';
 import * as formats from '#backend/files/formats.ts';
 import type { Inherited } from '#backend/files/fork.ts';
 import { leftOutOfFork } from '#backend/files/left-out.ts';
-import { partAt } from '#backend/files/places.ts';
+import { madeOf, partAt } from '#backend/files/places.ts';
 import type { StagedHere } from './staged-here.ts';
 import { checkStaged } from './checked.ts';
 import type { filesOf } from './fixed.ts';
@@ -14,7 +14,8 @@ type Plan = formats.StagedWork['steps'];
 
 interface Forked {
   readonly name: string;
-  readonly folder: string;
+  /** None for one whose files are beside what it says. */
+  readonly folder: string | undefined;
   readonly stage: string;
   /** The steps that it has from its origin. */
   readonly steps: readonly { readonly stage: string }[];
@@ -50,16 +51,12 @@ export function saveFork(
   const { id, place } = all.record(text, { what: 'created', ...signedIfKnown(now, takes) }, takes.id);
   for (const [property, value] of Object.entries(sets))
     all.happened(place, { what: 'set', property, value, ...signedIfKnown(now, takes) });
-  checkStaged(
-    now,
-    here,
-    { type: saved.type, subtype: saved.subtype, id, place, text, parts, events, folder },
-    undefined,
-    files,
-  );
-  all.own(folder, id);
+  const home = folder ?? madeOf(place);
+  checkStaged(now, here, { ...saved, id, place, text, parts, events, folder: home, leftOut: [] }, undefined, files);
+  if (folder === undefined) all.keep(home, id);
+  else all.own(folder, id);
   for (const [part, said] of parts) all.add(formats.part, partAt(place, part), said);
   for (const { id: event, at: _, order: _order, ...said } of events) all.happened(place, said, event);
-  for (const file of files) all.bring(saved.folder ?? '', folder, file);
+  for (const file of files) all.bring(saved.folder ?? '', home, file);
   return { id, leftOut: leftOutOfFork(saved, inherited) };
 }

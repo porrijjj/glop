@@ -3,6 +3,7 @@ import type { Filter } from '#backend/rules/definitions.ts';
 import { asOne, idsOf, toUse } from '#backend/rules/lists.ts';
 import type { IconName } from '#calls/shapes/icons.ts';
 import type { DrawnPage } from './icons.ts';
+import { isSubtype } from './properties.ts';
 import { defaultProblems, pageProblems } from './setting-problems.ts';
 import type { WholeSetup } from './setup.ts';
 import { type SavedTab, type Tab, tabFrom } from './tabs.ts';
@@ -44,8 +45,27 @@ const both = (ofPage: Filter = {}, ofTab: Filter = {}): Filter => ({
   not: { ...ofPage.not, ...ofTab.not },
 });
 
+/**
+ * What a page says about asset types is also about the validations and tools in it. Those say with a property of their own which
+ * types they apply to, so there it stands for that one.
+ */
+function asItsOwn(tab: Tab, { all }: WholeSetup['collections']): Tab {
+  const own = all.get(tab.data)?.properties ?? [];
+  const has = (id: string) => own.some((one) => one.id === id);
+  const its = own.find(({ id }) => isSubtype(id));
+  const named = (id: string) => (its && isSubtype(id) && !has(id) ? its.id : id);
+  const renamed = (filters: Tab['filter']) => new Map(Array.from(filters, ([id, choices]) => [named(id), choices]));
+  return {
+    ...tab,
+    filter: renamed(tab.filter),
+    not: renamed(tab.not),
+    picked: renamed(tab.picked),
+    ...(tab.group !== undefined && { group: named(tab.group) }),
+  };
+}
+
 export function pagesOf({ without, uses, views, collections, pages: written, defaultPage }: WholeSetup): Given {
-  const tabOf = (tab: SavedTab) => tabFrom(tab, collections.ids);
+  const tabOf = (tab: SavedTab) => asItsOwn(tabFrom(tab, collections.ids), collections);
   const isKnown = (tab: Tab) =>
     tab.data === '' ? viewAlone(tab, { views }) !== undefined : collections.all.has(tab.data);
   const pages = written.map(({ tabs, icon, filter, id, name }: DrawnPage): Page => {

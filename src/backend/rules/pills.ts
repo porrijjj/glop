@@ -19,6 +19,9 @@ export const OWN = {
   stage: 'violet',
   needed: 'teal',
   'file-type': 'pink',
+  // Both show the same types
+  'asset-type': 'lime',
+  'applies-to': 'lime',
   tags: PLAIN,
 } as const;
 const COLOR_OF: ReadonlyMap<string, string> = new Map(Object.entries(OWN));

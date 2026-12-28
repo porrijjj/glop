@@ -26,13 +26,7 @@ export function StageTabs({ given: { shown, record }, asset, open, place, to }: 
         tabs={open.subs.map((sub) => ({ id: sub.id, name: sub.name, href: to({ sub: saidOf(sub) }) }))}
         end={<span ref={setAbove} className="contents" />}
       />
-      <open.sub.Code
-        key={open.at}
-        {...{ shown, asset, above }}
-        {...open.holds}
-        record={record.id}
-        place={`${place}/${open.at}`}
-      />
+      <open.sub.Code key={open.at} {...{ shown, record, asset, above }} {...open.holds} place={`${place}/${open.at}`} />
     </>
   );
 }

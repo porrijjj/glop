@@ -21,7 +21,7 @@ export function Found({ shown, asset, stage, whole, parts, place }: Props) {
   const all = [...(whole ? [{ step: whole }] : []), ...parts];
   const steps = all.map((one) => {
     const { step } = one;
-    return all.length > 1 ? { step, of: 'name' in one ? one.name : 'Whole asset' } : { step };
+    return all.length > 1 ? { step, of: 'name' in one ? one.name : 'Whole' } : { step };
   });
   const rows: { group: string; row: ReactNode }[] = [
     ...ran(shown, steps, opened, place),

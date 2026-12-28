@@ -8,10 +8,11 @@ const BAKERY: Extension = {
   id: 'bakery',
   name: 'Bakery',
   stages: STAGES.map((id) => ({ id, name: id, goal: 'Do it.', done: 'It is done.', holds: 'several' })),
-  asset_types: [
+  types: [
     {
       id: 'cake',
       name: 'Cake',
+      of: 'asset',
       about: 'Round.',
       stages: STAGES,
       approval: { by: ['person'], open_results: 'block' },

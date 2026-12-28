@@ -73,6 +73,13 @@ export interface Choice extends Named {
   readonly subtypes?: Ids;
 }
 
+/** What kind of record something is. */
+export interface Whose {
+  readonly type: string;
+  /** Such as its asset type. */
+  readonly subtype?: string;
+}
+
 /** A property that a project or an extension adds to records. */
 export interface RecordProperty extends Omit<Property, 'kind' | 'choices'> {
   readonly kind: Property['kind'] | 'date-time' | 'link' | 'user' | 'record';
@@ -145,15 +152,27 @@ interface Approval {
   readonly open_results: 'allowed' | 'block';
 }
 
+/** What an extension says of a type it brings. */
+interface Brought extends Named {
+  readonly about: string;
+  /** In the order a record goes through them. */
+  readonly stages: Ids;
+  readonly optional?: Ids;
+  readonly approval: Approval;
+}
+/** A type of Glopper that this is a finer one of, such as asset, or else a type of its own. */
+export type TypeOfExtension =
+  | (Brought & { readonly of: 'asset' })
+  | (Brought & {
+      readonly of?: undefined;
+      /** What several are called, as in the middle of a sentence. */
+      readonly many: string;
+      readonly icon: IconName;
+    });
+
 /** What an extension brings to make records with. How a tool starts is nothing for a rule. */
 export interface Extension extends Named {
-  readonly asset_types: readonly (Named & {
-    readonly about: string;
-    /** In the order a record goes through them. */
-    readonly stages: Ids;
-    readonly optional?: Ids;
-    readonly approval: Approval;
-  })[];
+  readonly types: readonly TypeOfExtension[];
   readonly stages: readonly Stage[];
   /** The choice properties its rules can ask about: its own, and those of Glopper with the choices it adds. */
   readonly properties: readonly ChoiceProperty[];
@@ -214,7 +233,7 @@ export interface Step {
 }
 
 export interface StagedWork extends Named {
-  /** A whole ID, such as `flags/banner`. */
+  /** That of the type whose stages it goes through, such as `flags/banner`. */
   readonly type: string;
   readonly about?: string;
   readonly properties?: Readonly<Record<string, string | number | readonly (string | number)[]>>;
@@ -237,7 +256,11 @@ export interface StagedType {
   readonly id: string;
   /** What its extension calls it, such as `banner`. */
   readonly own: string;
+  /** What its records are, which is also this ID unless it is a finer type of one of Glopper. */
+  readonly record: Whose;
   readonly name: string;
+  /** What several of those records are called, as in the middle of a sentence. */
+  readonly many: string;
   /** The one that says all this. */
   readonly extension: { readonly id: string; readonly name: string };
   /** In the order a record goes through them. */

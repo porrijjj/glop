@@ -4,9 +4,10 @@ import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
 import { goesThroughStages, type SavedStaged, type SavedRecord } from '#backend/files/read.ts';
-import { definitions } from '#backend/rules/definitions.ts';
+import { aRecord } from '#backend/rules/type-names.ts';
 import { isWork, stagedTypes } from '#backend/rules/work.ts';
 import { savedRecord } from '#backend/calls/shown/saved.ts';
+import { BROUGHT } from '#backend/rules/definitions.ts';
 import { extensionFor } from './checked.ts';
 
 export interface Named {
@@ -22,22 +23,21 @@ function savedIn(now: Now, record: StoredRecord): Named {
   throw new Refused(whyUnread(record));
 }
 
-/** The type of a record in words, such as an epic. */
-function typeOf({ type }: StoredRecord): string {
-  const { article, name } = definitions.types.find(({ id }) => id === type) ?? { article: 'a', name: 'record' };
-  return `${article} ${name.toLowerCase()}`;
-}
-
 /** Any work. Nothing else has files of its own that these calls change. `isFor` says which types this one is for. */
 export function changeable(now: Now, name: string, isFor = isWork): Named {
   const record = now.items.record(recordNamed(now.db, name));
   if (record.type !== undefined && !isFor(record.type))
-    throw new Refused(`${record.name} is ${typeOf(record)}; this command only applies to epics, tasks, and assets`);
+    throw new Refused(
+      `${record.name} is ${aRecord(record.type)}; this command only applies to epics, tasks, and work with stages`,
+    );
   return savedIn(now, record);
 }
 
-export function stagedCalled(now: Now, name: string): SavedStaged {
-  const { saved } = savedIn(now, now.items.record(recordNamed(now.db, name, stagedTypes)));
+function withStages(now: Now, name: string, types: readonly string[]): SavedStaged {
+  const { saved } = savedIn(now, now.items.record(recordNamed(now.db, name, types)));
   if (!goesThroughStages(saved)) throw new Error(`${saved.id} goes through no stages`);
   return saved;
 }
+export const stagedCalled = (now: Now, name: string): SavedStaged => withStages(now, name, [...stagedTypes, BROUGHT]);
+/** Only one that has a folder of the project and can be in several epics. */
+export const assetCalled = (now: Now, name: string): SavedStaged => withStages(now, name, stagedTypes);

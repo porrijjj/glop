@@ -4,7 +4,7 @@
  */
 import { categoryIn, type Held } from './calculation.ts';
 import { type Category, isOver } from './category.ts';
-import { definitions } from './definitions.ts';
+import { BROUGHT, calledHere, definitions, hasType } from './definitions.ts';
 import { byCharacter } from './lists.ts';
 import type { Parents } from './nesting.ts';
 
@@ -59,7 +59,7 @@ export const WAYS: ReadonlySet<string> = new Set(definitions.parents.map(({ id }
 type Works = readonly (readonly [property: string, work: Work])[];
 /** By the type of record. */
 const WORKS: ReadonlyMap<string | undefined, Works> = new Map(
-  definitions.types.map(({ id: type }) => [
+  [...definitions.types.map(({ id }) => id), BROUGHT].map((type) => [
     type,
     definitions.properties.flatMap(({ id, types }): Works => {
       const from = types[type];
@@ -107,11 +107,15 @@ export function categoryUnder(
   parent: string | undefined,
 ): Category | undefined {
   const { category } = status ?? {};
-  const each = IN_PARTS.find((one) => one.way === way && one.type === type)?.each;
+  const called = calledHere(type ?? '');
+  const each = IN_PARTS.find((one) => one.way === way && one.type === called)?.each;
   if (each === undefined || isDone(category)) return category;
   const own = (detail?.[each] ?? []).filter(({ by }) => by === parent).map((one) => categoryIn(one, category));
   return own.find((one) => one === 'in-progress') ?? own.find((one) => !isOver(one)) ?? own[0];
 }
+
+/** Whether a record can be of both, where any of them can be one word for all that extensions bring. */
+export const overlaps = (one: string, other: string): boolean => hasType([one], other) || hasType([other], one);
 
 /** What is worked out for every record, or only for these, by its link. `under` is what nesting.ts gives. */
 export function calculate(
@@ -129,7 +133,7 @@ export function calculate(
           .flatMap((child) => rows.get(child) ?? [])
           .map((child) => categoryUnder('assignee', child, row.id)),
     };
-    return (row.type === undefined ? UNREAD : (WORKS.get(row.type) ?? [])).flatMap(([id, work]) => {
+    return (row.type === undefined ? UNREAD : (WORKS.get(calledHere(row.type)) ?? [])).flatMap(([id, work]) => {
       const value = work(about);
       return value === undefined ? [] : [[id, value] as const];
     });

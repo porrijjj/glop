@@ -12,7 +12,7 @@ const said = (file: typeof path) => ({
     .min(1, 'provide at least one file or omit this option')
     .optional()
     .describe(
-      'Project file paths or web URLs to attach to the comment. Files are copied into the record’s folder unless already in the asset’s folder',
+      'Project file paths or web URLs to attach to the comment. Files are copied into the record’s folder unless already in an asset’s folder',
     ),
   options: z
     .array(option)
@@ -51,7 +51,7 @@ const whole = <Of extends z.ZodType<Said>>(shape: Of) =>
     });
 
 const fileOfAsset = z.strictObject({
-  path: path.describe('Asset file path, or file name if unique'),
+  path: path.describe('File path, or file name if unique'),
   step: stepId.optional().describe('Step containing the file. Omit to use the first matching step'),
   mark: mark.optional().describe('SHA-256 fingerprint of the file version reviewed. Defaults to the current file'),
   spot: knownSpot.optional().describe('Location or timestamp inside the file'),
@@ -90,7 +90,7 @@ const commenting = (file: typeof path) =>
       on: fileOfAsset
         .or(fileOfAsset.shape.path.transform((one): z.output<typeof fileOfAsset> => ({ path: one })))
         .optional()
-        .describe('Asset file path, or file name if unique'),
+        .describe('File path, or file name if unique'),
       ...once,
       ...adding,
       ...signed,
@@ -99,7 +99,7 @@ const commenting = (file: typeof path) =>
 
 export const comment = call({
   kind: 'change',
-  help: 'Add a comment to an epic, task, or asset',
+  help: 'Add a comment to a record',
   words: ['name', 'text'],
   onlyPage: onlyPageAdds,
   takes: commenting(path),
