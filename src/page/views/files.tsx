@@ -5,7 +5,12 @@ import { gone, sayBytes } from '#page/pieces/words.ts';
 import { Cover } from './cover.tsx';
 import { useFilePlaces } from './file-links.ts';
 
-const canShow = ({ type, state, link }: File) => (type !== null || link !== undefined) && state === undefined;
+const canShow = ({ type, state, link }: Pick<File, 'type' | 'state' | 'link'>) =>
+  (type !== null || link !== undefined) && state === undefined;
+
+/** Those that open, in the order they stand in here. */
+export const inOrder = <Of extends Pick<File, 'type' | 'state' | 'link'>>(files: readonly Of[]): Of[] =>
+  [...files.filter(canShow), ...files.filter((file) => !canShow(file))].filter(({ state }) => state === undefined);
 
 interface TileProps {
   file: File;

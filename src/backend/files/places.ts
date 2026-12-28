@@ -67,6 +67,10 @@ export const allFilesOf = (record: string): string => `${record}/files`;
  */
 export const filesOf = (record: string, id: string): string => `${allFilesOf(record)}/${id}`;
 
+/** The ID of the comment whose folder a file is in, if it is in one. */
+export const commentWith = (record: string, file: string): string | undefined =>
+  file.startsWith(`${allFilesOf(record)}/`) ? file.slice(allFilesOf(record).length + 1).split('/')[0] : undefined;
+
 /**
  * Git on Windows refuses the whole project when one path in it is longer than 260 characters, and that counts the folders
  * the project is in. So the place of a copied file leaves about 110 of them for those. Its folder takes up to 91 in a task.

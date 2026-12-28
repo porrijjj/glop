@@ -34,17 +34,19 @@ function Dialog({ links, last }: { links: readonly Link[]; last: Link }) {
   const [here, setHere] = useState<string>();
   const size = useSize(last, here);
   // Until the size of the next one is known, it is as wide as before and as high as most
-  const [kept, keep] = useState(size);
-  if (size !== null && size !== kept) keep(size);
+  const [{ size: kept, depth }, keep] = useState({ size, depth: 0 });
+  if (size !== null && (size !== kept || depth !== links.length)) keep({ size, depth: links.length });
   // What comes at once shows only when all of it is there, and anything else says that it is coming
   const isSlow = useMoment(size === null);
-  // The size of a file is known without drawing it, so what is under it stays until then
-  const isUnder = size === null && !isSlow && kept !== null && last.kind === 'file' && links.length > 1;
+  // The size of a file is known without drawing it, so what is under it stays until then, unless a file was there before
+  const isUnder =
+    depth < links.length && size === null && !isSlow && kept !== null && last.kind === 'file' && links.length > 1;
   const shown = links.length - (isUnder ? 2 : 1);
   return (
     <PopupFrame title={titleId(shown)} size={size ?? (isUnder ? kept : sizeSoFar(last, kept, isSlow))}>
+      {/* A file can take the place of another one, and what is around them stays */}
       {links.map((link, i) => (
-        <Activity key={nameLink(link)} mode={i === shown ? 'visible' : 'hidden'}>
+        <Activity key={link.kind === 'file' ? `file ${i}` : nameLink(link)} mode={i === shown ? 'visible' : 'hidden'}>
           <Layer link={link} before={links[i - 1]} title={titleId(i)} onHere={setHere} />
         </Activity>
       ))}

@@ -1,19 +1,10 @@
 import { createContext } from 'react';
 import { placeOver, type Link } from '#page/data/address.ts';
 import { useLost } from '#page/data/connection.ts';
-import { useFile } from '#page/data/file.ts';
-import { memory, useMemory } from '#page/data/memory.ts';
 import { useRecord } from '#page/data/record.ts';
-import type { FileType } from '#page/pieces/file-type.ts';
-import { useLook } from '#page/viewer/types.ts';
 import { useShown } from '#page/views/record.tsx';
+import { LARGE, sizes, useFileSize } from './popup-size-of-file.ts';
 import { hasTabs } from './record-tabs.ts';
-
-type FileLink = Extract<Link, { kind: 'file' }>;
-
-/** All the room there is, for whatever is something to look at. */
-const LARGE = 'popup-large';
-const sizes: Readonly<Record<NonNullable<FileType['popup']>, string>> = { text: 'popup-column', low: 'popup-low' };
 
 /** Until its size is known, it is as wide as the one before and as high as most. The first one is only there once that takes long. */
 export function sizeSoFar({ kind }: Link, before: string | null, isSlow: boolean): string {
@@ -48,17 +39,4 @@ function useRecordSize(link: Extract<Link, { kind: 'record' }> | undefined, here
   if (data.asset || hasTabs(shown, data)) return LARGE;
   if (link && here !== placeOver(link) && !lost) return null;
   return shown.byId.typeOf(data.row)?.document === true ? 'popup-text' : 'popup';
-}
-
-/** Its type says what it needs. Beside another one it needs all there is. */
-function useFileSize(link: FileLink | undefined) {
-  const { data, error } = useFile(link);
-  const [against] = useMemory(memory.against, link && placeOver(link));
-  const { isKnown, look } = useLook(data?.file.type);
-  const lost = useLost();
-  if (error || (!data && lost)) return LARGE;
-  if (!data || !isKnown) return null;
-  const isAlone = !data.alike.some(({ record }) => record === against);
-  const needs = data.file.state === undefined && isAlone ? look?.popup : undefined;
-  return needs ? sizes[needs] : LARGE;
 }

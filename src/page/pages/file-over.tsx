@@ -6,6 +6,7 @@ import { FileIn } from './file-in.tsx';
 import { useKept } from '#page/views/file-kept.ts';
 import { useOfStep } from './file-of-step.tsx';
 import { TitleIn } from './file-title-in.tsx';
+import { useNext } from './next-arrows.tsx';
 import { NoAnswer } from './no-answer.tsx';
 import { PopupTitle } from './popup-title.tsx';
 
@@ -16,7 +17,8 @@ interface Props {
 }
 
 export function FileOver({ link, before, title }: Props) {
-  const { data, error } = useFile(link);
+  const { data, error } = useFile(link, true);
+  const { count, arrows } = useNext(link, data);
   const { name, beside, under, tools } = useOfStep(data);
   const place = placeOver(link);
   const kept = useKept(place);
@@ -30,7 +32,7 @@ export function FileOver({ link, before, title }: Props) {
         buttons={<span ref={setAbove} className="popup-buttons" />}
       >
         {data ? (
-          <TitleIn known={data} kept={kept} part={name} />
+          <TitleIn known={data} kept={kept} part={name} count={count} />
         ) : (
           <span className="text-2 font-2">{link.path.split('/').at(-1)}</span>
         )}
@@ -41,6 +43,7 @@ export function FileOver({ link, before, title }: Props) {
         <NoAnswer gone={error !== null && 'file'} isPicture />
       )}
       {under && <div className="max-h-2/5 flex-none overflow-auto px-side py-3">{under}</div>}
+      {arrows}
     </>
   );
 }

@@ -8,10 +8,13 @@ interface Props {
   kept: ComponentProps<typeof FileName>['kept'];
   /** Stands in for the name of the file. */
   title?: string | undefined;
+  /** Which one it is of several. */
+  count?: string | undefined;
 }
 
-export function FileTitle({ files, kept, title }: Props) {
-  if (files.length === 1) return <FileName file={title === undefined ? files[0] : { name: title }} kept={kept} />;
+export function FileTitle({ files, kept, title, count }: Props) {
+  if (files.length === 1)
+    return <FileName file={title === undefined ? files[0] : { name: title }} kept={kept} count={count} />;
   const both = sayFiles(files);
   return title === undefined ? (
     <span className="block text-2 font-2">{both}</span>
