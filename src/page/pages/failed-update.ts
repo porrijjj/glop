@@ -1,14 +1,20 @@
-/** Says it when Glopper is open again after an update that failed, or somebody could think that it worked. */
+/** Says it when Glopper could not be updated, or somebody could think that it worked. */
 import { useEffect } from 'react';
 import { memory } from '#page/data/memory.ts';
-import { notUpdatedTo, type Update } from '#page/data/updates.ts';
-import { showToast } from '#page/pieces/toasts.ts';
+import { notUpdatedTo, type useNewGlopper } from '#page/data/updates.ts';
+import { hideToast, showToast } from '#page/pieces/toasts.ts';
 
-/** Once somebody has closed it, it doesn't come back in this window. */
-export function useFailedUpdate({ version, why }: Partial<NonNullable<Update['stopped']>> = {}) {
+const TOAST = 'failed-update';
+
+/** Once somebody has closed it or seen it in the list, which `isListed` says, it only comes back when the next try fails. */
+export function useFailedUpdate({ isTold, stopped }: ReturnType<typeof useNewGlopper>, isListed: boolean) {
+  const { version, why } = stopped ?? {};
   useEffect(() => {
-    if (version === undefined || memory.failedUpdate.recall('', '') === true) return;
+    if (!isTold) return;
     const onClose = () => memory.failedUpdate.remember('', '', true);
-    showToast('failed-update', { title: notUpdatedTo(version), says: why, onClose });
-  }, [version, why]);
+    if (version === undefined) memory.failedUpdate.forget('', '');
+    else if (isListed) onClose();
+    if (version === undefined || memory.failedUpdate.recall('', '') === true) hideToast(TOAST);
+    else showToast(TOAST, { title: notUpdatedTo(version), says: why, onClose });
+  }, [isTold, version, why, isListed]);
 }

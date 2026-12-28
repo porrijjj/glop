@@ -66,6 +66,7 @@ const configFor = (output: string) => ({
     installerLanguages: ['en_US'],
     packElevateHelper: false, // it never needs more rights
     differentialPackage: false, // an update is downloaded whole
+    preCompressedFileExtensions: [], // or it would bring videos beside the archive, and `installer.nsh` only unpacks that
   },
 });
 

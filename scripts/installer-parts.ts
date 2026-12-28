@@ -1,6 +1,7 @@
 /**
- * Leaves two plug-ins out of the installer that electron-builder uses, since nobody says under which license they are. NSIS
- * itself does what they did, in `installer.nsh`. Node loads this before electron-builder.
+ * Changes the scripts for the installer that electron-builder brings. Two of their plug-ins are left out, since nobody says
+ * under which license they are, and the app is unpacked before the old one goes. `installer.nsh` does all that instead.
+ * Node loads this before electron-builder.
  */
 import { cpSync, globSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -13,6 +14,7 @@ const CALLS: readonly (readonly [call: string, instead: string, count: number])[
   ['WinShell::SetLnkAUMI', '!insertmacro sayApp', 5],
   ['WinShell::UninstShortcut', '!insertmacro unpin', 4],
   ['WinShell::UninstAppUserModelId', '', 1], // for a list in the taskbar, which Glopper has none of
+  ['!insertmacro extractEmbeddedAppPackage', '!insertmacro putInPlace', 2],
 ];
 
 /** A script with other calls in it. `found` counts them. */
@@ -26,7 +28,7 @@ function without(script: string, found: Map<string, number>): string {
   return now;
 }
 
-/** Refuses scripts that are not as they were when this was written, so neither plug-in can come back unseen. */
+/** Refuses scripts that are not as they were when this was written, so nothing of this can come back unseen. */
 function change(folder: string): void {
   const found = new Map<string, number>();
   for (const name of globSync('**/*.{nsh,nsi}', { cwd: folder })) {

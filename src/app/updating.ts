@@ -24,6 +24,8 @@ const STOPPED: Readonly<Record<string, string>> = {
 };
 const UNKNOWN = 'Try again, or download it from https://github.com/porrijjj/glopper/releases';
 
+const whyOf = (stopped = '') => STOPPED[stopped] ?? UNKNOWN;
+
 const damaged = (version: string) =>
   `The downloaded update for Glopper ${version} is missing or corrupted, so it needs to be downloaded again.`;
 
@@ -58,8 +60,7 @@ class Updates {
   constructor(its: Its, asking: Asking, before: Before | undefined) {
     this.#its = its;
     this.#asking = asking;
-    if (before && before.version !== VERSION)
-      this.#stopped = { version: before.version, why: STOPPED[asking.stopped ?? ''] ?? UNKNOWN };
+    if (before && before.version !== VERSION) this.#stopped = { version: before.version, why: whyOf(asking.stopped) };
     its.on('update-available', ({ version }) => {
       if (version !== this.#found?.version) this.#change({ version }); // the one before is deleted
     });
@@ -127,8 +128,13 @@ class Updates {
       void this.look();
       return;
     }
-    await install(this.#its, this.#asking, download.file, { version, unfinished });
+    this.#stopped = undefined;
+    this.#change(this.#found); // or a second failure would look like the first
+    const stopped = await install(this.#asking, download.file, { version, unfinished });
     this.#isRestarting = false;
+    if (stopped === null) return;
+    this.#stopped = { version, why: whyOf(stopped) };
+    this.#change(this.#found);
   }
 }
 

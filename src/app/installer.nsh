@@ -1,10 +1,12 @@
 ; What our installer for Windows does beside what electron-builder's does by itself. That one runs the uninstaller of
 ; the Glopper it replaces, which then knows ${isUpdated}. NSIS checks the whole file before it does anything, so a
-; damaged download changes nothing.
+; damaged download changes nothing. What takes longest comes first, while Glopper can still be open: the new one is
+; unpacked and checked. Then Glopper is closed, and the new one only has to be moved.
 
 ; GLOPPER_SAYS, which is what this Glopper answers to `glopper --version`
 !include says.nsh
-; GLOPPER_NEEDS, the room it needs on a disk while it is installed, and `compareAll`, which compares each of its files
+; GLOPPER_NEEDS, the room it needs on a disk while it is installed, and `compareAll`, which compares each of its files in a
+; folder
 !include whole.nsh
 ; For what is inside a shortcut
 !include Win\COM.nsh
@@ -69,6 +71,28 @@ Var heldApp
   MessageBox MB_OK|MB_ICONSTOP|MB_TOPMOST|MB_SETFOREGROUND "Glopper could not be updated and cannot start right now. Your projects and settings are safe. To fix this, download the installer from https://github.com/porrijjj/glopper/releases and run it."
 !macroend
 
+; With this number an update ends that has too little room
+!define NO_ROOM 3
+!define STOPPED 2
+
+; Ends an update before anything has changed. The Glopper that started it is still open and says so itself. One before
+; 0.1.0-beta.4 has closed first, or is still about to, so it is opened again
+!macro stopUpdate WHY NUMBER
+  StrCpy $R1 0
+  ${doWhile} $R1 < 20
+    !insertmacro hold $heldApp "${APP_EXECUTABLE_FILENAME}"
+    ${if} $R0 != -1
+      !insertmacro letGo $heldApp
+      !insertmacro openOld ${WHY}
+      ${break}
+    ${endIf}
+    IntOp $R1 $R1 + 1
+    Sleep 250
+  ${loop}
+  SetErrorLevel ${NUMBER}
+  Quit
+!macroend
+
 ; Refuses a disk without enough room. Once the old Glopper is gone, it would be too late
 !macro needRoom FOLDER
   ${GetRoot} "${FOLDER}" $R1
@@ -77,13 +101,11 @@ Var heldApp
   ${ifNot} ${errors}
   ${andIf} $R0 < ${GLOPPER_NEEDS}
     ${if} ${isUpdated}
-      nsExec::Exec /TIMEOUT=30000 `"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --quit` ; it can still be closing, and would only be told
-      Pop $0
-      !insertmacro openOld room
+      !insertmacro stopUpdate room ${NO_ROOM}
     ${else}
       MessageBox MB_OK|MB_ICONSTOP "Glopper requires ${GLOPPER_NEEDS} MB of disk space on drive $R1 to install, but only $R0 MB is available. Nothing was changed. Free up disk space and run the installer again." /SD IDOK
     ${endIf}
-    SetErrorLevel 2
+    SetErrorLevel ${STOPPED}
     Quit
   ${endIf}
   ClearErrors
@@ -92,12 +114,103 @@ Var heldApp
 ; Whether a file is there and as large as it was made. $R0 is 1 when one isn't
 !macro compare FILE SIZE
   StrCpy $1 ""
-  FileOpen $0 "$INSTDIR\${FILE}" r
+  FileOpen $0 "${FILE}" r
   FileSeek $0 0 END $1
   FileClose $0
   ${if} $1 != ${SIZE}
     StrCpy $R0 1
   ${endIf}
+!macroend
+
+; Whether all of the new Glopper is in a folder and can start. $R0 is 1 when not. Unpacking goes on when a file can't be
+; written, such as on a full disk
+!macro check FOLDER
+  StrCpy $R0 0
+  !insertmacro compareAll "${FOLDER}"
+  ClearErrors
+  nsExec::ExecToStack /TIMEOUT=60000 `"${FOLDER}\bin\glopper.exe" --version`
+  Pop $0
+  Pop $1
+  ${if} $0 != 0
+  ${orIf} $1 != "${GLOPPER_SAYS}$\n"
+    StrCpy $R0 1
+  ${endIf}
+!macroend
+
+; Puts all of the new Glopper into a folder of its own
+!macro unpack
+  SetCompress off ; it is compressed already
+  File "/oname=$PLUGINSDIR\app.7z" "${APP_64}"
+  SetCompress "${COMPRESS}"
+  SetOutPath "$PLUGINSDIR\new"
+  Nsis7z::Extract "$PLUGINSDIR\app.7z"
+  SetOutPath $INSTDIR
+  Delete "$PLUGINSDIR\app.7z"
+  !insertmacro check "$PLUGINSDIR\new"
+  ${if} $R0 != 0
+    ${if} ${isUpdated}
+      !insertmacro stopUpdate old ${STOPPED}
+    ${endIf}
+    MessageBox MB_OK|MB_ICONSTOP "Glopper could not be installed. Nothing was changed. Make sure you have free disk space, or download the installer again and run it." /SD IDOK
+    SetErrorLevel ${STOPPED}
+    Quit
+  ${endIf}
+!macroend
+
+; In the place of what electron-builder does, which unpacks only now and then copies. Windows would look for viruses in each
+; copy once more
+!macro putInPlace
+  FindFirst $0 $1 "$PLUGINSDIR\new\*.*"
+  ${doWhile} $1 != ""
+    ${if} $1 != "."
+    ${andIf} $1 != ".."
+      ClearErrors
+      Rename "$PLUGINSDIR\new\$1" "$INSTDIR\$1"
+      ${if} ${errors} ; such as on another drive, or over an old one that nobody could remove
+        StrCpy $R1 0
+        ${doWhile} $R1 < 5
+          ClearErrors
+          CopyFiles /SILENT "$PLUGINSDIR\new\$1" $INSTDIR
+          ${ifNot} ${errors}
+            ${break}
+          ${endIf}
+          IntOp $R1 $R1 + 1
+          Sleep 1000
+        ${loop}
+      ${endIf}
+    ${endIf}
+    FindNext $0 $1
+  ${loop}
+  FindClose $0
+  ClearErrors
+!macroend
+
+; Waits until the Glopper that started this has closed itself, for as long as somebody there thinks about it. It takes
+; `ready` away once it has seen that, and leaves `stays` when somebody keeps it open. `installing.ts` does that. Another
+; one doesn't, such as when somebody has opened it again meanwhile, and is asked to close like any other
+!macro waitUntilClosed
+  CreateDirectory "$EXEDIR\ready"
+  StrCpy $R1 0
+  ${do}
+    !insertmacro hold $heldApp "${APP_EXECUTABLE_FILENAME}"
+    ${if} $R0 != -1
+      !insertmacro letGo $heldApp ; or it couldn't be asked
+      ${break}
+    ${endIf}
+    ${if} ${FileExists} "$EXEDIR\stays"
+      SetErrorLevel ${STOPPED}
+      Quit
+    ${endIf}
+    ${if} ${FileExists} "$EXEDIR\ready"
+      IntOp $R1 $R1 + 1
+      ${if} $R1 > 50
+        ${break}
+      ${endIf}
+    ${endIf}
+    Sleep 100
+  ${loop}
+  RMDir "$EXEDIR\ready"
+  ClearErrors
 !macroend
 
 ; Before anything changes. Nothing is ended by force, or somebody could lose what they are writing. electron-builder's own way
@@ -108,6 +221,10 @@ Var heldApp
   !ifndef BUILD_UNINSTALLER
     !insertmacro needRoom $TEMP
     !insertmacro needRoom $INSTDIR
+    !insertmacro unpack
+    ${if} ${isUpdated}
+      !insertmacro waitUntilClosed
+    ${endIf}
   !endif
   ${if} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
     ${do}
@@ -142,7 +259,7 @@ Var heldApp
           !insertmacro openOld use
         ${endIf}
       !endif
-      SetErrorLevel 2
+      SetErrorLevel ${STOPPED}
       Quit
       again:
     ${loop}
@@ -169,7 +286,7 @@ Var heldApp
     ${else}
       MessageBox MB_OK|MB_ICONEXCLAMATION "$(uninstallFailed): $R0" /SD IDOK
     ${endIf}
-    SetErrorLevel 2
+    SetErrorLevel ${STOPPED}
     Quit
   ${endIf}
 !macroend
@@ -325,22 +442,14 @@ Var heldApp
   ${StdUtils.GetParentPath} $0 "$LOCALAPPDATA\${APP_INSTALLER_STORE_FILE}"
   RMDir "$0" ; only when nothing else is in it
 
-  ; Its unpacking goes on when a file can't be written, such as on a full disk
-  StrCpy $R0 0
-  !insertmacro compareAll
-  ClearErrors
-  nsExec::ExecToStack /TIMEOUT=60000 `"$INSTDIR\bin\glopper.exe" --version`
-  Pop $0
-  Pop $1
+  !insertmacro check $INSTDIR
   ${if} $R0 != 0
-  ${orIf} $0 != 0
-  ${orIf} $1 != "${GLOPPER_SAYS}$\n"
     ${if} ${isUpdated}
       !insertmacro sayBroken
     ${else}
       MessageBox MB_OK|MB_ICONSTOP "Glopper was not installed completely. Your projects and settings are safe. Run the installer again to repair the installation." /SD IDOK
     ${endIf}
-    SetErrorLevel 2
+    SetErrorLevel ${STOPPED}
     Quit
   ${endIf}
 

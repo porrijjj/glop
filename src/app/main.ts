@@ -63,6 +63,7 @@ function begin(): void {
   void show(before ? undefined : named); // after an update it goes on where it was
 }
 
+app.setName('Glopper'); // the title of every box
 app.setPath('userData', join(home, '.glopper/app'));
 if (quit === true) app.exit(await quitOthers(home));
 else if (app.requestSingleInstanceLock({ named } satisfies Given)) app.once('ready', begin); // which is only once this file has run

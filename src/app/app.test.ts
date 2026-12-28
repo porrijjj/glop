@@ -16,7 +16,7 @@ import { afterAll, expect, test } from 'vitest';
 import { servingOn } from '#backend/calls/at-home.ts';
 import { tell } from '#ways/tell.ts';
 import { command, crash, node, program, sayVersion, start, updates } from './driven.ts';
-import { feed, OFFLINE } from './feed.ts';
+import { feed, LAST, OFFLINE, tryFull } from './feed.ts';
 
 const home = mkdtempSync(join(tmpdir(), 'glopper-'));
 /** What the page is asked for: the link to a task, and where somebody writes a comment. */
@@ -223,7 +223,9 @@ test('a download that is damaged by now is never run but downloaded again, and s
   try {
     await run(github.instead);
     await expect.poll(() => page('typeof glopper')).toBe('object');
-    await page('window.told = []; glopper.onUpdate((one) => told.push(one)); glopper.lookForUpdate()');
+    // The page asks too, while it loads, and then everybody hears the same once more
+    const isNew = 'JSON.stringify(one) !== JSON.stringify(told.at(-1))';
+    await page(`window.told = []; glopper.onUpdate((one) => ${isNew} && told.push(one)); glopper.lookForUpdate()`);
     writeFileSync(join(home, 'updates/pending/install-glopper.exe'), 'Rye');
     await page('glopper.restartToUpdate()');
     const why: unknown = expect.stringContaining('is missing or corrupted');
@@ -251,6 +253,7 @@ test('an update is only installed after a click, keeps what somebody writes and 
     run(
       `electron.BrowserWindow.getAllWindows()[0].webContents.executeJavaScript(${JSON.stringify(code)}, ${isPressed})`,
     );
+  const why: unknown = expect.stringContaining('enough free disk space');
   let hash: unknown;
   try {
     await run(github.instead);
@@ -264,6 +267,7 @@ test('an update is only installed after a click, keeps what somebody writes and 
     await expect.poll(() => page(`${editor} !== null`, false)).toBe(true);
     hash = await page('location.hash', false);
     expect(existsSync(join(home, 'installed.txt')), 'nobody clicked yet').toBe(false);
+    expect(await tryFull(home, page), 'it stays open').toEqual({ version, is: 'ready', stopped: { version, why } });
     await page(
       `${editor}.focus(); document.execCommand('insertText', false, 'Rye next.'); glopper.restartToUpdate(Promise.resolve(['flags'])); true`,
     );
@@ -283,9 +287,7 @@ test('an update is only installed after a click, keeps what somebody writes and 
     await after.run(OFFLINE);
     await expect.poll(() => there('location.hash')).toBe(hash);
     await expect.poll(() => there(`${editor}?.textContent`)).toContain('Rye next.');
-    const last = `new Promise((done) => glopper.onUpdate((one) => one && done(one)))`;
-    const why: unknown = expect.stringContaining('enough free disk space');
-    expect(await there(last), 'without internet').toEqual({ version, is: 'failed', stopped: { version, why } });
+    expect(await there(LAST), 'without internet').toEqual({ version, is: 'failed', stopped: { version, why } });
   } finally {
     rmSync(updates);
     github.end();
