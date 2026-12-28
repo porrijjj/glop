@@ -2,7 +2,7 @@
 import { addressOf, withoutLinks } from './files.ts';
 import { walk } from './graph.ts';
 import { joined } from './lists.ts';
-import { fits, quoted } from './properties.ts';
+import { fits, quoted, whyNoValue } from './properties.ts';
 import type { ListedFile, Property } from './shapes.ts';
 
 /** Its sources can also be "none", which says that somebody looked and there are none. */
@@ -47,8 +47,9 @@ function valueProblems({ place, file }: Place, { definedBy, properties }: Owner)
     const property = properties.find((one) => one.id === id);
     if (!property)
       return `${at} unknown file property ${id}, so use ${joined(properties.map((one) => one.id))} or remove it`;
-    return fits(property, value)
-      ? []
+    if (fits(property, value)) return [];
+    return property.kind === 'choice'
+      ? `${place}: ${addressOf(file)}: ${whyNoValue(property, value)}`
       : `${at} ${property.name} ${quoted(value)}, which is not a valid ${property.kind} value`;
   });
 }

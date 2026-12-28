@@ -2,7 +2,7 @@
 import { meant as choicesMeant } from '#backend/rules/filters.ts';
 import type { Filters, Gathered } from '#backend/cache/gathered.ts';
 import { Refused } from '#backend/cache/refused.ts';
-import { toUse } from '#backend/rules/lists.ts';
+import { instead as insteadOf } from '#backend/rules/lists.ts';
 import { allCalled, isCalled } from '#backend/rules/names.ts';
 import { isFilter, isOfUsers, ME, type Property, userIn, withUser } from '#backend/cache/properties.ts';
 import { recordIn } from '#calls/shapes/record-link.ts';
@@ -26,11 +26,11 @@ const NONE = { id: 'none', name: 'none' };
 const MOST = 20;
 
 /** What somebody can name instead. */
-export const instead = (all: readonly Named[]) => {
-  const names = all.slice(0, MOST).map(({ name }) => name);
-  const more = all.length - names.length;
-  return `${toUse(names)}${more > 0 ? ` or one of ${more} more` : ''}`;
-};
+export const instead = (all: readonly Named[]) =>
+  insteadOf(
+    all.map(({ name }) => name),
+    MOST,
+  );
 
 /** An exact ID wins. A name that several have is refused with their IDs, so nobody gets another one than they mean. */
 export function calledIn<Of extends Named>(all: readonly Of[], called: string): Of | undefined {

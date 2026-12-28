@@ -60,6 +60,7 @@ export function askedProblems({ id, extension, asked }: AssetType, asset: Asset)
     subtype: id,
     properties: asked,
     isHere: () => true,
+    lacksChoices: true,
   });
 }
 

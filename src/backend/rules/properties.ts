@@ -1,5 +1,5 @@
 import { definitions, ownProperty, slotsOf } from './definitions.ts';
-import { duplicates, idsOf } from './lists.ts';
+import { duplicates, idsOf, instead } from './lists.ts';
 import { address } from '#calls/shapes/address.ts';
 import type { Property, RecordProperty } from './shapes.ts';
 import { extensionOf, ownId } from './whole-ids.ts';
@@ -47,6 +47,21 @@ export const wrongAddress = (value: unknown): string => address.safeParse(value)
 /** A value as a sentence shows it. */
 export const quoted = (value: unknown): string => JSON.stringify(value);
 
+/** Somebody who reads what is wrong with a file doesn't need all of them. */
+const MOST_CHOICES = 10;
+
+/** Why a property can't have this value, with the choices it can have as people read them. */
+export function whyNoValue(
+  { name, kind, choices = [] }: Holds & Pick<Named, 'name'>,
+  value: unknown,
+  subtype?: string,
+) {
+  if (kind === 'link') return `${name}: ${wrongAddress(value)}`;
+  if (kind !== 'choice' || choices === 'any') return `${name}: ${quoted(value)} is not a valid ${kind} value`;
+  const all = choices.filter((one) => isFor(one, subtype)).map((one) => one.name);
+  return `${typeof value === 'string' ? ownId(value) : quoted(value)} is not a value of ${name}${instead(all, MOST_CHOICES)}`;
+}
+
 type Named = Pick<Property, 'id' | 'name' | 'choices'>;
 /** What is wrong with the properties an extension defines for its files, and with any others. */
 export const propertyProblems = (properties: readonly Named[]): string[] => [
@@ -86,6 +101,8 @@ interface Known {
   readonly properties: readonly RecordProperty[];
   /** Whether an extension can be used here, or the project's own properties without one. Nobody can say anything about the values of others. */
   readonly isHere: (extension: string) => boolean;
+  /** Whether a property that others add choices to can have more than it has here, so nothing names those it has. */
+  readonly lacksChoices?: true;
 }
 
 /** What a sentence calls the subtype of a record. */
@@ -95,10 +112,12 @@ const subtypeOf = (type: string): string => {
 };
 
 /** Why it can't have this one value. */
-function whyNot(property: RecordProperty, value: unknown, { type, subtype }: Known): string[] {
-  const { name, kind, choices = [] } = property;
-  if (!fits(property, value))
-    return [`${name}: ${kind === 'link' ? wrongAddress(value) : `${quoted(value)} is not a valid ${kind} value`}`];
+function whyNot(property: RecordProperty, value: unknown, { type, subtype, lacksChoices }: Known): string[] {
+  const { name, choices = [] } = property;
+  if (!fits(property, value)) {
+    const isPart = lacksChoices && property.grows;
+    return [whyNoValue(isPart ? { ...property, choices: [] } : property, value, subtype)];
+  }
   const choice = choices === 'any' ? undefined : choices.find(({ id }) => id === value);
   return choice && !isFor(choice, subtype)
     ? [`${name}: ${choice.name} is not available for this ${subtypeOf(type)}. Remove it`]

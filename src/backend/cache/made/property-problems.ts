@@ -4,7 +4,7 @@ import type { ExtensionHere, Setup } from '#backend/cache/setup.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 import { type Values, valuesOf } from '#backend/files/values.ts';
 import { valueProblems } from '#backend/rules/properties.ts';
-import { eachOnce, type Sentence } from '#backend/rules/sentence.ts';
+import { eachOnce, onPage, type Sentence } from '#backend/rules/sentence.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 import { namesIn, type Whose } from './property-facts.ts';
 
@@ -27,9 +27,9 @@ export function valuesProblems(
   return [...wrongValues(values, whose, added), ...strangeValues(values, added)];
 }
 
-/** The same with what breaks a rule, which can be one of them. */
+/** The same with what breaks a rule. That can be one of them, and a rule can know less of what somebody can do about it. */
 export const alsoWrong = (known: readonly Sentence[], broken: readonly string[]): Sentence[] =>
-  eachOnce([...known, ...broken]);
+  eachOnce([...known, ...broken.filter((why) => !known.some((one) => onPage(one).startsWith(`${why}. `)))]);
 
 /** What is wrong with what an asset says of its properties. Without its extension nobody knows its rules, and that comes first. */
 export const saidProblems = (

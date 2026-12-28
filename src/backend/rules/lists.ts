@@ -34,6 +34,12 @@ export const eitherOf = (names: Iterable<string>): string =>
 export const toUse = (names: readonly string[], between = ', '): string =>
   names.length === 0 ? '' : `. Use ${names.join(between)}`;
 
+/** The same for a list that can be long, of which it names only so many. It never leaves out just one. */
+export const instead = (names: readonly string[], most: number): string => {
+  const more = names.length - most;
+  return more > 1 ? `${toUse(names.slice(0, most))}, or one of ${more} more` : toUse(names);
+};
+
 /** How a sentence about something unknown ends: with what to use instead, or with `none` when there is nothing. */
 export const orUse = (known: readonly string[], none: string): string =>
   known.length > 0 ? `, so use ${joined(known)}` : none;
