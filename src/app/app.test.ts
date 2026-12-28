@@ -35,6 +35,8 @@ const copying = `Promise.all([
   navigator.clipboard.write([new ClipboardItem({ 'text/plain': Promise.reject(new Error('none')) })]),
   navigator.clipboard.readText(),
 ].map((asked) => asked.catch(({ message }) => message.replace(/^.*: /u, ''))))`;
+/** Restarts without a click, so nothing happens. */
+const unasked = `(one) => { glopper.restartToUpdate(); return one.version; }`;
 const [project, other] = [join(home, 'Bakery'), join(home, 'Pier')];
 afterAll(async () => {
   await tell(servingOn(home), 'end');
@@ -63,6 +65,7 @@ test('somebody who has only the app sees a project, in one window that nothing e
       'chooseFolder',
       'showInFolder',
       'onUpdate',
+      'lookForUpdate',
       'restartToUpdate',
       'unfinished',
       'unkept',
@@ -215,7 +218,7 @@ test.each([
 test('an update is only installed after a click, keeps what somebody writes and what is left to update, and the app opens where they were', async () => {
   const [version, github] = ['900.0.0', await feed(home, '900.0.0')];
   writeFileSync(updates, FROM);
-  const told = `new Promise((done) => { const end = glopper.onUpdate((one) => one && (done(one), end())); })`;
+  const told = `new Promise((done) => { const end = glopper.onUpdate((one) => one?.isReady && (done(one), end())); })`;
   const { run, ended, end } = await start(home, project);
   const page = (code: string, isPressed = true) =>
     run(
@@ -225,7 +228,7 @@ test('an update is only installed after a click, keeps what somebody writes and 
   try {
     await run(github.instead);
     await expect.poll(() => page(`${link} !== undefined`, false)).toBe(true);
-    expect(await page(`${told}.then((one) => { glopper.restartToUpdate(); return one; })`, false)).toEqual({ version });
+    expect(await page(`glopper.lookForUpdate().then(() => ${told}).then(${unasked})`, false)).toBe(version);
     const said = JSON.stringify(github.asked);
     expect(said).toContain('00000000-0000-0000-0000-000000000000');
     for (const one of [basename(home), 'Ann', 'Bakery', String(await page('navigator.userAgent', false))])

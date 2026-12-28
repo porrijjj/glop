@@ -1,7 +1,7 @@
 /** All that the page gets from the window. It runs before the page, and the page can't change it. */
 import { contextBridge, ipcRenderer } from 'electron';
 import type { App, Update } from '#calls/app.ts';
-import { type Answer, CHOOSE, RESTART, SHOW, UNFINISHED, UNKEPT, UPDATE, ZOOMED } from './bridge.ts';
+import { type Answer, CHOOSE, LOOK, RESTART, SHOW, UNFINISHED, UNKEPT, UPDATE, ZOOMED } from './bridge.ts';
 
 contextBridge.exposeInMainWorld('glopper', {
   chooseFolder: () =>
@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('glopper', {
       ipcRenderer.off(UPDATE, told);
     };
   },
+  lookForUpdate: () => ipcRenderer.invoke(LOOK),
   restartToUpdate: async (first) => {
     // Only what somebody just did can lead here, and no code in the page can make that up
     if (navigator.userActivation.isActive) await ipcRenderer.invoke(RESTART, first === undefined ? [] : await first);

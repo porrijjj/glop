@@ -1,0 +1,80 @@
+// @vitest-environment happy-dom
+import { expect, onTestFinished, test, vi } from 'vitest';
+import { does, glopperWith } from '#page/testing/glopper.ts';
+import { soon } from '#page/testing/soon.ts';
+import { openPage } from './open.tsx';
+
+type App = NonNullable<Window['glopper']>;
+type Hear = Parameters<App['onUpdate']>[0];
+
+const FLAGS = { id: 'flags', name: 'Flags', version: '1.3.0', repo: 'https://github.com/bakers/flags' };
+const FAILED = 'Couldn’t reach GitHub.';
+
+/** The page in an app that looks for its update with `lookForUpdate`. `press` opens what the button in the header has. */
+async function open(lookForUpdate: () => Promise<string | undefined>) {
+  const glopper = await glopperWith();
+  onTestFinished(glopper.close);
+  const updates = vi.spyOn(does, 'updates').mockResolvedValue({ updates: [] });
+  const { calls, end } = await glopper.start();
+  onTestFinished(end);
+  const hearing: Hear[] = [];
+  const app: Pick<App, 'lookForUpdate' | 'onUpdate' | 'unfinished'> = {
+    lookForUpdate,
+    onUpdate: (hear) => {
+      hearing.push(hear);
+      hear(null);
+      return () => {};
+    },
+    unfinished: () => Promise.resolve([]),
+  };
+  vi.stubGlobal('glopper', app);
+  const page = document.createElement('div');
+  document.body.replaceChildren(page);
+  onTestFinished(openPage(page, calls));
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+  const tell = (update: Parameters<Hear>[0]) => {
+    for (const hear of hearing) hear(update);
+  };
+  const panel = () => page.querySelector('[popover][aria-label="Updates"]');
+  const press = (label: string) =>
+    soon(() => {
+      const button = page.querySelector<HTMLElement>(`button[aria-label="${label}"]`);
+      expect(button).not.toBeNull();
+      button?.click();
+      panel()?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }));
+    });
+  const close = () => panel()?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'closed' }));
+  return { page, updates, panel, press, close, tell };
+}
+
+test('looking for updates starts once, says that Glopper is still downloading, and has the list once it is there', async () => {
+  const { promise, resolve } = Promise.withResolvers<string | undefined>();
+  const look = vi.fn<App['lookForUpdate']>(() => promise);
+  const { page, updates, panel, press, close, tell } = await open(look);
+  await press('Check for updates');
+  await soon(() => expect(panel()?.textContent).toBe('Checking for updates…'));
+  close();
+  await soon(() => expect(panel()?.textContent).toBe(''));
+  await press('Check for updates');
+  tell({ version: '900.0.0', isReady: false });
+  await soon(() => expect(panel()?.textContent).toContain('Downloading…'));
+  expect(panel()?.textContent).not.toContain('up to date');
+  expect(look).toHaveBeenCalledTimes(1);
+  expect(updates.mock.calls.filter(([, { again }]) => again === true)).toHaveLength(1);
+  tell({ version: '900.0.0', isReady: true });
+  resolve(void 0);
+  await soon(() => expect(panel()?.textContent).toContain('Restart to update'));
+  expect(page.querySelector('button[aria-label="Updates"]')).not.toBeNull();
+});
+
+test('what could not be looked for says so once, with Retry, beside what was found', async () => {
+  const { updates, panel, press } = await open(() => Promise.resolve(FAILED));
+  updates.mockResolvedValue({ updates: [FLAGS], why: FAILED });
+  await press('Check for updates');
+  await soon(() => expect(panel()?.textContent).toContain('Retry'));
+  expect(panel()?.textContent.split(FAILED)).toHaveLength(2);
+  expect(panel()?.textContent).toContain('Flags');
+});

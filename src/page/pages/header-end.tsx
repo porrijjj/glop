@@ -1,9 +1,9 @@
-/** The right end of the header: what can be updated, while there is anything, and Settings. */
+/** The right end of the header: what can be updated, and Settings. */
 import type { ProjectId } from '#calls/shapes/ids.ts';
 import { settingsAt } from '#page/data/address.ts';
 import { Button } from '#page/pieces/button.tsx';
 import { SETTINGS } from './popup-title.tsx';
-import { Updates } from './update-list.tsx';
+import { Updates } from './update-button.tsx';
 
 export const HeaderEnd = ({ project }: { project: ProjectId | undefined }) => (
   <span className="ml-auto flex flex-none gap-1 text-soft">

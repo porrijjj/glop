@@ -61,9 +61,13 @@ export const installed = call({
 export const updates = call({
   kind: 'ask',
   help: 'List available updates for installed extensions',
-  takes: z.strictObject({}),
+  takes: z.strictObject({
+    again: z.boolean().describe('Check GitHub now instead of using a recent result').exactOptional(),
+  }),
   gives: z.object({
     updates: z.array(z.object({ id: z.string(), name: z.string(), version: z.string(), repo: web })),
+    /** Why some of them can be missing. */
+    why: z.string().exactOptional(),
   }),
 });
 

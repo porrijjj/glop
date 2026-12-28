@@ -35,7 +35,7 @@ Next: [Quick start](quick-start.md)
 
 ## Update
 
-The app looks for new versions in the background (beta versions also receive beta updates). When an update is available, an update icon appears next to the gear. Click it, then click **Restart to update**.
+The app checks for new versions in the background (beta versions also receive beta updates). To check right away, click the refresh icon next to the gear. When an update is available, that icon changes to a blue update icon. Click it, then click **Restart to update**.
 
 To update from source instead, open a terminal in the `glopper` folder and run:
 

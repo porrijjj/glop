@@ -1,11 +1,9 @@
-/** What can be updated, behind a button in the header. */
-import { useId, type ReactNode } from 'react';
+/** What can be updated, and the one button for all of it. */
+import type { ReactNode } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
 import {
   type Newer,
-  useNewer,
-  useNewGlopper,
-  useUnfinished,
+  type useNewGlopper,
   useUpdate,
   useUpdateAll,
   useUpdates,
@@ -13,109 +11,73 @@ import {
 } from '#page/data/updates.ts';
 import { Button } from '#page/pieces/button.tsx';
 import { Entries, Entry } from '#page/pieces/entry.tsx';
-import { Panel, useOpen } from '#page/pieces/panel.tsx';
-import { handsFocusTo, useRefocus } from '#page/pieces/refocus.ts';
+import { useRefocus } from '#page/pieces/refocus.ts';
 import { canWork } from './extension-row.tsx';
 import { Facts, WhatsNew } from './facts.tsx';
-import { AllUpdated, Failed, GLOPPER, UpdateGlopper, UPDATING } from './updates.tsx';
+import { DOWNLOADING, Failed, GLOPPER, UpdateGlopper, UPDATING } from './updates.tsx';
 
-const LABEL = 'Updates';
-
-interface Props {
-  project: ProjectId | undefined;
-}
-
-/** Once it is closed for good, the button beside it has the focus. */
-const toNext = handsFocusTo((around) =>
-  around.parentElement?.parentElement?.querySelector<HTMLElement>(':scope > button'),
-);
-
-/** Only there while something can be updated, and then until somebody closes it. */
-export function Updates({ project }: Props) {
-  const id = useId();
-  const panel = useOpen();
-  const [glopper, extensions] = [useNewGlopper(), useNewer()];
-  useUnfinished(useUpdateAll(project));
-  const isDone = !glopper && extensions.length === 0;
-  const around = useRefocus<HTMLSpanElement>(isDone, panel.open);
-  // Whoever has it open sees that it worked, and closes it
-  if (isDone && !panel.open) return null;
-  return (
-    <span ref={around}>
-      <span ref={toNext} className="contents">
-        <Button look="plain" icon="update" label={LABEL} opens={{ id, kind: 'dialog', open: panel.open }} />
-      </span>
-      <Panel id={id} label={LABEL} kind="dialog" {...panel}>
-        {isDone ? <AllUpdated /> : <List glopper={glopper} extensions={extensions} project={project} />}
-      </Panel>
-    </span>
-  );
-}
-
-interface ListProps extends Props {
+interface ListProps {
   glopper: ReturnType<typeof useNewGlopper>;
   extensions: readonly Newer[];
 }
 
-/** One button under the list updates all of it that can work. */
-function List({ glopper, extensions, project }: ListProps) {
+export function List({ glopper: { ready, coming }, extensions }: ListProps) {
   const going = useUpdates();
-  const updateAll = useUpdateAll(project);
   const isRunning = useUpdatingAll();
-  const restarts = glopper !== null;
-  // What failed is tried again after the restart, since it can need the new Glopper
-  const able = restarts ? extensions : extensions.filter((one) => canWork(going(one).failure, 'update'));
+  const newest = ready ?? coming;
   return (
-    <div className="w-glance max-w-full p-2">
-      <Entries>
-        {glopper && (
-          <Row name="Glopper" version={glopper.version} repo={GLOPPER} isUpdating={isRunning} failed={glopper.why} />
-        )}
-        {extensions.map((one) => {
-          const { isUpdating, failure } = going(one);
-          return <Row key={one.id} {...one} isUpdating={isUpdating || (isRunning && restarts)} failed={failure?.why} />;
-        })}
-      </Entries>
-      {(restarts || able.length > 0) && (
-        <Foot
-          project={project}
-          only={able.length === 1 ? able[0] : undefined}
-          isAlone={extensions.length === 1}
-          count={able.length}
-          restarts={restarts}
-          onAll={() => updateAll({ extensions: able, restarts })}
+    <Entries>
+      {newest && (
+        <Row
+          name="Glopper"
+          version={newest.version}
+          repo={GLOPPER}
+          running={coming ? DOWNLOADING : isRunning ? UPDATING : undefined}
+          failed={newest.why}
         />
       )}
-    </div>
+      {extensions.map((one) => {
+        const { isUpdating, failure } = going(one);
+        const running = isUpdating || (isRunning && ready) ? UPDATING : undefined;
+        return <Row key={one.id} {...one} running={running} failed={failure?.why} />;
+      })}
+    </Entries>
   );
 }
 
-interface FootProps extends Props {
-  /** How many extensions can be updated, and the one when there is just one. */
-  count: number;
-  only: Newer | undefined;
-  /** Whether nothing else stands above the button, so it needs no name. */
-  isAlone: boolean;
-  /** Whether Glopper itself can be updated too. */
-  restarts: boolean;
-  onAll: () => void;
-}
-
-/** The one button under all of them. What is the only one is updated by itself. */
-function Foot({ project, count, only, isAlone, restarts, onAll }: FootProps) {
+/** The one button under all of them, for all that can work. What is the only one is updated by itself. */
+export function Foot({
+  glopper: { ready, coming },
+  extensions,
+  project,
+}: ListProps & { project: ProjectId | undefined }) {
+  const going = useUpdates();
   const isRunning = useUpdatingAll();
   const update = useUpdate(project);
-  const isUpdating = useUpdates()(only ?? { id: '' }).isUpdating || isRunning;
+  const updateAll = useUpdateAll(project);
+  const restarts = ready !== undefined;
+  // What failed is tried again after the restart, since it can need the new Glopper
+  const able = restarts ? extensions : extensions.filter((one) => canWork(going(one).failure, 'update'));
+  const [first] = able.length === 1 ? able : [];
+  const only = restarts ? undefined : first;
+  const isUpdating = (first && going(first).isUpdating) === true || isRunning;
   const button = useRefocus<HTMLDivElement>(isUpdating);
+  if (!restarts && able.length === 0) return null;
+  // Nothing else stands above the button, so it needs no name
+  const isAlone = extensions.length === 1 && !coming;
   return (
-    <div ref={button} className="mt-3 flex flex-wrap items-center justify-end gap-3 border-t border-line pt-3 text-2">
-      {restarts && count === 0 ? (
+    <div ref={button} className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-3 text-2">
+      {restarts && extensions.length === 0 ? (
         <UpdateGlopper />
       ) : (
         <>
           {restarts && <span className="text-1 text-soft">Glopper will restart</span>}
-          <Button look="main" off={isUpdating} onClick={() => (only && !restarts ? update(only) : onAll())}>
-            {isUpdating ? UPDATING : only && !restarts ? (isAlone ? 'Update' : `Update ${only.name}`) : 'Update all'}
+          <Button
+            look="main"
+            off={isUpdating}
+            onClick={() => (only ? update(only) : updateAll({ extensions: able, restarts }))}
+          >
+            {isUpdating ? UPDATING : only ? (isAlone ? 'Update' : `Update ${only.name}`) : 'Update all'}
           </Button>
         </>
       )}
@@ -127,16 +89,15 @@ interface RowProps {
   name: string;
   version: string;
   repo: string;
-  isUpdating: boolean;
+  /** What happens with it right now. */
+  running: string | undefined;
   failed: string | undefined;
 }
 
-const Row = ({ name, version, repo, isUpdating, failed }: RowProps): ReactNode => (
+const Row = ({ name, version, repo, running, failed }: RowProps): ReactNode => (
   <Entry
     name={name}
-    quiet={
-      <Facts all={[`Version ${version}`, <WhatsNew key="new" repo={repo} />, isUpdating ? UPDATING : undefined]} />
-    }
-    notice={<Failed why={isUpdating ? undefined : failed} />}
+    quiet={<Facts all={[`Version ${version}`, <WhatsNew key="new" repo={repo} />, running]} />}
+    notice={<Failed why={running === undefined ? failed : undefined} />}
   />
 );

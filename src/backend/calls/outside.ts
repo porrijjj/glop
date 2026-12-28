@@ -8,10 +8,14 @@ import { Said } from './said.ts';
 
 const MINUTE = 60_000;
 
+type Newest = Awaited<ReturnType<typeof newestOf>>;
+
 export class Outside {
   readonly #world: Pick<World, 'get' | 'run'>;
   readonly #libraries = new Said<Library>(MINUTE);
-  readonly #newest = new Said<Awaited<ReturnType<typeof newestOf>>>(60 * MINUTE);
+  readonly #newest = new Said<Newest>(60 * MINUTE);
+  /** What each repo said last, which still counts while nobody can ask it. */
+  readonly #known = new Map<string, Newest>();
   readonly #inLine = oneAtATime();
 
   constructor(world: Pick<World, 'get' | 'run'>) {
@@ -34,8 +38,17 @@ export class Outside {
   /** As it is right now, for whoever decides whether to trust it. */
   libraryNow = (address: string): Promise<Library> => this.#libraries.again(address, () => this.#read(address));
 
-  newest = (repo: string): ReturnType<typeof newestOf> =>
-    this.#newest.get(repo, () => newestOf(repo, this.#world.get, SOON));
+  /** With `again` it asks right now, for whoever pressed something for it. */
+  newest = (repo: string, { again = false } = {}): Promise<Newest> => {
+    const ask = async () => {
+      const newest = await newestOf(repo, this.#world.get, SOON);
+      this.#known.set(repo, newest);
+      return newest;
+    };
+    return again ? this.#newest.again(repo, ask) : this.#newest.get(repo, ask);
+  };
+
+  lastNewest = (repo: string): Newest => this.#known.get(repo);
 
   /** Installs, updates or takes off one after the other, however often somebody clicks. */
   inLine = <Of>(work: (world: World) => Promise<Of>): Promise<Of> =>
