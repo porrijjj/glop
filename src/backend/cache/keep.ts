@@ -1,5 +1,6 @@
 /** Saves items, and remembers which ones changed. */
 import type { Calculation } from './calculation.ts';
+import { hashOf } from './content.ts';
 import { type Database, type Fact, unpacked } from './database.ts';
 import { FromOthers } from './from-others.ts';
 import type { Facts, Item } from './item.ts';
@@ -27,16 +28,19 @@ export class Keep {
         this.#db.run('insert into facts values (?, ?, ?, ?, ?)', kind, property, item, place, value);
   }
 
-  /** Puts one in, in the place of the one that had its ID. */
-  put({ id, kind, type, record, name, order, words, facts, row, own }: Item): void {
-    const known = this.#db.one('select n from items where id = ?', id);
+  /** Puts one in, in the place of the one that had its ID. One that says the same as that stays as it is. */
+  put(one: Item): void {
+    const { id, kind, type, record, name, order, words, facts, row, own } = one;
+    const mark = hashOf(JSON.stringify(one)).slice(0, 32);
+    const [[known, before] = []] = this.#db.all<[number, string]>('select n, mark from items where id = ?', id);
+    if (before === mark) return;
     if (known !== undefined) {
-      if (own) this.#fromOthers.remember(Number(known));
+      if (own) this.#fromOthers.remember(known);
       this.#db.run('delete from facts where n = ?', known);
     }
     if (own) this.#relations.put(id, { ...own, id, type });
     const item = this.#db.one(
-      `insert or replace into items values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning n`,
+      `insert or replace into items values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning n`,
       known ?? null,
       id,
       kind,
@@ -49,6 +53,7 @@ export class Keep {
       JSON.stringify(row),
       own ? JSON.stringify(own) : null,
       JSON.stringify(NOTHING),
+      mark,
     );
     this.#facts(kind, Number(item), facts);
     if (own) this.#fromOthers.isPut(Number(item));

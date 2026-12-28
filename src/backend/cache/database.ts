@@ -51,12 +51,14 @@ const TABLES = `
     said text not null,
     row text not null,
     own text,
-    worked text not null
+    worked text not null,
+    mark text not null -- the same as long as all that was put in is
   ) strict;
   create index items_in_order on items (kind, sort, id, length(name), row->'$.cover' is not null);
   create index items_of_type on items (type, sort, id, name);
   create index items_by_words on items (kind, said, record);
   create index records_called on items (called, id) where kind <> 'activity';
+  create index what_events_say on items (name) where kind = 'activity';
   create index items_of_record on items (record, kind, sort, id);
   create index replies on items (record, row->>'$.comment.answers', sort, id) where row->>'$.comment.answers' is not null;
   create table facts (
