@@ -1,0 +1,126 @@
+import { expect, test } from 'vitest';
+import { obstaclesTo, type Setting } from './conditions.ts';
+import { type FilesOfStep, fingerprintOf } from './fingerprint.ts';
+import { differenceOf, type GivenFor } from './given.ts';
+import { isMaker, makersOf } from './makers.ts';
+import { progressOf, type Standing } from './progress.ts';
+
+const NOTHING = { files: false, earlier: [], values: [] };
+const DONE: Standing = { status: 'done', hasReview: true, isWaiting: false, isOwnWork: false, since: NOTHING };
+
+test.each<[string, Partial<Standing>, string]>([
+  ['done, and all is as it was', {}, 'done'],
+  ['done, with other files', { since: { ...NOTHING, files: true } }, 'changed'],
+  ['done, on another stage before it', { since: { ...NOTHING, earlier: ['mix'] } }, 'changed'],
+  ['done, with another value', { since: { ...NOTHING, values: ['tags'] } }, 'changed'],
+  ['done, and one before it is open again', { isWaiting: true }, 'waiting'],
+  ['done by its maker', { isOwnWork: true }, 'in review'],
+  ['in review, with other files', { status: 'in review', since: { ...NOTHING, files: true } }, 'in review'],
+  ['done without a review, with other files', { hasReview: false, since: { ...NOTHING, files: true } }, 'done'],
+  ['done without a review by its maker', { hasReview: false, isOwnWork: true }, 'done'],
+  ['in review, and its stage needs none any more', { hasReview: false, status: 'in review' }, 'in progress'],
+])('%s', (_, said, progress) => {
+  expect(progressOf({ ...DONE, ...said })).toBe(progress);
+});
+
+const THEN: GivenFor = { files: 'a', earlier: { mix: 'm' }, values: { tags: ['x', 'y'], size: null } };
+
+test.each<[string, Partial<GivenFor>, string[], object]>([
+  ['nothing', {}, ['tags', 'size'], NOTHING],
+  ['the order of several choices', { values: { tags: ['y', 'x'] } }, ['tags', 'size'], NOTHING],
+  ['the files', { files: 'b' }, [], { ...NOTHING, files: true }],
+  ['an earlier step', { earlier: { mix: 'n' } }, [], { ...NOTHING, earlier: ['mix'] }],
+  ['the plan', { earlier: { mix: 'm', bake: 'b' } }, [], { ...NOTHING, earlier: ['bake'] }],
+  ['a value', { values: { tags: ['x'], size: 'big' } }, ['tags', 'size'], { ...NOTHING, values: ['tags', 'size'] }],
+  ['a value that no rule asks about here', { values: { tags: ['x'] } }, ['size'], NOTHING],
+  ['only a rule, about something nobody saved', { values: { shape: 'round' } }, ['shape'], NOTHING],
+])('what is different: %s', (_, said, asked, difference) => {
+  expect(differenceOf(THEN, { ...THEN, ...said }, asked)).toEqual(difference);
+});
+
+const FINE: Setting = {
+  progress: 'in review',
+  hasReview: true,
+  hasFiles: true,
+  isLacking: false,
+  isLocked: true,
+  isUnchosen: false,
+  hasNote: true,
+  isOwnWork: false,
+  mayReview: true,
+  validations: { isLacking: false, isFailed: false, isOpen: false },
+};
+const { validations } = FINE;
+
+test.each<[string, Partial<Setting>, string[]]>([
+  ['all is there', {}, []],
+  ['it is Changed, with the files that were in review', { progress: 'changed' }, []],
+  ['it is Changed, with others', { progress: 'changed', isLocked: false }, ['has other files']],
+  ['somebody edited the files while it was in review', { isLocked: false }, ['has other files']],
+  ['nobody asked for a review', { progress: 'in progress' }, ['is not in review']],
+  ['a reviewer asked for changes', { progress: 'needs changes' }, ['is not in review']],
+  ['an earlier step is open', { progress: 'waiting' }, ['is waiting']],
+  ['it is their own work', { isOwnWork: true }, ['is their own work']],
+  ['only others review this type', { mayReview: false }, ['is not theirs to review']],
+  ['a required value is gone', { isUnchosen: true }, ['needs a choice']],
+  ['a required result is missing', { validations: { ...validations, isLacking: true } }, ['needs results']],
+  ['a required one failed', { validations: { ...validations, isFailed: true } }, ['has failed']],
+  ['one is open', { validations: { ...validations, isOpen: true } }, ['is open']],
+])('done, when %s', (_, said, obstacles) => {
+  expect(obstaclesTo('done', { ...FINE, ...said })).toEqual(obstacles);
+});
+
+test.each<[Parameters<typeof obstaclesTo>[0], Partial<Setting>, string[]]>([
+  ['to do', { progress: 'waiting' }, []],
+  ['in progress', { progress: 'done', hasFiles: false }, []],
+  ['in progress', { progress: 'waiting' }, ['is waiting']],
+  ['in review', { progress: 'to do', isOwnWork: true, hasNote: false }, []],
+  ['in review', { hasFiles: false, isUnchosen: true }, ['has no files', 'needs a choice']],
+  ['in review', { isLacking: true }, ['lacks files']],
+  ['in review', { hasReview: false }, ['has no review']],
+  ['needs changes', { isLocked: false, validations: { ...validations, isFailed: true } }, []],
+  ['needs changes', { hasNote: false, isOwnWork: true }, ['is their own work', 'needs a note']],
+  ['needs changes', { progress: 'done' }, ['is not in review']],
+  ['done', { hasReview: false, progress: 'to do', isOwnWork: true, hasFiles: false, isLocked: false }, []],
+  ['done', { hasReview: false, progress: 'waiting' }, ['is waiting']],
+])('%s with %o', (to, said, obstacles) => {
+  expect(obstaclesTo(to, { ...FINE, ...said })).toEqual(obstacles);
+});
+
+const TEAM = [{ id: 'u1', name: 'Ann', type: 'person' as const }];
+const MADE = {
+  attached: [{ by: 'u1' }],
+  asked: [
+    { who: { by: 'Theo' }, files: 'a' },
+    { who: { by: 'Bo' }, files: 'b' },
+  ],
+};
+
+test.each([
+  ['whoever attached a file', 'u1', true],
+  ['the same user by name', 'ann', true],
+  ['whoever set these files to In review', 'Theo', true],
+  ['whoever only set earlier files to In review', 'Bo', false],
+  ['anybody else', 'Cleo', false],
+])('%s', (_, name, isOwn) => {
+  expect(isMaker(TEAM, makersOf(MADE, 'a'), name)).toBe(isOwn);
+});
+
+const made = (texture: string) => ({
+  files: [{ path: 'cake.glb', sha256: '1', sources: [{ path: texture }] }],
+  supporting: [{ path: texture, sha256: '2' }],
+});
+
+test.each<[string, FilesOfStep, boolean]>([
+  ['another name, also where a file says what it was made from', made('cream.png'), true],
+  ['a file more', { ...made('icing.png'), files: [...made('icing.png').files, { link: 'https://a.example' }] }, false],
+  [
+    'a supporting file that is a main file now',
+    { files: [...made('icing.png').files, { path: 'icing.png', sha256: '2' }] },
+    false,
+  ],
+  ['something else in a file', { ...made('icing.png'), supporting: [{ path: 'icing.png', sha256: '3' }] }, false],
+  ['a file that is gone', { ...made('icing.png'), supporting: [{ path: 'icing.png' }] }, false],
+])('files are the same with %s', (_, now, isSame) => {
+  expect(fingerprintOf(now) === fingerprintOf(made('icing.png'))).toBe(isSame);
+});
