@@ -33,15 +33,18 @@ function notesOn(
   ];
 }
 
-/** Why an approval of this step would not count, whether it can start already or not. Nothing when it would. */
-export function approvalProblems(type: StagedType, work: StagedWork, found: StepWorkflow): string[] {
-  const { step, revision } = found;
+/**
+ * Why an approval of this step would not count, whether it can start already or not. Nothing when it would. `isStrict` says
+ * that the approval is there already and has to have everything that is required today.
+ */
+export function approvalProblems(type: StagedType, work: StagedWork, found: StepWorkflow, isStrict = false): string[] {
+  const { step } = found;
   const validations = validationsFor(type, work, step);
   const results = resultsFor(validations, step);
   const failed = [...new Set(results.filter((one) => one.outcome === 'fail').map((one) => one.validation))];
   if (failed.length > 0)
     return failed.map((id) => `${validations.find((validation) => validation.id === id)?.name ?? id} failed`);
-  const now = standing(type, work, step, revision);
+  const now = standing(type, work, found, isStrict);
   return now.workflowProgress === 'done'
     ? []
     : notesOn(type, work, { ...found, ...now, workflowProgress: 'in review', waiting: [] });

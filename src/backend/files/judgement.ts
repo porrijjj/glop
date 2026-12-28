@@ -1,7 +1,7 @@
 /** Everything found about one hand-in together with what it was built on, and the review that counts for it. */
 import type { Report, Result } from '#backend/rules/shapes.ts';
 import { type Known, Last, replacedBy } from './branches.ts';
-import { asSeen, covered, type Found, hasEnded, isSigned, type Judged, type Seen } from './covering.ts';
+import { asSeen, covered, type Found, hasEnded, isQuiet, isSigned, type Judged, type Seen } from './covering.ts';
 import type { StagedEvent } from './events.ts';
 import type { Happened } from './read.ts';
 import type { Names } from './renamed.ts';
@@ -91,6 +91,7 @@ export function verdictFrom({
   finding,
   evidence,
   data,
+  judged_by: judgedBy,
 }: Event<'reviewed'>): Verdict {
   return {
     at: at.toISOString(),
@@ -100,6 +101,7 @@ export function verdictFrom({
     finding,
     ...(evidence && { evidence }),
     ...(data && { data }),
+    ...(judgedBy && { judged_by: judgedBy }),
   };
 }
 
@@ -237,14 +239,20 @@ export class Judgement {
     return once(this.#last).map(({ event: { id, result } }) => ({ id, result }));
   }
 
-  /** The results that count, and the last review that does, with what is covered by all that do. */
-  said(mayReview: MayReview): Said {
+  /** The results that count, and the last review that does with its ID and what is covered by all that do. */
+  said(mayReview: MayReview): {
+    readonly report: Said & Pick<Report, 'unseen'>;
+    readonly reviewed: string | undefined;
+  } {
     const [last, reviews] = [this.#last, this.#reviewsOf(mayReview)];
     const [review, saw] = [reviews.at(-1), this.#seenIn(reviews)];
-    return {
+    const loud = last.filter((one) => !isQuiet(one, saw)).map(({ event }) => event.result.validation);
+    const report = {
       results: once(last).map(({ event }) => event.result),
+      ...(loud.length > 0 && { unseen: [...new Set(loud)] }),
       ...(review && { review: { ...review.verdict, validations: covered(last, (one) => isSigned(one, saw)) } }),
     };
+    return { report, reviewed: review?.id };
   }
 
   /** Every review with its ID and the results its reviewer saw, or all but the one to show when this is known. */

@@ -2,6 +2,7 @@
 import { definitions } from './definitions.ts';
 import type { WorkflowProgress, StepWorkflow } from './steps.ts';
 import type { Unchosen } from './asked.ts';
+import { withMissing } from './plan.ts';
 import { MOVES, type StagedWork, type StagedType } from './shapes.ts';
 
 const ORDER = definitions.workflow_progress.map((row) => row.id);
@@ -51,6 +52,25 @@ export interface StagedStatus {
 const between = (status: string, steps: readonly StepWorkflow[]) =>
   status === 'to do' && steps.some((one) => hasFile(one) || one.workflowProgress === 'done') ? 'in progress' : status;
 
+/**
+ * The stages that count for where a record stands. Somebody finished it when every stage it had then is done, and one that
+ * its type got since changes nothing about that. One that it has by its own choice does, also the one a fork goes on with.
+ */
+export function countedStages(
+  type: StagedType,
+  work: StagedWork,
+  steps: ReadonlyMap<string, StepWorkflow> | undefined,
+): string[] {
+  const { had, fork } = work;
+  const all = [...new Set(withMissing(type, work).steps.map(({ stage }) => stage))];
+  if (!had || !steps) return all;
+  const chosen = new Set([...had, ...work.steps.map(({ stage }) => stage), fork?.stage]);
+  const own = [...steps.values()].filter(({ step }) => chosen.has(step.stage));
+  return own.every(({ workflowProgress }) => workflowProgress === 'done')
+    ? all.filter((stage) => chosen.has(stage))
+    : all;
+}
+
 /** Where a record stands. Only somebody can say that one is canceled, so that isn't worked out here. */
 export function stagedStatus(
   type: StagedType,
@@ -64,7 +84,8 @@ export function stagedStatus(
       rows.filter(({ step }) => step.stage === id),
     ),
   );
-  const now = least(rows);
+  const counted = countedStages(type, work, steps);
+  const now = least(rows.filter(({ step }) => counted.includes(step.stage)));
   const about = stages.filter((stage) => stage.workflowProgress === now);
   const status = definitions.workflow_progress.find((row) => row.id === now)?.status;
   const stage = now === 'done' ? about.at(-1) : about[0];

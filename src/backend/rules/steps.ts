@@ -3,10 +3,11 @@ import { stagedProblems, type Planned } from './check.ts';
 import { refuse } from './invalid.ts';
 import { contentProblems, planOf, withMissing } from './plan.ts';
 import { currentReport, revisionsOf } from './revision.ts';
-import { askedProblems, type Unchosen, unchosenFor } from './asked.ts';
+import { askedProblems, type Unchosen } from './asked.ts';
+import { type At, type Finish, finishOf, lacksChoice, sinceFinished, unchosenAt } from './finished.ts';
 import type { StagedWork, StagedType, Review, Step, Validation } from './shapes.ts';
 import type { User } from './team.ts';
-import { resultsFor, unsettled, validationsFor, withoutResult, worst } from './validations.ts';
+import { resultsFor, validationsFor, worst } from './validations.ts';
 
 /** How far a step, a part or a stage is. types.json has their names and order under `workflow_progress`. */
 export type WorkflowProgress = 'needs changes' | 'changed' | 'in review' | 'in progress' | 'to do' | 'waiting' | 'done';
@@ -20,78 +21,82 @@ export interface StepWorkflow {
   readonly revision: string;
   /** The steps that have to be done first. */
   readonly waiting: readonly string[];
-  /** The required validations without a result that its approvals cover, so it is open again. */
+  /** The required validations without a result that its approvals cover, once something opened it again. */
   readonly reopened: readonly Validation[];
   /** What its stage requires and the record has no value for yet. */
   readonly unchosen: readonly Unchosen[];
-}
-
-/** What the stage of this step requires and nobody has chosen yet. */
-function unchosenAt(type: StagedType, work: StagedWork, { stage }: Step): Unchosen[] {
-  const at = type.stages.find((one) => one.id === stage);
-  return at ? unchosenFor(type, work, at) : [];
 }
 
 /** Whether nobody approves this stage, so that somebody moves its steps by hand. */
 export const isByHand = ({ stages }: Pick<StagedType, 'stages'>, stage: string): boolean =>
   stages.some(({ id, approval }) => id === stage && approval === null);
 
-type Judged = Pick<StepWorkflow, 'workflowProgress' | 'reopened'>;
-
-const only = (workflowProgress: WorkflowProgress): Judged => ({ workflowProgress, reopened: [] });
+type Judged = Pick<StepWorkflow, 'workflowProgress' | 'reopened' | 'unchosen'>;
 
 /** It is where somebody moved it, whatever is handed in since. Until then its first files begin it. */
 const byHand = ({ moved, files, live = [] }: Step): WorkflowProgress =>
   moved ?? (files !== undefined || live.length > 0 ? 'in progress' : 'to do');
 
-/**
- * What the files and the report of a step come to when it waits for nothing. It is done while its approvals cover what is
- * required today, and one that was finished without an approval while nothing is required. Nothing in the record is wrong
- * when it isn't, so it is never refused.
- */
-function reviewed(type: StagedType, validations: readonly Validation[], step: Step, revision: string): Judged {
-  const { files, live = [], finished = false } = step;
-  if (!files && !(finished && validations.every(({ required }) => !required)))
-    return only(live.length > 0 ? 'in progress' : 'to do');
-  const report = currentReport(step, revision);
-  if (step.report && !report) return only('changed');
-  const review = report?.review;
-  const results = resultsFor(validations, step);
-  if (review?.verdict === 'needs changes' || worst(results) === 'fail') return only('needs changes');
-  if (!review && !finished) return only('in review');
-  const open = unsettled(type, validations, step);
-  const lacking = new Set([...withoutResult(validations, step), ...open]);
-  const reopened = validations.filter(
-    (validation) =>
-      validation.required && (lacking.has(validation) || review?.validations.includes(validation.id) !== true),
-  );
-  return { workflowProgress: reopened.length > 0 || open.length > 0 ? 'in review' : 'done', reopened };
-}
-
-/** What was approved before its stage needed no approval stays done until somebody moves it. */
-function judge(type: StagedType, validations: readonly Validation[], step: Step, revision: string): Judged {
-  const found = reviewed(type, validations, step, revision);
-  const isApproved = step.moved === undefined && found.workflowProgress === 'done';
-  return isApproved || !isByHand(type, step.stage) ? found : only(byHand(step));
-}
+/** Where nothing is handed in for a step yet. */
+const unmade = ({ live = [] }: Step): WorkflowProgress => (live.length > 0 ? 'in progress' : 'to do');
 
 /** Nothing about these counts as finished while something has to be chosen, whether anything is handed in or not. */
 const NEEDS_CHOICE: ReadonlySet<WorkflowProgress> = new Set(['to do', 'in progress', 'done']);
 
-/** Where a step stands while something has to be chosen. Nobody reviews one that is moved by hand, so that is only not done yet. */
-function unchosenAs(workflowProgress: WorkflowProgress, isMoved: boolean): WorkflowProgress {
-  if (isMoved) return workflowProgress === 'done' ? 'in progress' : workflowProgress;
-  return NEEDS_CHOICE.has(workflowProgress) ? 'in review' : workflowProgress;
+/**
+ * What the files and the report of a step come to when it waits for nothing. `finish` is what finished it, if anything did.
+ * Nothing in the record is wrong when it isn't done, so it is never refused.
+ */
+function reviewed(at: At, finish: Finish | undefined): Judged {
+  const { type, work, step, revision } = at;
+  const unchosen = unchosenAt(type, work, step);
+  const only = (workflowProgress: WorkflowProgress): Judged => ({
+    workflowProgress: unchosen.length > 0 && NEEDS_CHOICE.has(workflowProgress) ? 'in review' : workflowProgress,
+    reopened: [],
+    unchosen,
+  });
+  const report = currentReport(step, revision);
+  if (!step.files && !finish) return only(unmade(step));
+  if (!finish && !report && (step.report || step.finished)) return only('changed');
+  const isFailed = worst(resultsFor(validationsFor(type, work, step), { report })) === 'fail';
+  if (report?.review?.verdict === 'needs changes' || isFailed) return only('needs changes');
+  if (!finish) return only('in review');
+  const { reopened, unchosen: lost, isDone } = sinceFinished(at, finish);
+  if (isDone) return { workflowProgress: 'done', reopened, unchosen: lost };
+  return { workflowProgress: step.files ? 'in review' : only(unmade(step)).workflowProgress, reopened, unchosen: lost };
+}
+
+/**
+ * Nobody reviews a step that somebody moves by hand, so while something has to be chosen it is only not done yet. What was
+ * approved before its stage needed no approval stays done until somebody moves it.
+ */
+function movedByHand(at: At, finish: Finish | undefined): Judged {
+  const { type, work, step } = at;
+  const found = reviewed(at, finish);
+  if (step.moved === undefined && found.workflowProgress === 'done') return found;
+  const workflowProgress = byHand(step);
+  // Other files of an earlier stage open nothing here, so what finished it still counts then
+  const before = finish ?? finishOf(step);
+  const isDone = workflowProgress === 'done' && before !== undefined && !lacksChoice(at, before);
+  const unchosen = isDone ? [] : unchosenAt(type, work, step);
+  const isOpen = workflowProgress === 'done' && unchosen.length > 0;
+  return { workflowProgress: isOpen ? 'in progress' : workflowProgress, reopened: [], unchosen };
 }
 
 const WAITING = { workflowProgress: 'waiting', reopened: [], unchosen: [] } as const;
 
-/** Where a step stands that waits for no other. */
-export function standing(type: StagedType, work: StagedWork, step: Step, revision: string) {
-  const { workflowProgress, reopened } = judge(type, validationsFor(type, work, step), step, revision);
-  const unchosen = unchosenAt(type, work, step);
-  const stands = unchosen.length > 0 ? unchosenAs(workflowProgress, isByHand(type, step.stage)) : workflowProgress;
-  return { workflowProgress: stands, reopened, unchosen } as const;
+/**
+ * Where a step stands that waits for no other. With `isStrict` it has to have everything that is required today, as for
+ * somebody who finishes it now.
+ */
+export function standing(
+  type: StagedType,
+  work: StagedWork,
+  { step, revision }: Pick<StepWorkflow, 'step' | 'revision'>,
+  isStrict = false,
+): Judged {
+  const at = { type, work, step, revision, isStrict };
+  return (isByHand(type, step.stage) ? movedByHand : reviewed)(at, finishOf(step, revision));
 }
 
 /**
@@ -139,7 +144,7 @@ function standingIn(type: StagedType, { work, plan, revisions }: Planned): Reado
       step,
       revision,
       waiting,
-      ...(waiting.length > 0 ? WAITING : standing(type, work, step, revision)),
+      ...(waiting.length > 0 ? WAITING : standing(type, work, { step, revision })),
     });
   }
   return new Map(

@@ -37,7 +37,11 @@ function refuseIdle(own: JudgedHere, after: After): void {
   const { type, key } = own;
   const { now, work, problems } = after;
   const found = now?.steps.get(key);
-  const why = found?.step.report?.review ? [...approvalProblems(type, work, found), ...openAt(own, after)] : problems;
+  // Approved again, one that is done already stays as it is
+  const isStrict = own.stands?.get(key)?.workflowProgress !== 'done';
+  const why = found?.step.report?.review
+    ? [...approvalProblems(type, work, found, isStrict), ...openAt(own, after)]
+    : problems;
   if (why.length === 0) return;
   const says = within(inLines(why, ', '), (one) => `Approval not saved: ${one}`);
   const lacking = found ? lackingAt(type, work, found.step) : [];

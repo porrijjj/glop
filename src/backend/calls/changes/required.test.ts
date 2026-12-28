@@ -47,19 +47,30 @@ async function approved({ found, approve }: Base) {
   await approve('Good');
 }
 
+/** The same project on a computer whose extension says something else. */
+function elsewhere(root: string, says: object): Asking {
+  const here = new Here([{ id: 'bakery', folder: root }], saying(says), root);
+  ends.push(() => {
+    here.close();
+  });
+  return new Asking(here, 'bakery');
+}
+
 /** The bakery with its base finished, and then on a computer whose extension says something else. */
-async function finishedBefore(other: object, first: object = {}, finish: (base: Base) => Promise<unknown> = approved) {
+async function finishedBefore(
+  other: object,
+  first: object = {},
+  finish: (base: Base) => Promise<unknown> = approved,
+  properties: Record<string, string | null> = {},
+) {
   const { root, asking, end } = bakery(saying(first));
   ends.push(end);
   put(root, 'art/lantern-0/base.txt', 'Flour');
   const { workflow } = await asking.handIn({ name: NAME, part: 'base', files: ['art/lantern-0/base.txt'], by: 'ann' });
   const revision = workflow?.steps.find(({ id }) => id === 'base.bake')?.revision ?? '';
+  await asking.set({ name: NAME, properties });
   await finish(baseOf(asking, revision));
-  const here = new Here([{ id: 'bakery', folder: root }], saying(other), root);
-  ends.push(() => {
-    here.close();
-  });
-  const later = new Asking(here, 'bakery');
+  const later = elsewhere(root, other);
   return { root, later, ...baseOf(later, revision) };
 }
 
@@ -73,22 +84,50 @@ test.each([
   expect(await show()).toMatchObject({ workflowProgress: 'done', needs: [] });
 });
 
-test('a validation that is required from now on has to run, and then only its result has to be reviewed', async () => {
-  const { show, found, approve } = await finishedBefore({ validations: [taste, look] });
-  const lacking = { why: 'no result', validations: ['look'] };
-  expect(await show()).toMatchObject({ workflowProgress: 'in review', reopened: lacking, needs: ['Needs Look'] });
-  await expect(approve('Fine')).rejects.toThrow('needs Look\nRecord the missing result yourself');
+test('a validation that is required from now on opens nothing until the files change', async () => {
+  const { root, later, show, found } = await finishedBefore({ validations: [taste, look] });
+  const step = await show();
+  expect(step).toMatchObject({ workflowProgress: 'done', needs: [] });
+  expect(step?.validations.find(({ id }) => id === 'look')).toMatchObject({ results: [] });
 
+  await found('look', 'pass', 'Round');
+  expect((await show())?.workflowProgress).toBe('done');
   await found('look', 'fail', 'Flat');
   expect((await show())?.workflowProgress).toBe('needs changes');
-  await found('look', 'pass', 'Round');
-  const unseen = { why: 'not seen', validations: ['look'] };
-  expect(await show()).toMatchObject({ workflowProgress: 'in review', reopened: unseen });
 
-  await approve('Round indeed');
-  const step = await show();
-  expect(step).toMatchObject({ workflowProgress: 'done', review: { finding: 'Round indeed' } });
-  expect(step?.earlier).toMatchObject([{ review: { finding: 'Good' }, results: [{ validation: 'taste' }] }]);
+  put(root, 'art/lantern-0/base.txt', 'Rye');
+  const files = ['art/lantern-0/base.txt'];
+  await later.handIn({ name: NAME, part: 'base', stage: 'bake', files, by: 'ann' });
+  const again = baseOf(later, String((await show())?.revision));
+  await again.found('taste', 'pass');
+  await expect(again.approve('Fine')).rejects.toThrow('needs Look\nRecord the missing result yourself');
+  await again.found('look', 'pass', 'Round again');
+  await again.approve('Good again');
+  expect((await again.show())?.workflowProgress).toBe('done');
+});
+
+test('a tag that somebody adds after the approval opens the step for everything that is required by then', async () => {
+  const forSmall = { ...look, filter: { tags: 'cakes/small' } };
+  const smell = { ...taste, id: 'smell', name: 'Smell' };
+  const { later, show, found, approve } = await finishedBefore(
+    { validations: [taste, forSmall, smell] },
+    {},
+    approved,
+    {
+      tags: null,
+    },
+  );
+  expect((await show())?.workflowProgress).toBe('done');
+
+  await later.set({ name: NAME, properties: { tags: ['cakes/small'] } });
+  const lacking = { why: 'no result', validations: ['look', 'smell'] };
+  expect(await show()).toMatchObject({ workflowProgress: 'in review', reopened: lacking });
+  await found('look', 'pass');
+  await expect(approve('Fine')).rejects.toThrow('needs Smell');
+  await found('smell', 'pass');
+  expect(await show()).toMatchObject({ workflowProgress: 'in review', reopened: { why: 'not seen' } });
+  await approve('Small indeed');
+  expect((await show())?.workflowProgress).toBe('done');
 });
 
 test('what was reviewed stays so when it passes again, but not after a fail', async () => {
@@ -106,11 +145,16 @@ test('what was reviewed stays so when it passes again, but not after a fail', as
   expect((await show())?.workflowProgress).toBe('done');
 });
 
-test('a property that is required from now on needs a value and nobody to review it', async () => {
-  const { later, show } = await finishedBefore({ properties: [topping], stages: topped });
-  expect(await show()).toMatchObject({ workflowProgress: 'in review', needs: ['Needs a choice for Topping'] });
-  await later.set({ name: NAME, properties: { 'cakes/topping': 'cream' } });
-  expect((await show())?.workflowProgress).toBe('done');
+test('a property that is required from now on opens nothing, but losing its value does', async () => {
+  const { show } = await finishedBefore({ properties: [topping], stages: topped });
+  expect(await show()).toMatchObject({ workflowProgress: 'done', needs: [] });
+
+  const before = await finishedBefore({ properties: [topping], stages: topped }, { properties: [topping] }, approved, {
+    'cakes/topping': 'cream',
+  });
+  expect((await before.show())?.workflowProgress).toBe('done');
+  await before.later.set({ name: NAME, properties: { 'cakes/topping': null } });
+  expect(await before.show()).toMatchObject({ workflowProgress: 'in review', needs: ['Needs a choice for Topping'] });
 });
 
 test('an approval counts by the rules of its time, and the next one by those of today', async () => {
@@ -137,4 +181,84 @@ test('a step that was moved to done stays so when its stage needs an approval, u
   put(root, 'art/lantern-0/more.txt', 'Sugar');
   await later.handIn({ name: NAME, part: 'base', stage: 'bake', files: ['art/lantern-0/more.txt'], by: 'ann' });
   expect((await show())?.workflowProgress).toBe('in review');
+});
+
+const about = (stage: string) => ({ name: 'Pie', stage });
+
+/** A pie with nothing but its two stages, which somebody finishes one after the other. */
+function pieOf(root: string, asking: Asking) {
+  const revision = async (stage: string) =>
+    (await asking.show({ name: 'Pie' })).workflow?.steps.find(({ id }) => id === stage)?.revision ?? '';
+  return {
+    show: async () => {
+      const { row, workflow } = await asking.show({ name: 'Pie' });
+      const steps = workflow?.steps.map(({ id, workflowProgress }) => [id, workflowProgress] as const) ?? [];
+      return { status: String(row.status), ...Object.fromEntries(steps) };
+    },
+    handIn: async (stage: string, words: string) => {
+      put(root, `art/pie/${stage}.txt`, words);
+      await asking.handIn({ ...about(stage), files: [`art/pie/${stage}.txt`], by: 'ann' });
+    },
+    approve: async (stage: string) =>
+      asking.review({
+        ...about(stage),
+        revision: await revision(stage),
+        verdict: 'approved',
+        finding: 'Good',
+        by: 'Theo',
+        userType: 'person',
+      }),
+    move: (stage: string, status: string) => asking.move({ ...about(stage), status, by: 'ann' }),
+  };
+}
+
+async function pieBefore(says: object) {
+  const { root, asking, end } = bakery(saying(says));
+  ends.push(end);
+  await asking.add({ name: 'Pie', type: 'asset', assetType: 'cake', folder: 'art/pie' });
+  return { root, ...pieOf(root, asking) };
+}
+
+test('a stage that its type got since keeps nothing finished open, until the files change', async () => {
+  const { root, handIn, approve } = await pieBefore({});
+  await handIn('bake', 'Apples');
+  await approve('bake');
+  const ship = { ...pack, id: 'ship', name: 'Ship' };
+  const other = { stages: [bake, pack, ship], types: [{ ...cake, stages: ['bake', 'pack', 'ship'] }] };
+  const later = pieOf(root, elsewhere(root, other));
+  expect(await later.show()).toMatchObject({ status: 'done', bake: 'done', ship: 'to do' });
+  await later.handIn('bake', 'Pears');
+  await later.approve('bake');
+  expect(await later.show()).toMatchObject({ status: 'in progress', bake: 'done', ship: 'to do' });
+});
+
+test('a step that was moved to done has changed with an earlier stage once its stage needs an approval', async () => {
+  const { root, handIn, approve, move, show } = await pieBefore({ stages: [bake, { ...pack, approval: null }] });
+  await handIn('bake', 'Apples');
+  await approve('bake');
+  await handIn('pack', 'A box');
+  await move('pack', 'done');
+  expect(await pieOf(root, elsewhere(root, {})).show()).toMatchObject({ status: 'done', pack: 'done' });
+
+  await handIn('bake', 'Pears');
+  await approve('bake');
+  expect(await show()).toMatchObject({ status: 'done', pack: 'done' });
+  const later = pieOf(root, elsewhere(root, {}));
+  expect(await later.show()).toMatchObject({ status: 'in review', pack: 'changed' });
+  await later.approve('pack');
+  expect(await later.show()).toMatchObject({ status: 'done', pack: 'done' });
+});
+
+test('an approval counts no longer once somebody moved its step back', async () => {
+  const { root, handIn, approve } = await pieBefore({});
+  await handIn('bake', 'Apples');
+  await approve('bake');
+  await pieOf(root, elsewhere(root, { stages: [{ ...bake, approval: null }, pack], validations: [] })).move(
+    'bake',
+    'to do',
+  );
+  const later = pieOf(root, elsewhere(root, {}));
+  expect(await later.show()).toMatchObject({ bake: 'in review' });
+  await later.approve('bake');
+  expect(await later.show()).toMatchObject({ bake: 'done' });
 });
