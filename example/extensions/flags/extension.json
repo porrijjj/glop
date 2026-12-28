@@ -51,10 +51,20 @@
     {
       "id": "crew",
       "name": "Crew",
-      "types": { "task": "saved" },
-      "several": ["task"],
+      "types": {
+        "task": "saved",
+        "asset": { "values": { "by": "flags/flagship", "property": "flags/crew" } },
+        "event": { "values": { "through": "record", "property": "flags/crew" } }
+      },
+      "several": ["task", "asset", "event"],
       "kind": "user",
       "after": "assignee"
+    },
+    {
+      "id": "crew-work",
+      "name": "Crew work",
+      "types": { "user": { "count": { "by": "flags/crew", "filter": { "status-category": "open" } } } },
+      "kind": "number"
     },
     {
       "id": "flagship",

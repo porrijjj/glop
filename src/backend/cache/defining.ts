@@ -15,7 +15,7 @@ import { refuse, Wrong } from './wrong.ts';
 
 /** What others can name and be counted as. */
 const RECORDS = definitions.types
-  .filter(({ about, document }) => about === undefined && document !== true)
+  .filter(({ happened, document }) => happened !== true && document !== true)
   .map(({ id }) => id);
 const many = (types: readonly string[]) =>
   types.map((type) => definitions.types.find(({ id }) => id === type)?.many ?? type).join(' or ');

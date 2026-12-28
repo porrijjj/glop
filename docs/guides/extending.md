@@ -320,7 +320,7 @@ export default function Signals({ record }) {
 
 ## Properties
 
-An extension can add properties to epics, tasks, and assets. This example adds the colors of a flag. Add this to `extension.json`:
+An extension can add properties to records. This example adds the colors of a flag. Add this to `extension.json`:
 
 ```json
 "properties": [{
@@ -374,13 +374,47 @@ And this as `flags/page/stripes.css`:
 ```
 
 - Outside your extension, use the full ID: `glopper set TASK --flags/colors "crimson gold"`.
-- `types` maps each type (`epic`, `task`, or `asset`) that can have the property to `"saved"`, meaning people and agents set its value.
+- `types` maps each type that can have the property to where its value comes from. With `"saved"`, people and agents set it. Only an `epic`, `task`, or `asset` can have saved values. The other ways are under **Calculated properties** below.
 - `several` lists which of those `types` can hold more than one value, such as `"several": ["task"]`. Repeat the option to set multiple values: `--crew Iris --crew Theo`.
 - `as` sets how Glopper saves, sorts, and searches values of a property kind: as `text`, `number`, or `date`. Your code receives the property's `value` and `name`.
 - `after` or `before` names the property yours stands next to. Without either, yours comes after the others.
 - **A project defines its own properties the same way in `glopper/properties.json`,** without `after` and `before`: `{ "format": 2, "properties": [...] }`. They can have a kind from your extension too: `"kind": "flags/stripes"`.
 - If your code fails, the plain value is shown.
 - Without your extension, its values stay saved, but nobody can see or change them. A project's own property with one of your kinds shows its values as plain text.
+
+### Calculated properties
+
+Glopper can also calculate the values of a property, for the types above and for a `user` or an `event`. This example counts the open tasks of everyone in a crew:
+
+```json
+{
+  "id": "crew-work", "name": "Crew work", "kind": "number",
+  "types": { "user": { "count": { "by": "flags/crew", "filter": { "status-category": "open" } } } }
+}
+```
+
+| In `types` | The value | `kind` |
+|---|---|---|
+| `{ "count": { … } }` | How many records there are. | `number` |
+| `{ "share": { …, "done": { "status-category": "done" } } }` | How many of them match `done`, from 0 to 1. | `share` |
+| `{ "values": { …, "property": "assignee" } }` | What they have for that property, each value once. | The same as that property |
+| `"itself"` | The record itself, such as an epic in its own group. | `record` |
+
+Each of the first three needs one of these to say which records it looks at:
+
+- `by`: the records that name this one in a property. For an epic, `"by": "epic"` is everything in it.
+- `through`: the records that this one names in a property. For a task, `"through": "epic"` is its epic.
+- `of`: what the record holds itself: `"steps"` of an asset, which have `workflow`, `status-category`, and `assignee`, or `"comments"`, which have `resolved`.
+
+Then:
+
+- `filter` leaves only some of them, with the same choices as in a tab. For example, `"filter": { "assignee": "" }` counts those without an assignee.
+- One property can be saved for one type and calculated for another.
+- With `values`, list the type in `several` if it can have more than one. A `choice` property has the choices of the property it takes the values from, so leave out `choices`.
+- An `event` can only take values from the record it is about: `{ "values": { "through": "record", "property": "flags/crew" } }`. Then people can filter Activity by it.
+- Your extension can only use its own properties and those of Glopper. A project can use all of them in its `properties.json`.
+- Nobody can set a calculated value. A count of 0 is not shown.
+- If a definition is wrong, only that property and those that use it have no values. `glopper extensions` says what to fix in your extension, and `glopper project` what to fix in `properties.json`.
 
 ## Restrictions
 

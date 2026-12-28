@@ -9,7 +9,7 @@
     ]},
     {"id": "validation", "name": "Validation", "article": "a", "many": "validations", "icon": "check", "picture": "cover", "document": true},
     {"id": "tool", "name": "Tool", "article": "a", "many": "tools", "icon": "wrench", "picture": "cover", "document": true},
-    {"id": "event", "name": "Event", "article": "an", "many": "events", "icon": "clock", "picture": "cover", "about": "mentions"}
+    {"id": "event", "name": "Event", "article": "an", "many": "events", "icon": "clock", "picture": "cover", "happened": true}
   ],
   "parents": [
     {"id": "epic", "parent": "epic", "children": [

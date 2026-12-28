@@ -136,12 +136,15 @@ test('nothing is wrong with these definitions', () => {
 test('one change comes to the same as working out everything', () => {
   const db = new Database();
   const items = new Map<string, Item>();
+  let used = calculations;
   for (let n = 0; n < Number(GLOPPER_ROUNDS); n += 1) {
-    const keep = new Keep(db, calculations);
+    // Somebody can add or take out a definition at any time
+    if (random.below(5) === 0) used = calculations.filter(() => random.below(4) > 0);
+    const keep = new Keep(db, used);
     for (let more = random.below(2); more >= 0; more -= 1) change(keep, items);
     keep.workOut();
     const fresh = new Database();
-    const whole = new Keep(fresh, calculations);
+    const whole = new Keep(fresh, used);
     for (const item of items.values()) whole.put(item);
     whole.workOut();
     expect(all(db)).toEqual(all(fresh));

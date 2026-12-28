@@ -17,8 +17,8 @@ interface RecordType extends Named {
   readonly view?: 'list';
   readonly document?: true;
   readonly comments?: true;
-  /** The field that lists the records it tells about. */
-  readonly about?: 'mentions';
+  /** It is something that happened, which no record can name. */
+  readonly happened?: true;
   readonly types?: readonly (Named & { readonly shape: 'circle' | 'square' })[];
 }
 

@@ -44,6 +44,7 @@ beforeAll(() => {
   const properties = [
     { id: 'priority', name: 'Priority', types: { task: 'saved' }, kind: 'number' },
     { id: 'paint', name: 'Paint', types: { asset: 'saved' }, kind: 'flags/stripes' },
+    { id: 'talk', name: 'Talk', types: { task: { count: { of: 'comments' } } }, kind: 'number' },
   ];
   put(root, 'glopper/properties.json', JSON.stringify({ format: 2, properties }));
   project('cakes', 'flags');
@@ -124,4 +125,21 @@ test('a value that a record cannot have stays until somebody removes it, and sto
   await asking.set({ name: EGGS, properties: { mood: null, winds: null, priority: 3 } });
   expect(await problems()).toEqual([]);
   expect(await valuesOf(EGGS)).toMatchObject({ 'flags/colors': 'white', priority: 3 });
+});
+
+test('nobody can write a calculated value, and one in a file counts for nothing', async () => {
+  await asking.comment({ name: EGGS, text: 'How many?', by: 'Ann' });
+  await expect(asking.set({ name: EGGS, properties: { talk: 7 } })).rejects.toThrow(
+    'Talk is calculated and cannot be set',
+  );
+  const { id } = (await asking.show({ name: EGGS })).row;
+  fill(root, (all) =>
+    all.edit(formats.task, textOfTask(id), (task) => ({ ...task, properties: { ...task.properties, talk: 7 } })),
+  );
+  await here.look('bakery');
+  const { problems, row } = await asking.show({ name: EGGS });
+  expect(problems).toEqual([expect.stringContaining('Talk is calculated, so a file cannot set it. Remove it')]);
+  expect(row.properties).toMatchObject({ talk: 1 });
+  await asking.set({ name: EGGS, properties: { talk: null } });
+  expect((await asking.show({ name: EGGS })).problems).toEqual([]);
 });
