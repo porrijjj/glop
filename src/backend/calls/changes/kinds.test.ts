@@ -29,8 +29,7 @@ put(
 const give = async (properties: Readonly<Record<string, string | string[]>>, name = EGGS) =>
   (await asking.set({ name, properties })).row.properties;
 const idOf = async (name: string) => String((await asking.show({ name })).row.id);
-const textAt = (id: string, kind: 'asset' | 'task') =>
-  [...look(root).files.keys()].find((place) => place.endsWith(`-${id}/${kind}.json`)) ?? '';
+const textAt = (id: string) => [...look(root).files.keys()].find((place) => place.endsWith(`-${id}/work.json`)) ?? '';
 const problems = async () => (await asking.show({ name: EGGS })).problems;
 
 test('a property takes users, records, links and moments however somebody names them, and nothing else', async () => {
@@ -64,7 +63,7 @@ test('a property takes users, records, links and moments however somebody names 
 test.each(['a.example/pull/12', 'javascript:alert(1)//12'])(
   'an address that is none is one problem of its task, leads nowhere and stops nothing else, as with %s',
   async (address) => {
-    const file = textAt(await idOf(EGGS), 'task');
+    const file = textAt(await idOf(EGGS));
     const before = textsIn(root).text(file);
     const wrong = before
       .replace('"branch": null', '"branch": "eggs"')
@@ -90,7 +89,7 @@ test('a record cannot hold itself, and one that does in its file is a problem', 
   const id = await idOf(LANTERN);
   await expect(give({ beside: LANTERN }, LANTERN)).rejects.toThrow('cannot reference itself');
   fill(root, (all) => {
-    all.edit(formats.asset, textAt(id, 'asset'), (now) => ({ ...now, properties: { beside: id } }));
+    all.edit(formats.asset, textAt(id), (now) => ({ ...now, properties: { beside: id } }));
   });
   await here.look('bakery');
   const { problems: wrong, row } = await asking.show({ name: LANTERN });

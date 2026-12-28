@@ -4,7 +4,7 @@ import { looksOf } from '#backend/rules/pills.ts';
 import type { Extension } from '#backend/rules/shapes.ts';
 import { OF_ASSETS } from '#backend/rules/statuses.ts';
 import { isWork, movedTypes, stagedTypes, workTypes } from '#backend/rules/work.ts';
-import type { Kind } from './item.ts';
+import { type Kind, WORK } from './item.ts';
 import { askedBy, forAssetsOf, stageOf, typeOf } from './of-extensions.ts';
 import { addedTo, type Declared, grown, ofStatuses, ofTypes, own, statusOf } from './of-types.ts';
 import { countedLast, Ids, isOfUsers, isStatus, type Property, together } from './properties.ts';
@@ -157,12 +157,12 @@ function every(all: readonly Collection[]): Collection[] {
     : [];
 }
 
-/** Everything that is open, done or canceled. An asset is work too while nobody has its extension. */
+/** Everything that is open, done or canceled. That is also an asset while nobody has its extension, and what nobody can read. */
 function workOf(all: readonly Collection[]): Collection {
   const work = all.filter(({ types }) => types.some(isWork));
   return {
     name: 'work',
-    kinds: [...new Set<Kind>(['assets', ...work.flatMap(({ kinds }) => kinds)])],
+    kinds: WORK,
     types: workTypes,
     properties: together(work.map((one) => one.properties)),
     order: NAME,

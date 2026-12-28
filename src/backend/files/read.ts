@@ -182,12 +182,12 @@ export function readShared(files: Files): Read<Shared> {
   return reader.read({ ...shared, lost: reader.problems.lost.filter(({ place }) => files.places.has(place)) });
 }
 
-function readTask(files: Files, found: Found): Read<SavedTask | undefined> {
-  const reader = new Reader(files);
-  const text = reader.one(formats.task, places.textOf(found.place));
-  const events = saidNow(reader.events(taskEvent, found));
-  reader.shut(found);
-  return reader.read(text && { id: found.id, type: text.type, place: found.place, text, events });
+/** Its files are in its own folder, so no other one is ever looked into for it. */
+function readTask(reader: Reader, found: Found, text: formats.Task): SavedTask {
+  const { id, place, folder } = found;
+  if (folder !== undefined)
+    reader.problems.add(places.markerIn(folder), `${id} has no folder of its own; delete this file`);
+  return { id, type: text.type, place, text, events: saidNow(reader.events(taskEvent, found)) };
 }
 
 type Shown = NonNullable<Extract<AssetEvent, { what: 'commented' }>['files']>[number];
@@ -201,21 +201,21 @@ const withPlaces = (event: Placed<AssetEvent>, record: string): Placed<AssetEven
     ? { ...event, files: event.files.map((file) => withPlace(file, record)) }
     : event;
 
-/** The type of everything in the folder of assets, which no file there says. */
-const ASSET = 'asset';
-
-function readAsset(files: Files, found: Found): Read<SavedAsset | undefined> {
+function readAsset(reader: Reader, found: Found, text: formats.Asset): SavedAsset {
   const { id, place, folder, shut = [] } = found;
-  const reader = new Reader(files);
-  const text = reader.one(formats.asset, places.textOf(place));
+  const { type, subtype } = text;
   const events = saidNow(reader.events(assetEvent, found)).map((event) => withPlaces(event, place));
   const parts = reader.there(formats.part, inFolder(found.files, places.partsOf(place)), places.wordOf);
-  reader.shut(found);
-  const { leftOut } = reader;
-  const type = { type: ASSET, subtype: text?.type ?? '' };
-  return reader.read(text && { id, ...type, place, text, parts, events, folder, shut, leftOut });
+  return { id, type, subtype, place, text, parts, events, folder, shut, leftOut: reader.leftOut };
 }
 
-/** What the files of a record say. */
-export const readRecord = (files: Files, found: Found): Read<SavedRecord | undefined> =>
-  places.kindOf(found.place) === 'assets' ? readAsset(files, found) : readTask(files, found);
+const isStaged = (text: formats.Work): text is formats.Asset => hasStages(text.type);
+
+/** What the files of a record say. Only its own text knows what it is, and without that nobody can read what happened to it. */
+export function readRecord(files: Files, found: Found): Read<SavedRecord | undefined> {
+  const reader = new Reader(files);
+  const text = reader.one<formats.Work>(formats.work, places.textOf(found.place));
+  const saved = text && (isStaged(text) ? readAsset(reader, found, text) : readTask(reader, found, text));
+  reader.shut(found);
+  return reader.read(saved);
+}

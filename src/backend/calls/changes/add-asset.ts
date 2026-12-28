@@ -18,9 +18,11 @@ export function addAsset(now: Before, takes: TakesOf<'add'>, all: Change): strin
   const type = { type: takes.type, subtype: kind.type.id };
   const folder = homeFor(all.root, called, (asset) => now.items.deleted(asset) !== undefined);
   const empty = {
-    type: type.subtype,
+    ...type,
     name,
     about: null,
+    mentions: [],
+    files: [],
     properties: withoutValues(now.setup.properties, type.type, type.subtype),
     steps: stepsFor(kind.type),
     data: null,
@@ -29,7 +31,7 @@ export function addAsset(now: Before, takes: TakesOf<'add'>, all: Change): strin
   const { text, sets } = assetWith(now, { ...type, text: empty, events: [] }, takes);
   refuseWithout(now.setup.properties, { ...type, name }, { text, events: sets });
   const who = signedIfKnown(now, takes);
-  const { id, place } = all.record('assets', text, { what: 'created', ...who }, takes.id);
+  const { id, place } = all.record(text, { what: 'created', ...who }, takes.id);
   for (const set of sets) all.happened(place, { ...set, ...who });
   checkAsset(now, kind.here, { ...type, id, place, text, parts: new Map(), events: [], folder });
   all.own(folder, id);

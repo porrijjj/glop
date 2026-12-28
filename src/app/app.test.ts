@@ -76,7 +76,7 @@ test('somebody who has only the app sees a project, in one window that nothing e
     await run(`globalThis.chosen = ${JSON.stringify(other)}`);
     expect(await page('glopper.chooseFolder().then(({ folder }) => folder)')).toBe(other);
 
-    const [listed = ''] = globSync('glopper/tasks/**/Rye bröd.txt', { cwd: project });
+    const [listed = ''] = globSync('glopper/work/**/Rye bröd.txt', { cwd: project });
     const at = new URL(String(address)).searchParams.get('project');
     for (const path of ['glopper/project.json', listed.replaceAll('\\', '/')])
       await page(`glopper.showInFolder(${JSON.stringify(encodeURI(`/files/${at}/${path}`))})`);
@@ -149,7 +149,7 @@ test('it opens where it was closed, and without what is gone since then', async 
   expect(left).toMatch(/^\?project=Bakery#.*over=record/u);
   const popup = `document.querySelector('dialog')?.innerText`;
   expect(await visit(undefined, `${popup}?.includes('Added to To do')`)).toBe(left);
-  const [folder = ''] = globSync('glopper/tasks/**/knead-dough-*', { cwd: project });
+  const [folder = ''] = globSync('glopper/work/**/knead-dough-*', { cwd: project });
   rmSync(join(project, folder), { recursive: true });
   const list = `document.body.innerText.includes('Bake bread') && ${popup} === undefined`;
   expect(await visit(undefined, list)).toBe(left.replace(/\?over=.*/u, ''));

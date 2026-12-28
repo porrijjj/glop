@@ -1,0 +1,20 @@
+{
+  "format": 3,
+  "what": "handed in",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "agent-harness": "Dockhand",
+      "agent-model": "Tern 4",
+      "agent-effort": "Medium"
+    }
+  },
+  "step": "build",
+  "revision": "b9c4cda2df5f30f576395182434825581af534158ba60e333baabd3fba42a0a5",
+  "files": [
+    {
+      "path": "build/lantern.glb",
+      "sha256": "a15465c10f01bb93f6f33c0b001bcac55a23e6376062e780003502b20a7b7333"
+    }
+  ]
+}

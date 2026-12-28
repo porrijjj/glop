@@ -10,7 +10,7 @@ import { THREAD } from './looking-program.ts';
 import { pause } from './patience.ts';
 
 const names = ({ db }: Now) => db.all<[string]>("select name from items where kind <> 'activity'").flat();
-const add = (name: string) => (all: Change) => all.record('tasks', taskNamed(name), { what: 'created', to: 'to-do' });
+const add = (name: string) => (all: Change) => all.record(taskNamed(name), { what: 'created', to: 'to-do' });
 
 /** A project whose files a thread looks at, which `program` can start in its own way. */
 function opened(threadIn: (root: string) => string = () => THREAD) {

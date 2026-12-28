@@ -110,8 +110,12 @@ const set = event('set', { property: anyWord, value: valueOfRecord });
 /** The record stays with everything that happened to it, and nobody sees it any more. */
 const deleted = event('deleted', {});
 
+/** Every event has the same, whatever type of work it happened to. */
+const EVENT = 3;
+
+/** What can happen to work that somebody moves by hand. */
 export const taskEvent = saved(
-  2,
+  EVENT,
   z.discriminatedUnion('what', [
     event('created', { to: word }),
     event('moved', { to: word }),
@@ -152,8 +156,9 @@ const judged = {
   data: anything.exactOptional(),
 };
 
+/** What can happen to work that goes through stages. */
 export const assetEvent = saved(
-  2,
+  EVENT,
   z.discriminatedUnion('what', [
     event('created', {}),
     signed('canceled', { why: text }),

@@ -1,0 +1,41 @@
+{
+  "format": 3,
+
+  "type": "task",
+
+  "name": "Record a making-of video",
+
+  "about": "Two minutes on how the lantern was built, for the store page.",
+
+  "mentions": [],
+
+  "files": [],
+
+  "properties": {
+    "copies": null,
+
+    "due": null,
+
+    "flags/colors": null,
+
+    "flags/crew": null,
+
+    "flags/flagship": null,
+
+    "milestone": "release",
+
+    "place": null,
+
+    "priority": null,
+
+    "size": "week",
+
+    "epic": "vtxshzpgkt",
+
+    "requested-by": "mnq2whrbbs",
+
+    "branch": null,
+
+    "pull-request": null
+  }
+}

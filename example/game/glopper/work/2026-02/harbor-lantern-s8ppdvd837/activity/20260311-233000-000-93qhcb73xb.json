@@ -1,0 +1,20 @@
+{
+  "format": 3,
+  "what": "handed in",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "agent-harness": "Quayside",
+      "agent-model": "Heron 2",
+      "agent-effort": "High"
+    }
+  },
+  "step": "handle.carve",
+  "revision": "efbd603f22f638e4d1bb96aeb068fd0017de05bfbf85d305e097b730144e6c7a",
+  "files": [
+    {
+      "path": "carve/handle.glb",
+      "sha256": "023c1d362b63f5d1eadd96ec335612f1bb6c2ebd70c53319428771fbea5d4db0"
+    }
+  ]
+}

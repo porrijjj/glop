@@ -24,7 +24,7 @@ const changedAfter = (version: string) =>
 
 test('another name for a status or a user saves no event again', () => {
   fill(root, (all) => {
-    const { place } = all.record('tasks', taskNamed('Whisk'), { what: 'created', to: 'doing' });
+    const { place } = all.record(taskNamed('Whisk'), { what: 'created', to: 'doing' });
     all.happened(place, { what: 'set', property: 'assignee', value: ANN });
   });
   takeIn(db, root, INSTALLED());

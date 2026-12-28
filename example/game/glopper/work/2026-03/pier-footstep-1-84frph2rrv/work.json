@@ -1,0 +1,44 @@
+{
+  "format": 3,
+
+  "type": "asset",
+
+  "subtype": "noises/single",
+
+  "name": "Pier footstep 1",
+
+  "about": "A boot on a loose pier plank.",
+
+  "mentions": [],
+
+  "files": [],
+
+  "properties": {
+    "chapter": null,
+
+    "flags/colors": null,
+
+    "hull": null,
+
+    "mood": null,
+
+    "epic": null,
+
+    "tags": [
+      "noises/footstep"
+    ]
+  },
+
+  "steps": [
+    {
+      "stage": "mix"
+    },
+    {
+      "stage": "perform"
+    }
+  ],
+
+  "data": null,
+
+  "fork": null
+}

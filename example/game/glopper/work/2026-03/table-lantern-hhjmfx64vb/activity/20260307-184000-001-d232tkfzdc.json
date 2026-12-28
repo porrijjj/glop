@@ -1,0 +1,19 @@
+{
+  "format": 3,
+  "what": "reviewed",
+  "who": {
+    "user": "n2jvrdrb7r"
+  },
+  "step": "build",
+  "hand_in": "v9m2s76fp6",
+  "built_on": {
+    "sketch": "zv6wsrbzw3"
+  },
+  "finding": "Good shape for a table.",
+  "revision": "4d27cb32da2009f64e07ba0c4d97ae28aa169b2a552e56fd4765dffbd84430dd",
+  "verdict": "approved",
+  "user_type": "person",
+  "results": [
+    "cbntmsqkr7"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "format": 3,
+  "what": "handed in",
+  "who": {
+    "user": "mk457g5wwk",
+    "info": {
+      "agent-harness": "Lighthouse",
+      "agent-model": "Plover 3"
+    }
+  },
+  "step": "listen",
+  "revision": "ee3021016057ac5323c04dde4b32d67dcb39ba6624d48f1d719c72f7091f65ee",
+  "files": [
+    {
+      "path": "listen/note.md",
+      "sha256": "26997babca5803af3726f4ecc822f2ca64fa91b2829fd51ab78292414634daef",
+      "name": "Note"
+    },
+    {
+      "link": "https://films.example/night-shift-at-the-harbor",
+      "name": "Night shift at the harbor, a short film"
+    },
+    {
+      "link": "https://soundcraft.example/how-films-record-footsteps",
+      "name": "How films record sounds like this"
+    }
+  ]
+}

@@ -49,7 +49,7 @@
   "needs changes": "Status: a validation failed or the reviewer asked for changes.",
   "changed": "Workflow progress: a file changed after the report, so it needs to be reviewed again.",
   "done": "Status: this exact revision was approved, every required validation still counts and the asset has a choice for every property the stage requires.",
-  "canceled": "Status: intentionally dropped. asset.json records who canceled it, when, and why, and resuming continues it; a task or epic uses a Canceled status. Counts as completed and is excluded from progress.",
+  "canceled": "Status: intentionally dropped. Activity records who canceled it, when, and why, and resuming continues it; a task or epic uses a Canceled status. Counts as completed and is excluded from progress.",
   "deleted": "Gone everywhere in Glopper, while its files stay in the project. Only Git brings it back. To decide against something and keep it in sight is to cancel it.",
   "invalid": "Status: the data has a problem, so the status cannot be determined.",
   "approved": "Verdict: the reviewer passed the step. A step is Done only while this approval still covers the current revision and every required validation.",

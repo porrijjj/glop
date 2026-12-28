@@ -26,7 +26,7 @@ const problems = ({ db }: Now) => db.all<[string]>("select row from items where 
 const cache = () => `${root}/.glopper/cache.db`;
 
 test('a record with a name in any script is there', () => {
-  fill(root, (all) => all.record('tasks', taskNamed('東京'), { what: 'created', to: 'to-do' }));
+  fill(root, (all) => all.record(taskNamed('東京'), { what: 'created', to: 'to-do' }));
   open.look();
   expect(open.ask(namesIn)).toContain('東京');
 });
@@ -58,7 +58,7 @@ test('a file that another program keeps closed is a problem of its asset, until 
 });
 
 test('everything that somebody changes in a record gives a new version', () => {
-  const place = fill(root, (all) => all.record('tasks', taskNamed('Whisk'), { what: 'created', to: 'to-do' })).place;
+  const place = fill(root, (all) => all.record(taskNamed('Whisk'), { what: 'created', to: 'to-do' })).place;
   const before = open.look();
   fill(root, (all) => {
     all.edit(formats.task, textOf(place), (text) => ({ ...text, files: [{ link: 'https://a.example/b' }] }));
@@ -71,7 +71,7 @@ test('everything that somebody changes in a record gives a new version', () => {
 test('what somebody saw of the files never takes out what was added since', () => {
   const { places, shut } = lookAt(root).files;
   const seen = { files: places, shut, since: open.version() };
-  fill(root, (all) => all.record('tasks', taskNamed('Whisk'), { what: 'created', to: 'to-do' }));
+  fill(root, (all) => all.record(taskNamed('Whisk'), { what: 'created', to: 'to-do' }));
   open.look();
   expect(open.look(seen)).toBeUndefined();
   expect(open.ask(namesIn)).toContain('Whisk');

@@ -1,0 +1,55 @@
+{
+  "format": 3,
+
+  "type": "asset",
+
+  "subtype": "props/still",
+
+  "name": "Glowcap",
+
+  "about": "Grows on wet stones under the pier and lights the path at night.",
+
+  "mentions": [],
+
+  "files": [],
+
+  "properties": {
+    "chapter": null,
+
+    "flags/colors": null,
+
+    "hull": null,
+
+    "mood": [
+      "eerie"
+    ],
+
+    "props/camera-distance": "mid-range",
+
+    "epic": null,
+
+    "tags": [
+      "props/glows",
+      "reusable"
+    ]
+  },
+
+  "steps": [
+    {
+      "stage": "sketch"
+    },
+    {
+      "stage": "build"
+    },
+    {
+      "stage": "carve"
+    },
+    {
+      "stage": "paint"
+    }
+  ],
+
+  "data": null,
+
+  "fork": null
+}

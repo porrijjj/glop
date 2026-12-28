@@ -53,7 +53,7 @@ beforeAll(() => {
 afterAll(end);
 
 const textOfTask = (id: string) =>
-  [...look(root).files.keys()].find((place) => place.endsWith(`-${id}/task.json`)) ?? '';
+  [...look(root).files.keys()].find((place) => place.endsWith(`-${id}/work.json`)) ?? '';
 const valuesOf = async (name: string) => (await asking.show({ name })).row.properties;
 const values = { 'flags/colors': 'red gold', paint: 'white' };
 

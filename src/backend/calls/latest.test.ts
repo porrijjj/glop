@@ -49,7 +49,7 @@ test('a change about a file that is another one each time ends, and nothing is s
     words += ' and more';
     put(root, FILE, words);
     now.look(FILE);
-    all.make('glopper/tasks/note.txt', words);
+    all.make('glopper/work/note.txt', words);
     return () => {};
   });
   await expect(change).rejects.toThrow('still being written');

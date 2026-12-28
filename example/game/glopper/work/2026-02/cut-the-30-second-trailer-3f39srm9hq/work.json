@@ -1,0 +1,45 @@
+{
+  "format": 3,
+
+  "type": "task",
+
+  "name": "Cut the 30-second trailer",
+
+  "about": "Open on the boat turntable and end on the lantern lighting up. Ring the buoy bell once.",
+
+  "mentions": [
+    "mp9hv2g74n",
+    "qgmqktzkkz",
+    "svgks88tt6"
+  ],
+
+  "files": [],
+
+  "properties": {
+    "copies": null,
+
+    "due": "2026-03-21",
+
+    "flags/colors": null,
+
+    "flags/crew": null,
+
+    "flags/flagship": null,
+
+    "milestone": "release",
+
+    "place": null,
+
+    "priority": null,
+
+    "size": "week",
+
+    "epic": "vtxshzpgkt",
+
+    "requested-by": "n2jvrdrb7r",
+
+    "branch": null,
+
+    "pull-request": null
+  }
+}

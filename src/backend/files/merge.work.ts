@@ -134,7 +134,7 @@ export const tag = (id: string) =>
     }));
   });
 export const newTask = saving((all, { name }) => {
-  all.record('tasks', samples.taskNamed(`Fix the door ${name}`), { what: 'created', to: 'to-do' });
+  all.record(samples.taskNamed(`Fix the door ${name}`), { what: 'created', to: 'to-do' });
 });
 export const newPart = (id: string) =>
   saving((all, { lantern }) => {

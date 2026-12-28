@@ -40,7 +40,7 @@ export function addTask(now: Before, takes: TakesOf<'add'>, all: Change): string
   const who = signedIfKnown(now, takes);
   const { text, sets } = taskWith(now, { text: empty, events: [] }, takes);
   refuseWithout(now.setup.properties, { type, name }, { text, events: sets });
-  const { id, place } = all.record('tasks', text, { what: 'created', to: first.id, ...who }, takes.id);
+  const { id, place } = all.record(text, { what: 'created', to: first.id, ...who }, takes.id);
   for (const set of sets) all.happened(place, { ...set, ...who });
   gather(now, assets ?? [], id, all);
   return id;

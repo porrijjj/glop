@@ -46,8 +46,8 @@ test('somebody works on a task from its first day to its last', async () => {
 });
 
 test('whoever looks for something hears which folder nobody can look into', async () => {
-  const closed = 'glopper/tasks: could not be opened';
-  const open = shut(root, 'glopper/tasks');
+  const closed = 'glopper/work: could not be opened';
+  const open = shut(root, 'glopper/work');
   try {
     const { text } = await run('find', 'plums');
     expect(text).toContain(`Notice: ${closed}`);

@@ -6,7 +6,7 @@ import { tooEarly } from './clock.ts';
 import * as formats from './formats.ts';
 import { fingerprint, newId } from './ids.ts';
 import { type Format, read, Unreadable, written, writtenAfter, writtenApart } from './json.ts';
-import { type AnyEvent, kinds, type Says } from './kinds.ts';
+import { type AnyEvent, eventOf, type EventOf, typed } from './of-type.ts';
 import * as places from './places.ts';
 import { type Copy, NotSaved, refusedIn, type Write } from './write.ts';
 
@@ -41,6 +41,8 @@ export class Change {
   readonly #writes = new Map<string, Write>();
   /** The last moment of each record that has one. */
   readonly #last = new Map<string, number>();
+  /** The type of each record that something happened to. */
+  readonly #types = new Map<string, string>();
 
   constructor(root: string, fingerprintOf = fingerprint) {
     this.root = root;
@@ -66,30 +68,25 @@ export class Change {
   }
 
   /** Makes a record with its first event, and returns its ID and folder. */
-  record<One extends places.Kind>(
-    kind: One,
-    text: Says[One]['text'],
-    first: Says[One]['event'],
-    id = newId(),
-  ): { id: string; place: string } {
-    const place = places.newRecord(kind, text.name, id);
-    this.add(kinds[kind].format, places.textOf(place), text);
+  record<Text extends formats.Work>(text: Text, first: EventOf<Text>, id = newId()): { id: string; place: string } {
+    const place = places.newRecord(text.name, id);
+    this.add<formats.Work>(formats.work, places.textOf(place), text);
     this.happened(place, first);
     return { id, place };
   }
 
   /** Says that a folder has the files of an asset. It can have been that of a deleted one. */
-  own(folder: string, asset: string): void {
-    const place = `${folder}/${places.MARKER}`;
-    if (this.#isThere(place)) this.edit(formats.marker, place, () => ({ asset }));
-    else this.add(formats.marker, place, { asset });
-    this.keep(folder, asset);
+  own(folder: string, work: string): void {
+    const place = places.markerIn(folder);
+    if (this.#isThere(place)) this.edit(formats.marker, place, () => ({ work }));
+    else this.add(formats.marker, place, { work });
+    this.keep(folder, work);
   }
 
   /** Says that a folder which was copied from that of an asset has the files of another one. */
-  disown(folder: string, asset: string, formerly: string): void {
-    this.edit(formats.marker, `${folder}/${places.MARKER}`, () => ({ asset }));
-    this.keep(folder, asset, formerly);
+  disown(folder: string, work: string, formerly: string): void {
+    this.edit(formats.marker, places.markerIn(folder), () => ({ work }));
+    this.keep(folder, work, formerly);
   }
 
   /** Keeps Git from changing the files of a folder. */
@@ -153,6 +150,16 @@ export class Change {
     return last;
   }
 
+  /** The type of a record, which says what can happen to it. */
+  #typeOf(record: string): string {
+    const known = this.#types.get(record);
+    if (known !== undefined) return known;
+    const place = places.textOf(record);
+    const { type } = saysIn(typed, place, (this.#writes.get(place) ?? this.#saved(place)).content);
+    this.#types.set(record, type);
+    return type;
+  }
+
   /**
    * Adds an event to a record. Its name is never earlier than the last one, so a wrong clock can't put an answer before its
    * question. When that makes it wrong, the event says itself when it happened. One that happened to another record before does so too.
@@ -162,7 +169,7 @@ export class Change {
     const at = Math.max(now, (this.#last.get(record) ?? this.#lastOf(record)) + 1);
     this.#last.set(record, at);
     const said = at - now < NOTICED ? event : { happened_at: new Date(now).toISOString(), ...event };
-    this.make(places.eventAt(record, new Date(at), id), written<AnyEvent>(kinds[places.kindOf(record)].event, said));
+    this.make(places.eventAt(record, new Date(at), id), written(eventOf(this.#typeOf(record)), said));
     return id;
   }
 

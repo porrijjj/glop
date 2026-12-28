@@ -13,7 +13,7 @@ const { root } = new RandomProject(1);
 afterAll(() => {
   remove(root);
 });
-const add = (name: string) => (all: Change) => all.record('tasks', taskNamed(name), { what: 'created', to: 'to-do' });
+const add = (name: string) => (all: Change) => all.record(taskNamed(name), { what: 'created', to: 'to-do' });
 const names = ({ db }: Now) => db.all<[string]>("select name from items where kind <> 'activity'").flat();
 const problems = ({ db, notices, say }: Now) =>
   [...notices.map(say), ...db.all<[string]>('select row from items').flat()].join();
@@ -27,14 +27,14 @@ test('what is in a folder that nobody may look into stays as it was, and nothing
   const looks = looksOf();
   change(root, add('Butter'));
   await looks.all({ project, folder: root });
-  const open = shut(root, 'glopper/tasks');
+  const open = shut(root, 'glopper/work');
   try {
     const now = await lookAt(project);
     expect(now.names).toContain('Butter');
-    expect(now.problems).toContain('glopper/tasks: could not be opened');
+    expect(now.problems).toContain('glopper/work: could not be opened');
     await expect(
       looks.save({ project, folder: root }, (_, all) => add('Yeast')(all), { again: () => lookAt(project) }),
-    ).rejects.toThrow('glopper/tasks cannot be accessed');
+    ).rejects.toThrow('glopper/work cannot be accessed');
   } finally {
     open();
   }

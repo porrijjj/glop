@@ -111,7 +111,7 @@ test('what happened last counts, also after a clock that was an hour fast', asyn
   const { comment } = await asking.comment({ name: EGGS, text: 'Fresh?', ...byAnn });
   const { path } = await asking.show({ name: EGGS });
   const early = places.eventAt(String(path), new Date(Date.now() + 3_600_000), newId());
-  put(root, early, JSON.stringify({ format: 2, what: 'commented', answers: comment.id, resolved: true }));
+  put(root, early, JSON.stringify({ format: 3, what: 'commented', answers: comment.id, resolved: true }));
   const { comment: now } = await asking.reopen({ name: EGGS, comment: comment.id, ...byAnn });
   expect([now.resolved, now.replies.map((one) => one.resolved)]).toEqual([false, [true, false]]);
   expect(Date.now() - Date.parse(String(now.replies[1]?.at))).toBeLessThan(60_000); // it still says when it really was
@@ -209,7 +209,7 @@ test('a question stays with whoever it is for, and with whoever asked, until tha
 test('a task keeps a copy of what is shown with a comment', async () => {
   const { comment } = await asking.comment({ name: EGGS, files: ['notes/oven.txt', 'https://a.example/b'], ...byAnn });
   expect(comment.files).toMatchObject([{ name: 'oven.txt', bytes: 3 }, { link: 'https://a.example/b' }]);
-  expect(comment.files?.[0]?.path).toMatch(/^glopper\/tasks\/.+\/files\/\w+\/oven\.txt$/u);
+  expect(comment.files?.[0]?.path).toMatch(/^glopper\/work\/.+\/files\/\w+\/oven\.txt$/u);
 });
 
 test('a file with a very long name gets one that Git takes, and is still called the same', async () => {
@@ -244,7 +244,7 @@ test('a comment on an asset has a copy of a file from elsewhere, and names one o
   const sent = { name: LANTERN, id: newId(), files, ...byAnn };
   const { comment } = await asking.comment(sent);
   expect(await asking.comment(sent)).toMatchObject({ comment });
-  const inRecord = new RegExp(`^glopper/assets/.+/files/${comment.id}/`, 'u');
+  const inRecord = new RegExp(`^glopper/work/.+/files/${comment.id}/`, 'u');
   expect(comment.files?.map(({ path }) => path.replace(inRecord, 'COPY/'))).toEqual([
     'COPY/oven.txt',
     'art/lantern-0/base.txt',

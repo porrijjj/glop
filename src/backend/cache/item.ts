@@ -5,12 +5,12 @@ import type { Fact } from './database.ts';
 
 /**
  * What an item is, for finding all of a collection. No collection has a `deleted` task or asset,
- * of which only the ID and the name are known.
+ * of which only the ID and the name are known. Work that is `unread` has a file that nobody can read, so it has no type.
  */
-export type Kind = 'tasks' | 'assets' | 'team' | 'validations' | 'tools' | 'activity' | 'deleted';
+export type Kind = 'tasks' | 'assets' | 'team' | 'validations' | 'tools' | 'activity' | 'deleted' | 'unread';
 
 /** What has a status category. */
-export const WORK: readonly Kind[] = ['assets', 'tasks'];
+export const WORK: readonly Kind[] = ['assets', 'tasks', 'unread'];
 /** Those kinds in a condition in SQL. */
 export const inSql = (kinds: readonly Kind[]): string => `(${kinds.map((kind) => `'${kind}'`).join(', ')})`;
 /** That of work. */

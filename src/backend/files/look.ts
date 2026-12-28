@@ -5,6 +5,7 @@ import * as formats from './formats.ts';
 import { idIn } from './ids.ts';
 import { fewAtATime } from './few.ts';
 import { type Problem, Problems } from './problems.ts';
+import { canHaveFolder, typed } from './of-type.ts';
 import * as places from './places.ts';
 import { type Answer, asked, whyShut } from './shut.ts';
 import { canBeIts, tellShut } from './tell-shut.ts';
@@ -205,10 +206,10 @@ export function onDisk(root: string): Files {
   return { places: files, shut, ...textsIn(root) };
 }
 
-/** The files of each record in a folder of records, by its own folder. */
-function foldersIn(home: string, files: Files, problems: Problems): Map<string, readonly string[]> {
+/** The files of each record, by its own folder. */
+function foldersIn(files: Files, problems: Problems): Map<string, readonly string[]> {
   const folders = Map.groupBy(
-    [...files.places.keys()].filter((place) => place.startsWith(`${home}/`)),
+    [...files.places.keys()].filter((place) => place.startsWith(`${places.WORK}/`)),
     (place) => places.recordOf(place) ?? '',
   );
   for (const place of folders.get('') ?? [])
@@ -225,7 +226,7 @@ function foldersIn(home: string, files: Files, problems: Problems): Map<string, 
 
 /** Those with an ID that no other record has, whatever it is. */
 function recordsIn(files: Files, problems: Problems): Map<string, Found> {
-  const folders = new Map(places.RECORDS.flatMap((home) => [...foldersIn(home, files, problems)]));
+  const folders = foldersIn(files, problems);
   const named = Map.groupBy(folders.keys(), (place) => idIn(place) ?? '');
   return new Map(
     Array.from(problems.apart(named), ([id, place]) => [id, { id, place, files: folders.get(place) ?? [] }]),
@@ -245,30 +246,39 @@ export function nested(records: ReadonlyMap<string, Found>) {
   });
 }
 
-/** Nobody has read what type it is, so only its place can say. */
-const canHaveFolder = (found: Found | undefined) => found !== undefined && places.kindOf(found.place) === 'assets';
+/** Whether one of the folders of the project can be that of a record, as far as anybody knows. */
+function lacksFolder(files: Files, { place }: Found): boolean {
+  const type = new Problems().read(typed, files, places.textOf(place))?.type;
+  return type === undefined || canHaveFolder(type);
+}
 
 export function outline(files: Files): Outline {
   const problems = new Problems();
   const records = recordsIn(files, problems);
-  const isWhole = ![...files.shut.keys()].some((place) =>
-    places.RECORDS.some((home) => places.kindOf(home) === 'assets' && places.isAlong(place, home)),
-  );
+  for (const folder of new Set(Array.from(files.places.keys(), places.strangeFolder)))
+    if (folder !== undefined) problems.add(folder, 'Glopper does not use this folder; move it elsewhere');
+  const isWhole = ![...files.shut.keys()].some((place) => places.isAlong(place, places.WORK));
   const folders = new Map<string, string[]>();
   for (const place of files.places.keys()) {
     if (place.startsWith(`${places.HOME}/`)) continue;
-    const id = problems.read(formats.marker, files, place)?.asset;
+    const id = problems.read(formats.marker, files, place)?.work;
     if (id === undefined) continue;
-    if (!canHaveFolder(records.get(id)) && isWhole) problems.add(place, `no asset found with ID ${id}`);
+    if (!records.has(id) && isWhole) problems.add(place, `no asset found with ID ${id}`);
     folders.set(id, [...(folders.get(id) ?? []), place]);
   }
   const only = problems.apart(folders);
-  const isLost = [...records].some(([id, one]) => canHaveFolder(one) && !folders.has(id));
-  tellShut(files, new Set(Array.from(records.values(), ({ place }) => place)), isLost, problems);
   const shut = canBeIts(files);
-  const withFolder = (one: Found): Found =>
-    canHaveFolder(one)
-      ? { ...one, folder: places.folderOf(only.get(one.id)), ...(!folders.has(one.id) && { shut }) }
-      : one;
+  // Only then somebody has to know what each of them is, which takes a while in a large project
+  const lost = new Set(
+    shut.length === 0
+      ? []
+      : [...records.values()].filter((one) => !folders.has(one.id) && lacksFolder(files, one)).map(({ id }) => id),
+  );
+  tellShut(files, new Set(Array.from(records.values(), ({ place }) => place)), lost.size > 0, problems);
+  const withFolder = (one: Found): Found => ({
+    ...one,
+    folder: places.folderOf(only.get(one.id)),
+    ...(lost.has(one.id) && { shut }),
+  });
   return { records: new Map(Array.from(records, ([id, one]) => [id, withFolder(one)])), problems: problems.all };
 }

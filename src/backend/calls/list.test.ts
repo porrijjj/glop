@@ -80,9 +80,7 @@ test('whoever watches hears of a change, and why nobody can look any more', asyn
 
 test('a list says at once which file stands for a record, and after a while what its type measured', async () => {
   const files = [{ path: 'files/plan.pdf' }, { path: 'files/gone.txt' }, { path: 'files/dough.txt', name: 'Dough' }];
-  const { place } = fill(root, (all) =>
-    all.record('tasks', { ...taskNamed('Knead'), files }, { what: 'created', to: 'to-do' }),
-  );
+  const { place } = fill(root, (all) => all.record({ ...taskNamed('Knead'), files }, { what: 'created', to: 'to-do' }));
   put(root, `${place}/files/plan.pdf`, 'plan');
   put(root, `${place}/files/dough.txt`, 'flour');
   await here.look('bakery');
@@ -101,7 +99,7 @@ test('files whose type lacks one of its own stay listed, and a notice says why t
   const lacking = types.map((type) => Object.assign({}, type, { page: 'page/recipe.js', missing }));
   const { root: own } = new RandomProject(2);
   const dough = { ...taskNamed('Knead'), files: [{ path: 'files/dough.txt' }] };
-  const { place } = fill(own, (all) => all.record('tasks', dough, { what: 'created', to: 'to-do' }));
+  const { place } = fill(own, (all) => all.record(dough, { what: 'created', to: 'to-do' }));
   put(own, `${place}/files/dough.txt`, 'flour');
   const other = new Here([{ id: 'bakery', folder: own }], () => ({ ...others, types: lacking }), own);
   await other.look('bakery');
@@ -121,7 +119,7 @@ test('the page draws a file once it is known what else that needs, and again whe
   const needing = () => types.map((type) => Object.assign({}, type, { code: codeNeeding, drawing }));
   const { root: own } = new RandomProject(3);
   const dough = { ...taskNamed('Knead'), files: [{ path: 'files/dough.txt' }, { path: 'files/oven.txt' }] };
-  const { place } = fill(own, (all) => all.record('tasks', dough, { what: 'created', to: 'to-do' }));
+  const { place } = fill(own, (all) => all.record(dough, { what: 'created', to: 'to-do' }));
   put(own, `${place}/files/dough.txt`, 'flour');
   put(own, `${place}/files/oven.txt`, 'hot');
   const other = new Here([{ id: 'bakery', folder: own }], () => ({ ...others, types: needing() }), own);
@@ -150,7 +148,7 @@ test('a document finds the files it shows by the paths written there, as far as 
   const names = ['notes.md', 'pictures/dark dough.png', 'plan.md', 'secret.png'];
   const files = names.slice(0, 3).map((name) => ({ path: `files/${name}` }));
   const { place } = fill(root, (all) =>
-    all.record('tasks', { ...taskNamed('Write it down'), files }, { what: 'created', to: 'to-do' }),
+    all.record({ ...taskNamed('Write it down'), files }, { what: 'created', to: 'to-do' }),
   );
   for (const name of names) put(root, `${place}/files/${name}`, 'something');
   const picture = 'pictures/dark%20dough.png';

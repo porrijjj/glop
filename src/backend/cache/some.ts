@@ -29,15 +29,14 @@ export function* knownIn(db: Database, folders: Iterable<string>): Iterable<stri
       yield place;
 }
 
-/** The files that all records share, so everything in the folder of Glopper between and around its folders of records. */
+/** The files that all records share, so everything in the folder of Glopper between and around the folder of records. */
 export function sharedIn(db: Database): Map<string, Mark> {
   const [from, end] = inside(places.HOME);
-  const others = places.RECORDS.toSorted().map(inside);
-  const to = [...others.map(([first]) => first), end];
-  return together([from, ...others.map(([, last]) => last)].map((first, at) => marksIn(db, IN, first, to[at] ?? '')));
+  const [work, others] = inside(places.WORK);
+  return together([marksIn(db, IN, from, work), marksIn(db, IN, others, end)]);
 }
 
-/** The markers that name one of these assets. */
+/** The markers that name one of these records. */
 const markersOf = (db: Database, ids: readonly string[]): Map<string, Mark> => {
   const [from, end] = inside(places.HOME);
   return together(
@@ -69,10 +68,10 @@ const isDeleted = (db: Database, folder: string): boolean =>
 function isAlone(db: Database, folder: string, files: ReadonlyMap<string, Mark>): boolean {
   const known = db.one('select place from sources where record = ?', idIn(folder) ?? '');
   if (known !== undefined && known !== folder) return false;
-  const isThere = files.has(places.textOf(folder));
+  const isNamed = markersOf(db, [idIn(folder) ?? '']).size > 0;
   // A deleted one doesn't mind another one in its folder
-  if (places.kindOf(folder) === 'assets') return isThere && known !== undefined && !isDeleted(db, folder);
-  return isThere || !files.keys().some((place) => places.isIn(place, folder));
+  if (files.has(places.textOf(folder))) return !isNamed || !isDeleted(db, folder);
+  return !isNamed && !files.keys().some((place) => places.isIn(place, folder));
 }
 
 /** A few records with all that they are made from. */
@@ -92,17 +91,14 @@ export function someIn(db: Database, found: Differences, names: Names): Some | u
   // What is wrong between records can be over with any change
   if (note(db, 'between') !== '[]') return undefined;
   for (const [place] of changed) {
-    const folder = places.RECORDS.some((home) => places.isIn(place, home)) ? places.recordOf(place) : undefined;
+    const folder = places.recordOf(place);
     if (folder === undefined) return undefined;
     folders.add(folder);
   }
   const ids = Array.from(folders, (folder) => idIn(folder) ?? '');
   if (ids.includes('')) return undefined;
-  const assets = [...folders]
-    .filter((folder) => places.kindOf(folder) === 'assets')
-    .map((folder) => idIn(folder) ?? '');
   const own = Array.from(folders, (folder) => marksIn(db, IN, ...inside(folder)));
-  const before = together([sharedIn(db), ...own, markersOf(db, assets)]);
+  const before = together([sharedIn(db), ...own, markersOf(db, ids)]);
   const files = new Map(before);
   for (const [place, mark] of changed)
     if (mark) files.set(place, mark);
