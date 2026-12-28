@@ -67,6 +67,12 @@ const ASIDE = `
   electron.shell.openExternal = async (address) => { opened.push(address); };
   electron.dialog.showOpenDialog = async () => ({ filePaths: [globalThis.chosen] });
   globalThis.inPage = (code) => electron.BrowserWindow.getAllWindows()[0].webContents.executeJavaScript(code, true);
+  // As if somebody was in the window, which never shows
+  globalThis.focused = async () => {
+    const { debugger: page } = electron.BrowserWindow.getAllWindows()[0].webContents;
+    page.attach();
+    await page.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true });
+  };
   true`;
 
 /** What its main process is driven through. It says itself where that is. */

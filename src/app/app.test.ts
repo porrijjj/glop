@@ -61,6 +61,13 @@ test('somebody who has only the app sees a project, in one window that nothing e
       link.click();
     }`);
     await expect.poll(() => run('opened')).toEqual(['https://example.com/_blank', 'https://example.com/']);
+    // It has nothing to copy in the end, so whatever somebody has copied on this computer stays
+    await run('focused()');
+    const why = `(error) => error.message.replace(/^.*: /u, '')`;
+    const none = `new ClipboardItem({ 'text/plain': Promise.reject(new Error('none')) })`;
+    expect(await page(`navigator.clipboard.write([${none}]).catch(${why})`)).not.toContain('denied');
+    expect(await page(`navigator.clipboard.readText().catch(${why})`)).toBe('Read permission denied.');
+
     await run(`globalThis.chosen = ${JSON.stringify(other)}`);
     expect(await page('glopper.chooseFolder().then(({ folder }) => folder)')).toBe(other);
 
