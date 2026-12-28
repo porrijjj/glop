@@ -90,7 +90,9 @@ export class Calculations {
     for (const loop of walked(all).loops)
       for (const [first = '', ...others] of turns([...new Set(loop.flatMap((key) => all.get(key)?.property ?? []))])) {
         const through = others.length > 0 ? ` through ${joined(others.map(this.#nameOf))}` : '';
-        this.#takeOut(first, { why: `is calculated from itself${through}. Remove one of these references` });
+        this.#takeOut(first, {
+          why: `is calculated from itself${through}. Remove ${loop.length > 1 ? 'one of these references' : 'this reference'}`,
+        });
       }
   }
 

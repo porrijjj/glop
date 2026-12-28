@@ -44,7 +44,7 @@ beforeAll(() => {
   const properties = [
     { id: 'priority', name: 'Priority', types: { task: 'saved' }, kind: 'number' },
     { id: 'paint', name: 'Paint', types: { asset: 'saved' }, kind: 'flags/stripes' },
-    { id: 'talk', name: 'Talk', types: { task: { count: { of: 'comments' } } }, kind: 'number' },
+    { id: 'talk', name: 'Talk', types: { task: { count: { in: 'comments' } } }, kind: 'number' },
   ];
   put(root, 'glopper/properties.json', JSON.stringify({ format: 2, properties }));
   project('cakes', 'flags');
@@ -138,7 +138,7 @@ test('nobody can write a calculated value, and one in a file counts for nothing'
   );
   await here.look('bakery');
   const { problems, row } = await asking.show({ name: EGGS });
-  expect(problems).toEqual([expect.stringContaining('Talk is calculated, so a file cannot set it. Remove it')]);
+  expect(problems).toEqual([expect.stringContaining('Talk is calculated and cannot be set in a file. Remove it')]);
   expect(row.properties).toMatchObject({ talk: 1 });
   await asking.set({ name: EGGS, properties: { talk: null } });
   expect((await asking.show({ name: EGGS })).problems).toEqual([]);

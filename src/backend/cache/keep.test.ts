@@ -69,7 +69,7 @@ const { calculations, notices } = setupWith([
     id: 'unanswered',
     name: 'Unanswered',
     kind: 'share',
-    types: { task: { share: { of: 'comments', done: { resolved: true } } } },
+    types: { task: { share: { in: 'comments', done: { resolved: true } } } },
   },
 ]);
 const some = (field: string, from: readonly string[]) =>

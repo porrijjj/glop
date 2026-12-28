@@ -23,15 +23,21 @@ const count = (look: object) => one('number', { user: { count: look } });
 
 test.each<[object, string]>([
   [count({ by: 'team' }), 'uses unknown property team'],
-  [count({ by: 'cakes/eggs' }), 'Extension cakes has no property with ID eggs'],
+  [count({ by: 'cakes/eggs' }), 'uses unknown property eggs from extension cakes'],
   [count({ by: 'pies/eggs' }), 'Extension pies isn’t installed'],
-  [count({ by: 'size' }), 'cannot use by size, because Size does not name users'],
-  [count({ by: 'crew', through: 'epic' }), 'types.user: count: use exactly one of by, through, and of'],
-  [count({ by: 'crew', filter: { size: '3' } }), 'cannot filter by Size, because it has no list of choices'],
+  [count({ by: 'size' }), 'cannot use by size because Size does not hold users'],
+  [count({ by: 'crew', through: 'epic' }), 'types.user: count: use exactly one of by, through, or in'],
+  [
+    count({ by: 'crew', filter: { size: '3' } }),
+    'cannot filter by Size because only choice, user, and record properties can be filtered',
+  ],
   [count({ by: 'crew', filter: { mood: 'bad' } }), 'uses unknown value bad for Mood'],
-  [count({ by: 'crew', filter: { crew: 'me' } }), 'cannot filter by me, because this value is the same for everyone'],
-  [count({ by: 'crew', filter: { manager: '' } }), 'cannot filter by Manager, because tasks do not have it'],
-  [count({ of: 'steps' }), 'cannot use steps, because users do not have any'],
+  [
+    count({ by: 'crew', filter: { crew: 'me' } }),
+    'cannot filter by me because a calculated property has the same value for everyone',
+  ],
+  [count({ by: 'crew', filter: { manager: '' } }), 'cannot filter by Manager because tasks do not have it'],
+  [count({ in: 'steps' }), 'cannot use steps because users do not have any'],
   [one('text', { user: { count: { by: 'crew' } } }), 'count requires kind number'],
   [
     one('text', { user: { sum: { by: 'crew' } } }),
@@ -47,11 +53,11 @@ test.each<[object, string]>([
   ],
   [
     one('number', { user: 'saved' }),
-    'types.user: only epic, task, asset can have saved values. Calculate it or remove it',
+    'types.user: only epic, task, and asset can have saved values. Calculate it or remove it',
   ],
   [
     one('number', { tool: { count: { by: 'crew' } } }),
-    'types.tool: no record names a tool, so nothing can be calculated for one. Remove it',
+    'types.tool: no record references a tool, so nothing can be calculated for it. Remove it',
   ],
   [
     one(
@@ -62,7 +68,7 @@ test.each<[object, string]>([
       },
       { several: ['asset'] },
     ),
-    'is calculated from itself. Remove one of these references',
+    'is calculated from itself. Remove this reference',
   ],
 ])('a wrong definition is one sentence, and the others still work: %j', (wrong, why) => {
   const { notices, calculations } = inProject(wrong, { ...count({ by: 'crew' }), id: 'right', name: 'Right' });

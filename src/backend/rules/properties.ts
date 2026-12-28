@@ -116,7 +116,7 @@ export const valueProblems = (
     }
     const { name, kind, types, calculated = [], several = [], fixed } = property;
     if (!types.includes(type)) return `Property ${name} does not apply to ${type}s. Remove it`;
-    if (calculated.includes(type)) return `${name} is calculated, so a file cannot set it. Remove it`;
+    if (calculated.includes(type)) return `${name} is calculated and cannot be set in a file. Remove it`;
     if (fixed !== undefined) return [];
     const all: unknown[] = [value].flat();
     if (all.length > 1 && !several.includes(type))

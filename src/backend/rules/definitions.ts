@@ -46,7 +46,7 @@ interface Workflow extends Named {
  * What a value is calculated from: the records that name this one in a property, those that this one names in one, or what it
  * holds itself. A filter leaves only some.
  */
-export type Look = ({ readonly by: string } | { readonly through: string } | { readonly of: 'steps' | 'comments' }) & {
+export type Look = ({ readonly by: string } | { readonly through: string } | { readonly in: 'steps' | 'comments' }) & {
   readonly filter?: Filter;
 };
 /** What an event says about how somebody made it. */

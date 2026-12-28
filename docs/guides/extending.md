@@ -374,7 +374,7 @@ And this as `flags/page/stripes.css`:
 ```
 
 - Outside your extension, use the full ID: `glopper set TASK --flags/colors "crimson gold"`.
-- `types` maps each type that can have the property to where its value comes from. With `"saved"`, people and agents set it. Only an `epic`, `task`, or `asset` can have saved values. The other ways are under **Calculated properties** below.
+- `types` maps each type that can have the property to how its value is produced. Use `"saved"` when people and agents set it (allowed only on `epic`, `task`, and `asset`). For calculated values, see **Calculated properties** below.
 - `several` lists which of those `types` can hold more than one value, such as `"several": ["task"]`. Repeat the option to set multiple values: `--crew Iris --crew Theo`.
 - `as` sets how Glopper saves, sorts, and searches values of a property kind: as `text`, `number`, or `date`. Your code receives the property's `value` and `name`.
 - `after` or `before` names the property yours stands next to. Without either, yours comes after the others.
@@ -384,38 +384,38 @@ And this as `flags/page/stripes.css`:
 
 ### Calculated properties
 
-Glopper can also calculate the values of a property, for the types above and for a `user` or an `event`. This example counts the open tasks of everyone in a crew:
+Glopper can also calculate a property's values, for the types above as well as `user` and `event`. This example counts each user's open work in a crew:
 
 ```json
 {
-  "id": "crew-work", "name": "Crew work", "kind": "number",
+  "id": "open-crew-work", "name": "Open crew work", "kind": "number",
   "types": { "user": { "count": { "by": "flags/crew", "filter": { "status-category": "open" } } } }
 }
 ```
 
-| In `types` | The value | `kind` |
+| In `types` | Value | `kind` |
 |---|---|---|
-| `{ "count": { … } }` | How many records there are. | `number` |
-| `{ "share": { …, "done": { "status-category": "done" } } }` | How many of them match `done`, from 0 to 1. | `share` |
-| `{ "values": { …, "property": "assignee" } }` | What they have for that property, each value once. | The same as that property |
-| `"itself"` | The record itself, such as an epic in its own group. | `record` |
+| `{ "count": { … } }` | How many matching records there are. | `number` |
+| `{ "share": { …, "done": { "status-category": "done" } } }` | Fraction of matching records that also match `done`, from 0 to 1. | `share` |
+| `{ "values": { …, "property": "assignee" } }` | Unique values of that property across those records. | Same as that property |
+| `"itself"` | The record itself (for example, so an epic heads its own group). | `record` (or `user` for a user) |
 
-Each of the first three needs one of these to say which records it looks at:
+Each of the first three requires one of these to pick which records to look at:
 
-- `by`: the records that name this one in a property. For an epic, `"by": "epic"` is everything in it.
-- `through`: the records that this one names in a property. For a task, `"through": "epic"` is its epic.
-- `of`: what the record holds itself: `"steps"` of an asset, which have `workflow`, `status-category`, and `assignee`, or `"comments"`, which have `resolved`.
+- `by`: records that point to this one in a property. For an epic, `"by": "epic"` finds every record in that epic.
+- `through`: records that this one points to in a property. For a task, `"through": "epic"` finds its epic.
+- `in`: what the record holds itself: `"steps"` on an asset (with `workflow`, `status-category`, and `assignee`), or `"comments"` (with `resolved`).
 
 Then:
 
-- `filter` leaves only some of them, with the same choices as in a tab. For example, `"filter": { "assignee": "" }` counts those without an assignee.
+- `filter` keeps only matching records, using the same syntax as tab filters. For example, `"filter": { "assignee": "" }` matches records with no assignee.
 - One property can be saved for one type and calculated for another.
-- With `values`, list the type in `several` if it can have more than one. A `choice` property has the choices of the property it takes the values from, so leave out `choices`.
-- An `event` can only take values from the record it is about: `{ "values": { "through": "record", "property": "flags/crew" } }`. Then people can filter Activity by it.
-- Your extension can only use its own properties and those of Glopper. A project can use all of them in its `properties.json`.
-- Nobody can set a calculated value. A count of 0 is not shown.
+- With `values`, add the type to `several` if it can return more than one value. A calculated `choice` property inherits its choices from the property it copies, so omit `choices`.
+- An `event` can only copy values from the record it happened on: `{ "values": { "through": "record", "property": "flags/crew" } }`. This lets people filter Activity by that property.
+- An extension can only reference its own properties and Glopper's. A project's `properties.json` can use any property.
+- Calculated values cannot be set by hand. A count of 0 is omitted.
 - A status taken from other records appears in tables and Details, but not on cards. A card only shows the status of its own record.
-- If a definition is wrong, only that property and those that use it have no values. `glopper extensions` says what to fix in your extension, and `glopper project` what to fix in `properties.json`.
+- If a definition has an error, only that property and any properties that depend on it lose their values. Run `glopper extensions` to see errors in an extension, or `glopper project` for `properties.json`.
 
 ## Restrictions
 

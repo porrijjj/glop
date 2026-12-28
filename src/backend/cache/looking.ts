@@ -89,7 +89,7 @@ export class Looking {
   ): (item: number) => Says[] {
     if (one.from === 'itself') return () => [];
     const look = lookOf(one.from);
-    if ('of' in look) {
+    if ('in' in look) {
       const missing = Array.from(items).flatMap(([item, { id }]) => (told.has(id) ? [] : item));
       const read = new Map(
         this.#db.all<[number, string]>(
@@ -99,7 +99,7 @@ export class Looking {
       );
       return (item) => {
         const { row } = told.get(items.get(item)?.id ?? '') ?? unpacked<Own>(read.get(item) ?? '{"row":{}}');
-        return (row.detail?.[look.of] ?? []).map((held) => heldSays(look.of, held, row.status?.category));
+        return (row.detail?.[look.in] ?? []).map((held) => heldSays(look.in, held, row.status?.category));
       };
     }
     const seen = this.#seenBy(one, items);

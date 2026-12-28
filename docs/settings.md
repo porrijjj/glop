@@ -67,7 +67,7 @@ Setting `hollow` draws the status dot as a ring to distinguish it from another s
 }
 ```
 
-See [Properties](guides/extending.md#properties) for the full list of supported `kind` values, and [Calculated properties](guides/extending.md#calculated-properties) for values that Glopper works out, such as a count.
+See [Properties](guides/extending.md#properties) for all supported `kind` values, and [Calculated properties](guides/extending.md#calculated-properties) for values Glopper computes automatically, such as counts.
 
 ## Tags
 

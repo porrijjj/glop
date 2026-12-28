@@ -61,8 +61,8 @@
       "after": "assignee"
     },
     {
-      "id": "crew-work",
-      "name": "Crew work",
+      "id": "open-crew-work",
+      "name": "Open crew work",
       "types": { "user": { "count": { "by": "flags/crew", "filter": { "status-category": "open" } } } },
       "kind": "number"
     },

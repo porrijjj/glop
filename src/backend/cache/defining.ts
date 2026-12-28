@@ -6,7 +6,7 @@ import { HELD, isOfOthers, lookOf, type OfOthers } from '#backend/rules/calculat
 import { hasComments } from '#backend/rules/comments.ts';
 import { definitions, type Filter, type Look, type ValueFrom } from '#backend/rules/definitions.ts';
 import { meant } from '#backend/rules/filters.ts';
-import { joined } from '#backend/rules/lists.ts';
+import { eitherOf, joined, toUse } from '#backend/rules/lists.ts';
 import { extensionOf, isWhole, ownId } from '#backend/rules/whole-ids.ts';
 import type { Calculation } from './calculation.ts';
 import { type Around, type Known, knownIn, OF_GLOPPER } from './known-properties.ts';
@@ -19,6 +19,12 @@ const RECORDS = definitions.types
   .map(({ id }) => id);
 const many = (types: readonly string[]) =>
   types.map((type) => definitions.types.find(({ id }) => id === type)?.many ?? type).join(' or ');
+
+/** What `values` can take from what a record holds itself, which are only properties of Glopper. */
+const takenFrom = (list: keyof typeof HELD): string[] => {
+  const all = Object.keys(HELD[list]).filter((one) => OF_GLOPPER.has(one));
+  return all.length > 0 ? [eitherOf(all)] : [];
+};
 
 /** What it looks at, with the IDs of the project. */
 interface Looks {
@@ -64,7 +70,7 @@ export class Defining {
       throw new Wrong({ why: without, ...(!this.#around.properties.isStrange(extension) && { isSaid: true }) });
     return refuse(
       isWhole(named)
-        ? `Extension ${extension} has no property with ID ${ownId(named)}`
+        ? `uses unknown property ${ownId(named)} from extension ${extension}`
         : `uses unknown property ${named}`,
     );
   }
@@ -85,7 +91,7 @@ export class Defining {
       const own = this.#around.collections.ids.choice('', id, choice);
       if (choice === '') return own;
       if (choice === ME.id && names.includes('user'))
-        return refuse(`cannot filter by ${ME.id}, because this value is the same for everyone`);
+        return refuse(`cannot filter by ${ME.id} because a calculated property has the same value for everyone`);
       // Users and records are the project's
       if (names.length > 0 ? isExtension(owner) : isWhole(choice) && !this.#isOwn(choice, owner))
         return refuse(`cannot use ${choice}. An extension can only use its own values and those of Glopper`);
@@ -101,9 +107,9 @@ export class Defining {
       Object.entries(filter).map(([named, choices]) => {
         const property = this.#named(named, owner);
         if (!types.some((type) => type in property.types))
-          refuse(`cannot filter by ${property.name}, because ${many(types)} do not have it`);
+          refuse(`cannot filter by ${property.name} because ${many(types)} do not have it`);
         if (!['choice', 'user', 'record'].includes(property.kind))
-          refuse(`cannot filter by ${property.name}, because it has no list of choices`);
+          refuse(`cannot filter by ${property.name} because only choice, user, and record properties can be filtered`);
         return [property.id, this.#choicesIn(property, [choices].flat().map(String), owner)];
       }),
     );
@@ -111,37 +117,37 @@ export class Defining {
 
   #look(look: Look, type: string, owner: Owner): Looks {
     const { filter = {} } = look;
-    if ('of' in look) {
-      const isThere = look.of === 'steps' ? type === 'asset' : hasComments(type);
-      if (!isThere) refuse(`cannot use ${look.of}, because ${many([type])} do not have any`);
-      return { look: { of: look.of, filter: heldFilter(look.of, filter) }, types: [], isSeveral: true };
+    if ('in' in look) {
+      const isThere = look.in === 'steps' ? type === 'asset' : hasComments(type);
+      if (!isThere) refuse(`cannot use ${look.in} because ${many([type])} do not have any`);
+      return { look: { in: look.in, filter: heldFilter(look.in, filter) }, types: [], isSeveral: true };
     }
     if ('by' in look) {
       const by = this.#named(look.by, owner);
-      if (!by.names.includes(type))
-        refuse(`cannot use by ${look.by}, because ${by.name} does not name ${many([type])}`);
+      if (!by.names.includes(type)) refuse(`cannot use by ${look.by} because ${by.name} does not hold ${many([type])}`);
       const types = RECORDS.filter((one) => one in by.types);
-      if (types.length === 0) refuse(`cannot use by ${look.by}, because only events have ${by.name}`);
+      if (types.length === 0) refuse(`cannot use by ${look.by} because only events have ${by.name}`);
       return { look: { by: by.id, filter: this.#filter(filter, types, owner) }, types, isSeveral: true };
     }
     const { id, name, types, names, several } = this.#named(look.through, owner);
-    if (names.length === 0) refuse(`cannot use through ${look.through}, because ${name} does not name records`);
-    if (!(type in types)) refuse(`cannot use through ${look.through}, because ${many([type])} do not have ${name}`);
+    if (names.length === 0) refuse(`cannot use through ${look.through} because ${name} does not hold records`);
+    if (!(type in types)) refuse(`cannot use through ${look.through} because ${many([type])} do not have ${name}`);
     const own = { through: id, filter: this.#filter(filter, names, owner) };
     return { look: own, types: names, isSeveral: several.includes(type) };
   }
 
   /** The property that it takes values from. They have to be ones that it can have itself. */
   #taken(named: string, of: Known, type: string, { look, types, isSeveral }: Looks, owner: Owner): Known {
-    if ('of' in look && !(OF_GLOPPER.has(named) && named in HELD[look.of]))
-      refuse(`cannot take ${named} from ${look.of}`);
+    if ('in' in look && !(OF_GLOPPER.has(named) && named in HELD[look.in]))
+      refuse(`cannot take ${named} from ${look.in}${toUse(takenFrom(look.in))}`);
     const taken = this.#named(named, owner);
-    if (!('of' in look) && !types.some((one) => one in taken.types))
-      refuse(`cannot take ${taken.name}, because ${many(types)} do not have it`);
+    if (!('in' in look) && !types.some((one) => one in taken.types))
+      refuse(`cannot take ${taken.name} because ${many(types)} do not have it`);
     if (taken.kind !== of.kind) refuse(`takes ${taken.name}, so use kind ${taken.kind}`);
     const missing = taken.names.filter((one) => !of.names.includes(one));
     if (missing.length > 0) refuse(`takes ${taken.name}, so add ${joined(missing)} to of`);
-    if (taken.others && !of.others) refuse(`takes ${taken.name}, which can name anyone, so add "others": true`);
+    if (taken.others && !of.others)
+      refuse(`takes ${taken.name}, which allows names outside the team, so add "others": true`);
     if ((isSeveral || types.some((one) => taken.several.includes(one))) && !of.several.includes(type))
       refuse(`can have several values for ${many([type])}, so add ${type} to several`);
     return taken;
@@ -157,7 +163,8 @@ export class Defining {
   ): Calculation {
     const own = { property: of.id, type };
     if (from === 'itself') {
-      if (!of.names.includes(type)) refuse(`"itself" requires kind record with ${type} in of`);
+      if (!of.names.includes(type))
+        refuse(`"itself" requires ${type === 'user' ? 'kind user, or ' : ''}kind record with ${type} in of`);
       return { ...own, from, types: [] };
     }
     const looks = this.#look(lookOf(from), type, owner);
@@ -178,7 +185,7 @@ export class Defining {
     if (of.kind !== kind) refuse(`${way} requires kind ${kind}`);
     if ('count' in from) return { ...own, types, from: { count: look } };
     const { done } = from.share;
-    const finished = 'of' in look ? heldFilter(look.of, done) : this.#filter(done, types, owner);
+    const finished = 'in' in look ? heldFilter(look.in, done) : this.#filter(done, types, owner);
     return { ...own, types, from: { share: { ...look, done: finished } } };
   }
 
@@ -195,7 +202,7 @@ export class Defining {
 function heldFilter(list: keyof typeof HELD, filter: Filter): Filter {
   const known = Object.keys(HELD[list]);
   const wrong = Object.keys(filter).find((one) => !known.includes(one));
-  return wrong === undefined ? filter : refuse(`cannot filter ${list} by ${wrong}. Use ${joined(known)}`);
+  return wrong === undefined ? filter : refuse(`cannot filter ${list} by ${wrong}. Use ${eitherOf(known)}`);
 }
 
 export const isDefined = (from: ValueFrom | undefined): from is OfOthers | 'itself' =>

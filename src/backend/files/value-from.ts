@@ -1,6 +1,7 @@
 /** What a file says about where the value of a property comes from, in the `types` of that property. */
 import { z } from 'zod';
 import { definitions, type ValueFrom } from '#backend/rules/definitions.ts';
+import { eitherOf } from '#backend/rules/lists.ts';
 import { workTypes } from '#backend/rules/work.ts';
 import { anyWord } from './pieces.ts';
 import { inWords, reasons } from './reasons.ts';
@@ -10,20 +11,21 @@ const filter = z.record(anyWord, z.union([choice, z.array(choice).min(1)]));
 const looks = {
   by: anyWord.exactOptional(),
   through: anyWord.exactOptional(),
-  of: z.enum(['steps', 'comments']).exactOptional(),
+  in: z.enum(['steps', 'comments']).exactOptional(),
   filter: filter.exactOptional(),
 };
 type Looks = z.output<z.ZodObject<typeof looks>>;
 
-const isOneWay = ({ by, through, of }: Looks) => [by, through, of].filter((one) => one !== undefined).length === 1;
-const ONE_WAY = 'use exactly one of by, through, and of';
+const isOneWay = ({ by, through, in: held }: Looks) =>
+  [by, through, held].filter((one) => one !== undefined).length === 1;
+const ONE_WAY = 'use exactly one of by, through, or in';
 
 const WAYS = {
   count: z.strictObject(looks).refine(isOneWay, ONE_WAY),
   share: z.strictObject({ ...looks, done: filter }).refine(isOneWay, ONE_WAY),
   values: z.strictObject({ ...looks, property: anyWord }).refine(isOneWay, ONE_WAY),
 };
-const NONE = `use "saved", "itself", or an object with ${Object.keys(WAYS).join(', ')}`.replace(/, (?=\w+$)/u, ', or ');
+const NONE = `use "saved", "itself", or an object with ${eitherOf(Object.keys(WAYS))}`;
 
 type From = { readonly from: ValueFrom } | { readonly why: string };
 
@@ -41,11 +43,12 @@ const WITHOUT = new Set(definitions.types.filter(({ document }) => document).map
 const TYPES = definitions.types.map(({ id }) => id).filter((id) => !WITHOUT.has(id));
 
 function typeFrom(type: string, said: unknown): From {
-  if (WITHOUT.has(type)) return { why: `no record names a ${type}, so nothing can be calculated for one. Remove it` };
-  if (!TYPES.includes(type)) return { why: `unknown type. Use ${TYPES.join(', ')}` };
+  if (WITHOUT.has(type))
+    return { why: `no record references a ${type}, so nothing can be calculated for it. Remove it` };
+  if (!TYPES.includes(type)) return { why: `unknown type. Use ${eitherOf(TYPES)}` };
   const found = valueFrom(said);
   return 'from' in found && found.from === 'saved' && !workTypes.includes(type)
-    ? { why: `only ${workTypes.join(', ')} can have saved values. Calculate it or remove it` }
+    ? { why: `only ${new Intl.ListFormat('en-US').format(workTypes)} can have saved values. Calculate it or remove it` }
     : found;
 }
 

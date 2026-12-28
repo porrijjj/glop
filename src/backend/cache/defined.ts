@@ -20,7 +20,7 @@ function copiedBy({ hasChoices, kind, types }: Known, taken: ReadonlySet<string>
     refuse(
       Object.values(types).includes('saved')
         ? 'has its own choices, so it can only take values from itself'
-        : 'remove choices; they come from the property it takes values from',
+        : 'gets its choices from the property it takes values from, so remove choices',
     );
   if (others.length > 0) refuse('takes values from several properties, but its choices can only come from one');
   return copies;
