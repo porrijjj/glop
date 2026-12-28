@@ -12,7 +12,7 @@ export { isOfNoUse } from './ours.ts';
 export const cacheOf = (root: string): string => join(folderFor(root), 'cache.db');
 
 /** Another number makes every cache again. Raise it whenever something in a cache would come out differently. */
-const FORM = 51;
+const FORM = 52;
 
 /**
  * An item is whatever a list can show: a record or an event. Everything lists filter, group or sort by is a fact, one row
@@ -93,11 +93,20 @@ const TABLES = `
   ) strict, without rowid;
   create table websites (link text primary key, said text not null) strict, without rowid;
   create table sources (record text primary key, place text not null, mark text not null, made text not null) strict;
-  create table listed (record text not null, place text not null, primary key (record, place)) strict, without rowid;
+  create table listed (
+    record text not null,
+    place text not null,
+    folded text not null,
+    primary key (record, place)
+  ) strict, without rowid;
+  create index listed_by_folded on listed (folded, record);
   create index listed_by_place on listed (place, record);
   create table changes (version integer not null, n integer not null, primary key (version, n)) strict, without rowid;
   create table notes (name text primary key, value text not null) strict, without rowid;
 `;
+
+/** How `listed` finds a place: the same for all names that Windows takes for one, whatever capitals a record and the system write them with. */
+export const folded = (place: string): string => place.toUpperCase();
 
 export type Value = SQLInputValue;
 /** What is saved as a fact. */

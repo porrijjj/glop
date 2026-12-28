@@ -3,7 +3,7 @@ import { type Differences, type Names } from '#backend/files/look-some.ts';
 import type { Mark } from '#backend/files/look.ts';
 import { idIn } from '#backend/files/ids.ts';
 import * as places from '#backend/files/places.ts';
-import type { Database } from './database.ts';
+import { type Database, folded } from './database.ts';
 import { note } from './notes.ts';
 import { isSame } from './media.ts';
 import { marksIn } from './texts.ts';
@@ -51,9 +51,9 @@ const listingIn = (db: Database, names: Names): string[] =>
     db
       .all<[string]>(
         `select distinct sources.place from listed join sources using (record)
-        where listed.place = ? or (listed.place >= ? and listed.place < ?)`,
-        name,
-        ...inside(name),
+        where folded = ? or (folded >= ? and folded < ?)`,
+        folded(name),
+        ...inside(folded(name)),
       )
       .flat(),
   );
