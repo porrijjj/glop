@@ -7,7 +7,7 @@ import { within } from '#backend/rules/sentence.ts';
 import type { Installing } from './extensions.ts';
 import type { Here } from './here.ts';
 import { whyNeeded } from './missing.ts';
-import { patiently } from './patience.ts';
+import { lineUp } from './patience.ts';
 import { isFinal, refusalIn, Refused, typedIn, Unseen } from './refusal.ts';
 
 /** Refuses one from another repo than the project has for it, before anything of it is here. */
@@ -51,9 +51,11 @@ export async function leave(here: Here, project: string, id: string): Promise<vo
  * is here. It goes by the file alone, so whatever keeps Glopper from looking at the project doesn't matter.
  */
 export const refuseUnsaved = (here: Here, project: string, installing: New, adding: Adding): Promise<boolean> =>
-  patiently(() =>
-    changeAside(here.folder(project), (all) =>
-      all.again(formats.project, PROJECT, (now) => needing(now, installing, adding) !== undefined),
+  lineUp(here.folder(project), (line) =>
+    changeAside(
+      here.folder(project),
+      (all) => all.again(formats.project, PROJECT, (now) => needing(now, installing, adding) !== undefined),
+      line,
     ),
   );
 

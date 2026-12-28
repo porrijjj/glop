@@ -9,7 +9,8 @@ import { Change } from './change.ts';
 import { type Fingerprints, ofDownloaded } from './fingerprints.ts';
 import { refuseOther, refuseUnknown } from './fits.ts';
 import { aside, atOnce, type Flushing } from './flushed.ts';
-import { BRIEFLY, Lock, locked, PATIENCE } from './lock.ts';
+import { Line } from './line.ts';
+import { BRIEFLY, locked, PATIENCE } from './lock.ts';
 import { PROJECT } from './places.ts';
 import { flushingInWords, inWords, isOther, isUnfinished, settle, writeAll } from './write.ts';
 
@@ -49,10 +50,20 @@ interface Options {
   readonly first?: ((changes: number | undefined) => Promise<unknown> | undefined) | undefined;
 }
 
-function* saving<Of>(root: string, work: Work<Of>, patience: number, { fingerprints, first }: Options): Flushing<Of> {
+interface Turn {
+  readonly line: Line;
+  /** For how long it waits there each time. */
+  readonly patience: number;
+}
+
+function* saving<Of>(
+  root: string,
+  work: Work<Of>,
+  { line, patience, fingerprints, first }: Options & Turn,
+): Flushing<Of> {
   const says = () => readFileSync(join(root, PROJECT), 'utf8');
   refuseOther(says); // before anything is written for the lock
-  const lock = new Lock(root, patience);
+  const lock = line.take(patience);
   let isChanged = true; // until it is known that nothing was
   try {
     refuseOther(says); // Git can have brought another one meanwhile
@@ -76,12 +87,19 @@ function* saving<Of>(root: string, work: Work<Of>, patience: number, { fingerpri
 }
 
 /** Saves what `work` adds to the change, or nothing when it refuses. */
-export const change = <Of>(root: string, work: Work<Of>, fingerprints?: Fingerprints): Of =>
-  atOnce(flushingInWords(root, saving(root, work, PATIENCE, { fingerprints })));
+export function change<Of>(root: string, work: Work<Of>, fingerprints?: Fingerprints): Of {
+  const line = new Line(root);
+  try {
+    return atOnce(flushingInWords(root, saving(root, work, { line, patience: PATIENCE, fingerprints })));
+  } finally {
+    line.leave();
+  }
+}
 
 /**
  * The same while everything else goes on. Nothing has changed before all of it is on the disk, and from then on there is no
- * stop, so nothing here ever sees half of it. While somebody else changes the project it is refused as busy.
+ * stop, so nothing here ever sees half of it. While somebody else changes the project it is refused as busy, and whoever asked
+ * can try again with the same place in line.
  */
-export const changeAside = <Of>(root: string, work: Work<Of>, options: Options = {}): Promise<Of> =>
-  aside(flushingInWords(root, saving(root, work, BRIEFLY, options)));
+export const changeAside = <Of>(root: string, work: Work<Of>, line: Line, options: Options = {}): Promise<Of> =>
+  aside(flushingInWords(root, saving(root, work, { line, patience: 0, ...options })));

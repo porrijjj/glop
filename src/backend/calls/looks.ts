@@ -2,12 +2,13 @@
 import type { Now } from '#backend/cache/now.ts';
 import type { Change } from '#backend/files/change.ts';
 import type { Fingerprints } from '#backend/files/fingerprints.ts';
+import type { Line } from '#backend/files/line.ts';
 import { changeAside } from '#backend/files/save.ts';
 import type { Open, Lookers } from './lookers.ts';
 import type { Looked, Wants } from './looking.ts';
 import type { Due } from './due.ts';
 import { byLatest, Outdated } from './latest.ts';
-import { patiently, stillWritten } from './patience.ts';
+import { lineUp, stillWritten } from './patience.ts';
 
 /** How often it looks again because somebody changed something meanwhile. */
 const TRIES = 3;
@@ -68,7 +69,11 @@ export class Looks {
     let outdated = 0;
     for (let tries = 1; ;) {
       const isLast = tries === TRIES;
-      const saved = await patiently(() => this.#save(open, work, { fingerprints, again, isLast }), LONGEST);
+      const saved = await lineUp(
+        open.folder,
+        (line) => this.#save(open, work, { line, fingerprints, again, isLast }),
+        LONGEST,
+      );
       if (saved instanceof Outdated) {
         outdated += 1;
         if (outdated === OUTDATED) throw stillWritten();
@@ -85,7 +90,7 @@ export class Looks {
   #save<Of>(
     open: Open,
     work: Work<Of>,
-    { fingerprints, again, isLast }: Saving & { readonly isLast: boolean },
+    { line, fingerprints, again, isLast }: Saving & { readonly line: Line; readonly isLast: boolean },
   ): Promise<Saved<Of> | Outdated | null> {
     this.lookers.goOn();
     const { project, folder } = open;
@@ -103,6 +108,7 @@ export class Looks {
         });
         return { answer, all };
       },
+      line,
       { fingerprints, first: (changes) => (isLast && isOld(changes) ? again(true) : undefined) },
     ).catch((error: unknown) => {
       if (error instanceof Outdated) return error;
