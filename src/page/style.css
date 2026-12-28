@@ -1241,13 +1241,13 @@
   --arrows: calc(var(--spacing-control-2) + 2 * var(--spacing-thick)); /* One with its ring */
   --below-popup: calc((100% - var(--popup-high)) / 2);
 }
-/* In the middle of what is below it, on the dark backdrop in both themes. */
+/* Right below it, in a strip as high as the space that a popup of full height leaves. The backdrop is dark in both themes. */
 @utility next-arrows {
   position: fixed;
-  bottom: 0;
+  top: calc(100% - var(--below-popup));
   left: 50%;
   display: flex;
-  height: var(--below-popup);
+  height: calc((100% - var(--tall)) / 2);
   align-items: center;
   translate: -50%;
   color: var(--color-over);
