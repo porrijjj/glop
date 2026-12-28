@@ -76,6 +76,7 @@
   "question": "A comment or reply asking one or more users to choose from preset options. It stays awaiting until every named user still on the team answers, then answered. Answered or not, it is closed once whoever asked closes it or its comment is resolved. A reply is never an answer.",
   "option": "A selectable answer offered by a question, chosen with one click. Every question also has Other, for an answer in a user's own words.",
   "answer": "The option a user chose for a question, shown as their picture on it. Each user has one answer and can change or remove it. Anyone can answer, though a question only awaits the users it names.",
+  "reaction": "An emoji a user adds to a comment or reply. Each user can add multiple emojis (each once) and remove them later. A reaction never answers a question or changes a status.",
   "spot": "Where a comment points inside a file, such as a location, a time, or both.",
   "task": "One unit of work, in a file of its own. It can sit under an epic, and mention assets it is about.",
   "epic": "A larger unit of work that groups tasks and can list assets. Its progress is worked out from what sits under it, and an epic cannot sit under another epic.",

@@ -50,6 +50,7 @@ const mayImport = {
     '@trpc/client',
     '@trpc/server',
     '@trpc/tanstack-react-query',
+    'emojibase-data/en/compact.json',
     'react',
     'zod',
   ],
