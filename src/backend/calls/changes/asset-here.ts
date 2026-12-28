@@ -1,7 +1,6 @@
 import { type Standing, standingOf } from '#backend/cache/made/standing.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
-import { fileAt } from '#backend/cache/stored.ts';
 import { type CurrentAsset, currentAsset } from '#backend/files/current.ts';
 import { keyOf, withMissing } from '#backend/rules/plan.ts';
 import type { AssetType } from '#backend/rules/shapes.ts';
@@ -11,7 +10,6 @@ import { nameOf } from './signed.ts';
 
 type SavedAsset = ReturnType<typeof assetCalled>;
 type Step = CurrentAsset['asset']['steps'][number];
-type Looks = Parameters<typeof standingOf>[2]['look'];
 
 /** An asset that somebody goes on with. */
 export interface AssetHere extends CurrentAsset {
@@ -19,7 +17,7 @@ export interface AssetHere extends CurrentAsset {
   readonly here: ExtensionHere;
   readonly type: AssetType;
   /** What is known about a file of the project. */
-  readonly look: Looks;
+  readonly look: Now['look'];
   /** Where its steps stand. None while it breaks a rule. */
   readonly stands: NonNullable<Standing['now']>['steps'] | undefined;
   /** What is wrong with it. */
@@ -61,7 +59,7 @@ export const assetHere = (now: Now, name: string): AssetHere => withSteps(now, a
 export const assetThere = (now: Now, name: string): AssetHere => withSteps(now, currentIn(now, name));
 
 function withSteps(now: Now, { saved, here, type, current }: Current): AssetHere {
-  const look = (file: string) => fileAt(now.db, file)?.found;
+  const { look } = now;
   const { now: standing, problems } = standingOf(saved, { ...here, setup: now.setup }, { look });
   if (!type || !current.today)
     throw notFit({ problems }, (why) => `${saved.text.name} has no plan. Fix this first: ${why}`);

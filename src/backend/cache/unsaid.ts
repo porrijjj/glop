@@ -39,6 +39,15 @@ function* listedIn(db: Database, left: Iterable<string>): Iterable<Row> {
     );
 }
 
+/**
+ * Whether a file that a record lists is another one than what was taken in. One that nobody could open doesn't count, since
+ * `unsaid` always says it.
+ */
+export function isOther({ db, folders }: { readonly db: Database; readonly folders: Folders }, place: string): boolean {
+  const [row] = db.all<Row>('select place, size, changed from media where place = ? and size is not -1', place);
+  return row !== undefined && isAnother(folders, row);
+}
+
 /** The places of these. None when only a look at everything can tell. */
 export function unsaid(db: Database, root: string, installed: Installed, left: Iterable<string>): Names | undefined {
   if (isMore(db, root, installed)) return undefined;

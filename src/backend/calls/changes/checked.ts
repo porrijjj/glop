@@ -7,7 +7,6 @@ import { type Standing, standingOf } from '#backend/cache/made/standing.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { ExtensionHere } from '#backend/cache/setup.ts';
-import { fileAt } from '#backend/cache/stored.ts';
 import { inLines, onPage, within } from '#backend/rules/sentence.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 
@@ -15,7 +14,7 @@ export type { ExtensionHere };
 
 /** Gives where it would then stand. `fresh` are files that this change lists for the first time, so nobody has looked at them yet. */
 export function checkAsset(
-  { db, setup }: Now,
+  { look: lookAt, setup }: Now,
   here: ExtensionHere,
   after: SavedAsset,
   before?: SavedAsset,
@@ -24,7 +23,7 @@ export function checkAsset(
   const known = new Map(
     fresh.map(({ path, sha256 }) => [placeIn(after.folder ?? '', path), { sha256, lineEndings: [] }]),
   );
-  const look = (file: string) => known.get(file) ?? fileAt(db, file)?.found;
+  const look = (file: string) => known.get(file) ?? lookAt(file);
   const standsAs = (saved: SavedAsset) => standingOf(saved, { ...here, setup }, { look });
   const wrongBefore = before ? standsAs(before).problems.map(onPage) : [];
   const stands = standsAs(after);

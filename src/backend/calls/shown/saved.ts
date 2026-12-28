@@ -3,7 +3,7 @@ import { Kept } from '#backend/cache/kept.ts';
 import { type Standing, standingOf } from '#backend/cache/made/standing.ts';
 import type { Now } from '#backend/cache/now.ts';
 import type { ExtensionHere } from '#backend/cache/setup.ts';
-import { fileAt, type StoredRecord } from '#backend/cache/stored.ts';
+import { type StoredRecord } from '#backend/cache/stored.ts';
 import { currentAsset, earlierReviews } from '#backend/files/current.ts';
 import type { EarlierReview } from '#backend/files/history.ts';
 import { addressOf, listsOf } from '#backend/rules/files.ts';
@@ -66,8 +66,7 @@ function assetIn(now: Now, record: StoredRecord): AssetHere | undefined {
   const here = now.setup.extensionOf(saved.text.type);
   const type = here.types.get(saved.text.type);
   if (!type) return undefined;
-  const look = (file: string) => fileAt(now.db, file)?.found;
-  const { now: standing, problems: _, ...own } = standingOf(saved, { ...here, setup: now.setup }, { look });
+  const { now: standing, problems: _, ...own } = standingOf(saved, { ...here, setup: now.setup }, now);
   if (!standing) return undefined;
   const earlier = earlierReviews(type, saved, now.setup.team);
   const { steps, whole } = standing;

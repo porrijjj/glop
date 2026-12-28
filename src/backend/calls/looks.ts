@@ -6,10 +6,13 @@ import { changeAside } from '#backend/files/save.ts';
 import type { Open, Lookers } from './lookers.ts';
 import type { Looked, Wants } from './looking.ts';
 import type { Due } from './due.ts';
-import { patiently } from './patience.ts';
+import { byLatest, Outdated } from './latest.ts';
+import { patiently, stillWritten } from './patience.ts';
 
 /** How often it looks again because somebody changed something meanwhile. */
 const TRIES = 3;
+/** How often it tries again because a file that it is about was another one than what is known. */
+const OUTDATED = 5;
 /** For how long a change waits for those of others. */
 const LONGEST = 30_000;
 
@@ -58,23 +61,32 @@ export class Looks {
   /**
    * Changes a project right after a look at it, while everything else goes on. It looks again only when a Glopper has
    * changed something since, and lets others change the project meanwhile. After a few times it no longer does, so that
-   * its turn comes. Once this gives something, that is saved, so only `follow` may be tried again from then on.
+   * its turn comes. It also tries again when a file that it is about is another one than
+   * anybody heard of. Once this gives something, that is saved, so only `follow` may be tried again from then on.
    */
   async save<Of>(open: Open, work: Work<Of>, { fingerprints, again }: Saving): Promise<Saved<Of>> {
-    for (let tries = 1; ; tries += 1) {
+    let outdated = 0;
+    for (let tries = 1; ;) {
       const isLast = tries === TRIES;
       const saved = await patiently(() => this.#save(open, work, { fingerprints, again, isLast }), LONGEST);
+      if (saved instanceof Outdated) {
+        outdated += 1;
+        if (outdated === OUTDATED) throw stillWritten();
+        if ((await this.lookers.some(open, saved.names)) === undefined) await this.all(open);
+        continue;
+      }
       if (saved) return saved;
+      tries += 1;
       await again(false);
     }
   }
 
-  /** None when somebody else has changed something since the last look, and nothing was saved. */
+  /** None when somebody else has changed something since the last look. Nothing was saved then, nor when it is outdated. */
   #save<Of>(
     open: Open,
     work: Work<Of>,
     { fingerprints, again, isLast }: Saving & { readonly isLast: boolean },
-  ): Promise<Saved<Of> | null> {
+  ): Promise<Saved<Of> | Outdated | null> {
     this.lookers.goOn();
     const { project, folder } = open;
     const last = this.#seen.get(project.id);
@@ -85,14 +97,17 @@ export class Looks {
         if (isOld(changes) && !isLast) return null;
         const answer = project.askOnce((now) => {
           all.refuseShut(now.shut); // or the work is refused for what only seems to be missing
-          const saved = work(now, all);
+          const saved = byLatest(now, (latest) => work(latest, all));
           all.refuseShut(now.shut);
           return saved;
         });
         return { answer, all };
       },
       { fingerprints, first: (changes) => (isLast && isOld(changes) ? again(true) : undefined) },
-    );
+    ).catch((error: unknown) => {
+      if (error instanceof Outdated) return error;
+      throw error;
+    });
   }
 
   /** Takes in what was saved. Gives the version with that in it, or none when only a look at everything can tell. */

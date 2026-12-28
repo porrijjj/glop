@@ -28,6 +28,8 @@ export interface Now {
   readonly all: Everything;
   readonly lists: Lists;
   readonly items: Items;
+  /** What is in a file that a record lists. None when it isn't there. */
+  readonly look: Items['look'];
   /** The small ones of files, which the page draws. */
   readonly previews: Pictures;
   /** Those that websites have for links. */
@@ -53,6 +55,7 @@ export function nowOf(version: string, columns: Columns, installed: Installed, {
   columns.refresh();
   const setup = setupIn(db, installed);
   const all = new Everything(columns, setup);
+  const items = new Items(db);
   const wrong = wrongTypes(db);
   const notices = [...saidNotices(db), ...wrong.flatMap(({ why }) => why), ...all.notices];
   return {
@@ -68,7 +71,8 @@ export function nowOf(version: string, columns: Columns, installed: Installed, {
     wrongTypes: new Set(wrong.map(({ type }) => type)),
     all,
     lists: new Lists(all),
-    items: new Items(db),
+    items,
+    look: items.look,
     notices,
     shutNotices: shutNotices(db),
     shut: shutIn(db),
