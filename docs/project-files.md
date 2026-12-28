@@ -13,6 +13,6 @@ Edit only the [settings](settings.md) files by hand. Everything else in `glopper
 
 Every record of work has its own folder, and every comment, hand-in, and review is saved in its own file. Because changes land in separate files, parallel work on two branches merges in Git without overwriting each other.
 
-Files attached to a comment are copied to `files/COMMENT/` inside the record's folder in `glopper/`. A type from an extension keeps its handed-in files there too, in `made/`. Commenting on an asset never adds files to the asset's folder, and files already there are not copied.
+Files attached to a comment are copied to `files/COMMENT/` inside the record's folder in `glopper/`. Custom work types from extensions keep their handed-in files there too, in `made/`. Commenting on an asset never adds files to the asset's folder, and files already there are not copied.
 
 A merge conflict can happen in `work.json` only when both branches edit details of the same record, such as its priority. Glopper marks that record as Invalid until you resolve the conflict.

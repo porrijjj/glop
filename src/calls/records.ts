@@ -39,7 +39,7 @@ export const newUser = {
 
 export const add = call({
   kind: 'change',
-  help: 'Add a task, epic, asset, team user, or a type from an extension',
+  help: 'Add an epic, task, asset, team user, or a type from an extension',
   words: ['type', 'name'],
   others: 'properties',
   takes: z.strictObject({
@@ -70,13 +70,13 @@ const second = {
 
 export const fork = call({
   kind: 'change',
-  help: 'Fork work from a stage into new work without changing the original',
+  help: 'Fork a record from a stage into a new one without changing the original',
   words: ['name', 'stage', 'folder'],
   takes: z.strictObject({
     ...inProject,
     name: record,
     stage: words.describe('Stage ID or name to diverge from. Earlier stages must be Done and stay fixed in the fork'),
-    folder: path.optional().describe('New folder path relative to the project folder, for an asset only'),
+    folder: path.optional().describe('New folder path relative to the project folder (assets only)'),
     ...second,
     ...signed,
   }),
@@ -97,7 +97,7 @@ export const newId = call({
 
 export const set = call({
   kind: 'change',
-  help: 'Edit a record or user',
+  help: 'Edit work or a user',
   words: ['name'],
   others: 'properties',
   takes: z.strictObject({
@@ -137,7 +137,7 @@ export const resume = call({
 
 export const assign = call({
   kind: 'change',
-  help: 'Assign work, or a step of it, to someone',
+  help: 'Assign work or one of its steps to someone',
   words: ['name', 'user'],
   takes: z.strictObject({
     ...inProject,
