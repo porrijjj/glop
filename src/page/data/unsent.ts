@@ -72,6 +72,8 @@ const keptOf = ({ id, text = '', files = [], spot }: Draft): Omit<Kept, 'from'> 
 export class Unsent {
   readonly #client: Client;
   readonly #of: { readonly project: ProjectId; readonly by: RecordId };
+  /** Whether Glopper can't be reached. */
+  readonly #isLost: () => boolean;
   readonly #window: string = newId();
   #turn = 0;
   #kept: ReadonlyMap<string, Known> = new Map();
@@ -87,9 +89,10 @@ export class Unsent {
   #isHeard = false;
   #isLeft = false;
 
-  constructor(client: Client, of: { readonly project: ProjectId; readonly by: RecordId }) {
+  constructor(client: Client, of: { readonly project: ProjectId; readonly by: RecordId }, isLost: () => boolean) {
     this.#client = client;
     this.#of = of;
+    this.#isLost = isLost;
     this.adding = new Adding(of.project, {
       tell: () => this.#tell(),
       put: (place, file) => this.change(place, { files: [...(this.get(place)?.files ?? []), file] }),
@@ -150,13 +153,14 @@ export class Unsent {
 
   /**
    * A file that is still on its way would be lost, so the browser or the app asks first. The app also only closes its
-   * window once Glopper has every word. A browser would ask about those each time, although they are handed over.
+   * window once Glopper has every word. A browser asks about those only while they can't be handed over, or it would each time.
    */
   readonly #stay = (event: Event): void => {
     const { glopper: app } = window;
     const file = this.adding.first();
     const isWaiting =
-      app !== undefined && this.#here.values().some(({ draft, state }) => state !== 'kept' && isWritten(draft));
+      (app !== undefined || this.#failed !== undefined || this.#isLost()) &&
+      this.#here.values().some(({ draft, state }) => state !== 'kept' && isWritten(draft));
     if (file === undefined && !isWaiting) return;
     app?.unkept({ words: isWaiting, why: this.#failed, file });
     event.preventDefault();
