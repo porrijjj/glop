@@ -8,10 +8,10 @@ import type { Hears } from './due.ts';
 import type { Looked, Looker, Wants } from './looking.ts';
 import type { Asked, Given, Said, Wanted } from './looking-thread.ts';
 
-/** The thread hasn't said for this long that it goes on, so it stands still. It never works on one thing for as long. */
-const STILL = 60_000;
-/** How often somebody makes sure. */
+/** How often somebody makes sure that the thread goes on. */
 const OFTEN = 5000;
+/** After so many times without a sign of life it stands still. A computer that slept only missed one. */
+const STILL = 6;
 /** For how long somebody waits until it has let go of the project by itself. */
 const PATIENCE = 2000;
 
@@ -33,7 +33,8 @@ export class LookingApart implements Looker {
   readonly #over = Promise.withResolvers<void>();
   #count = 0;
   #heard: { heap: Heap; isOver: boolean } | undefined;
-  #alive = performance.now();
+  /** How often somebody made sure since the last sign of life. */
+  #still = 0;
   #isOver = false;
 
   /** `file` is the program of the thread, which only has to call `lookApart`. */
@@ -42,10 +43,10 @@ export class LookingApart implements Looker {
     this.#thread = startThread<Asked, Said>(file, given, { onSaid: this.#hear, onEnd: this.#end });
     const often = setInterval(() => {
       if (this.#isOver) clearInterval(often);
-      else if (this.#waiting.size > 0 && performance.now() - this.#alive > STILL) {
+      else if (this.#still === STILL) {
         this.#end(new Stopped('The thread that looks at the project stood still'));
         this.#thread.end();
-      }
+      } else this.#still += 1;
     }, OFTEN).unref();
   }
 
@@ -55,7 +56,7 @@ export class LookingApart implements Looker {
   }
 
   readonly #hear = (said: Said): void => {
-    this.#alive = performance.now();
+    this.#still = 0;
     if ('isAlive' in said) return;
     if ('isOver' in said) {
       if (this.#heard) this.#heard.isOver = true;
@@ -89,7 +90,6 @@ export class LookingApart implements Looker {
     if (this.#isOver) fail(new Stopped('The thread that looks at the project ended'));
     else {
       this.#count += 1;
-      if (this.#waiting.size === 0) this.#alive = performance.now();
       this.#waiting.set(this.#count, { done, fail, tell });
       this.#thread.ask({ n: this.#count, installed: JSON.stringify(this.#finds()), ...wanted });
     }

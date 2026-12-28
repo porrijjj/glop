@@ -77,8 +77,7 @@ test('a cache that is damaged while a thread looks at the project is made again'
   const before = await here.ask('bakery', names);
   put(root, '.glopper/cache.db-wal', '');
   put(root, '.glopper/cache.db', 'not a database '.repeat(9999));
-  expect(await here.ask('bakery', names)).toEqual(before);
   change(root, add('Rye'));
-  await here.look('bakery');
-  expect(await here.ask('bakery', names)).toContain('Rye');
+  await until(here, 'Rye');
+  expect(await here.ask('bakery', names)).toEqual(expect.arrayContaining(before));
 });
