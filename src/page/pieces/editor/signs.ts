@@ -40,5 +40,7 @@ export const WAYS = [none, atStart, ...SIGNS.map(before), everywhere].flatMap((s
   { stops, italic: '*' },
   { stops, italic: '_' },
 ]);
+/** Exactly as it stands in the box. */
+export const PLAIN: Way = { stops: none, italic: '*' };
 /** For when none of them works. */
 export const SAFEST: Way = { stops: everywhere, italic: '*' };

@@ -1,5 +1,5 @@
 /** Makes blocks of the lines somebody pastes, letter for letter. None of them is read as Markdown. */
-import { Fragment, Slice, type Node } from 'prosemirror-model';
+import { Fragment, Slice, type Node, type ResolvedPos } from 'prosemirror-model';
 import { schema } from './schema.ts';
 
 const { nodes, marks } = schema;
@@ -23,10 +23,12 @@ function paragraph(text: string): Node {
 }
 
 /** What is only one line goes into the one somebody is in. */
-export function fromText(text: string): Slice {
+export function fromText(text: string, { parent }: Pick<ResolvedPos, 'parent'>): Slice {
   const all = text.replaceAll(/\r\n?/gu, '\n').replaceAll(ENDS, '');
   if (all === '') return Slice.empty;
-  if (!isIndented(all)) return Slice.maxOpen(Fragment.from(all.replaceAll(BLANK, '').split(PARAGRAPHS).map(paragraph)));
+  const isAmongWords = !all.includes('\n') && parent.content.size > 0;
+  if (isAmongWords || !isIndented(all))
+    return Slice.maxOpen(Fragment.from(all.replaceAll(BLANK, '').split(PARAGRAPHS).map(paragraph)));
   return asWhole(Slice.maxOpen(Fragment.from(nodes.lines.create(null, schema.text(all)))));
 }
 
