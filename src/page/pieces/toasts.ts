@@ -1,6 +1,7 @@
 /**
  * What the page says for a while about all of itself, over whatever is open. Anything can say something and take it back,
- * and `Toasts` draws it. The same one is never there twice.
+ * and `Toasts` draws it. The same one is never there twice. What is so for a while goes by itself, and what has happened stays
+ * until somebody closes it.
  */
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { FADE } from './fade.ts';
@@ -8,6 +9,8 @@ import { FADE } from './fade.ts';
 export interface ToastWords {
   title: string;
   says?: string | undefined;
+  /** Only for something that has happened. It has a button to close it then, and this is told once somebody did. */
+  onClose?: (() => void) | undefined;
 }
 interface Said extends ToastWords {
   readonly id: string;

@@ -4,7 +4,8 @@
  *
  *     glopper.exe --project FOLDER
  *
- * `--hidden` never shows the window, for tests. `--quit` closes the one that runs and shows nothing.
+ * `--hidden` never shows the window, for tests. `--quit` closes the one that runs and shows nothing. `--not-updated` is why the
+ * installer opens this one again and not a newer one.
  */
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -17,9 +18,19 @@ import { shownBy } from './shown.ts';
 import { keepUpdated } from './updating.ts';
 import { makeWindow } from './window.ts';
 
-const { project, hidden, quit } = parseArgs({
+const {
+  project,
+  hidden,
+  quit,
+  'not-updated': stopped,
+} = parseArgs({
   args: process.argv.slice(1),
-  options: { project: { type: 'string' }, hidden: { type: 'boolean' }, quit: { type: 'boolean' } },
+  options: {
+    project: { type: 'string' },
+    hidden: { type: 'boolean' },
+    quit: { type: 'boolean' },
+    'not-updated': { type: 'string' },
+  },
   strict: false, // there can be some for Electron itself
 }).values;
 const named = typeof project === 'string' ? resolve(project) : undefined;
@@ -30,7 +41,7 @@ function begin(): void {
   const glopper = new Keeper(home);
   const close = closeOnceKept(window, home, glopper);
   leaveAtEnd(glopper);
-  const before = keepUpdated({ home, window, close });
+  const before = keepUpdated({ home, window, close, stopped: typeof stopped === 'string' ? stopped : undefined });
   const show = shownBy(window, home, glopper);
   app.on('window-all-closed', () => {
     app.quit();

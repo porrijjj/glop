@@ -18,11 +18,12 @@ async function open(lookForUpdate: () => Promise<string | undefined>) {
   const { calls, end } = await glopper.start();
   onTestFinished(end);
   const hearing: Hear[] = [];
+  let now: Parameters<Hear>[0] = null;
   const app: Pick<App, 'lookForUpdate' | 'onUpdate' | 'unfinished'> = {
     lookForUpdate,
     onUpdate: (hear) => {
       hearing.push(hear);
-      hear(null);
+      hear(now);
       return () => {};
     },
     unfinished: () => Promise.resolve([]),
@@ -35,7 +36,8 @@ async function open(lookForUpdate: () => Promise<string | undefined>) {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
-  const tell = (update: Parameters<Hear>[0]) => {
+  const tell = (update: typeof now) => {
+    now = update;
     for (const hear of hearing) hear(update);
   };
   const panel = () => page.querySelector('[popover][aria-label="Updates"]');
@@ -59,12 +61,12 @@ test('looking for updates starts once, says that Glopper is still downloading, a
   close();
   await soon(() => expect(panel()?.textContent).toBe(''));
   await press('Check for updates');
-  tell({ version: '900.0.0', isReady: false });
+  tell({ version: '900.0.0', is: 'coming' });
   await soon(() => expect(panel()?.textContent).toContain('Downloading…'));
   expect(panel()?.textContent).not.toContain('up to date');
   expect(look).toHaveBeenCalledTimes(1);
   expect(updates.mock.calls.filter(([, { again }]) => again === true)).toHaveLength(1);
-  tell({ version: '900.0.0', isReady: true });
+  tell({ version: '900.0.0', is: 'ready' });
   resolve(void 0);
   await soon(() => expect(panel()?.textContent).toContain('Restart to update'));
   expect(page.querySelector('button[aria-label="Updates"]')).not.toBeNull();
@@ -77,4 +79,23 @@ test('what could not be looked for says so once, with Retry, beside what was fou
   await soon(() => expect(panel()?.textContent).toContain('Retry'));
   expect(panel()?.textContent.split(FAILED)).toHaveLength(2);
   expect(panel()?.textContent).toContain('Flags');
+});
+
+test('an update that failed says so at once until somebody closes that, and stays in the list', async () => {
+  const { page, panel, press, tell } = await open(() => Promise.resolve(FAILED));
+  onTestFinished(() => sessionStorage.clear());
+  const failed = {
+    version: '900.0.0',
+    is: 'failed',
+    stopped: { version: '900.0.0', why: 'The disk is full.' },
+  } as const;
+  const toast = () => page.querySelector('.toast');
+  tell(failed);
+  await soon(() => expect(toast()?.textContent).toBe('Couldn’t update Glopper to 900.0.0The disk is full.'));
+  toast()?.querySelector('button')?.click();
+  await soon(() => expect(toast()).toBeNull());
+  tell({ ...failed, is: 'ready' });
+  await press('Updates');
+  await soon(() => expect(panel()?.textContent).toContain('The disk is full.'));
+  expect(toast()).toBeNull();
 });

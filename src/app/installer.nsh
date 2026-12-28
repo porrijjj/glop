@@ -49,6 +49,17 @@ Var heldApp
   !insertmacro letGo $heldApp
 !macroend
 
+; An update has no window, so where nothing has changed it opens the old Glopper again, which says WHY in its own words.
+; `updating.ts` has them
+!macro openOld WHY
+  ${StdUtils.ExecShellAsUser} $0 "$INSTDIR\${APP_EXECUTABLE_FILENAME}" "open" "--not-updated=${WHY}"
+!macroend
+
+; Once no Glopper can start any more. Only a box without /SD shows in an update too, and nobody would know otherwise
+!macro sayBroken
+  MessageBox MB_OK|MB_ICONSTOP|MB_TOPMOST|MB_SETFOREGROUND "Glopper could not be updated and cannot start right now. Your projects and settings are safe. To fix this, download the installer from https://github.com/porrijjj/glopper/releases and run it."
+!macroend
+
 ; Refuses a disk without enough room. Once the old Glopper is gone, it would be too late
 !macro needRoom FOLDER
   ${GetRoot} "${FOLDER}" $R1
@@ -56,7 +67,13 @@ Var heldApp
   ${DriveSpace} "$R1\" "/D=F /S=M" $R0
   ${ifNot} ${errors}
   ${andIf} $R0 < ${GLOPPER_NEEDS}
-    MessageBox MB_OK|MB_ICONSTOP "Glopper requires ${GLOPPER_NEEDS} MB of disk space on drive $R1 to install, but only $R0 MB is available. Nothing was changed. Free up disk space and run the installer again." /SD IDOK
+    ${if} ${isUpdated}
+      nsExec::Exec /TIMEOUT=30000 `"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --quit` ; it can still be closing, and would only be told
+      Pop $0
+      !insertmacro openOld room
+    ${else}
+      MessageBox MB_OK|MB_ICONSTOP "Glopper requires ${GLOPPER_NEEDS} MB of disk space on drive $R1 to install, but only $R0 MB is available. Nothing was changed. Free up disk space and run the installer again." /SD IDOK
+    ${endIf}
     SetErrorLevel 2
     Quit
   ${endIf}
@@ -77,12 +94,12 @@ Var heldApp
 ; Before anything changes. Nothing is ended by force, or somebody could lose what they are writing. electron-builder's own way
 ; does that, and doesn't see a Glopper that runs without a window.
 !macro customCheckAppRunning
+  ; It is about the installed Glopper, also in a terminal where somebody uses another home folder
+  System::Call 'kernel32::SetEnvironmentVariable(t "GLOPPER_HOME", p 0)'
   !ifndef BUILD_UNINSTALLER
     !insertmacro needRoom $TEMP
     !insertmacro needRoom $INSTDIR
   !endif
-  ; It is about the installed Glopper, also in a terminal where somebody uses another home folder
-  System::Call 'kernel32::SetEnvironmentVariable(t "GLOPPER_HOME", p 0)'
   ${if} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
     ${do}
       nsExec::Exec /TIMEOUT=30000 `"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --quit`
@@ -111,6 +128,11 @@ Var heldApp
       ${endIf}
       !insertmacro letAllGo
       MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(appCannotBeClosed)" /SD IDCANCEL IDRETRY again
+      !ifndef BUILD_UNINSTALLER ; which is always told that it is an update
+        ${if} ${isUpdated}
+          !insertmacro openOld use
+        ${endIf}
+      !endif
       SetErrorLevel 2
       Quit
       again:
@@ -126,7 +148,18 @@ Var heldApp
   ${if} ${errors}
     DetailPrint "Could not start the uninstaller"
   ${elseIf} $R0 != 0
-    MessageBox MB_OK|MB_ICONEXCLAMATION "$(uninstallFailed): $R0" /SD IDOK
+    ${if} ${isUpdated}
+      ; It has put back what it moved, unless that failed too
+      nsExec::Exec /TIMEOUT=60000 `"$INSTDIR\bin\glopper.exe" --version`
+      Pop $0
+      ${if} $0 == 0
+        !insertmacro openOld old
+      ${else}
+        !insertmacro sayBroken
+      ${endIf}
+    ${else}
+      MessageBox MB_OK|MB_ICONEXCLAMATION "$(uninstallFailed): $R0" /SD IDOK
+    ${endIf}
     SetErrorLevel 2
     Quit
   ${endIf}
@@ -209,6 +242,10 @@ Var heldApp
 ; What the boxes show at first, and what counts without a window: a shortcut in the start menu, or over an installed Glopper
 ; those that are there now
 !macro customInit
+  ; The app says /S too, which also hides the window that checks this file. One before 0.1.0-beta.3 doesn't
+  ${if} ${isUpdated}
+    SetSilent silent
+  ${endIf}
   StrCpy $inMenu 1
   StrCpy $onDesktop 0
   ${if} $perUserInstallationFolder != ""
@@ -289,7 +326,11 @@ Var heldApp
   ${if} $R0 != 0
   ${orIf} $0 != 0
   ${orIf} $1 != "${GLOPPER_SAYS}$\n"
-    MessageBox MB_OK|MB_ICONSTOP "Glopper was not installed completely. Your projects and settings are safe. Run the installer again to repair the installation." /SD IDOK
+    ${if} ${isUpdated}
+      !insertmacro sayBroken
+    ${else}
+      MessageBox MB_OK|MB_ICONSTOP "Glopper was not installed completely. Your projects and settings are safe. Run the installer again to repair the installation." /SD IDOK
+    ${endIf}
     SetErrorLevel 2
     Quit
   ${endIf}

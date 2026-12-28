@@ -1,16 +1,22 @@
 /** What the page says about all of itself, at the bottom in the middle. `toasts.ts` is how something says it. */
 import { useId, useLayoutEffect, useState } from 'react';
+import { Button } from './button.tsx';
 import { Icon } from './icon.tsx';
 import { ToTop } from './to-top.tsx';
-import { takePlace, type ToastWords, useIsLast, useToasts } from './toasts.ts';
+import { hideToast, takePlace, type ToastWords, useIsLast, useToasts } from './toasts.ts';
 
-export const Toast = ({ title, says }: ToastWords) => (
+export const Toast = ({ title, says, onClose }: ToastWords) => (
   <div className="flex max-w-full gap-2 rounded-3 border border-line bg-raised px-4 py-2 text-2 text-ink shadow-2">
     <Icon name="warning" className="mt-hair text-amber" />
     <div className="wrap-anywhere">
       <p className="font-2">{title}</p>
       {says !== undefined && <p className="text-soft">{says}</p>}
     </div>
+    {onClose && (
+      <span className="-mr-2 ml-1 flex-none text-soft">
+        <Button look="bare" icon="close" label="Close" onClick={onClose} />
+      </span>
+    )}
   </div>
 );
 
@@ -28,6 +34,11 @@ export function Toasts() {
   );
 }
 
+function close({ id, onClose }: { id: string } & ToastWords) {
+  hideToast(id);
+  onClose?.();
+}
+
 /** Each is read aloud when it comes, and takes the focus from nothing. */
 function Stack() {
   const toasts = useToasts();
@@ -41,7 +52,7 @@ function Stack() {
           key={toast.id}
           className={`toast ${toast.isLeaving ? 'toast-leaving' : before.includes(toast) ? '' : 'toast-coming'}`}
         >
-          <Toast {...toast} />
+          <Toast {...toast} onClose={toast.onClose && (() => close(toast))} />
         </li>
       ))}
     </ul>

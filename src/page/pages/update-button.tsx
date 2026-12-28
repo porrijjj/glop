@@ -5,9 +5,10 @@ import { useLook, useNewer, useNewGlopper, useUnfinished, useUpdateAll } from '#
 import { Button } from '#page/pieces/button.tsx';
 import { Panel, useOpen } from '#page/pieces/panel.tsx';
 import { useRefocus } from '#page/pieces/refocus.ts';
+import { useFailedUpdate } from './failed-update.ts';
 import { Foot, List } from './update-list.tsx';
-import { AllUpdated } from './updates.tsx';
-import { WithRetry } from './with-retry.tsx';
+import { AllUpdated, Failed } from './updates.tsx';
+import { Retry } from './with-retry.tsx';
 
 const LABEL = 'Updates';
 
@@ -16,10 +17,13 @@ export function Updates({ project }: { project: ProjectId | undefined }) {
   const id = useId();
   const panel = useOpen();
   const [glopper, extensions] = [useNewGlopper(), useNewer()];
-  const { why, isLooking, look, forget } = useLook();
+  const { why: unseen, isLooking, look, forget } = useLook();
   useUnfinished(useUpdateAll(project));
+  useFailedUpdate(glopper.stopped);
   const isDone = !glopper.ready && extensions.length === 0;
   const isEmpty = isDone && !glopper.coming;
+  const all = [glopper.failed && glopper.why, unseen].filter((one) => one !== undefined);
+  const why = all.length > 0 ? all.join(' ') : undefined;
   const around = useRefocus<HTMLSpanElement>(`${isDone} ${why}`, panel.open);
   const press = () => {
     if (panel.open) return;
@@ -38,10 +42,15 @@ export function Updates({ project }: { project: ProjectId | undefined }) {
       <Panel id={id} label={LABEL} kind="dialog" {...panel}>
         <div className="grid w-glance max-w-full gap-3 p-2">
           {!isEmpty && <List glopper={glopper} extensions={extensions} />}
-          {why !== undefined && <WithRetry why={why} canRetry isRetrying={isLooking} onRetry={look} />}
+          <Failed why={why} />
           {why === undefined && isLooking && !glopper.coming && <p className="text-soft">Checking for updates…</p>}
           {why === undefined && !isLooking && isEmpty && <AllUpdated isAll={glopper.isTold} />}
-          {!isDone && <Foot glopper={glopper} extensions={extensions} project={project} />}
+          <Foot
+            glopper={glopper}
+            extensions={extensions}
+            project={project}
+            retry={why === undefined ? undefined : <Retry isRetrying={isLooking} onRetry={look} />}
+          />
         </div>
       </Panel>
     </span>

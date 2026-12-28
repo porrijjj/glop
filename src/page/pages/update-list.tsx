@@ -1,5 +1,5 @@
 /** What can be updated, and the one button for all of it. */
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
 import {
   type Newer,
@@ -21,7 +21,7 @@ interface ListProps {
   extensions: readonly Newer[];
 }
 
-export function List({ glopper: { ready, coming }, extensions }: ListProps) {
+export function List({ glopper: { ready, coming, why }, extensions }: ListProps) {
   const going = useUpdates();
   const isRunning = useUpdatingAll();
   const newest = ready ?? coming;
@@ -33,7 +33,7 @@ export function List({ glopper: { ready, coming }, extensions }: ListProps) {
           version={newest.version}
           repo={GLOPPER}
           running={coming ? DOWNLOADING : isRunning ? UPDATING : undefined}
-          failed={newest.why}
+          failed={why}
         />
       )}
       {extensions.map((one) => {
@@ -45,12 +45,13 @@ export function List({ glopper: { ready, coming }, extensions }: ListProps) {
   );
 }
 
-/** The one button under all of them, for all that can work. What is the only one is updated by itself. */
+/** The buttons under all of them: `retry`, and the one for all that can work. What is the only one is updated by itself. */
 export function Foot({
   glopper: { ready, coming },
   extensions,
   project,
-}: ListProps & { project: ProjectId | undefined }) {
+  retry,
+}: ListProps & { project: ProjectId | undefined; retry: ReactElement | undefined }) {
   const going = useUpdates();
   const isRunning = useUpdatingAll();
   const update = useUpdate(project);
@@ -62,24 +63,24 @@ export function Foot({
   const only = restarts ? undefined : first;
   const isUpdating = (first && going(first).isUpdating) === true || isRunning;
   const button = useRefocus<HTMLDivElement>(isUpdating);
-  if (!restarts && able.length === 0) return null;
+  const canUpdate = restarts || able.length > 0;
+  if (!canUpdate && !retry) return null;
   // Nothing else stands above the button, so it needs no name
   const isAlone = extensions.length === 1 && !coming;
+  const isOnlyGlopper = restarts && extensions.length === 0;
   return (
     <div ref={button} className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-3 text-2">
-      {restarts && extensions.length === 0 ? (
-        <UpdateGlopper />
-      ) : (
-        <>
-          {restarts && <span className="text-1 text-soft">Glopper will restart</span>}
-          <Button
-            look="main"
-            off={isUpdating}
-            onClick={() => (only ? update(only) : updateAll({ extensions: able, restarts }))}
-          >
-            {isUpdating ? UPDATING : only ? (isAlone ? 'Update' : `Update ${only.name}`) : 'Update all'}
-          </Button>
-        </>
+      {restarts && !isOnlyGlopper && <span className="text-1 text-soft">Glopper will restart</span>}
+      {retry}
+      {isOnlyGlopper && <UpdateGlopper />}
+      {canUpdate && !isOnlyGlopper && (
+        <Button
+          look="main"
+          off={isUpdating}
+          onClick={() => (only ? update(only) : updateAll({ extensions: able, restarts }))}
+        >
+          {isUpdating ? UPDATING : only ? (isAlone ? 'Update' : `Update ${only.name}`) : 'Update all'}
+        </Button>
       )}
     </div>
   );
@@ -98,6 +99,6 @@ const Row = ({ name, version, repo, running, failed }: RowProps): ReactNode => (
   <Entry
     name={name}
     quiet={<Facts all={[`Version ${version}`, <WhatsNew key="new" repo={repo} />, running]} />}
-    notice={<Failed why={running === undefined ? failed : undefined} />}
+    notice={<Failed why={running === UPDATING ? undefined : failed} />}
   />
 );

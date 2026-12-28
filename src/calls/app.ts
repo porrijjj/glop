@@ -5,10 +5,12 @@ import type { z } from 'zod';
 /** A newer Glopper. */
 export interface Update {
   readonly version: string;
-  /** Whether it is downloaded, so it can be installed. */
-  readonly isReady: boolean;
-  /** What went wrong when somebody wanted it before. */
+  /** It can be installed once it is `ready`, and is still downloaded while it is `coming`. One that `failed` has to be looked for again. */
+  readonly is: 'ready' | 'coming' | 'failed';
+  /** Why its download is no longer good. */
   readonly why?: string;
+  /** The last one that somebody wanted, when it could not be installed, and why. */
+  readonly stopped?: { readonly version: string; readonly why: string };
 }
 
 export interface App {

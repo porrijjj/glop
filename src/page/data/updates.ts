@@ -18,6 +18,7 @@ import { failureOf, type Failure } from './failure.ts';
 import { isFinal } from './refused.ts';
 import type { Gives } from './router.ts';
 
+export type { Update };
 export type Newer = Gives<'updates'>['updates'][number];
 
 const HOUR = 60 * 60_000;
@@ -32,13 +33,23 @@ export function useNewer(): readonly Newer[] {
   return data?.updates ?? NONE;
 }
 
-/** The newer Glopper, once it is `ready` or while it is still `coming`. `isTold` is whether anybody knows if there is one. */
+export const notUpdatedTo = (version: string) => `Couldn’t update Glopper to ${version}`;
+
+/**
+ * The newer Glopper, by how far it is, and `why` somebody who wanted it doesn't have it. `isTold` is whether anybody knows if
+ * there is one.
+ */
 export function useNewGlopper() {
   const [update, setUpdate] = useState<Update | null>();
   useEffect(() => window.glopper?.onUpdate(setUpdate), []);
+  const when = (is: Update['is']) => (update?.is === is ? update : undefined);
+  const stopped = update?.stopped;
   return {
-    ready: update?.isReady === true ? update : undefined,
-    coming: update?.isReady === false ? update : undefined,
+    ready: when('ready'),
+    coming: when('coming'),
+    failed: when('failed'),
+    stopped,
+    why: update?.why ?? (stopped && `${notUpdatedTo(stopped.version)}. ${stopped.why}`),
     isTold: update !== undefined,
   };
 }
