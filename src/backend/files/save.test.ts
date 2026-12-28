@@ -223,6 +223,32 @@ const running = (program: string, ...words: readonly string[]) =>
     spawn(process.execPath, start).on('close', resolve);
   });
 
+test('a file that another program has open for a moment keeps nothing from being saved', async () => {
+  const program = `
+    import fs from 'node:fs';
+    import { syncBuiltinESMExports } from 'node:module';
+    const { renameSync } = fs;
+    const refused = new Set();
+    fs.renameSync = (from, to) => {
+      if (refused.has(from)) return renameSync(from, to);
+      refused.add(from);
+      throw Object.assign(new Error('Somebody has it open'), { code: 'EBUSY' });
+    };
+    syncBuiltinESMExports();
+    const { change } = await import('#backend/files/save.ts');
+    change(process.argv[1], (all) => {
+      all.make('art/one.txt', 'One.');
+      all.make('art/two.txt', 'Two.');
+    });`;
+  expect(await running(program)).toBe(0);
+  expect(everything()).toEqual(
+    expect.arrayContaining([
+      ['one.txt', 'One.'],
+      ['two.txt', 'Two.'],
+    ]),
+  );
+});
+
 test('programs that save at the same moment lose nothing', async () => {
   const program = `
     import * as formats from '#backend/files/formats.ts';

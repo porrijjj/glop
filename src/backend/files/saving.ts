@@ -159,7 +159,7 @@ export class Saving {
   *note(rows: readonly Row[]): Flushing<void> {
     writeFileSync(this.#in('note.tmp'), JSON.stringify(rows));
     yield this.#in('note.tmp');
-    renameSync(this.#in('note.tmp'), this.#in(NOTE));
+    moveTo(this.#in('note.tmp'), this.#in(NOTE));
   }
 
   /** Moves it there as a whole, since a copy could be left half written. Says whether it did, which it only does while `isFree`. */
