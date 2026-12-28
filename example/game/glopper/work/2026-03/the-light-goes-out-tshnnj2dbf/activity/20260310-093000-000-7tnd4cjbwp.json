@@ -6,8 +6,11 @@
   },
   "step": "script",
   "hand_in": "vpvv62h2s3",
+  "built_on": {
+    "references": "9nsxv9stwg"
+  },
   "finding": "Now it is clear who did it, and the wet planks say it without a word.",
-  "revision": "c24028931b331e7aa1685436a64bbe87aca864f3460f9a6261afcd77875336b4",
+  "revision": "f079cbb177b436c1947b1e0bf062ae34a05b37548878fa443a69dcfd9f79e57a",
   "verdict": "approved",
   "user_type": "person",
   "results": []

@@ -2,7 +2,7 @@
 import type { Item } from '#backend/cache/item.ts';
 import type { ExtensionHere, Setup } from '#backend/cache/setup.ts';
 import type { SavedStaged } from '#backend/files/read.ts';
-import { reviewedAs, saidOf, type WorkflowProgress } from '#backend/rules/steps.ts';
+import { isByHand, reviewedAs, saidOf, type WorkflowProgress } from '#backend/rules/steps.ts';
 import { filesThen } from './beside.ts';
 import { answerHappening, commentHappening, type Commented, fileNames, questionsOf } from './comments.ts';
 import { eventItem, type Happening, madeFor } from './event.ts';
@@ -62,6 +62,8 @@ class Told {
       case 'handed in':
       case 'validated':
         return this.#moved(own, event, moment);
+      case 'moved':
+        return this.#byHand(own, event, moment);
       case 'set':
         return setHappening(event, this.#saved, this.#setup);
       case 'live': // the files themselves say when somebody last changed them
@@ -109,6 +111,19 @@ class Told {
     };
   }
 
+  /** A step that waits, or whose stage needs an approval now, stands somewhere else than it was moved to. */
+  #byHand(own: Common, { step, to }: Event<'moved'>, { after }: Moment): Happening {
+    const workflowProgress = after.steps.get(step);
+    const says = `${this.#nameOf(step)}: ${to}`;
+    return { ...own, kind: 'moved', says, ...(workflowProgress !== undefined && { workflowProgress }) };
+  }
+
+  /** What is said about a step that got this far. */
+  #saidOf(step: string, workflowProgress: WorkflowProgress): string {
+    const stage = step.slice(step.lastIndexOf('.') + 1);
+    return saidOf(workflowProgress, isByHand(this.#here.extension, stage));
+  }
+
   /** The first files of a step are news wherever it stands, also while it waits. */
   #moved(own: Common, event: Event<'handed in' | 'validated'>, { before, after }: Moment): Happening | undefined {
     const { step } = event;
@@ -120,7 +135,7 @@ class Told {
       return {
         ...own,
         kind: 'moved',
-        says: `${name}: ${this.#reason(event) ?? saidOf(workflowProgress)}`,
+        says: `${name}: ${this.#reason(event) ?? this.#saidOf(step, workflowProgress)}`,
         workflowProgress,
         ...made,
       };
@@ -155,25 +170,30 @@ class Told {
         at: event.at,
         order: event.order,
         kind: 'moved',
-        says: `${this.#nameOf(step)}: ${saidOf(workflowProgress)}`,
+        says: `${this.#nameOf(step)}: ${this.#saidOf(step, workflowProgress)}`,
         workflowProgress,
       }));
   }
 }
 
 /**
- * Tells what a fork has from its origin, which happened there and not to the fork: the hand-ins it names, and what was found
- * about them. Whatever is found about them later either takes the place of that, or happened when its name says.
+ * Tells what a fork has from its origin, which happened there and not to the fork: the hand-ins it names, what was found
+ * about them, and where somebody moved its steps. Whatever is found about them later either takes the place of that, or
+ * happened when its name says.
  */
 function copiedIn({ text: { fork } }: SavedStaged): (event: Moment['event']) => boolean {
-  const handIns = new Set(Object.values(fork?.inherited ?? {}));
-  return (event) =>
-    event.what === 'handed in'
-      ? handIns.has(event.id)
-      : (event.what === 'validated' || event.what === 'reviewed') &&
-        handIns.has(event.hand_in) &&
-        event.happened_at !== undefined &&
-        event.follows === undefined;
+  const inherited = new Map(Object.entries(fork?.inherited ?? {}));
+  const handIns = new Set(inherited.values());
+  return (event) => {
+    if (event.what === 'handed in') return handIns.has(event.id);
+    if (event.what === 'moved') return inherited.has(event.step) && event.happened_at !== undefined;
+    return (
+      (event.what === 'validated' || event.what === 'reviewed') &&
+      handIns.has(event.hand_in) &&
+      event.happened_at !== undefined &&
+      event.follows === undefined
+    );
+  };
 }
 
 export function stagedEvents(saved: SavedStaged, now: Now, here: ExtensionHere, setup: Setup): Item[] {

@@ -21,7 +21,7 @@ export const Unchosen = ({ shown: { byId }, stage }: { shown: Shown; stage: Stag
         <div className="grid justify-items-start gap-2 pb-3 text-2">
           <Notice tone="amber">
             <strong className="mr-2">Choose {name}</strong>
-            This stage cannot be approved without it.
+            This stage cannot be completed without it.
           </Notice>
           {why !== undefined && <Told text={why} />}
         </div>

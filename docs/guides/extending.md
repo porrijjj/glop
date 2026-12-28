@@ -70,6 +70,7 @@ Add these lists to `extension.json` in any order:
 - `filter` limits a property or choice to specific asset types. Without it, any asset can use it, including assets from other extensions.
 - By default, a validation or tool applies to every matching asset type in your extension, never to asset types from another extension. Add `"types": ["banner"]` to limit it to the ones you name.
 - With `"filter": { "flags/size": "small" }` or `"filter": { "tags": "flags/torn" }`, a validation or tool applies only to assets with that choice. Multiple choices for one property match any of them, multiple properties match all of them, and `not` excludes matching assets. Use `files` to list images or documents that explain it.
+- With `"approval": null` in a stage, no review or approval is needed. Its steps have no validations or reviews, and anyone can move them to To do, In progress, or Done with `glopper move NAME STATUS --stage STAGE`. Use it for stages that only need to be completed, such as gathering references.
 - With `"requires": ["flags/size"]` in a stage, nobody can approve the stage until the asset has a choice for that property.
 - `requires` and `filter` can only reference `tags` and your extension's own saved choice properties. If an asset has a choice in one of these that doesn't apply to its asset type, it is marked Invalid until fixed. With `"optional": ["sketch"]` in an asset type, assets only include that stage when planned.
 - Keep each `id` once a record uses it. You can change a `name` anytime.

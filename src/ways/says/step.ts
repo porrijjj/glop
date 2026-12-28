@@ -31,6 +31,15 @@ export const assignText = (shown: Given<(typeof calls.assign)['gives']>, around:
   );
 };
 
+export const moveText = (shown: Given<(typeof calls.move)['gives']>, around: Around): string[] => {
+  const { step, ...own } = shown;
+  if (step === undefined) return recordText(shown, around);
+  const words = new Words(around.project, own.names);
+  return told({ ...own, step }, around, (one) =>
+    one ? `moved to ${words.workflowProgress(one.workflowProgress)}` : 'moved',
+  );
+};
+
 export function liveText(shown: Given<(typeof calls.live)['gives']>, around: Around): string[] {
   const [first = '', ...others] = told(shown, around, (step) => {
     const names = step?.live.map(({ path }) => path) ?? [];

@@ -3,7 +3,7 @@ import { byCharacter } from '#backend/rules/lists.ts';
 import { contentOf } from '#backend/rules/revision.ts';
 import type { Step } from '#backend/rules/shapes.ts';
 import type { StagedEvent } from './events.ts';
-import type { Judgement } from './judgement.ts';
+import type { Judgement, MayReview } from './judgement.ts';
 import type { Happened } from './read.ts';
 import { asSameWork, isExactly, type Views } from './views.ts';
 import { whoOf } from './who.ts';
@@ -42,6 +42,15 @@ export type Makers = Pick<Step, 'maker' | 'other_makers'>;
 export function makersOf({ makers }: Work): Makers {
   const [maker, ...others] = makers.map(({ who }) => whoOf(who));
   return { ...(maker && { maker }), ...(others.length > 0 && { other_makers: others }) };
+}
+
+/** What the plan, the type and the team say about each step, once they are known. None of it comes from a report. */
+export interface Today {
+  readonly revisions: ReadonlyMap<string, string>;
+  /** The steps it is built on. */
+  readonly below: ReadonlyMap<string, readonly string[]>;
+  /** Whether whoever gave this review may review what they made. */
+  readonly mayReview: (made: Makers, review: Parameters<MayReview>[0]) => boolean;
 }
 
 const begun = (step: string, holds: string, handIn?: HandIn): Work => ({

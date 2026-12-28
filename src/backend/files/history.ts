@@ -8,20 +8,12 @@ import type { Report, Result, Step } from '#backend/rules/shapes.ts';
 import type { Happened } from './read.ts';
 import { givenTo, whoOf } from './who.ts';
 import { printsOf, type Views, viewsOf } from './views.ts';
-import { type HandIn, type Makers, makersOf, type Since, type Work, Works } from './works.ts';
+import { type HandIn, makersOf, type Since, type Today, type Work, Works } from './works.ts';
 
 type Event<What extends StagedEvent['what']> = Happened<Extract<StagedEvent, { what: What }>>;
 type Live = Event<'live'>;
 type Judged = Event<'validated' | 'reviewed'>;
 
-/** What the plan, the type and the team say about each step, once they are known. None of it comes from a report. */
-export interface Today {
-  readonly revisions: ReadonlyMap<string, string>;
-  /** The steps it is built on. */
-  readonly below: ReadonlyMap<string, readonly string[]>;
-  /** Whether whoever gave this review may review what they made. */
-  readonly mayReview: (made: Makers, review: Parameters<MayReview>[0]) => boolean;
-}
 /** Of a report that isn't about the files of today, so it is like none of them. */
 const NO_REVISION = '';
 
@@ -45,6 +37,8 @@ interface StepNow {
   readonly live: Last<Live>;
   /** The last time somebody said who works on it. */
   assigned: Event<'assigned'> | undefined;
+  /** The last time somebody moved it by hand. */
+  moved: Event<'moved'> | undefined;
 }
 
 /** Anybody may until the plan, the type and the team are known. */
@@ -81,6 +75,9 @@ export class History {
       case 'assigned':
         this.#step(event.step).assigned = event;
         break;
+      case 'moved':
+        this.#step(event.step).moved = event;
+        break;
       case 'handed in':
         this.#handIn(event);
         break;
@@ -112,6 +109,7 @@ export class History {
       handIns: listing(),
       live: listing(),
       assigned: undefined,
+      moved: undefined,
     };
     this.#steps.set(key, now);
     return now;
@@ -251,7 +249,7 @@ export class History {
 
   /** What a step has besides its plan. */
   step(key: string, today?: Today): Omit<Step, 'stage'> {
-    const { work, live: all } = this.#steps.get(key) ?? {};
+    const { work, live: all, moved } = this.#steps.get(key) ?? {};
     const handIn = work?.handIn;
     const live = all && withFiles(all).at(-1);
     const report = this.#shown(key, today)?.report;
@@ -265,6 +263,7 @@ export class History {
       ...(handIn && { files: handIn.files }),
       ...(handIn?.attachments && { attachments: handIn.attachments }),
       ...(report && { report }),
+      ...(moved && { moved: moved.to }),
     };
   }
 

@@ -3,10 +3,11 @@ import { contentOf } from '#backend/rules/revision.ts';
 import type { StagedWork, Files, Who } from '#backend/rules/shapes.ts';
 import type { Task } from '#backend/rules/tasks.ts';
 import type { StagedEvent } from './events.ts';
-import { History, type Today } from './history.ts';
+import { History } from './history.ts';
 import type { SavedStaged, SavedTask } from './read.ts';
 import { valuesOf } from './values.ts';
 import { calledOf, whoOf } from './who.ts';
+import type { Today } from './works.ts';
 
 type Commented = Extract<StagedEvent, { what: 'commented' }>;
 interface Comment extends Pick<Commented, 'file' | 'deleted' | 'question' | 'closed' | 'reactions'> {

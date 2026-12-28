@@ -2,9 +2,15 @@
 import { definitions } from './definitions.ts';
 import type { WorkflowProgress, StepWorkflow } from './steps.ts';
 import type { Unchosen } from './asked.ts';
-import type { StagedWork, StagedType } from './shapes.ts';
+import { MOVES, type StagedWork, type StagedType } from './shapes.ts';
 
 const ORDER = definitions.workflow_progress.map((row) => row.id);
+
+/** Where somebody can move a step by hand, in the order it goes through them. */
+export const byHand = MOVES.flatMap((id) => {
+  const name = definitions.workflow_progress.find((row) => row.id === id)?.name;
+  return name === undefined ? [] : [{ id, name }];
+});
 
 /** The workflow progress of several steps together: the least of theirs. */
 const least = (steps: readonly StepWorkflow[]): WorkflowProgress | undefined =>
@@ -44,7 +50,7 @@ export interface StagedStatus {
 
 /** A record nobody works on right now, between two steps, isn't one that nobody has started on. */
 const between = (status: string, stages: readonly StageWorkflow[]) =>
-  status === 'to do' && stages.some(({ started }) => started) ? 'in progress' : status;
+  status === 'to do' && stages.some(({ started, finished }) => started || finished > 0) ? 'in progress' : status;
 
 /** Where a record stands. Only somebody can say that one is canceled, so that isn't worked out here. */
 export function stagedStatus(

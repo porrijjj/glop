@@ -189,7 +189,7 @@ function stepsBefore(open: readonly Step[], about: About): string[] {
       )
       .flatMap((line) => inside(line));
   });
-  return lines.length > 0 ? ['Previous approved steps', ...lines] : [];
+  return lines.length > 0 ? ['Previous completed steps', ...lines] : [];
 }
 
 /** Those it can't be approved without, once for all of its stages. */
@@ -202,14 +202,14 @@ function toChoose(id: string, { stages }: Workflow, words: Words): string[] {
 }
 
 /** What the stages of these steps are for, and when they are done. */
-function goalLines(steps: readonly Step[], { stages }: Workflow, words: Words): string[] {
-  const lines = stages
-    .filter(({ id }) => steps.some(({ stage }) => stage === id))
-    .flatMap(({ id, goal, done }) =>
-      goal === undefined || done === undefined
-        ? []
-        : inside(`${words.choice('stage', id)}: ${goal}`).concat(inside(`Done when: ${done}`, 2)),
-    );
+function goalLines(steps: readonly Step[], { id: record, workflow: { stages }, words }: About): string[] {
+  const linesOf = ({ id, goal, done, byHand }: Workflow['stages'][number]) => {
+    if (goal === undefined || done === undefined) return [];
+    const how = `No approval needed. Move it with: glopper move ${record} STATUS --stage ${String(id)}`;
+    const more = [`Done when: ${done}`, ...(byHand === true ? [how] : [])];
+    return inside(`${words.choice('stage', id)}: ${goal}`).concat(more.flatMap((line) => inside(line, 2)));
+  };
+  const lines = stages.filter(({ id }) => steps.some(({ stage }) => stage === id)).flatMap(linesOf);
   return lines.length > 0 ? ['Stages', ...lines] : [];
 }
 
@@ -260,7 +260,7 @@ export function workflowBlocks(about: About, asked: string | undefined): string[
     [...lines, ...others],
     stepsBefore(shown, about),
     toChoose(id, workflow, words),
-    goalLines(shown, workflow, words),
+    goalLines(shown, about),
     helpLines(shown),
   ];
 }

@@ -11,9 +11,9 @@ import { resultsFor, unsettled, validationsFor, withoutResult, worst } from './v
 /** How far a step, a part or a stage is. types.json has their names and order under `workflow_progress`. */
 export type WorkflowProgress = 'needs changes' | 'changed' | 'in review' | 'in progress' | 'to do' | 'waiting' | 'done';
 
-/** What is said about a step that got this far. It is done because somebody approved it. */
-export const saidOf = (workflowProgress: WorkflowProgress): string =>
-  workflowProgress === 'done' ? 'approved' : workflowProgress;
+/** What is said about a step that got this far. Unless somebody moves it by hand, it is done because somebody approved it. */
+export const saidOf = (workflowProgress: WorkflowProgress, isMoved: boolean): string =>
+  workflowProgress === 'done' && !isMoved ? 'approved' : workflowProgress;
 /** How far a review brings a step. */
 export const reviewedAs = (verdict: Review['verdict']): WorkflowProgress => (verdict === 'approved' ? 'done' : verdict);
 
@@ -35,15 +35,24 @@ function unchosenAt(type: StagedType, work: StagedWork, { stage }: Step): Unchos
   return at ? unchosenFor(type, work, at) : [];
 }
 
+/** Whether nobody approves this stage, so that somebody moves its steps by hand. */
+export const isByHand = ({ stages }: Pick<StagedType, 'stages'>, stage: string): boolean =>
+  stages.some(({ id, approval }) => id === stage && approval === null);
+
 type Judged = Pick<StepWorkflow, 'workflowProgress' | 'reopened'>;
 
 const only = (workflowProgress: WorkflowProgress): Judged => ({ workflowProgress, reopened: [] });
+
+/** It is where somebody moved it, whatever is handed in since. Until then its first files begin it. */
+const byHand = ({ moved, files, live = [] }: Step): WorkflowProgress =>
+  moved ?? (files !== undefined || live.length > 0 ? 'in progress' : 'to do');
 
 /**
  * What the files and the report of a step come to when it waits for nothing. It is done while its approvals cover what is
  * required today. Nothing in the record is wrong when they don't, so it is never refused.
  */
 function judge(type: StagedType, validations: readonly Validation[], step: Step, revision: string): Judged {
+  if (isByHand(type, step.stage)) return only(byHand(step));
   if (!step.files) return only(step.live && step.live.length > 0 ? 'in progress' : 'to do');
   if (!step.report) return only('in review');
   const report = currentReport(step, revision);
@@ -111,7 +120,8 @@ function standingIn(type: StagedType, { work, plan, revisions }: Planned): Reado
     const step = whole.steps.get(key);
     const revision = allRevisions.get(key);
     if (!step || revision === undefined) continue;
-    const waits = (step.files ? plan : whole).waits.get(key) ?? [];
+    const hasBegun = step.files !== undefined || step.moved !== undefined;
+    const waits = (hasBegun ? plan : whole).waits.get(key) ?? [];
     const waiting = waits.filter((other) => found.get(other)?.workflowProgress !== 'done');
     found.set(key, {
       step,

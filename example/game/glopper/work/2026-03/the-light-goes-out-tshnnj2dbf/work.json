@@ -19,6 +19,9 @@
 
   "steps": [
     {
+      "stage": "references"
+    },
+    {
       "stage": "script"
     },
     {

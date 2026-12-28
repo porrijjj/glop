@@ -21,8 +21,8 @@ export class Inherited {
   readonly events: Placed<StagedEvent>[] = [];
   /** The values of properties that only the events of the first record say. */
   readonly sets: ReturnType<typeof setIn>;
-  /** The hand-in of each step. */
-  readonly handIns: Record<string, string> = {};
+  /** The hand-in of each step. None for one that somebody moved to done without any files. */
+  readonly handIns: Record<string, string | null> = {};
   readonly #current: CurrentStaged;
   readonly #saved: SavedStaged;
   /** Files of the first record that the second one gets. */
@@ -61,14 +61,24 @@ export class Inherited {
 
   #add(step: Step): void {
     const key = keyOf(step);
-    const judged = this.#current.history.judged(key, this.#current.today);
-    if (!judged || !step.maker) throw new Error(`${key} is not finished`);
+    const { history, today } = this.#current;
+    const judged = history.judged(key, today);
+    const moved = this.#saved.events.findLast((event) => event.what === 'moved' && event.step === key);
+    if (judged && step.maker) this.#made(key, step.maker, judged);
+    else if (moved) this.handIns[key] = null;
+    else throw new Error(`${key} is not finished`);
+    if (!moved) return;
+    const { at, happened_at: _late, ...said } = this.#said('moved', [moved.id]);
+    this.#tell(at, said);
+  }
+
+  #made(key: string, maker: NonNullable<Step['maker']>, judged: Judged): void {
     const { at, revision, files, attachments, note } = this.#said('handed in', [judged.names.hand_in]);
     const made = { files, ...(attachments && { attachments }), ...(note !== undefined && { note }) };
     // The second record never had the earlier names of its files
     const named = allWithOrigins(made, this.#current.history.names.now);
     const own = { step: key, ...(revision !== undefined && { revision }), ...named };
-    const handIn = this.#tell(at, { what: 'handed in', who: whoFrom(step.maker), ...own });
+    const handIn = this.#tell(at, { what: 'handed in', who: whoFrom(maker), ...own });
     const { built_on: before } = judged.names;
     const below = Object.keys(before ?? {}).map((one): [string, string] => [one, this.handIns[one] ?? '']);
     this.handIns[key] = handIn;

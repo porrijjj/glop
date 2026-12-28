@@ -45,6 +45,7 @@ export function stagesOf(
       started,
       reviewable: isReviewable(here, isUnchosen),
       ...whyEmpty(here, undefined, isUnchosen),
+      ...(own?.approval === null && { byHand: true as const }),
       ...(own?.holds === 'several' && { several: true as const }),
       ...(isUnchosen && { unchosen: asked }),
     };

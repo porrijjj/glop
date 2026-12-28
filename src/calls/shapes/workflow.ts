@@ -128,6 +128,8 @@ export const workflow = z.object({
       reviewable: z.boolean(),
       /** Why the whole has no file here. Left out when it has one. */
       empty: empty.exactOptional(),
+      /** Nobody approves it, so somebody moves its steps by hand. Left out for any other. */
+      byHand: z.literal(true).exactOptional(),
       /** It holds more than one main file. Left out when it holds only one. */
       several: z.literal(true).exactOptional(),
       /** The properties it needs a value for before it can be approved, each with the choices that the record has. */
