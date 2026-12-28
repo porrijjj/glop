@@ -1,10 +1,16 @@
 # Setup
 
-Glopper is a pre-release with no downloadable release yet, so you build the installer from source. The installer is for Windows only for now.
+Glopper is an early beta for Windows only. A later beta may not open projects saved with an earlier one.
 
 ## Install
 
-First install Git and [Node](https://nodejs.org) 24.15 or newer. Then open a terminal and run:
+Download and run `install-glopper.exe` from the [Releases](https://github.com/porrijjj/glopper/releases) page. Windows warns because the installer is not signed; click **More info**, then **Run anyway**.
+
+The installer lets you choose shortcuts (Start menu on by default, Desktop off), installs both the desktop app and the `glopper` command for your user without administrator rights, and opens the app. Restart any terminals that were already open so they recognize `glopper`.
+
+### Build from source
+
+If you prefer to build the installer yourself, install Git and [Node](https://nodejs.org) 24.15 or newer, then run:
 
 ```sh
 git clone https://github.com/porrijjj/glopper.git
@@ -13,7 +19,7 @@ npm ci
 npm run installer
 ```
 
-Run `dist/installer/install-glopper.exe`. It installs both the desktop app and the `glopper` command for your user without administrator rights, then opens the app. Restart any terminals that were already open so they recognize `glopper`.
+Then run `dist/installer/install-glopper.exe`.
 
 ## First start
 
@@ -29,7 +35,7 @@ Next: [Quick start](quick-start.md)
 
 ## Update
 
-The app looks for new versions in the background. When an update is available, an update icon appears next to the gear. Click it, then click **Restart to update**.
+The app looks for new versions in the background (beta versions also receive beta updates). When an update is available, an update icon appears next to the gear. Click it, then click **Restart to update**.
 
 To update from source instead, open a terminal in the `glopper` folder and run:
 
