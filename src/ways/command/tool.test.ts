@@ -89,6 +89,13 @@ test('a tool runs where somebody is, with all they typed as it is, and is prepar
     },
   ]);
   code = 0;
+  started = [];
+  await command(
+    ['tool', '--project', project.root, 'slice', '--project', 'pie'],
+    { ...terminal, folder, home },
+    INSTALLED,
+  );
+  expect(started.map((one) => [one.words.slice(-2), one.folder])).toEqual([[['--project', 'pie'], project.root]]);
   writeFileSync(join(folder, 'knife.lock'), 'two');
   started = [];
   await Promise.all([run('tool', 'pies/slice'), run('tool', 'slice')]);
