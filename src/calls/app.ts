@@ -13,6 +13,16 @@ export interface Update {
   readonly stopped?: { readonly version: string; readonly why: string };
 }
 
+/** What would be lost if the page went now. */
+export interface Unkept {
+  /** Whether there are words. They are still handed over when the page is only loaded again. */
+  readonly words: boolean;
+  /** What Glopper said about those. */
+  readonly why: string | undefined;
+  /** The name of a file that is still being added. */
+  readonly file: string | undefined;
+}
+
 export interface App {
   /**
    * Shows the folder dialog of the system. `id` is what `open` and `init` take as the project, and `folder` is only there
@@ -36,11 +46,8 @@ export interface App {
   readonly restartToUpdate: (first?: Promise<readonly string[]>) => Promise<void>;
   /** The IDs that the Glopper before this one left to update. It gives them only once. */
   readonly unfinished: () => Promise<readonly string[]>;
-  /**
-   * Says that Glopper doesn't have what somebody wrote here, so the window can't close yet. `why` is what Glopper said
-   * about it, and `file` the name of one that is still being added when that is all.
-   */
-  readonly unkept: (why?: string, file?: string) => void;
+  /** Says that Glopper doesn't have all that somebody wrote or added here, so the page can't go yet. */
+  readonly unkept: (what: Unkept) => void;
 }
 
 declare global {

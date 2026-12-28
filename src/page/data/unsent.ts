@@ -95,7 +95,7 @@ export class Unsent {
       put: (place, file) => this.change(place, { files: [...(this.get(place)?.files ?? []), file] }),
     });
     addEventListener('pagehide', this.#handOver);
-    if (window.glopper) addEventListener('beforeunload', this.#stay); // a browser would ask a question of its own
+    addEventListener('beforeunload', this.#stay);
   }
 
   get = (place: string): Draft | undefined => this.#here.get(place)?.draft ?? this.#kept.get(place)?.draft;
@@ -148,12 +148,17 @@ export class Unsent {
     removeEventListener('beforeunload', this.#stay);
   }
 
-  /** The app only closes its window once Glopper has everything, also each file that is still on its way. */
+  /**
+   * A file that is still on its way would be lost, so the browser or the app asks first. The app also only closes its
+   * window once Glopper has every word. A browser would ask about those each time, although they are handed over.
+   */
   readonly #stay = (event: Event): void => {
-    const coming = this.adding.first();
-    const isUnkept = this.#here.values().some(({ draft, state }) => state !== 'kept' && isWritten(draft));
-    if (coming === undefined && !isUnkept) return;
-    window.glopper?.unkept(this.#failed, isUnkept ? undefined : coming); // the words count for more
+    const { glopper: app } = window;
+    const file = this.adding.first();
+    const isWaiting =
+      app !== undefined && this.#here.values().some(({ draft, state }) => state !== 'kept' && isWritten(draft));
+    if (file === undefined && !isWaiting) return;
+    app?.unkept({ words: isWaiting, why: this.#failed, file });
     event.preventDefault();
   };
 

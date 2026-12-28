@@ -38,7 +38,7 @@ test('nothing is lost when two windows write in the same place while Glopper is 
 /** Whether nothing on the page keeps it open. */
 const closes = () => dispatchEvent(new Event('beforeunload', { cancelable: true }));
 
-test('the app never closes while a file is still on its way', async () => {
+test('neither the app nor a browser lets a page go while a file is still on its way', async () => {
   const glopper = await glopperWith();
   onTestFinished(glopper.close);
   const { calls, end } = await glopper.start();
@@ -49,7 +49,6 @@ test('the app never closes while a file is still on its way', async () => {
   });
   const unkept = vi.fn<App['unkept']>();
   const arrives = Promise.withResolvers<Response>();
-  vi.stubGlobal('glopper', { unkept });
   vi.stubGlobal('fetch', () => arrives.promise);
   onTestFinished(() => {
     vi.unstubAllGlobals();
@@ -58,11 +57,13 @@ test('the app never closes while a file is still on its way', async () => {
   onTestFinished(unsent.listen(() => {}));
   expect(closes()).toBe(true);
   unsent.adding.add('here', [new File(['eggs'], 'list.txt')]);
+  expect(closes()).toBe(false); // in a browser
+  vi.stubGlobal('glopper', { unkept });
   expect(closes()).toBe(false);
-  expect(unkept).toHaveBeenLastCalledWith(undefined, 'list.txt');
+  expect(unkept).toHaveBeenLastCalledWith({ words: false, file: 'list.txt' });
   unsent.change('here', { text: 'Two dozen.' });
   expect(closes()).toBe(false);
-  expect(unkept).not.toHaveBeenLastCalledWith(undefined, 'list.txt'); // it isn't all
+  expect(unkept).toHaveBeenLastCalledWith({ words: true, file: 'list.txt' });
   arrives.resolve(Response.json({ type: null }));
   await soon(() => expect(unsent.get('here')?.files).toMatchObject([{ name: 'list.txt' }]));
   await soon(() => expect(closes()).toBe(true));
