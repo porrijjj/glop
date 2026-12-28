@@ -41,7 +41,7 @@ Glopper links directly to `flags`, so saved edits take effect immediately. Outsi
 
 ## Asset types, stages, tags and validations
 
-An asset moves through the stages of its asset type in order. A stage `holds` either `one` main file or `several`. Choices say how assets of one type differ. A question with a few answers, such as how large something is, becomes a choice [property](#properties). Everything else is a tag.
+An asset moves through the stages of its asset type in order. A stage `holds` either `one` main file or `several`. Choice properties and tags describe how assets of the same type differ. Make a choice [property](#properties) for a question with a few answers (such as size), and use tags for standalone labels.
 
 Add these lists to `extension.json` in any order:
 
@@ -63,12 +63,12 @@ Add these lists to `extension.json` in any order:
 ```
 
 - A validation says what has to be true, clearly enough that two people reach the same result. Set `evidence` to ask for a file that shows it.
-- `choices` adds tags to **Tags**. Outside the list, a tag has your extension in front, such as `flags/torn`.
-- `filter` limits a property or a choice to some asset types. Without it, every asset can have it, including those of other extensions.
+- `choices` adds tags to the **Tags** property. Outside `choices`, prefix each tag with your extension ID, such as `flags/torn`.
+- `filter` limits a property or choice to specific asset types. Without it, any asset can use it, including assets from other extensions.
 - By default, a validation or tool applies to every matching asset type in your extension, never to asset types from another extension. Add `"types": ["banner"]` to limit it to the ones you name.
-- With `"filter": { "flags/size": "small" }` or `"filter": { "tags": "flags/torn" }`, a validation or tool applies only to assets with that choice. Several choices of one property mean any of them, and several properties mean all of them. Choices inside `not` leave out the assets that have them. With `files`, it names pictures or texts that explain it.
-- With `"requires": ["flags/size"]` in a stage, nobody can approve it until the asset has a value for that property.
-- `requires` and `filter` can only name your own choice properties with saved values, and Tags. An asset with a choice there that it cannot have is Invalid until somebody corrects it. With `"optional": ["sketch"]` in an asset type, its assets only have that stage when somebody plans it.
+- With `"filter": { "flags/size": "small" }` or `"filter": { "tags": "flags/torn" }`, a validation or tool applies only to assets with that choice. Multiple choices for one property match any of them, multiple properties match all of them, and `not` excludes matching assets. Use `files` to list images or documents that explain it.
+- With `"requires": ["flags/size"]` in a stage, nobody can approve the stage until the asset has a choice for that property.
+- `requires` and `filter` can only reference `tags` and your extension's own saved choice properties. If an asset has a choice in one of these that doesn't apply to its asset type, it is marked Invalid until fixed. With `"optional": ["sketch"]` in an asset type, assets only include that stage when planned.
 - Keep each `id` once an asset uses it. You can change a `name` anytime.
 
 ## A guide
@@ -392,7 +392,7 @@ Save this as `flags/page/hoist.css`:
 
 ## Properties
 
-An extension can add properties to records. This example adds the colors of a flag. Add this to `extension.json`, with the property in the `properties` list from before:
+An extension can add properties to records. This example adds flag colors. Add the property to your `properties` list, and the property kind to `extension.json`:
 
 ```json
 "properties": [{
@@ -413,7 +413,7 @@ A property's `kind` says what its values are:
 | `text`, `number` | Any text or number. |
 | `share` | A number from 0 to 1, shown as a bar. |
 | `date`, `date-time` | A date, such as `2026-03-12`, or a date and time. In a command, type `2026-03-12 20:00` in your local time. The file saves it in UTC, such as `2026-03-12T19:00:00.000Z`. |
-| `choice` | One of the property's `choices`, each an `{ "id", "name" }` object, with an optional `about` and `filter`. The property's optional `icon` goes on all of its pills. Add `"plain": true` to show values as plain text instead of pills and omit them from cards. |
+| `choice` | One of the property's `choices`, each an `{ "id", "name" }` object with optional `about` and `filter`. The property's optional `icon` goes on all of its pills. Add `"plain": true` to show values as plain text instead of pills and omit them from cards. |
 | `link` | A web URL (`http://` or `https://`). |
 | `user` | A user on the team. Add `"others": true` to also allow names outside the team. |
 | `record` | An epic, task, or asset. Requires `of` to name which types are allowed, such as `"of": ["asset"]`. |
@@ -453,8 +453,8 @@ And this as `flags/page/stripes.css`:
 - `as` sets how Glopper saves, sorts, and searches values of a property kind: as `text`, `number`, or `date`. Your code receives the property's `value` and `name`.
 - `about` says what the property is for.
 - `after` or `before` names the property yours stands next to. Without either, yours comes after the others.
-- Add `"only_in_details": true` to show it only in Details, and never on cards or in tables.
-- **A project defines its own properties the same way in `glopper/properties.json`:** `{ "format": 2, "properties": [...] }`. It can add tags there too, with `choices`. They can have a kind from your extension too: `"kind": "flags/stripes"`.
+- Add `"details_only": true` to show the property only in Details, never on cards or in tables.
+- **A project defines its own properties the same way in `glopper/properties.json`:** `{ "format": 2, "properties": [...] }`, and can use a property kind from your extension such as `"kind": "flags/stripes"`. It can also add tags there with `choices`.
 - If your code fails, the plain value is shown.
 - Without your extension, its values stay saved, but nobody can see or change them. A project's own property with one of your kinds shows its values as plain text.
 

@@ -72,7 +72,7 @@ See [Properties](guides/extending.md#properties) for all supported `kind` values
 
 ## Tags
 
-Tags are the choices of the property **Tags**, which every asset has. Extensions add their own. Add yours to `properties.json`, beside `properties`:
+Tags are choices in the **Tags** property, which every asset has. Extensions add their own; add project tags to `properties.json`, beside `properties`:
 
 ```json
 "choices": [{
@@ -81,5 +81,5 @@ Tags are the choices of the property **Tags**, which every asset has. Extensions
 }]
 ```
 
-- `about` says when to pick a choice. Every choice of a property can have one.
-- Add `"filter": { "asset-type": "flags/banner" }` to a tag, or to the whole list, to limit it to some asset types.
+- `about` explains when to pick a choice. Any choice of any property can include one.
+- Add `"filter": { "asset-type": "flags/banner" }` to an individual tag or to the whole list to limit it to specific asset types.

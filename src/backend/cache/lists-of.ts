@@ -24,7 +24,7 @@ function completed({ all, properties, ids }: Collections, defined: ReadonlyMap<s
     return plain;
   };
   const inTable = new Set(
-    properties.filter((one) => isOfOthers(own(one)) && one.onlyInDetails !== true).map(({ id }) => id),
+    properties.filter((one) => isOfOthers(own(one)) && one.detailsOnly !== true).map(({ id }) => id),
   );
   const ofEvent = (one: Property): Property => {
     const { ofRecord } = defined.get(one.id) ?? {};

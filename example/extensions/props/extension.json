@@ -78,7 +78,7 @@
       "types": { "asset": "saved" },
       "kind": "choice",
       "filter": { "asset-type": "props/still" },
-      "only_in_details": true,
+      "details_only": true,
       "after": "stage",
       "choices": [
         {

@@ -17,7 +17,7 @@ export interface Added extends RecordProperty {
   /** What draws its values, when an extension does. */
   readonly drawing?: Drawing;
   /** Only an open record shows it, and no card and no table. */
-  readonly onlyInDetails?: true;
+  readonly detailsOnly?: true;
 }
 
 export const OF_GLOPPER: readonly Added[] = definitions.properties.flatMap(({ types: all, kind, choices, ...one }) => {

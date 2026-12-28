@@ -38,12 +38,12 @@ const idsOf = (properties: readonly Property[]) => properties.map(({ id }) => id
 const isOnCards = (one: Property) =>
   ['date', 'choice', 'share'].includes(one.kind) && (one.names !== true || isOfUsers(one));
 /** Of those that somebody adds, a card shows what looks the same on each: a pill, a user, a date or a bar. */
-const onCards = (added: readonly Property[]) => idsOf(added.filter((one) => !one.onlyInDetails && isOnCards(one)));
+const onCards = (added: readonly Property[]) => idsOf(added.filter((one) => !one.detailsOnly && isOnCards(one)));
 /** Numbers are there to compare, so every one is only in a table. Of those that somebody adds it has room for records, links and moments as well. */
 const onlyInTable = (all: readonly Property[], added: readonly Property[]) => [
-  ...idsOf(all.filter(({ kind, onlyInDetails }) => kind === 'number' && !onlyInDetails)),
+  ...idsOf(all.filter(({ kind, detailsOnly }) => kind === 'number' && !detailsOnly)),
   ...idsOf(
-    added.filter((one) => ['date-time', 'choice', 'link'].includes(one.kind) && !one.onlyInDetails && !isOnCards(one)),
+    added.filter((one) => ['date-time', 'choice', 'link'].includes(one.kind) && !one.detailsOnly && !isOnCards(one)),
   ),
 ];
 

@@ -74,7 +74,7 @@ const said = {
   activity: z.literal(true).exactOptional(),
   filter,
   /** Whether only an open record shows it, and no card and no table. */
-  only_in_details: z.literal(true).exactOptional(),
+  details_only: z.literal(true).exactOptional(),
   /** The other one it stands right after or before, such as `priority` or `flags/stripes`. */
   after: anyWord.exactOptional(),
   before: anyWord.exactOptional(),

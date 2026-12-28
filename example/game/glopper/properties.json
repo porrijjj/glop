@@ -124,7 +124,7 @@
         "asset": "saved"
       },
       "kind": "choice",
-      "only_in_details": true,
+      "details_only": true,
       "after": "tags",
       "choices": [
         {
@@ -156,7 +156,7 @@
       ],
       "kind": "choice",
       "icon": "bolt",
-      "only_in_details": true,
+      "details_only": true,
       "after": "tags",
       "choices": [
         {

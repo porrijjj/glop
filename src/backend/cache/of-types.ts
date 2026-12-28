@@ -57,7 +57,7 @@ function listed(declared: OwnProperty | Added): Property {
     ...(icon !== undefined && { icon }),
     ...('none' in declared && { none: declared.none }),
     ...('about' in declared && { about: declared.about }),
-    ...('onlyInDetails' in declared && { onlyInDetails: declared.onlyInDetails }),
+    ...('detailsOnly' in declared && { detailsOnly: declared.detailsOnly }),
     ...(before !== undefined && { before }),
     ...('after' in declared && { after: declared.after }),
     ...('drawing' in declared && { drawing: declared.drawing }),

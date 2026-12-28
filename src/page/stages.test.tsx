@@ -47,5 +47,5 @@ test('a stage says where its files stand, what was found, which choice it needs 
   );
 
   goTo(EXAMPLE.untagged, 'build&sub=validations');
-  await soon(() => expect(shown()).toMatch(inOrder('Choose a value for Camera distance', 'Close-up', 'Mid-range')));
+  await soon(() => expect(shown()).toMatch(inOrder('Choose Camera distance', 'Close-up', 'Mid-range')));
 });

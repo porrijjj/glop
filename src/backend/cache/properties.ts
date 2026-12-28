@@ -49,7 +49,7 @@ export interface Property {
   /** What draws its values, when an extension does. */
   readonly drawing?: Drawing;
   /** Only an open record shows it, and no card and no table. */
-  readonly onlyInDetails?: true;
+  readonly detailsOnly?: true;
 }
 
 /** Whether its choices are statuses, each a dot and a name. What a status counts as is only words. */

@@ -16,7 +16,7 @@ export const typesOf = ({ id, asset_types: types }: Pick<Extension, 'id' | 'asse
 const wholeIn = ({ id }: Extension, types: readonly string[]) => types.map((type) => wholeId(id, type));
 
 const unaskable = (extension: Extension, property: string) =>
-  `${property} is not a choice property with saved values for its assets${orUse(askableIds(extension), `, because ${extension.name} has none. Remove it`)}`;
+  `${property} is not a saved choice property for assets of ${extension.name}${orUse(askableIds(extension), ', and none are defined. Remove it')}`;
 
 function typeProblems(extension: Extension, { id, stages, optional = [] }: Extension['asset_types'][number]): string[] {
   const known = idsOf(extension.stages);
@@ -48,7 +48,7 @@ function stageProblems(extension: Extension, stage: Stage): string[] {
       const said = askable(extension, property);
       if (!said) return `Stage ${id}: ${unaskable(extension, property)}`;
       if (types.length === 0 || typesWith(said, wholeIn(extension, types)).length > 0) return []; // or said above
-      return `Stage ${id}: no choice of ${property} is for any of its types (${joined(types)}), so remove ${property} from requires or add a choice that is`;
+      return `Stage ${id}: no choice of ${property} applies to its asset types (${joined(types)}), so remove ${property} from requires or add a matching choice`;
     }),
   ];
 }
@@ -76,7 +76,7 @@ function unknownIn(extension: Extension, { name, types, stages, filter }: Valida
       const choices = idsOf(property.choices);
       return wanted
         .filter((choice) => choice !== NONE && !choices.includes(choice))
-        .map((choice) => `${name}: unknown choice ${choice} of ${id}, so use ${joined(choices)}`);
+        .map((choice) => `${name}: unknown choice ${choice} in ${id}, so use ${joined(choices)}`);
     }),
   ];
 }
@@ -109,7 +109,7 @@ function unusableIn(extension: Extension, { name, types, stages, filter }: Valid
         .filter((choice) => property?.choices.some((one) => one.id === choice) === true && !fit.has(choice))
         .map(
           (choice) =>
-            `${name}: choice ${choice} of ${id} is not for any of its types (${joined(types)}), so remove ${choice} or add a type that it is for`,
+            `${name}: choice ${choice} in ${id} does not apply to its asset types (${joined(types)}), so remove ${choice} or add a matching asset type`,
         );
     }),
   ];

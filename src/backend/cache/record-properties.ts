@@ -82,13 +82,13 @@ export function addedBy(
     const { is, notice, extension = '' } = kindOf(one, kinds, whyWithout);
     // Of an extension that the project needs, something else says already that it is missing
     if (isOwn && notice !== undefined && !without.has(extension)) notices.push(notice);
-    const { filter: _, choices, only_in_details: onlyInDetails, ...said } = one;
+    const { filter: _, choices, details_only: detailsOnly, ...said } = one;
     return {
       ...said,
       ...typesFrom(one),
       ...forSubtypes(one),
       ...(choices && { choices: choicesIn(one) }),
-      ...(onlyInDetails && { onlyInDetails }),
+      ...(detailsOnly && { detailsOnly }),
       ...is,
     };
   };
