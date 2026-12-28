@@ -1,4 +1,5 @@
 /** What the buttons over the box do, and how what is chosen in it looks now. */
+import type { Mark } from 'prosemirror-model';
 import { toggleMark } from 'prosemirror-commands';
 import { liftListItem } from 'prosemirror-schema-list';
 import { AllSelection, TextSelection, type Command, type EditorState } from 'prosemirror-state';
@@ -89,15 +90,19 @@ const toggleCode: Command = (state, dispatch) => {
   return true;
 };
 
-/** The whole link that somebody is in. */
+/** The whole link that somebody is in, also when some of its words are bold. */
 function linkAt({ selection: { $from, from, empty } }: EditorState) {
   const at = empty ? $from.pos : from + 1;
-  const spots = $from.parent.children.map((node, i) => ({ node, start: $from.posAtIndex(i) }));
-  return spots.flatMap(({ node, start }) => {
-    const end = start + node.nodeSize;
+  const links: { from: number; to: number; link: Mark }[] = [];
+  $from.parent.forEach((node, offset) => {
+    const start = $from.start() + offset;
     const link = marks.link.isInSet(node.marks);
-    return link && at >= start && at <= end ? [{ from: start, to: end, href: String(link.attrs['href']) }] : [];
-  })[0];
+    const last = links.at(-1);
+    if (link && last?.to === start && last.link.eq(link)) last.to += node.nodeSize;
+    else if (link) links.push({ from: start, to: start + node.nodeSize, link });
+  });
+  const own = links.find((one) => at >= one.from && at <= one.to);
+  return own && { from: own.from, to: own.to, href: String(own.link.attrs['href']) };
 }
 
 /** How people write the address of a website when they leave out how it starts. */

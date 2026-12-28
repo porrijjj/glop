@@ -3,7 +3,7 @@ import { EditorState } from 'prosemirror-state';
 import { expect, test } from 'vitest';
 import { read } from './read.ts';
 import { lostIn, Sample } from './sample.ts';
-import { schema } from './schema.ts';
+import { asWords, schema } from './schema.ts';
 import { write } from './write.ts';
 
 /** Everything somebody or an agent can have written, also what the box has no look for. */
@@ -59,9 +59,16 @@ test('what nobody touches is saved exactly as it was, whatever else changes', ()
   }
 });
 
+/** Without which signs were written so that they are only signs. */
+const says = (text: string) => JSON.stringify(read(text).children.map((block): unknown => asWords(block).toJSON()));
 test.each(BLOCKS)('%j still says the same once something is added to it', (block) => {
   const now = typed(block, 0, 'X');
-  expect(JSON.stringify(read(now.replace('X', '')).toJSON())).toBe(JSON.stringify(read(write(read(block))).toJSON()));
+  expect(says(now.replace('X', ''))).toBe(says(write(read(block))));
+});
+
+test('what starts with room is never taken into the list before it', () => {
+  const now = typed('  - inner\n\n   out\n\n    code', 0);
+  expect(read(now).children.map(({ type }) => type.name)).toEqual(['bullets', 'paragraph', 'lines']);
 });
 
 const paragraph = (text: string) =>

@@ -1,7 +1,15 @@
 /** Where the words of a box are written. They look as they will be read, and only as Markdown until the code for that is there. */
-import { useImperativeHandle, useLayoutEffect, useRef, type KeyboardEvent, type Ref, type RefObject } from 'react';
+import {
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  type ClipboardEvent,
+  type KeyboardEvent,
+  type Ref,
+  type RefObject,
+} from 'react';
 import { useCode } from './editor/code.ts';
-import type { Deed, open as openIn, Options } from './editor/open.ts';
+import type { Deed, open as openIn, Options, Pasted } from './editor/open.ts';
 
 /** What can be done with it from outside. */
 export interface Writing {
@@ -20,10 +28,11 @@ interface Props extends Options {
 export function WordsField({ ref, ...options }: Props) {
   const code = useCode(options.value !== '');
   const had = useRef(false);
+  const pastedRef = useRef<Pasted>(null);
   return code.there ? (
-    <Formatted ref={ref} options={options} open={code.there.open} had={had} />
+    <Formatted ref={ref} options={options} open={code.there.open} had={had} pastedRef={pastedRef} />
   ) : (
-    <Plain ref={ref} options={options} code={code} had={had} />
+    <Plain ref={ref} options={options} code={code} had={had} pastedRef={pastedRef} />
   );
 }
 
@@ -32,9 +41,11 @@ interface FieldProps {
   options: Options;
   /** Whether the plain one had the focus when it went. */
   had: RefObject<boolean>;
+  /** What somebody pasted there, which would be read as Markdown. */
+  pastedRef: RefObject<Pasted | null>;
 }
 
-function Formatted({ ref, options, open, had }: FieldProps & { open: typeof openIn }) {
+function Formatted({ ref, options, open, had, pastedRef }: FieldProps & { open: typeof openIn }) {
   const place = useRef<HTMLDivElement>(null);
   const editor = useRef<ReturnType<typeof open>>(null);
   const first = useRef(options);
@@ -43,8 +54,10 @@ function Formatted({ ref, options, open, had }: FieldProps & { open: typeof open
     const opened = open(place.current, first.current);
     editor.current = opened;
     if (had.current) opened.focus();
+    if (pastedRef.current) opened.paste(pastedRef.current);
+    pastedRef.current = null;
     return opened.close;
-  }, [open, had]);
+  }, [open, had, pastedRef]);
   useLayoutEffect(() => editor.current?.update(options));
   useImperativeHandle(
     ref,
@@ -71,7 +84,7 @@ function press(event: KeyboardEvent, { onEscape, onSend }: Options) {
   onSend();
 }
 
-function Plain({ ref, options, code, had }: FieldProps & { code: ReturnType<typeof useCode> }) {
+function Plain({ ref, options, code, had, pastedRef }: FieldProps & { code: ReturnType<typeof useCode> }) {
   const field = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
     const { current } = field;
@@ -86,6 +99,16 @@ function Plain({ ref, options, code, had }: FieldProps & { code: ReturnType<type
     [],
   );
   const { label, value, locked, onChange } = options;
+  const paste = async (event: ClipboardEvent) => {
+    const { clipboardData: data } = event;
+    const [html, text] = [data.getData('text/html'), data.getData('text/plain')];
+    if (locked || text === '') return;
+    event.preventDefault();
+    pastedRef.current = { html, text };
+    if (await code.want()) return;
+    pastedRef.current = null;
+    onChange(value + text); // better than nothing
+  };
   return (
     <textarea
       ref={field}
@@ -94,8 +117,9 @@ function Plain({ ref, options, code, had }: FieldProps & { code: ReturnType<type
       placeholder={label}
       value={value}
       readOnly={locked}
-      onPointerEnter={code.want}
-      onFocus={code.want}
+      onPointerEnter={() => void code.want()}
+      onFocus={() => void code.want()}
+      onPaste={(event) => void paste(event)}
       onCompositionStart={() => code.composes(true)}
       onCompositionEnd={() => code.composes(false)}
       onChange={(event) => onChange(event.target.value)}

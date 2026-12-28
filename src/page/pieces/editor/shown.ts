@@ -1,5 +1,6 @@
 /** What a block shows, as text, to tell whether what is saved shows the same as the box. */
 import type { Mark, Node } from 'prosemirror-model';
+import { asWords } from './schema.ts';
 import { isCode } from './words.ts';
 
 const markOf = ({ type, attrs }: Mark) => `${type.name} ${Object.values(attrs).join(' ')}`;
@@ -27,7 +28,9 @@ export function shown(block: Node, isExact: boolean): string {
   const start = `<${type.name} ${Object.values(others).join(' ')}>`;
   if (type.spec.code === true) return start + textContent;
   if (!block.isTextblock) return start + block.children.map((one) => shown(one, isExact)).join('');
-  const words = block.children.map((node) => wordsIn(node, isExact)).join('');
+  const words = asWords(block)
+    .children.map((node) => wordsIn(node, isExact))
+    .join('');
   const says = words.replaceAll(/[ \t]*\n[ \t]*/gu, '\n').replaceAll(/[ \t]+/gu, ' ');
   return start + (type.name === 'heading' ? says.trim() : says.replaceAll(ENDS, '')); // Markdown keeps no wide space there
 }

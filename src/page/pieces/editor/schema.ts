@@ -1,5 +1,5 @@
 /** What the box for a comment can show as it will look. Anything else in a comment stands there as somebody wrote it. */
-import { Schema, type MarkSpec, type NodeSpec } from 'prosemirror-model';
+import { Fragment, Schema, type MarkSpec, type Node, type NodeSpec } from 'prosemirror-model';
 import { APART, LOOKS } from './looks.ts';
 
 export const WEB = /^(?:https?:\/\/|mailto:)/iu;
@@ -103,7 +103,16 @@ const marks = {
       0,
     ],
   },
-  bold: { parseDOM: [{ tag: 'strong' }, { tag: 'b' }], toDOM: () => ['strong', { class: LOOKS.bold }, 0] },
+  /** Words that nobody meant as Markdown, such as pasted ones. It has no look. */
+  literal: {
+    inclusive: false,
+    parseDOM: [{ tag: 'span[data-literal]' }],
+    toDOM: () => ['span', { 'data-literal': '' }, 0],
+  },
+  bold: {
+    parseDOM: [{ tag: 'strong' }, { tag: 'b', getAttrs: ({ style }) => style.fontWeight !== 'normal' && null }],
+    toDOM: () => ['strong', { class: LOOKS.bold }, 0],
+  },
   italic: { parseDOM: [{ tag: 'em' }, { tag: 'i' }], toDOM: () => ['em', 0] },
   strike: { parseDOM: [{ tag: 's' }, { tag: 'del' }], toDOM: () => ['del', 0] },
   code: {
@@ -114,4 +123,12 @@ const marks = {
 } satisfies Record<string, MarkSpec>;
 
 export const schema = new Schema({ nodes, marks });
+
+const { literal } = schema.marks;
+export const isLiteral = ({ children }: Node): boolean => children.some((node) => literal.isInSet(node.marks));
+/** The same words without that. */
+export const asWords = (block: Node): Node =>
+  isLiteral(block)
+    ? block.copy(Fragment.from(block.children.map((node) => node.mark(literal.removeFromSet(node.marks)))))
+    : block;
 export type MarkName = keyof typeof marks;

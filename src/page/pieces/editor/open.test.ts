@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { open, type Options } from './open.ts';
+import { read } from './read.ts';
 
 function box(value = '') {
   const place = document.createElement('div');
@@ -48,4 +49,25 @@ test('words from another window take the place of what is there, and are not giv
   editor.update({ ...options, value: 'from **there**' });
   expect(field?.textContent).toBe('from there');
   expect(options.onChange).not.toHaveBeenCalled();
+});
+
+const row = (...cells: string[]) => `<tr>${cells.join('')}</tr>`;
+const CODE = 'def f():\n    return 1';
+/** Each block, and what a reader sees in it. */
+test.each([
+  [{ text: String.raw`C:\work\.git, src/__init__.py` }, { paragraph: String.raw`C:\work\.git, src/__init__.py` }],
+  [{ text: '---\na: 1\n\n\n| a |\n| - |' }, { paragraph: '---\na: 1\n\n\n| a |\n| - |' }],
+  [{ text: `${CODE.replace('\n', '\r\n')}\r\n` }, { lines: CODE }],
+  [{ html: '<p style="white-space: pre">def <b>f</b>():<br>    return 1</p>' }, { lines: CODE }],
+  [
+    { html: `<table>${row('<th>A', '<th>B')}${row('<td rowspan=2>1', '<td>2')}${row('<td>3')}</table>` },
+    { other: '| A | B |\n| - | - |\n| 1 | 2 |\n|  | 3 |' },
+  ],
+])('%j is pasted letter for letter', (pasted, says) => {
+  const { options, editor } = box();
+  editor.paste({ html: '', text: '', ...pasted });
+  const saved = String(vi.mocked(options.onChange).mock.lastCall);
+  const { children } = read(saved);
+  const seen = children.map((one) => [one.type.name, one.textBetween(0, one.content.size, '', '\n')]);
+  expect(Object.fromEntries(seen)).toEqual(says);
 });

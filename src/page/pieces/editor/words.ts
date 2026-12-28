@@ -1,10 +1,12 @@
 /** Makes Markdown from the words of one block. */
 import type { Mark, Node } from 'prosemirror-model';
-import { withoutEnds } from '#page/pieces/ends.ts';
 import { schema, type MarkName } from './schema.ts';
 import type { Way } from './signs.ts';
 
 const { nodes, marks } = schema;
+
+/** The room at both ends, which would make code of the words. */
+const ENDS = /^[ \t\n]+|[ \t\n]+$/gu;
 
 const AROUND: Readonly<Partial<Record<MarkName, string>>> = { bold: '**', strike: '~~' };
 const isMark = (name: string): name is MarkName => name in marks;
@@ -92,5 +94,5 @@ export function wordsOf(block: Node, way: Way, apart: boolean): string {
     isStart = false;
   }
   turnTo([]);
-  return withoutEnds(says);
+  return says.replaceAll(ENDS, '');
 }

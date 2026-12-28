@@ -2,7 +2,7 @@
 import { Fragment, type Node } from 'prosemirror-model';
 import { bare, FEWER, fitting } from './fitting.ts';
 import { asSaved, keepAs, kindsIn, read } from './read.ts';
-import { schema } from './schema.ts';
+import { asWords, isLiteral, schema } from './schema.ts';
 import { shown } from './shown.ts';
 import { SAFEST, WAYS } from './signs.ts';
 import { isBlank, ticks, wordsOf } from './words.ts';
@@ -37,18 +37,21 @@ const EMPTY_ENDS = /^(?:\\\n)+|(?:(?: {2})?\n\\)*(?: {2})?$/gu;
 
 const startOf = ({ type, attrs }: Node) => (type === nodes.heading ? `${'#'.repeat(Number(attrs['level']))} ` : '');
 
+/** Whether these words show the same again as the block. */
+function isSame(text: string, block: Node, place: Place, isExact: boolean): boolean {
+  const { children } = read(place.put(text));
+  const [one] = children;
+  return children.length === 1 && one !== undefined && shown(one, isExact) === shown(place.within(block), isExact);
+}
+
 /** The first way to write these words after which they show the same again. */
 function firstWay(
   block: Node,
   place: Place,
   { as = block, isExact = false, isApart = false } = {},
 ): string | undefined {
-  const wanted = shown(place.within(block), isExact);
-  const isSame = (text: string) => {
-    const { children } = read(place.put(text));
-    return children.length === 1 && children[0] !== undefined && shown(children[0], isExact) === wanted;
-  };
-  return WAYS.map((way) => startOf(block) + wordsOf(as, way, isApart)).find(isSame);
+  const texts = WAYS.values().map((way) => startOf(block) + wordsOf(as, way, isApart));
+  return texts.find((text) => isSame(text, block, place, isExact));
 }
 
 const lettersOf = (all: readonly Node[]) => all.map((one) => one.textContent.replaceAll(/\s/gu, '')).join('');
@@ -63,6 +66,19 @@ function isMeant(text: string, block: Node): boolean {
   return !kinds.has('def') && (kinds.has('table') || isAsTyped);
 }
 
+/** As many lines as a long log has. */
+const MOST = 10_000;
+/** How lines without a mark were written. Somebody only changes one at a time, and pasted ones can be thousands. */
+const plainLines = new Map<string, string>();
+function lineIn(line: Node, place: Place): string {
+  const { children, textContent } = line;
+  if (place !== IN_LINE || children.some(({ marks }) => marks.length > 0)) return textIn(line, place);
+  const text = plainLines.get(textContent) ?? textIn(line, place);
+  if (plainLines.size >= MOST) plainLines.clear();
+  plainLines.set(textContent, text);
+  return text;
+}
+
 /** Each line by itself, so what can't be written in one of them takes nothing from the others. */
 function lineByLine(block: Node, place: Place): string | undefined {
   const lines: Node[][] = [[]];
@@ -72,7 +88,7 @@ function lineByLine(block: Node, place: Place): string | undefined {
   if (lines.length === 1) return undefined;
   return lines
     .map((line) => block.copy(Fragment.from(line)))
-    .map((line, i) => (isBlank(line) ? '\\' : `${textIn(line, i === 0 ? place : IN_LINE)}  `))
+    .map((line, i) => (isBlank(line) ? '\\' : `${lineIn(line, i === 0 ? place : IN_LINE)}  `))
     .join('\n')
     .replaceAll(EMPTY_ENDS, '');
 }
@@ -90,16 +106,25 @@ const known = new WeakMap<Node, Map<Place, string>>();
 function textIn(block: Node, place: Place): string {
   const before = known.get(block)?.get(place);
   if (before !== undefined) return before;
+  const text = wordsIn(asWords(block), place, isLiteral(block));
+  known.set(block, (known.get(block) ?? new Map<Place, string>()).set(place, text));
+  return text;
+}
+function wordsIn(block: Node, place: Place, isWords: boolean): string {
   const plain = wordsOf(block, WAYS[0] ?? SAFEST, false);
-  const text =
-    (place === ALONE && isMeant(plain, block) ? plain : undefined) ??
+  if (isWords) {
+    // Far quicker when there are many lines, and only those that need a stop get one
+    const lines = lineByLine(block, place);
+    if (lines !== undefined && isSame(lines, block, place, true)) return lines;
+  }
+  return (
+    (place === ALONE && !isWords && isMeant(plain, block) ? plain : undefined) ??
     firstWay(block, place, { isExact: true }) ??
     firstWay(block, place, { as: fitting(block, false) }) ??
     firstWay(block, place, { as: fitting(block, true), isApart: true }) ??
     lineByLine(block, place) ??
-    fewer(block, place);
-  known.set(block, (known.get(block) ?? new Map<Place, string>()).set(place, text));
-  return text;
+    fewer(block, place)
+  );
 }
 
 const indented = (text: string, by: string, first = by) => first + text.replaceAll(/\n(?=[^\n])/gu, `\n${by}`);
@@ -159,6 +184,14 @@ function textOf(block: Node): string {
   return text;
 }
 
+/** A block as somebody wrote it, but without the room before it. */
+function atLeft(block: Node): string {
+  const text = textOf(block);
+  const room = /^[ \t]*/u.exec(text)?.[0].length ?? 0;
+  if (room === 0) return text;
+  return block.type === nodes.other ? text.replaceAll(new RegExp(`^ {1,${room}}`, 'gmu'), '') : blockOf(block, ALONE);
+}
+
 /** Two lists of the same kind would become one. */
 function apart(block: Node, last: Node | undefined): Node {
   const { type, attrs, content } = block;
@@ -170,12 +203,17 @@ function apart(block: Node, last: Node | undefined): Node {
 export function write(doc: Node): string {
   let text = '';
   let last: Node | undefined;
+  let isMoved = false;
   for (const one of doc.children) {
     if (one.type === nodes.paragraph && isBlank(one)) continue;
     const was = last && asSaved(last);
     const block = was?.next === one ? one : apart(one, last);
+    // What starts with room could be in the list before it, now that this is written another way
+    const isApart: boolean = last?.attrs['sign'] === undefined || (was?.next === one && !isMoved);
+    const own: string = isApart ? textOf(block) : atLeft(block);
+    isMoved = own !== textOf(block);
     const isAsWas = was !== undefined && (was.next === one || was.after.includes('\n\n'));
-    text += (last ? (isAsWas ? was.after : '\n\n') : '') + textOf(block);
+    text += (last ? (isAsWas ? was.after : '\n\n') : '') + own;
     last = block;
   }
   return text;
