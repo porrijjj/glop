@@ -26,15 +26,15 @@ export function teamIn(root: string): { users: ReadonlyMap<string, formats.User>
   const users = new Map(
     filesIn(root).flatMap(([id, place]) => {
       const user = problems.read(formats.user, textsIn(root), place);
-      return user && !user.deleted ? [[id, user]] : [];
+      return user && !user.archived ? [[id, user]] : [];
     }),
   );
   return { users, lost: problems.lost };
 }
 
 /** Puts a new user on the team. */
-export function addUser(all: Change, id: string, said: Omit<formats.User, 'color' | 'deleted'>): void {
-  all.add(formats.user, places.newUser(said.name, id), { ...said, color: null, deleted: false });
+export function addUser(all: Change, id: string, said: Omit<formats.User, 'color' | 'archived'>): void {
+  all.add(formats.user, places.newUser(said.name, id), { ...said, color: null, archived: false });
 }
 
 /** Changes what the file of a user says. */
@@ -44,8 +44,8 @@ export function editUser(all: Change, id: string, now: (before: formats.User) =>
 }
 
 /** Takes a user off the team, or back. Their file stays, so whatever names them can still say who that is. */
-export const archive = (all: Change, id: string, deleted: boolean): void => {
-  editUser(all, id, (now) => ({ ...now, deleted }));
+export const archive = (all: Change, id: string, archived: boolean): void => {
+  editUser(all, id, (now) => ({ ...now, archived }));
 };
 
 /** Gives a user another manager, or none with `null`. */
@@ -60,7 +60,7 @@ export const manage = (all: Change, id: string, manager: string | null): void =>
 export function addYou(all: Change, { id, name, color }: You, properties: formats.User['properties']): void {
   const before = filesIn(all.root).find(([one]) => one === id)?.[1];
   if (before === undefined) {
-    const user = { name, type: 'person', about: null, properties, color, deleted: false } as const;
+    const user = { name, type: 'person', about: null, properties, color, archived: false } as const;
     all.add(formats.user, places.userAt(id), user);
-  } else all.edit(formats.user, before, (now) => ({ ...now, name, color, deleted: false }));
+  } else all.edit(formats.user, before, (now) => ({ ...now, name, color, archived: false }));
 }

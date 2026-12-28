@@ -11,10 +11,10 @@ const byName = <Of extends { readonly name: string }>(all: ReadonlyMap<string, O
 
 /** Everyone who is or was on the team. */
 export const usersOf = (users: Shared['users']): User[] =>
-  byName(users).map(({ id, name, type, about, instructions, properties, color, deleted }) =>
+  byName(users).map(({ id, name, type, about, instructions, properties, color, archived }) =>
     Object.assign(
       { id, name, type, properties },
       { ...(about !== null && { about }), ...(instructions !== undefined && { instructions }) },
-      { ...(color !== null && { color }), ...(deleted && { archived: true as const }) },
+      { ...(color !== null && { color }), ...(archived && { archived }) },
     ),
   );

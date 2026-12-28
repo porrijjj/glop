@@ -111,7 +111,7 @@ export const addUser = (all: Change, name: string, id = newId()): void => {
     about: 'Bakes.',
     properties: { manager: null },
     color: null,
-    deleted: false,
+    archived: false,
   });
 };
 export const addPart = (all: Change, record: string, id: string): void => {
