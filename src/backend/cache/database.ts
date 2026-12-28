@@ -12,7 +12,7 @@ export { isOfNoUse } from './ours.ts';
 export const cacheOf = (root: string): string => join(folderFor(root), 'cache.db');
 
 /** Another number makes every cache again. Raise it whenever something in a cache would come out differently. */
-const FORM = 45;
+const FORM = 46;
 
 /**
  * An item is whatever a list can show: a record or an event. Everything lists filter, group or sort by is a fact, one row
@@ -32,6 +32,10 @@ const FORM = 45;
  * the page behind a link. `sources` says what each record was made
  * from, and with `made` whether its items came out the same. Users aren't there, since only the shared files say something about them.
  * `listed` says which files and links each record or its history lists, by their place or their address.
+ *
+ * An index has all that its query asks for, also the order. SQLite doesn't know how many rows each one saves, so with a choice
+ * it can take the one that reads every event of the project to find those of one record. `items_in_order` even has what every
+ * list wants to know of its items, since going to each row takes ten times as long, and says it in the same words as the query.
  */
 const TABLES = `
   create table items (
@@ -48,11 +52,12 @@ const TABLES = `
     own text,
     worked text not null
   ) strict;
-  create index items_in_order on items (kind, sort, id);
+  create index items_in_order on items (kind, sort, id, length(name), row->'$.cover' is not null);
   create index items_of_type on items (type, sort, id, name);
   create index items_by_words on items (kind, said, record);
   create index records_called on items (called, id) where kind <> 'activity';
-  create index items_of_record on items (record);
+  create index items_of_record on items (record, kind, sort, id);
+  create index replies on items (record, row->>'$.comment.answers', sort, id) where row->>'$.comment.answers' is not null;
   create table facts (
     kind text not null,
     property text not null,
