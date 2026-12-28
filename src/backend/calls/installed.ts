@@ -41,7 +41,7 @@ interface Reader {
  * itself are in `folder`.
  */
 export function guide(home: string, folder: string, name: string | undefined, { project, by }: Reader): string {
-  const first = project === undefined || by === undefined ? undefined : firstFor(project, by, home);
+  const first = project === undefined ? undefined : firstFor(project, by, home);
   return [...(first === undefined ? [] : [first, '---']), guideCalled(home, folder, name)].join('\n\n');
 }
 
