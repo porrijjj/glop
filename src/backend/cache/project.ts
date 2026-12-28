@@ -1,70 +1,45 @@
 /** A project as the cache knows it, open for as many questions as somebody has. */
 import { onPage } from '#backend/rules/sentence.ts';
-import { Columns } from './columns.ts';
-import { cacheOf, Database, deleteCache, isDamaged, isOfNoUse, type Steps } from './database.ts';
+import { isDamaged, type Steps } from './database.ts';
 import type { Finds, Seen } from './from.ts';
 import { forget, keepWebsites, measuring, type Website } from './measuring.ts';
 import { isEmpty, versionOf } from './notes.ts';
 import { type Now, nowOf } from './now.ts';
-import { Refused } from './refused.ts';
-import { isOtherInstalled, takeIn, takingIn } from './take-in.ts';
+import { type Cache, openCache, renew, renewed } from './opening.ts';
+import { type Named, takeIn, type Taken, takingIn, takingSome } from './take-in.ts';
+import { isOtherInstalled } from './taking.ts';
 
-interface Cache {
-  readonly db: Database;
-  readonly columns: Columns;
-}
-
-function opened(place: string): Cache {
-  const db = new Database(place);
-  try {
-    return { db, columns: new Columns(db) };
-  } catch (error) {
-    db.close();
-    throw error;
-  }
-}
-
-/** Everything in it can be made again from the files. */
-function emptied(place: string): Cache {
-  try {
-    deleteCache(place);
-  } catch {
-    throw new Refused(
-      'Glopper needs to rebuild its local cache for this project. Your files are safe. Close all Glopper instances and try again',
-    );
-  }
-  return opened(place);
+interface ProjectOptions {
+  readonly say?: Now['say'];
+  /** Whether another thread has the same cache open, so that nobody can make a damaged one again alone. `renewed` does then. */
+  readonly isShared?: boolean;
 }
 
 export class Project {
   readonly id: string;
   readonly #root: string;
-  readonly #place: string;
   readonly #finds: Finds;
   readonly #say: Now['say'];
+  readonly #isShared: boolean;
   #cache: Cache;
   #now: Now | undefined;
 
   /** `id` is what it is called in addresses, and `say` is for whoever asks. */
-  constructor(id: string, root: string, finds: Finds, say: Now['say'] = onPage) {
+  constructor(id: string, root: string, finds: Finds, { say = onPage, isShared = false }: ProjectOptions = {}) {
     this.id = id;
     this.#root = root;
-    this.#place = cacheOf(root);
     this.#finds = finds;
     this.#say = say;
-    try {
-      this.#cache = opened(this.#place);
-    } catch (error) {
-      if (!isOfNoUse(error)) throw error;
-      this.#cache = emptied(this.#place);
-    }
+    this.#isShared = isShared;
+    this.#cache = openCache(root);
   }
 
   /** Makes a damaged cache again. */
   #again(): void {
     this.close();
     this.#now = undefined;
-    this.#cache = emptied(this.#place);
+    renew(this.#root);
+    this.#cache = openCache(this.#root);
     this.#takeIn();
   }
 
@@ -72,7 +47,7 @@ export class Project {
     try {
       return work();
     } catch (error) {
-      if (!isDamaged(error)) throw error;
+      if (!isDamaged(error) || this.#isShared) throw error;
       this.#again();
       return work();
     }
@@ -87,16 +62,19 @@ export class Project {
    */
   look = (seen?: Seen): string | undefined => this.#sound(() => this.#takeIn(seen));
 
-  /** The same in steps, for the first look, which can take long. Nobody may ask anything before it is over. */
-  *lookFirst(seen: Seen): Steps<string | undefined> {
+  /** The same in steps, since it can take long. Nobody may ask this one anything before it is over. */
+  *lookInSteps(seen: Seen): Steps<string | undefined> {
     try {
       return yield* takingIn(this.#cache.db, this.#root, this.#finds(), seen);
     } catch (error) {
-      if (!isDamaged(error)) throw error;
+      if (!isDamaged(error) || this.#isShared) throw error;
       this.#again();
       return this.version();
     }
   }
+
+  /** Takes in only what changed at these places. None when only a look at everything can tell. */
+  lookSome = (named: Named): Steps<Taken | undefined> => takingSome(this.#cache.db, this.#root, this.#finds(), named);
 
   /** Answers from what was taken in last. An answer never mixes two versions. */
   ask = <Of>(question: (now: Now) => Of): Of => this.#sound(() => this.#read(question));
@@ -106,11 +84,9 @@ export class Project {
     try {
       return this.#read(question);
     } catch (error) {
-      if (!isDamaged(error)) throw error;
+      if (!isDamaged(error) || this.#isShared) throw error;
       this.#again();
-      throw new Refused(
-        "Glopper's local cache was corrupted and has been rebuilt from your files. Nothing was lost; try again",
-      );
+      throw renewed();
     }
   }
 

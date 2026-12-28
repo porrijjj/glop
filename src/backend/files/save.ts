@@ -42,7 +42,14 @@ function known<Of>(fingerprints: Fingerprints | undefined, work: () => Of): Of {
  */
 type Work<Of> = (change: Change, changes: number | undefined) => Of;
 
-function* saving<Of>(root: string, work: Work<Of>, patience: number, fingerprints?: Fingerprints): Flushing<Of> {
+interface Options {
+  /** Those that only `read` reads. */
+  readonly fingerprints?: Fingerprints | undefined;
+  /** What has to happen while nobody else can change the project, and before `work`. */
+  readonly first?: ((changes: number | undefined) => Promise<unknown> | undefined) | undefined;
+}
+
+function* saving<Of>(root: string, work: Work<Of>, patience: number, { fingerprints, first }: Options): Flushing<Of> {
   const says = () => readFileSync(join(root, PROJECT), 'utf8');
   refuseOther(says); // before anything is written for the lock
   const lock = new Lock(root, patience);
@@ -52,8 +59,11 @@ function* saving<Of>(root: string, work: Work<Of>, patience: number, fingerprint
     const isSettled = settle(root);
     isChanged = isSettled;
     refuseUnknown(says);
+    const changes = isSettled ? undefined : lock.changes;
+    const wait = first?.(changes);
+    if (wait) yield wait;
     const all = new Change(root, ofDownloaded(root, fingerprints?.of));
-    const result = known(fingerprints, () => work(all, isSettled ? undefined : lock.changes));
+    const result = known(fingerprints, () => work(all, changes));
     if (all.copies.length + all.writes.length > 0) {
       isChanged = true;
       yield* writeAll(root, all.copies, all.writes);
@@ -65,13 +75,13 @@ function* saving<Of>(root: string, work: Work<Of>, patience: number, fingerprint
   }
 }
 
-/** Saves what `work` adds to the change, or nothing when it refuses. `fingerprints` are those that only `read` reads. */
+/** Saves what `work` adds to the change, or nothing when it refuses. */
 export const change = <Of>(root: string, work: Work<Of>, fingerprints?: Fingerprints): Of =>
-  atOnce(flushingInWords(root, saving(root, work, PATIENCE, fingerprints)));
+  atOnce(flushingInWords(root, saving(root, work, PATIENCE, { fingerprints })));
 
 /**
  * The same while everything else goes on. Nothing has changed before all of it is on the disk, and from then on there is no
  * stop, so nothing here ever sees half of it. While somebody else changes the project it is refused as busy.
  */
-export const changeAside = <Of>(root: string, work: Work<Of>, fingerprints?: Fingerprints): Promise<Of> =>
-  aside(flushingInWords(root, saving(root, work, BRIEFLY, fingerprints)));
+export const changeAside = <Of>(root: string, work: Work<Of>, options: Options = {}): Promise<Of> =>
+  aside(flushingInWords(root, saving(root, work, BRIEFLY, options)));

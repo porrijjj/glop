@@ -1,7 +1,7 @@
 /** Looks only where somebody said that something changed, which takes a moment in a project of any size. */
 import { type Dirent, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { isLookedInto, isOurs, look, type Mark, NEVER_CHANGES } from './look.ts';
+import { inOrder, isLookedInto, isOurs, look, type Look, type Mark, NEVER_CHANGES } from './look.ts';
 import * as places from './places.ts';
 import { asked } from './shut.ts';
 
@@ -92,11 +92,27 @@ export function lookSome(
 }
 
 /** Those of these files that are at one of the places, or in it. */
-export function* knownAt(files: Iterable<string>, folders: ReadonlySet<string>): Iterable<string> {
+function* knownAt(files: Iterable<string>, folders: ReadonlySet<string>): Iterable<string> {
   for (const place of files)
     for (let end = place.length; end > 0; end = place.lastIndexOf('/', end - 1))
       if (folders.has(place.slice(0, end))) {
         yield place;
         break;
       }
+}
+
+/** What somebody saw, with these files as they are now. */
+export function withThese({ files, shut }: Look, these: Differences): Look {
+  const now = new Map(files);
+  for (const [place, mark] of these)
+    if (mark) now.set(place, mark);
+    else now.delete(place);
+  return { files: inOrder(now), shut };
+}
+
+/** The same with every file at these places as it is now. None when somebody has to look at all of it again. */
+export function withNewer(root: string, { files, shut }: Look, names: Names): Look | undefined {
+  if (names.size === 0) return { files, shut };
+  const these = lookSome(root, names, (folders) => knownAt(files.keys(), folders));
+  return these && withThese({ files, shut }, these);
 }

@@ -27,13 +27,18 @@ function textAt(file: string): string | undefined {
 }
 
 /** Forgets the text of an event that says something else now. Whoever takes it in next reads it again. */
-export function compare(db: Database, root: string, place: string): void {
+function compare(db: Database, root: string, place: string): void {
   const kept = db.one('select text from texts where place = ?', place);
   if (typeof kept === 'string' && kept !== textAt(join(root, place)))
     db.run('update texts set size = -1, text = null where place = ?', place); // no file is like this
 }
 
-/** The same for all of them, given the size and date of each. */
+/** The same for all of these. An event never changes by itself, so one that somebody named was corrected, or Git is done with it now. */
+export function doubt(db: Database, root: string, names: Iterable<string>): void {
+  for (const place of names) if (places.isEvent(place)) compare(db, root, place);
+}
+
+/** The same for all there are, given the size and date of each. */
 export function* compared(db: Database, root: string, events: ReadonlyMap<string, Mark>): Steps<void> {
   const before = new Map(
     db

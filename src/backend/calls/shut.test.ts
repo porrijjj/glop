@@ -7,7 +7,7 @@ import type { Change } from '#backend/files/change.ts';
 import { shut } from '#backend/files/sample-shut.ts';
 import { fill, remove, taskNamed } from '#backend/files/sample.ts';
 import { change } from '#backend/files/save.ts';
-import { Looks } from './looks.ts';
+import { looksOf } from './sample-looks.ts';
 
 const { root } = new RandomProject(1);
 afterAll(() => {
@@ -18,21 +18,21 @@ const names = ({ db }: Now) => db.all<[string]>("select name from items where ki
 const problems = ({ db, notices, say }: Now) =>
   [...notices.map(say), ...db.all<[string]>('select row from items').flat()].join();
 const lookAt = async (project: Project, folder = root) => {
-  await new Looks().aside(project, folder);
+  await looksOf().all({ project, folder });
   return { names: project.ask(names), problems: project.ask(problems) };
 };
 
 test('what is in a folder that nobody may look into stays as it was, and nothing is saved there', async () => {
   const project = new Project('bakery', root, INSTALLED);
-  const looks = new Looks();
+  const looks = looksOf();
   change(root, add('Butter'));
-  await looks.aside(project, root);
+  await looks.all({ project, folder: root });
   const open = shut(root, 'glopper/tasks');
   try {
     const now = await lookAt(project);
     expect(now.names).toContain('Butter');
     expect(now.problems).toContain('glopper/tasks: could not be opened');
-    await expect(looks.save(project, root, (_, all) => add('Yeast')(all))).rejects.toThrow(
+    await expect(looks.save({ project, folder: root }, (_, all) => add('Yeast')(all))).rejects.toThrow(
       'glopper/tasks cannot be accessed',
     );
   } finally {
@@ -63,7 +63,7 @@ test('nobody is told that the files of an asset are gone while nobody can open t
   const closed = async () => {
     const open = shut(other, 'art/lantern-0');
     try {
-      await new Looks().aside(project, other);
+      await looksOf().all({ project, folder: other });
       return project.ask(problems);
     } finally {
       open();

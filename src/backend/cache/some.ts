@@ -12,6 +12,12 @@ import { marksIn } from './texts.ts';
 const inside = (folder: string) => [`${folder}/`, `${folder}0`] as const;
 const IN = 'where place >= ? and place < ?';
 
+function together(all: readonly ReadonlyMap<string, Mark>[]): Map<string, Mark> {
+  const files = new Map<string, Mark>();
+  for (const some of all) for (const [place, mark] of some) files.set(place, mark);
+  return files;
+}
+
 /** The files that somebody saw at these places and in them before. */
 export function* knownIn(db: Database, folders: Iterable<string>): Iterable<string> {
   for (const folder of folders)
@@ -28,14 +34,14 @@ function sharedIn(db: Database): Map<string, Mark> {
   const [from, end] = inside(places.HOME);
   const others = (['assets', 'tasks'] as const).flatMap((kind) => inside(places.recordsIn(kind)));
   const all = [from, ...others, end];
-  return new Map([0, 2, 4].flatMap((at) => [...marksIn(db, IN, all[at] ?? '', all[at + 1] ?? '')]));
+  return together([0, 2, 4].map((at) => marksIn(db, IN, all[at] ?? '', all[at + 1] ?? '')));
 }
 
 /** The markers that name one of these assets. */
 const markersOf = (db: Database, ids: readonly string[]): Map<string, Mark> => {
   const [from, end] = inside(places.HOME);
-  return new Map(
-    ids.flatMap((id) => [...marksIn(db, 'where (place < ? or place >= ?) and instr(text, ?) > 0', from, end, id)]),
+  return together(
+    ids.map((id) => marksIn(db, 'where (place < ? or place >= ?) and instr(text, ?) > 0', from, end, id)),
   );
 };
 
@@ -96,11 +102,8 @@ export function someIn(db: Database, found: Differences, names: Names): Some | u
   const ids = Array.from(folders, (folder) => idIn(folder) ?? '');
   if (ids.includes('')) return undefined;
   const assets = [...folders].filter((folder) => kindOf(folder) === 'assets').map((folder) => idIn(folder) ?? '');
-  const before = new Map([
-    ...sharedIn(db),
-    ...Array.from(folders).flatMap((folder) => [...marksIn(db, IN, ...inside(folder))]),
-    ...markersOf(db, assets),
-  ]);
+  const own = Array.from(folders, (folder) => marksIn(db, IN, ...inside(folder)));
+  const before = together([sharedIn(db), ...own, markersOf(db, assets)]);
   const files = new Map(before);
   for (const [place, mark] of changed)
     if (mark) files.set(place, mark);

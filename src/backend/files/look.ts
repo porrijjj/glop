@@ -189,17 +189,6 @@ export async function eventsAside(root: string, seen: ReadonlyMap<string, Mark>)
   );
 }
 
-/** What somebody saw, with these files as they are now. */
-export function lookAgain(root: string, { files, shut }: Look, changed: readonly string[]): Look {
-  const marks = new Map(files);
-  const ours = changed.filter((place) => place.startsWith(`${places.HOME}/`) || place.endsWith(`/${places.MARKER}`));
-  for (const place of ours) {
-    const file = places.isEvent(place) ? undefined : statSync(join(root, place));
-    marks.set(place, file ? { size: file.size, changed: file.mtimeMs } : NEVER_CHANGES);
-  }
-  return { files: inOrder(marks), shut };
-}
-
 export const isProject = (folder: string) =>
   statSync(join(folder, places.PROJECT), { throwIfNoEntry: false }) !== undefined;
 

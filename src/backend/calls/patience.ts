@@ -53,7 +53,7 @@ export function oneAtATime() {
 const SLICE = 20;
 
 /** Goes on with something until it is done, while everything else goes on too. `tell` hears how much of it is, and can stop it. */
-export async function inTurns<Of>(steps: Steps<Of>, tell: (share: number) => void): Promise<Of> {
+export async function inTurns<Of>(steps: Steps<Of>, tell: (share: number) => void = () => {}): Promise<Of> {
   while (true) {
     const end = performance.now() + SLICE;
     let step = steps.next();
@@ -101,15 +101,15 @@ export async function onceRead<Of>(save: (fingerprints: Fingerprints) => Promise
 }
 
 /** Looks at a project, and first reads the large files that records list. Until then everybody gets answers from what was known. */
-export async function besideLarge<Of>(look: (contents: Contents) => Of, goOn: () => void): Promise<Of> {
+export async function besideLarge<Of>(look: (contents: Contents) => Of | Promise<Of>): Promise<Of> {
   const contents = new Contents({ isAside: true });
   while (true) {
     try {
-      return look(contents);
+      return await look(contents);
     } catch (error) {
       if (!contents.isUnread) throw error;
     }
-    await inTurns(contents.read(), goOn);
+    await inTurns(contents.read());
   }
 }
 
