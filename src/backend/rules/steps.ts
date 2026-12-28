@@ -81,14 +81,20 @@ function judge(type: StagedType, validations: readonly Validation[], step: Step,
 /** Nothing about these counts as finished while something has to be chosen, whether anything is handed in or not. */
 const NEEDS_CHOICE: ReadonlySet<WorkflowProgress> = new Set(['to do', 'in progress', 'done']);
 
+/** Where a step stands while something has to be chosen. Nobody reviews one that is moved by hand, so that is only not done yet. */
+function unchosenAs(workflowProgress: WorkflowProgress, isMoved: boolean): WorkflowProgress {
+  if (isMoved) return workflowProgress === 'done' ? 'in progress' : workflowProgress;
+  return NEEDS_CHOICE.has(workflowProgress) ? 'in review' : workflowProgress;
+}
+
 const WAITING = { workflowProgress: 'waiting', reopened: [], unchosen: [] } as const;
 
 /** Where a step stands that waits for no other. */
 export function standing(type: StagedType, work: StagedWork, step: Step, revision: string) {
   const { workflowProgress, reopened } = judge(type, validationsFor(type, work, step), step, revision);
   const unchosen = unchosenAt(type, work, step);
-  const needsChoice = unchosen.length > 0 && NEEDS_CHOICE.has(workflowProgress);
-  return { workflowProgress: needsChoice ? 'in review' : workflowProgress, reopened, unchosen } as const;
+  const stands = unchosen.length > 0 ? unchosenAs(workflowProgress, isByHand(type, step.stage)) : workflowProgress;
+  return { workflowProgress: stands, reopened, unchosen } as const;
 }
 
 /**
