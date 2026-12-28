@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import type { Reaction } from '#backend/rules/reactions.ts';
+import { MOVES } from '#backend/rules/shapes.ts';
 import { saved } from './json.ts';
 import {
   about,
@@ -167,6 +168,8 @@ export const stagedEvent = saved(
     event('resumed', {}),
     /** Who works on a step, or nobody any more. Whoever hands in its files is their maker. */
     event('assigned', { step, to: somebody.nullable() }),
+    /** Somebody moved a step of a stage without approval by hand. */
+    event('moved', { step, to: z.enum(MOVES) }),
     /** The files someone is still changing. They take the place of those named before. */
     event('live', { step, follows, files: z.array(z.union([link, file])).readonly() }),
     /** The files of a step, in place of all it had. */

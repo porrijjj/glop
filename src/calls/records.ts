@@ -111,20 +111,28 @@ export const set = call({
   gives,
 });
 
+/** Of one that can also be about a step. */
+const ofStep = gives.extend({
+  /** The one that this was about, with everything else as it is afterwards. */
+  step: stepId.exactOptional(),
+  workflow: workflow.exactOptional(),
+});
+
 export const move = call({
   kind: 'change',
-  help: 'Change the status of an epic or task, or cancel a record',
+  help: 'Change the status of an epic, task, or stage without approval, or cancel a record',
   words: ['name', 'status', 'why'],
   takes: z.strictObject({
     ...inProject,
     name: record,
     status: words.describe(
-      'New status. For work with stages, status is computed from files and reviews, except when canceling',
+      'New status. For work with stages, status is computed from files and reviews, except when canceling or moving a stage without approval',
     ),
     why: words.optional().describe('Reason for canceling'),
+    ...atStep,
     ...signed,
   }),
-  gives,
+  gives: ofStep,
 });
 
 export const resume = call({
@@ -148,11 +156,7 @@ export const assign = call({
     ...atStep,
     ...signed,
   }),
-  gives: gives.extend({
-    /** The one that this was about, with everything else as it is afterwards. */
-    step: stepId.exactOptional(),
-    workflow: workflow.exactOptional(),
-  }),
+  gives: ofStep,
 });
 
 export const archiveUser = call({

@@ -54,6 +54,8 @@ const stage = z.strictObject({
   done: text,
   holds: z.enum(['one', 'several']),
   requires: some(anyWord).exactOptional(),
+  /** Nobody approves it. Somebody moves it by hand. */
+  approval: z.null('must be null, or remove it').exactOptional(),
 });
 const METHODS = ['automatic', 'assisted', 'manual'] as const;
 const validation = z.strictObject({

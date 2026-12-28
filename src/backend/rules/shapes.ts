@@ -124,6 +124,8 @@ export interface Stage extends Named {
   readonly links?: boolean;
   /** The properties a record needs a value for before this stage can be approved. */
   readonly requires?: Ids;
+  /** Null when nobody approves it, so that somebody moves its steps by hand. Otherwise that of the type counts. */
+  readonly approval?: null;
 }
 
 /** Which records and steps a validation or tool is for. */
@@ -219,6 +221,10 @@ export interface Report {
   readonly review?: Review;
 }
 
+/** Where somebody can move a step by hand. */
+export const MOVES = ['to do', 'in progress', 'done'] as const;
+type Moved = (typeof MOVES)[number];
+
 /** The work on the whole record, or on one part, in one stage. */
 export interface Step {
   readonly part?: string;
@@ -233,6 +239,8 @@ export interface Step {
   readonly files?: readonly (Linked | Fixed)[];
   readonly attachments?: readonly (Linked | Fixed)[];
   readonly report?: Report;
+  /** Where somebody moved it last. It only counts in a stage without approval. */
+  readonly moved?: Moved;
   readonly data?: Data;
 }
 

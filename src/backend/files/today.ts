@@ -5,7 +5,7 @@ import { mayReview } from '#backend/rules/report.ts';
 import { belowOf, revisionsOf } from '#backend/rules/revision.ts';
 import type { StagedWork, StagedType } from '#backend/rules/shapes.ts';
 import type { User } from '#backend/rules/team.ts';
-import type { Today } from './history.ts';
+import type { Today } from './works.ts';
 
 /** None while its steps make no plan. */
 export function todayIn(type: StagedType, work: StagedWork, team: readonly User[]): Today | undefined {

@@ -21,7 +21,7 @@ interface Then {
 const NOTHING: Then = { status: undefined, steps: new Map(), handedIn: new Set() };
 
 /** What can change where a step stands. */
-const MOVES: ReadonlySet<Event['what']> = new Set(['created', 'live', 'handed in', 'validated', 'reviewed']);
+const MOVES: ReadonlySet<Event['what']> = new Set(['created', 'moved', 'live', 'handed in', 'validated', 'reviewed']);
 
 /** What the record is now, with its files as they were handed in. */
 export type Now = Pick<CurrentStaged, 'work' | 'ever'>;

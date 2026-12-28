@@ -30,6 +30,10 @@ Assets go through stages, and so do some of the types that extensions add, such 
 - Tell the reviewer what they need to know with `--note`.
 - Record external sources and licenses with `--file-info`. Always credit third-party material.
 
+## Stages without approval
+
+Some stages need no approval, and `glopper show` says so. Hand in their files as usual if they have any, then move the step yourself with `glopper move NAME done --stage STAGE`. It stays Done until someone moves it again, even if its files change.
+
 ## Record the results
 
 `glopper validation ID` explains what a validation proves. Record your finding with `glopper result NAME VALIDATION OUTCOME FINDING --revision REVISION`. `glopper show` gives the revision.

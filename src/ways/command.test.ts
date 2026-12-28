@@ -125,7 +125,7 @@ test('whoever makes or reviews a step sees the files before it and what was said
   expect((await run('show', cake)).text).not.toContain('Approvals');
   await run('review', ...base, 'approved', 'Good.\nGlaze the edge later.', ...revision, ...theo);
   expect((await run('show', cake)).text).toMatch(
-    /\n\nPrevious approved steps\n {2}base, bake \(before lid, bake; top, bake\)\n {4}\w{8} by Ann: art\/lantern-0\/base\.txt\n {4}Review by .*, approved: Good\.\n {4}Glaze the edge later\.\n {6}Taste, pass \(art\/lantern-0\/base\.txt, by Ann, \w{3} \d+\): Sweet\n\n/u,
+    /\n\nPrevious completed steps\n {2}base, bake \(before lid, bake; top, bake\)\n {4}\w{8} by Ann: art\/lantern-0\/base\.txt\n {4}Review by .*, approved: Good\.\n {4}Glaze the edge later\.\n {6}Taste, pass \(art\/lantern-0\/base\.txt, by Ann, \w{3} \d+\): Sweet\n\n/u,
   );
   const step = ['show', cake, '--stage', 'bake', '--part'];
   expect((await run(...step, 'base')).text).toMatch(/\n {2}Files\n {4}art\/lantern-0\/base\.txt\n[^]*Sweet[^]*Good\./u);

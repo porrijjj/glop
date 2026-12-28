@@ -22,7 +22,7 @@
       "many": "Stories",
       "icon": "stories/book",
       "about": "A short scene that plays once, told without voices.",
-      "stages": ["script", "storyboard"],
+      "stages": ["references", "script", "storyboard"],
       "approval": {
         "by": ["person"],
         "open_results": "allowed"
@@ -30,6 +30,14 @@
     }
   ],
   "stages": [
+    {
+      "id": "references",
+      "name": "References",
+      "goal": "Gather reference pictures for the scene, so nobody has to guess what anything looks like.",
+      "done": "Everyone and everything in the scene has a picture.",
+      "holds": "several",
+      "approval": null
+    },
     {
       "id": "script",
       "name": "Script",

@@ -91,6 +91,12 @@ function countProblems({ name, method, tools = [] }: Validation): string[] {
   return [];
 }
 
+/** Nobody would ever give a result, since nobody has to approve anything there. */
+const byHandProblems = ({ stages }: Extension, { name, stages: at }: Validation): string[] =>
+  stages
+    .filter(({ id, approval }) => approval === null && at.includes(id))
+    .map(({ id }) => `${name}: stage ${id} has no approval, so remove ${id} from its stages`);
+
 function methodProblems(extension: Extension, validation: Validation): string[] {
   const { name, method, tools: named = [] } = validation;
   const places = placesOf(extension, validation);
@@ -122,5 +128,5 @@ function methodProblems(extension: Extension, validation: Validation): string[] 
 export const rowProblems = (extension: Extension, row: Validation | Tool): string[] => [
   ...unknownIn(extension, row),
   ...unusableIn(extension, row),
-  ...('method' in row ? methodProblems(extension, row) : []),
+  ...('method' in row ? [...byHandProblems(extension, row), ...methodProblems(extension, row)] : []),
 ];

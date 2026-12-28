@@ -8,7 +8,7 @@ import { findText } from './find.ts';
 import { addPartText, planText, removePartText, setPartText, unplanText } from './parts.ts';
 import { choicesText, projectText, toolsText, validationText, youText } from './project.ts';
 import { showText } from './show.ts';
-import { assignText, handInText, liveText, resultText, reviewText } from './step.ts';
+import { assignText, handInText, liveText, moveText, resultText, reviewText } from './step.ts';
 
 type All = typeof calls;
 
@@ -51,7 +51,7 @@ export const says: { readonly [Name in keyof All]: Text<All[Name]> | null } = {
   file: fileText,
   add: describedText,
   set: describedText,
-  move: recordText,
+  move: moveText,
   resume: recordText,
   assign: assignText,
   archiveUser: archivedText,
