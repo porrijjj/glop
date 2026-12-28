@@ -8,7 +8,7 @@ import type { You } from '#backend/files/you.ts';
 import type { Before } from '#backend/calls/does.ts';
 import { infoProperties } from '#backend/rules/event-info.ts';
 import { isCalled, namesake, unclear, type User, userNamed } from '#backend/rules/team.ts';
-import { refuseUnread } from './unread-team.ts';
+import { refuseGone } from './unread-team.ts';
 
 type Who = NonNullable<TaskEvent['who']>;
 
@@ -55,7 +55,7 @@ export const nameOf = ({ setup }: Now, by: string): string => userWith(setup, by
 export function userIn(now: Before, called: string): string {
   const user = userCalled(now, called);
   if (user) return user.id;
-  refuseUnread(now, called);
+  refuseGone(now, called);
   const names = now.setup.team.map(({ name }) => name);
   const others = names.length > 0 ? `Use an existing user (${names.join(', ')}), or add` : 'Add';
   throw new Refused(
@@ -66,7 +66,7 @@ export function userIn(now: Before, called: string): string {
 /** A user, or the name of anyone who isn't on the team. */
 export function someone(now: Before, called: string): { user: string } | { name: string } {
   const user = userCalled(now, called);
-  if (!user) refuseUnread(now, called);
+  if (!user) refuseGone(now, called);
   if (!user && ID.test(called)) throw new Refused(`No user on the team has ID ${called}`);
   return user ? { user: user.id } : { name: called };
 }

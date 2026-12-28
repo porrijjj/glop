@@ -34,7 +34,7 @@ function currentIn(now: Now, name: string): Current {
   const saved = assetCalled(now, name);
   const here = extensionFor(now, saved);
   const type = here.types.get(saved.text.type);
-  return { saved, here, type, current: currentAsset(type, saved, now.setup.team) };
+  return { saved, here, type, current: currentAsset(type, saved, now.setup.users) };
 }
 
 /** The asset with this name, unless somebody canceled it. */

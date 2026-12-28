@@ -3,6 +3,7 @@ import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Problem } from '#backend/files/problems.ts';
 import { userOf } from '#backend/files/read.ts';
+import { refuseArchived } from './archived.ts';
 
 /** `lost` are the files of users that nobody can read. Any of them can be theirs. */
 export function whyLost(called: string, lost: readonly Problem[]): string | undefined {
@@ -23,7 +24,8 @@ export function refuseLost(called: string, lost: readonly Problem[]): void {
 export const lostUsers = ({ setup: { lost } }: Pick<Now, 'setup'>): readonly Problem[] =>
   lost.filter(({ place }) => userOf(place) !== undefined);
 
-/** The same for the team of a project. */
-export const refuseUnread = (now: Now, called: string): void => {
+/** The same for the team of a project, and for somebody who was on it. */
+export const refuseGone = (now: Now, called: string): void => {
+  refuseArchived(now, called);
   refuseLost(called, lostUsers(now));
 };

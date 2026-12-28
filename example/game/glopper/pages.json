@@ -70,6 +70,13 @@
             "board"
           ],
           "data": "team",
+          "filter": {
+            "not": {
+              "user-status": [
+                "archived"
+              ]
+            }
+          },
           "nest": [
             "records"
           ],

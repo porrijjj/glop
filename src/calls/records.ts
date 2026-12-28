@@ -156,3 +156,24 @@ export const assign = call({
     asset: asset.exactOptional(),
   }),
 });
+
+export const archiveUser = call({
+  kind: 'change',
+  help: 'Remove a user from the team and unassign their open work (past activity keeps their name)',
+  words: ['name'],
+  takes: z.strictObject({ ...inProject, name: record.describe('User ID or name'), ...signed }),
+  gives: gives.extend({
+    /** What nobody is assigned to any more. */
+    work: z.array(row),
+    /** The users they managed, who now have their manager. */
+    reports: z.array(row),
+  }),
+});
+
+export const restoreUser = call({
+  kind: 'change',
+  help: 'Bring an archived user back to the team',
+  words: ['name'],
+  takes: z.strictObject({ ...inProject, name: words.describe('ID or name of the archived user') }),
+  gives,
+});

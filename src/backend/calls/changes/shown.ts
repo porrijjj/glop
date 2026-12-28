@@ -16,6 +16,13 @@ export const shownRecord =
     return { version: after.version, row, names: mentioned.all() };
   };
 
+/** Several records as they are then, in this order. */
+export function shownRows(after: Now, ids: readonly string[]): Pick<Shown, 'names'> & { rows: Shown['row'][] } {
+  const mentioned = new Mentioned(after);
+  const rows = ids.map((id) => rowOf(after, recordNamed(after.db, id), mentioned));
+  return { rows, names: mentioned.all() };
+}
+
 /** The same for one that begins with what another has, with what was wrong there. */
 export const withLeftOut =
   (id: string, leftOut: Given<(typeof fork)['gives']>['leftOut']) =>

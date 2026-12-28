@@ -5,7 +5,7 @@ import type { Own } from './item.ts';
 
 export const listed = (all: Iterable<number | string>) => JSON.stringify([...all]);
 export const LISTED = '(select value from json_each(?))';
-/** Those that something can look at. A user who left or a deleted record isn't there any more. */
+/** Those that something can look at. A deleted record isn't there any more. */
 const HERE = "('tasks', 'assets', 'team')";
 
 export class Naming {

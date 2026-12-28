@@ -86,11 +86,20 @@ export class Items {
   areUsers(property: string, kinds: readonly Kind[]): boolean {
     const other = this.#db.one(
       `select 1 from facts where kind in (select value from json_each(?)) and property = ?
-        and value not in (select id from items where kind in ('team', 'left')) limit 1`,
+        and value not in (select id from items where kind = 'team') limit 1`,
       JSON.stringify(kinds),
       property,
     );
     return other === undefined;
+  }
+
+  /** The tasks, epics and assets that a user is assigned to, by their numbers. For an asset that is only what is left to do. */
+  assignedTo(user: string): number[] {
+    const rows = this.#db.all<[number]>(
+      "select n from facts where kind in ('tasks', 'assets') and property = 'assignee' and value = ? order by n",
+      user,
+    );
+    return rows.map(([item]) => item);
   }
 
   /** The name of a task or an asset with this ID that somebody deleted. Nothing else ever gets its ID. */

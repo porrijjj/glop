@@ -40,7 +40,8 @@
     {"id": "status", "name": "Status", "kind": "choice", "stands": true, "choices": "added", "types": {"epic": "saved", "task": "saved", "asset": "code"}},
     {"id": "user-status", "name": "Status", "kind": "choice", "stands": true, "types": {"user": "code"}, "choices": [
       {"id": "working", "name": "Working", "tone": "blue"},
-      {"id": "free", "name": "Free", "tone": "plain"}
+      {"id": "free", "name": "Free", "tone": "plain"},
+      {"id": "archived", "name": "Archived", "tone": "plain", "hollow": true}
     ]},
     {"id": "status-category", "name": "Status category", "kind": "choice", "plain": true, "types": {"epic": "code", "task": "code", "asset": "code"}, "choices": [
       {"id": "to-do", "name": "To do", "tone": "plain"},
@@ -105,7 +106,7 @@
   ],
   "sections": [
     {"id": "open-work", "name": "Open work", "data": "work", "by": ["assignee"], "filter": {"status-category": "open"}, "group": "status-category", "nest": ["records"], "views": ["table", "grid"], "sort": "-at"},
-    {"id": "direct-reports", "name": "Direct reports", "data": "team", "by": ["manager"], "nest": ["records"], "views": ["grid", "table"], "sort": "name"},
+    {"id": "direct-reports", "name": "Direct reports", "data": "team", "by": ["manager"], "filter": {"not": {"user-status": ["archived"]}}, "nest": ["records"], "views": ["grid", "table"], "sort": "name"},
     {"id": "mentions", "name": "Assets", "data": "work", "from": "mentions", "views": ["grid", "table"], "sort": "-at"},
     {"id": "activity", "name": "Activity", "data": "activity", "by": ["by"], "views": ["timeline"], "sort": "-when", "log": true}
   ],

@@ -113,12 +113,12 @@ export class Records {
       this.#db.run('insert into listed values (?, ?, ?)', id, place, folded(place));
   }
 
-  /** Everyone on the team, when the shared files changed. */
+  /** Every user, when the shared files changed. */
   users(): void {
     const items = userItems(this.#from.setup);
     for (const item of items) this.#keep.put(item);
     const ids = new Set(items.map(({ id }) => id));
-    const before = this.#db.all<[string]>("select id from items where kind in ('team', 'left')");
+    const before = this.#db.all<[string]>("select id from items where kind = 'team'");
     for (const [id] of before) if (!ids.has(id)) this.#keep.only(id, new Set());
   }
 

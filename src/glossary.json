@@ -65,6 +65,7 @@
   "me": "The current user in any user filter, such as Assignee or Requested by (for an agent, the user it acts as). Lets one tab show each user their own work.",
   "team": "The project's list of people and agents who work on it, along with what each one does. A task's assignee is chosen from the team.",
   "user": "A person or an agent role on the project's team. An agent user represents a role with its own instructions (such as Reviewer or Writer), kept across agent models, harnesses, and chats.",
+  "archived": "Status: the user has been removed from the team. Past activity keeps their name and picture, and their open work is unassigned; nobody can assign, ask, or act as them until they are restored. Users are never deleted.",
   "instructions": "How an agent user works: what to do first, what to watch for, and when to ask. Shown first by glopper guide and displayed in a tab beside Details; the description only says what the agent is for.",
   "agent harness": "The program an agent ran in for an event, such as Claude Code or Codex.",
   "agent model": "The AI model an agent used for an event, identified by name and version.",

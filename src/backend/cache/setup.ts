@@ -16,9 +16,9 @@ export type { ExtensionHere };
 
 /** Everything of it that records are made from. */
 export interface Setup {
+  readonly users: readonly User[];
+  /** Those of them who aren't archived, for whatever chooses somebody. */
   readonly team: readonly User[];
-  /** Those who were on the team. Nobody can choose them any more. */
-  readonly left: readonly User[];
   /** The shared files that nobody can read. */
   readonly lost: Shared['lost'];
   /** Where an epic or a task can stand. */
@@ -61,13 +61,14 @@ export interface WholeSetup extends Setup {
 }
 
 /** Anyone who is or was on the team. */
-export const userWith = ({ team, left }: Setup, id: string | undefined): User | undefined =>
-  [...team, ...left].find((user) => user.id === id);
+export const userWith = ({ users }: Setup, id: string | undefined): User | undefined =>
+  users.find((user) => user.id === id);
 
 /** `installed` is what there is on this computer. */
 export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
   const { statuses } = shared.statuses ?? { statuses: [] };
   const { wanted, without, ...needs } = wantedBy(shared.project?.extensions ?? [], installed);
+  const users = usersOf(shared.users);
   const uses = new Set([...installed.own, ...needs.uses]);
   const icons = iconsFor(installed, uses);
   const { notices: ofIcons, pages, properties: own, tags: tagGroups } = iconsIn(shared, { icons, uses, without });
@@ -89,8 +90,8 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
     withAssets,
     uses,
     without,
-    team: usersOf(shared.users, true),
-    left: usersOf(shared.users, false),
+    users,
+    team: users.filter(({ archived }) => !archived),
     lost: shared.lost,
     statuses,
     whyNoStatus: whyNoStatus(shared.lost),

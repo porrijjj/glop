@@ -46,11 +46,25 @@ interface Described {
   readonly instructions?: string | null | undefined;
 }
 
+/** Changes what the file of a user says. */
+function edit(all: Change, id: string, change: (now: formats.User) => formats.User): void {
+  const place = filesIn(all.root).find(([one]) => one === id)?.[1];
+  if (place !== undefined) all.edit(formats.user, place, change);
+}
+
+/** Takes a user off the team, or back. Their file stays, so whatever names them can still say who that is. */
+export const archive = (all: Change, id: string, deleted: boolean): void => {
+  edit(all, id, (now) => ({ ...now, deleted }));
+};
+
+/** Gives a user another manager, or none with `null`. */
+export const manage = (all: Change, id: string, manager: string | null): void => {
+  edit(all, id, (now) => ({ ...now, manager }));
+};
+
 /** Gives a user another description or other instructions, or none with `null`. */
 export function describeUser(all: Change, id: string, { description, instructions }: Described): void {
-  const place = filesIn(all.root).find(([one]) => one === id)?.[1];
-  if (place === undefined) return;
-  all.edit(formats.user, place, ({ instructions: before, ...now }) => {
+  edit(all, id, ({ instructions: before, ...now }) => {
     const after = instructions === undefined ? before : instructions;
     return {
       ...now,
