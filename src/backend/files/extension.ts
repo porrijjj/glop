@@ -15,7 +15,7 @@ import { isOlder, RELEASE, VERSION } from './version.ts';
 
 export const EXTENSION = 'extension.json';
 /** It rises when an `extension.json` that somebody wrote already would stop being valid or mean something else. `needs` says the rest. */
-const FORMAT = 3;
+const FORMAT = 4;
 const GLOPPER = 'glopper';
 /** The guides that Glopper brings, which people read by these names. */
 export const OWN_GUIDES: readonly string[] = ['start', 'making', 'reviewing', 'extending'];
@@ -89,6 +89,8 @@ export interface InstalledExtension extends ForPage {
   readonly programs: NonNullable<SavedExtension['programs']>;
   /** Why nobody can use it, in one sentence. */
   readonly why: string | undefined;
+  /** Set when that is only its format, so a newer version of it can work. */
+  readonly isOutdated: boolean;
   /** What has to be corrected before anybody changes a record of its types. */
   readonly problems: readonly string[];
 }
@@ -107,6 +109,7 @@ export const nothingIn = (id: string, folder: string): InstalledExtension => ({
   prepare: [],
   programs: {},
   why: undefined,
+  isOutdated: false,
   problems: [],
 });
 
@@ -131,6 +134,14 @@ function newer(content: string): Pick<InstalledExtension, 'name' | 'why'> | unde
     : undefined;
 }
 
+/** One in an older format. Its version is what tells whether there is a newer one to get. */
+function outdated(id: string, content: string): Pick<InstalledExtension, 'name' | 'version' | 'why' | 'isOutdated'> {
+  const said = z.looseObject({ format: z.unknown(), name: z.unknown(), version: z.unknown() }).parse(parsed(content));
+  const name = text.safeParse(said.name).data ?? id;
+  const why = `Extension ${name} uses an older format.`;
+  return { name, version: version.safeParse(said.version).data, why, isOutdated: true };
+}
+
 /** What the extension in `from` calls itself. None when Glopper can't use that. */
 export function idIn(content: string, from: string): string | undefined {
   try {
@@ -153,7 +164,8 @@ export function extensionIn(id: string, folder: string, content: string): Instal
   } catch (error) {
     if (!(error instanceof Unreadable)) throw error;
     // The one who uses it can't correct that. Anything else `readable` says as well
-    if (error.format === 'other') return { ...none, why: `Could not read extension ${id}: ${error.message}` };
+    if (error.format === 'older') return { ...none, ...outdated(id, content) };
+    if (error.format === 'newer') return { ...none, why: `Could not read extension ${id}: ${error.message}` };
   }
   const said = readable();
   const all = problems.all.map(({ why }) => why);
@@ -174,7 +186,7 @@ export function extensionIn(id: string, folder: string, content: string): Instal
     version: its,
     about: when,
     guide,
-    forWork: brings.asset_types.length > 0 ? brings : undefined,
+    forWork: brings.types.length > 0 ? brings : undefined,
     ...drawn,
     prepare,
     programs,

@@ -267,7 +267,7 @@ test.each([
   [['find', '--status', 'Lost'], 'Lost is not a value of Status. Use '],
   [['find', '--color', 'red'], 'Cannot filter by color. Use '],
   [['find', '--group', 'color'], 'Cannot group by color. Use '],
-  [['add', 'cake', 'Pie'], 'TYPE: use epic, task, asset, user. See glopper help add'],
+  [['add', 'cake', 'Pie'], 'cake is not a type here. Use epic, task, asset, user'],
   [['comment', 'eggs', ' '], 'TEXT: cannot be empty'],
   [['comment', 'eggs', '--files', 'http://[::1'], '--files: http://[::1 is not a valid web URL'],
   [

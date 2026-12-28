@@ -5,7 +5,7 @@ import * as formats from './formats.ts';
 import { idIn } from './ids.ts';
 import { fewAtATime } from './few.ts';
 import { type Problem, Problems } from './problems.ts';
-import { canHaveFolder, typed } from './of-type.ts';
+import { hasFolder } from '#backend/rules/work.ts';
 import * as places from './places.ts';
 import { type Answer, asked, whyShut } from './shut.ts';
 import { canBeIts, tellShut } from './tell-shut.ts';
@@ -248,8 +248,8 @@ export function nested(records: ReadonlyMap<string, Found>) {
 
 /** Whether one of the folders of the project can be that of a record, as far as anybody knows. */
 function lacksFolder(files: Files, { place }: Found): boolean {
-  const type = new Problems().read(typed, files, places.textOf(place))?.type;
-  return type === undefined || canHaveFolder(type);
+  const type = new Problems().read(formats.typed, files, places.textOf(place))?.type;
+  return type === undefined || hasFolder(type);
 }
 
 export function outline(files: Files): Outline {
@@ -263,7 +263,7 @@ export function outline(files: Files): Outline {
     if (place.startsWith(`${places.HOME}/`)) continue;
     const id = problems.read(formats.marker, files, place)?.work;
     if (id === undefined) continue;
-    if (!records.has(id) && isWhole) problems.add(place, `no asset found with ID ${id}`);
+    if (!records.has(id) && isWhole) problems.add(place, `no record found with ID ${id}`);
     folders.set(id, [...(folders.get(id) ?? []), place]);
   }
   const only = problems.apart(folders);

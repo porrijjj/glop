@@ -7,15 +7,15 @@ afterAll(end);
 
 const CAKE = { name: 'Lantern lantern-0', stage: 'bake' };
 const wholeNow = async () => {
-  const { asset, handIns } = await asking.show(CAKE);
-  const whole = asset?.steps.find(({ id }) => id === 'bake');
+  const { workflow, handIns } = await asking.show(CAKE);
+  const whole = workflow?.steps.find(({ id }) => id === 'bake');
   return { handIns, whole };
 };
 /** Gives the revision that its answer says. */
 async function handIn(file: string, of: { readonly part?: string } = {}) {
   put(root, `art/lantern-0/${file}`, file);
-  const { asset, step } = await asking.handIn({ ...CAKE, ...of, files: [file], by: 'ann' });
-  return asset?.steps.find(({ id }) => id === step)?.revision ?? '';
+  const { workflow, step } = await asking.handIn({ ...CAKE, ...of, files: [file], by: 'ann' });
+  return workflow?.steps.find(({ id }) => id === step)?.revision ?? '';
 }
 
 test('what is over keeps the revision it had, whatever happened to its parts and its plan', async () => {

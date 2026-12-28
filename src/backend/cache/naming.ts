@@ -5,6 +5,8 @@ import { inSql, type Own, WORK } from './item.ts';
 
 export const listed = (all: Iterable<number | string>) => JSON.stringify([...all]);
 export const LISTED = '(select value from json_each(?))';
+/** Items of a type, or of all that extensions bring. Those are of a kind that is called like it. */
+export const OF_TYPE = '? in (items.type, items.kind)';
 /** Those that name others and that something can look at. A deleted record isn't there any more. */
 export const HERE = inSql([...WORK, 'team']);
 
@@ -32,7 +34,7 @@ export class Naming {
     for (const { way, type } of IN_PARTS) {
       const rows = this.#db.all<[number, string, string]>(
         `select n, named, own from naming join items using (n)
-          where property = ? and property in ${LISTED} and type = ? ${some === undefined ? '' : `and n in ${LISTED}`}`,
+          where property = ? and property in ${LISTED} and ${OF_TYPE} ${some === undefined ? '' : `and n in ${LISTED}`}`,
         way,
         properties,
         type,

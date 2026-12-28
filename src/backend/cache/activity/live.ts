@@ -32,7 +32,7 @@ export function liveEvents(
       order: at,
       kind: 'updated',
       says: `${nameOf(key)}: file updated`,
-      workflow: 'in progress',
+      workflowProgress: 'in progress',
       ...madeFor(key, step.live ?? []),
     });
   });

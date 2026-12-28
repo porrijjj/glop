@@ -3,22 +3,15 @@
  * in one sentence.
  */
 import { HELD, isOfOthers, lookOf, type OfOthers } from '#backend/rules/calculation.ts';
-import { definitions, type Filter, type Look, type ValueFrom } from '#backend/rules/definitions.ts';
+import { type Filter, hasType, type Look, type ValueFrom } from '#backend/rules/definitions.ts';
 import { meant, partsOf } from '#backend/rules/filters.ts';
 import { eitherOf, joined, toUse } from '#backend/rules/lists.ts';
 import { extensionOf, isWhole, ownId } from '#backend/rules/whole-ids.ts';
 import { hasAny } from '#backend/rules/work.ts';
 import type { Calculation } from './calculation.ts';
-import { type Around, type Known, knownIn, OF_GLOPPER } from './known-properties.ts';
+import { ALL, type Around, canHave, having, type Known, knownIn, many, OF_GLOPPER } from './known-properties.ts';
 import { ME } from './properties.ts';
 import { refuse, Wrong } from './wrong.ts';
-
-/** What others can name and be counted as. */
-const RECORDS = definitions.types
-  .filter(({ happened, document }) => happened !== true && document !== true)
-  .map(({ id }) => id);
-const many = (types: readonly string[]) =>
-  types.map((type) => definitions.types.find(({ id }) => id === type)?.many ?? type).join(' or ');
 
 /** What `values` can take from what a record holds itself, which are only properties of Glopper. */
 const takenFrom = (list: keyof typeof HELD): string[] => {
@@ -106,7 +99,7 @@ export class Defining {
     const own = (all: ReturnType<typeof partsOf>['has']) =>
       all.map(([named, choices]) => {
         const property = this.#named(named, owner);
-        if (!types.some((type) => type in property.types))
+        if (!canHave(property, types))
           refuse(`cannot filter by ${property.name} because ${many(types)} do not have it`);
         if (!['choice', 'user', 'record'].includes(property.kind))
           refuse(`cannot filter by ${property.name} because only choice, user, and record properties can be filtered`);
@@ -124,16 +117,17 @@ export class Defining {
     }
     if ('by' in look) {
       const by = this.#named(look.by, owner);
-      if (!by.names.includes(type)) refuse(`cannot use by ${look.by} because ${by.name} does not hold ${many([type])}`);
-      const types = RECORDS.filter((one) => one in by.types);
+      if (!hasType(by.names, type)) refuse(`cannot use by ${look.by} because ${by.name} does not hold ${many([type])}`);
+      const types = having(by);
       if (types.length === 0) refuse(`cannot use by ${look.by} because only events have ${by.name}`);
       return { look: { by: by.id, filter: this.#filter(filter, types, owner) }, types, isSeveral: true };
     }
     const { id, name, types, names, several } = this.#named(look.through, owner);
     if (names.length === 0) refuse(`cannot use through ${look.through} because ${name} does not hold records`);
-    if (!(type in types)) refuse(`cannot use through ${look.through} because ${many([type])} do not have ${name}`);
+    if (!canHave({ types }, [type]))
+      refuse(`cannot use through ${look.through} because ${many([type])} do not have ${name}`);
     const own = { through: id, filter: this.#filter(filter, names, owner) };
-    return { look: own, types: names, isSeveral: several.includes(type) };
+    return { look: own, types: names, isSeveral: hasType(several, type) };
   }
 
   /** The property that it takes values from. They have to be ones that it can have itself. */
@@ -141,14 +135,14 @@ export class Defining {
     if ('in' in look && !(OF_GLOPPER.has(named) && named in HELD[look.in]))
       refuse(`cannot take ${named} from ${look.in}${toUse(takenFrom(look.in))}`);
     const taken = this.#named(named, owner);
-    if (!('in' in look) && !types.some((one) => one in taken.types))
+    if (!('in' in look) && !canHave(taken, types))
       refuse(`cannot take ${taken.name} because ${many(types)} do not have it`);
     if (taken.kind !== of.kind) refuse(`takes ${taken.name}, so use kind ${taken.kind}`);
     const missing = taken.names.filter((one) => !of.names.includes(one));
     if (missing.length > 0) refuse(`takes ${taken.name}, so add ${joined(missing)} to of`);
     if (taken.others && !of.others)
       refuse(`takes ${taken.name}, which allows names outside the team, so add "others": true`);
-    if ((isSeveral || types.some((one) => taken.several.includes(one))) && !of.several.includes(type))
+    if ((isSeveral || types.some((one) => hasType(taken.several, one))) && !hasType(of.several, type))
       refuse(`can have several values for ${many([type])}, so add ${type} to several`);
     return taken;
   }
@@ -163,7 +157,7 @@ export class Defining {
   ): Calculation {
     const own = { property: of.id, type };
     if (from === 'itself') {
-      if (!of.names.includes(type))
+      if (!hasType(of.names, type))
         refuse(`"itself" requires ${type === 'user' ? 'kind user, or ' : ''}kind record with ${type} in of`);
       return { ...own, from, types: [] };
     }
@@ -194,7 +188,7 @@ export class Defining {
     if (from === 'itself' || !('values' in from)) return refuse(EVENT);
     const { property, ...look } = from.values;
     if (!('through' in look) || look.through !== 'record' || look.filter) return refuse(EVENT);
-    const types = RECORDS.filter((one) => one !== 'user');
+    const types = ALL.filter((one) => one !== 'user');
     return this.#taken(property, of, 'event', { look, types, isSeveral: false }, owner);
   }
 }

@@ -1,39 +1,38 @@
+/** Adds a record that goes through the stages its type says. */
 import { Refused } from '#backend/cache/refused.ts';
 import type { Before, TakesOf } from '#backend/calls/does.ts';
 import type { Change } from '#backend/files/change.ts';
 import { homeFor } from '#backend/files/home.ts';
-import { stagedWith } from './staged-text.ts';
-import { stagedTypeCalled, stepsFor } from './staged-type.ts';
-import { checkStaged } from './checked.ts';
-import { refuseWithout, withoutValues } from './lines-of-values.ts';
-import { signedIfKnown } from './signed.ts';
+import { madeOf, WORK } from '#backend/files/places.ts';
+import { sentence } from '#backend/rules/type-names.ts';
+import { addWith } from './new-staged.ts';
+import { type Found, stagedTypeCalled, usableType } from './staged-type.ts';
 
-/** Gives its ID. */
-export function addStaged(now: Before, takes: TakesOf<'add'>, all: Change): string {
-  const { name, assetType, folder: called, status, assets } = takes;
-  if ((status ?? assets) !== undefined) throw new Refused('Assets cannot hold other assets or have a manual status');
+/** An asset has files in a folder of the project, and a type of an extension that says what it goes through. Gives its ID. */
+export function addAsset(now: Before, takes: TakesOf<'add'>, all: Change): string {
+  const { name, assetType, folder } = takes;
+  refuseHeld(takes, 'assets');
   if (assetType === undefined) throw new Refused(`Choose an asset type for ${name}`, 'assetType');
-  if (called === undefined) throw new Refused(`Specify a folder for ${name}`, 'folder');
-  const kind = stagedTypeCalled(now, assetType);
-  const type = { type: takes.type, subtype: kind.type.id };
-  const folder = homeFor(all.root, called, (work) => now.items.deleted(work) !== undefined);
-  const empty = {
-    ...type,
-    name,
-    about: null,
-    mentions: [],
-    files: [],
-    properties: withoutValues(now.setup.properties, type.type, type.subtype),
-    steps: stepsFor(kind.type),
-    data: null,
-    fork: null,
-  };
-  const { text, sets } = stagedWith(now, { ...type, text: empty, events: [] }, takes);
-  refuseWithout(now.setup.properties, { ...type, name }, { text, events: sets });
-  const who = signedIfKnown(now, takes);
-  const { id, place } = all.record(text, { what: 'created', ...who }, takes.id);
-  for (const set of sets) all.happened(place, { ...set, ...who });
-  checkStaged(now, kind.here, { ...type, id, place, text, parts: new Map(), events: [], folder });
-  all.own(folder, id);
+  if (folder === undefined) throw new Refused(`Specify a folder for ${name}`, 'folder');
+  const found = stagedTypeCalled(now, assetType);
+  const home = homeFor(all.root, folder, (work) => now.items.deleted(work) !== undefined);
+  const { id } = addWith(now, found, { takes, folder: home }, all);
+  all.own(home, id);
+  return id;
+}
+
+function refuseHeld({ status, assets }: TakesOf<'add'>, many: string): void {
+  if ((status ?? assets) !== undefined)
+    throw new Refused(`${sentence(many)} cannot hold other assets or have a manual status`);
+}
+
+/** A record of a type that an extension brings has its files beside what it says. Gives its ID. */
+export function addStaged(now: Before, found: Found, takes: TakesOf<'add'>, all: Change): string {
+  const { many } = found.type;
+  refuseHeld(takes, many);
+  if ((takes.assetType ?? takes.folder) !== undefined)
+    throw new Refused(`Only assets can have an asset type or folder. Files for ${many} go in ${madeOf(`${WORK}/…`)}`);
+  const { id, place } = addWith(now, usableType(found), { takes, folder: undefined }, all);
+  all.keep(madeOf(place), id);
   return id;
 }

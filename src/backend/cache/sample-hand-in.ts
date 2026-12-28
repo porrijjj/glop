@@ -24,7 +24,7 @@ export function following(root: string, id: string, what: 'handed in' | 'live', 
   return follows.length > 0 ? { follows } : {};
 }
 
-const typeOf = ({ subtype }: SavedStaged) => SETUP.extensionOf(subtype).types.get(subtype);
+const typeOf = ({ stagedType }: SavedStaged) => SETUP.extensionOf(stagedType).types.get(stagedType);
 
 /** What a result or a review of the last hand-in of a record has to name, and the results there are of it. */
 function lastHandIn(root: string, id: string) {

@@ -1,6 +1,7 @@
 /** A new value of a property, as something that happened. */
 import type { Facts } from '#backend/cache/item.ts';
-import { addedFacts, addedRefers, type Whose } from '#backend/cache/made/property-facts.ts';
+import { addedFacts, addedRefers } from '#backend/cache/made/property-facts.ts';
+import type { Whose } from '#backend/rules/shapes.ts';
 import { nameOf } from '#backend/cache/said-names.ts';
 import { type Setup, userWith } from '#backend/cache/setup.ts';
 import type { StagedEvent, TaskEvent } from '#backend/files/events.ts';

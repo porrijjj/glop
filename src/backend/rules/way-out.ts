@@ -1,7 +1,7 @@
 /** What to do about an extension that a project can't use: in Settings for the page, and what to type for the command. */
 import type { Sentence } from './sentence.ts';
 
-const inSettings = (what: string) => `Open Settings > Extensions to ${what} it.`;
+const goTo = (what: string) => `Open Settings > Extensions to ${what} it.`;
 const UPDATE = 'Run glopper install to update it.';
 const asking = (what: string): Sentence => ({
   page: `Ask whoever added it where to get ${what}.`,
@@ -10,11 +10,12 @@ const asking = (what: string): Sentence => ({
 
 export const wayOut = {
   install: (id: string): Sentence => ({
-    page: inSettings('install'),
+    page: goTo('install'),
     typed: `Run glopper install ${id} to install it.`,
   }),
-  add: (id: string): Sentence => ({ page: inSettings('add'), typed: `Run glopper install ${id} to add it.` }),
-  update: { page: inSettings('update'), typed: UPDATE },
+  add: (id: string): Sentence => ({ page: goTo('add'), typed: `Run glopper install ${id} to add it.` }),
+  /** The button for it stands there. */
+  update: { page: goTo('update'), typed: UPDATE, there: '' },
   ask: asking('it'),
   askForNewer: asking('the newer version'),
   /** The command then says what to type to get the one of the project in its place. */

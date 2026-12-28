@@ -14,8 +14,8 @@ afterEach(() => {
 
 /** A bakery that could make pies too, and hasn't yet. */
 function withPies() {
-  const [cake] = EXTENSION.asset_types;
-  const extensions = [installed({ asset_types: [cake, { ...cake, id: 'pie', name: 'Pie' }] })];
+  const [cake] = EXTENSION.types;
+  const extensions = [installed({ types: [cake, { ...cake, id: 'pie', name: 'Pie' }] })];
   const made = bakery(() => ({ ...broughtBy(extensions, []), extensions, types: INSTALLED().types }));
   ({ end } = made);
   return made;

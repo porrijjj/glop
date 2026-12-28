@@ -9,9 +9,9 @@ import { VIEWS } from '#backend/files/view.ts';
 import type { Installed } from './from.ts';
 import { setupOf } from './setup.ts';
 
-/** What the extension that brings its asset types says. */
+/** What the extension that brings its types says. */
 export const EXTENSION = {
-  format: 3,
+  format: 4,
   id: 'cakes',
   name: 'Cakes',
   version: '1.2.0',
@@ -25,9 +25,10 @@ export const EXTENSION = {
     holds: 'several',
     links: id === 'pack',
   })),
-  asset_types: [
+  types: [
     {
       id: 'cake',
+      of: 'asset',
       name: 'Cake',
       about: 'Round.',
       stages: ['bake', 'pack'],

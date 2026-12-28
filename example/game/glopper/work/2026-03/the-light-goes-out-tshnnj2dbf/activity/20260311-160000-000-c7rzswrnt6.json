@@ -1,0 +1,40 @@
+{
+  "format": 3,
+  "what": "handed in",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "agent-harness": "Dockhand",
+      "agent-model": "Tern 4",
+      "agent-effort": "Medium"
+    }
+  },
+  "step": "storyboard",
+  "revision": "14a386c872ea615f93fed8745be8a83f9511898799a17321bb3af3964cb8cfce",
+  "files": [
+    {
+      "path": "storyboard/1-pier-at-dusk.webp",
+      "sha256": "14b43e9b0ecf7cc6087d9eeaa5806614f5bd655a46ce93e58c90cee6646e63d3"
+    },
+    {
+      "path": "storyboard/2-wind.webp",
+      "sha256": "8f15e1427b4fcc077fb97171c5eacc7f731e3bdc8dfed7df1a79f9a417a1adf3"
+    },
+    {
+      "path": "storyboard/3-dark.webp",
+      "sha256": "91b8b50711de74e0fd60f300bf1b7a02a8e2f2d201df364621b73868b7567675"
+    },
+    {
+      "path": "storyboard/4-under-the-pier.webp",
+      "sha256": "59183d899aee3d327eeb5268b2120457a4ccdab6ab4aa08c4fa4cf02d51bf164"
+    },
+    {
+      "path": "storyboard/5-arm.webp",
+      "sha256": "d9d5537e148de03e35323a4d37d6928f30fa9e669a6e097c6ed34c82c4273925"
+    },
+    {
+      "path": "storyboard/6-light.webp",
+      "sha256": "1770bc9c687a65e5bbc7e41d7804a9119a70ff334febbe5bfcf6bd6d620cf14b"
+    }
+  ]
+}

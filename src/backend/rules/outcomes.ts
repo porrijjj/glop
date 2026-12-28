@@ -27,9 +27,9 @@ export const fileOutcome = (
  * The workflow progress of one file. Nobody approves a single file, but one that failed stands apart from the others. Those only wait
  * for the review, unless something failed about all of them or the reviewer asked for changes without naming a file.
  */
-export function fileWorkflow(
+export function fileProgress(
   validations: readonly Validation[],
-  { step, revision, workflow }: StepWorkflow,
+  { step, revision, workflowProgress }: StepWorkflow,
   file: string,
 ): WorkflowProgress {
   const failed = currentReport(step, revision)
@@ -37,5 +37,5 @@ export function fileWorkflow(
     : [];
   if (failed.some((result) => result.file === file)) return 'needs changes';
   const isOnlyOthers = failed.length > 0 && failed.every((result) => result.file !== undefined);
-  return workflow === 'needs changes' && isOnlyOthers ? 'in review' : workflow;
+  return workflowProgress === 'needs changes' && isOnlyOthers ? 'in review' : workflowProgress;
 }

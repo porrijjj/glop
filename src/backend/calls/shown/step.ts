@@ -53,16 +53,16 @@ export function stepOf(
   reports: Reports,
 ): Step {
   const { work, type } = own;
-  const { step, workflow, waiting } = found;
+  const { step, workflowProgress, waiting } = found;
   return {
     id: key,
     stage,
     ...(step.part !== undefined && { part: step.part }),
-    workflow,
+    workflowProgress,
     before: [...before],
     waiting: [...waiting],
     ...own.history.changedSince(key, own.today?.below.get(key) ?? [], (one) => isEdited(own, one)),
-    open: !work.canceled && workflow !== 'waiting' && workflow !== 'done',
+    open: !work.canceled && workflowProgress !== 'waiting' && workflowProgress !== 'done',
     needs: needsOf(own, found, isFresh),
     inherited: work.fork?.inherited[key] !== undefined,
     ...files,

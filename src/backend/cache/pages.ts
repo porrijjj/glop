@@ -3,6 +3,7 @@ import type { Filter } from '#backend/rules/definitions.ts';
 import { asOne, idsOf, toUse } from '#backend/rules/lists.ts';
 import type { IconName } from '#calls/shapes/icons.ts';
 import type { DrawnPage } from './icons.ts';
+import { isSubtype } from './properties.ts';
 import { defaultProblems, pageProblems } from './setting-problems.ts';
 import type { WholeSetup } from './setup.ts';
 import { type SavedTab, type Tab, tabFrom } from './tabs.ts';
@@ -44,18 +45,34 @@ const both = (ofPage: Filter = {}, ofTab: Filter = {}): Filter => ({
   not: { ...ofPage.not, ...ofTab.not },
 });
 
+/**
+ * The filter of a page in one of its tabs. A page about some asset types is also about the validations and tools for them, and
+ * those say with a property of their own which types they are for.
+ */
+function filterIn(data: string | undefined, { not, ...has }: Filter = {}, { all }: WholeSetup['collections']): Filter {
+  const own = all.get(data ?? '')?.properties ?? [];
+  const its = own.find(({ id }) => isSubtype(id));
+  const named = (id: string) => (its && isSubtype(id) && !own.some((one) => one.id === id) ? its.id : id);
+  const inTab = <Of>(filters: Readonly<Record<string, Of>>) =>
+    Object.fromEntries(Object.entries(filters).map(([id, choices]) => [named(id), choices]));
+  return { ...inTab(has), ...(not && { not: inTab(not) }) };
+}
+
 export function pagesOf({ without, uses, views, collections, pages: written, defaultPage }: WholeSetup): Given {
   const tabOf = (tab: SavedTab) => tabFrom(tab, collections.ids);
   const isKnown = (tab: Tab) =>
     tab.data === '' ? viewAlone(tab, { views }) !== undefined : collections.all.has(tab.data);
   const pages = written.map(({ tabs, icon, filter, id, name }: DrawnPage): Page => {
-    const all = tabs.map((tab) => tabOf({ ...tab, filter: both(filter, tab.filter) }));
+    const all = tabs.map((tab) => tabOf({ ...tab, filter: both(filterIn(tab.data, filter, collections), tab.filter) }));
     return { id, name, ...(icon !== undefined && { icon }), tabs: all.filter(isKnown) };
   });
   // The filter of a page with the name of the page, to say what is wrong with it once
   const filters = written.flatMap(({ name, filter, tabs }) =>
     filter
-      ? tabs.map((tab) => ({ page: name, tab: tabOf({ id: tab.id, name: tab.name, data: tab.data ?? '', filter }) }))
+      ? tabs.map(({ id, name: own, data = '' }) => ({
+          page: name,
+          tab: tabOf({ id, name: own, data, filter: filterIn(data, filter, collections) }),
+        }))
       : [],
   );
   const all = { tabs: written.flatMap(({ tabs }) => tabs.map(tabOf)), filters };

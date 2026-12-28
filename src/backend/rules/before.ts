@@ -30,7 +30,7 @@ export function approvedBefore(type: StagedType, work: StagedWork, found: Readon
   return new Map(
     Array.from(found, ([key, { step }]) => [
       key,
-      ((step.files ? own : whole).get(key) ?? []).filter((other) => found.get(other)?.workflow === 'done'),
+      ((step.files ? own : whole).get(key) ?? []).filter((other) => found.get(other)?.workflowProgress === 'done'),
     ]),
   );
 }

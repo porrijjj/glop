@@ -1,0 +1,32 @@
+{
+  "format": 3,
+
+  "type": "stories/story",
+
+  "name": "The light goes out",
+
+  "about": "The scene that introduces the octopus. It plays once, when the player first reaches the end of the pier.",
+
+  "mentions": [],
+
+  "files": [],
+
+  "properties": {
+    "epic": null,
+
+    "requested-by": "n2jvrdrb7r"
+  },
+
+  "steps": [
+    {
+      "stage": "script"
+    },
+    {
+      "stage": "storyboard"
+    }
+  ],
+
+  "data": null,
+
+  "fork": null
+}

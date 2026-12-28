@@ -56,12 +56,12 @@ function placeProblems(key: string, { part, stage }: Step, work: StagedWork, { o
   if (!stages.some((one) => one.id === stage))
     return [
       ...unknown,
-      `Step ${key}: stage ${stage} is not in asset type ${own}. Install a version of its extension that includes it`,
+      `Step ${key}: stage ${stage} is not in type ${own}. Install a version of its extension that includes it`,
     ];
   if (!isPlanned(work, stage))
     return [
       ...unknown,
-      `Step ${key}: stage ${stage} is not planned for the whole asset, so add a step for ${stage} on the whole asset first`,
+      `Step ${key}: stage ${stage} is not planned for the whole record, so add a step for ${stage} on the whole record first`,
     ];
   return unknown;
 }
@@ -154,7 +154,7 @@ export function planOf(type: StagedType, work: StagedWork, besides: readonly str
   refuse(partProblems(work));
   const steps = new Map(work.steps.map((step) => [keyOf(step), step]));
   refuse([
-    ...(steps.size === work.steps.length ? [] : ['Duplicate step in asset plan']),
+    ...(steps.size === work.steps.length ? [] : ['Duplicate step in the plan']),
     ...[...steps.values()].flatMap((step) => stepProblems(step, work, type, steps)),
     ...besides,
   ]);

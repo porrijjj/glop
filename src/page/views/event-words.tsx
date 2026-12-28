@@ -23,8 +23,8 @@ export function What({ shown, event: { says, set } }: { shown: Shown; event: Eve
 }
 
 /** Where the step it is about stood then, or else the record. */
-export function dotOf(shown: Shown, { status, workflow }: Event) {
-  const step = workflow === undefined ? undefined : shown.byId.workflow.get(workflow);
+export function dotOf(shown: Shown, { status, workflowProgress }: Event) {
+  const step = workflowProgress === undefined ? undefined : shown.byId.workflowProgress.get(workflowProgress);
   return step ?? statusOf(shown, { ...(status !== undefined && { status }) }).status ?? {};
 }
 

@@ -8,13 +8,15 @@ afterAll(end);
 
 const CAKE = 'Lantern lantern-0';
 const stepsOf = async (name: string) =>
-  (await asking.show({ name })).asset?.steps.map(({ id, workflow }) => `${id}: ${String(workflow)}`).toSorted();
+  (await asking.show({ name })).workflow?.steps
+    .map(({ id, workflowProgress }) => `${id}: ${String(workflowProgress)}`)
+    .toSorted();
 
 /** Hands in a file for a step and has it approved. */
 async function finish(step: { readonly part?: string }, file: string, fileInfo = {}): Promise<void> {
   const own = { name: CAKE, stage: 'bake', ...step };
-  const { asset, step: id } = await asking.handIn({ ...own, files: [file], note: 'Warm', by: 'ann', fileInfo });
-  const judged = { ...own, revision: asset?.steps.find((one) => one.id === id)?.revision };
+  const { workflow, step: id } = await asking.handIn({ ...own, files: [file], note: 'Warm', by: 'ann', fileInfo });
+  const judged = { ...own, revision: workflow?.steps.find((one) => one.id === id)?.revision };
   if (step.part !== undefined)
     await asking.result({ ...judged, validation: 'taste', outcome: 'pass', finding: 'Sweet', evidence: ['photo.png'] });
   await asking.review({ ...judged, verdict: 'approved', finding: 'Good', by: 'Theo', userType: 'person' });
@@ -32,7 +34,7 @@ test('a fork keeps what is done, and nothing in it changes the original', async 
   await finish({ part: 'top' }, 'top.txt');
   await finish({}, 'idea.txt');
   // Two approvals together, each for a result of its own
-  const top = (await asking.show({ name: CAKE })).asset?.steps.find(({ id }) => id === 'top.bake');
+  const top = (await asking.show({ name: CAKE })).workflow?.steps.find(({ id }) => id === 'top.bake');
   const judged = { name: CAKE, stage: 'bake', part: 'top', revision: top?.revision };
   for (const outcome of ['fail', 'pass'])
     await asking.result({ ...judged, validation: 'taste', where: 'crust', outcome, finding: 'Tried' });

@@ -1,6 +1,7 @@
 /** What sits under what. types.json alone says what can, and in which property they say so. */
-import { definitions } from './definitions.ts';
+import { calledHere, definitions, hasType } from './definitions.ts';
 import { leadsBack, turns, walk } from './graph.ts';
+import { aRecord, nameOf } from './type-names.ts';
 
 type Way = (typeof definitions.parents)[number];
 type Child = Way['children'][number];
@@ -15,21 +16,11 @@ export interface Known {
 /** The parents of a record, by the way it sits under them. */
 export type Parents = Readonly<Record<string, readonly string[]>>;
 
-const typeOf = (id: string) => {
-  const type = definitions.types.find((one) => one.id === id);
-  if (!type) throw new Error(`types.json has no type ${id}`);
-  return type;
-};
-
 /** Every property that names a parent, with the ways and children it is about. */
 const fields = Map.groupBy(
   definitions.parents.flatMap((way) => way.children.map((child) => ({ way, child }))),
   ({ way }) => way.id,
 );
-
-const nameOf = (type: string) => typeOf(type).name.toLowerCase();
-/** Such as a task or an epic. */
-export const aRecord = (type: string) => `${typeOf(type).article} ${nameOf(type)}`;
 
 interface Link {
   readonly way: string;
@@ -60,7 +51,7 @@ export function whyNotHeld(
   const [only = '', ...others] = of;
   const name = `${called} on ${own.name}`;
   const why = whyMissing({ name }, named, found, others.length === 0 ? nameOf(only) : 'record');
-  if (why !== undefined || found?.type === undefined || of.includes(found.type)) return why;
+  if (why !== undefined || found?.type === undefined || hasType(of, found.type)) return why;
   return `${name}: ${found.name} is ${aRecord(found.type)}. Choose ${of.map(aRecord).join(' or ')} instead, or remove it.`;
 }
 
@@ -79,7 +70,8 @@ function read(
   const why = whyMissing(own, named, found, nameOf(wanted));
   if (why !== undefined) return why;
   const { type = wanted, name } = found ?? own;
-  const fit = ways.find(({ way, child }) => way.parent === type && child.type === own.type);
+  const called = calledHere(own.type);
+  const fit = ways.find(({ way, child }) => way.parent === type && child.type === called);
   if (!fit)
     return `${own.name} cannot sit under ${name} because ${aRecord(type)} cannot hold ${aRecord(own.type)}, so pick an allowed parent or remove it.`;
   return { way: fit.way.id, child: at, parent: named };

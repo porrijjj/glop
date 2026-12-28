@@ -1,6 +1,6 @@
 /** The properties that records of some types have: those that types.json lists, and those that extensions and the project add. */
 import { placed } from '#backend/files/entries.ts';
-import { definitions, type OwnProperty, ownProperty } from '#backend/rules/definitions.ts';
+import { definitions, hasType, type OwnProperty, ownProperty, saysFor } from '#backend/rules/definitions.ts';
 import type { Named } from '#backend/rules/lists.ts';
 import { ownColorOf } from '#backend/rules/pills.ts';
 import type { Extension } from '#backend/rules/shapes.ts';
@@ -78,7 +78,7 @@ export const own = (id: string): Property => ours(ownProperty(id));
 const OURS = new Set(definitions.properties.map(({ id }) => id));
 /** The properties that records of these types can have besides those of Glopper. */
 export const addedTo = ({ properties }: Declared, ...types: readonly string[]): readonly Property[] =>
-  properties.filter((one) => !OURS.has(one.id) && types.some((type) => one.types.includes(type))).map(listed);
+  properties.filter((one) => !OURS.has(one.id) && types.some((type) => hasType(one.types, type))).map(listed);
 
 /** Those of Glopper that the project and its extensions add choices to, by their IDs. */
 export const grown = ({ properties }: Declared): Readonly<Record<string, readonly Property[]>> =>
@@ -96,7 +96,7 @@ interface More {
 
 /** All that records of these types have, in order. */
 export function ofTypes(types: readonly string[], { order, added = [], instead = {} }: More): Property[] {
-  const has = (one: OwnProperty) => one.id !== order.id && types.some((type) => type in one.types);
+  const has = (one: OwnProperty) => one.id !== order.id && types.some((type) => saysFor(one.types, type) !== undefined);
   const ofOurs = (one: OwnProperty) => {
     if (!has(one)) return [];
     const others = instead[one.id];

@@ -36,7 +36,7 @@ function useRecordSize(link: Extract<Link, { kind: 'record' }> | undefined, here
   if (error || ((!data || isOther) && lost)) return 'popup';
   if (!data || isOther) return null;
   const shown = shownWith(data.names);
-  if (data.asset || hasTabs(shown, data)) return LARGE;
+  if (data.workflow || hasTabs(shown, data)) return LARGE;
   if (link && here !== placeOver(link) && !lost) return null;
   return shown.byId.typeOf(data.row)?.document === true ? 'popup-text' : 'popup';
 }

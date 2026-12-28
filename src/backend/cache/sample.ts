@@ -87,7 +87,7 @@ export class RandomProject {
     const sample = fill(this.root, (all) => addSample(this.root, all, `lantern-${this.#count}`));
     const steps = [{ stage: 'bake' }, { stage: 'pack' }];
     fill(this.root, (all) => {
-      all.edit(formats.staged, places.textOf(sample.lantern.place), (now) => ({ ...now, steps }));
+      all.edit(formats.staged('asset'), places.textOf(sample.lantern.place), (now) => ({ ...now, steps }));
     });
     this.#samples.push(sample);
   };
@@ -150,7 +150,7 @@ export class RandomProject {
     const epics = this.#samples.filter(() => this.#random.below(3) === 0).map(({ eggs }) => eggs.id);
     const place = places.textOf(this.#sample().lantern.place);
     fill(this.root, (all) => {
-      all.edit(formats.staged, place, (now) => ({
+      all.edit(formats.staged('asset'), place, (now) => ({
         ...now,
         properties: { ...now.properties, epic: epics.length === 0 ? null : epics },
       }));

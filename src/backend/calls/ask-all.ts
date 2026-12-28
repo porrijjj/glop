@@ -83,11 +83,11 @@ export class Asking {
 
   /** A record with its lists and its files. Gives the files that aren't those of the step they came from. */
   async record(name: string): Promise<string[]> {
-    const { sections, asset, files = [] } = await this.show({ name });
+    const { sections, workflow, files = [] } = await this.show({ name });
     await Promise.all(sections.map(({ id }) => this.find({ tab: `${name}/${id}` })));
     for (const { path } of files) await this.file({ path, name });
     const wrong: string[] = [];
-    for (const { id: step, ...own } of asset?.steps ?? [])
+    for (const { id: step, ...own } of workflow?.steps ?? [])
       for (const { path } of [...own.files, ...own.attachments, ...own.live]) {
         const { of } = await this.file({ path, name, step });
         if (of?.step !== step || of.record !== name) wrong.push(path);

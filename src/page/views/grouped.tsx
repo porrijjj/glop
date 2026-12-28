@@ -10,7 +10,7 @@ import { useSetupById } from './named.ts';
 interface Tiled {
   id: string;
   /** How far it is. A file somebody still works on has none. */
-  workflow: WorkflowId | undefined;
+  workflowProgress: WorkflowId | undefined;
   tile: ReactNode;
 }
 
@@ -19,8 +19,8 @@ const WORKING = { id: undefined, name: 'Working', tone: 'blue' } as const;
 export function Grouped({ place, all }: { place: string; all: readonly Tiled[] }) {
   const { setup } = useSetupById();
   const opened = useOpened(place);
-  const groups = [WORKING, ...setup.workflow].flatMap(({ id, name, ...look }) => {
-    const own = all.filter(({ workflow }) => workflow === id);
+  const groups = [WORKING, ...setup.workflowProgress].flatMap(({ id, name, ...look }) => {
+    const own = all.filter(({ workflowProgress }) => workflowProgress === id);
     return own.length > 0 ? [{ id: String(id ?? 'working'), name, look, own }] : [];
   });
   return groups.map(({ id, name, look, own }, i) => {

@@ -1,7 +1,7 @@
 /** What is wrong with the lists of a project. People write them by hand, so each mistake is said in one sentence, with its file. */
 import { PROPERTIES, STATUSES } from '#backend/files/places.ts';
 import type { Properties, Statuses } from '#backend/files/formats.ts';
-import { unknownSubtypes } from '#backend/files/property.ts';
+import { unknownTypes } from '#backend/files/property.ts';
 import { duplicates } from '#backend/rules/lists.ts';
 import { addedProblems } from '#backend/rules/properties.ts';
 import { type Sentence, within } from '#backend/rules/sentence.ts';
@@ -10,7 +10,7 @@ export const inFile = (place: string, all: readonly string[]): string[] => all.m
 
 interface Noticed {
   /** The types of an extension that the project uses. */
-  readonly typesOf: Parameters<typeof unknownSubtypes>[1];
+  readonly typesOf: Parameters<typeof unknownTypes>[1];
   /** About properties whose kind or name can't be used. */
   readonly ofProperties: readonly { readonly name: string; readonly why: Sentence }[];
 }
@@ -22,6 +22,6 @@ export const listProblems = (
 ): Sentence[] => [
   ...inFile(STATUSES, duplicates(statuses, 'status')),
   ...inFile(PROPERTIES, addedProblems(properties, choices)),
-  ...inFile(PROPERTIES, unknownSubtypes({ properties, choices }, typesOf)),
+  ...inFile(PROPERTIES, unknownTypes({ properties, choices }, typesOf)),
   ...ofProperties.map(({ name, why }) => within(why, (one) => `${PROPERTIES}: Property ${name}: ${one}`)),
 ];

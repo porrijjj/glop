@@ -8,6 +8,7 @@ import { reportProblems } from './report.ts';
 import { reachOf, withoutOldReports } from './revision.ts';
 import type { StagedWork, StagedType } from './shapes.ts';
 import type { User } from './team.ts';
+import { nameOf } from './type-names.ts';
 
 /** What an extension adds to a record has to be what it says. */
 const ownDataProblems = (type: StagedType, work: StagedWork): string[] => [
@@ -28,7 +29,8 @@ function filesProblems(type: StagedType, work: StagedWork, earlier: ReadonlySet<
   // What was handed in comes first, so a mistake is said where it was made
   const lists = listsOf(work).map(({ step, files }) => files.map((file) => ({ place: keyOf(step), file })));
   const known = pathsOf(lists.flat()).union(earlier);
-  const owner = { kind: 'asset', definedBy: type.extension.name, properties: type.file_properties } as const;
+  const kind = nameOf(type.record.type);
+  const owner = { kind, definedBy: type.extension.name, properties: type.file_properties };
   return [...new Set(lists.flatMap((list) => infoProblems(list, owner, known)))];
 }
 

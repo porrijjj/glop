@@ -1,4 +1,4 @@
-/** What a command says after it changed something about a step of an asset. */
+/** What a command says after it changed something about a step of a record. */
 import type { Given } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import type { Around } from './around.ts';
@@ -8,21 +8,21 @@ import { nameOf, stepLines } from './steps.ts';
 import { Words } from './words.ts';
 
 type Shown = Given<(typeof calls.result)['gives']>;
-type Step = NonNullable<Shown['asset']>['steps'][number];
+type Step = NonNullable<Shown['workflow']>['steps'][number];
 
 /** What was done, and then where the step stands. */
 export function told(
-  { row, step: id, asset, names }: Pick<Shown, 'row' | 'step' | 'asset' | 'names'>,
+  { row, step: id, workflow, names }: Pick<Shown, 'row' | 'step' | 'workflow' | 'names'>,
   { project }: Around,
   says: (step?: Step) => string,
 ): string[] {
   const words = new Words(project, names);
-  const step = asset?.steps.find((one) => one.id === id);
-  if (!asset || !step) return [`${row.name}, ${id}: ${says()}`];
-  return [`${row.name}, ${nameOf(step, asset, words)}: ${says(step)}`, ...stepLines(row.id, step, asset, words)];
+  const step = workflow?.steps.find((one) => one.id === id);
+  if (!workflow || !step) return [`${row.name}, ${id}: ${says()}`];
+  return [`${row.name}, ${nameOf(step, workflow, words)}: ${says(step)}`, ...stepLines(row.id, step, workflow, words)];
 }
 
-/** On a task it is one of the facts about it, and on an asset it is about one step. */
+/** On a task it is one of the facts about it, and on work with stages it is about one step. */
 export const assignText = (shown: Given<(typeof calls.assign)['gives']>, around: Around): string[] => {
   const { step, ...own } = shown;
   if (step === undefined) return recordText(shown, around);

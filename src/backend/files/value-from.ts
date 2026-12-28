@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { definitions, type ValueFrom } from '#backend/rules/definitions.ts';
 import { eitherOf } from '#backend/rules/lists.ts';
 import { filterOf } from './filter.ts';
-import { anyWord } from './pieces.ts';
+import { isWhole } from '#backend/rules/whole-ids.ts';
+import { anyWord, whole } from './pieces.ts';
 import { inWords, reasons } from './reasons.ts';
 
 const choice = z.union([z.string(), z.boolean()]);
@@ -47,9 +48,10 @@ const SAVED = definitions.types.filter(({ id, happened }) => TYPES.includes(id) 
 function typeFrom(type: string, said: unknown): From {
   if (WITHOUT.has(type))
     return { why: `no record references a ${type}, so nothing can be calculated for it. Remove it` };
-  if (!TYPES.includes(type)) return { why: `unknown type. Use ${eitherOf(TYPES)}` };
+  if (!TYPES.includes(type) && !whole.safeParse(type).success)
+    return { why: `unknown type. Use ${eitherOf([...TYPES, 'EXTENSION/ID if it comes from an extension'])}` };
   const found = valueFrom(said);
-  return 'from' in found && found.from === 'saved' && !SAVED.includes(type)
+  return 'from' in found && found.from === 'saved' && !isWhole(type) && !SAVED.includes(type)
     ? {
         why: `only ${new Intl.ListFormat('en-US').format(SAVED)} can have saved values. Calculate the value or remove this type`,
       }

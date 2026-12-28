@@ -17,6 +17,10 @@
     {
       "id": "props",
       "version": "0.0.0"
+    },
+    {
+      "id": "stories",
+      "version": "0.0.0"
     }
   ]
 }

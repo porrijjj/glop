@@ -40,7 +40,7 @@ export const unplan: Changes<typeof calls.unplan> = (now, { name, stage: called 
   const stage = stageCalled(now, own, called);
   const title = titleOf({ here, work: current.work }, { stage });
   if (type?.optional.includes(stage) !== true)
-    throw new Refused(`${title} is required for every ${type?.name ?? saved.subtype} and cannot be removed`);
+    throw new Refused(`${title} is required for every ${type?.name ?? saved.stagedType} and cannot be removed`);
   const part = [...saved.parts.values()].find(({ steps }) => steps.some((one) => one.stage === stage));
   if (part) throw new Refused(`Part ${part.name} uses stage ${title}. Remove it from that part first`);
   const kept = takenOut(own, (step) => step === stage);

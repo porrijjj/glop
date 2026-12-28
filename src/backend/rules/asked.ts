@@ -2,7 +2,8 @@
 import { asksIn, fitsIn } from './filters.ts';
 import { idsOf } from './lists.ts';
 import { isFor, valueProblems } from './properties.ts';
-import type { StagedWork, StagedType, Choice, ChoiceProperty, Extension, Fitting, Stage } from './shapes.ts';
+import { hasType } from './definitions.ts';
+import type { StagedWork, StagedType, Choice, ChoiceProperty, Extension, Fitting, Stage, Whose } from './shapes.ts';
 import { extensionOf } from './whole-ids.ts';
 
 /** Those that a stage, a validation or a tool names. What is wrong with any other stops nothing. */
@@ -15,8 +16,10 @@ export function askedIn({ properties, stages, validations, tools }: Extension): 
 }
 
 /** The choices that a record of this type has for it. */
-export const choicesFor = (property: ChoiceProperty, type: string): Choice[] =>
-  isFor(property, type) ? property.choices.filter((choice) => isFor(choice, type)) : [];
+export const choicesFor = (property: ChoiceProperty, { type, subtype }: Whose): Choice[] =>
+  hasType(property.types, type) && isFor(property, subtype)
+    ? property.choices.filter((choice) => isFor(choice, subtype))
+    : [];
 
 const saidOf = ({ properties = {} }: StagedWork, id: string) => [properties[id] ?? []].flat();
 
@@ -34,10 +37,10 @@ export interface Unchosen {
  * What a stage requires and the record has no value for yet. One choice is for the whole record, also for its parts. A type
  * that no choice fits has nothing to choose there.
  */
-export function unchosenFor({ id: type, asked }: StagedType, work: StagedWork, { requires = [] }: Stage): Unchosen[] {
+export function unchosenFor({ record, asked }: StagedType, work: StagedWork, { requires = [] }: Stage): Unchosen[] {
   return asked
     .filter(({ id }) => requires.includes(id))
-    .map((property) => ({ property, choices: choicesFor(property, type) }))
+    .map((property) => ({ property, choices: choicesFor(property, record) }))
     .filter(({ property: { id }, choices }) => {
       const said = saidOf(work, id);
       return choices.length > 0 && !choices.some((choice) => said.includes(choice.id));
@@ -48,7 +51,7 @@ export function unchosenFor({ id: type, asked }: StagedType, work: StagedWork, {
  * What is wrong with the values that its rules ask about. A validation could stop applying without a word if Glopper only
  * skipped such a value. Of a property that others add choices to, only those of its own extension matter to its rules.
  */
-export function askedProblems({ id, extension, asked }: StagedType, work: StagedWork): string[] {
+export function askedProblems({ record, extension, asked }: StagedType, work: StagedWork): string[] {
   const isOwn = (value: string | number) => extensionOf(String(value)) === extension.id;
   const values = asked.flatMap((one) => {
     const said = saidOf(work, one.id);
@@ -56,8 +59,7 @@ export function askedProblems({ id, extension, asked }: StagedType, work: Staged
     return own.length > 0 ? [[one.id, own] as const] : [];
   });
   return valueProblems(Object.fromEntries(values), {
-    type: 'asset',
-    subtype: id,
+    ...record,
     properties: asked,
     isHere: () => true,
     lacksChoices: true,
@@ -65,7 +67,7 @@ export function askedProblems({ id, extension, asked }: StagedType, work: Staged
 }
 
 /** Those of these types that have a choice for it. */
-export const typesWith = (property: ChoiceProperty, types: readonly string[]): string[] =>
+export const typesWith = (property: ChoiceProperty, types: readonly Whose[]): Whose[] =>
   types.filter((type) => choicesFor(property, type).length > 0);
 
 /** The property with this ID, if a rule can ask about it. */

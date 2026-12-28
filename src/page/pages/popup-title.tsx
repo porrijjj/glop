@@ -52,6 +52,6 @@ export function useNamed(link: Link) {
   if (link.kind === 'file') return { name: link.path.split('/').at(-1), gone: false };
   if (error) return { name: undefined, gone: true };
   if (link.kind === 'record') return { name: data?.row.name, gone: false };
-  const step = data?.asset?.steps.find(({ id }) => id === link.step);
-  return { name: data?.asset?.parts.find(({ id }) => id === step?.part)?.name, gone: Boolean(data) && !step };
+  const step = data?.workflow?.steps.find(({ id }) => id === link.step);
+  return { name: data?.workflow?.parts.find(({ id }) => id === step?.part)?.name, gone: Boolean(data) && !step };
 }

@@ -38,7 +38,7 @@ export function useSetupById() {
       /** The properties that say where a record itself stands. One that takes a status from others only tells about those. */
       standings: new Set(setup.types.flatMap(({ slots }) => slots.status ?? [])),
       subtypes: new Set<string>(setup.types.flatMap(({ slots }) => slots.subtype ?? [])),
-      workflow: new Map(setup.workflow.map((one) => [one.id, one])),
+      workflowProgress: new Map(setup.workflowProgress.map((one) => [one.id, one])),
       /** What a record is. One whose file can't be read doesn't say. */
       typeOf: ({ type }: { type?: TypeId }) => (type === undefined ? undefined : types.get(type)),
     };

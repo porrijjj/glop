@@ -131,7 +131,7 @@ function anItem(id: string): Item {
   const category = random.one(['to-do', 'in-progress', 'done', 'canceled'] as const);
   const at = `2026-01-0${1 + random.below(9)}T10:00:00.000Z`;
   const comments = [{ resolved: random.below(2) === 0 }];
-  const steps = [{ workflow: random.one(['done', 'in progress', 'waiting']), ...some('by', USERS) }];
+  const steps = [{ workflowProgress: random.one(['done', 'in progress', 'waiting']), ...some('by', USERS) }];
   const link = `https://example.org/${random.below(3)}`;
   const names = isUser
     ? some('manager', USERS)

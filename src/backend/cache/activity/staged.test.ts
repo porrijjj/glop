@@ -23,6 +23,7 @@ function saidAfter(...events: readonly StagedEvent[]) {
   const saved: SavedStaged = {
     type: text.type,
     subtype: text.subtype,
+    stagedType: text.subtype,
     id: 'layer-cake',
     place: 'layer-cake',
     text: { ...text, steps: [{ stage: 'bake' }], data: null, fork: null },
@@ -62,9 +63,9 @@ test('a mistake in one step never hides what happened to the others', () => {
     ),
   ).toMatchObject([
     { name: 'Asset added' },
-    { name: 'Base, bake: in review', row: { workflow: 'in review' } },
-    { name: 'Top, bake: in review', row: { workflow: 'in review' } },
-    { name: 'bake: waiting', row: { workflow: 'waiting' } },
-    { name: 'Top, bake: files updated', row: { workflow: 'in review' } },
+    { name: 'Base, bake: in review', row: { workflowProgress: 'in review' } },
+    { name: 'Top, bake: in review', row: { workflowProgress: 'in review' } },
+    { name: 'bake: waiting', row: { workflowProgress: 'waiting' } },
+    { name: 'Top, bake: files updated', row: { workflowProgress: 'in review' } },
   ]);
 });

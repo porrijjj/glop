@@ -29,7 +29,7 @@ export const projectFor =
       recordTabs: sectionsIn(all, setup.recordTabs),
       types: typesOf(all),
       properties: setup.collections.properties.map((one) => propertyOf(one, now)),
-      workflow: definitions.workflow.map(({ id, name, tone, weak }) =>
+      workflowProgress: definitions.workflow_progress.map(({ id, name, tone, weak }) =>
         Object.assign({ id, name, tone }, weak && { weak }),
       ),
       views: setup.views.map((view) => {

@@ -69,13 +69,13 @@ test('an exact ID wins over a name, and a name that several have is answered wit
 });
 
 test('an asset type goes by its exact ID before a name like it, and two users with one name only by their IDs', async () => {
-  const [cake] = EXTENSION.asset_types;
-  const asset_types = [
+  const [cake] = EXTENSION.types;
+  const types = [
     { ...cake, id: 'jar' },
     { ...cake, id: 'pot', name: 'Pies jar' },
     { ...cake, id: 'cup', name: 'Jar' },
   ];
-  const other = { id: 'pies', name: 'Pies', asset_types, choices: [], tools: [], validations: [] };
+  const other = { id: 'pies', name: 'Pies', types, choices: [], tools: [], validations: [] };
   const { root, here, asking } = bakeryOf(
     installed(),
     extensionIn('pies', '/made-up/pies', JSON.stringify({ ...EXTENSION, ...other })),

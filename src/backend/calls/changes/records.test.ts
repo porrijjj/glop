@@ -25,8 +25,8 @@ const MILK = 'Buy milk lantern-0';
 const by = { by: 'ann' };
 const saved = () => [...look(root).files.keys()];
 const labels = async (name: string) => {
-  const { row, asset, sections, names } = await asking.show({ name });
-  return JSON.stringify([row.properties, asset?.canceled, sections, names]);
+  const { row, workflow, sections, names } = await asking.show({ name });
+  return JSON.stringify([row.properties, workflow?.canceled, sections, names]);
 };
 
 test('an epic is added with its assets, and a task in it with all it says', async () => {
@@ -56,7 +56,7 @@ test('an asset is added with the stages of its type, in a folder that can be the
   put(root, 'art/tart/plan.txt', 'Round');
   const asset = { type: 'asset', name: 'Tart', assetType: 'cake', ...by };
   const { row } = await asking.add({ ...asset, folder: 'art/tart/', properties: { tags: 'small' } });
-  const { asset: own } = await asking.show({ name: row.id });
+  const { workflow: own } = await asking.show({ name: row.id });
   expect(own?.steps.map(({ id }) => id)).toEqual(['bake']); // the other one is optional
   expect(await labels('Tart')).toContain('small');
   await expect(asking.add({ ...asset, folder: 'art/tart' })).rejects.toThrow(

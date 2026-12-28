@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "id": "props",
   "name": "Props",
   "version": "0.0.0",
@@ -10,10 +10,11 @@
       "version": "0.0.0"
     }
   ],
-  "asset_types": [
+  "types": [
     {
       "id": "still",
       "name": "Still prop",
+      "of": "asset",
       "about": "A rigid prop without animation, such as a lantern or boat.",
       "stages": ["sketch", "build", "carve", "paint"],
       "approval": {
@@ -24,6 +25,7 @@
     {
       "id": "moving",
       "name": "Moving prop",
+      "of": "asset",
       "about": "An animated prop, such as a gull.",
       "stages": ["sketch", "build", "carve", "paint", "rehearse"],
       "approval": {

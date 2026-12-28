@@ -24,7 +24,7 @@ interface Comment extends Pick<Commented, 'file' | 'deleted' | 'question' | 'clo
 const keyOf = (part: string | undefined, stage: string) => (part === undefined ? stage : `${part}.${stage}`);
 
 export function stagedNow(
-  { id, subtype, text, parts, events }: SavedStaged,
+  { id, stagedType, text, parts, events }: SavedStaged,
   history = new History(events),
   today?: Today,
 ): StagedWork {
@@ -35,7 +35,7 @@ export function stagedNow(
       Object.assign(part === undefined ? {} : { part }, one, history.step(keyOf(part, one.stage), today)),
     );
   return {
-    type: subtype,
+    type: stagedType,
     properties: valuesOf({ text, events }),
     id,
     name: text.name,

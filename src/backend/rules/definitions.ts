@@ -1,6 +1,7 @@
 import types from './types.json' with { type: 'json' };
 import type { IconName } from '#calls/shapes/icons.ts';
 import type { Named } from './lists.ts';
+import { isWhole } from './whole-ids.ts';
 
 type Ids = readonly string[];
 type Tone = 'plain' | 'blue' | 'green' | 'red';
@@ -32,12 +33,8 @@ export interface Slots {
   readonly end?: string;
 }
 
-/** A type of record. */
-interface RecordType extends Named {
-  readonly article: 'a' | 'an';
-  /** What several are called, as in the middle of a sentence. */
-  readonly many: string;
-  readonly icon: IconName;
+/** What a type of record can do. */
+interface Can {
   /** What stands before its name in a row. */
   readonly picture: 'face' | 'cover';
   readonly view?: 'list';
@@ -48,6 +45,13 @@ interface RecordType extends Named {
   /** It is something that happened, which no record can name. */
   readonly happened?: true;
   readonly slots?: Slots;
+}
+
+/** A type of record. */
+interface RecordType extends Named, Can {
+  /** What several are called, as in the middle of a sentence. */
+  readonly many: string;
+  readonly icon: IconName;
   readonly types?: readonly (Named & { readonly shape: 'circle' | 'square' })[];
 }
 
@@ -63,11 +67,11 @@ interface Parent {
 }
 
 /** Where a step can stand. */
-interface Workflow extends Named {
+interface HowFar extends Named {
   readonly tone: Tone;
   readonly weak?: true;
   /** The status of a record whose steps come to this. */
-  readonly asset?: string;
+  readonly status?: string;
 }
 
 /**
@@ -148,9 +152,11 @@ export interface SectionOfRecords extends Named {
 
 interface Definitions {
   readonly types: readonly RecordType[];
+  /** The same for every type that an extension brings. Wherever something is said for a type, `brought` stands for all of them. */
+  readonly brought: Can;
   readonly parents: readonly Parent[];
   /** From least to most. Several steps together have the first of these that any of them has. */
-  readonly workflow: readonly Workflow[];
+  readonly workflow_progress: readonly HowFar[];
   /** In the order they stand in. */
   readonly properties: readonly OwnProperty[];
   readonly sections: readonly SectionOfRecords[];
@@ -162,6 +168,22 @@ interface Definitions {
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- TypeScript reads each word in a JSON file as any text
 export const definitions = types as Definitions;
 
+/** How types.json calls every type that an extension brings, such as `stories/story`. It calls any other by its ID. */
+export const BROUGHT = 'brought';
+export const calledHere = (type: string): string => (isWhole(type) ? BROUGHT : type);
+
+/** What something says for a type, whether it names that type itself or all that extensions bring. */
+export const saysFor = <Of>(all: Readonly<Record<string, Of>>, type: string): Of | undefined =>
+  all[type] ?? all[calledHere(type)];
+/** Whether a type is among these. */
+export const hasType = (all: Ids, type: string): boolean => all.includes(type) || all.includes(calledHere(type));
+
+const abilities = new Map<string, Can>([
+  ...definitions.types.map((one) => [one.id, one] as const),
+  [BROUGHT, definitions.brought],
+]);
+export const canDo = (type: string): Can | undefined => abilities.get(calledHere(type));
+
 export function ownProperty(id: string): OwnProperty {
   const found = definitions.properties.find((one) => one.id === id);
   if (!found) throw new Error(`types.json has no property ${id}`);
@@ -169,8 +191,7 @@ export function ownProperty(id: string): OwnProperty {
 }
 
 /** Which property fills each slot of a record of this type. Nobody asks for one of these by its ID. */
-export const slotsOf = (type: string | undefined): Slots =>
-  definitions.types.find(({ id }) => id === type)?.slots ?? {};
+export const slotsOf = (type: string | undefined): Slots => (type === undefined ? undefined : canDo(type)?.slots) ?? {};
 
 /** The properties that say where a record itself stands. One that takes a status from others only tells about those. */
 export const standings: ReadonlySet<string> = new Set(definitions.types.flatMap(({ slots }) => slots?.status ?? []));

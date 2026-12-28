@@ -19,9 +19,9 @@ export class Unreadable extends Error {
    * Set when another Glopper saved it, or can have done so since it says no format. Then it can be fine, so nobody
    * should delete it.
    */
-  readonly format: 'other' | 'none' | undefined;
+  readonly format: 'newer' | 'older' | 'none' | undefined;
 
-  constructor(message: string, { format, ...options }: ErrorOptions & { readonly format?: 'other' | 'none' } = {}) {
+  constructor(message: string, { format, ...options }: ErrorOptions & { readonly format?: Unreadable['format'] } = {}) {
     super(message, options);
     this.format = format;
   }
@@ -58,7 +58,7 @@ export function withoutNumber(value: unknown, number: number): unknown {
     format > number
       ? 'requires a newer version of Glopper; update Glopper'
       : 'uses an older format that this version of Glopper cannot read',
-    { format: 'other' },
+    { format: format > number ? 'newer' : 'older' },
   );
 }
 

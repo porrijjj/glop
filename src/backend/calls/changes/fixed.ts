@@ -26,8 +26,9 @@ export function fixedBefore(own: StagedHere, stage: string): Step[] {
   const isFixed = (key: string) => before.has(steps.get(key)?.stage ?? '');
   const fixed = [...steps.keys()].filter(isFixed);
   const wrong = fixed.flatMap((key) => {
-    const { workflow = 'to do' } = stands.get(key) ?? {};
-    if (workflow !== 'done') return [`${called(key)} is ${workflow}. Finish it before forking after it`];
+    const { workflowProgress = 'to do' } = stands.get(key) ?? {};
+    if (workflowProgress !== 'done')
+      return [`${called(key)} is ${workflowProgress}. Finish it before forking after it`];
     const later = (today?.below.get(key) ?? []).filter((other) => !isFixed(other));
     return later.map((other) => `${called(key)} depends on ${called(other)}. Fork at an earlier stage`);
   });

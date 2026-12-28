@@ -6,12 +6,13 @@
  * names them because of others.
  */
 import { lookOf, type Value, valuesOf } from '#backend/rules/calculation.ts';
+import { hasType } from '#backend/rules/definitions.ts';
 import { asksOf, type Calculation, nameIn } from './calculation.ts';
 import { type Database, unpacked } from './database.ts';
 import type { Own } from './item.ts';
 import { addressesOf, nameOfLink } from './link-names.ts';
 import { type Known, Looking, pushed } from './looking.ts';
-import { HERE, LISTED, listed, Naming } from './naming.ts';
+import { HERE, LISTED, listed, Naming, OF_TYPE } from './naming.ts';
 import { note, setNote } from './notes.ts';
 import { sortKey } from './order.ts';
 
@@ -100,7 +101,7 @@ export class FromOthers {
   }
 
   #allOf = (type: string): Set<number> =>
-    new Set(this.#db.all<[number]>("select n from items where type = ? and kind <> 'deleted'", type).map(([n]) => n));
+    new Set(this.#db.all<[number]>(`select n from items where ${OF_TYPE} and kind <> 'deleted'`, type).map(([n]) => n));
 
   /** What nothing calculates any more. What was put in since says it itself now. */
   #takeOutOld(): void {
@@ -167,7 +168,8 @@ export class FromOthers {
   /** The records whose value can be another one now. */
   #touchedIn(one: Calculation): Set<number> {
     // What it was before doesn't count: another type can have the same property saved
-    const isOne = (known: readonly Known[]) => known.at(-1)?.type === one.type;
+    const isOne = (known: readonly Known[]) =>
+      known.slice(-1).some(({ type }) => type !== null && hasType([one.type], type));
     const own = [...this.#fresh].filter((item) => isOne(this.#changes.get(item)?.known ?? []));
     if (one.from === 'itself') return new Set(own);
     const [look, name = ''] = [lookOf(one.from), nameIn(one)];
@@ -177,7 +179,7 @@ export class FromOthers {
     for (const [item, { known, isOther, properties, named }] of this.#changes) {
       const isAsked =
         isOther ||
-        (known.some(({ type }) => type !== null && one.types.includes(type)) &&
+        (known.some(({ type }) => type !== null && hasType(one.types, type)) &&
           asks.some((ask) => properties.has(ask)));
       if ('by' in look && (isAsked || properties.has(name))) for (const id of named.get(name) ?? []) ids.add(id);
       if ('through' in look && isAsked) for (const { id } of known) ids.add(id);
@@ -185,9 +187,9 @@ export class FromOthers {
     }
     const found =
       'by' in look
-        ? this.#db.all<[number]>(`select n from items where type = ? and id in ${LISTED}`, one.type, listed(ids))
+        ? this.#db.all<[number]>(`select n from items where ${OF_TYPE} and id in ${LISTED}`, one.type, listed(ids))
         : this.#db.all<[number]>(
-            `select n from naming join items using (n) where type = ? and property = ? and named in ${LISTED}`,
+            `select n from naming join items using (n) where ${OF_TYPE} and property = ? and named in ${LISTED}`,
             one.type,
             name,
             listed(ids),
@@ -205,7 +207,7 @@ export class FromOthers {
     return this.#db
       .all<[number]>(
         `select distinct n from facts join items using (n)
-          where facts.kind in ${HERE} and property = ? and type = ? and value in ${LISTED}`,
+          where facts.kind in ${HERE} and property = ? and ${OF_TYPE} and value in ${LISTED}`,
         one.property,
         one.type,
         listed(called.flatMap(({ known }) => known.map(({ id }) => id))),

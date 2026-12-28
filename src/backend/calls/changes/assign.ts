@@ -12,7 +12,7 @@ export const assign: Changes<typeof calls.assign> = (now, takes, all) => {
   const { saved } = changeable(now, takes.name);
   if (goesThroughStages(saved)) return assignStep(now, takes, all);
   if ((takes.stage ?? takes.part) !== undefined)
-    throw new Refused(`${saved.text.name} is not an asset. Omit stage and part`);
+    throw new Refused(`${saved.text.name} has no stages. Omit stage and part`);
   const { sets } = valuesWith(now, saved, [['assignee', takes.user]], saved);
   for (const set of sets) all.happened(saved.place, { ...set, ...signedIfKnown(now, takes) });
   return shownRecord(saved.id);

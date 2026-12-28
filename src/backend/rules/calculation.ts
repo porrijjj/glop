@@ -13,7 +13,7 @@ export type Says = (property: string) => readonly Value[];
 
 /** Something a record holds itself, such as a step or a comment. */
 export interface Held {
-  readonly workflow?: string;
+  readonly workflowProgress?: string;
   readonly resolved?: boolean;
   /** The user who works on it. */
   readonly by?: string;
@@ -31,13 +31,17 @@ export function lookOf(from: OfOthers): Look {
 }
 
 /** Once a record is over, nothing in it is left to do, whatever its steps say. */
-export const categoryIn = ({ workflow = '' }: Held, record: Category | undefined): Category =>
-  record !== undefined && isOver(record) ? record : categoryOfStep(workflow);
+export const categoryIn = ({ workflowProgress = '' }: Held, record: Category | undefined): Category =>
+  record !== undefined && isOver(record) ? record : categoryOfStep(workflowProgress);
 
 type Asks = Readonly<Record<string, (one: Held, record: Category | undefined) => Value | undefined>>;
 /** What a filter can ask about what a record holds itself, and what `values` can take from there. */
 export const HELD: Readonly<Record<'steps' | 'comments', Asks>> = {
-  steps: { workflow: ({ workflow }) => workflow, 'status-category': categoryIn, assignee: ({ by }) => by },
+  steps: {
+    'workflow-progress': ({ workflowProgress }) => workflowProgress,
+    'status-category': categoryIn,
+    assignee: ({ by }) => by,
+  },
   comments: { resolved: ({ resolved = false }) => String(resolved) },
 };
 /** `record` is what the one that holds it counts as. */

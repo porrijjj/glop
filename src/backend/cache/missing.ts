@@ -7,7 +7,7 @@ import { isLostIn, readShared } from '#backend/files/read.ts';
 import { byCharacter } from '#backend/rules/lists.ts';
 import { workTypes } from '#backend/rules/work.ts';
 import type { Database } from './database.ts';
-import { inSql, WORK } from './item.ts';
+import { inSql, kindOfWork, WORK } from './item.ts';
 import { Kept } from './kept.ts';
 import { namedBySettings } from './named-extensions.ts';
 import type { WholeSetup } from './setup.ts';
@@ -22,15 +22,23 @@ const namedByRecords = (db: Database): Row[] =>
       where items.kind in ${inSql(WORK)} group by named.value, items.type`,
   );
 
-/** What names it. What records do comes before what only the settings of the project do. */
-const TYPES = [workTypes.toSorted(byCharacter), ['page', 'tab', 'property']];
+/** What names it. What records do comes before what only the settings of the project do. Nobody knows what several of its own types are called. */
+const OTHER = 'record';
+const TYPES = [
+  [...workTypes.toSorted(byCharacter), OTHER],
+  ['page', 'tab', 'property'],
+];
 const MANY: Readonly<Record<string, string>> = { property: 'properties' };
 const counted = (type: string, count: number) => `${count} ${count === 1 ? type : (MANY[type] ?? `${type}s`)}`;
 
 /** What names an extension, such as `4 assets, 1 task`. None when nothing does. */
 function usedBy(id: string, rows: readonly Row[]): string | undefined {
   const countOf = (type: string) =>
-    rows.reduce((sum, [extension, one, count]) => (extension === id && one === type ? sum + count : sum), 0);
+    rows.reduce(
+      (sum, [extension, one, count]) =>
+        extension === id && (kindOfWork(one) === 'brought' ? OTHER : one) === type ? sum + count : sum,
+      0,
+    );
   const all = TYPES.map((types) =>
     types.flatMap((type) => {
       const count = countOf(type);

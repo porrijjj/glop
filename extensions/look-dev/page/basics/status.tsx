@@ -34,7 +34,11 @@ const List = ({ all }: { all: readonly One[] }) => (
 function rowOf(id: string) {
   const { name, stages = [] } = recordOf(id);
   const all = stages.map((stage) => {
-    const { name: says = '', tone = 'plain', weak = false } = WORKFLOW.find((one) => one.id === stage.workflow) ?? {};
+    const {
+      name: says = '',
+      tone = 'plain',
+      weak = false,
+    } = WORKFLOW.find((one) => one.id === stage.workflowProgress) ?? {};
     const of = propertyOf('stage')?.choices?.find((one) => String(one.id) === String(stage.id))?.name ?? '';
     return { name: of, says, tone, weak };
   });

@@ -7,17 +7,10 @@ import type { Setup } from '#backend/cache/setup.ts';
 import type { Values } from '#backend/files/values.ts';
 import { WAYS } from '#backend/rules/calculated.ts';
 import { slotsOf } from '#backend/rules/definitions.ts';
-import { fits, isFor } from '#backend/rules/properties.ts';
+import { fits, isCalculated, isFor, isOf, isSeveral, type Whose } from '#backend/rules/properties.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 
 type Value = string | number;
-
-/** What kind of record it is. */
-export interface Whose {
-  readonly type: string;
-  /** Such as its asset type. */
-  readonly subtype?: string;
-}
 
 /** Which kind of its type it is, as a value of the property that says so. */
 export function subtypeFacts({ type, subtype }: Whose): Facts {
@@ -42,11 +35,11 @@ function suits(property: Added, value: Value, { subtype }: Whose, { whyWithout }
 /** The properties that such a record has values for. One that doesn't fit is a problem, and nothing to show. */
 const valuesIn = (values: Values, whose: Whose, added: AddedProperties): [Added, Value[]][] =>
   added.withOwn.flatMap((property): [Added, Value[]][] => {
-    const { id, kind, types, calculated = [], several = [], fixed } = property;
+    const { id, kind, fixed } = property;
     const { type } = whose;
     const said = [values[id] ?? []].flat();
-    if (said.length === 0 || !isFor(property, whose.subtype)) return [];
-    if (!types.includes(type) || calculated.includes(type) || (said.length > 1 && !several.includes(type))) return [];
+    if (said.length === 0 || !isOf(property, whose) || isCalculated(property, type)) return [];
+    if (said.length > 1 && !isSeveral(property, type)) return [];
     if (fixed !== undefined) return said.length > 0 ? [[property, said.map(String)]] : [];
     const fitting = [...new Set(said)].filter((value) => suits(property, value, whose, added));
     // There is nothing to show of a number that is 0

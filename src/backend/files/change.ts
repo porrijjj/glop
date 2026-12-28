@@ -6,7 +6,7 @@ import { tooEarly } from './clock.ts';
 import * as formats from './formats.ts';
 import { fingerprint, newId } from './ids.ts';
 import { type Format, read, Unreadable, written, writtenAfter, writtenApart } from './json.ts';
-import { type AnyEvent, eventOf, type EventOf, typed } from './of-type.ts';
+import { type AnyEvent, eventOf, type EventOf } from './of-type.ts';
 import * as places from './places.ts';
 import { type Copy, NotSaved, refusedIn, type Write } from './write.ts';
 
@@ -70,7 +70,7 @@ export class Change {
   /** Makes a record with its first event, and returns its ID and folder. */
   record<Text extends formats.Work>(text: Text, first: EventOf<Text>, id = newId()): { id: string; place: string } {
     const place = places.newRecord(text.name, id);
-    this.add<formats.Work>(formats.work, places.textOf(place), text);
+    this.add<formats.Work>(formats.work(text.type), places.textOf(place), text);
     this.happened(place, first);
     return { id, place };
   }
@@ -155,7 +155,7 @@ export class Change {
     const known = this.#types.get(record);
     if (known !== undefined) return known;
     const place = places.textOf(record);
-    const { type } = saysIn(typed, place, (this.#writes.get(place) ?? this.#saved(place)).content);
+    const { type } = saysIn(formats.typed, place, (this.#writes.get(place) ?? this.#saved(place)).content);
     this.#types.set(record, type);
     return type;
   }

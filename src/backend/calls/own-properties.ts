@@ -1,9 +1,12 @@
 /** The properties of Glopper itself that somebody can say a value for, with what to know about each. */
 import { OF_GLOPPER } from '#backend/cache/added.ts';
-import { definitions } from '#backend/rules/definitions.ts';
+import { BROUGHT, definitions } from '#backend/rules/definitions.ts';
 
 const manyOf = (types: readonly string[]) =>
-  new Intl.ListFormat('en-US').format(definitions.types.flatMap(({ id, many }) => (types.includes(id) ? many : [])));
+  new Intl.ListFormat('en-US').format([
+    ...definitions.types.flatMap(({ id, many }) => (types.includes(id) ? many : [])),
+    ...(types.includes(BROUGHT) ? ['work of other types'] : []),
+  ]);
 
 export const ownProperties = OF_GLOPPER.map(({ id, name, types, from, several = [], required }) => {
   const saved = types.filter((type) => from[type] === 'saved');

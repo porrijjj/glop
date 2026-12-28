@@ -16,7 +16,7 @@ interface Shows {
   readonly folder?: string;
   readonly stages?: readonly {
     readonly id: string;
-    readonly workflow?: string;
+    readonly workflowProgress?: string;
     readonly planned: number;
     readonly finished: number;
   }[];
@@ -36,7 +36,7 @@ interface Shows {
 }
 export type EventRow = Pick<
   Happening,
-  'who' | 'set' | 'status' | 'workflow' | 'text' | 'files' | 'made' | 'results' | 'beside' | 'comment'
+  'who' | 'set' | 'status' | 'workflowProgress' | 'text' | 'files' | 'made' | 'results' | 'beside' | 'comment'
 > & {
   /** When it happened, if its place among the others says something else. */
   readonly at?: string;

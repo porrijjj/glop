@@ -4,16 +4,17 @@ import type { TakesOf } from '#backend/calls/does.ts';
 import type { Change } from '#backend/files/change.ts';
 import * as formats from '#backend/files/formats.ts';
 import { textOf } from '#backend/files/places.ts';
-import { stagedCalled } from './changeable.ts';
+import { assetCalled } from './changeable.ts';
 import { choose } from './choose.ts';
 import { inOrder, refuseWithout, withoutValues } from './lines-of-values.ts';
 import { signedIfKnown } from './signed.ts';
 import { taskWith } from './task-text.ts';
 
-/** Each record with stages says itself which epics it is in. */
+/** Each asset says itself which epics it is in. */
 function gather(now: Before, assets: readonly string[], epic: string, all: Change): void {
   for (const name of assets) {
-    all.edit(formats.staged, textOf(stagedCalled(now, name).place), (text) => {
+    const { place, type } = assetCalled(now, name);
+    all.edit(formats.staged(type), textOf(place), (text) => {
       const epics = new Set([text.properties['epic'] ?? [], epic].flat().map(String));
       return { ...text, properties: inOrder(Object.entries({ ...text.properties, epic: [...epics] })) };
     });
@@ -21,8 +22,8 @@ function gather(now: Before, assets: readonly string[], epic: string, all: Chang
 }
 
 /** Gives its ID. */
-export function addTask(now: Before, takes: TakesOf<'add'>, all: Change): string {
-  const { type, name, status, assets } = takes;
+export function addTask(now: Before, type: string, takes: TakesOf<'add'>, all: Change): string {
+  const { name, status, assets } = takes;
   if ((takes.assetType ?? takes.folder) !== undefined)
     throw new Refused('Only assets can have an asset type or folder');
   if (assets && type === 'task') throw new Refused('Only epics can hold assets. Use --mentions on a task instead');
@@ -35,7 +36,7 @@ export function addTask(now: Before, takes: TakesOf<'add'>, all: Change): string
     about: null,
     mentions: [],
     files: [],
-    properties: withoutValues(now.setup.properties, type),
+    properties: withoutValues(now.setup.properties, { type }),
   };
   const who = signedIfKnown(now, takes);
   const { text, sets } = taskWith(now, { text: empty, events: [] }, takes);

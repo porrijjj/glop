@@ -13,7 +13,7 @@ import {
   property,
   type PropertyKind,
   propertyKind,
-  unknownSubtypes,
+  unknownTypes,
 } from './property.ts';
 import { RECORD_TABS, recordTab, type Section, section, SECTIONS } from './section.ts';
 import { type View, view, VIEWS } from './view.ts';
@@ -91,7 +91,7 @@ export const broughtForPage = ({
 /** What is wrong with their IDs and with the types that they name, one sentence each. */
 export const pageProblems = (
   { fileTypes, views, sections, recordTabs, properties, choices: more, propertyKinds }: ForPage,
-  typesOf: Parameters<typeof unknownSubtypes>[1],
+  typesOf: Parameters<typeof unknownTypes>[1],
 ): string[] => [
   ...duplicates(fileTypes, 'file type'),
   ...duplicates(
@@ -106,7 +106,7 @@ export const pageProblems = (
     .map(({ id }) => `${id} is both a section and a tab. Show it as only one of them`),
   ...duplicates(propertyKinds, 'property kind'),
   ...addedProblems(properties, more),
-  ...unknownSubtypes({ properties, choices: more }, typesOf),
+  ...unknownTypes({ properties, choices: more }, typesOf),
 ];
 
 /** What it names an icon for. */
@@ -117,6 +117,7 @@ interface Naming {
 interface WithIcons extends Pick<Said, 'icons' | 'file_types' | 'views' | 'properties'> {
   readonly id: string;
   readonly file_properties?: readonly Naming[];
+  readonly types?: readonly Naming[];
 }
 
 /** An extension only knows the icons of Glopper and its own. One sentence for each other that it names. */
@@ -127,6 +128,7 @@ export function strangeIcons({
   views = [],
   properties = [],
   file_properties = [],
+  types = [],
 }: WithIcons): string[] {
   const known = new Set(Object.keys(own).map((id) => wholeId(extension, id)));
   const strange = (what: string, all: readonly Naming[]) =>
@@ -139,6 +141,7 @@ export function strangeIcons({
       return `${what} ${name}: ${why}`;
     });
   return [
+    ...strange('Type', types),
     ...strange('File type', file_types),
     ...strange('View', views),
     ...strange('Property', properties),

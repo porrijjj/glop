@@ -62,7 +62,8 @@ function reasonsIn(issue: Issue, above: readonly PropertyKey[]): string[] {
   const path = [...above, ...issue.path];
   const at = (why: string) => [path.length > 0 ? `${path.join('.')}: ${why}` : why];
   if (issue.code !== 'invalid_union') return at(issue.message);
-  if ('options' in issue && Array.isArray(issue.options)) return at(`use ${either(issue.options)}`);
+  if (issue.message === UNWORDED && 'options' in issue && Array.isArray(issue.options))
+    return at(`use ${either(issue.options)}`);
   const [nearest, ...others] = issue.errors
     .filter((issues) => !isOther(issues))
     .toSorted((a, b) => a.length - b.length);

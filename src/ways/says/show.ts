@@ -6,7 +6,7 @@ import { listLines } from './find.ts';
 import { lacking } from './project.ts';
 import { rowLine } from './row.ts';
 import { commandFor } from './cut.ts';
-import { assetBlocks } from './steps.ts';
+import { workflowBlocks } from './steps.ts';
 import { count, inside, Words } from './words.ts';
 
 type Shown = Given<(typeof calls.show)['gives']>;
@@ -78,7 +78,7 @@ export async function showText(
     sections,
     problems,
     files = [],
-    asset,
+    workflow,
     step,
     handIns,
     comment,
@@ -87,7 +87,7 @@ export async function showText(
   const words = new Words(around.project, names);
   const { problems: _, ...own } = row;
   if (comment) return [rowLine(own, words), '', ...commentLines(comment, words)];
-  const one = asset?.steps.find(({ id }) => id === step);
+  const one = workflow?.steps.find(({ id }) => id === step);
   const lists: string[][] = [];
   for (const section of step === undefined ? sections : [])
     if (section.id !== logIn(around)) lists.push(await sectionLines(row.id, section, around));
@@ -100,7 +100,7 @@ export async function showText(
     problems.map((problem) => `Problem: ${problem}`),
     about?.split('\n') ?? [],
     instructions === undefined ? [] : ['Instructions', ...instructions.split('\n')],
-    ...(asset ? assetBlocks({ id: row.id, asset, words, isFresh, handIns }, step) : []),
+    ...(workflow ? workflowBlocks({ id: row.id, workflow, words, isFresh, handIns }, step) : []),
     listed.length > 0 ? ['Files', ...listed] : [],
     ...lists,
     hasComments(shown, around) && !isFresh ? await openComments(row.id, around, step) : [],

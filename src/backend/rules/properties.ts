@@ -1,8 +1,11 @@
-import { definitions, ownProperty, slotsOf } from './definitions.ts';
+import { definitions, hasType, ownProperty, slotsOf } from './definitions.ts';
 import { duplicates, idsOf, instead } from './lists.ts';
 import { address } from '#calls/shapes/address.ts';
-import type { Property, RecordProperty } from './shapes.ts';
+import type { Property, RecordProperty, Whose } from './shapes.ts';
+import { nameOf, recordsOf } from './type-names.ts';
 import { extensionOf, ownId } from './whole-ids.ts';
+
+export type { Whose };
 
 /** Nobody can add another property with one of these IDs, whatever has it. */
 const RESERVED = new Set(idsOf(definitions.properties));
@@ -23,6 +26,16 @@ const isText = (value: unknown) => typeof value === 'string' && value.trim() !==
 /** Whether a property or a choice is for records of this subtype, such as an asset type. */
 export const isFor = ({ subtypes }: Pick<RecordProperty, 'subtypes'>, subtype: string | undefined): boolean =>
   subtypes === undefined || (subtype !== undefined && subtypes.includes(subtype));
+
+type Having = Pick<RecordProperty, 'types' | 'subtypes'>;
+/** Whether a record of this type can have a property. */
+export const isOf = (one: Having, { type, subtype }: Whose): boolean => hasType(one.types, type) && isFor(one, subtype);
+/** Whether nobody can say a value for it, since it is calculated there. */
+export const isCalculated = ({ calculated = [] }: Pick<RecordProperty, 'calculated'>, type: string): boolean =>
+  hasType(calculated, type);
+/** Whether it can have several values there. */
+export const isSeveral = ({ several = [] }: Pick<RecordProperty, 'several'>, type: string): boolean =>
+  hasType(several, type);
 
 type Holds = Pick<RecordProperty, 'kind' | 'choices'>;
 const FITS: Readonly<Record<Holds['kind'], (value: unknown, property: Holds) => boolean>> = {
@@ -94,10 +107,7 @@ export const addedProblems = (
     .map(({ id, name }) => `Property ${name} conflicts with the reserved glopper option --${id}. Choose another ID`),
 ];
 
-interface Known {
-  readonly type: string;
-  /** Such as its asset type. */
-  readonly subtype?: string;
+interface Known extends Whose {
   readonly properties: readonly RecordProperty[];
   /** Whether an extension can be used here, or the project's own properties without one. Nobody can say anything about the values of others. */
   readonly isHere: (extension: string) => boolean;
@@ -105,10 +115,10 @@ interface Known {
   readonly lacksChoices?: true;
 }
 
-/** What a sentence calls the subtype of a record. */
+/** What a sentence calls the finer type of a record, or its type when it has no finer one. */
 const subtypeOf = (type: string): string => {
-  const { subtype = '' } = slotsOf(type);
-  return ownProperty(subtype).name.toLowerCase();
+  const { subtype } = slotsOf(type);
+  return subtype === undefined ? nameOf(type) : ownProperty(subtype).name.toLowerCase();
 };
 
 /** Why it can't have this one value. */
@@ -137,13 +147,13 @@ export const valueProblems = (values: Readonly<Record<string, unknown>>, known: 
         : `Extension ${extension} has no property with ID ${ownId(id)}`;
     }
     const { name, types, calculated = [], several = [], fixed, grows } = property;
-    if (!types.includes(type)) return `Property ${name} does not apply to ${type}s. Remove it`;
+    if (!hasType(types, type)) return `Property ${name} does not apply to ${recordsOf(type)}. Remove it`;
     if (!isFor(property, known.subtype))
       return `Property ${name} is not available for this ${subtypeOf(type)}. Remove it`;
-    if (calculated.includes(type)) return `${name} is calculated and cannot be set in a file. Remove it`;
+    if (hasType(calculated, type)) return `${name} is calculated and cannot be set in a file. Remove it`;
     if (fixed !== undefined) return [];
     const all: unknown[] = [value].flat();
-    if (all.length > 1 && !several.includes(type))
+    if (all.length > 1 && !hasType(several, type))
       return `${name} can only have one value, but has ${all.length}. Keep one and remove the rest.`;
     // Nobody can say anything about a choice of an extension that isn't here either
     const here = grows ? all.filter((one) => isHere(extensionOf(String(one)))) : all;

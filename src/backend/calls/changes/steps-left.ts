@@ -7,8 +7,8 @@ import { categoryOfStep } from '#backend/rules/statuses.ts';
 
 /** The steps of a record that a user still has to do, also while its extension is missing. */
 export function stepsLeft({ setup, look }: Now, work: SavedStaged, user: string): string[] {
-  const standing = standingOf(work, { ...setup.extensionOf(work.subtype), setup }, { look });
-  return Array.from(stepsOf(standing, setup)).flatMap(([key, { workflow, by }]) =>
-    by === user && !isOver(categoryOfStep(workflow)) ? key : [],
+  const standing = standingOf(work, { ...setup.extensionOf(work.stagedType), setup }, { look });
+  return Array.from(stepsOf(standing, setup)).flatMap(([key, { workflowProgress, by }]) =>
+    by === user && !isOver(categoryOfStep(workflowProgress)) ? key : [],
   );
 }

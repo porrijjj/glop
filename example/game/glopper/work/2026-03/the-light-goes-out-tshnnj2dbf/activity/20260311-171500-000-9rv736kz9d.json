@@ -1,0 +1,19 @@
+{
+  "format": 3,
+  "what": "validated",
+  "who": {
+    "user": "8mnn4v2jsp",
+    "info": {
+      "agent-harness": "Quayside",
+      "agent-effort": "Extra high"
+    }
+  },
+  "step": "storyboard",
+  "hand_in": "c7rzswrnt6",
+  "built_on": {
+    "script": "vpvv62h2s3"
+  },
+  "finding": "Retold all six frames in order without the script. The arm in frame 5 was clear at once.",
+  "validation": "without-words",
+  "outcome": "pass"
+}

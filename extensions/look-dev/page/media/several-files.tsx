@@ -28,8 +28,8 @@ const BADGES: readonly (readonly [name: string, file: File])[] = [
 ];
 
 function ByProgress() {
-  const { workflow } = useProject().setup;
-  const at = (name: string) => workflow.find((one) => one.name === name)?.id;
+  const { workflowProgress } = useProject().setup;
+  const at = (name: string) => workflowProgress.find((one) => one.name === name)?.id;
   const all: [File, string][] = [
     [outline, 'Needs changes'],
     [boat, 'In review'],
@@ -41,7 +41,7 @@ function ByProgress() {
       place="look-dev/shelf"
       all={all.map(([file, far]) => ({
         id: file.path,
-        workflow: at(far),
+        workflowProgress: at(far),
         tile: <FileTile key={file.path} file={file} />,
       }))}
     />

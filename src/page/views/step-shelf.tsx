@@ -11,8 +11,12 @@ function tileOf(file: File, kind: string) {
 
 export function StepShelf({ place, step }: { place: string; step: Step }) {
   const all = [
-    ...step.live.map((file) => ({ id: file.path, workflow: undefined, tile: tileOf(file, 'live') })),
-    ...step.files.map((file) => ({ id: file.path, workflow: file.workflow, tile: tileOf(file, 'handed in') })),
+    ...step.live.map((file) => ({ id: file.path, workflowProgress: undefined, tile: tileOf(file, 'live') })),
+    ...step.files.map((file) => ({
+      id: file.path,
+      workflowProgress: file.workflowProgress,
+      tile: tileOf(file, 'handed in'),
+    })),
   ];
   return <Grouped place={place} all={all} />;
 }

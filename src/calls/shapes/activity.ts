@@ -156,7 +156,7 @@ export const event = z.object({
   set: z.object({ property: propertyId, value }).exactOptional(),
   /** Where the record, or the step it is about, stood then. */
   status: choiceId.exactOptional(),
-  workflow: workflowId.exactOptional(),
+  workflowProgress: workflowId.exactOptional(),
   /** Markdown. */
   text: z.string().exactOptional(),
   files: z.array(file).exactOptional(),

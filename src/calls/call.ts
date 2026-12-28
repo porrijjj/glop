@@ -55,10 +55,10 @@ export const inProject = { project: projectId.describe('The project') };
 
 export const record = words.describe('Record ID, name, or a unique prefix').meta({ isRecord: true }); // so a terminal also takes a link to one
 
-/** A step of an asset. */
+/** A step of a record. */
 export const atStep = {
   stage: words.optional().describe('Stage ID or name. Omit when only one stage applies'),
-  part: words.optional().describe('Part ID or name. Omit for the whole asset'),
+  part: words.optional().describe('Part ID or name. Omit for the whole record'),
 };
 
 /** For what tells an agent what to follow. */

@@ -26,10 +26,10 @@ const work = (id: string, type: string, category: Category, names: Own['names'],
   item(id, type, { names, row: { status: { id: category, category }, detail } });
 
 const STEPS = [
-  { workflow: 'done', by: 'before' },
-  { workflow: 'in review', by: 'maker' },
-  { workflow: 'needs changes', by: 'maker' },
-  { workflow: 'waiting', by: 'next' },
+  { workflowProgress: 'done', by: 'before' },
+  { workflowProgress: 'in review', by: 'maker' },
+  { workflowProgress: 'needs changes', by: 'maker' },
+  { workflowProgress: 'waiting', by: 'next' },
 ];
 const ITEMS = [
   ...['maker', 'next', 'before', 'idle'].map((id) => item(id, 'user', {})),
@@ -37,7 +37,13 @@ const ITEMS = [
   work('eggs', 'task', 'done', { epic: 'party' }),
   work('milk', 'task', 'canceled', { epic: 'party', assignee: 'idle' }),
   work('lantern', 'asset', 'in-progress', { epic: ['party'], assignee: ['maker', 'next', 'before'] }, { steps: STEPS }),
-  work('boat', 'asset', 'canceled', { assignee: ['idle'] }, { steps: [{ workflow: 'in progress', by: 'idle' }] }),
+  work(
+    'boat',
+    'asset',
+    'canceled',
+    { assignee: ['idle'] },
+    { steps: [{ workflowProgress: 'in progress', by: 'idle' }] },
+  ),
 ];
 
 test('a step counts for whoever works on it, an asset once, and nothing that is over or resolved', () => {

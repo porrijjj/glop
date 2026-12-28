@@ -1,5 +1,5 @@
 /** Reads what the saved files of a project say. */
-import { hasStages } from '#backend/rules/work.ts';
+import { hasFolder, hasStages } from '#backend/rules/work.ts';
 import { tooEarly } from './clock.ts';
 import { stagedEvent, taskEvent, type StagedEvent, type TaskEvent } from './events.ts';
 import * as formats from './formats.ts';
@@ -32,7 +32,8 @@ export const isDeleted = ({ events }: SavedRecord): boolean => events.some(({ wh
 
 export type SavedTask = Saved<formats.Task, TaskEvent>;
 export interface SavedStaged extends Saved<formats.StagedWork, StagedEvent> {
-  readonly subtype: string;
+  /** The type of an extension that says which stages it has: its finer type, or its own when that is from one. */
+  readonly stagedType: string;
   /**
    * The wrong values that are in its files and in nothing here, each with the ID of the event it is in. Whatever is written
    * from here into a new file has to name those it lacks.
@@ -184,9 +185,7 @@ export function readShared(files: Files): Read<Shared> {
 
 /** Its files are in its own folder, so no other one is ever looked into for it. */
 function readTask(reader: Reader, found: Found, text: formats.Task): SavedTask {
-  const { id, place, folder } = found;
-  if (folder !== undefined)
-    reader.problems.add(places.markerIn(folder), `${id} is not an asset, so it has no folder; delete this file`);
+  const { id, place } = found;
   return { id, type: text.type, place, text, events: saidNow(reader.events(taskEvent, found)) };
 }
 
@@ -201,12 +200,28 @@ const withPlaces = (event: Placed<StagedEvent>, record: string): Placed<StagedEv
     ? { ...event, files: event.files.map((file) => withPlace(file, record)) }
     : event;
 
+/** Where the files of a record with stages are, as `Found` says it. */
+function filesOf({ place, folder, shut = [] }: Found, type: string): Pick<SavedStaged, 'folder' | 'shut'> {
+  return hasFolder(type) ? { folder, shut } : { folder: places.madeOf(place) };
+}
+
 function readStaged(reader: Reader, found: Found, text: formats.StagedWork): SavedStaged {
-  const { id, place, folder, shut = [] } = found;
+  const { id, place } = found;
   const { type, subtype } = text;
   const events = saidNow(reader.events(stagedEvent, found)).map((event) => withPlaces(event, place));
   const parts = reader.there(formats.part, inFolder(found.files, places.partsOf(place)), places.wordOf);
-  return { id, type, subtype, place, text, parts, events, folder, shut, leftOut: reader.leftOut };
+  return {
+    id,
+    type,
+    ...(subtype !== undefined && { subtype }),
+    stagedType: subtype ?? type,
+    place,
+    text,
+    parts,
+    events,
+    ...filesOf(found, type),
+    leftOut: reader.leftOut,
+  };
 }
 
 const isStaged = (text: formats.Work): text is formats.StagedWork => hasStages(text.type);
@@ -214,7 +229,14 @@ const isStaged = (text: formats.Work): text is formats.StagedWork => hasStages(t
 /** What the files of a record say. Only its own text knows what it is, and without that nobody can read what happened to it. */
 export function readRecord(files: Files, found: Found): Read<SavedRecord | undefined> {
   const reader = new Reader(files);
-  const text = reader.one<formats.Work>(formats.work, places.textOf(found.place));
+  const place = places.textOf(found.place);
+  const type = new Problems().read(formats.typed, files, place)?.type ?? '';
+  const text = reader.one(formats.work(type), place);
+  if (text && !hasFolder(text.type) && found.folder !== undefined)
+    reader.problems.add(
+      places.markerIn(found.folder),
+      `${found.id} is not an asset, so it has no folder; delete this file`,
+    );
   const saved = text && (isStaged(text) ? readStaged(reader, found, text) : readTask(reader, found, text));
   reader.shut(found);
   return reader.read(saved);

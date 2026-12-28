@@ -5,8 +5,8 @@ import type { Given } from '#calls/call.ts';
 import type { show } from '#calls/show.ts';
 import type { StagedHere } from './saved.ts';
 
-export type Asset = NonNullable<Given<(typeof show)['gives']>['asset']>;
-export type Step = Asset['steps'][number];
+export type Workflow = NonNullable<Given<(typeof show)['gives']>['workflow']>;
+export type Step = Workflow['steps'][number];
 
 /** Something of the whole record can be seen in it. */
 const isSeen = ({ part, live, files }: Step) =>
@@ -32,7 +32,7 @@ export function stagesOf(
   { here: { extension }, stages }: StagedHere,
   { stages: rows = [] }: StoredRecord['row'],
   steps: readonly Step[],
-): Pick<Asset, 'opens' | 'stages' | 'steps'> {
+): Pick<Workflow, 'opens' | 'stages' | 'steps'> {
   const all = rows.map((row, i) => {
     const { id, started = false, unchosen = [] } = stages[i] ?? {};
     const own = extension.stages.find((one) => one.id === id);

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { call, inProject, version, worksAs } from './call.ts';
-import { tool, validation as provable } from './shapes/asset.ts';
+import { tool, validation as provable } from './shapes/workflow.ts';
 import { anyIcon, drawings } from './shapes/icons.ts';
 import { choiceId, fileTypeId, propertyId, typeId, words, workflowId } from './shapes/ids.ts';
 import { names, row, user } from './shapes/records.ts';
@@ -104,7 +104,6 @@ const slots = z.object({
 const type = z.object({
   id: typeId,
   name: z.string(),
-  article: z.enum(['a', 'an']),
   /** What several are called, as in the middle of a sentence. */
   many: z.string(),
   icon: anyIcon,
@@ -146,7 +145,7 @@ export const project = call({
     /** All there are in the project, in order. */
     properties: z.array(property),
     /** How far a step can be. */
-    workflow: z.array(z.object({ id: workflowId, name: z.string(), tone, weak: z.boolean().exactOptional() })),
+    workflowProgress: z.array(z.object({ id: workflowId, name: z.string(), tone, weak: z.boolean().exactOptional() })),
     /** All that a tab can have, in the order it offers them. */
     views: z.array(view),
     /** The drawings of each icon that its extensions bring, by its whole name, such as `flags/pennant`. */
@@ -177,7 +176,7 @@ const fitting = {
   /** What explains it: the full path of each file, or the address of a link. */
   files: z.array(z.string()),
 };
-const forSteps = 'glopper show ASSET lists those that fit its open steps';
+const forSteps = 'glopper show NAME lists those that fit its open steps';
 
 export const tools = call({
   kind: 'ask',

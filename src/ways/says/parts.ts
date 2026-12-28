@@ -1,4 +1,4 @@
-/** What a command says after it changed the parts of an asset or the stages it goes through. */
+/** What a command says after it changed the parts of a record or the stages it goes through. */
 import type { Given } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import type { Around } from './around.ts';
@@ -7,7 +7,7 @@ import { stepLines } from './steps.ts';
 import { Words } from './words.ts';
 
 type Kept = Given<(typeof calls.unplan)['gives']>;
-type Shown = Pick<Given<(typeof calls.setPart)['gives']>, 'row' | 'part' | 'isNew' | 'asset' | 'names'>;
+type Shown = Pick<Given<(typeof calls.setPart)['gives']>, 'row' | 'part' | 'isNew' | 'workflow' | 'names'>;
 
 const keptText = ({ kept }: Pick<Kept, 'kept'>): string[] =>
   kept.length > 0
@@ -15,13 +15,13 @@ const keptText = ({ kept }: Pick<Kept, 'kept'>): string[] =>
     : [];
 
 /** What was done, and then where the steps of the part stand. */
-function partText({ row, part, isNew, asset, names }: Shown, { project }: Around, what: string): string[] {
+function partText({ row, part, isNew, workflow, names }: Shown, { project }: Around, what: string): string[] {
   const words = new Words(project, names);
-  const name = asset?.parts.find(({ id }) => id === part)?.name ?? part;
-  const steps = asset?.steps.filter((step) => step.part === part) ?? [];
+  const name = workflow?.parts.find(({ id }) => id === part)?.name ?? part;
+  const steps = workflow?.steps.filter((step) => step.part === part) ?? [];
   return [
     `${row.name}, ${name}: ${isNew ? what : 'unchanged'}`,
-    ...steps.flatMap((step) => (asset ? stepLines(row.id, step, asset, words) : [])),
+    ...steps.flatMap((step) => (workflow ? stepLines(row.id, step, workflow, words) : [])),
   ];
 }
 

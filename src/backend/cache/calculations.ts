@@ -2,7 +2,7 @@
  * How the values of a project's properties are calculated, as Glopper, its extensions and the project itself define it, in an
  * order in which each stands behind all that it asks about. A mistake takes out only what depends on it.
  */
-import { WAYS } from '#backend/rules/calculated.ts';
+import { overlaps, WAYS } from '#backend/rules/calculated.ts';
 import { lookOf } from '#backend/rules/calculation.ts';
 import { turns, walk } from '#backend/rules/graph.ts';
 import { joined } from '#backend/rules/lists.ts';
@@ -15,21 +15,27 @@ import { type Fault, Wrong } from './wrong.ts';
 
 const keyOf = (property: string, type: string) => `${property} ${type}`;
 
+type Needed = readonly [property: string, type: string];
+
 /** All that one asks about, whether that is calculated or not. */
-function neededFor(one: Calculation): string[] {
+function neededFor(one: Calculation): Needed[] {
   const { from, type, types } = one;
   if (from === 'itself') return [];
   const name = nameIn(one);
   const isThrough = 'through' in lookOf(from);
   const asks = [...asksOf(one), ...(name === undefined || isThrough ? [] : [name])];
   return [
-    ...(name !== undefined && isThrough ? [keyOf(name, type)] : []),
-    ...types.flatMap((other) => asks.map((property) => keyOf(property, other))),
+    ...(name !== undefined && isThrough ? [[name, type] as const] : []),
+    ...types.flatMap((other) => asks.map((property) => [property, other] as const)),
   ];
 }
 
-const walked = (of: ReadonlyMap<string, Calculation>) =>
-  walk(new Map(Array.from(of, ([key, one]) => [key, neededFor(one).filter((other) => of.has(other))])));
+function walked(of: ReadonlyMap<string, Calculation>) {
+  const all = Map.groupBy(of.values(), ({ property }) => property);
+  const foundFor = ([property, type]: Needed) =>
+    (all.get(property) ?? []).filter((one) => overlaps(one.type, type)).map((one) => keyOf(property, one.type));
+  return walk(new Map(Array.from(of, ([key, one]) => [key, neededFor(one).flatMap(foundFor)])));
+}
 
 export class Calculations {
   readonly #defining: Defining;
@@ -97,17 +103,17 @@ export class Calculations {
   }
 
   /** Whether a wrong property would be calculated for this type. What it has saved is still right. */
-  #isLost = (key: string): boolean => {
-    const [property = '', type = ''] = key.split(' ');
+  #isLost = ([property, type]: Needed): boolean => {
     const id = this.#addedAs.get(property) ?? '';
-    return this.wrong.has(id) && isDefined(this.#defining.known(id)?.types[type]);
+    const from = Object.entries(this.#defining.known(id)?.types ?? {});
+    return this.wrong.has(id) && from.some(([one, its]) => overlaps(one, type) && isDefined(its));
   };
 
   /** Whether there was one that asks about a wrong one. Others can ask about that one in turn. */
   #takeOutLost(): boolean {
     const found = [...this.#all().values()].flatMap((one) => {
       const lost = neededFor(one).find(this.#isLost);
-      return lost === undefined ? [] : [[one.property, lost.split(' ')[0] ?? ''] as const];
+      return lost === undefined ? [] : [[one.property, lost[0]] as const];
     });
     for (const [property, other] of found) {
       const why = `uses ${this.#nameOf(other)}, which has to be fixed first`;

@@ -6,7 +6,8 @@ import { type Values, valuesOf } from '#backend/files/values.ts';
 import { valueProblems } from '#backend/rules/properties.ts';
 import { eachOnce, onPage, type Sentence } from '#backend/rules/sentence.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
-import { namesIn, type Whose } from './property-facts.ts';
+import { namesIn } from './property-facts.ts';
+import type { Whose } from '#backend/rules/shapes.ts';
 
 const wrongValues = (values: Values, whose: Whose, { withOwn, whyWithout }: AddedProperties): string[] =>
   valueProblems(values, { ...whose, properties: withOwn, isHere: (extension) => whyWithout(extension) === undefined });

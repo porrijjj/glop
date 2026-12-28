@@ -3,6 +3,7 @@ import type { ForWork } from '#backend/files/for-work.ts';
 import { type TypesById, stagedTypesOf } from '#backend/rules/staged-type.ts';
 import { typesOf } from '#backend/rules/extension.ts';
 import { type Sentence, within } from '#backend/rules/sentence.ts';
+import type { Whose } from '#backend/rules/shapes.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 import { type AllInstalled, type Wanted, type WantedHere, wantedOf } from './wanted.ts';
 
@@ -20,12 +21,12 @@ export interface ExtensionHere {
 const whyFixed =
   ({ name }: Pick<ForWork, 'name'>) =>
   (why: Sentence): Sentence =>
-    within(why, (one) => `Cannot change assets of ${name} until this is fixed: ${one}`);
+    within(why, (one) => `Cannot change work from ${name} until this is fixed: ${one}`);
 
 export const withoutRules = (id: string, name: string): ForWork => ({
   id,
   name,
-  asset_types: [],
+  types: [],
   stages: [],
   properties: [],
   validations: [],
@@ -77,7 +78,7 @@ export function neededBy(wanted: readonly WantedHere[]) {
 /** The types of an extension. None while nobody here can use it. */
 export const typesHere =
   (withTypes: ReadonlyMap<string, ExtensionHere>, uses: ReadonlySet<string>) =>
-  (id: string): string[] | undefined => {
+  (id: string): Whose[] | undefined => {
     const { extension = withoutRules(id, id) } = withTypes.get(id) ?? {};
     return uses.has(id) ? typesOf(extension) : undefined;
   };
@@ -91,6 +92,6 @@ function strange(id: string, unknown: Sentence): ExtensionHere {
 export const extensionIn =
   (all: ReadonlyMap<string, ExtensionHere>, why: (id: string) => Sentence | undefined) => (type: string) => {
     const id = extensionOf(type);
-    const without = `Extension ${id} defines no asset types. Add them to extension.json or contact its author`;
+    const without = `Extension ${id} defines no types. Add them to extension.json or contact its author`;
     return all.get(id) ?? strange(id, why(id) ?? without);
   };

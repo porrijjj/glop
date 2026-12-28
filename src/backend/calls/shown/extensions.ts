@@ -19,6 +19,11 @@ function placeOf(from: string | undefined, folder: string): Pick<Shown, 'repo' |
   return { from: (from ?? folder).replace(/#sha256=.*$/u, ''), isLinked: from === undefined };
 }
 
+/** Each once, also when one of them goes on where another ends. */
+const eachOnce = (all: readonly string[]) => [
+  ...new Set(all.filter((one) => !all.some((other) => other !== one && other.startsWith(one)))),
+];
+
 const saidBy = ({ name, version, about }: InstalledExtension) => ({
   name,
   ...(version !== undefined && { version }),
@@ -61,7 +66,7 @@ export const installed: Asks['installed'] = async (here, { project }) => {
     };
     const own = [...(why === undefined ? [] : [why]), ...problems, ...wrong(id), ...(its?.problems ?? [])];
     const can = { isUsable: why === undefined, ...taken };
-    return [{ id, ...place, isHere: true, ...can, ...standing, others: others(id), problems: [...new Set(own)] }];
+    return [{ id, ...place, isHere: true, ...can, ...standing, others: others(id), problems: eachOnce(own) }];
   });
   const lost = [...new Set([...needed, ...missing].map(({ id }) => id))]
     .filter((id) => !all.extensions.some((one) => one.id === id))

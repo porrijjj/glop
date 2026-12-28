@@ -42,7 +42,7 @@ export function helpItem({ id, kind, extension, one }: Help, { ids }: Setup['col
     kind,
     type: TYPES[kind],
     facts: {
-      'asset-type': one.types.map((type) => wholeId(extension.id, type)),
+      'applies-to': one.types.map((type) => wholeId(extension.id, type)),
       ...Object.fromEntries(partsOf(one.filter).has),
       stage: choices('stage', one.stages),
       type: TYPES[kind],

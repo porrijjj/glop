@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { call, inProject, me, record, version } from './call.ts';
 import { comment as written } from './shapes/activity.ts';
-import { asset, handIn } from './shapes/asset.ts';
+import { workflow, handIn } from './shapes/workflow.ts';
 import { file } from './shapes/files.ts';
 import { commentId, path, stepId, words } from './shapes/ids.ts';
 import { names, row } from './shapes/records.ts';
@@ -16,7 +16,7 @@ export const show = call({
       me,
       name: record,
       stage: words.optional().describe('Show a stage in full (ID or name)'),
-      part: words.optional().describe('Show a part instead of the whole asset (ID or name)'),
+      part: words.optional().describe('Show a part instead of the whole record (ID or name)'),
       comment: commentId.optional().describe('Show only one comment or reply'),
       fresh: z
         .boolean()
@@ -48,9 +48,9 @@ export const show = call({
     ),
     problems: z.array(z.string()),
     files: z.array(file).exactOptional(),
-    /** Only of an asset whose steps are known. */
-    asset: asset.exactOptional(),
-    /** The one that was asked for. Then the asset has only that, those it waits for and those whose approvals matter to it. */
+    /** Only of a record with stages whose steps are known. */
+    workflow: workflow.exactOptional(),
+    /** The one that was asked for. Then `asset` has only that, those it waits for and those whose approvals matter to it. */
     step: stepId.exactOptional(),
     /** What was handed in for that step before, the newest first. */
     handIns: z.array(handIn).exactOptional(),

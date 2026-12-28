@@ -10,6 +10,9 @@ export const extensionOf = (whole: string): string => whole.slice(0, Math.max(wh
 /** What its extension calls it. */
 export const ownId = (whole: string): string => whole.slice(whole.indexOf('/') + 1);
 
+/** The same as words, for where nobody knows what its extension says about it. */
+export const inWords = (whole: string): string => ownId(whole).replaceAll('-', ' ');
+
 /**
  * All that somebody can mean by this among what extensions bring, each with its whole ID and its name: the one with exactly
  * this ID, or those that their extensions call it, or that have this name.

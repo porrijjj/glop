@@ -24,7 +24,7 @@ const user = (
 const stagesOf = (...far: readonly string[]) =>
   ['sketch', 'build', 'paint'].map((id, i) => ({
     id,
-    workflow: far[i] ?? 'waiting',
+    workflowProgress: far[i] ?? 'waiting',
     planned: 1,
     finished: far[i] === 'done' ? 1 : 0,
   }));
