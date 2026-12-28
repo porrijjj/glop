@@ -31,6 +31,8 @@ function baseOf(asking: Asking, revision: string) {
       asking.result({ ...about, validation, outcome, finding }),
     approve: (finding: string, userType: 'person' | 'agent' = 'person') =>
       asking.review({ ...about, verdict: 'approved', finding, by: 'Theo', userType }),
+    ask: () =>
+      asking.review({ ...about, verdict: 'needs changes', finding: 'Too flat', by: 'Theo', userType: 'person' }),
     finish: () => asking.move({ name: NAME, part: 'base', stage: 'bake', status: 'done', by: 'ann' }),
   };
 }
@@ -109,14 +111,8 @@ test('a validation that is required from now on opens nothing until the files ch
 test('a tag that somebody adds after the approval opens the step for everything that is required by then', async () => {
   const forSmall = { ...look, filter: { tags: 'cakes/small' } };
   const smell = { ...taste, id: 'smell', name: 'Smell' };
-  const { later, show, found, approve } = await finishedBefore(
-    { validations: [taste, forSmall, smell] },
-    {},
-    approved,
-    {
-      tags: null,
-    },
-  );
+  const other = { validations: [taste, forSmall, smell] };
+  const { later, show, found, approve } = await finishedBefore(other, {}, approved, { tags: null });
   expect((await show())?.workflowProgress).toBe('done');
 
   await later.set({ name: NAME, properties: { tags: ['cakes/small'] } });
@@ -183,6 +179,23 @@ test('a step that was moved to done stays so when its stage needs an approval, u
   expect((await show())?.workflowProgress).toBe('in review');
 });
 
+test.each([
+  ['', true, []],
+  [' that is optional', false, []],
+  [' after an approval', true, ['approve']],
+] as const)('a move to done counts no longer once somebody asked for changes%s', async (_, required, first) => {
+  const byHand = { stages: [{ ...bake, approval: null }, pack], validations: [] };
+  const later = await finishedBefore({ validations: [{ ...look, required }] }, byHand, ({ finish }) => finish());
+  await later.found('look', 'pass');
+  await Promise.all(first.map((how) => later[how]('Good')));
+  expect((await later.show())?.workflowProgress).toBe('done');
+  await later.ask();
+  await later.found('look', 'pass', 'Tried again');
+  expect((await later.show())?.workflowProgress).toBe('in review');
+  await later.approve('Better');
+  expect((await later.show())?.workflowProgress).toBe('done');
+});
+
 const about = (stage: string) => ({ name: 'Pie', stage });
 
 /** A pie with nothing but its two stages, which somebody finishes one after the other. */
@@ -193,7 +206,11 @@ function pieOf(root: string, asking: Asking) {
     show: async () => {
       const { row, workflow } = await asking.show({ name: 'Pie' });
       const steps = workflow?.steps.map(({ id, workflowProgress }) => [id, workflowProgress] as const) ?? [];
-      return { status: String(row.status), ...Object.fromEntries(steps) };
+      return {
+        status: String(row.status),
+        progress: Object.fromEntries(Object.entries(row.properties))['progress'],
+        ...Object.fromEntries(steps),
+      };
     },
     handIn: async (stage: string, words: string) => {
       put(root, `art/pie/${stage}.txt`, words);
@@ -209,6 +226,8 @@ function pieOf(root: string, asking: Asking) {
         userType: 'person',
       }),
     move: (stage: string, status: string) => asking.move({ ...about(stage), status, by: 'ann' }),
+    plan: () => asking.plan(about('pack')),
+    unplan: () => asking.unplan(about('pack')),
   };
 }
 
@@ -219,17 +238,32 @@ async function pieBefore(says: object) {
   return { root, ...pieOf(root, asking) };
 }
 
+const ship = { ...pack, id: 'ship', name: 'Ship' };
+const shipped = { stages: [bake, pack, ship], types: [{ ...cake, stages: ['bake', 'pack', 'ship'] }] };
+
 test('a stage that its type got since keeps nothing finished open, until the files change', async () => {
   const { root, handIn, approve } = await pieBefore({});
   await handIn('bake', 'Apples');
   await approve('bake');
-  const ship = { ...pack, id: 'ship', name: 'Ship' };
-  const other = { stages: [bake, pack, ship], types: [{ ...cake, stages: ['bake', 'pack', 'ship'] }] };
-  const later = pieOf(root, elsewhere(root, other));
-  expect(await later.show()).toMatchObject({ status: 'done', bake: 'done', ship: 'to do' });
+  const later = pieOf(root, elsewhere(root, shipped));
+  expect(await later.show()).toMatchObject({ status: 'done', progress: 1, bake: 'done', ship: 'to do' });
   await later.handIn('bake', 'Pears');
   await later.approve('bake');
   expect(await later.show()).toMatchObject({ status: 'in progress', bake: 'done', ship: 'to do' });
+});
+
+test('a stage that its type got since is still to do when a stage goes that nobody finished', async () => {
+  const { root, handIn, approve, plan } = await pieBefore({});
+  await plan();
+  await handIn('bake', 'Apples');
+  await approve('bake');
+  const later = pieOf(root, elsewhere(root, shipped));
+  expect(await later.show()).toMatchObject({ status: 'in progress', bake: 'done' });
+  await later.unplan();
+  expect(await later.show()).toMatchObject({ status: 'in progress', bake: 'done', ship: 'to do' });
+  await later.handIn('ship', 'A van');
+  await later.approve('ship');
+  expect(await later.show()).toMatchObject({ status: 'done', ship: 'done' });
 });
 
 test('a step that was moved to done has changed with an earlier stage once its stage needs an approval', async () => {

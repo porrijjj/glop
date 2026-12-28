@@ -19,12 +19,6 @@
   "judged_by": {
     "properties": {
       "props/camera-distance": "close-up"
-    },
-    "stages": [
-      "sketch",
-      "build",
-      "carve",
-      "paint"
-    ]
+    }
   }
 }

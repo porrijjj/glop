@@ -3,10 +3,10 @@ import { isSameLive, liveOf } from '#backend/files/hand-in.ts';
 import { leftOutOf } from '#backend/files/left-out.ts';
 import { addressOf } from '#backend/rules/files.ts';
 import type { calls } from '#calls/list.ts';
-import { shownStep } from './shown-step.ts';
+import { sentBefore, shownStep } from './shown-step.ts';
 import { signedIfKnown } from './signed.ts';
 import { stepCalled } from './step-called.ts';
-import { addEvent, sentBefore } from './step-event.ts';
+import { addEvent } from './step-event.ts';
 
 export const live: Changes<typeof calls.live> = (now, takes, all) => {
   const before = sentBefore(now, takes, 'live');

@@ -46,6 +46,8 @@ export interface StagedStatus {
   /** The stage this status is about. */
   readonly stage: string;
   readonly stages: readonly StageWorkflow[];
+  /** The IDs of those that count for it. */
+  readonly counted: readonly string[];
 }
 
 /** A record nobody works on right now, between two steps, isn't one that nobody has started on. */
@@ -53,22 +55,29 @@ const between = (status: string, steps: readonly StepWorkflow[]) =>
   status === 'to do' && steps.some((one) => hasFile(one) || one.workflowProgress === 'done') ? 'in progress' : status;
 
 /**
- * The stages that count for where a record stands. Somebody finished it when every stage it had then is done, and one that
- * its type got since changes nothing about that. One that it has by its own choice does, also the one a fork goes on with.
+ * The stages that count for where a record stands. Once it was finished, one that its type got since changes nothing about
+ * that, as long as all it had then is still there and done. One that it has by its own choice always counts.
  */
 export function countedStages(
   type: StagedType,
   work: StagedWork,
   steps: ReadonlyMap<string, StepWorkflow> | undefined,
 ): string[] {
-  const { had, fork } = work;
-  const all = [...new Set(withMissing(type, work).steps.map(({ stage }) => stage))];
+  const { had } = work;
+  const all = stagesIn(withMissing(type, work));
   if (!had || !steps) return all;
-  const chosen = new Set([...had, ...work.steps.map(({ stage }) => stage), fork?.stage]);
-  const own = [...steps.values()].filter(({ step }) => chosen.has(step.stage));
-  return own.every(({ workflowProgress }) => workflowProgress === 'done')
-    ? all.filter((stage) => chosen.has(stage))
-    : all;
+  const own = [...new Set([...had, ...stagesIn(work)])];
+  return areDone(own, steps) ? own : all;
+}
+
+const stagesIn = ({ steps }: StagedWork) => [...new Set(steps.map(({ stage }) => stage))];
+
+/** Whether each of these stages has steps, and all of them are done. */
+export function areDone(stages: readonly string[], steps: ReadonlyMap<string, StepWorkflow>): boolean {
+  const rows = Map.groupBy(steps.values(), ({ step }) => step.stage);
+  return stages.every(
+    (stage) => rows.get(stage)?.every(({ workflowProgress }) => workflowProgress === 'done') === true,
+  );
 }
 
 /** Where a record stands. Only somebody can say that one is canceled, so that isn't worked out here. */
@@ -90,5 +99,5 @@ export function stagedStatus(
   const status = definitions.workflow_progress.find((row) => row.id === now)?.status;
   const stage = now === 'done' ? about.at(-1) : about[0];
   if (status === undefined || !stage) throw new Error(`${work.id} has no step that stands anywhere`);
-  return { status: between(status, rows), stage: stage.id, stages };
+  return { status: between(status, rows), stage: stage.id, stages, counted };
 }

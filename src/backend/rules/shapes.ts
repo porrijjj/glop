@@ -203,8 +203,8 @@ export interface Result {
   readonly evidence?: readonly (Fixed & { readonly against?: string })[];
   readonly data?: Data;
 }
-/** What the rules went by when somebody finished a step: the values they can ask about, and the stages it then had. */
-export type JudgedBy = Pick<StagedWork, 'properties'> & { readonly stages: Ids };
+/** What the rules went by when somebody finished a step: the values they can ask about, and all stages if that finished the record. */
+export type JudgedBy = Pick<StagedWork, 'properties'> & { readonly stages?: Ids };
 export interface Review {
   readonly at: string;
   readonly who: Who;
@@ -246,8 +246,8 @@ export interface Step {
   readonly report?: Report;
   /** Where somebody moved it last. It only counts in a stage without approval. */
   readonly moved?: Moved;
-  /** Somebody moved it to done with its files of now. That also counts when its stage needs an approval later, for this revision. */
-  readonly finished?: { readonly revision: string; readonly judged_by?: JudgedBy };
+  /** Somebody moved it to done. For this revision that also counts when its stage needs an approval later. None for other files. */
+  readonly finished?: { readonly revision?: string; readonly judged_by?: JudgedBy };
   readonly data?: Data;
 }
 
@@ -266,7 +266,7 @@ export interface StagedWork extends Named {
   };
   readonly parts?: readonly (Named & { readonly parent?: string })[];
   readonly steps: readonly Step[];
-  /** The stages it had when somebody last approved a step or moved it to done. None when that wasn't saved. */
+  /** The stages it had when the last approval or move to done finished it. None when that didn't, or when nobody knows. */
   readonly had?: Ids;
   readonly data?: Data;
 }

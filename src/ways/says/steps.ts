@@ -38,13 +38,14 @@ const namesOf = (ids: readonly string[], { workflow, words }: Known) =>
 const isChanged = ({ newer, replanned }: Step) => newer.length > 0 || replanned;
 
 /** The steps it waits for, and what changed since somebody last said something about it. */
-function othersLines({ id, waiting, newer, replanned }: Step, known: Known): string[] {
+function othersLines({ id, waiting, newer, replanned, sinceMove }: Step, known: Known): string[] {
+  const then = sinceMove === true ? 'this step was moved to Done' : 'the last report';
   const isOwn = newer.includes(id);
   return [
     ...(waiting.length > 0 ? [`Waiting for ${namesOf(waiting, known)}`] : []),
-    ...(isOwn ? ['Files changed after the last report'] : []),
-    ...(newer.length > 0 && !isOwn ? [`Changed after the last report: ${namesOf(newer, known)}`] : []),
-    ...(replanned ? ['The plan changed after the last report'] : []),
+    ...(isOwn ? [`Files changed after ${then}`] : []),
+    ...(newer.length > 0 && !isOwn ? [`Changed after ${then}: ${namesOf(newer, known)}`] : []),
+    ...(replanned ? [`The plan changed after ${then}`] : []),
   ];
 }
 

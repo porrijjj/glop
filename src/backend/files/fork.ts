@@ -16,6 +16,12 @@ type Names = Pick<Event<'reviewed'>, 'step' | 'hand_in' | 'built_on'>;
 type MadeFrom = NonNullable<NonNullable<SavedStaged['text']['fork']>['made_from']>;
 type Judged = NonNullable<ReturnType<CurrentStaged['history']['judged']>>;
 
+/** Whatever finished the first record didn't finish the second. */
+const withoutStages = <Of extends Pick<Event<'moved'>, 'judged_by'>>(event: Of): Of => {
+  const { stages: _, ...judgedBy } = event.judged_by ?? {};
+  return event.judged_by ? { ...event, judged_by: judgedBy } : event;
+};
+
 /** Tells a second record what counts now for steps of the first one. The events are its own, with the people and moments of the first. */
 export class Inherited {
   readonly events: Placed<StagedEvent>[] = [];
@@ -69,11 +75,19 @@ export class Inherited {
     else throw new Error(`${key} is not finished`);
     // One that an approval came after says nothing any more
     if (!moved || step.moved === undefined) return;
-    const { at, happened_at: _late, hand_in: _first, built_on: before, ...said } = this.#said('moved', [moved.id]);
-    const handIn = (step.finished && this.handIns[key]) ?? undefined;
+    const {
+      at,
+      happened_at: _late,
+      hand_in: _first,
+      built_on: before,
+      ...said
+    } = withoutStages(this.#said('moved', [moved.id]));
+    const hasSame = step.finished?.revision !== undefined;
+    const handIn = hasSame ? (this.handIns[key] ?? undefined) : undefined;
     // What was something else before is still something else there
     const isSame = step.finished?.revision === this.#current.today?.revisions.get(key);
-    const builtOn = isSame ? this.#below(before) : step.finished && before;
+    const others = hasSame ? before : undefined;
+    const builtOn = isSame ? this.#below(before) : others;
     this.#tell(at, {
       ...said,
       ...(handIn !== undefined && { hand_in: handIn }),
@@ -107,7 +121,7 @@ export class Inherited {
       told.set(id, this.#tell(at, event));
     }
     for (const { id, results: own, evidence } of approvals) {
-      const { at, follows: _, happened_at: _late, ...said } = this.#said('reviewed', [id]);
+      const { at, follows: _, happened_at: _late, ...said } = withoutStages(this.#said('reviewed', [id]));
       const about = own.flatMap((one) => told.get(one) ?? []);
       this.#tell(at, { ...said, ...names, results: about, ...this.#shows(evidence) });
     }

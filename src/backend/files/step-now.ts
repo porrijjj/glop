@@ -20,6 +20,10 @@ export interface StepNow {
   assigned: Event<'assigned'> | undefined;
   /** The last time somebody moved it by hand. */
   moved: Event<'moved'> | undefined;
+  /** The last time that was to anything but done. No approval from before that counts any more. */
+  back: Event<'moved'> | undefined;
+  /** The last time a reviewer asked for changes. No move to done from before that counts any more. */
+  asked: Event<'reviewed'> | undefined;
 }
 
 export const stepBegun = (): StepNow => ({
@@ -28,6 +32,8 @@ export const stepBegun = (): StepNow => ({
   live: listing(),
   assigned: undefined,
   moved: undefined,
+  back: undefined,
+  asked: undefined,
 });
 
 /**
@@ -41,6 +47,13 @@ export function assigneeOf(now: StepNow | undefined, placeOf: (id: string) => nu
     .toSorted((a, b) => placeOf(b.id) - placeOf(a.id));
   const who = last?.what === 'assigned' ? givenTo(last) : last?.who;
   return who && whoOf(who);
+}
+
+/** Where somebody moved it last, unless a reviewer asked for changes after it was done. */
+export function movedLast(now: StepNow | undefined, placeOf: (id: string) => number): StepNow['moved'] {
+  const { moved, asked } = now ?? {};
+  const isOver = moved?.to === 'done' && asked !== undefined && placeOf(moved.id) < placeOf(asked.id);
+  return isOver ? undefined : moved;
 }
 
 /** What two branches did to a step without knowing of each other, until somebody says what counts. */

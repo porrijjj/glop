@@ -4,9 +4,9 @@ import type { calls } from '#calls/list.ts';
 import { refuseUnearned, signedOff } from './approvable.ts';
 import { judgedByNow } from './judged-by.ts';
 import { judgedStep, shownBy } from './judged.ts';
-import { shownStep } from './shown-step.ts';
+import { sentBefore, shownStep } from './shown-step.ts';
 import { signedBy, userTypeOf } from './signed.ts';
-import { addEvent, sentBefore } from './step-event.ts';
+import { addEvent } from './step-event.ts';
 
 export const review: Changes<typeof calls.review> = (now, takes, all) => {
   const who = signedBy(now, takes);

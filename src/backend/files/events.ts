@@ -160,14 +160,16 @@ const judged = {
 };
 
 /**
- * What the rules went by when somebody approved a step or moved it to done, since they can change later: what the record said
- * for the properties that they can ask about, and the stages it had. In an older event nobody knows it.
+ * What the rules went by when somebody approved a step or moved it to done, since they can change later. In an older event
+ * nobody knows it.
  */
 const judgedBy = {
   judged_by: z
     .strictObject({
+      /** What the record said for the properties that they can ask about. None when that was nothing. */
       properties: z.record(anyWord, valueOfRecord.unwrap()).exactOptional(),
-      stages: z.array(word).min(1).readonly(),
+      /** The stages it had when this finished the whole record. None while anything else was still open. */
+      stages: z.array(word).min(1).readonly().exactOptional(),
     })
     .exactOptional(),
 };

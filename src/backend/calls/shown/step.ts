@@ -54,6 +54,7 @@ export function stepOf(
 ): Step {
   const { work, type } = own;
   const { step, workflowProgress, waiting } = found;
+  const isMoved = step.finished?.revision !== undefined && workflowProgress === 'changed';
   return {
     id: key,
     stage,
@@ -64,8 +65,9 @@ export function stepOf(
     ...own.history.changedSince(key, {
       below: own.today?.below.get(key) ?? [],
       isEdited: (one) => isEdited(own, one),
-      isMoved: step.finished !== undefined && workflowProgress === 'changed',
+      isMoved,
     }),
+    ...(isMoved && { sinceMove: true as const }),
     open: !work.canceled && workflowProgress !== 'waiting' && workflowProgress !== 'done',
     needs: needsOf(own, found, isFresh),
     inherited: work.fork?.inherited[key] !== undefined,
