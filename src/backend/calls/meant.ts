@@ -5,6 +5,7 @@ import { Refused } from '#backend/cache/refused.ts';
 import { toUse } from '#backend/rules/lists.ts';
 import { allCalled, isCalled } from '#backend/rules/names.ts';
 import { isOfUsers, ME, type Property } from '#backend/cache/properties.ts';
+import { recordIn } from '#calls/shapes/record-link.ts';
 import type { Me } from './agent.ts';
 import { noneOf } from './none.ts';
 
@@ -32,7 +33,7 @@ export const instead = (all: readonly Named[]) => {
 
 /** An exact ID wins. A name that several have is refused with their IDs, so nobody gets another one than they mean. */
 export function calledIn<Of extends Named>(all: readonly Of[], called: string): Of | undefined {
-  const found = new Map(allCalled(all, called).map((one) => [one.id, one]));
+  const found = new Map(allCalled(all, recordIn(called)).map((one) => [one.id, one]));
   if (found.size < 2) return found.values().next().value;
   const ids = [...found.keys()];
   const more = ids.length > MOST ? `, and ${ids.length - MOST} more` : '';

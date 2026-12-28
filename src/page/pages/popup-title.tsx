@@ -16,9 +16,11 @@ interface Props {
   open?: boolean;
   /** Where the buttons of a file go. */
   buttons?: ReactNode;
+  /** Right before Close. */
+  end?: ReactNode;
 }
 
-export const PopupTitle = ({ id, before, children, beside, open = false, buttons }: Props) => (
+export const PopupTitle = ({ id, before, children, beside, open = false, buttons, end }: Props) => (
   <header className={`popup-title flex flex-none items-center ${open ? 'popup-title-open' : 'border-b border-line'}`}>
     {before && (
       <span className="popup-corner title-back">
@@ -31,7 +33,8 @@ export const PopupTitle = ({ id, before, children, beside, open = false, buttons
     {beside}
     {buttons}
     <span className={`popup-corner ${buttons === undefined ? 'ml-auto' : '-ml-3'}`}>
-      <Button look="plain" label="Close" icon="close" onClick={closeLink} />
+      {end}
+      <Button look="plain" label="Close" icon="close" first={!before} onClick={closeLink} />
     </span>
   </header>
 );
@@ -39,7 +42,7 @@ export const PopupTitle = ({ id, before, children, beside, open = false, buttons
 function Back({ to }: { to: Link }) {
   const { name } = useNamed(to);
   const label = name === undefined ? 'Back' : `Back to ${name}`;
-  return <Button look="plain" label={label} icon="left" onClick={closeLink} />; // it takes away what is on top
+  return <Button look="plain" label={label} icon="left" first onClick={closeLink} />; // it takes away what is on top
 }
 
 /** What a link opens is called, and whether it isn't there any more. */

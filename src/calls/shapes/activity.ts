@@ -165,6 +165,8 @@ export const event = z.object({
   thread: z
     .object({
       comment: commentId,
+      /** The one that this event is: that comment, or a reply to it. */
+      own: commentId,
       resolved: z.boolean(),
       deleted: z.literal(true).exactOptional(),
       /** The event of the comment itself. */

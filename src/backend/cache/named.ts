@@ -2,6 +2,7 @@
 import { plain, wordsIn } from '#backend/rules/names.ts';
 import { aRecord } from '#backend/rules/nesting.ts';
 import { type Sentence, within } from '#backend/rules/sentence.ts';
+import { recordIn } from '#calls/shapes/record-link.ts';
 import type { Database } from './database.ts';
 import type { Kind } from './item.ts';
 import { shutNotices } from './notices.ts';
@@ -28,7 +29,7 @@ export const whyUnread = ({ name, row }: Pick<StoredRecord, 'name' | 'row'>): Se
 export function recordNamed(db: Database, called: string, types?: readonly string[]): number {
   const [exact] = db.all<Row>(
     "select n, id, name, type, kind from items where id = ? and kind not in ('activity', 'deleted')",
-    called,
+    recordIn(called),
   );
   if (exact && isOne(types, exact)) return exact[0];
   const all = db.all<Row>(

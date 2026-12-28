@@ -7,7 +7,12 @@ import { useConnection, whyNot } from './connection.ts';
 import { useDraft, useUnsent, useWritten } from './drafts.ts';
 import { memory, useMemory } from './memory.ts';
 import { useProject } from './project.ts';
+import { useRecordLink } from './record-link.ts';
 import type { Takes } from './router.ts';
+
+/** The record link of a comment or a reply. */
+export const useCommentLink = (record: RecordId, name: string | undefined, { id }: Pick<Reply, 'id'>) =>
+  useRecordLink()(record, name, id);
 
 /** Whether you wrote it. Glopper refuses to change what anybody else did. */
 export function useIsYours() {

@@ -1,6 +1,7 @@
 /** IDs, each with a type of its own, so nothing takes one for another. */
 import { z } from 'zod';
 import { orPath } from './address.ts';
+import { MADE } from './record-link.ts';
 
 declare const what: unique symbol;
 interface Closed<What> {
@@ -19,7 +20,7 @@ const closed = <What extends string>(): z.ZodType<Closed<What>, string | Closed<
 export const projectId = z.string().brand<'Project'>();
 export const recordId = z.string().brand<'Record'>();
 /** Digits and letters that look like nothing else, and no vowels, so none is a word. */
-const made = z.string().regex(/^[2-9bcdfghjkmnpqrstvwxz]{10}$/u, 'use 10 characters from 23456789bcdfghjkmnpqrstvwxz');
+const made = z.string().regex(MADE, 'use 10 characters from 23456789bcdfghjkmnpqrstvwxz');
 /** One for a record that isn't there yet. */
 export const newRecordId = made.brand<'Record'>();
 /** What a record is, such as an epic. */

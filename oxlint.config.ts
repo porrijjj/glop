@@ -7,12 +7,13 @@ import { defineConfig, type OxlintOverride } from 'oxlint';
  */
 const ICONS = '#calls/shapes/icons.ts';
 const ADDRESS = '#calls/shapes/address.ts';
+const LINK = '#calls/shapes/record-link.ts';
 const mayImport = {
   'src/calls': ['zod'],
   'src/backend/rules': [ADDRESS, ICONS, 'ajv/dist/2020.js', 'node:crypto', 'node:zlib'], // the last two only count, and open nothing
   'src/backend/cases': ['#backend/rules/**', 'node:*'],
-  'src/backend/files': ['#package.json', ADDRESS, ICONS, '#backend/rules/**', 'node:*', 'zod'],
-  'src/backend/cache': [ICONS, '#backend/files/**', '#backend/rules/**', 'node:*'],
+  'src/backend/files': ['#package.json', ADDRESS, ICONS, LINK, '#backend/rules/**', 'node:*', 'zod'],
+  'src/backend/cache': [ICONS, LINK, '#backend/files/**', '#backend/rules/**', 'node:*'],
   'src/backend/extensions': ['#backend/files/**', '#backend/rules/**', 'node:*', 'zod'],
   'src/backend/calls': [
     '#backend/cache/**',

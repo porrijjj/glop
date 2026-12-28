@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import type { Reply } from '#calls/shapes/activity.ts';
 import type { RecordId } from '#calls/shapes/ids.ts';
-import { useIsYours, useOwnComment } from '#page/data/comments.ts';
+import { useCommentLink, useIsYours, useOwnComment } from '#page/data/comments.ts';
 import { CommentWords, type CommentWordsProps } from '#page/pieces/comment-words.tsx';
 import type { Fact } from '#page/pieces/facts.tsx';
 import { Markdown } from '#page/pieces/markdown.tsx';
@@ -39,13 +39,14 @@ const DID = { true: 'resolved this', false: 'reopened this' };
 export function useWords({ shown, record, said, facts = NONE }: Props): Omit<CommentWordsProps, 'kind' | 'question'> {
   const { who, text, files, at, edited, deleted = false } = said;
   const own = useOwn(record, said);
+  const link = useCommentLink(record, shown.names[record]?.name, said);
   // Whoever resolves or reopens a comment without a word has written nothing. What is deleted may still be in the middle of a change
   const isYours = useIsYours()(said) && (deleted || (text ?? files) !== undefined);
   return {
     ...(who && { who: <ByWhom shown={shown} who={who} /> }),
     ...(text !== undefined && { text: <Markdown text={text} wide /> }),
     ...(files && { files: <Files files={files} /> }),
-    line: { facts, at, ...(edited && { edited }), ...(who && moreAbout(shown, who)) },
+    line: { facts, at, link, ...(edited && { edited }), ...(who && moreAbout(shown, who)) },
     deleted,
     ...(isYours && { own }),
   };

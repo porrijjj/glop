@@ -2,6 +2,7 @@
 import type { ComponentProps } from 'react';
 import type { Event as Happened } from '#calls/shapes/activity.ts';
 import type { About } from '#page/data/lines.ts';
+import { useRecordLink } from '#page/data/record-link.ts';
 import { Event } from '#page/pieces/timeline.tsx';
 import { dotOf, isWritten, What, Written } from './event-words.tsx';
 import { usePicture, type Shown } from './facts.tsx';
@@ -25,6 +26,7 @@ export function RecordEvent({ shown, place, event, beside, last, fold }: Props) 
   const { names, linkTo } = shown;
   const { at, who, record: id, edited, deleted, thread } = event;
   const record = names[id];
+  const recordLink = useRecordLink();
   const own = usePicture(shown, { ...record, ...(beside?.cover && { cover: beside.cover }) });
   const written = isWritten(event);
   const says = <What shown={shown} event={event} />;
@@ -48,6 +50,7 @@ export function RecordEvent({ shown, place, event, beside, last, fold }: Props) 
         ...(type === undefined ? [] : [{ id: 'asset-type', value: type }]),
       ]}
       at={at}
+      {...(thread && !deleted && { link: recordLink(id, record?.name, thread.own) })}
       {...(edited && { edited })}
       {...(thread &&
         (written || deleted) && { reply: <ReplyEvent shown={shown} place={place} event={event} thread={thread} /> })}

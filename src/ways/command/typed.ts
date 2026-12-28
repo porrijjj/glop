@@ -1,4 +1,5 @@
 /** Makes what a call takes from what somebody typed after its name. */
+import { isLink, linkIn } from '#calls/shapes/record-link.ts';
 import { Mistyped } from './mistyped.ts';
 import { type Form, nameOf, type Option, type Options, wordFor } from './options.ts';
 
@@ -6,6 +7,8 @@ import { type Form, nameOf, type Option, type Options, wordFor } from './options
 const NOTHING = new Set(['none', 'nobody']);
 /** Stands for the text that comes in, which so needs no quotes. */
 const INPUT = '-';
+/** What every call names a comment with. */
+const COMMENT = 'comment';
 
 /** What a value can come from besides what was typed. */
 interface From {
@@ -41,11 +44,28 @@ class Reading {
     return [...this.#said.values()];
   }
 
-  #add(one: Omit<Said, 'texts'>, text: string, name: string): void {
+  #add(one: Omit<Said, 'texts'>, said: string, name: string): void {
+    const text = one.field === COMMENT ? (linkIn(said)?.comment ?? said) : said;
     const key = JSON.stringify([one.field, one.under ?? []].flat());
     const before = this.#said.get(key)?.texts ?? [];
     if (before.length > 0 && !one.form.isMany) throw new Mistyped(`${name} accepts only one value`);
     this.#said.set(key, { ...one, texts: [...before, text] });
+    if (one.form.isRecord) this.#linked(text);
+  }
+
+  /** A link to a comment says both the record and the comment, so nobody types that one again. */
+  #linked(text: string): void {
+    if (!isLink(text)) return;
+    const link = linkIn(text);
+    if (!link) throw new Mistyped(`${text} is not a complete link. Copy it again`);
+    const { comment } = link;
+    if (comment === undefined) return;
+    const { words, named } = this.#options;
+    const option = [...words, ...named].find(({ field }) => field === COMMENT);
+    if (!option)
+      throw new Mistyped(`${text} points to a comment. For its record, use ${text.slice(0, text.lastIndexOf('/'))}`);
+    if (option === words[this.#words]) this.#words += 1;
+    this.#add({ field: COMMENT, form: option }, comment, COMMENT);
   }
 
   word(text: string): void {
@@ -182,4 +202,10 @@ export function takesFrom(options: Options, argv: readonly string[], from: From)
     else takes[field] = Object.fromEntries(all.map((each) => [each.under, valueOf(each, from)]));
   }
   return takes;
+}
+
+/** The project that the record is in, when somebody names it by a link. */
+export function linkedIn({ words, named }: Options, takes: Readonly<Record<string, unknown>>): string | undefined {
+  const field = [...words, ...named].find((one) => one.isRecord)?.field;
+  return field === undefined ? undefined : linkIn(String(takes[field]))?.project;
 }

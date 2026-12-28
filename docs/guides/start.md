@@ -21,6 +21,7 @@ Every file starts with a `format` number that tells Glopper how to read it. Keep
    Once `GLOPPER_BY` is set, every `glopper guide` (including `making`, `reviewing`, and extension guides) starts with your agent's description. Run `glopper guide` again and follow the instructions at the top. Only edit a user's description when a person asks: `glopper set NAME --description TEXT`.
 2. Run `glopper project` to view the project configuration, statuses, and properties.
 3. Run `glopper find` to list the work, and `glopper show NAME` to see everything about one task or asset, including its open comments. Read those before you start.
+   When given a `glopper://` link (such as `glopper://PROJECT/RECORD/COMMENT`), run `glopper show LINK` from any folder to view that exact record, comment, or reply. Other commands also accept it in place of the record and comment.
 4. Run `glopper help COMMAND` for help on any command.
 
 ## Agent users

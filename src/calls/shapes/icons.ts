@@ -93,6 +93,7 @@ export const lineIcon = z.enum([
   'ascending',
   'target',
   'copy',
+  'link',
   'gear',
   'more',
   'update',

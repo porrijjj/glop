@@ -53,7 +53,7 @@ export type Read<Of extends AnyCall> = z.output<Of['gives']>;
 /** Nearly every call is about one project. */
 export const inProject = { project: projectId.describe('The project') };
 
-export const record = words.describe('Record ID, name, or a unique prefix');
+export const record = words.describe('Record ID, name, or a unique prefix').meta({ isRecord: true }); // so a terminal also takes a link to one
 
 /** A step of an asset. */
 export const atStep = {

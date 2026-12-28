@@ -69,9 +69,11 @@ export function makeWindow(home: string): BrowserWindow {
     event.preventDefault();
     void openOutside(home, event.url);
   });
-  // The page only ever asks to fill the screen
-  page.session.setPermissionRequestHandler((_, permission, answer) => {
-    answer(permission === 'fullscreen');
+  // The page only ever asks to fill the screen, and to copy after a click. Without one it would be asked for reading what
+  // somebody copied elsewhere, which it never may.
+  page.session.setPermissionRequestHandler((_, permission, answer, { requestingUrl, isMainFrame }) => {
+    const copies = permission === 'clipboard-sanitized-write' && isMainFrame && isOurs(home, requestingUrl);
+    answer(permission === 'fullscreen' || copies);
   });
   page.session.setPermissionCheckHandler((_, permission) => permission === 'fullscreen');
   return window;

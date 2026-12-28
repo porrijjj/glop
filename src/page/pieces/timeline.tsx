@@ -52,7 +52,7 @@ export function Event({ dot, last, about, title, says, children, reply, ...line 
   const hasMore = says !== undefined || children !== undefined;
   return (
     <EventPlace dot={dot} last={last}>
-      <div className={about ? 'event-about' : ''}>
+      <div className={`shows-pointed ${about ? 'event-about' : ''}`}>
         {about ? <About {...about} /> : title !== undefined && <strong className="block text-3 font-3">{title}</strong>}
         {says !== undefined && <p className="text-soft">{says}</p>}
         {children}

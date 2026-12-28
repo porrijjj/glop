@@ -105,6 +105,7 @@
   "property kind": "What type of value a property holds, such as text, a number, a date, a link, a choice, a user, or another record. Extensions can add property kinds that display values their own way.",
   "calculated property": "A property computed automatically rather than edited by hand, such as Progress, Open work, or Type. Works like any other property. Projects and extensions can add their own.",
   "collection": "A group of records that belong together, such as assets or tasks.",
+  "record link": "A short address identifying one record, comment, or reply, such as glopper://saltport/bake-bread-b2ftttcx97. Copied from the dashboard, and any command that takes a record or comment can use it too.",
   "record": "The base of everything in Glopper, such as an epic, task, asset, user, validation, or tool. A view draws each record as a card, a list row, or a table row.",
   "work": "Any record with a status category, such as an epic, task, or asset. A user is a record, not work. Also the default first page of a new project and a section of Details.",
   "parent": "A record that another record sits under in a list or table when both are there, such as an epic above its tasks or a manager above their direct reports. Different from a fork's origin, which stays a separate asset.",

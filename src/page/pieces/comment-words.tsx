@@ -68,7 +68,7 @@ export function CommentWords({
     own?.onChange(own.says);
   };
   return (
-    <div ref={around} tabIndex={-1} className={kind === 'reply' ? 'beside-line mt-2' : ''}>
+    <div ref={around} tabIndex={-1} className={`shows-pointed ${kind === 'reply' ? 'beside-line mt-2' : ''}`}>
       {isGone ? (
         <p className="text-soft">This {kind} was deleted</p>
       ) : (
