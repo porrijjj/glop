@@ -186,7 +186,7 @@ export function readShared(files: Files): Read<Shared> {
 function readTask(reader: Reader, found: Found, text: formats.Task): SavedTask {
   const { id, place, folder } = found;
   if (folder !== undefined)
-    reader.problems.add(places.markerIn(folder), `${id} has no folder of its own; delete this file`);
+    reader.problems.add(places.markerIn(folder), `${id} is not an asset, so it has no folder; delete this file`);
   return { id, type: text.type, place, text, events: saidNow(reader.events(taskEvent, found)) };
 }
 

@@ -1,6 +1,7 @@
 /** Everything found about one hand-in together with what it was built on, and the review that counts for it. */
 import type { Report, Result } from '#backend/rules/shapes.ts';
 import { type Known, Last, replacedBy } from './branches.ts';
+import { asSeen, covered, type Found, hasEnded, isSigned, type Judged, type Seen } from './covering.ts';
 import type { AssetEvent } from './events.ts';
 import type { Happened } from './read.ts';
 import type { Names } from './renamed.ts';
@@ -26,23 +27,9 @@ const wordsOf = (result: Saying) => {
 /** Found again in the same words is no news. */
 export const isSame = (one: Saying, other: Saying) => wordsOf(one) === wordsOf(other);
 
-/** What a review needs to count. */
-export interface Needed {
-  /** The validations that an approval has to cover. */
-  readonly required: readonly string[];
-  readonly isMaker: (name: string) => boolean;
-}
+/** Whether whoever gave a review may give one. */
+export type MayReview = (review: Pick<Review, 'who' | 'kind'>) => boolean;
 type Saw = ReadonlySet<string>;
-type Seen = ReadonlySet<Known<Found>>;
-interface Judged {
-  readonly id: string;
-  readonly follows: readonly string[];
-  /** Everything it says, to compare it with others. */
-  readonly words: string;
-}
-interface Found extends Judged {
-  readonly result: Result;
-}
 interface Listed extends Found {
   /** All about the same. */
   readonly last: Last<Found>;
@@ -52,9 +39,15 @@ interface Reviewed extends Judged {
   readonly saw: Saw;
 }
 
+interface Approval extends Pick<Verdict, 'evidence'> {
+  readonly id: string;
+  readonly results: readonly string[];
+}
+
 /** Two people who say the same have still given two reviews. */
 const saidIn = ({ who, kind, verdict, finding, evidence, data }: Verdict) =>
   JSON.stringify([who.by, kind, verdict, finding, evidence, data]);
+const isApproval = ({ verdict }: Verdict) => verdict === 'approved';
 const isAlike = (one: Judged, other: Judged) => one.words === other.words;
 const areAlike = (all: readonly Judged[], others: readonly Judged[]) =>
   all.every(({ words }, n) => words === others[n]?.words);
@@ -64,27 +57,6 @@ function once(all: Iterable<Known<Found>>): Known<Found>[] {
   const each = new Map<string, Known<Found>>();
   for (const one of all) if (!each.has(one.event.words)) each.set(one.event.words, one);
   return [...each.values()];
-}
-
-/** What somebody saw in its place, or nothing when that was not there yet. */
-function asSeen(one: Known<Found>, saw: Seen): Known<Found>[] {
-  const all = new Set([one]);
-  // It also goes on with what is added here, each only once, however often branches were put together
-  for (const each of all) if (!saw.has(each)) for (const other of replacedBy(each)) all.add(other);
-  return [...all].filter((each) => saw.has(each));
-}
-
-/**
- * Whether a review has ended because another result took the place of one that its reviewer saw, no matter which of the two
- * came first. Nothing else decides this, and every event stays, so another answer here needs no other files.
- */
-const hasEnded = (last: readonly Known<Found>[], saw: Seen) =>
-  last.some((one) => !saw.has(one) && asSeen(one, saw).length > 0);
-
-/** The validations whose every result the reviewer saw. A result that is missing covers nothing. */
-function covered(all: readonly Known<Found>[], saw: Seen): string[] {
-  const unseen = new Set(all.filter((one) => !saw.has(one)).map(({ event }) => event.result.validation));
-  return [...new Set(all.map(({ event }) => event.result.validation))].filter((id) => !unseen.has(id));
 }
 
 export function resultFrom({
@@ -185,20 +157,43 @@ export class Judgement {
   }
 
   /**
-   * One that no other follows and that hasn't ended. Of several, whoever asked for changes hasn't seen them made. An approval
-   * takes nothing from another whose reviewer saw more, so the one that lacks the least of what is required counts. A maker's
-   * own is only there to be refused, so it never stands in the way of another.
+   * The reviews that count, the one to show last. Whoever asked for changes hasn't seen them made, so that is the only one
+   * then. Approvals count together, each for what its reviewer saw, back to the last time somebody asked for changes. One
+   * that nobody may give is only there to be refused, so it never stands in the way of another.
    */
-  #review({ required, isMaker }: Needed): Reviewed | undefined {
-    const last = this.#last;
-    const open = this.#lastReviews.all.filter(({ saw }) => !hasEnded(last, this.#allSeen(saw)));
-    const others = open.filter(({ verdict }) => !isMaker(verdict.who.by));
-    const all = others.length > 0 ? others : open;
-    const asked = all.findLast(({ verdict }) => verdict.verdict === 'needs changes');
-    if (asked || all.length < 2) return asked ?? all[0];
-    const lacks = ({ saw }: Reviewed) => new Set(required).difference(new Set(covered(last, this.#allSeen(saw)))).size;
-    const least = Math.min(...all.map(lacks));
-    return all.findLast((one) => lacks(one) === least);
+  #reviewsOf(mayReview: MayReview): readonly Reviewed[] {
+    const all = this.#lastReviews.standing.filter(
+      ({ event: { verdict, saw } }) => isApproval(verdict) || !hasEnded(this.#last, this.#allSeen(saw)),
+    );
+    const others = all.filter(({ event }) => mayReview(event.verdict));
+    const asked = others.findLast(({ event }) => !isApproval(event.verdict));
+    if (asked || others.length === 0) return [asked ?? all[0] ?? []].flat().map(({ event }) => event);
+    const found = new Set(others);
+    for (const one of found) for (const other of replacedBy(one)) if (isApproval(other.event.verdict)) found.add(other);
+    return [...found]
+      .toSorted((one, other) => one.place - other.place)
+      .flatMap(({ event }) => (mayReview(event.verdict) ? event : []));
+  }
+
+  /** What these reviewers saw together. */
+  #seenIn = (reviews: readonly Reviewed[]): Seen => this.#allSeen(new Set(reviews.flatMap(({ saw }) => [...saw])));
+
+  /** The results that count and no approval that does covers yet. */
+  unsigned(mayReview: MayReview): string[] {
+    const saw = this.#seenIn(this.#reviewsOf(mayReview).filter(({ verdict }) => isApproval(verdict)));
+    return once(this.#last.filter((one) => !isSigned(one, saw))).map(({ event }) => event.id);
+  }
+
+  /** The approvals that count, each with those of the results that count it is the first to cover. */
+  approvals(mayReview: MayReview): Approval[] {
+    const all = this.#reviewsOf(mayReview).filter(({ verdict }) => isApproval(verdict));
+    let left = once(this.#last);
+    return all.map(({ id, verdict: { evidence } }, n) => {
+      const saw = this.#seenIn(all.slice(0, n + 1));
+      const own = left.filter((one) => isSigned(one, saw));
+      left = left.filter((one) => !own.includes(one));
+      return Object.assign({ id, results: own.map(({ event }) => event.id) }, evidence && { evidence });
+    });
   }
 
   /** Lets it follow the names of the files. `isNow` says that it is about those the step has now. */
@@ -242,23 +237,24 @@ export class Judgement {
     return once(this.#last).map(({ event: { id, result } }) => ({ id, result }));
   }
 
-  /** The results that count, and the review that does. */
-  said(needed: Needed): Said {
-    const [last, review] = [this.#last, this.#review(needed)];
+  /** The results that count, and the last review that does, with what is covered by all that do. */
+  said(mayReview: MayReview): Said {
+    const [last, reviews] = [this.#last, this.#reviewsOf(mayReview)];
+    const [review, saw] = [reviews.at(-1), this.#seenIn(reviews)];
     return {
       results: once(last).map(({ event }) => event.result),
-      ...(review && { review: { ...review.verdict, validations: covered(last, this.#allSeen(review.saw)) } }),
+      ...(review && { review: { ...review.verdict, validations: covered(last, (one) => isSigned(one, saw)) } }),
     };
   }
 
-  /** Every review with its ID and the results its reviewer saw, or all but the one that counts when this is needed. */
-  reviewsBut(shownFor: Needed | undefined): { readonly id: string; readonly report: Required<Said> }[] {
-    const shown = shownFor && this.#review(shownFor);
+  /** Every review with its ID and the results its reviewer saw, or all but the one to show when this is known. */
+  reviewsBut(mayReview: MayReview | undefined): { readonly id: string; readonly report: Required<Said> }[] {
+    const shown = mayReview && this.#reviewsOf(mayReview).at(-1);
     const others = this.#reviews.filter((one) => one !== shown);
     return others.map(({ id, verdict, saw }) => {
       const all = this.#allSeen(saw);
       const seen = this.#seen(all);
-      const review = { ...verdict, validations: covered(seen, all) };
+      const review = { ...verdict, validations: covered(seen, (one) => all.has(one)) };
       return { id, report: { results: seen.map(({ event }) => event.result), review } };
     });
   }

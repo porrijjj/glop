@@ -2,7 +2,7 @@
 import { addressOf } from '#backend/rules/files.ts';
 import { apartIn, type Last, listing, withFiles } from './branches.ts';
 import type { AssetEvent } from './events.ts';
-import { Judgement, type Needed, resultFrom, type Said, verdictFrom } from './judgement.ts';
+import { Judgement, type MayReview, resultFrom, type Said, verdictFrom } from './judgement.ts';
 import { Names } from './renamed.ts';
 import type { Report, Result, Step } from '#backend/rules/shapes.ts';
 import type { Happened } from './read.ts';
@@ -19,17 +19,15 @@ export interface Today {
   readonly revisions: ReadonlyMap<string, string>;
   /** The steps it is built on. */
   readonly below: ReadonlyMap<string, readonly string[]>;
-  /** The validations it requires. */
-  readonly required: ReadonlyMap<string, readonly string[]>;
-  /** Whether this name is that of somebody who made a step. */
-  readonly isMaker: (made: Makers, name: string) => boolean;
+  /** Whether whoever gave this review may review what they made. */
+  readonly mayReview: (made: Makers, review: Parameters<MayReview>[0]) => boolean;
 }
 /** Of a report that isn't about the files of today, so it is like none of them. */
 const NO_REVISION = '';
 
 interface Shown {
   readonly judgement: Judgement;
-  readonly needed: Needed;
+  readonly mayReview: MayReview;
   readonly report: Report;
 }
 
@@ -48,6 +46,10 @@ interface StepNow {
   /** The last time somebody said who works on it. */
   assigned: Event<'assigned'> | undefined;
 }
+
+/** Anybody may until the plan, the asset type and the team are known. */
+const mayReviewIn = (today: Today | undefined, work?: Work): MayReview =>
+  work && today ? (review) => today.mayReview(makersOf(work), review) : () => true;
 
 export class History {
   /** How many events came before each. */
@@ -171,9 +173,10 @@ export class History {
 
   /** What a result or a review of a step has to name now, and what was said about it before. None while it has no files. */
   judged(key: string, today?: Today) {
-    const handIn = this.#steps.get(key)?.work?.handIn;
+    const { work, work: { handIn } = {} } = this.#steps.get(key) ?? {};
     const builtOn = this.#builtOn(today?.below.get(key) ?? []);
-    const judgement = handIn && this.#works.get(handIn.id)?.judgements.get(this.#works.groundOf(builtOn));
+    const judgement = work?.judgements.get(this.#works.groundOf(builtOn));
+    const mayReview = mayReviewIn(today, work);
     return (
       handIn && {
         names: { step: key, hand_in: handIn.id, ...(Object.keys(builtOn).length > 0 && { built_on: builtOn }) },
@@ -182,6 +185,8 @@ export class History {
         lastAbout: (result: Parameters<Judgement['lastAbout']>[0]) => judgement?.lastAbout(result) ?? [],
         /** The reviews that the next one takes the place of. */
         reviews: judgement?.lastReviews ?? [],
+        unsigned: judgement?.unsigned(mayReview) ?? [],
+        approvals: judgement?.approvals(mayReview) ?? [],
       }
     );
   }
@@ -212,15 +217,12 @@ export class History {
     const now = steps && work.judgements.get(this.#works.groundOf(this.#builtOn(steps)));
     const judgement = now ?? [...work.judgements.values()].at(-1);
     if (!judgement) return undefined;
-    const needed: Needed = {
-      required: today?.required.get(key) ?? [],
-      isMaker: (name) => today?.isMaker(makersOf(work), name) === true,
-    };
-    const { results, review } = judgement.said(needed);
+    const mayReview = mayReviewIn(today, work);
+    const { results, review } = judgement.said(mayReview);
     const revision = (now && today?.revisions.get(key)) ?? NO_REVISION;
     const counts = review !== undefined && (!handIns || apartIn(handIns) === undefined);
     const report: Report = { revision, results, ...(counts && { review }) };
-    return { judgement, needed, report };
+    return { judgement, mayReview, report };
   }
 
   /**
@@ -289,7 +291,7 @@ export class History {
       const now = !today || today.below.has(step) ? this.#shown(step, today) : undefined;
       return Array.from(judgements.values(), (judgement) => {
         const counts = now?.judgement === judgement && now.report.review !== undefined;
-        const reviews = judgement.reviewsBut(counts ? now.needed : undefined);
+        const reviews = judgement.reviewsBut(counts ? now.mayReview : undefined);
         return reviews.map(({ id, report }) => [this.#places.get(id) ?? 0, { step, handIn, report }] as const);
       }).flat();
     });

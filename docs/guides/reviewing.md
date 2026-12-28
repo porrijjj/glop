@@ -12,6 +12,7 @@ Only review work made by someone else.
 - Approve only what you inspected yourself, including the evidence behind each required result. If you could not inspect something, say so and do not approve.
 - In your review finding, confirm in your own words that each accepted result was done properly and backed by its evidence.
 - If a required result was done wrong or its evidence does not support the outcome, either name the validation, explain what was wrong, and give `needs-changes`, or re-run it yourself and record your own result with `glopper result` (with `--evidence`).
+- An approved step can return to In review when a new validation becomes required, or when one passes again after a fail. When that happens, `glopper show` tells you which new results still need review. Everything else approved for the same files stays approved.
 - Re-run any validation you doubt. Any missing required result must be recorded with `glopper result` before the step can be approved.
 - With `needs-changes`, say what is wrong, where it is, and how to tell it is right. Put comments about one file on that file with `glopper comment ASSET TEXT --on FILE`.
 - Keep optional suggestions separate from required changes.

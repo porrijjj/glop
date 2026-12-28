@@ -22,7 +22,7 @@ export interface StepWorkflow {
   readonly revision: string;
   /** The steps that have to be done first. */
   readonly waiting: readonly string[];
-  /** The required validations its approval doesn't cover, so it no longer counts. */
+  /** The required validations without a result that its approvals cover, so it is open again. */
   readonly reopened: readonly Validation[];
   /** What its stage requires and the asset has no value for yet. */
   readonly unchosen: readonly Unchosen[];
@@ -39,8 +39,8 @@ type Judged = Pick<StepWorkflow, 'workflow' | 'reopened'>;
 const only = (workflow: WorkflowProgress): Judged => ({ workflow, reopened: [] });
 
 /**
- * What the files and the report of a step come to when it waits for nothing. An approval counts only while it is earned by
- * the rules of today. Nothing in the asset is wrong when it is not, so it is never refused.
+ * What the files and the report of a step come to when it waits for nothing. It is done while its approvals cover what is
+ * required today. Nothing in the asset is wrong when they don't, so it is never refused.
  */
 function judge(type: AssetType, validations: readonly Validation[], step: Step, revision: string): Judged {
   if (!step.files) return only(step.live && step.live.length > 0 ? 'in progress' : 'to do');

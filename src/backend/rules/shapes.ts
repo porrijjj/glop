@@ -184,7 +184,7 @@ export interface Review {
   readonly kind: 'person' | 'agent';
   readonly verdict: 'approved' | 'needs changes';
   readonly finding: string;
-  /** The validations whose results the reviewer saw. */
+  /** The validations whose every result it covers, together with the approvals before it that still count. */
   readonly validations: Ids;
   readonly evidence?: readonly Fixed[];
   readonly data?: Data;

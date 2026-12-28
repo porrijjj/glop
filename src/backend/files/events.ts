@@ -198,7 +198,7 @@ export const assetEvent = saved(
       verdict: z.enum(['approved', 'needs changes']),
       /** What the reviewer was then. */
       user_type: z.enum(['person', 'agent']),
-      /** The results the reviewer saw. Any other isn't covered. */
+      /** The results it is about. An approval leaves out those that an earlier one for the same files covers already. */
       results: z.array(id),
       evidence: z.array(kept).min(1).readonly().exactOptional(),
     }),

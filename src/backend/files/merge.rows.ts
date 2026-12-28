@@ -103,8 +103,8 @@ export const ROWS: readonly Row[] = [
     name: 'a review that comes after a result its reviewer never saw',
     one: openTaste,
     other: review('approved'),
-    after: (sample) => [verdict(sample), earlier(sample)],
-    is: [undefined, 1],
+    after: (sample) => [verdict(sample), stepOf(sample)?.report?.review?.validations],
+    is: ['approved', []],
   },
   {
     name: 'a result that a reviewer on the other branch never saw still counts',

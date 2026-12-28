@@ -31,6 +31,12 @@ test('a fork keeps what is done, and nothing in it changes the original', async 
   await expect(asking.fork(fork)).rejects.toThrow('top, bake is to do. Finish it before forking after it');
   await finish({ part: 'top' }, 'top.txt');
   await finish({}, 'idea.txt');
+  // Two approvals together, each for a result of its own
+  const top = (await asking.show({ name: CAKE })).asset?.steps.find(({ id }) => id === 'top.bake');
+  const judged = { name: CAKE, stage: 'bake', part: 'top', revision: top?.revision };
+  for (const outcome of ['fail', 'pass'])
+    await asking.result({ ...judged, validation: 'taste', where: 'crust', outcome, finding: 'Tried' });
+  await asking.review({ ...judged, verdict: 'approved', finding: 'Crisp', by: 'Theo', userType: 'person' });
   clock.mockRestore();
   const before = await stepsOf(CAKE);
   await asking.fork({ ...fork, by: 'ann' });

@@ -1,7 +1,7 @@
 /** What a step comes to after what happened to it. */
 import { expect, test } from 'vitest';
-import { isMaker } from '#backend/rules/report.ts';
-import type { Step } from '#backend/rules/shapes.ts';
+import { mayReview } from '#backend/rules/report.ts';
+import type { Review, Step } from '#backend/rules/shapes.ts';
 import { type AssetEvent, assetEvent } from './events.ts';
 import { History } from './history.ts';
 import { commentsOf } from './now.ts';
@@ -157,8 +157,7 @@ test('a review counts as long as its step is built on the same', () => {
   const today = {
     revisions: new Map([['ice', 'now']]),
     below: new Map([['ice', ['bake']]]),
-    required: new Map(),
-    isMaker: () => false,
+    mayReview: () => true,
   };
   /** The revision its report is about. The rules only take the one of today. */
   const about = (...more: readonly AssetEvent[]) =>
@@ -214,28 +213,25 @@ test('two people who find the same are answered by one result, whoever was first
   expect(outcomes(salty, better(1), { ...salty, follows: ['2'] })).toEqual(['fail']); // found by somebody who knew of both
 });
 
+type MayReview = [Pick<Step, 'maker' | 'other_makers'>, Pick<Review, 'who' | 'kind'>];
 const today = {
   revisions: new Map(),
   below: new Map([['bake', []]]),
-  required: new Map([['bake', ['taste']]]),
-  isMaker: (made: Pick<Step, 'maker' | 'other_makers'>, name: string) => isMaker([], made, name),
+  mayReview: (...of: MayReview) => mayReview({ approval: { by: ['person'], open_results: 'block' } }, [], ...of),
 };
 
 /** The review that counts after these events. */
 const counting = (...events: readonly AssetEvent[]) => after(...events).step('bake', today).report?.review;
 
-test('an approval that saw less takes nothing from one that saw all, whichever came last', () => {
-  const all = { ...review, who: BO };
+test('approvals of two branches count together, whichever came last', () => {
   const [crust, less] = [{ ...salty, outcome: 'open', where: 'crust' } as const, reviewed('1')];
   const start = [handIn('bake', ANN, file('base.txt', 'a')), found('bake', 0, {})];
   const both = [
-    counting(...start, less, crust, { ...all, results: ['1', '3'] }),
-    counting(...start, crust, { ...all, results: ['1', '2'] }, less),
+    counting(...start, less, crust, { ...review, results: ['3'] }),
+    counting(...start, crust, { ...review, results: ['2'] }, less),
+    counting(...start, less, crust),
   ];
-  expect(both.map((one) => [one?.who.by, one?.validations])).toEqual([
-    ['Bo', ['taste']],
-    ['Bo', ['taste']],
-  ]);
+  expect(both.map((one) => one?.validations)).toEqual([['taste'], ['taste'], []]);
 });
 
 const by = (who: typeof ANN) => handIn('bake', who, file('base.txt', 'a'));

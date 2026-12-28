@@ -1,7 +1,7 @@
 /** What somebody has to correct in the report of a step. A changed type, tag or validation is never the reason. */
 import { addressOf, handedIn } from './files.ts';
 import { keyOf } from './plan.ts';
-import type { AssetType, Report, Step } from './shapes.ts';
+import type { AssetType, Report, Review, Step } from './shapes.ts';
 import { isSame, unclear, type User } from './team.ts';
 
 function resultProblems(step: Step, report: Report, key: string, reach: ReadonlySet<string>): string[] {
@@ -23,11 +23,19 @@ function resultProblems(step: Step, report: Report, key: string, reach: Readonly
 }
 
 /** Whether this is somebody who made the files, whose own review doesn't count. */
-export const isMaker = (
+const isMaker = (
   team: readonly User[],
   { maker, other_makers: others = [] }: Pick<Step, 'maker' | 'other_makers'>,
   name: string,
 ): boolean => [maker, ...others].some((one) => one !== undefined && isSame(team, name, one.by));
+
+/** Whether this review counts: anybody the asset type allows may give one, except whoever made the files. */
+export const mayReview = (
+  { approval }: Pick<AssetType, 'approval'>,
+  team: readonly User[],
+  made: Pick<Step, 'maker' | 'other_makers'>,
+  { who, kind }: Pick<Review, 'who' | 'kind'>,
+): boolean => approval.by.includes(kind) && !isMaker(team, made, who.by);
 
 /**
  * Who may review: anyone the asset type allows, except whoever made the files. The review says whether it was a person or an
