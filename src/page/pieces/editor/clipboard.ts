@@ -1,5 +1,6 @@
 /** What goes out of the box and into it. A table from a website or a spreadsheet becomes one that the box can show. */
 import { DOMParser as Parser, DOMSerializer as Serializer, type Slice } from 'prosemirror-model';
+import { make, parsed } from './apart.ts';
 import { asWhole, fromText } from './pasted.ts';
 import { schema } from './schema.ts';
 import { keepLines } from './spaced.ts';
@@ -50,7 +51,7 @@ function asMarkdown(rows: readonly Row[], width: number): Element {
     const cells = Array.from({ length: width }, (_, i) => row[i]);
     return `| ${cells.map((cell) => (cell ? inOneLine(cell) : '')).join(' | ')} |`;
   });
-  const own = document.createElement('pre');
+  const own = make('pre');
   own.dataset['markdown'] = '';
   own.textContent = [lines[0], `|${' - |'.repeat(width)}`, ...lines.slice(1)].join('\n');
   return own;
@@ -58,9 +59,9 @@ function asMarkdown(rows: readonly Row[], width: number): Element {
 
 /** One line for each row. */
 function asLines(rows: readonly Row[]): Element {
-  const own = document.createElement('p');
+  const own = make('p');
   for (const [at, row] of rows.entries()) {
-    if (at > 0) own.append(document.createElement('br'));
+    if (at > 0) own.append(make('br'));
     for (const [i, cell] of cellsIn(row).entries()) {
       for (const line of cell.querySelectorAll('p, div, br')) line.replaceWith(...line.childNodes, ' ');
       own.append(i > 0 ? BETWEEN : '', ...cell.childNodes);
@@ -72,7 +73,7 @@ function asLines(rows: readonly Row[]): Element {
 /** Each cell by itself, as in a table that only puts things beside each other. */
 function asBlocks(rows: readonly Row[]): Element[] {
   return rows.flatMap(cellsIn).map((cell) => {
-    const own = document.createElement('div');
+    const own = make('div');
     own.append(...cell.childNodes);
     return own;
   });
@@ -113,20 +114,20 @@ function readStyles(body: HTMLElement): void {
 
 /** The HTML that somebody pastes, where only what has a look is more than words. What comes out of the box is right already. */
 function fromHtml(html: string): string {
-  const { body } = new DOMParser().parseFromString(html, 'text/html'); // nothing in it runs or loads
+  const body = parsed(html);
   if (body.querySelector(`[${OWN}]`)) return html;
   for (const one of body.querySelectorAll<HTMLElement>('[data-pm-slice]')) delete one.dataset['pmSlice']; // about blocks of another editor
   readStyles(body);
   // Those in others come first
   for (const table of [...body.querySelectorAll('table')].toReversed()) {
     const { caption } = table;
-    const title = document.createElement('p');
+    const title = make('p');
     if (caption) title.append(...caption.childNodes);
     table.replaceWith(...(caption ? [title] : []), ...instead(table));
   }
   keepLines(body);
   for (const one of body.querySelectorAll('[style]')) one.removeAttribute('style'); // or the browser says that it ignores them
-  const words = document.createElement('div'); // in words the blanks between two blocks would count
+  const words = make('div'); // in words the blanks between two blocks would count
   words.dataset['literal'] = '';
   words.append(...body.childNodes);
   return words.outerHTML;
