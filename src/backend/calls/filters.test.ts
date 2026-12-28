@@ -130,5 +130,5 @@ test('a tab can start with filters that leave records out, until somebody filter
   expect((await asking.find({ ...asked, records })).count).toBe(2);
   expect((await asking.find({ ...asked, records: [left] })).count).toBe(0);
   const { notices } = await asking.project();
-  expect(notices.join('\n')).toContain('Tab twice uses Status both ways in picked');
+  expect(notices.join('\n')).toContain('Tab twice uses Status both inside and outside not in picked');
 });

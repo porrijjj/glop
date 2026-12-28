@@ -60,11 +60,11 @@ export const one = ({ options, picked, onPick, none }: One): MenuRows => ({
   }),
 });
 
-/** The two ways of a filter, as its switch and every other place says them. */
+/** The two ways of a filter, as every place but its switch says them. */
 export type Way = 'is' | 'is not';
 const WAYS = [
-  { id: 'is', name: 'is' },
-  { id: 'is not', name: 'is not' },
+  { id: 'is', name: 'Is' },
+  { id: 'is not', name: 'Is not' },
 ];
 
 interface Several {

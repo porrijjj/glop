@@ -30,9 +30,9 @@ Each page contains one or more tabs, and each tab displays records in one or mor
 
 - `default_page` sets where the project opens: a page ID, or a page and tab (`page/tab`). If omitted, Glopper opens the first tab of the first page.
 - `filter` defines which records belong on the tab and cannot be removed in the dashboard.
-- `picked` sets the filters the tab starts with, which can be changed in the dashboard. Each takes a list, such as `{ "status": ["in-review"] }`.
+- `picked` sets the filters the tab starts with, which can be changed in the dashboard. It uses the same syntax as `filter`, such as `{ "status": "in-review" }`.
 - Use `me` in `filter` or `picked` for the current user. For example, `"filter": { "assignee": "me" }` shows each user their own work. It works for any user property.
-- `not` inside `filter` excludes matching records. For example, `"filter": { "not": { "status": "done" } }` shows everything except `done`. It takes the same properties and lists as `filter`.
+- `not` inside `filter` or `picked` excludes matching records. For example, `"filter": { "not": { "status": "done" } }` shows everything except `done`. It takes the same properties and values as `filter`. In `picked`, a property can appear either inside `not` or outside it, not both, since the dashboard filters each property one way at a time.
 - On a tab with activity, `reactions` takes a user, an emoji, or both: `"filter": { "kind": "comment", "not": { "by": "me", "reactions": "me ✅" } }` shows the comments and replies from others that the current user has not marked ✅.
 - Extensions can add custom [views](guides/extending.md#views) and [icons](guides/extending.md#icons).
 

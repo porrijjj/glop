@@ -68,7 +68,9 @@ function problemsOf(tab: Tab, around: Around): string[] {
   return [
     ...viewProblems(tab, around),
     ...unpicked.map(({ name }) => `cannot use ${name} in picked; move it to filter`),
-    ...pickedTwice(tab).map((id) => `uses ${property(id)?.name ?? id} both ways in picked; keep it in one`),
+    ...pickedTwice(tab).map(
+      (id) => `uses ${property(id)?.name ?? id} both inside and outside not in picked; use only one`,
+    ),
     ...[...new Set(named)]
       .filter((id) => !property(id))
       .map((id) => `references property ${id}, which is not available for these records`),
