@@ -66,6 +66,14 @@ test.each([
     { numbers: 'aRun:if b:\n  cif b:\n  c', heading: 'T' },
   ],
   [
+    { html: '<div style="white-space: pre">def f():</div><div style="white-space: pre">    return 1</div>' }, // some lines of a page
+    { lines: CODE },
+  ],
+  [
+    { html: `<ul><li>a</li><li><pre><div>python</div><code>${CODE}\n</code></pre></li></ul>` }, // with a header
+    { bullets: `apython\n${CODE}` },
+  ],
+  [
     { html: `<table>${row('<th>A', '<th>B')}${row('<td rowspan=2>1', '<td>2')}${row('<td>3')}</table>` },
     { other: '| A | B |\n| - | - |\n| 1 | 2 |\n|  | 3 |' },
   ],
