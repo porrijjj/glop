@@ -414,6 +414,7 @@ Then:
 - An `event` can only take values from the record it is about: `{ "values": { "through": "record", "property": "flags/crew" } }`. Then people can filter Activity by it.
 - Your extension can only use its own properties and those of Glopper. A project can use all of them in its `properties.json`.
 - Nobody can set a calculated value. A count of 0 is not shown.
+- A status taken from other records appears in tables and Details, but not on cards. A card only shows the status of its own record.
 - If a definition is wrong, only that property and those that use it have no values. `glopper extensions` says what to fix in your extension, and `glopper project` what to fix in `properties.json`.
 
 ## Restrictions

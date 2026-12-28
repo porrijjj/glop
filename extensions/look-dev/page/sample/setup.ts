@@ -67,6 +67,7 @@ const SETUP = project.gives.parse({
       id: 'status',
       name: 'Status',
       kind: 'choice',
+      stands: true,
       none: 'No status',
       choices: [
         { id: 'to-do', name: 'To do', tone: 'plain', category: 'to-do' },
@@ -81,6 +82,7 @@ const SETUP = project.gives.parse({
       id: 'user-status',
       name: 'Status',
       kind: 'choice',
+      stands: true,
       none: 'No status',
       choices: [{ id: 'working', name: 'Working', tone: 'blue' }],
     },
