@@ -70,8 +70,7 @@ function Layer({ link, before, title, onHere }: LayerProps) {
   useLayoutEffect(() => {
     const { current } = layer;
     const last = focus.current instanceof HTMLElement && focus.current.isConnected ? focus.current : null;
-    // Nobody wants to copy its link just by opening it
-    (last ?? current?.querySelector('button:not(output > *)'))?.focus({ preventScroll: true });
+    (last ?? current?.querySelector<HTMLElement>('[data-first]'))?.focus({ preventScroll: true });
     return () => {
       focus.current = current?.contains(document.activeElement) === true ? document.activeElement : null;
     };

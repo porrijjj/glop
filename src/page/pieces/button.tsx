@@ -40,6 +40,8 @@ export interface ButtonProps {
   /** What it opens, and whether that is open now. */
   opens?: { id: string; kind: 'menu' | 'dialog'; open: boolean };
   onKeyDown?: KeyboardEventHandler<HTMLButtonElement>;
+  /** Whether it gets the focus when the popup it is in opens. */
+  first?: boolean;
 }
 
 export function Button({
@@ -55,6 +57,7 @@ export function Button({
   opens,
   onClick,
   onKeyDown,
+  first = false,
 }: ButtonProps) {
   const alone = children === undefined;
   const inside = room ? tighter[room] : arrow ? ARROW : rooms[look];
@@ -68,6 +71,7 @@ export function Button({
       aria-haspopup={opens?.kind}
       popoverTarget={opens?.id}
       disabled={off}
+      data-first={first || undefined}
       onClick={onClick}
       onKeyDown={onKeyDown}
       className={`inline-flex max-w-full cursor-pointer items-center justify-center gap-2 font-2 disabled:pointer-events-none disabled:opacity-off ${on === true ? ON : looks[look]} ${alone && room !== 'tightest' ? square : inside} ${opens?.open === true ? OPEN : ''}`}

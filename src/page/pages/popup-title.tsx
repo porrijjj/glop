@@ -34,7 +34,7 @@ export const PopupTitle = ({ id, before, children, beside, open = false, buttons
     {buttons}
     <span className={`popup-corner ${buttons === undefined ? 'ml-auto' : '-ml-3'}`}>
       {end}
-      <Button look="plain" label="Close" icon="close" onClick={closeLink} />
+      <Button look="plain" label="Close" icon="close" first={!before} onClick={closeLink} />
     </span>
   </header>
 );
@@ -42,7 +42,7 @@ export const PopupTitle = ({ id, before, children, beside, open = false, buttons
 function Back({ to }: { to: Link }) {
   const { name } = useNamed(to);
   const label = name === undefined ? 'Back' : `Back to ${name}`;
-  return <Button look="plain" label={label} icon="left" onClick={closeLink} />; // it takes away what is on top
+  return <Button look="plain" label={label} icon="left" first onClick={closeLink} />; // it takes away what is on top
 }
 
 /** What a link opens is called, and whether it isn't there any more. */
