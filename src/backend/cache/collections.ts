@@ -1,4 +1,5 @@
 /** The lists of records a project has, each with its properties. A tab shows the records of one of them. */
+import { type Places, placesOf } from '#backend/rules/definitions.ts';
 import { looksOf } from '#backend/rules/pills.ts';
 import type { Extension } from '#backend/rules/shapes.ts';
 import { OF_ASSETS } from '#backend/rules/statuses.ts';
@@ -25,8 +26,8 @@ export interface Collection {
   readonly properties: readonly Property[];
   /** What its items are in order of by themselves: their names, or when they happened. */
   readonly order: Property;
-  /** Those a card shows, in order. */
-  readonly shows: readonly string[];
+  /** What a card shows of each type, with what somebody adds among its facts. */
+  readonly places: Readonly<Record<string, Places>>;
   /** Those that only a table shows too. */
   readonly inTable?: readonly string[];
   /** What a table calls the description, when it is a column of its own. */
@@ -58,15 +59,23 @@ const activityOf = (declared: Declared, named: Naming): Collection => ({
     ofTypes(['event'], { order: WHEN, added: addedTo(declared, 'event'), instead: { 'asset-type': [] } }),
   ),
   order: WHEN,
-  shows: [],
+  places: {},
 });
 
-/** Work of some types. What all work has stands around what only these have, on cards as well. */
-function workWith(types: readonly string[], properties: readonly Property[], shows: readonly string[]) {
-  const known = new Set(idsOf(properties));
-  const all = [...idsOf(properties.filter(({ stands }) => stands)), 'assignee', ...shows, 'progress', 'at'];
-  return { types, properties, order: NAME, shows: all.filter((id) => known.has(id)) };
+interface More {
+  readonly added?: readonly Property[];
+  readonly instead?: Readonly<Record<string, readonly Property[]>>;
 }
+
+/** What each of these types says, with every tag group in the place of the tags. */
+const placesFor = (types: readonly string[], { added = [], instead = {} }: More): Collection['places'] =>
+  Object.fromEntries(
+    types.map((type) => {
+      const places = placesOf(type);
+      const facts = (places.facts ?? []).flatMap((id) => (instead[id] ? idsOf(instead[id]) : id));
+      return [type, { ...places, facts: [...facts, ...onCards(added)] }];
+    }),
+  );
 
 /** The assets of one extension. No tab shows only those, but their properties are declared together. */
 function assetsOf(extension: Extension, declared: Declared, named: Naming, added: readonly Property[]): Collection {
@@ -80,7 +89,10 @@ function assetsOf(extension: Extension, declared: Declared, named: Naming, added
   return {
     name: 'assets',
     kinds: ['assets'],
-    ...workWith(['asset'], properties, [stage.id, ...onCards(added)]),
+    types: ['asset'],
+    properties,
+    order: NAME,
+    places: placesFor(['asset'], { added, instead }),
     inTable: onlyInTable(properties, added),
   };
 }
@@ -95,7 +107,6 @@ function helpOf(extension: Extension, declared: Declared, named: Naming): Collec
   if (!type || !stage) throw new Error('an extension with asset types always has these');
   const [needed, on] = [named([own('needed')]), named([own('on')])];
   const instead = { 'asset-type': [type], tags, stage: [stage], needed, on };
-  const shows = idsOf([type, stage, ...tags]);
   return [
     {
       name: 'validations',
@@ -103,7 +114,7 @@ function helpOf(extension: Extension, declared: Declared, named: Naming): Collec
       types: ['validation'],
       properties: ofTypes(['validation'], { order: NAME, instead }),
       order: NAME,
-      shows: [...idsOf([...needed, ...on]), ...shows],
+      places: placesFor(['validation'], { instead }),
       column: 'Proves',
     },
     {
@@ -112,21 +123,36 @@ function helpOf(extension: Extension, declared: Declared, named: Naming): Collec
       types: ['tool'],
       properties: ofTypes(['tool'], { order: NAME, instead }),
       order: NAME,
-      shows,
+      places: placesFor(['tool'], { instead }),
       column: 'Use',
     },
   ];
 }
 
-const showsOf = (all: readonly Collection[]) => ({
-  shows: [...new Set(all.flatMap((one) => one.shows))],
+const factsIn = (all: readonly Collection[], type?: string) => [
+  ...new Set(
+    all
+      .flatMap(({ places }) => (type === undefined ? Object.values(places) : (places[type] ?? [])))
+      .flatMap(({ facts = [] }) => facts),
+  ),
+];
+/** What a card shows of these types, and a table besides. One that no list is about yet shows what the others do. */
+const shownOf = (types: readonly string[], all: readonly Collection[]) => ({
+  places: Object.fromEntries(
+    types.map((type) => {
+      const isKnown = all.some(({ places }) => type in places);
+      return [type, { ...placesOf(type), facts: factsIn(all, isKnown ? type : undefined) }];
+    }),
+  ),
   inTable: [...new Set(all.flatMap(({ inTable = [] }) => inTable))],
 });
 
 /** Those of every extension as one. */
 function every(all: readonly Collection[]): Collection[] {
   const [first] = all;
-  return first ? [{ ...first, properties: together(all.map((one) => one.properties)), ...showsOf(all) }] : [];
+  return first
+    ? [{ ...first, properties: together(all.map((one) => one.properties)), ...shownOf(first.types, all) }]
+    : [];
 }
 
 /** Everything that is open, done or canceled. An asset is work too while nobody has its extension. */
@@ -138,7 +164,7 @@ function workOf(all: readonly Collection[]): Collection {
     types: workTypes,
     properties: together(work.map((one) => one.properties)),
     order: NAME,
-    ...showsOf(work),
+    ...shownOf(workTypes, work),
   };
 }
 
@@ -146,9 +172,16 @@ function tasksOf(declared: Declared, named: Naming): Collection {
   const added = addedTo(declared, 'epic', 'task');
   const types = ['epic', 'task'];
   const properties = ofTypes(types, { order: NAME, added, instead: { status: [ofStatuses(declared)] } });
-  const all = workWith(types, properties, onCards(added));
-  const inTable = onlyInTable(properties, added);
-  return { name: 'tasks', kinds: ['tasks'], called: 'task', ...all, inTable, properties: named(properties) };
+  return {
+    name: 'tasks',
+    kinds: ['tasks'],
+    called: 'task',
+    types,
+    properties: named(properties),
+    order: NAME,
+    places: placesFor(types, { added }),
+    inTable: onlyInTable(properties, added),
+  };
 }
 
 /** Only these get the IDs that others can share. Its status has the name of that of work, and is another one. */
@@ -165,7 +198,7 @@ function teamOf(declared: Declared, named: Naming): Collection {
     types: ['user'],
     properties,
     order: NAME,
-    shows: ['user-status', 'user-type', 'manager', ...onCards(added)],
+    places: placesFor(['user'], { added }),
     inTable: onlyInTable(properties, added),
   };
 }

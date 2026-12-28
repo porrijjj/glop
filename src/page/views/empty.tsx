@@ -6,6 +6,7 @@ import type { View } from '#page/data/views.ts';
 import { InSectionContext, Room } from '#page/pieces/room.tsx';
 import { Says } from '#page/pieces/says.tsx';
 import { lower } from '#calls/shapes/lower.ts';
+import { useSetupById } from './named.ts';
 import { isSplit } from './rows.ts';
 import { useThings } from './words.ts';
 
@@ -13,7 +14,8 @@ type Tab = Setup['pages'][number]['tabs'][number];
 
 export function Empty({ found, tab }: { found: Found; tab: Tab }) {
   const { many } = useThings(found);
-  return <Says>{wordsFor(found, tab, many)}</Says>;
+  const { subtypes } = useSetupById();
+  return <Says>{wordsFor(found, tab, many, subtypes)}</Says>;
 }
 
 /** Whether a view has nothing to draw. What a board always has is there without any records. */
@@ -32,13 +34,13 @@ export function InPlaceOf({ view, children }: { view: View; children: ReactNode 
 }
 
 /** A tab with a filter can be empty while there are others, so it says which: by its own name when that says what they are. */
-function wordsFor({ of, uses, asked }: Found, { name, filtered }: Tab, many: string) {
+function wordsFor({ of, uses, asked }: Found, { name, filtered }: Tab, many: string, subtypes: ReadonlySet<string>) {
   const own = lower(name);
   if (of === 0) {
     if (!filtered) return `No ${many} yet.`;
     return `No ${own.endsWith(many) ? own : `${many} here`}.`;
   }
   const [first, second] = Object.entries(uses.filters);
-  const isOneType = first?.[0] === 'asset-type' && first[1].length === 1 && !second;
+  const isOneType = first !== undefined && subtypes.has(first[0]) && first[1].length === 1 && !second;
   return isOneType && (asked.words ?? '').trim() === '' ? `No ${many} of this type.` : `No matching ${many}.`;
 }

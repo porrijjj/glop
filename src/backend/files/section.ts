@@ -4,8 +4,7 @@
  * knows one by its name to find out how it works.
  */
 import { z } from 'zod';
-import { definitions } from '#backend/rules/definitions.ts';
-import type { SectionOfRecords } from '#backend/rules/definitions.ts';
+import { definitions, type SectionOfRecords } from '#backend/rules/definitions.ts';
 import { type Drawing, inFolder, isInOneFolder, notInOneFolder } from './drawn.ts';
 import { type Entry, placed } from './entries.ts';
 import { tab } from './formats.ts';

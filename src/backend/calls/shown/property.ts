@@ -1,5 +1,5 @@
 import type { Now } from '#backend/cache/now.ts';
-import type { Choice, Property } from '#backend/cache/properties.ts';
+import { CATEGORY, type Choice, type Property } from '#backend/cache/properties.ts';
 import { definitions } from '#backend/rules/definitions.ts';
 import type { Given } from '#calls/call.ts';
 import type { project as definition } from '#calls/project.ts';
@@ -30,10 +30,18 @@ function iconOf({ id, icon, from, of = [], who }: Property, { items, setup }: No
   return definitions.types.find((one) => one.id === type)?.icon;
 }
 
+/** What its choices stand under in a filter, which is the status category of each status. */
+function headingsOf({ choices = [] }: Property, { setup }: Now) {
+  const used = new Set(choices.map(({ category }) => category));
+  const all = setup.collections.properties.find(({ id }) => id === CATEGORY)?.choices ?? [];
+  return all.filter(({ id }) => [...used].some((one) => one === id)).map(({ id, name }) => ({ id, name }));
+}
+
 /** A property the way whoever shows it has to know it. */
 export function propertyOf(property: Property, now: Now): Shown {
   const icon = iconOf(property, now);
-  const { id, name, kind, about, color, names, stands, choices, drawing } = property;
+  const headings = headingsOf(property, now);
+  const { id, name, kind, about, color, names, choices, drawing } = property;
   return {
     id,
     name,
@@ -42,9 +50,9 @@ export function propertyOf(property: Property, now: Now): Shown {
     ...(icon !== undefined && { icon }),
     ...(color !== undefined && { color }),
     ...(names === true && { names }),
-    ...(stands && { stands }),
     none: noneOf(property),
     ...(choices && { choices: choices.map(choiceOf) }),
+    ...(headings.length > 0 && { headings }),
     ...(drawing && drawnBy(drawing)),
   };
 }

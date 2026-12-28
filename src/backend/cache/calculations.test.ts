@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { broughtProperty, property } from '#backend/files/property.ts';
+import { onCard } from '#backend/rules/definitions.ts';
 import { inTerminal } from '#backend/rules/sentence.ts';
 import { setupWith } from './sample-extension.ts';
 
@@ -82,11 +83,10 @@ test('a status that is taken from others is never where a record itself stands',
   const taken = one('choice', { task: { values: { through: 'epic', property: 'status' } } });
   const { collections } = inProject(taken);
   const tasks = collections.all.get('tasks');
-  expect(tasks?.shows).not.toContain('mine');
+  expect(tasks?.places['task']?.facts).not.toContain('mine');
   expect(tasks?.inTable).toContain('mine');
   const mine = tasks?.properties.find(({ id }) => id === 'mine');
   expect(mine?.choices).toContainEqual(expect.objectContaining({ tone: 'blue' }));
-  expect(mine).not.toHaveProperty('stands');
 });
 
 test('a number is a column of every list that has it, and on no card', () => {
@@ -94,8 +94,12 @@ test('a number is a column of every list that has it, and on no card', () => {
   const numbers = new Set(collections.properties.filter(({ kind }) => kind === 'number').map(({ id }) => id));
   expect([...numbers].toSorted()).toEqual(expect.arrayContaining(['comments', 'copies', 'mine', 'open-work']));
   const ofRecords = [...collections.all.values()].filter(({ happened }) => happened !== true);
-  for (const { properties, shows, inTable = [] } of ofRecords) {
-    expect(shows.filter((id) => numbers.has(id))).toEqual([]);
+  for (const { properties, places, inTable = [] } of ofRecords) {
+    expect(
+      Object.values(places)
+        .flatMap(onCard)
+        .filter((id) => numbers.has(id)),
+    ).toEqual([]);
     const own = properties.filter(({ id }) => numbers.has(id)).map(({ id }) => id);
     expect(inTable).toEqual(expect.arrayContaining(own));
   }

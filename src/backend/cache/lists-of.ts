@@ -1,4 +1,5 @@
 /** The lists of records of a project, with how the values in them are calculated. */
+import { standings } from '#backend/rules/definitions.ts';
 import { isWhole } from '#backend/rules/whole-ids.ts';
 import type { Calculation } from './calculation.ts';
 import { Calculations } from './calculations.ts';
@@ -10,7 +11,7 @@ import type { AddedProperties } from './record-properties.ts';
 import type { Fault } from './wrong.ts';
 
 /** Whether it says where others stand. A card has only the status of its own record, so that has room only in a table. */
-const isOfOthers = (one: Property) => isStatus(one) && one.stands !== true;
+const isOfOthers = (one: Property) => isStatus(one) && !standings.has(one.id);
 
 /** What only takes the values of another property has the choices of that. */
 function completed({ all, properties, ids }: Collections, defined: ReadonlyMap<string, Defined>): Collections {
@@ -35,8 +36,13 @@ function completed({ all, properties, ids }: Collections, defined: ReadonlyMap<s
         {
           ...one,
           properties: one.properties.map(one.happened ? ofEvent : own),
-          shows: one.shows.filter((id) => !inTable.has(id)),
-          inTable: [...(one.inTable ?? []), ...one.shows.filter((id) => inTable.has(id))],
+          places: Object.fromEntries(
+            Object.entries(one.places).map(([type, { facts = [], ...places }]) => [
+              type,
+              { ...places, facts: facts.filter((id) => !inTable.has(id)) },
+            ]),
+          ),
+          inTable: [...(one.inTable ?? []), ...one.properties.map(({ id }) => id).filter((id) => inTable.has(id))],
         },
       ] as const,
   );

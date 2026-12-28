@@ -28,9 +28,16 @@ export function useSetupById() {
   const { setup } = useProject();
   return useMemo(() => {
     const types = new Map(setup.types.map((one) => [one.id, one]));
+    const properties = new Map(setup.properties.map((one) => [String(one.id), one]));
+    const [stages] = setup.types.flatMap(({ places }) => places.beside ?? []);
     return {
       setup,
-      properties: new Map(setup.properties.map((one) => [String(one.id), one])),
+      properties,
+      /** What stands beside the status of a record with stages, so its choices are all of those. */
+      stages: stages === undefined ? undefined : properties.get(stages),
+      /** The properties that say where a record itself stands. One that takes a status from others only tells about those. */
+      standings: new Set(setup.types.flatMap(({ places }) => places.status ?? [])),
+      subtypes: new Set<string>(setup.types.flatMap(({ places }) => places.subtype ?? [])),
       workflow: new Map(setup.workflow.map((one) => [one.id, one])),
       /** What a record is. One whose file can't be read doesn't say. */
       typeOf: ({ type }: { type?: TypeId }) => (type === undefined ? undefined : types.get(type)),
@@ -77,7 +84,7 @@ export function useLinks() {
 
 /** What follows the name of a record: that it is a fork, and what is wrong with its data. */
 export function marksOf(byId: ById, names: Names, { fork, problems }: Pick<Row, 'fork' | 'problems'>) {
-  const stages = byId.properties.get('stage');
+  const { stages } = byId;
   const more = problems && problems.count > 1 ? ` (and ${problems.count - 1} more)` : '';
   return {
     ...(fork &&

@@ -1,7 +1,7 @@
 /** What a view is handed: some records under their headings, as Glopper would answer. No view asks for anything more. */
 import { find, type Found, type Listed, type Row } from '#page/for-pieces.ts';
 import { names, recordOf, ROWS } from './records.ts';
-import { propertyOf } from './setup.ts';
+import { propertyOf, TYPES } from './setup.ts';
 
 /** The records of a tab, and how it starts. */
 export interface Start {
@@ -34,7 +34,7 @@ export const keyOf = (id: string) => find.takes.shape.under.unwrap().parse(id);
 function valuesOf({ name, status, type, properties }: Row, id: string): unknown[] {
   if (id === 'name') return [name];
   if (id === 'type') return [type];
-  if (id === 'status') return status === undefined ? [] : [status];
+  if (id === TYPES.find((one) => one.id === type)?.places.status) return status === undefined ? [] : [status];
   const own: unknown = new Map(Object.entries(properties)).get(id);
   return own === undefined ? [] : [own].flat();
 }
@@ -190,7 +190,7 @@ export function logOf(events: readonly Happened[]): Listed {
         .map((event, at) => ({ key: `${day}/${event.id}`, under: day, at, depth: 0, children: 0, open: true, event })),
     ),
     about: Object.fromEntries(
-      ['lantern', 'boat', 'toy'].map((id) => [id, { cover: recordOf(id).cover, assetType: 'still' }]),
+      ['lantern', 'boat', 'toy'].map((id) => [id, { cover: recordOf(id).cover, subtype: 'still' }]),
     ),
     names,
   });

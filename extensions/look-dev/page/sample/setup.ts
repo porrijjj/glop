@@ -1,7 +1,7 @@
 /** The project that the examples are of. Nobody has it: it is only what the pieces are told of any project. */
 import { project, type Setup } from '#page/for-pieces.ts';
 
-const WORK = ['status', 'assignee', 'priority', 'place', 'due', 'progress', 'at'];
+const WORK = { status: 'status', who: 'assignee', facts: ['priority', 'place', 'due'], strip: 'progress', end: 'at' };
 
 const SETUP = project.gives.parse({
   version: '1',
@@ -16,8 +16,8 @@ const SETUP = project.gives.parse({
     { id: 'activity', name: 'Activity', log: true },
   ],
   types: [
-    { id: 'epic', name: 'Epic', article: 'an', many: 'epics', icon: 'layers', picture: 'cover', shows: WORK },
-    { id: 'task', name: 'Task', article: 'a', many: 'tasks', icon: 'task', picture: 'cover', shows: WORK },
+    { id: 'epic', name: 'Epic', article: 'an', many: 'epics', icon: 'layers', picture: 'cover', places: WORK },
+    { id: 'task', name: 'Task', article: 'a', many: 'tasks', icon: 'task', picture: 'cover', places: WORK },
     {
       id: 'asset',
       name: 'Asset',
@@ -25,7 +25,14 @@ const SETUP = project.gives.parse({
       many: 'assets',
       icon: 'shapes',
       picture: 'cover',
-      shows: ['status', 'stage', 'asset-type', 'tags', 'progress', 'at'],
+      places: {
+        subtype: 'asset-type',
+        status: 'status',
+        beside: 'stage',
+        facts: ['asset-type', 'tags'],
+        strip: 'progress',
+        end: 'at',
+      },
     },
     {
       id: 'user',
@@ -34,7 +41,7 @@ const SETUP = project.gives.parse({
       many: 'users',
       icon: 'person',
       picture: 'face',
-      shows: ['user-status', 'user-type'],
+      places: { status: 'user-status', facts: ['user-type'] },
     },
     {
       id: 'validation',
@@ -43,7 +50,7 @@ const SETUP = project.gives.parse({
       many: 'validations',
       icon: 'check',
       picture: 'cover',
-      shows: ['needed', 'stage'],
+      places: { facts: ['needed', 'stage'] },
       column: 'Proves',
     },
     {
@@ -53,10 +60,10 @@ const SETUP = project.gives.parse({
       many: 'tools',
       icon: 'wrench',
       picture: 'cover',
-      shows: ['stage'],
+      places: { facts: ['stage'] },
       column: 'Use',
     },
-    { id: 'event', name: 'Event', article: 'an', many: 'events', icon: 'clock', picture: 'cover', shows: [] },
+    { id: 'event', name: 'Event', article: 'an', many: 'events', icon: 'clock', picture: 'cover', places: {} },
   ].map((type) =>
     Object.assign(type, { comments: !['user', 'validation', 'tool'].includes(type.id), document: false }),
   ),
@@ -67,7 +74,6 @@ const SETUP = project.gives.parse({
       id: 'status',
       name: 'Status',
       kind: 'choice',
-      stands: true,
       none: 'No status',
       choices: [
         { id: 'to-do', name: 'To do', tone: 'plain', category: 'to-do' },
@@ -82,7 +88,6 @@ const SETUP = project.gives.parse({
       id: 'user-status',
       name: 'Status',
       kind: 'choice',
-      stands: true,
       none: 'No status',
       choices: [{ id: 'working', name: 'Working', tone: 'blue' }],
     },

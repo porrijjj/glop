@@ -6,7 +6,6 @@ import { useProject } from '#page/data/project.ts';
 import type { Answering } from '#page/pieces/comment.tsx';
 import { Question } from '#page/pieces/question.tsx';
 import { nameOf, type Shown } from './facts.tsx';
-import { namedIn } from './named.ts';
 
 /** What the box for a reply has to do with a question. */
 interface OtherProps {
@@ -25,7 +24,7 @@ interface Props extends OtherProps, Pick<Answering, 'opening' | 'box'> {
 }
 
 export function Asked({ shown, record, question, other, start, leave, opening, box }: Props) {
-  const { id, stands, missing, options, other: others } = question;
+  const { id, stands, says, missing, options, other: others } = question;
   const isOpen = stands !== 'closed';
   const { you } = useProject();
   const { press, failed } = useAnswer(record, id);
@@ -52,15 +51,14 @@ export function Asked({ shown, record, question, other, start, leave, opening, b
       }
     },
   };
-  const property = shown.byId.properties.get('question');
-  const waits = isOpen ? property && namedIn(shown.byId, shown.names, property, stands).name : 'Unanswered';
+  const waits = isOpen ? says : 'Unanswered';
   return (
     <Question
       options={offers}
       other={something}
       box={isWriting && box}
       open={isOpen}
-      {...(waits !== undefined && missing.length > 0 && { others: { name: waits, who: named(missing) } })}
+      {...(missing.length > 0 && { others: { name: waits, who: named(missing) } })}
       failed={failed}
     />
   );

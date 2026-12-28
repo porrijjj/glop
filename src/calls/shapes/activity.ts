@@ -75,6 +75,8 @@ const question = z.object({
   id: commentId,
   /** Until it is closed anybody can answer it, or change their answer. */
   stands: z.enum(['awaiting', 'answered', 'closed']),
+  /** The same in words. */
+  says: z.string(),
   /** Of those it is for: whoever has not answered. None once all have. */
   missing: z.array(recordId),
   options: z.array(z.object({ text: z.string(), by: z.array(recordId) })),

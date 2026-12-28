@@ -6,14 +6,12 @@ import { ID } from '#backend/files/ids.ts';
 import type { Columns } from './columns.ts';
 import type { Fact } from './database.ts';
 import { ordered, ranked } from './order.ts';
-import { type Choice, isFilter, isOfUsers, isStatus, ME, type Property } from './properties.ts';
+import { CATEGORY, type Choice, isFilter, isOfUsers, isStanding, isStatus, ME, type Property } from './properties.ts';
 import { every, type Test } from './scope.ts';
 import type { Tab } from './tabs.ts';
 
 export type Filters = ReadonlyMap<string, readonly string[]>;
 
-/** Which statuses are over and which are open. It says less than the status, so it is only a heading over them. */
-export const CATEGORY = 'status-category';
 const TYPE = 'asset-type';
 
 /** What people mostly sort by. */
@@ -283,7 +281,7 @@ export class Gathered {
   sortable(): Property[] {
     const { order, properties } = this.collection;
     const own = properties.filter(({ id }) => id !== CATEGORY && id !== order.id);
-    const all = [order, ...own.filter(({ stands }) => stands), ...own.filter(({ stands }) => !stands)];
+    const all = [order, ...own.filter(isStanding), ...own.filter((one) => !isStanding(one))];
     return all.filter((property) => this.isSortable(property)).toSorted((a, b) => leadOf(a) - leadOf(b));
   }
 }

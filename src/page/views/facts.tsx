@@ -28,7 +28,7 @@ export function nameOf({ byId, names, linkTo }: Shown, id: string) {
 }
 
 /** What a record says about itself. */
-export type Said = Pick<Row, 'status' | 'properties'>;
+export type Said = Pick<Row, 'properties'> & Partial<Pick<Row, 'type' | 'status'>>;
 
 /** What stands at the start of the row of a record. */
 export function usePicture(
@@ -39,11 +39,23 @@ export function usePicture(
   return { ...signOf(byId, record), ...(seen && { cover: <Cover file={seen} place="row" /> }) };
 }
 
-type Stands = Partial<Pick<Row, 'status' | 'properties'>>;
+type Stands = Partial<Pick<Row, 'type' | 'status' | 'properties'>>;
 
-function statusesIn({ byId, names }: Shown, { status, properties }: Stands, property: Property) {
+/** The properties that say where a record stands. One without a type can have any, such as one whose file can't be read. */
+const standingsOf = ({ byId }: Shown, record: Pick<Stands, 'type'>) => {
+  const type = byId.typeOf(record);
+  return type ? [type.places.status ?? []].flat() : [...byId.standings];
+};
+
+/** Its own status is in a field of its own, and any other one it takes from others. */
+function statusesIn(shown: Shown, { type, status, properties }: Stands, property: Property) {
+  const { byId, names } = shown;
   const value = properties?.[property.id];
-  const own = String(property.id) === 'status' ? [status ?? []].flat() : Array.isArray(value) ? value : [];
+  const own = standingsOf(shown, { ...(type !== undefined && { type }) }).includes(property.id)
+    ? [status ?? []].flat()
+    : Array.isArray(value)
+      ? value
+      : [];
   return own.map((id) => {
     const { name, tone, hollow = false } = namedIn(byId, names, property, String(id));
     return Object.assign({ name, hollow }, tone && { tone });
@@ -52,9 +64,8 @@ function statusesIn({ byId, names }: Shown, { status, properties }: Stands, prop
 
 /** Where a record stands, for one that stands anywhere. Work has a status, and a user one of another kind. */
 export function statusOf(shown: Shown, row: Stands) {
-  const [status] = shown.byId.setup.properties
-    .filter(({ stands }) => stands === true)
-    .flatMap((property) => statusesIn(shown, row, property));
+  const [property] = standingsOf(shown, row).flatMap((id) => shown.byId.properties.get(id) ?? []);
+  const [status] = property ? statusesIn(shown, row, property) : [];
   return status ? { status } : {};
 }
 
@@ -123,7 +134,7 @@ function chosenIn(shown: Shown, row: Said, property: Property): Drawn | null {
 
 /** What a stage is called and how far it is. An optional one counts once it is planned, and has no color before. */
 export function stageIn({ byId, names }: Shown, { id, workflow, planned, finished }: Stage) {
-  const property = byId.properties.get('stage');
+  const property = byId.stages;
   const name = property ? namedIn(byId, names, property, String(id)).name : String(id);
   const step = workflow === undefined ? undefined : byId.workflow.get(workflow);
   if (!step) return { name, says: 'Optional · not started' };
@@ -132,35 +143,29 @@ export function stageIn({ byId, names }: Shown, { id, workflow, planned, finishe
 }
 
 /** How far a record is: a piece for each stage of an asset, and one bar for anything else. */
-export function progressOf(shown: Shown, { stages = [], properties }: Row) {
+export function progressOf(shown: Shown, row: Row) {
+  const { stages = [], properties } = row;
   const pieces = stages.flatMap((stage) => {
     const { tone, ...said } = stageIn(shown, stage);
     return tone ? [{ ...said, ...tone }] : [];
   });
   if (pieces.length > 0) return <Stages stages={pieces} />;
-  const property = shown.byId.properties.get('progress');
+  const property = shown.byId.properties.get(shown.byId.typeOf(row)?.places.strip ?? '');
   const value = property && properties[property.id];
   return property && typeof value === 'number' ? <Share wide value={value} name={property.name} /> : undefined;
 }
 
-/** What stands elsewhere on a card than among its facts. A stage does only beside the status it is about. */
-const ELSEWHERE = new Set(['progress', 'at', 'created']);
-
-/** What the card of a record says at its foot. */
+/** What the card of a record says at its foot, each where its type has a place for it. */
 export function footOf(shown: Shown, row: Row): FootProps {
-  const { byId, names } = shown;
-  const type = byId.typeOf(row);
-  const { shows = [] } = type ?? {};
-  const all = shows.flatMap((id) => byId.properties.get(id) ?? []);
-  const hasStatus = !type || all.some(({ stands }) => stands === true); // all that is known while its file can't be read
-  const stage = hasStatus ? all.find(({ id }) => String(id) === 'stage') : undefined;
-  const changed = all.find(({ id }) => String(id) === 'at');
+  const { byId } = shown;
+  const { beside = '', who, facts = [], end } = byId.typeOf(row)?.places ?? {};
+  const stage = byId.properties.get(beside);
   const [now] = stage ? choicesIn(row, stage) : [];
-  const at = changed && row.properties[changed.id];
-  const others = all.filter((one) => one !== stage && one.stands !== true && !ELSEWHERE.has(one.id));
+  const at = end === undefined ? undefined : row.properties[end];
+  const others = [who ?? [], facts].flat().flatMap((id) => byId.properties.get(id) ?? []);
   return {
-    ...(hasStatus && statusOf(shown, row)),
-    ...(stage && now !== undefined && { about: namedIn(byId, names, stage, now).name }),
+    ...statusOf(shown, row),
+    ...(stage && now !== undefined && { about: namedIn(byId, shown.names, stage, now).name }),
     pills: others.filter(({ color }) => color !== undefined).flatMap((one) => pillsOf(shown, row, one)),
     facts: others.filter(({ color }) => color === undefined).flatMap((one) => factOf(shown, row, one)),
     ...(typeof at === 'string' && { at }),

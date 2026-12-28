@@ -6,12 +6,12 @@ type Row = Given<typeof row>;
 
 /** What a record is, where it stands and who works on it, as far as it has any of those. */
 export function standing({ type, status, properties }: Row, words: Words): string {
-  const { assignee, 'user-status': own } = properties;
+  const { who = '' } = words.places(type);
+  const { [who]: worker } = properties;
   return [
     ...(type === undefined ? [] : [words.type(type)]),
-    ...(status === undefined ? [] : [words.choice('status', status)]),
-    ...(own === undefined ? [] : [words.value('user-status', own)]),
-    ...(assignee === undefined ? [] : [words.value('assignee', assignee)]),
+    ...(status === undefined ? [] : [words.status(type, status)]),
+    ...(worker === undefined ? [] : [words.value(who, worker)]),
   ].join(', ');
 }
 

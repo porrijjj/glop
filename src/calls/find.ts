@@ -158,7 +158,7 @@ export const find = call({
     lines: z.array(z.union([z.object({ ...place, row }), z.object({ ...place, event })])),
     /** Only for what happened: what stands beside each event of the records it is about. */
     about: z
-      .record(recordId, z.object({ cover: cover.exactOptional(), assetType: choiceId.exactOptional() }))
+      .record(recordId, z.object({ cover: cover.exactOptional(), subtype: choiceId.exactOptional() }))
       .exactOptional(),
     names,
   }),

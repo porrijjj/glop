@@ -1,5 +1,5 @@
-import { CATEGORY, type Filters, type Gathered } from '#backend/cache/gathered.ts';
-import { ME, type Property } from '#backend/cache/properties.ts';
+import type { Filters, Gathered } from '#backend/cache/gathered.ts';
+import { CATEGORY, ME, type Property } from '#backend/cache/properties.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { choices as definition } from '#calls/choices.ts';
 import { meantBy, tabCalled } from './asked.ts';
