@@ -98,6 +98,6 @@ const Row = ({ name, version, repo, running, failed }: RowProps): ReactNode => (
   <Entry
     name={name}
     quiet={<Facts all={[`Version ${version}`, <WhatsNew key="new" repo={repo} />, running]} />}
-    notice={<Failed why={running === undefined ? failed : undefined} />}
+    notice={<Failed why={running === UPDATING ? undefined : failed} />}
   />
 );

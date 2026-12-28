@@ -2,43 +2,20 @@
  * Gets a newer Glopper as soon as there is one, and puts it in the place of this one once somebody says so. Whatever goes
  * wrong before that is tried again the next time, without a word to anybody who didn't ask.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
-import { join } from 'node:path';
 import { app, type BrowserWindow, ipcMain } from 'electron';
-import { NsisUpdater } from 'electron-updater';
+import type { NsisUpdater } from 'electron-updater';
 import { VERSION } from '#backend/calls/at-home.ts';
 import type { Update } from '#calls/app.ts';
 import { before as shape, type Before, leaveBefore, takeBefore } from './before.ts';
 import { LOOK, RESTART, UNFINISHED, UPDATE } from './bridge.ts';
 import { isPage } from './ours.ts';
+import { type Download, FROM, isWhole, kept, updater } from './updater.ts';
 
 /** The app starts first. */
 const FIRST = 5000;
 const EACH = 4 * 60 * 60 * 1000;
-
-/** Where it looks. The build puts this file only into an app that gets installed, so no other one updates itself. */
-const FROM = join(process.resourcesPath, 'app-update.yml');
-
-/** Where it keeps what it downloads, in the folder that the same file names. */
-function kept(): string | undefined {
-  const folder = /^updaterCacheDirName: ([\w-]+)$/mu.exec(readFileSync(FROM, 'utf8'))?.[1];
-  const local = process.env['LOCALAPPDATA'];
-  return folder === undefined || local === undefined ? undefined : join(local, folder, 'pending');
-}
-
-/** Otherwise it would make an ID for this computer and tell it with every question. */
-const NOBODY = '00000000-0000-0000-0000-000000000000';
-
-function updater(): NsisUpdater {
-  const its = new NsisUpdater();
-  Object.defineProperty(its, 'stagingUserIdPromise', { value: { value: Promise.resolve(NOBODY) } });
-  its.logger = null;
-  its.autoInstallOnAppQuit = false;
-  its.disableWebInstaller = true;
-  its.disableDifferentialDownload = true; // it would need the installer of this version, which nobody keeps
-  return its;
-}
 
 /** Why the installer has changed nothing, by what it calls that. Each goes on after the version. */
 const STOPPED: Readonly<Record<string, string>> = {
@@ -47,6 +24,9 @@ const STOPPED: Readonly<Record<string, string>> = {
 };
 const why = (version: string, stopped = '') =>
   `Couldn’t update Glopper to ${version}${STOPPED[stopped] ?? '. Try again, or download it from https://github.com/porrijjj/glopper/releases'}`;
+
+const damaged = (version: string) =>
+  `The downloaded update for Glopper ${version} is missing or corrupted, so it needs to be downloaded again.`;
 
 interface Asking {
   readonly home: string;
@@ -59,16 +39,20 @@ interface Asking {
 
 const ONLINE = 'Make sure you’re connected to the internet and try again.';
 
-/** The newest one. It has a file once it is downloaded. */
-type Found = { readonly version: string; readonly file?: string } | null;
+/** The newest one. It has a download once that is there. */
+type Found = { readonly version: string; readonly download?: Download } | null;
+/** One that somebody wanted and didn't get. */
+type Failed = Required<Pick<Update, 'version' | 'why'>> | undefined;
 
 const quiet = () => {};
 
 class Updates {
   readonly #its: NsisUpdater;
   readonly #asking: Asking;
-  /** Why the last one isn't there. */
-  readonly #failed: Pick<Update, 'why'>;
+  /** The one that the installer didn't install. */
+  #stopped: Failed;
+  /** The one whose download is no longer good. */
+  #damaged: Failed;
   #found: Found = null;
   /** Everybody who asks meanwhile waits for the same answer. */
   #looking: Promise<string | undefined> | undefined;
@@ -77,22 +61,30 @@ class Updates {
   constructor(its: NsisUpdater, asking: Asking, before: Before | undefined) {
     this.#its = its;
     this.#asking = asking;
-    this.#failed = before && before.version !== VERSION ? { why: why(before.version, asking.stopped) } : {};
+    if (before && before.version !== VERSION)
+      this.#stopped = { version: before.version, why: why(before.version, asking.stopped) };
     its.on('update-available', ({ version }) => {
       if (version !== this.#found?.version) this.#change({ version }); // the one before is deleted
     });
-    its.on('update-downloaded', ({ version, downloadedFile: file }) => {
-      this.#change({ version, file });
+    its.on('update-downloaded', ({ version, downloadedFile: file, files: [only] }) => {
+      this.#damaged = undefined;
+      this.#change({ version, download: { file, sha512: only?.sha512 } });
     });
     // The installer of this one is still there after an update, and is large
     its.on('update-not-available', () => {
+      this.#stopped = undefined;
+      this.#damaged = undefined;
+      this.#change(null);
       const folder = kept();
       if (folder !== undefined) rm(folder, { recursive: true, force: true }).catch(quiet);
     });
   }
 
   get said(): Update | null {
-    return this.#found && { version: this.#found.version, isReady: this.#found.file !== undefined, ...this.#failed };
+    const failed = this.#damaged ?? this.#stopped;
+    if (!this.#found) return failed ? { ...failed, is: 'failed' } : null;
+    const { version, download } = this.#found;
+    return { version, is: download ? 'ready' : 'coming', ...(failed && { why: failed.why }) };
   }
 
   #change(now: Found): void {
@@ -107,7 +99,7 @@ class Updates {
       await found?.downloadPromise;
       return undefined;
     } catch {
-      if (!this.#found || this.#found.file !== undefined) return `Couldn’t reach GitHub. ${ONLINE}`;
+      if (!this.#found || this.#found.download) return `Couldn’t reach GitHub. ${ONLINE}`;
       const { version } = this.#found;
       this.#change(null);
       return `Couldn’t download Glopper ${version}. ${ONLINE}`;
@@ -123,14 +115,17 @@ class Updates {
   };
 
   async restart(unfinished: Before['unfinished']): Promise<void> {
-    if (this.#found?.file === undefined || this.#isRestarting) return;
-    const { version, file } = this.#found;
-    if (!existsSync(file)) {
+    if (!this.#found?.download || this.#isRestarting) return;
+    const { version, download } = this.#found;
+    this.#isRestarting = true;
+    if (!(await isWhole(download))) {
+      this.#isRestarting = false;
+      this.#damaged = { version, why: damaged(version) };
       this.#change(null);
+      await rm(download.file, { force: true }).catch(quiet); // or it would be taken for the new one
       void this.look();
       return;
     }
-    this.#isRestarting = true;
     if (await this.#asking.close()) {
       leaveBefore({ version, unfinished });
       this.#its.once('error', () => {

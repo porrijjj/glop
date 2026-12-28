@@ -32,15 +32,12 @@ export function useNewer(): readonly Newer[] {
   return data?.updates ?? NONE;
 }
 
-/** The newer Glopper, once it is `ready` or while it is still `coming`. `isTold` is whether anybody knows if there is one. */
+/** The newer Glopper, by how far it is. `isTold` is whether anybody knows if there is one. */
 export function useNewGlopper() {
   const [update, setUpdate] = useState<Update | null>();
   useEffect(() => window.glopper?.onUpdate(setUpdate), []);
-  return {
-    ready: update?.isReady === true ? update : undefined,
-    coming: update?.isReady === false ? update : undefined,
-    isTold: update !== undefined,
-  };
+  const when = (is: Update['is']) => (update?.is === is ? update : undefined);
+  return { ready: when('ready'), coming: when('coming'), failed: when('failed'), isTold: update !== undefined };
 }
 
 /** Looks for all of them right now. `why` is why it couldn't, until somebody looks anew. */

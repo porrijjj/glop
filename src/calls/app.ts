@@ -5,9 +5,9 @@ import type { z } from 'zod';
 /** A newer Glopper. */
 export interface Update {
   readonly version: string;
-  /** Whether it is downloaded, so it can be installed. */
-  readonly isReady: boolean;
-  /** What went wrong when somebody wanted it before. */
+  /** It can be installed once it is `ready`, and is still downloaded while it is `coming`. One that `failed` has to be looked for again. */
+  readonly is: 'ready' | 'coming' | 'failed';
+  /** What went wrong when somebody wanted it before. One that failed always says so. */
   readonly why?: string;
 }
 

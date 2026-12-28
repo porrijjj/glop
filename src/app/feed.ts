@@ -33,6 +33,13 @@ const filesOf = (version: string, installer: Buffer) => {
   };
 };
 
+/** Runs in the app, which then reaches no website. */
+export const OFFLINE = `electron.app.whenReady().then(() => {
+  electron.session.fromPartition('electron-updater', { cache: false }).webRequest.onBeforeRequest((_, answer) => {
+    answer({ cancel: true });
+  });
+})`;
+
 /**
  * `versions` begin with the newest. GitHub calls the newest one that is no beta the latest. `asked` is every question, with
  * what came along. `instead` is what the app has to run.

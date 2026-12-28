@@ -59,22 +59,24 @@ test('looking for updates starts once, says that Glopper is still downloading, a
   close();
   await soon(() => expect(panel()?.textContent).toBe(''));
   await press('Check for updates');
-  tell({ version: '900.0.0', isReady: false });
+  tell({ version: '900.0.0', is: 'coming' });
   await soon(() => expect(panel()?.textContent).toContain('Downloading…'));
   expect(panel()?.textContent).not.toContain('up to date');
   expect(look).toHaveBeenCalledTimes(1);
   expect(updates.mock.calls.filter(([, { again }]) => again === true)).toHaveLength(1);
-  tell({ version: '900.0.0', isReady: true });
+  tell({ version: '900.0.0', is: 'ready' });
   resolve(void 0);
   await soon(() => expect(panel()?.textContent).toContain('Restart to update'));
   expect(page.querySelector('button[aria-label="Updates"]')).not.toBeNull();
 });
 
 test('what could not be looked for says so once, with Retry, beside what was found', async () => {
-  const { updates, panel, press } = await open(() => Promise.resolve(FAILED));
+  const { updates, panel, press, tell } = await open(() => Promise.resolve(FAILED));
   updates.mockResolvedValue({ updates: [FLAGS], why: FAILED });
   await press('Check for updates');
   await soon(() => expect(panel()?.textContent).toContain('Retry'));
   expect(panel()?.textContent.split(FAILED)).toHaveLength(2);
   expect(panel()?.textContent).toContain('Flags');
+  tell({ version: '900.0.0', is: 'failed', why: 'The disk is full.' });
+  await soon(() => expect(panel()?.textContent).toContain(`The disk is full. ${FAILED}`));
 });

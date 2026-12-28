@@ -16,10 +16,12 @@ export function Updates({ project }: { project: ProjectId | undefined }) {
   const id = useId();
   const panel = useOpen();
   const [glopper, extensions] = [useNewGlopper(), useNewer()];
-  const { why, isLooking, look, forget } = useLook();
+  const { why: unseen, isLooking, look, forget } = useLook();
   useUnfinished(useUpdateAll(project));
   const isDone = !glopper.ready && extensions.length === 0;
   const isEmpty = isDone && !glopper.coming;
+  const all = [glopper.failed?.why, unseen].filter((one) => one !== undefined);
+  const why = all.length > 0 ? all.join(' ') : undefined;
   const around = useRefocus<HTMLSpanElement>(`${isDone} ${why}`, panel.open);
   const press = () => {
     if (panel.open) return;
