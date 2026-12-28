@@ -1,7 +1,8 @@
 /** One list as somebody asked for it: which items are in it, in which order, and under which headings. */
 import { definitions, onCard, slotsOf, standings } from '#backend/rules/definitions.ts';
 import { arrange, type Fold, type Heading, type Split } from './arrange.ts';
-import type { Filters, Gathered, Option } from './gathered.ts';
+import type { Filters, Gathered } from './gathered.ts';
+import type { Option } from './options.ts';
 import { ordered } from './order.ts';
 import { Column } from './column.ts';
 import { CATEGORY, isStanding, type Property } from './properties.ts';

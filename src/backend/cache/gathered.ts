@@ -5,7 +5,7 @@ import type { Collection } from './collections.ts';
 import { ID } from '#backend/files/ids.ts';
 import type { Columns } from './columns.ts';
 import type { Fact } from './database.ts';
-import { ordered, ranked } from './order.ts';
+import { type Option, saidIn } from './options.ts';
 import {
   CATEGORY,
   type Choice,
@@ -25,9 +25,6 @@ export type Filters = ReadonlyMap<string, readonly string[]>;
 /** What people mostly sort by. */
 const LEADS = ['progress', 'at', 'created', 'name'];
 const leadOf = ({ id }: Property) => (LEADS.includes(id) ? LEADS.indexOf(id) : LEADS.length);
-
-/** A choice, with the item it is when it stands for a record. */
-export type Option = Choice & { readonly item?: number };
 
 interface More {
   /** Leaves only some of them, such as those that a record has under it. */
@@ -162,23 +159,7 @@ export class Gathered {
           from,
         )
         .map(([record, name, item]) => ({ id: record, name, item }));
-    // Whatever the items of the collection say, which can be a record too. A tab may gather none that says it
-    const column = this.column(id, this.#more.whole);
-    const used = column.used();
-    const rows = db.all<[string, string, number]>(
-      'select id, name, n from items where id in (select value from json_each(?))',
-      JSON.stringify(used.map(([, value]) => value)),
-    );
-    const records = new Map(rows.map(([record, name, item]) => [record, { id: record, name, item }]));
-    const named = used.map(([, value]): Option => {
-      const said = String(value);
-      return records.get(said) ?? { id: said, name: said };
-    });
-    const isRecords = named.some(({ item }) => item !== undefined);
-    const places = isRecords
-      ? ranked(named.map(({ name }) => name))
-      : used.map(([number]) => column.ranks[number] ?? 0);
-    return ordered(Array.from(named.keys()), (i) => places[i], false).flatMap((i) => named[i] ?? []);
+    return saidIn(db, this.column(id, this.#more.whole)); // a tab may gather none that says it
   }
 
   /** What no item has now, as far as there is a list of it: what is only there while it is used, and every user. */
