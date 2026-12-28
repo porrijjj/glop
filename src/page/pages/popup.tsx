@@ -22,6 +22,7 @@ export function Popup({ links }: { links: readonly Link[] }) {
     for (const place of open.current.filter((one) => !now.includes(one))) {
       memory.scroll.leave(id, place);
       memory.row.leave(id, place);
+      memory.heights.leave(id, place);
     }
     open.current = now;
   }, [id, links]);

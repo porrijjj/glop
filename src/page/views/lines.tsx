@@ -148,11 +148,13 @@ function useRows({ list, under, rows, count, across, heights, lineAt, box }: Lai
   const above = useAbove(room, box);
   const atTop = !room || room.scrollTop <= above;
 
+  const [initialMeasurementsCache] = useState(() => asMeasured(list.heights.recall(under)));
   const getItemKey = useNames(rows, screens.get(id)?.top ?? null, found);
   // oxlint-disable-next-line react/incompatible-library -- nothing here is made by the React Compiler
   const virtual = useVirtualizer({
     count,
     getItemKey,
+    initialMeasurementsCache,
     getScrollElement: () => room,
     estimateSize: (index) => (rows.row(index).lines ? heights.row : heights.heading),
     scrollMargin: above,
@@ -194,9 +196,17 @@ function topOfScreen(rows: readonly Row[], lineAt: LineAt): Screen['top'] {
 
 type Virtual = Virtualizer<HTMLElement, Element>;
 
+/** The way the library takes heights along. It reads only the names and the heights. */
+const asMeasured = (heights: Readonly<Record<string, number>> = {}) =>
+  Object.entries(heights).map(([key, size], index) => ({ key, index, size, start: 0, end: size, lane: 0 }));
+
+/** By the names that the rows have in a list that is new. */
+const heightsOf = (virtual: Virtual, rows: Rows) =>
+  Object.fromEntries(virtual.takeSnapshot().map(({ index, size }) => [nameRows(rows).nameOf(index), size]));
+
 /** Comes back to the row that was at the top when the list was left, wherever that is now. */
 function useLeft({
-  list: { row, found },
+  list: { row, heights, found },
   under: column,
   rows,
   lineAt,
@@ -227,6 +237,7 @@ function useLeft({
     const leave = () => {
       if (!room || !current) return;
       const { rows: all, lineAt: at } = now.current;
+      heights.remember(heightsOf(virtual, all), column);
       const below = room.scrollTop - topOf(room, current); // of the top of the list
       const item = virtual.getVirtualItemForOffset(start(0) + below);
       if (item && below > 0 && below < current.offsetHeight) {
@@ -237,7 +248,7 @@ function useLeft({
       } else if (all.indexOf(row.recall(column)?.under ?? '', 0) !== null) row.forget(column);
     };
     return untilLeft(come, leave);
-  }, [room, box, virtual, row, column]);
+  }, [room, box, virtual, row, heights, column]);
 }
 
 /** Brings a row that somebody has to see to the middle of the screen, once for each. */
@@ -278,6 +289,7 @@ function useAbove(room: HTMLElement | null, box: Laid['box']) {
     const measure = () => {
       if (room && current) setAbove(topOf(room, current));
     };
+    measure(); // before any row has its height, or those below the edge would count as above it and move the page
     const sizes = new ResizeObserver(measure);
     for (let one: HTMLElement | null = current; one && one !== room; one = one.parentElement) sizes.observe(one);
     return () => sizes.disconnect();

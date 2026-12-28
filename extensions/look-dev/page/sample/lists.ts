@@ -160,6 +160,7 @@ export const listed = (found: Found, screens: Listed['screens'] = new Map()): Li
   error: null,
   screens,
   row: { recall: () => {}, remember: () => {}, forget: () => {} },
+  heights: { recall: () => {}, remember: () => {} },
 });
 
 type Happened = { id: string; at: string } & Record<string, unknown>;
