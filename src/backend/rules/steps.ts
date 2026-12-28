@@ -11,9 +11,6 @@ import { resultsFor, unsettled, validationsFor, withoutResult, worst } from './v
 /** How far a step, a part or a stage is. types.json has their names and order under `workflow_progress`. */
 export type WorkflowProgress = 'needs changes' | 'changed' | 'in review' | 'in progress' | 'to do' | 'waiting' | 'done';
 
-/** What is said about a step that got this far. Unless somebody moves it by hand, it is done because somebody approved it. */
-export const saidOf = (workflowProgress: WorkflowProgress, isMoved: boolean): string =>
-  workflowProgress === 'done' && !isMoved ? 'approved' : workflowProgress;
 /** How far a review brings a step. */
 export const reviewedAs = (verdict: Review['verdict']): WorkflowProgress => (verdict === 'approved' ? 'done' : verdict);
 
