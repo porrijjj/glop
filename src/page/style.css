@@ -1255,6 +1255,9 @@
     flex-wrap: wrap;
     gap: var(--spacing-1) var(--spacing-3);
     padding-left: var(--spacing-3);
+    & > .title-back {
+      margin-right: calc(-1 * var(--spacing-1));
+    }
     & > h2 {
       flex: 1;
     }
@@ -1269,10 +1272,13 @@
   align-self: start;
   margin-top: calc((var(--spacing-title) - 2 * var(--spacing-1) - var(--spacing-control-2)) / 2);
 }
-/* Its arrow stands on the line everything under it starts at. */
+/* Its arrow stands on the line everything under it starts at, as far as there is room for the ring around it. */
 @utility title-back {
   margin-right: calc(-1 * var(--spacing-2));
-  margin-left: calc(-1 * var(--spacing-2) - var(--spacing-hair) - var(--icon-2) / 3);
+  margin-left: max(
+    -1 * var(--spacing-2) - var(--spacing-hair) - var(--icon-2) / 3,
+    2 * var(--spacing-thick) - var(--spacing-side)
+  );
 }
 @utility popup-buttons {
   display: flex;
