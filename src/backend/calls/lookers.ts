@@ -23,9 +23,9 @@ export interface LookersOptions {
 }
 
 /** None from a thread that ended. */
-async function unlessStopped<Of>(answer: Promise<Of>): Promise<Of | undefined> {
+async function unlessStopped<Of>(ask: () => Promise<Of> | undefined): Promise<Of | undefined> {
   try {
-    return await answer;
+    return await ask();
   } catch (error) {
     if (!(error instanceof Stopped)) throw error;
     return undefined;
@@ -47,6 +47,7 @@ export class Lookers {
 
   #lookerFor({ project, folder }: Open): Looker {
     const { id } = project;
+    if (project.isClosed) throw new Stopped('The project was closed'); // a new thread would open its cache again
     const known = this.#all.get(id);
     if (known && !(known instanceof LookingApart && known.isOver)) return known;
     const isThorough = this.#isThorough;
@@ -65,26 +66,29 @@ export class Lookers {
   }
 
   /** Hears everything that changed until now. Gives what `Looked` says, or none when only a look at everything can tell. */
-  async untilNow(open: Open): Promise<number | undefined> {
-    const looker = this.#lookerFor(open);
-    const changes = looker instanceof LookingApart ? await unlessStopped(looker.untilNow()) : undefined;
-    return changes;
-  }
+  untilNow = (open: Open): Promise<number | undefined> =>
+    unlessStopped(() => {
+      const looker = this.#lookerFor(open);
+      return looker instanceof LookingApart ? looker.untilNow() : undefined;
+    });
 
   /** Takes in everything that changed, and gives the version there is then. Another thread takes over from one that ended. */
-  all(open: Open, wants?: Wants): Promise<Looked> {
+  async all(open: Open, wants?: Wants): Promise<Looked> {
     const look = () => {
       this.goOn();
       return this.#lookerFor(open).all(wants);
     };
-    return look().catch((error: unknown) => {
+    try {
+      return await look();
+    } catch (error) {
       if (error instanceof Stopped) return look();
       throw error;
-    });
+    }
   }
 
   /** Takes in only what changed at these places. None when only a look at everything can tell. */
-  some = (open: Open, names: Names): Promise<string | undefined> => unlessStopped(this.#lookerFor(open).some(names));
+  some = (open: Open, names: Names): Promise<string | undefined> =>
+    unlessStopped(() => this.#lookerFor(open).some(names));
 
   /** Lets go of a project that is closed. */
   async leave(id: string): Promise<void> {

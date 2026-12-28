@@ -6,7 +6,7 @@ import { Lookers, type LookersOptions, type Open } from './lookers.ts';
 import { type AsksOther, Looks, type Saved, type Saving, type Work } from './looks.ts';
 import { Measures } from './measures.ts';
 import { Opened, type OpenedOptions } from './opened.ts';
-import { besideGit, isBusy, patiently, StillReading } from './patience.ts';
+import { besideGit, isBusy, isDamaged, patiently, StillReading } from './patience.ts';
 import { Refused } from './refusal.ts';
 import { Uses } from './uses.ts';
 
@@ -32,6 +32,8 @@ export class Kept {
   readonly #failed = new Map<string, Failed>();
   /** The looks that are going on. */
   readonly #looks = new Map<string, Promise<string>>();
+  /** The first look at each project that somebody opens. */
+  readonly #opening = new Map<string, Promise<string>>();
   /** How much of each project is read, while that is the first time. */
   readonly #read = new Map<string, number>();
   /** Whether it stays, so that it is worth hearing from the system. */
@@ -73,13 +75,11 @@ export class Kept {
   using = <Of>(id: string, work: () => Promise<Of>, isOnce = false): Promise<Of> =>
     this.#uses.during(id, () => this.#open.sound(id, this.#folders.of(id), work, isOnce));
 
-  /** Takes in what changed in the files of a project, once Git is done with them. Only the first look at it is for everybody. */
+  /** Takes in what changed in the files of a project, once Git is done with them. */
   look = (id: string): Promise<string> => this.#uses.during(id, () => this.#lookOnce(id));
 
   #lookOnce(id: string): Promise<string> {
     const folder = this.#folders.of(id);
-    const first = this.#open.has(id) ? undefined : this.#looks.get(id);
-    if (first) return first;
     const look = this.#lookIfFree(id, folder).finally(() => {
       if (this.#looks.get(id) === look) this.#looks.delete(id);
     });
@@ -102,14 +102,28 @@ export class Kept {
     }
   }
 
+  /** The first look at a project is for everybody, since nobody may open it twice. */
+  #takeIn(id: string, folder: string): Promise<string> {
+    const known = this.#open.get(id);
+    if (known) return this.#lookAgain({ project: known, folder });
+    const opens = async () => {
+      await this.#open.ready(id);
+      return this.#lookAt(id, folder);
+    };
+    const opening = this.#opening.get(id) ?? opens().finally(() => this.#opening.delete(id));
+    this.#opening.set(id, opening);
+    return opening;
+  }
+
   /** One that can't even be read the first time doesn't stay open. */
-  async #takeIn(id: string, folder: string): Promise<string> {
+  async #lookAt(id: string, folder: string): Promise<string> {
     const due = this.#dueOf(id);
     const at = performance.now();
     let began: ReturnType<Due['begin']> | undefined;
     const known = this.#open.get(id);
     let project = known;
     try {
+      this.#lookers.goOn();
       this.#folders.refuseMissing(id);
       this.#refuseOther(id);
       project ??= this.#open.make(id, folder);
@@ -119,19 +133,23 @@ export class Kept {
       const last = known?.version();
       const tell = known ? undefined : (share: number) => this.#read.set(id, share);
       const version = await this.#seen.all(open, { ...began.heard, tell });
+      this.#lookers.goOn();
+      if (project.isClosed) throw new Refused('The project was closed'); // see `lookAgain`
       due.end(began, version !== last);
-      this.#open.put(id, project);
+      if (!known) this.#open.put(id, project);
       this.#failed.delete(id);
       this.#measures.start(project, version);
       return version;
     } catch (error) {
       due.missed(began); // whatever the system said counts again
+      if (known?.isClosed === true) throw error; // see `lookAgain`
       if (!known) {
         project?.close();
-        void this.#seen.leave(id);
+        await this.#seen.leave(id);
       }
       const rest = Math.max(REST, (performance.now() - at) * CALMER);
-      if (!(error instanceof Error) || isBusy(error)) due.put();
+      // A damaged cache is made again at once, and nobody may hear of the old one after that
+      if (!(error instanceof Error) || isBusy(error) || isDamaged(error)) due.put();
       else {
         this.#failed.set(id, { error, due: performance.now() + rest });
         due.quiet(); // its folder can be gone, and another one come back
@@ -139,6 +157,17 @@ export class Kept {
       throw error;
     } finally {
       this.#read.delete(id);
+    }
+  }
+
+  /** Somebody can close it during the look, such as to make its cache again. Then this opens it anew. */
+  async #lookAgain({ project, folder }: Open): Promise<string> {
+    const { id } = project;
+    try {
+      return await this.#lookAt(id, folder);
+    } catch (error) {
+      if (!project.isClosed) throw error;
+      return this.#takeIn(id, folder);
     }
   }
 

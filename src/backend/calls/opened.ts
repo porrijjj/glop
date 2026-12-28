@@ -16,6 +16,8 @@ export interface OpenedOptions {
 export class Opened {
   readonly #all = new Map<string, Project>();
   readonly #renewing = new Map<string, Promise<void>>();
+  /** How often the cache of each was made again. */
+  readonly #renewals = new Map<string, number>();
   readonly #finds: Finds;
   readonly #looks: Looks;
   readonly #measures: Measures;
@@ -63,15 +65,20 @@ export class Opened {
     await this.#looks.leave(id);
   }
 
+  /** Resolves once nobody makes its cache again any more. Whoever opened it before would keep that from being deleted. */
+  ready = (id: string): Promise<void> => this.#renewing.get(id) ?? Promise.resolve();
+
   /** Does something with a project. When its cache turns out to be damaged, it does it again with a new one, or says so when `isOnce`. */
   async sound<Of>(id: string, folder: string, work: () => Of | Promise<Of>, isOnce = false): Promise<Of> {
-    await this.#renewing.get(id);
-    const project = this.#all.get(id);
+    await this.ready(id);
+    const renewals = this.#renewals.get(id);
     try {
       return await work();
     } catch (error) {
       if (!this.#options.isShared || !isDamaged(error)) throw error;
-      if (this.#all.get(id) === project) await this.#renew(id, folder);
+      // Several can find out at once, and what the first one opened after that is a new one
+      if (this.#renewals.get(id) === renewals) await this.#renew(id, folder);
+      else await this.ready(id);
       if (isOnce) throw renewed();
     }
     return work();
@@ -84,6 +91,7 @@ export class Opened {
     };
     const renewing = this.#renewing.get(id) ?? again().finally(() => this.#renewing.delete(id));
     this.#renewing.set(id, renewing);
+    this.#renewals.set(id, (this.#renewals.get(id) ?? 0) + 1);
     return renewing;
   }
 

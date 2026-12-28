@@ -9,6 +9,8 @@ import { isBusy as isBusyNow } from '#backend/files/sqlite.ts';
 import { Unread } from '#backend/files/save.ts';
 import { NotSaved } from '#backend/files/write.ts';
 
+export { isDamaged } from '#backend/files/sqlite.ts';
+
 /** Whether another program is at the same project right now. Then nothing of this has been saved. */
 export const isBusy = (error: unknown): boolean =>
   isBusyNow(error) || (error instanceof NotSaved && isBusyNow(error.cause));
