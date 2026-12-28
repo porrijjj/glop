@@ -1,6 +1,6 @@
 import type { Given } from '#calls/call.ts';
 import type { event, result } from '#calls/shapes/activity.ts';
-import { commentLines } from './comment.ts';
+import { commentLines, reactionsIn } from './comment.ts';
 import { commandFor, few } from './cut.ts';
 import { clockOf, dayOf, fileIn, inside, type Words } from './words.ts';
 
@@ -21,17 +21,21 @@ function madeLine({ record, made }: Event): string[] {
   return [few(made.files, commandFor({ id: record }, step))];
 }
 
+/** The ID to reply to a comment with, or to react to it. */
+const idIn = ({ thread, deleted }: Event): string => (thread && !deleted ? ` ${thread.own}` : '');
+
 /** Something that happened, under its day. `isOwn` says that all of the list is about one record, so none is named. */
 export function eventLines(event: Event, words: Words, isOwn: boolean): string[] {
-  const { at, who, record, says, text, files = [], results = [], comment } = event;
+  const { at, who, record, says, text, files = [], results = [], comment, reactions } = event;
   if (comment && isOwn) return commentLines(comment, words);
   const about = isOwn ? '' : `${words.record(record)}: `;
   const by = who ? ` (${words.who(who)})` : '';
   return [
-    `${clockOf(at)} ${about}${says}${by}`,
+    `${clockOf(at)} ${about}${says}${comment ? '' : idIn(event)}${by}`,
     ...(comment ? inside(commentLines(comment, words).join('\n')) : []), // which has its words and files
     ...(comment || text === undefined ? [] : inside(text)),
     ...[...madeLine(event), ...(comment ? [] : files.map(fileIn))].flatMap((line) => inside(line)),
+    ...(reactions && !comment ? inside(reactionsIn(reactions, words)) : []),
     ...results.flatMap((one) => inside(resultLine(one, words))),
   ];
 }

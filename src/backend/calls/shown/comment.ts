@@ -28,6 +28,12 @@ export function questionOf({ comment }: EventRow, mentioned: Mentioned): Pick<Co
   };
 }
 
+/** What anybody chose for it. */
+export function reactionsOf({ comment }: EventRow, mentioned: Mentioned): Pick<Comment, 'reactions'> {
+  const { reactions } = comment ?? {};
+  return reactions ? { reactions: reactions.map(({ emoji, by }) => ({ emoji, by: by.map(mentioned.add) })) } : {};
+}
+
 /** What a comment and a reply have in common. */
 function saidIn(now: Now, { record, order, row }: StoredEvent, mentioned: Mentioned) {
   const { who, text, files = [], comment: { edited, deleted } = {} } = row;
@@ -40,6 +46,7 @@ function saidIn(now: Now, { record, order, row }: StoredEvent, mentioned: Mentio
     ...(edited && { edited }),
     ...(deleted && { deleted }),
     ...questionOf(row, mentioned),
+    ...reactionsOf(row, mentioned),
   };
 }
 

@@ -3,6 +3,8 @@ import {
   Button,
   Choose,
   Edge,
+  Emoji,
+  EmojiButton,
   Fold,
   Menu,
   type MenuRows,
@@ -13,6 +15,7 @@ import {
   several,
   useOpen,
 } from '#page/for-pieces.ts';
+import { drawPicker } from '#extensions/look-dev/page/sample/reactions.tsx';
 import { Captioned, Example, Named, Open, Topic } from '#extensions/look-dev/page/topic.tsx';
 
 const CLIPS = [
@@ -187,11 +190,16 @@ function Drag() {
 
 /** Anything that scrolls this far has the real one. */
 const Far = () => (
-  <div className="framed low-room scrolls">
-    {Array.from({ length: 8 }, () => CLIPS).map((clips, turn) =>
-      clips.map((clip) => <p key={`${turn} ${clip}`}>{clip}</p>),
-    )}
-  </div>
+  <Example
+    name="Scroll to top"
+    about="Appears at the bottom of any scrollable container once you scroll past two screens, and hides shortly after you stop. Press Home to do the same."
+  >
+    <div className="framed low-room scrolls">
+      {Array.from({ length: 8 }, () => CLIPS).map((clips, turn) =>
+        clips.map((clip) => <p key={`${turn} ${clip}`}>{clip}</p>),
+      )}
+    </div>
+  </Example>
 );
 
 const Opened = () => (
@@ -228,6 +236,20 @@ const Opened = () => (
   </>
 );
 
+function PickEmoji() {
+  const [emoji, setEmoji] = useState('👀');
+  return (
+    <Example
+      name="Emoji"
+      about="Search or pick from the groups; Used often appears first, and the hand button sets skin tone. This example includes a small sample."
+    >
+      <EmojiButton look="usual" label={`Change ${emoji}`} picker={drawPicker} onPick={setEmoji}>
+        <Emoji>{emoji}</Emoji>
+      </EmojiButton>
+    </Example>
+  );
+}
+
 export default function Overlays() {
   return (
     <Topic
@@ -248,6 +270,7 @@ export default function Overlays() {
         />
       </Example>
       <Opened />
+      <PickEmoji />
       <Example
         name="Arrow"
         about="Disclosure button to expand or collapse nested content. Hold Alt to toggle all descendants, or Shift+Alt for the entire view."
@@ -269,12 +292,7 @@ export default function Overlays() {
       >
         <Drag />
       </Example>
-      <Example
-        name="Scroll to top"
-        about="Appears at the bottom of any scrollable container once you scroll past two screens, and hides shortly after you stop. Press Home to do the same."
-      >
-        <Far />
-      </Example>
+      <Far />
     </Topic>
   );
 }

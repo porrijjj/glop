@@ -44,7 +44,7 @@
 {"id":"3hh2nxx7hq/mbbfp6drjv","type":"event","name":"Added to Done","at":"2026-01-01T07:00:00.000Z","facts":{"kind":["plan"],"type":["task"]},"problems":[]}
 {"id":"3hh2nxx7hq/rvvnw2fx9n","type":"event","name":"Reply","at":"2026-01-03T08:00:00.000Z","text":"It leans to the left.","facts":{"by":["mn29g95q37"],"kind":["comment"],"type":["task"]},"problems":[]}
 {"id":"3hh2nxx7hq/sfkmq9pmkf","type":"event","name":"Comment","at":"2026-01-01T07:00:00.001Z","text":"Good.","facts":{"by":["5qqz3jv5v2"],"kind":["comment"],"type":["task"]},"problems":[]}
-{"id":"3hh2nxx7hq/stns3npx99","type":"event","name":"Resolved comment","at":"2026-01-04T06:00:00.000Z","facts":{"by":["mn29g95q37"],"kind":["comment"],"type":["task"]},"problems":[]}
+{"id":"3hh2nxx7hq/stns3npx99","type":"event","name":"Resolved comment","at":"2026-01-04T06:00:00.000Z","facts":{"by":["mn29g95q37"],"kind":["comment-action"],"type":["task"]},"problems":[]}
 {"id":"447xgmbh97","type":"task","name":"Bake 57","facts":{"at":[1767434400000],"created":[1767434400000],"epic":["3b26phfk5b"],"requested-by":["Dee"],"status":["doing"],"status-category":["in-progress"],"type":["task"]},"problems":[]}
 {"id":"447xgmbh97/rg69z49knq","type":"event","name":"Added to Doing","at":"2026-01-03T10:00:00.000Z","facts":{"kind":["plan"],"type":["task"]},"problems":[]}
 {"id":"44rgdzsrwc","type":"task","name":"Bake 39","facts":{"at":[1767434400000],"created":[1767434400000],"epic":["cxt7b6zcjp"],"requested-by":["Dee"],"size":[39],"status":["done"],"status-category":["done"],"type":["task"]},"problems":[]}
@@ -133,7 +133,7 @@
 {"id":"7pzphnj2gd/9q93x2t24j","type":"event","name":"Comment","at":"2026-01-03T13:00:00.000Z","text":"Ça va, 良い.","facts":{"asset-type":["cakes/biscuit"],"by":["mn29g95q37"],"kind":["comment"],"type":["asset"]},"problems":[]}
 {"id":"7pzphnj2gd/brzgsxs3pq","type":"event","name":"Resolved comment","at":"2026-01-01T16:00:00.001Z","text":"Good.","facts":{"asset-type":["cakes/biscuit"],"by":["5qqz3jv5v2"],"kind":["comment"],"type":["asset"]},"problems":[]}
 {"id":"7pzphnj2gd/mz8tddtr7z","type":"event","name":"Pack: waiting","at":"2026-01-02T09:59:59.999Z","facts":{"asset-type":["cakes/biscuit"],"by":["5qqz3jv5v2"],"kind":["moved"],"type":["asset"]},"problems":[]}
-{"id":"7pzphnj2gd/t8vczj83q3","type":"event","name":"Resolved comment","at":"2026-01-02T02:00:00.000Z","facts":{"asset-type":["cakes/biscuit"],"by":["mn29g95q37"],"kind":["comment"],"type":["asset"]},"problems":[]}
+{"id":"7pzphnj2gd/t8vczj83q3","type":"event","name":"Resolved comment","at":"2026-01-02T02:00:00.000Z","facts":{"asset-type":["cakes/biscuit"],"by":["mn29g95q37"],"kind":["comment-action"],"type":["asset"]},"problems":[]}
 {"id":"7xs79gwsbn","type":"user","name":"Cy","facts":{"manager":["5qqz3jv5v2"],"open-work":[22],"type":["user"],"user-status":["working"],"user-type":["agent"],"works":["2mgw323xcp","2s5mp5hdp3","6p2gthsfzq"]},"problems":[]}
 {"id":"8gn9p8fpvd","type":"asset","name":"Asset 12","facts":{"asset-type":["cakes/cake"],"assignee":["5qqz3jv5v2"],"at":[1767391200004],"comments":[2],"created":[1767294000000],"progress":[0],"stage":["bake"],"status":["in review"],"status-category":["in-progress"],"tags":["tall"],"type":["asset"]},"stages":[{"id":"ideas","planned":0,"finished":0},{"id":"bake","workflow":"in review","planned":3,"finished":0},{"id":"ice","planned":0,"finished":0},{"id":"pack","planned":0,"finished":0}],"problems":["bake: missing file bake.txt"]}
 {"id":"8gn9p8fpvd/38zngpfjpq","type":"event","name":"Comment","at":"2026-01-01T19:00:00.001Z","text":"Ça va, 良い.","facts":{"asset-type":["cakes/cake"],"by":["5qqz3jv5v2"],"kind":["comment"],"type":["asset"]},"problems":[]}
@@ -225,7 +225,7 @@
 {"id":"bmp67r5zjw","type":"asset","name":"Asset 54","facts":{"asset-type":["cakes/cake"],"assignee":["5qqz3jv5v2"],"at":[1767542400004],"comments":[3],"created":[1767200400000],"epic":["3b26phfk5b"],"progress":[0],"season":["spring"],"stage":["ideas"],"status":["in review"],"status-category":["in-progress"],"tags":["nutty","tall","gift"],"type":["asset"]},"stages":[{"id":"ideas","workflow":"changed","planned":1,"finished":0},{"id":"bake","workflow":"waiting","planned":1,"finished":0},{"id":"ice","workflow":"waiting","planned":1,"finished":0},{"id":"pack","planned":0,"finished":0}],"problems":[]}
 {"id":"bmp67r5zjw/4pxwv9kxkf","type":"event","name":"Ideas: needs changes","at":"2026-01-02T10:00:00.001Z","text":"Not yet.","facts":{"asset-type":["cakes/cake"],"by":["Dee"],"kind":["review"],"type":["asset"]},"problems":[]}
 {"id":"bmp67r5zjw/5mfb2rd292","type":"event","name":"Ideas: changed","at":"2026-01-02T10:00:00.000Z","facts":{"asset-type":["cakes/cake"],"by":["5qqz3jv5v2"],"kind":["moved"],"type":["asset"]},"problems":[]}
-{"id":"bmp67r5zjw/6pxzprww5j","type":"event","name":"Resolved comment","at":"2026-01-02T13:00:00.000Z","facts":{"asset-type":["cakes/cake"],"by":["5qqz3jv5v2"],"kind":["comment"],"type":["asset"]},"problems":[]}
+{"id":"bmp67r5zjw/6pxzprww5j","type":"event","name":"Resolved comment","at":"2026-01-02T13:00:00.000Z","facts":{"asset-type":["cakes/cake"],"by":["5qqz3jv5v2"],"kind":["comment-action"],"type":["asset"]},"problems":[]}
 {"id":"bmp67r5zjw/8rfzxfhp97","type":"event","name":"Asset added","at":"2025-12-31T17:00:00.000Z","facts":{"asset-type":["cakes/cake"],"kind":["plan"],"type":["asset"]},"problems":[]}
 {"id":"bmp67r5zjw/bake.live","type":"event","name":"Bake: file updated","at":"2026-01-04T16:00:00.000Z","facts":{"asset-type":["cakes/cake"],"kind":["updated"],"type":["asset"]},"problems":[]}
 {"id":"bmp67r5zjw/k2mtdm4pfx","type":"event","name":"Reopened comment","at":"2026-01-01T18:00:00.000Z","text":"Good.","facts":{"asset-type":["cakes/cake"],"by":["5qqz3jv5v2"],"kind":["comment"],"type":["asset"]},"problems":[]}
@@ -270,7 +270,7 @@
 {"id":"c7drphk43z","type":"task","name":"Bake 40","facts":{"at":[1767517200000],"comments":[1],"created":[1767416400000],"epic":["2sd3gfpkbs"],"requested-by":["Dee"],"status":["doing"],"status-category":["in-progress"],"type":["task"]},"problems":[]}
 {"id":"c7drphk43z/pgspxpdk9m","type":"event","name":"Comment","at":"2026-01-03T05:00:00.001Z","text":"Ça va, 良い.","facts":{"by":["5qqz3jv5v2"],"kind":["comment"],"type":["task"]},"problems":[]}
 {"id":"c7drphk43z/sxpf8mxckp","type":"event","name":"Added to Doing","at":"2026-01-03T05:00:00.000Z","facts":{"kind":["plan"],"type":["task"]},"problems":[]}
-{"id":"c7drphk43z/vqw6zgtxb8","type":"event","name":"Reopened comment","at":"2026-01-04T09:00:00.000Z","facts":{"by":["5qqz3jv5v2"],"kind":["comment"],"type":["task"]},"problems":[]}
+{"id":"c7drphk43z/vqw6zgtxb8","type":"event","name":"Reopened comment","at":"2026-01-04T09:00:00.000Z","facts":{"by":["5qqz3jv5v2"],"kind":["comment-action"],"type":["task"]},"problems":[]}
 {"id":"cakes.tools/dowel","type":"tool","name":"Dowel","facts":{"asset-type":["cakes/cake"],"stage":["bake"],"tags":["tall"],"type":["tool"]},"problems":[]}
 {"id":"cakes.tools/oven","type":"tool","name":"Oven","facts":{"asset-type":["cakes/cake","cakes/biscuit"],"stage":["bake"],"type":["tool"]},"problems":[]}
 {"id":"cakes.validations/joins","type":"validation","name":"Joins","facts":{"asset-type":["cakes/cake"],"needed":["no"],"on":["part"],"stage":["bake"],"type":["validation"]},"problems":[]}
@@ -300,7 +300,7 @@
 {"id":"cxt7b6zcjp/dhmqk34pwx","type":"event","name":"Comment","at":"2026-01-02T07:00:00.001Z","text":"It leans to the left.","facts":{"by":["mn29g95q37"],"kind":["comment"],"type":["epic"]},"problems":[]}
 {"id":"cxt7b6zcjp/hjfzcqwbvw","type":"event","name":"Reply","at":"2026-01-04T09:00:00.000Z","text":"It leans to the left.","facts":{"by":["mn29g95q37"],"kind":["comment"],"type":["epic"]},"problems":[]}
 {"id":"cxt7b6zcjp/tpkcvhcj7s","type":"event","name":"Added to Dropped","at":"2026-01-02T07:00:00.000Z","facts":{"kind":["plan"],"type":["epic"]},"problems":[]}
-{"id":"cxt7b6zcjp/vvcnd9vw2q","type":"event","name":"Resolved comment","at":"2026-01-03T11:00:00.000Z","facts":{"by":["5qqz3jv5v2"],"kind":["comment"],"type":["epic"]},"problems":[]}
+{"id":"cxt7b6zcjp/vvcnd9vw2q","type":"event","name":"Resolved comment","at":"2026-01-03T11:00:00.000Z","facts":{"by":["5qqz3jv5v2"],"kind":["comment-action"],"type":["epic"]},"problems":[]}
 {"id":"d6vkn2ggnv","type":"task","name":"Bake 18","facts":{"assignee":["mn29g95q37"],"at":[1767434400001],"created":[1767434400000],"epic":["2sd3gfpkbs"],"requested-by":["5qqz3jv5v2"],"status":["done"],"status-category":["done"],"type":["task"]},"problems":[]}
 {"id":"d6vkn2ggnv/j8bnhc9g7d","type":"event","name":"Added to Done","at":"2026-01-03T10:00:00.000Z","facts":{"kind":["plan"],"type":["task"]},"problems":[]}
 {"id":"d6vkn2ggnv/mxv7mf3hmn","type":"event","name":"Assigned to Bo","at":"2026-01-03T10:00:00.001Z","facts":{"kind":["assigned"],"type":["task"]},"problems":[]}
@@ -476,7 +476,7 @@
 {"id":"pbg2pg9qnv/t2d775vc27","type":"event","name":"Moved to Done","at":"2026-01-12T10:00:00.000Z","facts":{"kind":["moved"],"type":["task"]},"problems":[]}
 {"id":"pbg2pg9qnv/vpxzrmrqkb","type":"event","name":"Assignee removed","at":"2026-01-12T10:00:00.001Z","facts":{"kind":["assigned"],"type":["task"]},"problems":[]}
 {"id":"pbg2pg9qnv/vw95v7pjbd","type":"event","name":"Comment","at":"2026-01-04T02:00:00.000Z","text":"Ça va, 良い.","facts":{"by":["mn29g95q37"],"kind":["comment"],"type":["task"]},"problems":[]}
-{"id":"pbg2pg9qnv/w7rtv8cks6","type":"event","name":"Resolved comment","at":"2026-01-04T06:00:00.000Z","facts":{"by":["mn29g95q37"],"kind":["comment"],"type":["task"]},"problems":[]}
+{"id":"pbg2pg9qnv/w7rtv8cks6","type":"event","name":"Resolved comment","at":"2026-01-04T06:00:00.000Z","facts":{"by":["mn29g95q37"],"kind":["comment-action"],"type":["task"]},"problems":[]}
 {"id":"pc4f5z7px2","type":"asset","name":"Asset 1","facts":{"asset-type":["pies/biscuit"],"assignee":["5qqz3jv5v2"],"at":[1768125600002],"created":[1767351599999],"epic":["rbnnq8h39f"],"progress":[0],"stage":["ice"],"status":["in review"],"status-category":["in-progress"],"type":["asset"]},"stages":[{"id":"ice","workflow":"in review","planned":3,"finished":0},{"id":"bake","workflow":"waiting","planned":3,"finished":0},{"id":"pack","workflow":"waiting","planned":3,"finished":0}],"problems":[]}
 {"id":"pc4f5z7px2/9hjxpfb5cp","type":"event","name":"Layer 2, Ice: in review","at":"2026-01-02T11:00:00.001Z","facts":{"asset-type":["pies/biscuit"],"by":["5qqz3jv5v2"],"kind":["moved"],"type":["asset"]},"problems":[]}
 {"id":"pc4f5z7px2/cjdccv2vk3","type":"event","name":"Pack: waiting","at":"2026-01-02T11:00:00.003Z","facts":{"asset-type":["pies/biscuit"],"by":["5qqz3jv5v2"],"kind":["moved"],"type":["asset"]},"problems":[]}
@@ -696,7 +696,7 @@
 {"id":"xqwgrbb4hp/tntxgqk7th","type":"event","name":"Assigned to Ann Flour","at":"2026-01-03T10:00:00.001Z","facts":{"kind":["assigned"],"type":["task"]},"problems":[]}
 {"id":"xxwj5r2fbs","type":"task","name":"Bake 16","facts":{"at":[1768212000000],"comments":[3],"created":[1767312000000],"epic":["3b26phfk5b"],"requested-by":["Dee"],"status":["done"],"status-category":["done"],"type":["task"]},"problems":[]}
 {"id":"xxwj5r2fbs/3v9g2m3n3d","type":"event","name":"Assignee removed","at":"2026-01-12T10:00:00.000Z","facts":{"kind":["assigned"],"type":["task"]},"problems":[]}
-{"id":"xxwj5r2fbs/8jxwhvxdwv","type":"event","name":"Reopened comment","at":"2026-01-02T00:00:00.001Z","facts":{"by":["mn29g95q37"],"kind":["comment"],"type":["task"]},"problems":[]}
+{"id":"xxwj5r2fbs/8jxwhvxdwv","type":"event","name":"Reopened comment","at":"2026-01-02T00:00:00.001Z","facts":{"by":["mn29g95q37"],"kind":["comment-action"],"type":["task"]},"problems":[]}
 {"id":"xxwj5r2fbs/927dkhdtzt","type":"event","name":"Added to Done","at":"2026-01-02T00:00:00.000Z","facts":{"kind":["plan"],"type":["task"]},"problems":[]}
 {"id":"xxwj5r2fbs/h4dv5nf4cj","type":"event","name":"Comment","at":"2026-01-02T09:00:00.000Z","text":"Good.","facts":{"by":["mn29g95q37"],"kind":["comment"],"type":["task"]},"problems":[]}
 {"id":"xxwj5r2fbs/s6fchjh6dp","type":"event","name":"Comment","at":"2026-01-04T05:00:00.000Z","text":"Good.","facts":{"by":["5qqz3jv5v2"],"kind":["comment"],"type":["task"]},"problems":[]}

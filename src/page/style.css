@@ -292,6 +292,36 @@
   height: var(--drawn);
   vertical-align: round((1cap - var(--drawn)) / 2, var(--pixel));
 }
+/* An emoji fills the place of an icon. Fonts draw it a quarter wider than their size says. */
+@utility emoji {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  font-size: calc(var(--size) * 0.8);
+  font-weight: var(--font-weight-1);
+  line-height: 1;
+  white-space: nowrap;
+}
+/* All emoji to choose from. It is as high whatever the search finds, so the field stays where it is, and low enough to
+   have room over or under its button. */
+@utility emoji-picker {
+  width: var(--spacing-glance);
+  max-width: calc(100% + 2 * var(--spacing-1));
+  height: min(var(--spacing-glance), 40vh);
+  overflow: auto;
+  margin: calc(-1 * var(--spacing-1));
+  padding: var(--spacing-1);
+}
+@utility emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--spacing-control-2), 1fr));
+}
+@utility emoji-group {
+  content-visibility: auto;
+  contain-intrinsic-height: auto var(--spacing-menu-tall);
+}
 /* A tick stands in the middle of its place, and not on the line of any words. */
 @utility tick-place {
   display: grid;
@@ -366,22 +396,6 @@
   field-sizing: content;
   min-height: calc(2lh + var(--edges));
   max-height: calc(6lh + var(--edges));
-}
-/* A button that only shows while somebody points at what it is about, or reaches it with the keyboard. Without a pointer it is
-   always there. */
-@utility only-pointed {
-  @media (hover: hover) {
-    opacity: 0;
-    &:has(:focus-visible) {
-      opacity: 1;
-    }
-  }
-}
-/* What that button is about. */
-@utility shows-pointed {
-  &:hover .only-pointed {
-    opacity: 1;
-  }
 }
 /* The line beside a quote or an answer. */
 @utility beside-line {
@@ -582,6 +596,52 @@
   grid-column: 1 / -1;
   width: max-content;
   padding-left: calc(var(--in) - var(--spacing-1));
+}
+/* What somebody wrote, lit from edge to edge while they can do something with it, and the bar for that. Nothing makes room
+   for the bar: it lies over the upper edge, and stays in view when that is scrolled away. Without a mouse a tap shows it. */
+@utility has-bar {
+  position: relative;
+  isolation: isolate;
+  outline: none;
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: calc(-1 * var(--spacing-1)) calc(-1 * var(--spacing-2));
+    border-radius: var(--radius-2);
+    background: var(--lit, transparent);
+  }
+  &:is(:hover, :focus-visible, :has(:focus-visible:not(textarea)), :has(:popover-open)) {
+    --lit: var(--color-point);
+    --bar: 1;
+    --bar-takes: auto;
+  }
+  @media (hover: none) {
+    &:focus-within {
+      --lit: var(--color-point);
+      --bar: 1;
+      --bar-takes: auto;
+    }
+  }
+}
+@utility comment-bar-place {
+  position: sticky;
+  z-index: var(--z-index-above);
+  top: calc(var(--under-title, 0px) + var(--spacing-control-1));
+  display: flex;
+  align-items: start;
+  justify-content: flex-end;
+  height: 0;
+}
+@utility comment-bar {
+  flex: none;
+  translate: 0 -50%;
+  opacity: var(--bar, 0);
+  pointer-events: var(--bar-takes, none);
+}
+/* The title of a section stays over what is under it. */
+@utility under-title {
+  --under-title: calc(var(--spacing-5) + var(--spacing-control-1) + var(--spacing-1));
 }
 /* An event in a log: a dot, and what happened beside it. `--dot` is where the middle of the dot is, on the first line or
    in the middle of a picture, and the line goes from there to the same place of the next event. */

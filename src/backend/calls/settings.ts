@@ -1,8 +1,8 @@
 /** What Settings and every page ask about this computer. */
 import { isBuiltIn, librariesOn } from '#backend/files/libraries.ts';
-import { themeOn } from '#backend/files/settings.ts';
 import { VERSION } from '#backend/files/version.ts';
 import { youOn } from '#backend/files/you.ts';
+import { chosenOn } from './at-hand.ts';
 import type { Does } from './does.ts';
 import type { Here } from './here.ts';
 import { librariesFor, newLibrary, shownLibrary } from './libraries.ts';
@@ -16,7 +16,7 @@ const projects: Asks['projects'] = (here) =>
   Promise.resolve(here.whyLost()).then((why) => ({
     you: shownYou(youOn(here.home)),
     projects: here.all(),
-    theme: themeOn(here.home),
+    ...chosenOn(here.home),
     version: VERSION,
     notices: why === undefined ? [] : [why],
   }));

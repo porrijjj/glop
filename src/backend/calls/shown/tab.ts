@@ -9,10 +9,10 @@ type Shown = Given<(typeof project)['gives']>['pages'][number]['tabs'][number];
 
 /** What says which records a tab is about. With only these it leaves out none of them. */
 const KINDS = new Set(['type', 'asset-type']);
-const isNarrowed = (filter: Tab['filter']) => [...filter.keys()].some((property) => !KINDS.has(property));
+const isNarrowed = ({ filter, not }: Tab) => [...filter.keys(), ...not.keys()].some((property) => !KINDS.has(property));
 
 export function tabOf(tab: Tab, { setup }: Everything): Shown {
-  const { id, name, icon, options, filter } = tab;
+  const { id, name, icon, options } = tab;
   const collection = setup.collections.all.get(tab.data);
   const alone = viewAlone(tab, setup);
   const offers = collection ? viewsOf(tab, collection, setup) : alone && { all: [alone], first: alone };
@@ -23,6 +23,6 @@ export function tabOf(tab: Tab, { setup }: Everything): Shown {
     views: offers?.all.map((view) => view.id) ?? [],
     first: offers?.first.id ?? '',
     ...(options && { options }),
-    filtered: isNarrowed(filter),
+    filtered: isNarrowed(tab),
   };
 }

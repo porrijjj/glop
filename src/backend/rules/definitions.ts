@@ -4,7 +4,13 @@ import type { Named } from './lists.ts';
 
 type Ids = readonly string[];
 type Tone = 'plain' | 'blue' | 'green' | 'red';
-export type Filter = Readonly<Record<string, string | number | readonly unknown[]>>;
+/** Choices by the property they are of. */
+type Choices = Readonly<Record<string, string | number | readonly unknown[]>>;
+/** What records have to have, and in `not` what none of them may have. */
+export interface Filter {
+  readonly [property: string]: Choices[string] | Choices;
+  readonly not?: Choices;
+}
 
 /** A type of record. */
 interface RecordType extends Named {
@@ -74,7 +80,7 @@ type OwnChoice = Named & { readonly tone?: Tone; readonly hollow?: true };
 
 /** A property that every project has. Those that a project or an extension adds say the same things in the same words. */
 export interface OwnProperty extends Named {
-  readonly kind: 'text' | 'number' | 'share' | 'date-time' | 'choice' | 'link' | 'user' | 'record';
+  readonly kind: 'text' | 'number' | 'share' | 'date-time' | 'choice' | 'link' | 'user' | 'record' | 'reaction';
   /** The types of records that have it, each with where its value comes from. */
   readonly types: Readonly<Record<string, ValueFrom>>;
   /** Those of them that can have several values. */

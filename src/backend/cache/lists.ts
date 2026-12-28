@@ -20,8 +20,8 @@ export class Lists {
 
   /** A list with its headings. */
   show(asked: Asked, chosen: Chosen, folds: readonly Fold[]): Shown {
-    const { filters, ...others } = chosen;
-    const key = JSON.stringify([asked, others, filters && [...filters]]);
+    const { filters, not, ...others } = chosen;
+    const key = JSON.stringify([asked, others, filters && [...filters], not && [...not]]);
     const list = this.#lists.get(key, () => new List(this.#all.gathered(asked), chosen));
     return { list, headings: this.#headings.get(`${key} ${JSON.stringify(folds)}`, () => list.headings(folds)) };
   }

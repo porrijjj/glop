@@ -12,7 +12,7 @@ import {
   updates,
   addExtension,
 } from './extensions.ts';
-import { faces, init, open, people, projects, settings, watch, you } from './projects.ts';
+import { emoji, faces, init, open, people, projects, settings, watch, you } from './projects.ts';
 
 export const ofComputer = {
   projects,
@@ -22,6 +22,7 @@ export const ofComputer = {
   faces,
   you,
   settings,
+  emoji,
   installed,
   updates,
   libraries,

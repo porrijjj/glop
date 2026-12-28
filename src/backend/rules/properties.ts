@@ -79,8 +79,8 @@ export const propertyProblems = (properties: readonly Named[]): string[] => [
   ...properties.flatMap((property) => duplicates(property.choices ?? [], `${property.id} choice`)),
 ];
 
-/** What a file says about how somebody did something. It is an option of the glopper command, as every property is. */
-const INFO = 'info';
+/** Options of the glopper command, as every property is. In a file they hold more than one value. */
+const OPTIONS = new Set(['info', 'not']);
 
 /** What is wrong with those that a project or an extension adds to records. */
 export const addedProblems = (properties: readonly Named[]): string[] => [
@@ -89,7 +89,7 @@ export const addedProblems = (properties: readonly Named[]): string[] => [
     .filter(({ id }) => RESERVED.has(id))
     .map(({ id }) => `Property ID ${id} is reserved for a built-in property. Choose another ID`),
   ...properties
-    .filter(({ id }) => id === INFO)
+    .filter(({ id }) => OPTIONS.has(id))
     .map(({ id, name }) => `Property ${name} conflicts with the reserved glopper option --${id}. Choose another ID`),
 ];
 

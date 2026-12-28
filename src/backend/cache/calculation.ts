@@ -1,5 +1,7 @@
 /** How the values of one property are calculated for one type of record, once everything in its definition is looked up. */
 import { lookOf, type OfOthers } from '#backend/rules/calculation.ts';
+import type { Filter } from '#backend/rules/definitions.ts';
+import { partsOf } from '#backend/rules/filters.ts';
 import { addressesOf } from './link-names.ts';
 
 /** How records of one type get a property, by the IDs that properties and choices have in the project. */
@@ -22,12 +24,17 @@ export function nameIn({ from }: Calculation): string | undefined {
   if ('by' in look) return look.by;
   return 'through' in look ? look.through : undefined;
 }
+const namesIn = (filter?: Filter): string[] => {
+  const { has, not } = partsOf(filter);
+  return [...has, ...not].map(([property]) => property);
+};
+
 /** All that it asks what it looks at. */
 export function asksOf({ from, isLink }: Calculation): readonly string[] {
   if (from === 'itself') return [];
-  const { filter = {} } = lookOf(from);
-  if ('share' in from) return [...Object.keys(filter), ...Object.keys(from.share.done)];
-  if ('count' in from) return Object.keys(filter);
+  const asked = namesIn(lookOf(from).filter);
+  if ('share' in from) return [...asked, ...namesIn(from.share.done)];
+  if ('count' in from) return asked;
   const { property } = from.values;
-  return [...Object.keys(filter), property, ...(isLink ? [addressesOf(property)] : [])];
+  return [...asked, property, ...(isLink ? [addressesOf(property)] : [])];
 }

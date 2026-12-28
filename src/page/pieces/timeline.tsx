@@ -44,22 +44,26 @@ interface Props extends Omit<PlaceProps, 'children'>, Omit<EventLineProps, 'how'
   says?: ReactNode;
   /** What was written, and its files and results. */
   children?: ReactNode;
-  /** What it asks, and what somebody replies to it. */
-  reply?: ReactNode;
+  /** What can be done with what was written. */
+  bar?: ReactNode;
+  /** What it asks, what others chose for it, and what somebody replies to it. */
+  under?: ReactNode;
 }
 
-export function Event({ dot, last, about, title, says, children, reply, ...line }: Props) {
+export function Event({ dot, last, about, title, says, children, bar, under, ...line }: Props) {
+  const canDo = Boolean(bar);
   const hasMore = says !== undefined || children !== undefined;
   return (
     <EventPlace dot={dot} last={last}>
-      <div className={`shows-pointed ${about ? 'event-about' : ''}`}>
+      <div {...(canDo && { tabIndex: -1 })} className={`${about ? 'event-about' : ''} ${canDo ? 'has-bar' : ''}`}>
+        {bar}
         {about ? <About {...about} /> : title !== undefined && <strong className="block text-3 font-3">{title}</strong>}
         {says !== undefined && <p className="text-soft">{says}</p>}
         {children}
         <div className={`text-2 ${hasMore ? 'mt-1' : ''}`}>
           <EventLine {...line} how="clock" />
         </div>
-        {reply}
+        {under}
       </div>
     </EventPlace>
   );

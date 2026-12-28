@@ -184,6 +184,30 @@ export const closeQuestion = call({
   gives,
 });
 
+const reacting = {
+  ...inProject,
+  name: record,
+  comment: commentId.describe('ID of the comment or reply'),
+  emoji: words.describe('A single emoji, such as 👀'),
+  ...signed,
+};
+
+export const react = call({
+  kind: 'change',
+  help: 'React to a comment or reply with an emoji',
+  words: ['name', 'comment', 'emoji'],
+  takes: z.strictObject(reacting),
+  gives,
+});
+
+export const deleteReaction = call({
+  kind: 'change',
+  help: 'Remove your reaction from a comment or reply',
+  words: ['name', 'comment', 'emoji'],
+  takes: z.strictObject(reacting),
+  gives,
+});
+
 /** What somebody writes and hasn't sent. It is on this computer only, and in no project. */
 const draft = z.strictObject({
   id: draftId,

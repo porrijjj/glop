@@ -4,7 +4,7 @@ import { eventAt, eventNamed, repliesTo, type StoredEvent } from '#backend/cache
 import { isAddress } from '#backend/rules/files.ts';
 import type { Given } from '#calls/call.ts';
 import type { event } from '#calls/shapes/activity.ts';
-import { commentOf, questionOf } from './comment.ts';
+import { commentOf, questionOf, reactionsOf } from './comment.ts';
 import { filesOf } from './files-of.ts';
 import type { Mentioned } from './names.ts';
 import { resultOf } from './results.ts';
@@ -60,6 +60,7 @@ export function eventOf(now: Now, item: number, mentioned: Mentioned, owner?: st
           ...(deleted && { deleted }),
           ...(thread && { thread }),
           ...questionOf(row, mentioned),
+          ...reactionsOf(row, mentioned),
           ...(files.length > 0 && { files: files.map((file) => shown.show(file, { isProof: results !== undefined })) }),
         }),
     ...(made && {

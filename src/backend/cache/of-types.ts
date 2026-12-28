@@ -48,6 +48,7 @@ function listed(declared: OwnProperty | Added): Property {
     name,
     kind: isNamed ? 'choice' : kind,
     ...(isNamed && nameable(declared)),
+    ...(kind === 'reaction' && { who: true }),
     ...((isNamed || plain === true || declared.choices === 'any') && { names: true }),
     ...(choices && { choices }),
     ...(icon !== undefined && { icon }),

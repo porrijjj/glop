@@ -1,4 +1,5 @@
 /** The pages of a project with their tabs, the way the project wrote them. Glopper has none of its own. */
+import type { Filter } from '#backend/rules/definitions.ts';
 import { idsOf, toUse } from '#backend/rules/lists.ts';
 import type { IconName } from '#calls/shapes/icons.ts';
 import type { DrawnPage } from './icons.ts';
@@ -36,12 +37,19 @@ function opensAt(named: string | undefined, pages: readonly Page[]): Opens {
   return { page: page.id, ...(tab !== undefined && { tab }) };
 }
 
+/** What a tab says about a property counts instead of what its page says about it. */
+const both = (ofPage: Filter = {}, ofTab: Filter = {}): Filter => ({
+  ...ofPage,
+  ...ofTab,
+  not: { ...ofPage.not, ...ofTab.not },
+});
+
 export function pagesOf({ without, uses, views, collections, pages: written, defaultPage }: WholeSetup): Given {
   const tabOf = (tab: SavedTab) => tabFrom(tab, collections.ids);
   const isKnown = (tab: Tab) =>
     tab.data === '' ? viewAlone(tab, { views }) !== undefined : collections.all.has(tab.data);
   const pages = written.map(({ tabs, icon, filter, id, name }: DrawnPage): Page => {
-    const all = tabs.map((tab) => tabOf({ ...tab, filter: { ...filter, ...tab.filter } }));
+    const all = tabs.map((tab) => tabOf({ ...tab, filter: both(filter, tab.filter) }));
     return { id, name, ...(icon !== undefined && { icon }), tabs: all.filter(isKnown) };
   });
   // The filter of a page with the name of the page, to say what is wrong with it once

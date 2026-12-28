@@ -27,7 +27,7 @@ export interface Around {
 }
 
 const knownFrom = (
-  one: Pick<Added, 'name' | 'kind' | 'several' | 'of' | 'others'> & { readonly choices?: unknown },
+  one: Pick<Added, 'name' | 'several' | 'of' | 'others'> & { readonly kind: string; readonly choices?: unknown },
   id: string,
   types: Known['types'],
 ): Known => ({

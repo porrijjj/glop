@@ -18,10 +18,11 @@ const rowsOf = (menu: Element) =>
     (row) => !row.classList.contains('invisible'),
   );
 
-/** A browser gives the focus back only for the first menu. */
-export function giveBack(menu: Element, row: HTMLElement) {
+/** Gives what opened a menu the focus again. A browser does that only for what is in nothing that opened. */
+export function giveBack(menu: Element) {
   const { activeElement } = document;
-  if (activeElement === document.body || menu.contains(activeElement)) row.focus();
+  if (activeElement !== document.body && !menu.contains(activeElement)) return;
+  document.querySelector<HTMLElement>(`[popovertarget="${menu.id}"]`)?.focus();
 }
 
 /** The field when there is one, then what is chosen, then the first. */

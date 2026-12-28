@@ -26,11 +26,14 @@ export const handsFocusTo =
 /** Gives a box the focus once you opened it here, behind its words, and not when the page comes back with what you had written. */
 export function useEntered() {
   const pressed = useRef(false);
+  const there = useRef<HTMLTextAreaElement>(null);
   return {
     press: () => {
       pressed.current = true;
+      there.current?.focus(); // for when it is open already
     },
     enter: (box: HTMLTextAreaElement | null) => {
+      there.current = box;
       if (!box) return; // the one that goes when it opens somewhere else
       if (pressed.current) {
         box.focus();

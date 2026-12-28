@@ -5,7 +5,7 @@
 import { HELD, isOfOthers, lookOf, type OfOthers } from '#backend/rules/calculation.ts';
 import { hasComments } from '#backend/rules/comments.ts';
 import { definitions, type Filter, type Look, type ValueFrom } from '#backend/rules/definitions.ts';
-import { meant } from '#backend/rules/filters.ts';
+import { meant, partsOf } from '#backend/rules/filters.ts';
 import { eitherOf, joined, toUse } from '#backend/rules/lists.ts';
 import { extensionOf, isWhole, ownId } from '#backend/rules/whole-ids.ts';
 import type { Calculation } from './calculation.ts';
@@ -103,16 +103,17 @@ export class Defining {
   }
 
   #filter(filter: Filter, types: readonly string[], owner: Owner): Filter {
-    return Object.fromEntries(
-      Object.entries(filter).map(([named, choices]) => {
+    const own = (all: ReturnType<typeof partsOf>['has']) =>
+      all.map(([named, choices]) => {
         const property = this.#named(named, owner);
         if (!types.some((type) => type in property.types))
           refuse(`cannot filter by ${property.name} because ${many(types)} do not have it`);
         if (!['choice', 'user', 'record'].includes(property.kind))
           refuse(`cannot filter by ${property.name} because only choice, user, and record properties can be filtered`);
-        return [property.id, this.#choicesIn(property, [choices].flat().map(String), owner)];
-      }),
-    );
+        return [property.id, this.#choicesIn(property, choices, owner)] as const;
+      });
+    const { has, not } = partsOf(filter);
+    return { ...Object.fromEntries(own(has)), not: Object.fromEntries(own(not)) };
   }
 
   #look(look: Look, type: string, owner: Owner): Looks {
@@ -201,7 +202,8 @@ export class Defining {
 
 function heldFilter(list: keyof typeof HELD, filter: Filter): Filter {
   const known = Object.keys(HELD[list]);
-  const wrong = Object.keys(filter).find((one) => !known.includes(one));
+  const { has, not } = partsOf(filter);
+  const wrong = [...has, ...not].map(([one]) => one).find((one) => !known.includes(one));
   return wrong === undefined ? filter : refuse(`cannot filter ${list} by ${wrong}. Use ${eitherOf(known)}`);
 }
 

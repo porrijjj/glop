@@ -5,6 +5,7 @@ import { useNewGlopper } from '#page/data/updates.ts';
 import { Either } from '#page/pieces/either.tsx';
 import { Entries, Entry } from '#page/pieces/entry.tsx';
 import { Section } from '#page/pieces/section.tsx';
+import { QuickEmoji } from './settings-emoji.tsx';
 import { Facts, WhatsNew } from './facts.tsx';
 import { Failed, GLOPPER, UpdateGlopper } from './updates.tsx';
 
@@ -31,6 +32,9 @@ export function General() {
           />
           <Failed why={failed} />
         </div>
+      </Section>
+      <Section title="Quick reactions" first={false}>
+        <QuickEmoji />
       </Section>
       <Section title="Glopper" first={false}>
         <Entries>

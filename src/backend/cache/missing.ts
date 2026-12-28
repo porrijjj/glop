@@ -4,6 +4,7 @@
  */
 import { PROJECT } from '#backend/files/places.ts';
 import { isLostIn, readShared, type Shared } from '#backend/files/read.ts';
+import { partsOf } from '#backend/rules/filters.ts';
 import { byCharacter } from '#backend/rules/lists.ts';
 import { extensionOf, isWhole } from '#backend/rules/whole-ids.ts';
 import type { Database } from './database.ts';
@@ -28,6 +29,8 @@ function namedIn({
   filter = {},
   picked = {},
 }: Omit<SavedTab, 'icon'>) {
+  const { has, not } = partsOf(filter);
+  const filters = [...has, ...not, ...Object.entries(picked)];
   const [owner, list] = data.split('.');
   return [
     ...views,
@@ -35,9 +38,8 @@ function namedIn({
     ...nest,
     group,
     sort.replace(/^-/u, ''),
-    ...Object.keys(filter),
-    ...Object.keys(picked),
-    ...[filter, picked].flatMap((one) => [one[ASSET_TYPE] ?? []].flat().map(String)),
+    ...filters.map(([property]) => property),
+    ...filters.flatMap(([property, choices]) => (property === ASSET_TYPE ? choices : [])),
   ];
 }
 

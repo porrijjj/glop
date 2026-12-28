@@ -1,12 +1,9 @@
 /** The options of a question, each with whoever chose it, and after them whoever has not answered. */
-import type { ComponentProps, KeyboardEvent, ReactNode, Ref } from 'react';
+import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import { looks, ON } from './button-looks.ts';
 import { Face } from './face.tsx';
-import { besideIt } from './glance.tsx';
-import { RecordName } from './record-name.tsx';
+import { listOf, saying, type Somebody } from './names.tsx';
 import { useRefocus } from './refocus.ts';
-
-type Somebody = ComponentProps<typeof RecordName>;
 
 interface Option {
   text: string;
@@ -98,22 +95,6 @@ const Choice = ({ ref, text, by, on, onPress, open }: ChoiceProps) => (
 const BOX = 'relative inline-flex min-h-control-2 max-w-full items-center gap-2 rounded-2 px-3 py-1 text-2 font-2';
 /** Its look is a layer of its own then, so the pictures stay clear. */
 const OFF = 'border border-transparent';
-
-/** With the names of all of them, for whoever can't see the pictures. */
-const saying = (text: string, joined: string, who: readonly Somebody[]) =>
-  who.length === 0 ? text : text + joined + who.map(({ name }) => name).join(', ');
-
-/** The names of all of them, for when you point at their pictures. */
-const listOf = (who: readonly Somebody[]) =>
-  who.length === 0
-    ? {}
-    : besideIt(
-        <div className="grid w-fit max-w-full gap-1 rounded-3 border border-line bg-raised px-3 py-2 text-2">
-          {who.map((one) => (
-            <RecordName key={one.record?.id ?? one.name} {...one} />
-          ))}
-        </div>,
-      );
 
 interface InsideProps {
   look: string;

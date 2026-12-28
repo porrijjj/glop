@@ -21,7 +21,7 @@ function typesOf(tab: Gathered): string[] {
   const { types } = tab.collection;
   const own = tab.property('type');
   if (types.length === 1 || !own) return [...types];
-  const all = tab.isEmpty ? new Set(tab.tab.filter.get(own.id) ?? types) : tab.used(own);
+  const all = tab.isEmpty ? new Set(tab.asks.typesOf(types)) : tab.used(own);
   return types.filter((type) => all.has(type));
 }
 

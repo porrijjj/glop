@@ -27,6 +27,6 @@ export const Section = ({ title, beside, under, first, children, ref }: Props) =
       </div>
       {under !== undefined && <div className="text-1">{under}</div>}
     </header>
-    <div className="isolate px-side pt-2 pb-5">{children}</div>
+    <div className="under-title isolate px-side pt-2 pb-5">{children}</div>
   </section>
 );

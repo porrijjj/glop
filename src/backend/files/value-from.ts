@@ -3,11 +3,12 @@ import { z } from 'zod';
 import { definitions, type ValueFrom } from '#backend/rules/definitions.ts';
 import { eitherOf } from '#backend/rules/lists.ts';
 import { workTypes } from '#backend/rules/work.ts';
+import { filterOf } from './filter.ts';
 import { anyWord } from './pieces.ts';
 import { inWords, reasons } from './reasons.ts';
 
 const choice = z.union([z.string(), z.boolean()]);
-const filter = z.record(anyWord, z.union([choice, z.array(choice).min(1)]));
+const filter = filterOf(z.union([choice, z.array(choice).min(1)]));
 const looks = {
   by: anyWord.exactOptional(),
   through: anyWord.exactOptional(),

@@ -13,7 +13,7 @@ const YOU = 'iris';
 /** No option can be called that. */
 export const OTHER = 'Other';
 
-interface Props extends Asks, Answering {
+interface Props extends Asks, Pick<Answering, 'opening' | 'box'> {
   open: boolean;
   chosen: string | undefined;
   choose: (option?: string) => void;

@@ -21,6 +21,8 @@ const [said, resolved] = saidOf(FILES.lantern, [
   },
 ]);
 
+const REACTED = [{ '👀': ['maker'], '👍': ['iris', 'maker'] }, { '✅': ['theo'] }];
+
 const ASKS = { options: { '👍 Looks good': ['theo'], 'Even thicker': [] }, missing: ['maker'] };
 const asked = saidOf(FILES.lantern, [
   {
@@ -77,11 +79,11 @@ export default function Activity() {
       </Example>
       <Example
         name="Comments"
-        about="Identical in Activity and beside a file: the comment box at the top, followed by comments and replies. The first comment is open; the second is resolved."
+        about="Identical in Activity and beside a file: the comment box at the top, followed by comments and replies. The first comment is open; the second is resolved. Hover over a comment to see its actions, and over a reaction to see who chose it."
       >
         <div className="talk">
           <Write />
-          {said && <Remark said={said} about="lantern-front.webp" />}
+          {said && <Remark said={said} about="lantern-front.webp" reacted={REACTED} />}
           {resolved && <Remark said={resolved} about={undefined} />}
         </div>
       </Example>

@@ -11,14 +11,31 @@ const GROUPS = new Map(
 export const meant = (property: string, choices: readonly string[]): string[] =>
   choices.flatMap((choice) => GROUPS.get(`${property}/${choice}`) ?? [choice]);
 
-/** Whether something says what a filter asks for. An empty choice is for saying nothing, and of several values any will do. */
-export function fitsIn(filter: Filter = {}): (says: (property: string) => readonly (string | number)[]) => boolean {
-  const all = Object.entries(filter).map(
-    ([property, choices]) => [property, new Set(meant(property, [choices].flat().map(String)))] as const,
-  );
-  return (says) =>
-    all.every(([property, wanted]) => {
+type All = readonly (readonly [property: string, choices: readonly string[]])[];
+const listed = (choices: Readonly<Record<string, unknown>>): All =>
+  Object.entries(choices).map(([property, own]) => [property, [own].flat().map(String)]);
+
+/** What something has to have, and what it must not. */
+export const partsOf = ({ not = {}, ...has }: Filter = {}): { readonly has: All; readonly not: All } => ({
+  has: listed(has),
+  not: listed(not),
+});
+
+type Says = (property: string) => readonly (string | number)[];
+
+/** A test for each property it names. An empty choice is for saying nothing, and of several values any will do. */
+const testsOf = (all: All) =>
+  all.map(([property, choices]) => {
+    const wanted = new Set(meant(property, choices));
+    return (says: Says) => {
       const said = says(property);
       return said.length === 0 ? wanted.has('') : said.some((one) => wanted.has(String(one)));
-    });
+    };
+  });
+
+/** Whether something says what a filter asks for. */
+export function fitsIn(filter?: Filter): (says: Says) => boolean {
+  const { has, not } = partsOf(filter);
+  const [wanted, unwanted] = [testsOf(has), testsOf(not)];
+  return (says) => wanted.every((isFit) => isFit(says)) && !unwanted.some((isFit) => isFit(says));
 }

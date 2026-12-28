@@ -5,6 +5,7 @@ import { calledOf } from '#backend/files/who.ts';
 import { addressOf, asFile } from '#backend/rules/files.ts';
 import type { Asked } from '#backend/rules/comments.ts';
 import { infoProperties } from '#backend/rules/event-info.ts';
+import { pairsOf } from '#backend/rules/reactions.ts';
 import type { ListedFile, Result } from '#backend/rules/shapes.ts';
 
 type Commented = Extract<AssetEvent, { what: 'commented' }>;
@@ -19,7 +20,7 @@ interface Question extends Asked {
 }
 
 /** What there is to know about a comment besides its words and files. */
-interface Said extends Pick<Commented, 'answers' | 'resolved' | 'edited' | 'deleted'> {
+interface Said extends Pick<Commented, 'answers' | 'resolved' | 'edited' | 'deleted' | 'reactions'> {
   readonly id: string;
   readonly question?: Question;
   /** With the name the asset gives it now, if it still lists it with one. */
@@ -31,7 +32,7 @@ export interface Happening {
   readonly at: Date;
   /** What puts it in order, whenever it happened. */
   readonly order: Date;
-  readonly kind: 'moved' | 'assigned' | 'updated' | 'plan' | 'review' | 'comment';
+  readonly kind: 'moved' | 'assigned' | 'updated' | 'plan' | 'review' | 'comment' | 'comment-action';
   readonly says: string;
   /** Left out when nobody knows. */
   readonly who?: AssetEvent['who'];
@@ -94,6 +95,7 @@ export function eventItem(owner: Owner, happening: Happening): Item {
       type: owner.type, // an event goes by what it is about
       ...(owner.assetType !== undefined && { 'asset-type': owner.assetType }),
       ...(more.comment?.question && factsOf(more.comment.question)),
+      ...(more.comment?.reactions && { reactions: pairsOf(more.comment.reactions) }),
       ...(who && { by: calledOf(who) }),
       ...(isLate && { when: at.getTime() }),
     },

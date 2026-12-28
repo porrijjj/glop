@@ -18,11 +18,11 @@ const filtersIn = (filters: Asked['filters']) =>
 /** What somebody asked for with the IDs of what they mean, and a sentence for each thing that means nothing here. */
 export function meantBy(
   gathered: Gathered,
-  { filters, group, sort }: Partial<Pick<Asked, 'filters' | 'group' | 'sort'>>,
+  { filters, not, group, sort }: Partial<Pick<Asked, 'filters' | 'not' | 'group' | 'sort'>>,
   me: Asking['me'],
 ) {
   const meaning = new Meaning(gathered, me);
-  return { ...meaning.of({ filters: filtersIn(filters), group, sort }), ignored: meaning.ignored };
+  return { ...meaning.of({ filters: filtersIn(filters), not: filtersIn(not), group, sort }), ignored: meaning.ignored };
 }
 
 interface Found extends Shown {

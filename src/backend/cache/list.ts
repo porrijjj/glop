@@ -6,7 +6,6 @@ import { ordered } from './order.ts';
 import { Column } from './column.ts';
 import type { Property } from './properties.ts';
 import { Refused } from './refused.ts';
-import { every } from './scope.ts';
 import { widestOf } from './widest.ts';
 import { hasWords } from './words.ts';
 
@@ -20,6 +19,8 @@ export interface Chosen {
   };
   readonly words?: string | undefined;
   readonly filters?: Filters | undefined;
+  /** Leaves out whatever has any of these. */
+  readonly not?: Filters | undefined;
   /** The IDs of items that stay, whatever the words and filters say. */
   readonly keep?: readonly string[] | undefined;
   readonly group?: string | undefined;
@@ -75,6 +76,7 @@ function placesIn(column: Column, choices: readonly { readonly id: string }[]): 
 export class List {
   readonly #gathered: Gathered;
   readonly #view: Chosen['view'];
+  readonly #not: Filters;
   /** What the tab starts with in this view. */
   readonly starts: Arrangement;
   /** What this list is made with. */
@@ -84,7 +86,10 @@ export class List {
   #columns: readonly string[] | undefined;
   #widest: ReadonlyMap<string, number> | undefined;
 
-  constructor(gathered: Gathered, { view, words = '', filters, keep = [], group, sort, down }: Chosen) {
+  constructor(
+    gathered: Gathered,
+    { view, words = '', filters, not = new Map(), keep = [], group, sort, down }: Chosen,
+  ) {
     this.#gathered = gathered;
     this.#view = view;
     const { tab, collection } = gathered;
@@ -101,8 +106,10 @@ export class List {
         ? { ...usual, ...(sort === undefined && down !== undefined && { down }) }
         : this.#sort(by, down)),
     };
-    const isFound = every([
-      ...Array.from(this.uses.filters, ([property, choices]) => gathered.has(property, choices)),
+    this.#not = not;
+    const isFound = gathered.asks.found([
+      ...gathered.asks.having(this.uses.filters),
+      ...gathered.asks.lacking(not),
       hasWords(words, gathered),
     ]);
     const kept = new Set(keep.map(gathered.columns.item));
@@ -150,8 +157,7 @@ export class List {
     if (own && chosen !== NONE) return own.id;
     if (this.#view.lines !== 'columns') return NONE;
     // Several types of record with statuses of their own have only the status category in common
-    const isMixed =
-      collection.kinds.length > 1 && this.#gathered.meant('type', tab.filter.get('type') ?? []).length !== 1;
+    const isMixed = collection.kinds.length > 1 && this.#gathered.asks.typesOf(collection.types).length !== 1;
     const status = collection.properties.find(({ stands }) => stands);
     const usual = tab.splits[0] ?? tab.group ?? (isMixed ? CATEGORY : status?.id);
     const needed = this.#gathered.choosable(usual) ?? status;
@@ -225,15 +231,22 @@ export class List {
   #isAskedFor({ id }: Property, option: Option): boolean {
     const leaves = (property: string, isFine: (choices: ReadonlySet<string>) => boolean) =>
       [this.#gathered.tab.filter, this.uses.filters].every((filters) => {
-        const choices = new Set(this.#gathered.meant(property, filters.get(property) ?? []));
+        const choices = new Set(this.#gathered.asks.meant(property, filters.get(property) ?? []));
         return choices.size === 0 || isFine(choices);
       });
-    if (!leaves(id, (choices) => choices.has(option.id))) return false;
+    const isRefused = (property: string, choice: string) =>
+      [this.#gathered.tab.not, this.#not].some((filters) =>
+        this.#gathered.asks.meant(property, filters.get(property) ?? []).includes(choice),
+      );
+    if (isRefused(id, option.id) || !leaves(id, (choices) => choices.has(option.id))) return false;
     const { category } = option;
-    if (category !== undefined) return leaves(CATEGORY, (choices) => choices.has(category));
+    if (category !== undefined)
+      return !isRefused(CATEGORY, category) && leaves(CATEGORY, (choices) => choices.has(category));
     if (id !== CATEGORY) return true;
     const status = this.#gathered.choosable('status');
-    const statuses = status ? this.#gathered.options(status).filter((one) => one.category === option.id) : [];
+    const own = status ? this.#gathered.options(status).filter((one) => one.category === option.id) : [];
+    const statuses = own.filter((one) => !isRefused('status', one.id));
+    if (statuses.length === 0 && own.length > 0) return false;
     return leaves('status', (choices) => statuses.some((one) => choices.has(one.id)));
   }
 

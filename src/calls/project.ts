@@ -27,7 +27,7 @@ const drawn = z.object({ by: z.string(), code: z.string(), style: z.string().exa
 const property = z.object({
   id: propertyId,
   name: z.string(),
-  kind: z.enum(['text', 'number', 'share', 'date', 'date-time', 'choice', 'link']),
+  kind: z.enum(['text', 'number', 'share', 'date', 'date-time', 'choice', 'link', 'reaction']),
   /** What a tag group is for. */
   about: z.string().exactOptional(),
   /** That of its pills, or of the one type that all records it names are of. */

@@ -2,6 +2,7 @@
 import type { Drawing } from '#backend/files/drawn.ts';
 import { placed } from '#backend/files/entries.ts';
 import type { Category } from '#backend/rules/category.ts';
+import { pairIn, pairText } from '#backend/rules/reactions.ts';
 import { extensionOf, isWhole, ownId, wholeId } from '#backend/rules/whole-ids.ts';
 import type { IconName } from '#calls/shapes/icons.ts';
 
@@ -22,7 +23,7 @@ export interface Choice {
 export interface Property {
   readonly id: string;
   readonly name: string;
-  readonly kind: 'text' | 'number' | 'share' | 'date' | 'date-time' | 'choice' | 'link';
+  readonly kind: 'text' | 'number' | 'share' | 'date' | 'date-time' | 'choice' | 'link' | 'reaction';
   /** What a tag group is for. */
   readonly about?: string;
   /** What all of its pills have. In the whole project each group of pills has both, see `pills.ts`. */
@@ -39,7 +40,7 @@ export interface Property {
   readonly from?: string;
   /** The types of records that it can name, when what records say are all choices there are. */
   readonly of?: readonly string[];
-  /** Each of its choices is a user, or a name of somebody else. */
+  /** Each of its choices is a user, or a name of somebody else. Of a reaction it is with an emoji. */
   readonly who?: true;
   /** The property of the record that each thing in the list happened to, which says it there. */
   readonly ofRecord?: string;
@@ -59,6 +60,20 @@ export const ME = { id: 'me', name: 'Me' } as const;
 
 /** Whether its values are users, so one of them can be whoever asks. */
 export const isOfUsers = ({ from, who }: Property): boolean => from === 'user' || who === true;
+
+/** Whether one can filter by it. A menu only offers those with choices, since nothing lists what anybody can react with. */
+export const isFilter = ({ kind }: Property): boolean => kind === 'choice' || kind === 'reaction';
+
+/** The user in a choice, if there is one. */
+export const userIn = ({ kind }: Property, choice: string): string | undefined =>
+  kind === 'reaction' ? pairIn(choice).by : choice;
+
+/** The same choice with the ID of the user in it, if there is one. */
+export function withUser({ kind }: Property, choice: string, idOf: (called: string) => string): string {
+  if (kind !== 'reaction') return idOf(choice);
+  const { by, ...rest } = pairIn(choice);
+  return pairText({ ...rest, ...(by !== undefined && { by: idOf(by) }) });
+}
 
 /** Whoever declares a property: an extension by its ID, or Glopper and the project with an empty name. */
 type Owner = string;

@@ -28,6 +28,7 @@ const ways: Record<Property['kind'], readonly string[]> = {
   link: HIGHEST,
   date: RECENT,
   'date-time': RECENT,
+  reaction: [], // which have no order
 };
 /** Letters and lists start from their beginning, and everything else from the top. */
 export const startsDown = ({ kind }: Property) => kind !== 'text' && kind !== 'choice';

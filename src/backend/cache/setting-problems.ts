@@ -5,7 +5,7 @@ import { idsOf, toUse } from '#backend/rules/lists.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 import type { Collections } from './collections.ts';
 import { inFile } from './list-problems.ts';
-import { isOfUsers, ME, type Property } from './properties.ts';
+import { isOfUsers, ME, type Property, userIn } from './properties.ts';
 import type { Tab } from './tabs.ts';
 import { lackingViews, viewProblems } from './views.ts';
 
@@ -20,7 +20,8 @@ interface Saved extends Named {
 /** The choices of a property that it doesn't have. An empty one is for having none. */
 function unknownChoices(property: Property, named: readonly string[]): string[] {
   const { id, name, choices } = property;
-  const isWhoeverAsks = named.includes(ME.id) && choices?.some((one) => one.id === ME.id) !== true;
+  const isWhoeverAsks =
+    named.some((one) => userIn(property, one) === ME.id) && choices?.some((one) => one.id === ME.id) !== true;
   if (isWhoeverAsks && !isOfUsers(property)) return [`uses ${ME.id} for ${name}, which is not a user property`];
   if (choices === undefined) return [];
   const known = new Set(['', ...choices.map((one) => one.id)]);
@@ -37,17 +38,26 @@ interface Around extends AroundViews {
 /** What a tab was given that means nothing here. */
 function problemsOf(tab: Tab, around: Around): string[] {
   const { collections, without } = around;
-  const { data, group, splits, sort, columns, filter, picked } = tab;
+  const { data, group, splits, sort, columns, filter, not, picked } = tab;
   const collection = collections.all.get(data);
   if (data === '') return viewProblems(tab, around);
   if (!collection) return [`references ${data}, which is not available here. Fix the name or install its extension`];
   const properties = [...collection.properties, collection.order];
   const property = (id: string) => properties.find((one) => one.id === id);
-  const named = [group, sort?.by, ...splits, ...filter.keys(), ...picked.keys()].filter((id) => id !== undefined);
+  const named = [group, sort?.by, ...splits, ...filter.keys(), ...not.keys(), ...picked.keys()].filter(
+    (id) => id !== undefined,
+  );
   const by = group === undefined ? undefined : property(group);
-  const chosen = [...filter, ...picked, ...(by && typeof columns === 'object' ? [[by.id, columns] as const] : [])];
+  const chosen = [
+    ...filter,
+    ...not,
+    ...picked,
+    ...(by && typeof columns === 'object' ? [[by.id, columns] as const] : []),
+  ];
+  const unpicked = [...picked.keys()].flatMap((id) => (property(id)?.kind === 'reaction' ? (property(id) ?? []) : []));
   return [
     ...viewProblems(tab, around),
+    ...unpicked.map(({ name }) => `cannot use ${name} in picked; move it to filter`),
     ...[...new Set(named)]
       .filter((id) => !property(id))
       .map((id) => `references property ${id}, which is not available for these records`),
