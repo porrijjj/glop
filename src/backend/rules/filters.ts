@@ -21,6 +21,12 @@ export const partsOf = ({ not = {}, ...has }: Filter = {}): { readonly has: All;
   not: listed(not),
 });
 
+/** All that a filter asks about. */
+export function asksIn(filter?: Filter): All {
+  const { has, not } = partsOf(filter);
+  return [...has, ...not];
+}
+
 type Says = (property: string) => readonly (string | number)[];
 
 /** A test for each property it names. An empty choice is for saying nothing, and of several values any will do. */

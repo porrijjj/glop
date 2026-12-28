@@ -7,21 +7,22 @@
 
   "about": "Watches the player from the tide rocks and retreats when approached.",
 
-  "tags": [
-    "hero"
-  ],
-
-  "project_tags": [
-    "storm",
-    "eerie"
-  ],
-
   "properties": {
+    "chapter": "storm",
+
     "flags/colors": null,
 
     "hull": null,
 
-    "epic": null
+    "mood": [
+      "eerie"
+    ],
+
+    "epic": null,
+
+    "tags": [
+      "props/hero"
+    ]
   },
 
   "steps": [

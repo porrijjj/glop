@@ -1,9 +1,9 @@
-/** The icons that the pages, the properties and the tag groups of a project name. People write them by hand, so any can be wrong. */
+/** The icons that the pages and the properties of a project name. People write them by hand, so any can be wrong. */
 import { entriesFor } from '#backend/files/entries.ts';
 import { WORK } from '#backend/files/first-page.ts';
 import type { Pages } from '#backend/files/formats.ts';
 import type { BroughtIcon } from '#backend/files/for-page.ts';
-import { PAGES, PROPERTIES, tagGroupAt } from '#backend/files/places.ts';
+import { PAGES, PROPERTIES } from '#backend/files/places.ts';
 import type { Shared } from '#backend/files/read.ts';
 import { idsOf, toUse } from '#backend/rules/lists.ts';
 import { extensionOf, isWhole } from '#backend/rules/whole-ids.ts';
@@ -38,14 +38,12 @@ interface Naming {
 type Drawn<Of extends Naming> = Omit<Of, 'icon'> & { readonly icon?: IconName & Of['icon'] };
 type Page = Pages['pages'][number];
 type DrawnTab = Drawn<Page['tabs'][number]>;
-type MapOf<All> = All extends ReadonlyMap<string, infer Of> ? Of : never;
-export type DrawnTagGroup = Drawn<MapOf<Shared['tags']>>;
 export interface DrawnPage extends Omit<Drawn<Page>, 'tabs'> {
   readonly tabs: readonly DrawnTab[];
 }
 
 /** What names an icon that nobody here can draw is as if it named none. The notices say which. */
-export function iconsIn({ pages, properties, tags }: Pick<Shared, 'pages' | 'properties' | 'tags'>, around: Around) {
+export function iconsIn({ pages, properties }: Pick<Shared, 'pages' | 'properties'>, around: Around) {
   const notices: string[] = [];
   const known = new Set(idsOf(around.icons));
   const isDrawn = (icon: Naming['icon']): icon is IconName =>
@@ -63,7 +61,6 @@ export function iconsIn({ pages, properties, tags }: Pick<Shared, 'pages' | 'pro
       Object.assign(drawn(page, `${PAGES}: Page`), { tabs: page.tabs.map((tab) => drawn(tab, `${PAGES}: Tab`)) }),
     ),
     properties: (properties?.properties ?? []).map((one) => drawn(one, `${PROPERTIES}: Property`)),
-    tags: new Map(Array.from(tags, ([id, one]) => [id, drawn(one, `${tagGroupAt(id)}: Tag group`)])),
     notices,
   };
 }

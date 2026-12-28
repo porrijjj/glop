@@ -17,7 +17,7 @@ const BAKERY: Extension = {
       approval: { by: ['person'], open_results: 'block' },
     },
   ],
-  tags: [],
+  properties: [],
   tools: [],
   validations: [],
 };

@@ -94,18 +94,18 @@ test.each([
 });
 
 test('a change that fails halfway is undone', () => {
-  put(root, 'glopper/tags/blocked', 'a file where a folder has to be');
+  put(root, 'glopper/blocked', 'a file where a folder has to be');
   const before = everything();
   const save = () => {
     change(root, (all) => {
       all.edit(formats.task, eggs(), about('Ten.'));
       addUser(all, 'Bo');
-      all.add(formats.marker, 'glopper/tags/blocked/glopper.json', { asset: sample.lantern.id });
+      all.add(formats.marker, 'glopper/blocked/glopper.json', { asset: sample.lantern.id });
     });
   };
   expect(save).toThrow('Nothing was saved');
   expect(everything()).toEqual(before);
-  rmSync(join(root, 'glopper/tags/blocked'));
+  rmSync(join(root, 'glopper/blocked'));
 });
 
 test('a file with a name that is taken gets a number, and the same file is not copied again', () => {
@@ -245,7 +245,6 @@ test('what is wrong is named, and hides nothing else', () => {
   put(root, `glopper/tasks/copy-${sample.milk.id}/task.json`, readFileSync(join(root, eggs()), 'utf8'));
   put(root, 'glopper/tasks/gone-zzzzzzzzzz/activity/20260102-100000-000-zzzzzzzzzz.json', '{}');
   put(root, 'art/copy/glopper.json', readFileSync(join(root, 'art/lantern/glopper.json'), 'utf8'));
-  put(root, 'glopper/tags/Foo Bar.json', readFileSync(join(root, places.tagGroupAt('lantern')), 'utf8'));
   expect(() => places.partAt(sample.lantern.place, 'aux')).toThrow('reserved file name on Windows');
   put(root, 'glopper/tasks/half-xxxxxxxxxx/task.json', readFileSync(join(root, eggs()), 'utf8'));
   const files = onDisk(root);
@@ -269,6 +268,5 @@ test('what is wrong is named, and hides nothing else', () => {
   expect(shared.problems.filter((one) => one.why.includes('conflict')).map((one) => one.place)).toEqual([
     'glopper/team/bo-zzzzzzzzzz.json',
   ]);
-  expect(shared.problems.map((one) => one.place)).toContain('glopper/tags/Foo Bar.json');
   expect([...shared.value.users.keys()]).toContain(ANN);
 });

@@ -1,5 +1,5 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "noises",
   "name": "Noises",
   "version": "0.0.0",
@@ -65,24 +65,27 @@
       "holds": "one"
     }
   ],
-  "tags": [
+  "choices": [
     {
-      "id": "impact",
-      "name": "Impact",
-      "about": "One thing hits another, so the attack matters most.",
-      "types": ["single"]
-    },
-    {
-      "id": "signal",
-      "name": "Signal",
-      "about": "Tells the player something, so it has to cut through everything else.",
-      "types": ["single"]
-    },
-    {
-      "id": "footstep",
-      "name": "Footstep",
-      "about": "One of several steps the game picks from at random.",
-      "types": ["single"]
+      "property": "tags",
+      "filter": { "asset-type": "noises/single" },
+      "choices": [
+        {
+          "id": "impact",
+          "name": "Impact",
+          "about": "One thing hits another, so the attack matters most."
+        },
+        {
+          "id": "signal",
+          "name": "Signal",
+          "about": "Tells the player something, so it has to cut through everything else."
+        },
+        {
+          "id": "footstep",
+          "name": "Footstep",
+          "about": "One of several steps the game picks from at random."
+        }
+      ]
     }
   ],
   "validations": [
@@ -134,7 +137,7 @@
       "proves": "Sounds different from the other footsteps and just as loud, so none stands out.",
       "types": ["single"],
       "stages": ["mix"],
-      "tags": ["footstep"],
+      "filter": { "tags": "noises/footstep" },
       "on": ["whole"],
       "required": true,
       "evidence": false

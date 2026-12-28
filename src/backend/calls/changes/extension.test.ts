@@ -62,7 +62,7 @@ test.each([
 test.each([
   [
     'type',
-    { asset_types: [{ ...EXTENSION.asset_types[0], id: 'pie' }], tags: [], tools: [], validations: [] },
+    { asset_types: [{ ...EXTENSION.asset_types[0], id: 'pie' }], choices: [], tools: [], validations: [] },
     'Unknown asset type cakes/cake',
   ],
   [
@@ -225,14 +225,8 @@ test('a view without records has a tab for itself, and a tab that mixes this up 
   ]);
 });
 
-const GROUP = { format: 1, about: null, icon: null, several: false, deleted: false };
-/** The file for one of its lists, and what it says. A tag group has one of its own. */
-const savedIn = (list: string, saved: object): readonly [file: string, says: object] =>
-  list === 'tags'
-    ? ['tags/look.json', Object.assign({}, GROUP, saved)]
-    : [`${list}.json`, { format: list === 'properties' ? 2 : 1, [list]: saved }];
 const RAW = { id: 'raw', name: 'Raw', category: 'to-do' };
-const RED = { id: 'red', name: 'Red', about: 'Like a cherry.' };
+const RED = { id: 'red', name: 'Red' };
 const OVEN = {
   id: 'oven',
   name: 'Oven',
@@ -240,7 +234,13 @@ const OVEN = {
   kind: 'choice',
   choices: [{ id: 'top', name: 'Top' }],
 };
+const PIE = { 'asset-type': 'cakes/pie' };
 const mine = (tab: object) => [{ id: 'mine', name: 'Mine', tabs: [{ id: 'all', name: 'All', data: 'tasks', ...tab }] }];
+/** The file that has this list, and what it says. The choices are beside the properties. */
+const savedIn = (list: string, saved: object) =>
+  list === 'choices'
+    ? { file: 'properties', says: { format: 2, properties: [], choices: saved } }
+    : { file: list, says: { format: list === 'properties' ? 2 : 1, [list]: saved } };
 test.each([
   ['pages', mine({ icon: 'ladle' }), 'Tab All: unknown icon ladle'],
   ['pages', mine({ views: ['shelf'] }), 'Tab All uses unknown view shelf'],
@@ -262,22 +262,21 @@ test.each([
   ],
   ['properties', [{ ...OVEN, id: 'info' }], 'Property Oven conflicts with the reserved glopper option --info'],
   ['properties', [{ ...OVEN, id: 'stage' }], 'Property ID stage is reserved for a built-in property'],
-  ['properties', [{ ...OVEN, id: 'lantern-0' }], 'Property Oven: conflicts with an asset tag group ID or name'],
   ['properties', [OVEN, { ...OVEN, name: 'Stove' }], 'Duplicate property: oven'],
+  ['properties', [{ ...OVEN, filter: PIE }], 'Property Oven: unknown asset type cakes/pie. Use cakes/cake'],
   [
     'properties',
     [{ ...OVEN, choices: ['Top', 'Upper'].map((name) => ({ id: 'top', name })) }],
     'Duplicate oven choice: top',
   ],
   ['statuses', [RAW, { ...RAW, name: 'Cold' }], 'Duplicate status: raw'],
-  ['tags', { name: 'Look', tags: [RED, { ...RED, name: 'Ruby' }] }, 'Duplicate tag: red'],
-  ['tags', { name: 'Stage', tags: [RED] }, 'Tag group look: name Stage is reserved'],
+  ['choices', [{ property: 'tags', choices: [RED, { ...RED, name: 'Ruby' }] }], 'Duplicate tags choice: red'],
 ])('a mistake that somebody made in %s by hand is named with its file: %j', async (list, saved, why) => {
   const { root, asking } = bakeryWith({});
-  const [file, says] = savedIn(list, saved);
-  put(root, `glopper/${file}`, JSON.stringify({ ...says }));
+  const { file, says } = savedIn(list, saved);
+  put(root, `glopper/${file}.json`, JSON.stringify(says));
   const { notices } = await asking.project();
-  expect(notices.filter((one) => one.startsWith(`glopper/${list}`)).join('\n')).toContain(`: ${why}`);
+  expect(notices.filter((one) => one.startsWith(`glopper/${file}`)).join('\n')).toContain(`: ${why}`);
 });
 
 test.each([

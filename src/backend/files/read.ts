@@ -55,7 +55,6 @@ export interface Shared {
   readonly pages: formats.Pages | undefined;
   /** Also those that somebody deleted, since what they did still names them. */
   readonly users: ReadonlyMap<string, formats.User>;
-  readonly tags: ReadonlyMap<string, formats.TagGroup>;
   /** The files of these that are there and that nobody can read. What they say can't count as missing, only as unknown. */
   readonly lost: readonly Problem[];
 }
@@ -176,7 +175,6 @@ export function readShared(files: Files): Read<Shared> {
     properties: reader.one(formats.properties, places.PROPERTIES),
     pages: reader.one(formats.pages, places.PAGES),
     users: new Map(reader.many(formats.user, inFolder(all, places.TEAM), userOf).map(([id, , one]) => [id, one])),
-    tags: reader.there(formats.tagGroup, inFolder(all, places.TAGS), wordOf),
   };
   return reader.read({ ...shared, lost: reader.problems.lost.filter(({ place }) => files.places.has(place)) });
 }

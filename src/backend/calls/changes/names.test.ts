@@ -35,29 +35,35 @@ test('two asset types with one name say which extension they are from', async ()
   expect(row).toMatchObject({ properties: { 'asset-type': ['pies/cake'] } });
 });
 
-const tagIn = (id: string, name: string, group: string) => ({ id, name, about: 'A look.', types: ['cake'], group });
-const groupOf = (id: string, name: string) => ({ id, name, about: 'How it looks.' });
+const lookOf = (id: string, name: string, ...reds: readonly string[]) => ({
+  id,
+  name,
+  types: { asset: 'saved' },
+  kind: 'choice',
+  choices: reds.map((one) => ({ id: one, name: 'Red' })),
+});
 test('an exact ID wins over a name, and a name that several have is answered with their IDs', async () => {
   const { root, here, asking } = bakeryOf(
     installed({
-      tag_groups: [groupOf('feel', 'Mood'), groupOf('mood', 'Paint')],
-      tags: [...EXTENSION.tags, tagIn('warm', 'Red', 'feel'), tagIn('ruby', 'Red', 'mood')],
-      properties: [{ id: 'coat', name: 'Paint', types: { asset: 'saved' }, kind: 'text' }],
+      properties: [
+        lookOf('feel', 'Mood', 'warm'),
+        lookOf('mood', 'Paint', 'ruby'),
+        { id: 'coat', name: 'Paint', types: { asset: 'saved' }, kind: 'text' },
+      ],
     }),
   );
   const give = async (properties: Readonly<Record<string, string>>) =>
     (await asking.set({ name: CAKE, properties })).row.properties;
-  expect(await give({ mood: 'Red' })).toMatchObject({ mood: ['ruby'] });
-  expect(await give({ Mood: 'Red' })).toMatchObject({ mood: ['ruby'], feel: ['warm'] });
-  const several = 'Paint matches 2 results. Specify one by ID: mood, cakes/coat';
+  expect(await give({ 'cakes/mood': 'Red' })).toMatchObject({ 'cakes/mood': ['ruby'] });
+  expect(await give({ Mood: 'Red' })).toMatchObject({ 'cakes/mood': ['ruby'], 'cakes/feel': ['warm'] });
+  const several = 'Paint matches 2 results. Specify one by ID: cakes/mood, cakes/coat';
   await expect(give({ Paint: 'Red' })).rejects.toThrow(several);
 
-  await expect(give({ tags: 'Red' })).rejects.toThrow('Red is not a tag of Tags. Use Small');
-  const tags = [{ id: 'cherry', name: 'Red', about: 'Like a cherry.' }];
-  const saved = { format: 1, name: 'Tags', about: null, icon: null, several: true, tags, deleted: false };
-  put(root, 'glopper/tags/tags.json', JSON.stringify(saved));
+  await expect(give({ tags: 'Red' })).rejects.toThrow('Red is not a value of Tags. Use Small');
+  const choices = [{ property: 'tags', choices: [{ id: 'cherry', name: 'Red' }] }];
+  put(root, 'glopper/properties.json', JSON.stringify({ format: 2, properties: [], choices }));
   await here.look('bakery');
-  expect(await give({ tags: 'Red' })).toMatchObject({ tags: ['cherry'], mood: ['ruby'], feel: ['warm'] });
+  expect(await give({ tags: 'Red' })).toMatchObject({ tags: ['cherry'], 'cakes/mood': ['ruby'] });
   expect((await asking.find({ filters: { Mood: ['Red'] } })).count).toBe(1);
   await expect(asking.find({ sort: 'Paint' })).rejects.toThrow(several);
 });
@@ -69,7 +75,7 @@ test('an asset type goes by its exact ID before a name like it, and two users wi
     { ...cake, id: 'pot', name: 'Pies jar' },
     { ...cake, id: 'cup', name: 'Jar' },
   ];
-  const other = { id: 'pies', name: 'Pies', asset_types, tags: [], tools: [], validations: [] };
+  const other = { id: 'pies', name: 'Pies', asset_types, choices: [], tools: [], validations: [] };
   const { root, here, asking } = bakeryOf(
     installed(),
     extensionIn('pies', '/made-up/pies', JSON.stringify({ ...EXTENSION, ...other })),
@@ -118,31 +124,29 @@ test('two properties or choices with one name stay two, also beside the stage of
   expect(await countOf('stage', 'bake')).toBeGreaterThan(0);
 });
 
-const lookOf = (...tags: readonly string[]) => ({
-  tag_groups: [groupOf('look', 'Look')],
-  tags: tags.map((id) => tagIn(id, 'Red', 'look')),
-});
-test('a choice keeps its own ID, whatever stands before it, and a project can name a tag group like what only validations have', async () => {
-  const other = { ...EXTENSION, id: 'pies', name: 'Pies', ...lookOf('ruby', 'red') };
+test('a choice keeps its own ID, whatever stands before it, and a project can name a property like what only validations have', async () => {
+  const other = {
+    ...EXTENSION,
+    id: 'pies',
+    name: 'Pies',
+    properties: [{ ...lookOf('look', 'Look', 'ruby', 'red'), filter: { 'asset-type': 'pies/cake' } }],
+  };
   const { root, here, asking } = bakeryOf(
-    installed(lookOf('red')),
+    installed({ properties: [{ ...lookOf('look', 'Look', 'red'), filter: { 'asset-type': 'cakes/cake' } }] }),
     extensionIn('pies', '/made-up/pies', JSON.stringify(other)),
   );
   const pie = { ...TART, assetType: 'pies/cake' };
-  expect((await asking.add({ ...pie, properties: { look: 'red' } })).row.properties).toMatchObject({ look: ['red'] });
+  expect((await asking.add({ ...pie, properties: { look: 'red' } })).row.properties).toMatchObject({
+    'pies/look': ['red'],
+  });
   expect((await asking.set({ name: 'Tart', properties: { look: 'ruby' } })).row.properties).toMatchObject({
-    look: ['ruby'],
+    'pies/look': ['ruby'],
   });
 
-  const tags = [{ id: 'sea', name: 'Sea', about: 'At sea.' }];
-  const place = { format: 1, name: 'Runs on', about: null, icon: null, several: false, tags, deleted: false };
-  put(root, 'glopper/tags/place.json', JSON.stringify(place));
-  put(root, 'glopper/tags/stage.json', JSON.stringify({ ...place, name: 'Scene', tags: [{ ...tags[0], id: 'land' }] }));
+  const place = choiceOf('place', 'Runs on', 'asset', { sea: 'Sea' });
+  put(root, 'glopper/properties.json', JSON.stringify({ format: 2, properties: [place] }));
   await here.look('bakery');
   expect((await asking.set({ name: 'Tart', properties: { place: 'sea' } })).row.properties).toMatchObject({
     place: ['sea'],
   });
-  expect((await asking.project()).notices.join('\n')).toContain(
-    'so its tags are hidden. Rename glopper/tags/stage.json to show them',
-  );
 });

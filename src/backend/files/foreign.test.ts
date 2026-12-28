@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { projectAround } from './around.ts';
 import { fingerprint } from './ids.ts';
 import { MADE, PROJECT } from './places.ts';
-import { addProject, addTags, linkOut, newProject, put, remove } from './sample.ts';
+import { addProject, addUser, linkOut, newProject, put, remove } from './sample.ts';
 import { change, settleFirst } from './save.ts';
 
 let root: string;
@@ -83,11 +83,11 @@ test.each([
 });
 
 test('nothing is saved through a link that leads out of it', () => {
-  rmSync(join(root, 'glopper/tags'), { recursive: true, force: true });
-  const behind = linkOut(root, 'glopper/tags');
+  rmSync(join(root, 'glopper/team'), { recursive: true, force: true });
+  const behind = linkOut(root, 'glopper/team');
   const save = () => {
     change(root, (all) => {
-      addTags(all, 'size');
+      addUser(all, 'Bo');
     });
   };
   expect(save).toThrow('is outside the project');

@@ -32,10 +32,10 @@ export const tool = z.object({
 });
 
 /**
- * Why there is no file: it waits for other steps, only parts have some, a tag has to be chosen first, or nobody has handed
+ * Why there is no file: it waits for other steps, only parts have some, something has to be chosen first, or nobody has handed
  * in anything.
  */
-export const empty = z.enum(['waiting', 'in parts', 'needs a tag', 'nothing']);
+export const empty = z.enum(['waiting', 'in parts', 'needs a choice', 'nothing']);
 
 const step = z.object({
   id: stepId,
@@ -120,14 +120,14 @@ export const asset = z.object({
       done: z.string().exactOptional(),
       /** Something has been made for it. */
       started: z.boolean(),
-      /** Something is said about it besides its files: a note, a tag to choose or a validation. */
+      /** Something is said about it besides its files: a note, something to choose or a validation. */
       reviewable: z.boolean(),
       /** Why the whole asset has no file here. Left out when it has one. */
       empty: empty.exactOptional(),
       /** It holds more than one main file. Left out when it holds only one. */
       several: z.literal(true).exactOptional(),
-      /** The tag groups it needs a tag of before it can be approved, each with the tags that fit the asset. */
-      unchosen: z.array(z.object({ group: propertyId, tags: z.array(choiceId).min(1) })).exactOptional(),
+      /** The properties it needs a value for before it can be approved, each with the choices that the asset has. */
+      unchosen: z.array(z.object({ property: propertyId, choices: z.array(choiceId).min(1) })).exactOptional(),
     }),
   ),
   parts: z.array(z.object({ id: z.string(), name: z.string(), parent: z.string().exactOptional() })),

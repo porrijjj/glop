@@ -63,7 +63,7 @@ class Told {
       case 'validated':
         return this.#moved(own, event, moment);
       case 'set':
-        return setHappening(event, 'asset', this.#setup);
+        return setHappening(event, { type: 'asset', subtype: this.#saved.text.type }, this.#setup);
       case 'live': // the files themselves say when somebody last changed them
       case 'assigned':
       case 'deleted':

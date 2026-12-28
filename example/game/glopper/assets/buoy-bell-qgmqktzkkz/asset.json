@@ -7,23 +7,24 @@
 
   "about": "Rings when the tide turns to signal that the shore path is dry. Weathered, wet and distant, with one firm strike and two fading rings.",
 
-  "tags": [
-    "signal"
-  ],
-
-  "project_tags": [
-    "storm",
-    "eerie",
-    "trailer"
-  ],
-
   "properties": {
+    "chapter": "storm",
+
     "flags/colors": null,
 
     "hull": null,
 
+    "mood": [
+      "eerie"
+    ],
+
     "epic": [
       "8vp2wkcqdn"
+    ],
+
+    "tags": [
+      "noises/signal",
+      "trailer"
     ]
   },
 

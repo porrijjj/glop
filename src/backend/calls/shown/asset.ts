@@ -36,7 +36,7 @@ export function assetOf(now: Now, all: AssetHere, record: StoredRecord, mentione
   const { canceled } = asset;
   return {
     ...(canceled && { canceled: { ...canceled, who: reports.who(canceled.who) } }),
-    ...stagesOf(now, own, record.row, shown),
+    ...stagesOf(own, record.row, shown),
     parts: (asset.parts ?? []).map(({ id, name, parent }) =>
       Object.assign({ id, name }, parent !== undefined && { parent }),
     ),

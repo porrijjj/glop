@@ -7,8 +7,7 @@ You can edit these files in `glopper/` directly. Run `glopper project` afterward
 | `project.json` | The project's name. |
 | `pages.json` | Pages, their tabs, and which page opens first. |
 | `statuses.json` | Statuses for epics and tasks. |
-| `properties.json` | Custom properties, saved or calculated. |
-| `tags/` | Custom tags, with one file per tag group. |
+| `properties.json` | Custom properties, saved or calculated, and custom tags. |
 
 ## Pages and tabs
 
@@ -73,4 +72,14 @@ See [Properties](guides/extending.md#properties) for all supported `kind` values
 
 ## Tags
 
-See [Working with Glopper](guides/start.md) for an example tag group file.
+Tags are the choices of the property **Tags**, which every asset has. Extensions add their own. Add yours to `properties.json`, beside `properties`:
+
+```json
+"choices": [{
+  "property": "tags",
+  "choices": [{ "id": "trailer", "name": "Trailer", "about": "Used in the trailer, so finish it first." }]
+}]
+```
+
+- `about` says when to pick a choice. Every choice of a property can have one.
+- Add `"filter": { "asset-type": "flags/banner" }` to a tag, or to the whole list, to limit it to some asset types.

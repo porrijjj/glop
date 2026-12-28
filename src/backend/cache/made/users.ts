@@ -18,20 +18,22 @@ export const itemOf = (id: string, name: string, ...says: readonly (string | und
   words: [name, ...says.filter((one) => one !== undefined)],
 });
 
+const USER = { type: 'user' };
+
 function userItem(user: User, setup: Setup): Item {
   const { id, name, about, instructions, properties = {} } = user;
   const values = valuesOf({ text: { properties }, events: [] });
-  const refers = refersOf(values, 'user', setup);
-  const problems = valuesProblems({ text: { properties }, events: [] }, 'user', setup.properties);
-  return Object.assign(itemOf(id, name, about, instructions, ...addedWords(values, 'user', setup)), {
+  const refers = refersOf(values, USER, setup);
+  const problems = valuesProblems({ text: { properties }, events: [] }, USER, setup.properties);
+  return Object.assign(itemOf(id, name, about, instructions, ...addedWords(values, USER, setup)), {
     kind: 'team' as const,
     type: 'user',
-    facts: { ...addedFacts(values, 'user', setup), 'user-type': user.type },
+    facts: { ...addedFacts(values, USER, setup), 'user-type': user.type },
     row: { ...(about !== undefined && { about }), face: pictureOf(user), ...(problems.length > 0 && { problems }) },
     own: {
       name,
       row: user.archived ? { archived: true } : {},
-      names: parentsOf(values, 'user', setup),
+      names: parentsOf(values, USER, setup),
       ...(refers.length > 0 && { refers }),
     },
   });

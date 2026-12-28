@@ -16,7 +16,7 @@ export function stepAnswer(type: AssetType, asset: Asset, found: StepWorkflow) {
     revision,
     waiting,
     reopened: idsOf(reopened),
-    unchosen: Object.fromEntries(unchosen.map(({ group, tags }) => [group.id, idsOf(tags)])),
+    unchosen: Object.fromEntries(unchosen.map(({ property, choices }) => [property.id, idsOf(choices)])),
     validations: Object.fromEntries(validations.map((one) => [one.id, validationOutcome(one, found) ?? 'none'])),
     tools: idsOf(toolsFor(type, asset, step)),
     reviewed: reviewOutcome(found),

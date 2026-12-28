@@ -16,7 +16,7 @@ function setAsset(now: Before, saved: SavedAsset, said: Said, all: Change): Sets
   const here = extensionFor(now, saved);
   let sets: Sets = [];
   all.edit(formats.asset, textOf('assets', saved.place), (before) => {
-    const { text, ...after } = assetWith(now, here, { ...saved, text: before }, said, saved.id);
+    const { text, ...after } = assetWith(now, { ...saved, text: before }, said, saved.id);
     ({ sets } = after);
     checkAsset(now, here, { ...saved, text }, saved);
     return text;

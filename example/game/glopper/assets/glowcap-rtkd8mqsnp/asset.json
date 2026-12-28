@@ -7,22 +7,25 @@
 
   "about": "Grows on wet stones under the pier and lights the path at night.",
 
-  "tags": [
-    "glows",
-    "mid-range"
-  ],
-
-  "project_tags": [
-    "eerie",
-    "reusable"
-  ],
-
   "properties": {
+    "chapter": null,
+
     "flags/colors": null,
 
     "hull": null,
 
-    "epic": null
+    "mood": [
+      "eerie"
+    ],
+
+    "props/camera-distance": "mid-range",
+
+    "epic": null,
+
+    "tags": [
+      "props/glows",
+      "reusable"
+    ]
   },
 
   "steps": [

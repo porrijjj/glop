@@ -62,9 +62,8 @@ const RECORDS = 'records';
 export function tabFrom(saved: SavedTab | Section, ids: Ids): Tab {
   const { id, name, data = '', nest = [], group, sort, views } = saved;
   const filter = partsOf(saved.filter);
-  const property = (own: string) => ids.property('', own);
   const mapped = (all: Iterable<readonly [property: string, choices: readonly string[]]>) =>
-    new Map(Array.from(all, ([own, choices]) => [property(own), choices.map((one) => ids.choice('', own, one))]));
+    new Map(Array.from(all, ([own, choices]) => [own, choices.map((one) => ids.choice('', own, one))]));
   const columns = 'columns' in saved ? saved.columns : undefined;
   const options = 'options' in saved ? saved.options : undefined;
   const icon = 'icon' in saved ? saved.icon : undefined;
@@ -75,13 +74,13 @@ export function tabFrom(saved: SavedTab | Section, ids: Ids): Tab {
     filter: mapped(filter.has),
     not: mapped(filter.not),
     picked: mapped(Object.entries('picked' in saved ? (saved.picked ?? {}) : {})),
-    splits: nest.filter((one) => one !== RECORDS).map(property),
+    splits: nest.filter((one) => one !== RECORDS),
     nests: nest.includes(RECORDS),
     columns: typeof columns === 'object' ? columns.map((one) => ids.choice('', group ?? '', one)) : (columns ?? 'used'),
     ...(icon !== undefined && { icon }),
     ...(views && { views }),
     ...(options && { options }),
-    ...(group !== undefined && { group: property(group) }),
-    ...(sort !== undefined && { sort: { by: property(sort.replace(/^-/u, '')), down: sort.startsWith('-') } }),
+    ...(group !== undefined && { group }),
+    ...(sort !== undefined && { sort: { by: sort.replace(/^-/u, ''), down: sort.startsWith('-') } }),
   };
 }

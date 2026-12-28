@@ -90,6 +90,9 @@ export function broughtBy(all: readonly Brings[], own: readonly Brings[]): Broug
       Object.assign({}, property, { id: wholeId(one.id, property.id), extension: one.id }),
     ),
   );
+  const choices = all.flatMap((one) =>
+    one.choices.map((more) => Object.assign({}, more, { extension: one.id, by: one.name })),
+  );
   return {
     own: own.map(({ id }) => id),
     icons: all.flatMap(iconsOf),
@@ -98,6 +101,7 @@ export function broughtBy(all: readonly Brings[], own: readonly Brings[]): Broug
     sections: [...OWN_FOR_PAGE.sections, ...sections],
     recordTabs: [...OWN_FOR_PAGE.recordTabs, ...recordTabs],
     properties,
+    choices,
     propertyKinds,
   };
 }

@@ -23,7 +23,9 @@ function completed({ all, properties, ids }: Collections, defined: ReadonlyMap<s
     const { color: _, icon: __, ...plain } = whole; // those are for pills
     return plain;
   };
-  const inTable = new Set(properties.filter((one) => isOfOthers(own(one))).map(({ id }) => id));
+  const inTable = new Set(
+    properties.filter((one) => isOfOthers(own(one)) && one.onlyInDetails !== true).map(({ id }) => id),
+  );
   const ofEvent = (one: Property): Property => {
     const { ofRecord } = defined.get(one.id) ?? {};
     return ofRecord === undefined ? own(one) : { ...own(one), ofRecord };
@@ -58,12 +60,8 @@ interface Lists {
 }
 
 export function listsOf(declared: Omit<Declared, 'properties'>, properties: AddedProperties): Lists {
-  const collections = collectionsOf({ ...declared, properties: properties.all });
-  const groups = [
-    ...declared.tag_groups.map((group) => ['', group] as const),
-    ...declared.extensions.flatMap(({ id, tag_groups = [] }) => tag_groups.map((group) => [id, group] as const)),
-  ];
-  const { inOrder, wrong, defined } = new Calculations({ collections, properties, groups });
+  const collections = collectionsOf({ ...declared, properties: properties.withOwn });
+  const { inOrder, wrong, defined } = new Calculations({ collections, properties });
   return {
     collections: completed(collections, defined),
     calculations: inOrder,

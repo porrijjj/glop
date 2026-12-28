@@ -22,15 +22,13 @@ export function addAsset(now: Before, takes: Takes, all: Change): string {
     type: kind.type.id,
     name,
     about: null,
-    tags: [],
-    project_tags: [],
-    properties: withoutValues(now.setup.properties, 'asset'),
+    properties: withoutValues(now.setup.properties, 'asset', kind.type.id),
     steps: stepsFor(kind.type),
     data: null,
     fork: null,
   };
-  const { text, sets } = assetWith(now, kind.here, { text: empty, events: [] }, takes);
-  refuseWithout(now.setup.properties, { type: 'asset', name }, { text, events: sets });
+  const { text, sets } = assetWith(now, { text: empty, events: [] }, takes);
+  refuseWithout(now.setup.properties, { type: 'asset', subtype: kind.type.id, name }, { text, events: sets });
   const who = signedIfKnown(now, takes);
   const { id, place } = all.record('assets', text, { what: 'created', ...who }, takes.id);
   for (const set of sets) all.happened('assets', place, { ...set, ...who });

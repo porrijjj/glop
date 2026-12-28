@@ -3,6 +3,7 @@ import type { Added } from '#backend/cache/added.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Before } from '#backend/calls/does.ts';
 import { fits, wrongAddress } from '#backend/rules/properties.ts';
+import { allBrought } from '#backend/rules/whole-ids.ts';
 import { choose, type Value } from './choose.ts';
 import { idsIn } from './said.ts';
 import { someone, userIn } from './signed.ts';
@@ -32,9 +33,13 @@ const NEEDS: Partial<Record<Added['kind'], string>> = {
 
 /** It has the ID of a choice, a user or a record, however somebody names it. */
 export function valueOf(now: Before, property: Added, value: Value): Value {
-  const { name, kind, choices = [], of = [] } = property;
+  const { name, kind, choices = [], of = [], grows } = property;
   const text = String(value);
-  if (kind === 'choice' && choices !== 'any') return choose(choices, text, `a value of ${name}`).id;
+  if (kind === 'choice' && choices !== 'any') {
+    // Nobody has to say which extension a choice is from while only one has it
+    const [own, ...others] = grows ? allBrought(choices, text) : [];
+    return (own && others.length === 0 ? own : choose(choices, text, `a value of ${name}`)).id;
+  }
   if (kind === 'record') return idsIn(now, [text], ...of)[0] ?? text;
   if (kind === 'user' && text.trim() !== '') return userOf(now, property, text);
   const isNumber = (kind === 'number' || kind === 'share') && text.trim() !== '';

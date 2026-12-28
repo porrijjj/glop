@@ -19,7 +19,6 @@ export const PROPERTIES = `${HOME}/properties.json`;
 /** The project's own pages and their tabs. */
 export const PAGES = `${HOME}/pages.json`;
 export const TEAM = `${HOME}/team`;
-export const TAGS = `${HOME}/tags`;
 /** In the folder with an asset's own files, which can be anywhere. */
 export const MARKER = 'glopper.json';
 /** What can be made again at any time. Git leaves it out. */
@@ -52,7 +51,6 @@ function wordAt(folder: string, id: string): string {
   if (why !== undefined) throw new Unreadable(`the ID ${id}: ${why}`);
   return `${folder}/${id}.json`;
 }
-export const tagGroupAt = (id: string): string => wordAt(TAGS, id);
 
 /** What is said about a record. */
 export const textOf = (kind: Kind, record: string): string => `${record}/${KINDS[kind].text}`;

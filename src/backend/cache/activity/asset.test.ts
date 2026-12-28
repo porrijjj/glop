@@ -12,8 +12,6 @@ const text = {
   type: 'cakes/cake',
   name: 'Layer cake',
   about: null,
-  tags: [],
-  project_tags: [],
   properties: {},
 };
 

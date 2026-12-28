@@ -7,19 +7,20 @@
 
   "about": "Circles over the harbor and steals food from the market.",
 
-  "tags": [],
-
-  "project_tags": [
-    "arrival",
-    "trailer"
-  ],
-
   "properties": {
+    "chapter": "arrival",
+
     "flags/colors": null,
 
     "hull": null,
 
-    "epic": null
+    "mood": null,
+
+    "epic": null,
+
+    "tags": [
+      "trailer"
+    ]
   },
 
   "steps": [

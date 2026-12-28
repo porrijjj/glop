@@ -2,8 +2,8 @@
 import type { Item, Kind } from '#backend/cache/item.ts';
 import type { Setup } from '#backend/cache/setup.ts';
 import { placeOfExtension } from '#backend/files/folders.ts';
+import { partsOf } from '#backend/rules/filters.ts';
 import type { Extension, Tool, Validation } from '#backend/rules/shapes.ts';
-import { tagsByGroup } from '#backend/rules/tags.ts';
 import { wholeId } from '#backend/rules/whole-ids.ts';
 import { type Choosing, coverAmong } from './cover.ts';
 import { shownIn } from './shown.ts';
@@ -33,9 +33,6 @@ export const helpIn = ({ withAssets }: Setup): Help[] =>
 export function helpItem({ id, kind, extension, one }: Help, { ids }: Setup['collections'], by: Choosing): Item {
   const choices = (property: string, own: readonly string[]) =>
     own.map((choice) => ids.choice(extension.id, property, choice));
-  const groups = Object.entries(tagsByGroup(extension, { tags: one.tags ?? [] })).map(
-    ([group, own]) => [ids.property(extension.id, group), choices(group, own)] as const,
-  );
   const about = 'proves' in one ? one.proves : one.use;
   const folder = placeOfExtension(extension.id);
   const { files = [] } = one;
@@ -46,7 +43,7 @@ export function helpItem({ id, kind, extension, one }: Help, { ids }: Setup['col
     type: TYPES[kind],
     facts: {
       'asset-type': one.types.map((type) => wholeId(extension.id, type)),
-      ...Object.fromEntries(groups),
+      ...Object.fromEntries(partsOf(one.filter).has),
       stage: choices('stage', one.stages),
       type: TYPES[kind],
       ...('required' in one && { needed: one.required ? 'yes' : 'no', on: one.on }),

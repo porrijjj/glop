@@ -13,10 +13,11 @@ const run = (command: string) =>
     const child = spawn(command, { shell: true, env }); // npm run puts the packages' programs on the PATH
     child.stdout.on('data', (data: Buffer) => output.push(data));
     child.stderr.on('data', (data: Buffer) => output.push(data));
-    child.on('close', (code) => {
+    child.on('close', (code, signal) => {
       const seconds = ((performance.now() - start) / 1000).toFixed(1);
       console.log(`${code === 0 ? 'ok    ' : 'FAILED'} ${command} (${seconds} s)`);
-      if (code !== 0) console.log(Buffer.concat(output).toString());
+      // One that ended without a word leaves nothing else to go by
+      if (code !== 0) console.log(`${Buffer.concat(output).toString()}\nIt ended with ${code ?? signal ?? 'nothing'}.`);
       resolve(code === 0);
     });
   });

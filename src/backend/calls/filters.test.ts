@@ -35,7 +35,7 @@ test('a filter that somebody picked stays when nothing matches it any more, and 
       () => asking.answer({ name: EGGS, comment: comment.id, option: 'Yes', by: 'Ann' }),
     ],
     ['open', 'branch', 'oven', () => asking.set({ name: EGGS, properties: { branch: 'yard' } })],
-    ['open', 'tags', 'small', () => asking.set({ name: LANTERN, properties: { tags: null } }), cake],
+    ['open', 'tags', 'cakes/small', () => asking.set({ name: LANTERN, properties: { tags: null } }), cake],
   ];
   for (const [at, property, choice, change, beside] of picked) {
     const tab = `work/${at}`;
@@ -53,10 +53,11 @@ test('a filter that somebody picked stays when nothing matches it any more, and 
 
 test('a filter goes when its choice is gone, or can never fit the asset type beside it', async () => {
   const { root, here, asking } = withPies();
-  const paint = async (...tags: readonly string[]) => {
-    const all = tags.map((id) => ({ id, name: id, about: 'Like a cherry.' }));
-    const saved = { format: 1, name: 'Paint', about: null, icon: null, several: true, tags: all, deleted: false };
-    put(root, 'glopper/tags/paint.json', JSON.stringify(saved));
+  const paint = async (...ids: readonly string[]) => {
+    const choices = ids.map((id) => ({ id, name: id }));
+    const kind = { kind: 'choice', types: { asset: 'saved' }, several: ['asset'] };
+    const properties = [{ id: 'paint', name: 'Paint', ...kind, choices }];
+    put(root, 'glopper/properties.json', JSON.stringify({ format: 2, properties }));
     await here.look('bakery');
   };
   const left = async (filters: object) => (await asking.find({ tab: 'work/open', filters })).uses.filters;
@@ -66,7 +67,7 @@ test('a filter goes when its choice is gone, or can never fit the asset type bes
   await paint('blue');
   expect(await left({ paint: ['red'] })).toEqual({});
   const pie = { 'asset-type': ['cakes/pie'] };
-  expect(await left({ ...pie, paint: ['blue'], tags: ['small'] })).toEqual({ ...pie, paint: ['blue'] });
+  expect(await left({ ...pie, paint: ['blue'], tags: ['cakes/small'] })).toEqual({ ...pie, paint: ['blue'] });
 });
 
 test('me is whoever asks, in a tab and in every filter for a user', async () => {

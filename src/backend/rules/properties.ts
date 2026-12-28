@@ -1,43 +1,8 @@
-import { definitions } from './definitions.ts';
-import { duplicates, idsOf, type Named as Row } from './lists.ts';
-import type { Sentence } from './sentence.ts';
+import { definitions, ownProperty, slotsOf } from './definitions.ts';
+import { duplicates, idsOf } from './lists.ts';
 import { address } from '#calls/shapes/address.ts';
-import type { Property } from './shapes.ts';
+import type { Property, RecordProperty } from './shapes.ts';
 import { extensionOf, ownId } from './whole-ids.ts';
-
-/** The properties that records of these types have by themselves. */
-const builtIn = (...all: readonly string[]): readonly Row[] =>
-  definitions.properties.filter(({ types }) => all.some((type) => type in types));
-
-/** A property that a project or an extension adds to records. */
-export interface RecordProperty extends Omit<Property, 'kind' | 'choices'> {
-  readonly kind: Property['kind'] | 'date-time' | 'link' | 'user' | 'record';
-  /** `any` is whatever somebody says. */
-  readonly choices?: Property['choices'] | 'any';
-  /** The types of records that can have it. */
-  readonly types: readonly string[];
-  /** Those of them that can have several values. */
-  readonly several?: readonly string[];
-  /** Its choices are plain text and no pills. */
-  readonly plain?: true;
-  /** The types of records that it can name. */
-  readonly of?: readonly string[];
-  /** Whether it can also have the name of somebody who isn't on the team. */
-  readonly others?: true;
-  /** Nobody can add a record without a value for it. */
-  readonly required?: true;
-  /** Each change of a value is saved as something that happened, and Activity shows it. */
-  readonly activity?: true;
-  /** Those of them for which its values are calculated, so nobody can say one. */
-  readonly calculated?: readonly string[];
-  /** Why nobody can change its values, such as that what they have to be isn't known here. */
-  readonly fixed?: Sentence;
-}
-
-/** What every asset has a property for. */
-export const assetProperties = builtIn('asset');
-/** What an asset, a validation or a tool can have a property for. */
-export const extensionProperties = builtIn('asset', 'validation', 'tool');
 
 /** Nobody can add another property with one of these IDs, whatever has it. */
 const RESERVED = new Set(idsOf(definitions.properties));
@@ -54,6 +19,10 @@ const isMoment = (text: string) => {
   return !Number.isNaN(at.getTime()) && at.toISOString() === text;
 };
 const isText = (value: unknown) => typeof value === 'string' && value.trim() !== '';
+
+/** Whether a property or a choice is for records of this subtype, such as an asset type. */
+export const isFor = ({ subtypes }: Pick<RecordProperty, 'subtypes'>, subtype: string | undefined): boolean =>
+  subtypes === undefined || (subtype !== undefined && subtypes.includes(subtype));
 
 type Holds = Pick<RecordProperty, 'kind' | 'choices'>;
 const FITS: Readonly<Record<Holds['kind'], (value: unknown, property: Holds) => boolean>> = {
@@ -88,9 +57,20 @@ export const propertyProblems = (properties: readonly Named[]): string[] => [
 /** Options of the glopper command, as every property is. In a file they hold more than one value. */
 const OPTIONS = new Set(['info', 'not']);
 
-/** What is wrong with those that a project or an extension adds to records. */
-export const addedProblems = (properties: readonly Named[]): string[] => [
+/** What is wrong with those that a project or an extension adds to records, and with the choices it adds to those of Glopper. */
+export const addedProblems = (
+  properties: readonly Named[],
+  more: readonly { readonly property: string; readonly choices: NonNullable<Named['choices']> }[],
+): string[] => [
   ...propertyProblems(properties),
+  ...Array.from(
+    Map.groupBy(more, ({ property }) => property),
+    ([id, all]) =>
+      duplicates(
+        all.flatMap(({ choices }) => choices),
+        `${id} choice`,
+      ),
+  ).flat(),
   ...properties
     .filter(({ id }) => RESERVED.has(id))
     .map(({ id }) => `Property ID ${id} is reserved for a built-in property. Choose another ID`),
@@ -101,17 +81,34 @@ export const addedProblems = (properties: readonly Named[]): string[] => [
 
 interface Known {
   readonly type: string;
+  /** Such as its asset type. */
+  readonly subtype?: string;
   readonly properties: readonly RecordProperty[];
   /** Whether an extension can be used here, or the project's own properties without one. Nobody can say anything about the values of others. */
   readonly isHere: (extension: string) => boolean;
 }
 
+/** What a sentence calls the subtype of a record. */
+const subtypeOf = (type: string): string => {
+  const { subtype = '' } = slotsOf(type);
+  return ownProperty(subtype).name.toLowerCase();
+};
+
+/** Why it can't have this one value. */
+function whyNot(property: RecordProperty, value: unknown, { type, subtype }: Known): string[] {
+  const { name, kind, choices = [] } = property;
+  if (!fits(property, value))
+    return [`${name}: ${kind === 'link' ? wrongAddress(value) : `${quoted(value)} is not a valid ${kind} value`}`];
+  const choice = choices === 'any' ? undefined : choices.find(({ id }) => id === value);
+  return choice && !isFor(choice, subtype)
+    ? [`${name}: ${choice.name} is not available for this ${subtypeOf(type)}. Remove it`]
+    : [];
+}
+
 /** What is wrong with the values that a record of this type has for them. */
-export const valueProblems = (
-  values: Readonly<Record<string, unknown>>,
-  { type, properties, isHere }: Known,
-): string[] =>
+export const valueProblems = (values: Readonly<Record<string, unknown>>, known: Known): string[] =>
   Object.entries(values).flatMap(([id, value]) => {
+    const { type, properties, isHere } = known;
     const property = properties.find((one) => one.id === id);
     const extension = extensionOf(id);
     if (!property) {
@@ -120,14 +117,16 @@ export const valueProblems = (
         ? `properties.json has no property with ID ${id}`
         : `Extension ${extension} has no property with ID ${ownId(id)}`;
     }
-    const { name, kind, types, calculated = [], several = [], fixed } = property;
+    const { name, types, calculated = [], several = [], fixed, grows } = property;
     if (!types.includes(type)) return `Property ${name} does not apply to ${type}s. Remove it`;
+    if (!isFor(property, known.subtype))
+      return `Property ${name} is not available for this ${subtypeOf(type)}. Remove it`;
     if (calculated.includes(type)) return `${name} is calculated and cannot be set in a file. Remove it`;
     if (fixed !== undefined) return [];
     const all: unknown[] = [value].flat();
     if (all.length > 1 && !several.includes(type))
       return `${name} can only have one value, but has ${all.length}. Keep one and remove the rest.`;
-    return all
-      .filter((one) => !fits(property, one))
-      .map((one) => `${name}: ${kind === 'link' ? wrongAddress(one) : `${quoted(one)} is not a valid ${kind} value`}`);
+    // Nobody can say anything about a choice of an extension that isn't here either
+    const here = grows ? all.filter((one) => isHere(extensionOf(String(one)))) : all;
+    return here.flatMap((one) => whyNot(property, one, known));
   });

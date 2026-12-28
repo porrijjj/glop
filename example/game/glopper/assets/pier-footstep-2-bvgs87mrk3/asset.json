@@ -7,18 +7,20 @@
 
   "about": "A boot on a loose pier plank.",
 
-  "tags": [
-    "footstep"
-  ],
-
-  "project_tags": [],
-
   "properties": {
+    "chapter": null,
+
     "flags/colors": null,
 
     "hull": null,
 
-    "epic": null
+    "mood": null,
+
+    "epic": null,
+
+    "tags": [
+      "noises/footstep"
+    ]
   },
 
   "steps": [

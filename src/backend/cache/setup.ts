@@ -1,6 +1,6 @@
 /** What the shared files of a project say, in the shapes the rules take. */
 import { readShared, type Shared, whyNoStatus } from '#backend/files/read.ts';
-import { type ExtensionHere, extensionIn, neededBy, wantedBy } from './extension-here.ts';
+import { type ExtensionHere, extensionIn, neededBy, typesHere, wantedBy } from './extension-here.ts';
 import type { Database } from './database.ts';
 import { forPageOf, type InstalledHere } from './for-page.ts';
 import { type DrawnPage, iconsFor, iconsIn } from './icons.ts';
@@ -8,7 +8,7 @@ import { Kept } from './kept.ts';
 import { listProblems } from './list-problems.ts';
 import { listsOf, ofProject } from './lists-of.ts';
 import { addedBy, type AddedProperties } from './record-properties.ts';
-import { tagsOf, usersOf } from './shared-lists.ts';
+import { usersOf } from './shared-lists.ts';
 
 type User = ReturnType<typeof usersOf>[number];
 
@@ -71,19 +71,17 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
   const users = usersOf(shared.users);
   const uses = new Set([...installed.own, ...needs.uses]);
   const icons = iconsFor(installed, uses);
-  const { notices: ofIcons, pages, properties: own, tags: tagGroups } = iconsIn(shared, { icons, uses, without });
-  const tags = tagsOf(tagGroups);
-  const { notices, extensions, withAssets } = neededBy(wanted, tags);
+  const { notices: ofIcons, pages, properties } = iconsIn(shared, { icons, uses, without });
+  const own = { properties, choices: shared.properties?.choices ?? [] };
+  const { extensions, withAssets } = neededBy(wanted);
   const all = Array.from(withAssets.values(), ({ extension }) => extension);
-  const groups = [...tags.tag_groups, ...all.flatMap(({ tag_groups = [] }) => tag_groups)];
-  const { notices: ofProperties, ...properties } = addedBy(own, installed, {
+  const { notices: ofProperties, ...added } = addedBy(own, installed, {
     uses,
     without,
-    groups,
     lost: shared.lost,
   });
   const { notices: ofPage, ...forPage } = forPageOf(installed, uses);
-  const lists = listsOf({ statuses, ...tags, extensions: all }, properties);
+  const lists = listsOf({ statuses, extensions: all }, added);
   return {
     name: shared.project?.name ?? '',
     extensions,
@@ -95,8 +93,8 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
     lost: shared.lost,
     statuses,
     whyNoStatus: whyNoStatus(shared.lost),
-    properties,
-    extensionOf: extensionIn(withAssets, properties.whyWithout),
+    properties: added,
+    extensionOf: extensionIn(withAssets, added.whyWithout),
     collections: lists.collections,
     calculations: lists.calculations,
     pages,
@@ -105,8 +103,8 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
     ...forPage,
     notices: [
       ...listProblems(
-        { statuses, properties: own, tags },
-        { ofProperties: [...ofProperties, ...ofProject(lists)], ofTags: notices },
+        { statuses, ...own },
+        { typesOf: typesHere(withAssets, uses), ofProperties: [...ofProperties, ...ofProject(lists)] },
       ),
       ...ofIcons,
       ...extensions.flatMap(({ problems }) => problems),

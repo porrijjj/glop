@@ -1,21 +1,24 @@
 /** What an extension says about assets, in the lists at the top of its `extension.json`. */
 import { z } from 'zod';
-import { pillIcon } from './icon.ts';
-import { anything, file, link, path, text, ownWord, word } from './pieces.ts';
-import { fileProperty } from './property.ts';
+import type { ChoiceProperty } from '#backend/rules/shapes.ts';
+import { filterOf } from './filter.ts';
+import { anything, anyWord, file, link, path, text, ownWord, word } from './pieces.ts';
+import { askableIn, fileProperty } from './property.ts';
 import { command } from './run.ts';
 
 const isOnce = (all: readonly unknown[]) => new Set(all.map((one) => JSON.stringify(one))).size === all.length;
 const once = <Of extends z.ZodType>(one: Of) => z.array(one).refine(isOnce, 'contains duplicate values');
 const some = <Of extends z.ZodType>(one: Of) => z.array(one).min(1).refine(isOnce, 'contains duplicate values');
-/** The IDs of some of its own stages, asset types, tags or tag groups. */
+/** The IDs of some of its own stages or asset types. */
 const owns = some(ownWord);
 const named = { id: word, name: text };
+const choice = z.string();
 /** What a validation or a tool fits. Without `types` it is for every asset type with one of its stages. */
 const fits = {
   types: owns.exactOptional(),
   stages: owns,
-  tags: owns.exactOptional(),
+  /** The choices an asset needs for it: any of these of a property, and one of every property. In `not` those it must not have. */
+  filter: filterOf(z.union([choice, some(choice)])).exactOptional(),
   files: once(z.union([path, link, file])).exactOptional(),
 };
 
@@ -35,7 +38,7 @@ const stage = z.strictObject({
   goal: text,
   done: text,
   holds: z.enum(['one', 'several']),
-  requires: owns.exactOptional(),
+  requires: some(anyWord).exactOptional(),
 });
 const validation = z.strictObject({
   ...named,
@@ -53,23 +56,12 @@ const tool = z.strictObject({
   /** What to write after its ID, for whoever starts it. */
   args: text.exactOptional(),
 });
-/** Without `types` it is for every asset type of the extension. */
-const tag = z.strictObject({ ...named, about: text, types: owns.exactOptional(), group: ownWord.exactOptional() });
-const tagGroup = z.strictObject({
-  ...named,
-  about: text,
-  icon: pillIcon.exactOptional(),
-  several: z.boolean().exactOptional(),
-});
-
 /** Each of these can be left out. */
 export const forAssets = {
   asset_types: z.array(assetType).exactOptional(),
   stages: z.array(stage).exactOptional(),
   validations: z.array(validation).exactOptional(),
   tools: z.array(tool).exactOptional(),
-  tags: z.array(tag).exactOptional(),
-  tag_groups: z.array(tagGroup).exactOptional(),
   file_properties: z.array(fileProperty).exactOptional(),
   /** JSON Schemas for fields of its own. */
   data: z
@@ -85,26 +77,27 @@ type Said = z.infer<z.ZodObject<typeof forAssets>>;
 
 /** With every list, and with the asset types that everything fits. */
 type Fitting<Of extends { readonly types?: unknown }> = Omit<Of, 'types'> & { readonly types: readonly string[] };
-export interface ForAssets extends Pick<Said, 'tag_groups' | 'file_properties' | 'data'> {
+export interface ForAssets extends Pick<Said, 'file_properties' | 'data'> {
   readonly id: string;
   readonly name: string;
   readonly asset_types: readonly z.infer<typeof assetType>[];
   readonly stages: readonly z.infer<typeof stage>[];
   readonly validations: readonly Fitting<z.infer<typeof validation>>[];
   readonly tools: readonly Fitting<z.infer<typeof tool>>[];
-  readonly tags: readonly Fitting<z.infer<typeof tag>>[];
+  readonly properties: readonly ChoiceProperty[];
 }
 
 export function broughtForAssets({
   id,
   name,
+  properties,
+  choices,
   ...said
-}: Said & { readonly id: string; readonly name: string }): ForAssets {
-  const { asset_types: types = [], stages = [], validations = [], tools = [], tags = [] } = said;
-  const { tag_groups, file_properties, data } = said;
+}: Said & Parameters<typeof askableIn>[1] & { readonly id: string; readonly name: string }): ForAssets {
+  const { asset_types: types = [], stages = [], validations = [], tools = [] } = said;
+  const { file_properties, data } = said;
   const withStage = (wanted: readonly string[]) =>
     types.filter((type) => type.stages.some((one) => wanted.includes(one))).map((type) => type.id);
-  const every = types.map((type) => type.id);
   return {
     id,
     name,
@@ -112,8 +105,7 @@ export function broughtForAssets({
     stages,
     validations: validations.map((one) => Object.assign({ types: withStage(one.stages) }, one)),
     tools: tools.map((one) => Object.assign({ types: withStage(one.stages) }, one)),
-    tags: tags.map((one) => Object.assign({ types: every }, one)),
-    ...(tag_groups && { tag_groups }),
+    properties: askableIn(id, { ...(properties && { properties }), ...(choices && { choices }) }),
     ...(file_properties && { file_properties }),
     ...(data && { data }),
   };

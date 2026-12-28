@@ -4,38 +4,13 @@ import { type ExtensionHere, type Setup, userWith } from '#backend/cache/setup.t
 import { heldSays, isOfOthers, valuesOf } from '#backend/rules/calculation.ts';
 import type { Category } from '#backend/rules/category.ts';
 import { ownProperty } from '#backend/rules/definitions.ts';
-import { tagsByGroup } from '#backend/rules/tags.ts';
 import type { Standing } from './standing.ts';
 
-/** What it says itself. Without its extension nobody knows what its tags are called there. */
-const plain = (
-  { asset }: Standing,
-  { extension }: ExtensionHere,
-  { collections: { ids } }: Setup,
-  tags: Facts,
-): Facts => ({
-  ...tags,
+/** What its type and stages say. Only its type while it breaks a rule, since the others could be wrong too. */
+export const factsOf = ({ asset, now }: Standing, { extension }: ExtensionHere, setup: Setup): Facts => ({
   'asset-type': asset.type,
-  tags: [...[tags['tags'] ?? []].flat(), ...(asset.tags ?? []).map((tag) => ids.plain(extension.id, 'tags', tag))],
+  ...(now && { stage: setup.collections.ids.choice(extension.id, 'stage', now.whole.stage) }),
 });
-
-/** What its type, tags and stages say. Only its type while it breaks a rule, since the others could be wrong too. */
-export function factsOf(standing: Standing, here: ExtensionHere, setup: Setup): Facts {
-  const { asset, now } = standing;
-  const { extension, tags, unknown } = here;
-  const { ids } = setup.collections;
-  if (!now && unknown === undefined) return { 'asset-type': asset.type };
-  const groups = Object.entries(tagsByGroup(extension, asset, tags)).map(
-    ([group, own]) =>
-      [ids.property(extension.id, group), own.map((tag) => ids.choice(extension.id, group, tag))] as const,
-  );
-  if (!now) return plain(standing, here, setup, Object.fromEntries(groups));
-  return {
-    ...Object.fromEntries(groups),
-    'asset-type': asset.type,
-    stage: ids.choice(extension.id, 'stage', now.whole.stage),
-  };
-}
 
 export const stagesOf = ({ now }: Standing, extension: string, { collections: { ids } }: Setup) =>
   now?.whole.stages.map(({ id, workflow, planned, finished }) =>

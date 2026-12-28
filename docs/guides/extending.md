@@ -8,7 +8,7 @@ Make a folder `flags` outside any project, and put this in `flags/extension.json
 
 ```json
 {
-  "format": 2, "id": "flags", "name": "Flags", "version": "0.1.0",
+  "format": 3, "id": "flags", "name": "Flags", "version": "0.1.0",
   "about": "Make, change or review flags. Use it for every banner in a game.",
   "needs": [{ "id": "glopper", "version": "0.0.0" }],
   "asset_types": [{
@@ -41,14 +41,20 @@ Glopper links directly to `flags`, so saved edits take effect immediately. Outsi
 
 ## Asset types, stages, tags and validations
 
-An asset moves through the stages of its asset type in order. A stage `holds` either `one` main file or `several`. Tags say how assets of one type differ, and tags that answer one question share a tag group.
+An asset moves through the stages of its asset type in order. A stage `holds` either `one` main file or `several`. Choices say how assets of one type differ. A question with a few answers, such as how large something is, becomes a choice [property](#properties). Everything else is a tag.
 
 Add these lists to `extension.json` in any order:
 
 ```json
-"tag_groups": [{ "id": "size", "name": "Size", "about": "How large it is in the game." }],
-"tags": [{ "id": "small", "name": "Small", "about": "On a boat.", "group": "size" },
-         { "id": "large", "name": "Large", "about": "On a tower.", "group": "size" }],
+"properties": [{
+  "id": "size", "name": "Size", "about": "How large it is in the game.",
+  "kind": "choice", "types": { "asset": "saved" }, "filter": { "asset-type": "flags/banner" },
+  "choices": [{ "id": "small", "name": "Small", "about": "On a boat." }, { "id": "large", "name": "Large", "about": "On a tower." }]
+}],
+"choices": [{
+  "property": "tags", "filter": { "asset-type": "flags/banner" },
+  "choices": [{ "id": "torn", "name": "Torn", "about": "Has been through a storm." }]
+}],
 "validations": [{
   "id": "far-away", "name": "Clear from far away",
   "proves": "Its colors can be told apart when it is 32 pixels wide.",
@@ -57,9 +63,12 @@ Add these lists to `extension.json` in any order:
 ```
 
 - A validation says what has to be true, clearly enough that two people reach the same result. Set `evidence` to ask for a file that shows it.
-- By default, a tag, validation, or tool applies to every matching asset type in your extension, never to asset types from another extension. Add `"types": ["banner"]` to limit it to the ones you name.
-- With `"tags": ["small"]`, a validation or tool applies only to assets with that tag. With `files`, it names pictures or texts that explain it.
-- With `"requires": ["size"]` in a stage, nobody can approve it until the asset has a tag from that group. With `"optional": ["sketch"]` in an asset type, its assets only have that stage when somebody plans it.
+- `choices` adds tags to **Tags**. Outside the list, a tag has your extension in front, such as `flags/torn`.
+- `filter` limits a property or a choice to some asset types. Without it, every asset can have it, including those of other extensions.
+- By default, a validation or tool applies to every matching asset type in your extension, never to asset types from another extension. Add `"types": ["banner"]` to limit it to the ones you name.
+- With `"filter": { "flags/size": "small" }` or `"filter": { "tags": "flags/torn" }`, a validation or tool applies only to assets with that choice. Several choices of one property mean any of them, and several properties mean all of them. Choices inside `not` leave out the assets that have them. With `files`, it names pictures or texts that explain it.
+- With `"requires": ["flags/size"]` in a stage, nobody can approve it until the asset has a value for that property.
+- `requires` and `filter` can only name your own choice properties with saved values, and Tags. An asset with a choice there that it cannot have is Invalid until somebody corrects it. With `"optional": ["sketch"]` in an asset type, its assets only have that stage when somebody plans it.
 - Keep each `id` once an asset uses it. You can change a `name` anytime.
 
 ## A guide
@@ -116,7 +125,7 @@ An extension can define its own icons as line drawings, written as the `d` value
 - Draw icons on a `24` (24×24) canvas for most places and `13` (13×13) for pills. Include at least one size.
 - If a size is omitted, Glopper scales the other—an icon without `13` looks slightly softer in pills.
 - Glopper sets color, size, and stroke width. Keep every point within `0` to `24` (or `0` to `13`).
-- Reference the icon as `flags/pennant` anywhere an icon is accepted: views, file types, properties, and tag groups in your extension, or pages, tabs, properties, and tag groups in a project that uses it. In page code, write `<Icon name="flags/pennant" />`.
+- Reference the icon as `flags/pennant` anywhere an icon is accepted: views, file types, and properties in your extension, or pages, tabs, and properties in a project that uses it. In page code, write `<Icon name="flags/pennant" />`.
 - An extension can only use its own icons and those of Glopper.
 
 ## File types
@@ -383,7 +392,7 @@ Save this as `flags/page/hoist.css`:
 
 ## Properties
 
-An extension can add properties to records. This example adds the colors of a flag. Add this to `extension.json`:
+An extension can add properties to records. This example adds the colors of a flag. Add this to `extension.json`, with the property in the `properties` list from before:
 
 ```json
 "properties": [{
@@ -404,7 +413,7 @@ A property's `kind` says what its values are:
 | `text`, `number` | Any text or number. |
 | `share` | A number from 0 to 1, shown as a bar. |
 | `date`, `date-time` | A date, such as `2026-03-12`, or a date and time. In a command, type `2026-03-12 20:00` in your local time. The file saves it in UTC, such as `2026-03-12T19:00:00.000Z`. |
-| `choice` | One of the property's `choices`, each an `{ "id", "name" }` object. The property's optional `icon` goes on all of its pills. Add `"plain": true` to show values as plain text instead of pills and omit them from cards. |
+| `choice` | One of the property's `choices`, each an `{ "id", "name" }` object, with an optional `about` and `filter`. The property's optional `icon` goes on all of its pills. Add `"plain": true` to show values as plain text instead of pills and omit them from cards. |
 | `link` | A web URL (`http://` or `https://`). |
 | `user` | A user on the team. Add `"others": true` to also allow names outside the team. |
 | `record` | An epic, task, or asset. Requires `of` to name which types are allowed, such as `"of": ["asset"]`. |
@@ -442,8 +451,10 @@ And this as `flags/page/stripes.css`:
 - Add `"required": true` to require a saved value on every new record. Existing records do not need one.
 - Add `"activity": true` to log every change of a saved value in Activity (epics, tasks, and assets only).
 - `as` sets how Glopper saves, sorts, and searches values of a property kind: as `text`, `number`, or `date`. Your code receives the property's `value` and `name`.
+- `about` says what the property is for.
 - `after` or `before` names the property yours stands next to. Without either, yours comes after the others.
-- **A project defines its own properties the same way in `glopper/properties.json`,** without `after` and `before`: `{ "format": 2, "properties": [...] }`. They can have a kind from your extension too: `"kind": "flags/stripes"`.
+- Add `"only_in_details": true` to show it only in Details, and never on cards or in tables.
+- **A project defines its own properties the same way in `glopper/properties.json`:** `{ "format": 2, "properties": [...] }`. It can add tags there too, with `choices`. They can have a kind from your extension too: `"kind": "flags/stripes"`.
 - If your code fails, the plain value is shown.
 - Without your extension, its values stay saved, but nobody can see or change them. A project's own property with one of your kinds shows its values as plain text.
 

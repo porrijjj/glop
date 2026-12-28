@@ -3,9 +3,9 @@ import type { Asset, AssetType } from './shapes.ts';
 import { standing, type StepWorkflow } from './steps.ts';
 import { resultsFor, unsettled, validationsFor, withoutResult } from './validations.ts';
 
-/** The tags it still needs, which nobody has to have looked at its files for. */
-export const tagsNeeded = ({ unchosen }: Pick<StepWorkflow, 'unchosen'>): string[] =>
-  unchosen.map(({ group }) => `needs a tag for ${group.name}`);
+/** What still has to be chosen, which nobody has to have looked at its files for. */
+export const choicesNeeded = ({ unchosen }: Pick<StepWorkflow, 'unchosen'>): string[] =>
+  unchosen.map(({ property }) => `needs a choice for ${property.name}`);
 
 /** What a maker or reviewer should know about a step besides its workflow progress. */
 function notesOn(
@@ -13,7 +13,7 @@ function notesOn(
   asset: Asset,
   { step, workflow, waiting, reopened, unchosen }: StepWorkflow,
 ): string[] {
-  const start = [...(waiting.length > 0 ? [`for ${joined(waiting)}`] : []), ...tagsNeeded({ unchosen })];
+  const start = [...(waiting.length > 0 ? [`for ${joined(waiting)}`] : []), ...choicesNeeded({ unchosen })];
   if (!step.files || workflow === 'changed') return start; // nothing recorded so far is about these files
   const validations = validationsFor(type, asset, step);
   const lacking = withoutResult(validations, step);

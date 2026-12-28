@@ -11,7 +11,7 @@ const goTo = (id: string, stage: string) => {
   location.hash = `#/overview/assets?over=${encodeURIComponent(`record/${id}?step=${stage}`)}`;
 };
 
-test('a stage says where its files stand, what was found, which tag it needs and what it waits for', async () => {
+test('a stage says where its files stand, what was found, which choice it needs and what it waits for', async () => {
   onTestFinished(() => {
     sessionStorage.clear();
     dispatchEvent(new StorageEvent('storage')); // so the page lets go of what it held of it
@@ -47,5 +47,5 @@ test('a stage says where its files stand, what was found, which tag it needs and
   );
 
   goTo(EXAMPLE.untagged, 'build&sub=validations');
-  await soon(() => expect(shown()).toMatch(inOrder('Choose a tag for Camera distance', 'Close-up', 'Mid-range')));
+  await soon(() => expect(shown()).toMatch(inOrder('Choose a value for Camera distance', 'Close-up', 'Mid-range')));
 });

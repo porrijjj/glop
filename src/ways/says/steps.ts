@@ -188,10 +188,10 @@ function stepsBefore(open: readonly Step[], about: About): string[] {
 
 /** Those it can't be approved without, once for all of its stages. */
 function toChoose(id: string, { stages }: Asset, words: Words): string[] {
-  const all = new Map(stages.flatMap(({ unchosen = [] }) => unchosen).map(({ group, tags }) => [group, tags]));
-  return Array.from(all, ([group, tags]) => {
-    const names = tags.map((tag) => words.choice(group, tag)).join(', ');
-    return `Choose a tag for ${words.property(group)?.name ?? group}: glopper set ${id} --${group} VALUE (${names})`;
+  const all = new Map(stages.flatMap(({ unchosen = [] }) => unchosen).map((one) => [one.property, one.choices]));
+  return Array.from(all, ([property, choices]) => {
+    const names = choices.map((choice) => words.choice(property, choice)).join(', ');
+    return `Choose a value for ${words.property(property)?.name ?? property}: glopper set ${id} --${property} VALUE (${names})`;
   });
 }
 

@@ -7,16 +7,20 @@
 
   "about": "Stands on a shelf in the harbor office.",
 
-  "tags": [],
-
-  "project_tags": [],
-
   "properties": {
+    "chapter": null,
+
     "flags/colors": null,
 
     "hull": null,
 
-    "epic": null
+    "mood": null,
+
+    "props/camera-distance": null,
+
+    "epic": null,
+
+    "tags": null
   },
 
   "steps": [

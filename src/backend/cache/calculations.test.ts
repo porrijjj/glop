@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { broughtProperty, property } from '#backend/files/property.ts';
+import { property } from '#backend/files/property.ts';
 import { onCard } from '#backend/rules/definitions.ts';
 import { inTerminal } from '#backend/rules/sentence.ts';
 import { setupWith } from './sample-extension.ts';
@@ -17,7 +17,7 @@ const LAYERS = { id: 'layers', name: 'Layers', kind: 'number', types: TASK };
 const inProject = (...own: object[]) =>
   setupWith(
     [...AROUND, ...own].map((said) => property.parse(said)),
-    [{ ...broughtProperty.parse(LAYERS), id: 'cakes/layers', extension: 'cakes' }],
+    [{ ...property.parse(LAYERS), id: 'cakes/layers', extension: 'cakes' }],
   );
 const one = (kind: string, types: Types, more: object = {}) => ({ id: 'mine', name: 'Mine', kind, types, ...more });
 const count = (look: object) => one('number', { user: { count: look } });

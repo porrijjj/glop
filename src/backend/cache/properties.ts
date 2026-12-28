@@ -25,7 +25,7 @@ export interface Property {
   readonly id: string;
   readonly name: string;
   readonly kind: 'text' | 'number' | 'share' | 'date' | 'date-time' | 'choice' | 'link' | 'reaction';
-  /** What a tag group is for. */
+  /** What it is for. */
   readonly about?: string;
   /** What all of its pills have. In the whole project each group of pills has both, see `pills.ts`. */
   readonly icon?: IconName;
@@ -48,6 +48,8 @@ export interface Property {
   readonly before?: string;
   /** What draws its values, when an extension does. */
   readonly drawing?: Drawing;
+  /** Only an open record shows it, and no card and no table. */
+  readonly onlyInDetails?: true;
 }
 
 /** Whether its choices are statuses, each a dot and a name. What a status counts as is only words. */
@@ -80,7 +82,7 @@ export function withUser({ kind }: Property, choice: string, idOf: (called: stri
   return pairText({ ...rest, ...(by !== undefined && { by: idOf(by) }) });
 }
 
-/** Whoever declares a property: an extension by its ID, or Glopper and the project with an empty name. */
+/** Whoever declares a choice: an extension by its ID, or Glopper and the project with an empty name. */
 type Owner = string;
 
 export const sameName = (name: string) => name.toLowerCase();
@@ -91,81 +93,54 @@ interface Same {
   readonly by: Map<Owner, string>;
 }
 
-/** What the project adds to an asset stands beside what Glopper and its extension have, so there it needs the same ID too. */
-const isShared = ({ id, by }: Same, place: string, own: string) => id === own || place !== '' || !by.has('');
-
 /**
- * The IDs of properties and choices in the whole project. Two extensions can use one name for the same thing and different
- * IDs for it, or one ID for different things. No record has something of both, so the same name is the same thing here, and
- * gets the ID of whoever came first. What one owner has two IDs for stays two things, whatever their names are.
- * Only an asset type always has its whole ID, since an asset is of one type and never of one with the same name.
+ * The IDs of stages and statuses in the whole project. Two extensions can use one name for the same thing and different IDs
+ * for it, or one ID for different things. No record has something of both, so the same name is the same thing here, and gets
+ * the ID of whoever came first. What one owner has two IDs for stays two things, whatever their names are.
+ * Everything else already has an ID that says whose it is.
  */
 export class Ids {
   readonly #named = new Map<string, Same[]>();
   readonly #byOwn = new Map<string, string>();
   readonly #taken = new Set<string>();
 
-  #give(place: string, owner: Owner, own: string, name: string): string {
-    const all = this.#named.get(`${place}/${name}`) ?? [];
-    const free = all.filter((one) => !one.by.has(owner) && isShared(one, place, own));
+  #give(property: string, owner: Owner, own: string, name: string): string {
+    const all = this.#named.get(`${property}/${name}`) ?? [];
+    const free = all.filter((one) => !one.by.has(owner));
     const known = all.find(({ by }) => by.get(owner) === own) ?? free.find(({ id }) => id === own) ?? free[0];
-    const isTaken = this.#taken.has(`${place}/${own}`);
+    const isTaken = this.#taken.has(`${property}/${own}`);
     const same = known ?? { id: isTaken ? wholeId(owner, own) : own, by: new Map() };
     same.by.set(owner, own);
-    if (!known) this.#named.set(`${place}/${name}`, [...all, same]);
-    this.#byOwn.set(`${owner}/${place}/${own}`, same.id);
-    this.#taken.add(`${place}/${same.id}`);
+    if (!known) this.#named.set(`${property}/${name}`, [...all, same]);
+    this.#byOwn.set(`${owner}/${property}/${own}`, same.id);
+    this.#taken.add(`${property}/${same.id}`);
     return same.id;
   }
 
-  /** For one list. A whole ID stays, and one that is known by the same name goes first, so no other with that name takes it. */
-  #giveAll(place: string, owner: Owner, rows: readonly { readonly id: string; readonly name: string }[]): string[] {
-    const isKnown = ({ id, name }: (typeof rows)[number]) =>
-      !isWhole(id) && this.#named.get(`${place}/${name}`)?.some((one) => one.id === id) === true;
-    for (const { id, name } of rows.filter(isKnown)) this.#give(place, owner, id, name);
-    return rows.map(({ id, name }) => (isWhole(id) ? id : this.#give(place, owner, id, name)));
-  }
-
-  /** The same properties with the IDs they have in the project. */
-  in(owner: Owner, properties: readonly Property[]): Property[] {
-    for (const { id } of properties.filter((one) => isWhole(one.id))) {
-      this.#byOwn.set(`${extensionOf(id)}//${ownId(id)}`, id);
-      this.#taken.add(`/${id}`);
-    }
-    const ids = this.#giveAll(
-      '',
-      owner,
-      properties.map(({ id, kind, name }) => ({ id, name: `${kind}/${sameName(name)}` })),
-    );
-    return properties.map((property, i) => {
-      const id = ids[i] ?? property.id;
-      const { choices } = property;
-      return { ...property, id, ...(choices && { choices: this.#choicesIn(id, owner, choices) }) };
-    });
-  }
-
-  #choicesIn(property: string, owner: Owner, choices: readonly Choice[]): Choice[] {
+  /** The same property with the IDs that its choices have in the project. */
+  in(owner: Owner, { choices = [], ...property }: Property): Property {
     // One name can count as two things, such as a status that means done here and in progress there
     const named = choices.map(({ id, name, category }) => ({ id, name: `${sameName(name)}/${category ?? ''}` }));
-    const ids = this.#giveAll(property, owner, named);
-    return choices.map((choice, i) => ({
-      ...choice,
-      id: ids[i] ?? choice.id,
-      ...(choice.types && { types: choice.types.map((type) => wholeId(owner, type)) }),
-    }));
+    // One that is known by the same name goes first, so no other with that name takes its ID
+    const isKnown = ({ id, name }: (typeof named)[number]) =>
+      this.#named.get(`${property.id}/${name}`)?.some((one) => one.id === id) === true;
+    for (const { id, name } of named.filter(isKnown)) this.#give(property.id, owner, id, name);
+    const ids = named.map(({ id, name }) => this.#give(property.id, owner, id, name));
+    return {
+      ...property,
+      choices: choices.map((choice, i) => ({
+        ...choice,
+        id: ids[i] ?? choice.id,
+        ...(choice.types && { types: choice.types.map((type) => wholeId(owner, type)) }),
+      })),
+    };
   }
 
-  /** What a property or a choice of it is called in the project. One nobody declared stays as it is. */
-  property = (owner: Owner, own: string): string =>
-    isWhole(own) ? this.property(extensionOf(own), ownId(own)) : (this.#byOwn.get(`${owner}//${own}`) ?? own);
+  /** What a choice is called in the project. One nobody declared stays as it is. */
   choice = (owner: Owner, property: string, own: string): string => {
-    const id = this.property(owner, property);
     const said = isWhole(own) ? own : `${owner}/${own}`;
-    return this.#byOwn.get(`${extensionOf(said)}/${id}/${ownId(said)}`) ?? own;
+    return this.#byOwn.get(`${extensionOf(said)}/${property}/${ownId(said)}`) ?? own;
   };
-  /** One whose name only its owner knows, so it must not look like that of somebody else. */
-  plain = (owner: Owner, property: string, own: string): string =>
-    this.#taken.has(`${this.property(owner, property)}/${own}`) ? wholeId(owner, own) : own;
 }
 
 /**

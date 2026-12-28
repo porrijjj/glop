@@ -3,7 +3,7 @@ import { placed } from '#backend/files/entries.ts';
 import { definitions, type OwnProperty, ownProperty } from '#backend/rules/definitions.ts';
 import type { Named } from '#backend/rules/lists.ts';
 import { ownColorOf } from '#backend/rules/pills.ts';
-import type { Extension, Tag, TagGroup } from '#backend/rules/shapes.ts';
+import type { Extension } from '#backend/rules/shapes.ts';
 import { INVALID, statusLike } from '#backend/rules/statuses.ts';
 import type { Status } from '#backend/rules/tasks.ts';
 import type { Choice, Property } from './properties.ts';
@@ -12,9 +12,8 @@ import type { Added } from './added.ts';
 /** What the shared files of a project declare. */
 export interface Declared {
   readonly statuses: readonly Status[];
+  /** With those of Glopper that records have saved values for. */
   readonly properties: readonly Added[];
-  readonly tags: readonly Tag[];
-  readonly tag_groups: readonly TagGroup[];
   readonly extensions: readonly Extension[];
 }
 
@@ -27,7 +26,11 @@ const named = (rows: readonly Named[]): Choice[] => rows.map(({ id, name }) => (
 function choicesOf({ choices }: OwnProperty | Added): readonly Choice[] | undefined {
   if (choices === 'types') return named(definitions.types);
   if (choices === 'user-types') return named(definitions.types.flatMap((type) => type.types ?? []));
-  return typeof choices === 'object' ? choices : undefined;
+  if (typeof choices !== 'object') return undefined;
+  return choices.map((choice) => {
+    const { subtypes: types, ...said }: Choice & Pick<Added, 'subtypes'> = choice;
+    return types ? { ...said, types } : said;
+  });
 }
 
 /** What lists know of a user or a record. It is a choice there. */
@@ -53,6 +56,8 @@ function listed(declared: OwnProperty | Added): Property {
     ...(choices && { choices }),
     ...(icon !== undefined && { icon }),
     ...('none' in declared && { none: declared.none }),
+    ...('about' in declared && { about: declared.about }),
+    ...('onlyInDetails' in declared && { onlyInDetails: declared.onlyInDetails }),
     ...(before !== undefined && { before }),
     ...('after' in declared && { after: declared.after }),
     ...('drawing' in declared && { drawing: declared.drawing }),
@@ -70,15 +75,22 @@ function ours(one: OwnProperty): Property {
 
 export const own = (id: string): Property => ours(ownProperty(id));
 
+const OURS = new Set(definitions.properties.map(({ id }) => id));
 /** The properties that records of these types can have besides those of Glopper. */
 export const addedTo = ({ properties }: Declared, ...types: readonly string[]): readonly Property[] =>
-  properties.filter((one) => types.some((type) => one.types.includes(type))).map(listed);
+  properties.filter((one) => !OURS.has(one.id) && types.some((type) => one.types.includes(type))).map(listed);
+
+/** Those of Glopper that the project and its extensions add choices to, by their IDs. */
+export const grown = ({ properties }: Declared): Readonly<Record<string, readonly Property[]>> =>
+  Object.fromEntries(
+    properties.filter(({ grows }) => grows).map((one) => [one.id, [{ ...own(one.id), choices: choicesOf(one) ?? [] }]]),
+  );
 
 interface More {
   /** What its records are in order of. That is known without being listed. */
   readonly order: Property;
   readonly added?: readonly Property[];
-  /** What stands in the place of some of Glopper's own, by their IDs, such as every tag group in that of the tags. */
+  /** What stands in the place of some of Glopper's own, by their IDs, such as one with the choices that extensions add. */
   readonly instead?: Readonly<Record<string, readonly Property[]>>;
 }
 

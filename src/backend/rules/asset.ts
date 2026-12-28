@@ -1,7 +1,8 @@
 /** What the steps of an asset come to: where each stage stands, and the asset as a whole. */
 import { definitions } from './definitions.ts';
 import type { WorkflowProgress, StepWorkflow } from './steps.ts';
-import type { Asset, AssetType, GroupWithTags } from './shapes.ts';
+import type { Unchosen } from './asked.ts';
+import type { Asset, AssetType } from './shapes.ts';
 
 const ORDER = definitions.workflow.map((row) => row.id);
 
@@ -15,9 +16,9 @@ interface StageWorkflow {
   readonly workflow: WorkflowProgress | undefined;
   readonly planned: number;
   readonly finished: number;
-  /** Whether there is a file in it, or it is in review because it needs a tag. */
+  /** Whether there is a file in it, or it is in review because something has to be chosen. */
   readonly started: boolean;
-  readonly unchosen: readonly GroupWithTags[];
+  readonly unchosen: readonly Unchosen[];
 }
 
 function stageWorkflow(id: string, steps: readonly StepWorkflow[]): StageWorkflow {

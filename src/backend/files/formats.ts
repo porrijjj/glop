@@ -9,9 +9,8 @@ import { z } from 'zod';
 import { address, alone, pullRequest } from '#calls/shapes/address.ts';
 import { EDITION } from './edition.ts';
 import { filterOf } from './filter.ts';
-import { pillIcon } from './icon.ts';
 import { saved } from './json.ts';
-import { property } from './property.ts';
+import { moreChoices, property } from './property.ts';
 import {
   anything,
   anyWord,
@@ -61,7 +60,14 @@ export const statuses = saved(
       .min(1),
   }),
 );
-export const properties = saved(2, z.strictObject({ properties: z.array(property) }));
+export const properties = saved(
+  2,
+  z.strictObject({
+    properties: z.array(property),
+    /** What the project adds to the choices of a property of Glopper. */
+    choices: z.array(moreChoices).exactOptional(),
+  }),
+);
 
 const data = z.string().regex(/^(?:[a-z0-9-]+\.)?[a-z0-9-]+$/u, 'use NAME or EXTENSION.NAME');
 const choice = z.union([z.string(), z.number()]);
@@ -131,19 +137,6 @@ export const user = saved(
     }),
 );
 
-/** A group of tags. Its file is called after its ID. `tags` is the one for every tag without a group of its own. */
-export const tagGroup = saved(
-  1,
-  z.strictObject({
-    name: text,
-    about: text.nullable(),
-    icon: pillIcon.nullable(),
-    several: z.boolean(),
-    tags: z.array(z.strictObject({ id: word, name: text, about: text })),
-    deleted,
-  }),
-);
-
 /** What these two can be, which is less than any text or link. */
 const OF_TASK = {
   branch: z.string().regex(/^(?![/~.-])(?!.*\.\.)[^\s\\:]+$/u, 'use a valid Git branch name'),
@@ -186,8 +179,6 @@ export const asset = saved(
     type: whole,
     name: text,
     about: text.nullable(),
-    tags: z.array(word),
-    project_tags: z.array(word),
     properties: valuesOfRecord,
     steps: plan,
     data: anything.nullable(),
@@ -222,7 +213,6 @@ export type Statuses = Says<typeof statuses>;
 export type Properties = Says<typeof properties>;
 export type Pages = Says<typeof pages>;
 export type User = Says<typeof user>;
-export type TagGroup = Says<typeof tagGroup>;
 export type Task = Says<typeof task>;
 export type Asset = Says<typeof asset>;
 export type Part = Says<typeof part>;

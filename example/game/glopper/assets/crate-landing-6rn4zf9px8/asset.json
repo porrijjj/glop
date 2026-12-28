@@ -7,18 +7,20 @@
 
   "about": "Loaded wooden crate dropped on the pier. Plays frequently during gameplay.",
 
-  "tags": [
-    "impact"
-  ],
-
-  "project_tags": [],
-
   "properties": {
+    "chapter": null,
+
     "flags/colors": null,
 
     "hull": null,
 
-    "epic": null
+    "mood": null,
+
+    "epic": null,
+
+    "tags": [
+      "noises/impact"
+    ]
   },
 
   "steps": [

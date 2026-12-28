@@ -7,25 +7,27 @@
 
   "about": "Hangs along the pier and lights up at dusk. The player carries one, so the handle ring must fit a gloved hand.",
 
-  "tags": [
-    "glows",
-    "handheld",
-    "close-up"
-  ],
-
-  "project_tags": [
-    "night-market",
-    "cozy",
-    "calm",
-    "trailer"
-  ],
-
   "properties": {
+    "chapter": "night-market",
+
     "flags/colors": "gold crimson",
 
     "hull": null,
 
-    "epic": null
+    "mood": [
+      "cozy",
+      "calm"
+    ],
+
+    "props/camera-distance": "close-up",
+
+    "epic": null,
+
+    "tags": [
+      "props/glows",
+      "props/handheld",
+      "trailer"
+    ]
   },
 
   "steps": [

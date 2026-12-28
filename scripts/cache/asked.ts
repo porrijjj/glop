@@ -7,7 +7,7 @@ import { installedOf, open } from './open.ts';
 /** Asks about everything in the project, which has something of every kind. */
 export async function askedAbout(name: string) {
   const folder = open(name);
-  const installed = { ...finding(folder, own)(), extensions: installedOf(name) };
+  const installed = { ...finding(folder, own)(), ...installedOf(name) };
   const here = new Here([{ id: name, folder }], () => installed, folder);
   const asking = new Asking(here, name);
   const { wrong } = await asking.everything();

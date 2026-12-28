@@ -6,7 +6,15 @@ import { extensionOf, isWhole, wholeId } from '#backend/rules/whole-ids.ts';
 import type { Entry } from './entries.ts';
 import { type FileType, fileType } from './file-type.ts';
 import { icons } from './icon.ts';
-import { type BroughtProperty, broughtProperty, type PropertyKind, propertyKind } from './property.ts';
+import {
+  type BroughtChoices,
+  type BroughtProperty,
+  moreChoices,
+  property,
+  type PropertyKind,
+  propertyKind,
+  unknownSubtypes,
+} from './property.ts';
 import { RECORD_TABS, recordTab, type Section, section, SECTIONS } from './section.ts';
 import { type View, view, VIEWS } from './view.ts';
 
@@ -17,7 +25,9 @@ export const forPage = {
   sections: z.array(section).exactOptional(),
   /** Those of an open record. The tabs of a page are for a project to say. */
   tabs: z.array(recordTab).exactOptional(),
-  properties: z.array(broughtProperty).exactOptional(),
+  properties: z.array(property).exactOptional(),
+  /** What it adds to the choices of a property of Glopper. */
+  choices: z.array(moreChoices).exactOptional(),
   property_kinds: z.array(propertyKind).exactOptional(),
 };
 
@@ -28,7 +38,8 @@ export interface ForPage {
   readonly views: readonly z.output<typeof view>[];
   readonly sections: readonly z.output<typeof section>[];
   readonly recordTabs: readonly z.output<typeof recordTab>[];
-  readonly properties: readonly z.output<typeof broughtProperty>[];
+  readonly properties: readonly z.output<typeof property>[];
+  readonly choices: readonly z.output<typeof moreChoices>[];
   readonly propertyKinds: readonly z.output<typeof propertyKind>[];
 }
 
@@ -48,6 +59,7 @@ export interface Brought {
   readonly sections: readonly Section[];
   readonly recordTabs: readonly Section[];
   readonly properties: readonly BroughtProperty[];
+  readonly choices: readonly BroughtChoices[];
   readonly propertyKinds: readonly PropertyKind[];
 }
 
@@ -61,6 +73,7 @@ export const NOTHING_FOR_PAGE: ForPage = {
   sections: [],
   recordTabs: [],
   properties: [],
+  choices: [],
   propertyKinds: [],
 };
 /** What an extension says of these, as Glopper uses it. */
@@ -71,13 +84,14 @@ export const broughtForPage = ({
   sections = [],
   tabs: recordTabs = [],
   properties = [],
+  choices = [],
   property_kinds: propertyKinds = [],
-}: Said): ForPage => ({ icons: own, fileTypes, views, sections, recordTabs, properties, propertyKinds });
+}: Said): ForPage => ({ icons: own, fileTypes, views, sections, recordTabs, properties, choices, propertyKinds });
 
-/** What is wrong with their IDs, one sentence each. `groups` are its tag groups, which are properties too. */
+/** What is wrong with their IDs and with the asset types that they name, one sentence each. */
 export const pageProblems = (
-  { fileTypes, views, sections, recordTabs, properties, propertyKinds }: ForPage,
-  groups: readonly { readonly id: string }[],
+  { fileTypes, views, sections, recordTabs, properties, choices: more, propertyKinds }: ForPage,
+  typesOf: Parameters<typeof unknownSubtypes>[1],
 ): string[] => [
   ...duplicates(fileTypes, 'file type'),
   ...duplicates(
@@ -91,11 +105,8 @@ export const pageProblems = (
     .filter(({ id }) => sections.some((one) => one.id === id))
     .map(({ id }) => `${id} is both a section and a tab. Show it as only one of them`),
   ...duplicates(propertyKinds, 'property kind'),
-  // Its tabs can name each of its properties and tag groups without the extension in front
-  ...addedProblems(properties.map(({ id, name, choices = [] }) => ({ id, name, choices }))),
-  ...properties
-    .filter(({ id }) => groups.some((group) => group.id === id))
-    .map(({ id, name }) => `Property ${name}: conflicts with tag group ID ${id}. Use another ID`),
+  ...addedProblems(properties, more),
+  ...unknownSubtypes({ properties, choices: more }, typesOf),
 ];
 
 /** What it names an icon for. */
@@ -105,7 +116,6 @@ interface Naming {
 }
 interface WithIcons extends Pick<Said, 'icons' | 'file_types' | 'views' | 'properties'> {
   readonly id: string;
-  readonly tag_groups?: readonly Naming[];
   readonly file_properties?: readonly Naming[];
 }
 
@@ -116,7 +126,6 @@ export function strangeIcons({
   file_types = [],
   views = [],
   properties = [],
-  tag_groups = [],
   file_properties = [],
 }: WithIcons): string[] {
   const known = new Set(Object.keys(own).map((id) => wholeId(extension, id)));
@@ -133,7 +142,6 @@ export function strangeIcons({
     ...strange('File type', file_types),
     ...strange('View', views),
     ...strange('Property', properties),
-    ...strange('Tag group', tag_groups),
     ...strange('File property', file_properties),
   ];
 }

@@ -41,7 +41,7 @@ export function taskItem(
       facts: { mentions: text.mentions },
       row: cover ? { cover } : {},
       names: {},
-      problems: [...told(problems), ...valuesProblems(saved, text.type, properties), ...filesProblems(saved)],
+      problems: [...told(problems), ...valuesProblems(saved, { type: text.type }, properties), ...filesProblems(saved)],
     },
     setup,
   );

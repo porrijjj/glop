@@ -7,22 +7,25 @@
 
   "about": "Chest-high stem scaled to light an entire path.",
 
-  "tags": [
-    "glows",
-    "mid-range"
-  ],
-
-  "project_tags": [
-    "eerie",
-    "reusable"
-  ],
-
   "properties": {
+    "chapter": null,
+
     "flags/colors": null,
 
     "hull": null,
 
-    "epic": null
+    "mood": [
+      "eerie"
+    ],
+
+    "props/camera-distance": "mid-range",
+
+    "epic": null,
+
+    "tags": [
+      "props/glows",
+      "reusable"
+    ]
   },
 
   "steps": [
