@@ -7,14 +7,23 @@ import { idFor } from './ids.ts';
 import { Unreadable } from './json.ts';
 import { anything, id, moment, text } from './pieces.ts';
 import { MADE } from './places.ts';
+import { forgetUnsent } from './unsent-files.ts';
 import { NotSaved } from './write.ts';
 
 /** Which window wrote it, and how often that one had written before. */
 const turn = z.strictObject({ window: text, turn: z.number() });
 type Turn = Readonly<z.infer<typeof turn>>;
 
-const draft = z.strictObject({ id, text, spot: anything.exactOptional() });
-export type Draft = Readonly<z.infer<typeof draft>>;
+/** A file that is added to it. `unsent-files.ts` has it. */
+const added = z.strictObject({ id, name: text, bytes: z.number(), type: z.string().nullable() });
+/** The text can be empty when there are files. */
+const draft = z.strictObject({
+  id,
+  text: z.string(),
+  files: z.array(added).exactOptional(),
+  spot: anything.exactOptional(),
+});
+type Draft = Readonly<z.infer<typeof draft>>;
 
 /** Whose it is, and where they write it. `project` is the ID it has on this computer. */
 const place = z.strictObject({ project: z.string(), user: id, place: text });
@@ -23,7 +32,7 @@ type Place = Readonly<z.infer<typeof place>>;
 const one = place.extend({ draft, from: turn, at: moment });
 type One = Readonly<z.infer<typeof one>>;
 const NAME = 'drafts.json';
-const drafts = new ListAtHome(NAME, 'drafts', 1, one);
+const drafts = new ListAtHome(NAME, 'drafts', 2, one);
 
 export const draftsChanged = drafts.changed;
 
@@ -56,11 +65,15 @@ function inWords<Of>(home: string, does: () => Of): Of {
 /** Whether something was saved under this ID for the record that `place` is about. */
 export type IsSaved = (place: string, id: string) => boolean;
 
+interface Sent extends Pick<Draft, 'id' | 'text'> {
+  readonly files?: readonly { readonly id: string }[] | undefined;
+}
 /**
- * The ID under which these words of a draft are saved, whichever window sends them and however often, whether they are a
- * comment, a reply or an edit.
+ * The ID under which these words and files of a draft are saved, whichever window sends them and however often, whether they
+ * are a comment, a reply or an edit.
  */
-export const sentAs = ({ id: own, text: words }: Pick<Draft, 'id' | 'text'>): string => idFor(own, words.trim());
+export const sentAs = ({ id: own, text: words, files = [] }: Sent): string =>
+  idFor(own, words.trim(), ...files.map((file) => file.id));
 const wasSent = (at: string, own: Draft, isSaved: IsSaved) => isSaved(at, sentAs(own));
 
 /** Nobody comes back to one after 90 days, and its record or its project can be gone. */
@@ -114,6 +127,9 @@ export function keepDraft(home: string, its: Place, written: Write, isSaved: IsS
     if (mine && !here.some(isSame)) here = [...here, mine];
     return [...others, ...here];
   };
-  inWords(home, () => drafts.change(home, next));
+  inWords(home, () => {
+    const all = drafts.change(home, next);
+    forgetUnsent(home, new Set(all.flatMap((own) => own.draft.files?.map((file) => file.id) ?? [])));
+  });
   return keptIn(here);
 }

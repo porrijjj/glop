@@ -1,6 +1,7 @@
 /** The box for a new comment on a file, and the button to point at a spot in it. */
 import { Suspense, use, useEffect, useRef } from 'react';
 import type { FileTypeId } from '#calls/shapes/ids.ts';
+import { isEmpty } from '#page/pieces/attached.tsx';
 import { Button } from '#page/pieces/button.tsx';
 import { Joined } from '#page/pieces/joined.tsx';
 import { TextBox, type TextBoxHandle } from '#page/pieces/text-box.tsx';
@@ -16,7 +17,8 @@ interface Props {
   clips: readonly string[];
 }
 
-export function NewComment({ type, talk: { text, write, spot, hold, add, sending, failed }, aim, clips }: Props) {
+export function NewComment({ type, talk, aim, clips }: Props) {
+  const { text, write, spot, hold, add, attached, sending, failed } = talk;
   const box = useRef<TextBoxHandle>(null);
   const isHeld = aim.chosen === DRAFT;
   useEffect(() => {
@@ -24,7 +26,7 @@ export function NewComment({ type, talk: { text, write, spot, hold, add, sending
   }, [isHeld]);
   const send = () => {
     const words = text.trim();
-    if (words !== '') void add?.(words, spot);
+    if (!isEmpty(words, attached)) void add?.(words, spot);
   };
   const letGo = () => {
     hold();
@@ -39,6 +41,7 @@ export function NewComment({ type, talk: { text, write, spot, hold, add, sending
         onChange={write}
         does="Comment"
         onSend={send}
+        {...(attached && { attached })}
         sending={sending}
         {...(failed !== undefined && { failed })}
       >

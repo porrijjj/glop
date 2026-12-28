@@ -59,11 +59,13 @@ export const textOf = (kind: Kind, record: string): string => `${record}/${KINDS
 export const partsOf = (record: string): string => `${record}/parts`;
 export const partAt = (record: string, id: string): string => wordAt(partsOf(record), id);
 export const eventsOf = (record: string): string => `${record}/${EVENTS}`;
+/** Copies of files that belong to a task or to a comment on any record. An asset has its own files in its own folder. */
+export const allFilesOf = (record: string): string => `${record}/files`;
 /**
- * Files shown with a task or a comment on it, each in the folder of its event, or of an ID of its own when the task itself
- * shows it. So two people can add a file with the same name. An asset keeps its own in its folder.
+ * Those of one comment, in the folder of its event, or those of the task itself, in one of an ID of its own. So two people can
+ * add a file with the same name.
  */
-export const filesOf = (record: string, id: string): string => `${record}/files/${id}`;
+export const filesOf = (record: string, id: string): string => `${allFilesOf(record)}/${id}`;
 
 /**
  * Git on Windows refuses the whole project when one path in it is longer than 260 characters, and that counts the folders

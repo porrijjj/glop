@@ -6,6 +6,7 @@ import { useHasDraft, useNewComment } from '#page/data/comments.ts';
 import { useDraft } from '#page/data/drafts.ts';
 import { memory, useMemory } from '#page/data/memory.ts';
 import type { Talk } from '#page/viewer/talk.ts';
+import { useAttached } from '#page/views/attached.tsx';
 import type { Shown } from '#page/views/facts.tsx';
 import { aboutFile, Said } from '#page/views/said.tsx';
 
@@ -23,6 +24,7 @@ const draftOf = (path: string, { record, step }: Known['of']) => `file/${record}
 export function useTalk(place: string, { shown, file, of, comments }: Known): Talk {
   const draft = draftOf(file.path, of);
   const { text = '', spot, write, hold } = useDraft(draft);
+  const attached = useAttached(draft);
   const [chosen, choose] = useMemory(memory.chosen, place);
   const { failed, sending, add } = useNewComment(of.record, draft);
   const hasDraft = useHasDraft(of.record, comments);
@@ -40,6 +42,7 @@ export function useTalk(place: string, { shown, file, of, comments }: Known): Ta
     sending,
     text,
     write,
+    attached,
     spot,
     hold,
     chosen,

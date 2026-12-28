@@ -1,10 +1,51 @@
 import { useState } from 'react';
-import { Search, TextBox } from '#page/for-pieces.ts';
+import { type Attached, Search, TextBox, Thumb } from '#page/for-pieces.ts';
 import { Example, Topic } from '#extensions/look-dev/page/topic.tsx';
 
 function Find() {
   const [words, setWords] = useState('');
   return <Search label="Search tasks" value={words} onChange={setWords} />;
+}
+
+/** Whatever you add is only on this page. */
+function useFiles(): Attached {
+  const [files, setFiles] = useState<{ id: string; name: string; preview: string | null }[]>([
+    { id: 'pier', name: 'pier-at-dusk.md', preview: null },
+  ]);
+  const onAdd = (more: readonly File[]) =>
+    setFiles([
+      ...files,
+      ...more.map((file) => ({
+        id: crypto.randomUUID(),
+        name: file.name,
+        preview: file.type.startsWith('image/') ? URL.createObjectURL(file) : null,
+      })),
+    ]);
+  return {
+    files: files.map(({ id, name, preview }) => ({
+      id,
+      name,
+      shows: <Thumb place="tile" icon="file" preview={preview} />,
+    })),
+    onAdd,
+    onRemove: (id) => setFiles(files.filter((file) => file.id !== id)),
+  };
+}
+
+function WriteWithFiles() {
+  const [words, setWords] = useState('The hook reads better from here.');
+  return (
+    <div className="stack tight">
+      <TextBox
+        label="Write a comment"
+        value={words}
+        onChange={setWords}
+        attached={useFiles()}
+        does="Comment"
+        onSend={() => setWords('')}
+      />
+    </div>
+  );
 }
 
 function Write({ failed }: { failed?: string }) {
@@ -36,6 +77,9 @@ export default function Fields() {
       </Example>
       <Example name="Text" about="Multiline text box. Press Enter to submit and Shift+Enter for a new line.">
         <Write />
+      </Example>
+      <Example name="Files" about="Attach files with the button, or paste or drop them onto the box.">
+        <WriteWithFiles />
       </Example>
       <Example name="Send error" about="Keeps the user’s draft intact and displays the error message below the input.">
         <Write failed="Connection lost. Try again." />

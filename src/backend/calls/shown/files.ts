@@ -112,9 +112,10 @@ export class Files {
   /** What is at a place in the same folder, also when it is missing there. */
   #at = (place: string): File | undefined => {
     const folder = this.placeOf('');
-    const path = place.slice(folder.length);
-    const isListed = place.startsWith(folder) && (this.#known.has(path) || this.seen(path) !== undefined);
-    return isListed ? this.#one({ path }) : undefined;
+    const path = place.startsWith(folder) ? place.slice(folder.length) : `/${place}`;
+    return this.#known.has(path) || (place.startsWith(folder) && this.seen(path) !== undefined)
+      ? this.#one({ path })
+      : undefined;
   };
 
   #one(listed: ListedFile & { readonly sha256?: string }, how: How = {}): File {

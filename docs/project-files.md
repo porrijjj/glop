@@ -13,4 +13,6 @@ Edit only the [settings](settings.md) files by hand. Everything else in `glopper
 
 Each task and asset has its own folder, and every comment, hand-in, and review is saved in its own file. Because changes land in separate files, parallel work on two branches merges in Git without overwriting each other.
 
+Files attached to a comment are copied to `files/COMMENT/` inside the record's folder in `glopper/`. Commenting on an asset never adds files to the asset's folder, and files already there are not copied.
+
 A merge conflict can happen in `task.json` or `asset.json` only when both branches edit details of the same record, such as its priority. Glopper marks that record as Invalid until you resolve the conflict.

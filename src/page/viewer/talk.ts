@@ -1,6 +1,7 @@
 /** The comments on a file, and what somebody is about to add to them. */
 import type { ReactNode } from 'react';
 import type { Comment, Spot } from '#calls/shapes/activity.ts';
+import type { Attached } from '#page/pieces/attached.tsx';
 import type { Pin } from '#page/pieces/file-type.ts';
 
 export interface Talk {
@@ -18,6 +19,8 @@ export interface Talk {
   /** What is written so far, and what it is about. */
   readonly text: string;
   readonly write: (text: string) => void;
+  /** The files that go along. Left out where none can. */
+  readonly attached?: Attached;
   readonly spot: Spot | undefined;
   readonly hold: (spot?: Spot) => void;
   /** The one somebody chose, whose spot the file goes to. */

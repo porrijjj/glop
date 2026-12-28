@@ -78,6 +78,7 @@
   --spacing-chip: 300px; /* Max active filter chip width */
   --spacing-share: 64px; /* Inline progress bar width */
   --spacing-tile: 180px; /* Min file shelf tile width */
+  --spacing-attached: 96px; /* Tile width of a file attached to an unsent comment */
   --spacing-glance: 320px; /* Hover card and compact popover width */
   --spacing-ring: 52px; /* Loading spinner diameter */
   --spacing-chosen: 160px; /* Max width for selected value in a menu row */
@@ -414,7 +415,8 @@
 }
 /* The keyboard's ring is around the whole box while somebody writes in it. */
 @utility writing-box {
-  &:has(.text-box:focus-visible) {
+  &:has(.text-box:focus-visible),
+  &[data-over] {
     outline: var(--spacing-thick) solid var(--color-focus);
     outline-offset: var(--spacing-thick);
   }

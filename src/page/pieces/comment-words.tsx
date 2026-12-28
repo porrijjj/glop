@@ -128,7 +128,7 @@ export const Under = ({ question, reactions, settle, failed }: UnderProps) => (
   </>
 );
 
-interface BoxProps extends Pick<ComponentProps<typeof TextBox>, 'label' | 'does' | 'sending' | 'failed'> {
+interface BoxProps extends Pick<ComponentProps<typeof TextBox>, 'label' | 'does' | 'attached' | 'sending' | 'failed'> {
   ref: Ref<TextBoxHandle>;
   text: string;
   /** Without anything it closes the box. */
@@ -173,9 +173,9 @@ interface EditingProps extends Own {
 function Editing({ ref, kind, says, text, onChange, onSave, sending = false, failed, deleted }: EditingProps) {
   const words = text.trim();
   const save = () => {
-    if (sending || words === '') return;
+    if (sending) return;
     if (words === says) onChange();
-    else onSave(words);
+    else if (words !== '') onSave(words);
   };
   return (
     <div className="mt-1">

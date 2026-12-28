@@ -1,5 +1,6 @@
 /** What somebody wrote, with the replies under it, the same in Activity and beside its file. */
 import { useEffect, useRef, type ReactNode, type Ref } from 'react';
+import { isEmpty, type Attached } from './attached.tsx';
 import { CommentBar, hasBar, type BarProps } from './comment-bar.tsx';
 import { CommentWords, COPY, Under, WordsBox, type CommentWordsProps, type Settling } from './comment-words.tsx';
 import { useEntered } from './refocus.ts';
@@ -16,6 +17,8 @@ interface Writes {
   /** Opens the box at the end. */
   onStart: () => void;
   onSend: (text: string) => void;
+  /** The files that go along with it. */
+  attached?: Attached;
   /** The last one is on its way, so nothing else can be sent. */
   sending?: boolean;
   /** Why the last one could not be sent. */
@@ -136,9 +139,10 @@ interface ReplyingProps extends Writes {
   deleted: boolean;
 }
 
-function Replying({ ref, resolved, answers, text, onChange, onSend, sending = false, failed, deleted }: ReplyingProps) {
+function Replying({ ref, resolved, answers, text, onChange, onSend, attached, deleted, ...going }: ReplyingProps) {
+  const { sending = false, failed } = going;
   const send = () => {
-    if (!sending && text.trim() !== '') onSend(text.trim());
+    if (!sending && !isEmpty(text, attached)) onSend(text.trim());
   };
   const what = answers === true ? 'answer' : 'reply';
   const settled = resolved ? `This comment was resolved. Reopen it to send your ${what}.` : undefined;
@@ -150,7 +154,8 @@ function Replying({ ref, resolved, answers, text, onChange, onSend, sending = fa
         text={text}
         onChange={onChange}
         onSend={send}
-        untouched={text.trim() === ''}
+        untouched={isEmpty(text, attached)}
+        {...(attached && { attached })}
         sending={sending}
         lost={deleted ? `This comment was deleted, so your ${what} cannot be sent. ${COPY}` : settled}
         does={answers === true ? 'Answer' : 'Reply'}
@@ -166,19 +171,21 @@ interface NewProps {
   text: string;
   onChange: (text: string) => void;
   onSend: (text: string) => void;
+  attached?: Attached;
   /** It is on its way, so nothing else can be sent. */
   sending?: boolean;
   failed?: string;
 }
 
 /** The box for a new comment. */
-export function NewComment({ label, text, onChange, onSend, sending = false, failed }: NewProps) {
+export function NewComment({ label, text, onChange, onSend, attached, sending = false, failed }: NewProps) {
   const send = () => {
-    if (!sending && text.trim() !== '') onSend(text.trim());
+    if (!sending && !isEmpty(text, attached)) onSend(text.trim());
   };
   return (
     <div className="grid gap-2">
       <TextBox
+        {...(attached && { attached })}
         label={label}
         value={text}
         onChange={onChange}

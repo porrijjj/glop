@@ -32,10 +32,11 @@ export const answer: Changes<typeof calls.answer> = (now, takes, all) => {
   const found = calledIn(named, called);
   if (!found) throw new Refused(`Unknown option ${called}${instead(named)}`);
   const option = found === OTHER ? null : found.id;
-  if (option === null && text === undefined) throw new Refused('Provide text when answering with other');
-  if (option !== null && text !== undefined)
+  if (option === null && text === undefined && rest.added === undefined)
+    throw new Refused('Provide text when answering with other');
+  if (option !== null && (text ?? rest.added) !== undefined)
     throw new Refused('Text is only allowed with other. Use glopper reply to say more');
-  if (text !== undefined) say(now, { ...rest, text }, all, { answers: thread }, () => ({}));
+  if (option === null) say(now, { ...rest, text }, all, { answers: thread }, () => ({}));
   if (option !== before) all.happened(saved.kind, saved.place, { what: 'answered', ...event, option });
   return shown;
 };

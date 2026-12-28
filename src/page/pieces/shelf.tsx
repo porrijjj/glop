@@ -13,16 +13,19 @@ interface Props {
   away?: string;
   /** How many open comments there are about it. */
   comments?: number;
+  /** What stands over it at the top right, such as what takes it away. Its name is then one line. */
+  corner?: ReactNode;
   /** The small picture. */
   children: ReactNode;
 }
 
 const out = { target: '_blank', rel: 'noreferrer' };
 
-export const Tile = ({ name, href, away, comments = 0, children }: Props) => (
+export const Tile = ({ name, href, away, comments = 0, corner, children }: Props) => (
   <figure className="relative isolate text-1 wrap-anywhere text-soft">
     <div className="overflow-hidden rounded-2 border border-line">{children}</div>
-    <figcaption className="mt-1">
+    {corner !== undefined && <span className="absolute top-1 right-1 z-above flex">{corner}</span>}
+    <figcaption {...(corner === undefined ? { className: 'mt-1' } : { className: 'mt-1 cut-short', title: name })}>
       {href === undefined ? (
         name
       ) : (

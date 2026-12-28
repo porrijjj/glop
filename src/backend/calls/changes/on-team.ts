@@ -12,7 +12,8 @@ import { faceOf, namesake } from '#backend/rules/team.ts';
 export const isNamedIn = ({ id }: You, json: string | undefined): boolean =>
   json?.includes(JSON.stringify(id)) === true;
 
-const withYou = (now: Now, you: You): Before => {
+type WithYou = Omit<Before, 'home'>;
+const withYou = (now: Now, you: You): WithYou => {
   const before = now.setup.team.find(({ id }) => id === you.id);
   const others = now.setup.team.filter((one) => one !== before);
   const team = [...others, { id: you.id, name: you.name, color: you.color, type: 'person' as const }];
@@ -36,7 +37,7 @@ export function refuseNamesake({ setup: { name, team } }: Now, you: You): void {
  * Whoever uses this computer is on the team, the way they are now, from the first change on that names them, such as as the
  * one who makes it. So the change is made as if that were so already, and only then their entry follows, in the same change.
  */
-export function withThem<Of>(you: You, now: Now, all: Change, work: (now: Before) => Of): Of {
+export function withThem<Of>(you: You, now: Now, all: Change, work: (now: WithYou) => Of): Of {
   const answer = work(withYou(now, you));
   if (all.writes.some(({ content, before }) => isNamedIn(you, content) && !isNamedIn(you, before?.toString())))
     addYou(all, you);

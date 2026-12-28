@@ -20,7 +20,7 @@ export const BASICS: Sections = {
   values: ['pill', 'value', 'time', 'web-link', 'named-facts'],
   text: ['markdown'],
   buttons: ['button', 'joined', 'either', 'copy-link'],
-  fields: ['text-box', 'text-tools', 'words-field', 'search'],
+  fields: ['text-box', 'attached', 'text-tools', 'words-field', 'search'],
   entries: ['entry'],
   skeletons: ['skeleton'],
   overlays: ['menu', 'panel', 'emoji', 'emoji-picker', 'fold', 'edge', 'to-top'],
