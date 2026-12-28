@@ -1,15 +1,17 @@
 {
-  "format": 3,
+  "format": 4,
   "what": "validated",
   "step": "body.carve",
-  "hand_in": "jvpznm9x7z",
-  "built_on": {
-    "build": "sf3xzzsmkg",
-    "sketch": "ck3n7fgj76"
+  "about": {
+    "files": "2241195f333fc01091e03f1a0c1a3a47a0ebb952776809a9dabb27464713e0ef",
+    "earlier": {
+      "build": "6192d4fae4709a5a9201e5309f94a857cebe6f2850d43217e18561edddf24967",
+      "sketch": "e1dc96ad12d3eadeaa83a1402aeb8a205be876280d47e08d1aff863b11cf1df1"
+    }
   },
-  "finding": "Base, trim and burner align with the drawing.",
   "validation": "outline",
   "outcome": "pass",
+  "finding": "Base, trim and burner align with the drawing.",
   "evidence": [
     {
       "path": "evidence/lantern-outline.png",

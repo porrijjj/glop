@@ -1,0 +1,25 @@
+{
+  "format": 4,
+  "what": "attached",
+  "who": {
+    "user": "mnq2whrbbs"
+  },
+  "step": "references",
+  "files": [
+    {
+      "path": "references/pier.jpg"
+    },
+    {
+      "path": "references/lantern.png"
+    },
+    {
+      "path": "references/gull.png"
+    },
+    {
+      "path": "references/glowcaps.png"
+    },
+    {
+      "path": "references/octopus.png"
+    }
+  ]
+}

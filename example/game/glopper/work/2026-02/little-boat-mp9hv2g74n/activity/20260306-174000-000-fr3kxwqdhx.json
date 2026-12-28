@@ -1,0 +1,50 @@
+{
+  "format": 4,
+  "what": "attached",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "agent-harness": "Dockhand",
+      "agent-model": "Tern 4",
+      "agent-effort": "Medium"
+    }
+  },
+  "step": "paint",
+  "files": [
+    {
+      "path": "paint/boat.glb",
+      "name": "Boat",
+      "sources": [
+        {
+          "path": "carve/boat.glb"
+        }
+      ],
+      "tools": [
+        {
+          "name": "Tidebrush",
+          "link": "https://example.com/tidebrush",
+          "author": "Fennel Tools",
+          "version": "2.1",
+          "note": "Hand-painted, with the built-in salt and scratch brushes.",
+          "license": {
+            "name": "Apache-2.0",
+            "link": "https://www.apache.org/licenses/LICENSE-2.0"
+          }
+        }
+      ],
+      "properties": {
+        "origin": "made"
+      }
+    }
+  ],
+  "supporting": [
+    {
+      "path": "paint/turn.webm",
+      "name": "Turntable"
+    },
+    {
+      "path": "paint/colors.png",
+      "name": "Harbor colors"
+    }
+  ]
+}

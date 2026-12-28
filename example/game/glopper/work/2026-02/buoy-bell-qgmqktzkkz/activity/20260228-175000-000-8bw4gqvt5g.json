@@ -1,6 +1,6 @@
 {
-  "format": 3,
-  "what": "handed in",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "mk457g5wwk",
     "info": {
@@ -9,7 +9,10 @@
     }
   },
   "step": "record",
-  "revision": "db3eb54adf15ec52ad48ad7e7f22945291479150a9d0f7e939a1fa0997ce0d5d",
+  "to": "in review",
+  "given": {
+    "files": "db3eb54adf15ec52ad48ad7e7f22945291479150a9d0f7e939a1fa0997ce0d5d"
+  },
   "files": [
     {
       "path": "record/strike.wav",

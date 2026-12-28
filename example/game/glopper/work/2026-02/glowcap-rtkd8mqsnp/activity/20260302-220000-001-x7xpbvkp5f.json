@@ -1,6 +1,6 @@
 {
-  "format": 3,
-  "what": "reviewed",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "8mnn4v2jsp",
     "info": {
@@ -9,13 +9,14 @@
     }
   },
   "step": "build",
-  "hand_in": "gg4g8hsd2h",
-  "built_on": {
-    "sketch": "kbbx396jmf"
+  "to": "done",
+  "note": "Matches the drawing.",
+  "given": {
+    "files": "76cbefd027064d65e55b5db586f32305dcf1b625bc41a14b5ccbfd2fe3ca17e2",
+    "earlier": {
+      "sketch": "c7d204440c99f50b02fbd3a0b16a5ed58b8471a12d91ca6519eb7d7f6159bab3"
+    }
   },
-  "finding": "Matches the drawing.",
-  "revision": "368c41e440b24c7f46b8c41b108d7089c5ff18523b806c7f8707a9e60f3bfa94",
-  "verdict": "approved",
   "user_type": "agent",
   "results": [
     "vjwgkrchgg"

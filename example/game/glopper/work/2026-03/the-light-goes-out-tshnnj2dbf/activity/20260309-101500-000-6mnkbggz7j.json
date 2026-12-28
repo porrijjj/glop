@@ -1,17 +1,17 @@
 {
-  "format": 3,
-  "what": "reviewed",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "n2jvrdrb7r"
   },
   "step": "script",
-  "hand_in": "j52kq8pxr4",
-  "built_on": {
-    "references": "9nsxv9stwg"
+  "to": "needs changes",
+  "note": "Nobody can tell that the octopus lit the lantern. Show its arm before the light is back.",
+  "given": {
+    "files": "3e4333c6b2d6d2df7fae3085a63abc004fd015245a3b89a0dc7b76d06a1be198",
+    "earlier": {
+      "references": "f3319530d3af4e69667add0feaf11aa9211b95a941f5751ec97968c0d27a810a"
+    }
   },
-  "finding": "Nobody can tell that the octopus lit the lantern. Show its arm before the light is back.",
-  "revision": "a3dde6d31f92f50cc39bce787abc57c27a58586d3270f847a528dd69d30033ca",
-  "verdict": "needs changes",
-  "user_type": "person",
-  "results": []
+  "user_type": "person"
 }

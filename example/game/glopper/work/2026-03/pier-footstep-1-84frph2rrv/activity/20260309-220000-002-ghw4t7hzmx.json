@@ -1,9 +1,11 @@
 {
-  "format": 3,
+  "format": 4,
   "what": "validated",
   "step": "mix",
-  "hand_in": "gbww35t2x8",
-  "finding": "Lower and slower than the second take, and as loud.",
+  "about": {
+    "files": "d2c9bc80c78cad1bd5fcaf2a8651468d6cdd36e8a6e475093a0f3f6e9ae7b4c8"
+  },
   "validation": "apart",
-  "outcome": "pass"
+  "outcome": "pass",
+  "finding": "Lower and slower than the second take, and as loud."
 }

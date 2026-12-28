@@ -1,0 +1,13 @@
+{
+  "format": 4,
+  "what": "attached",
+  "who": {
+    "user": "mnq2whrbbs"
+  },
+  "step": "script",
+  "files": [
+    {
+      "path": "script/the-light-goes-out.md"
+    }
+  ]
+}

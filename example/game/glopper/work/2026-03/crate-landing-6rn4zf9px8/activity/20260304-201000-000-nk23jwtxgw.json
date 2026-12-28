@@ -1,16 +1,18 @@
 {
-  "format": 3,
+  "format": 4,
   "what": "validated",
   "step": "record",
-  "hand_in": "6sdf9ckfhg",
-  "built_on": {
-    "listen": "tgbkhx79fq"
+  "about": {
+    "files": "a10a1e6f56274d537c0ba1e7799fa61901ec8a5831a27ed35bf790253c3f5606",
+    "earlier": {
+      "listen": "d0cc458c1ba68344fd1510317baefa0455448bce694a80f2ddc197b986f822e6"
+    }
   },
+  "validation": "loudest",
+  "outcome": "pass",
   "finding": "All layers stay below -1 dB.",
   "data": {
     "decibels": -3.1,
     "limit": -1
-  },
-  "validation": "loudest",
-  "outcome": "pass"
+  }
 }

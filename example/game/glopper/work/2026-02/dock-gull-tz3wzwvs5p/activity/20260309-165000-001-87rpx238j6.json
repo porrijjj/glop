@@ -1,19 +1,20 @@
 {
-  "format": 3,
-  "what": "reviewed",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "n2jvrdrb7r"
   },
   "step": "paint",
-  "hand_in": "7ps86bh3jh",
-  "built_on": {
-    "carve": "hqqnkkjqgc",
-    "build": "2ftjczb7rf",
-    "sketch": "smsp5ch8j8"
+  "to": "done",
+  "note": "Colors approved. Move on to Rehearse.",
+  "given": {
+    "files": "175676e239901b8fd4e576bb95abfeafc11529abc04e4177d60d2cf029ce4c2f",
+    "earlier": {
+      "carve": "4e7d3689f77abb162916fffd47f98e0966bda8d7c549e39166ae7711190d9c35",
+      "build": "63c79cec5027cd303ecc2c937bc4811685bc1513eb8165c9e0bad01110599ce1",
+      "sketch": "d210219c62e20a03825c00f374341e12d46bf5476cb92df348d88dcb25a21ac2"
+    }
   },
-  "finding": "Colors approved. Move on to Rehearse.",
-  "revision": "8c34826491d7dc0e9095e8acbe43de3b35a6b629a316e5c019c26386071bbfc4",
-  "verdict": "approved",
   "user_type": "person",
   "results": [
     "hn9k6jb2z6"

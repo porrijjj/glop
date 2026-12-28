@@ -1,14 +1,16 @@
 {
-  "format": 3,
+  "format": 4,
   "what": "validated",
   "step": "build",
-  "hand_in": "8bc4n32mkc",
-  "built_on": {
-    "sketch": "35gcdtfckn"
+  "about": {
+    "files": "ee25b30fce534a1124cae8bcf89267b01d7edf72764c6c3a0d9cb0e4c6feca8d",
+    "earlier": {
+      "sketch": "c7d204440c99f50b02fbd3a0b16a5ed58b8471a12d91ca6519eb7d7f6159bab3"
+    }
   },
-  "finding": "Follows the brief with a stronger lean on the stem.",
   "validation": "outline",
   "outcome": "pass",
+  "finding": "Follows the brief with a stronger lean on the stem.",
   "evidence": [
     {
       "path": "evidence/tall-outline.png",

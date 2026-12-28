@@ -1,14 +1,14 @@
 {
-  "format": 3,
-  "what": "reviewed",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "n2jvrdrb7r"
   },
   "step": "sketch",
-  "hand_in": "ck3n7fgj76",
-  "finding": "Approved. Keep the handle ring wide enough for the player's hand.",
-  "revision": "e1dc96ad12d3eadeaa83a1402aeb8a205be876280d47e08d1aff863b11cf1df1",
-  "verdict": "approved",
-  "user_type": "person",
-  "results": []
+  "to": "done",
+  "note": "Approved. Keep the handle ring wide enough for the player's hand.",
+  "given": {
+    "files": "e1dc96ad12d3eadeaa83a1402aeb8a205be876280d47e08d1aff863b11cf1df1"
+  },
+  "user_type": "person"
 }

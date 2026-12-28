@@ -1,0 +1,18 @@
+{
+  "format": 4,
+  "what": "attached",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "agent-harness": "Dockhand",
+      "agent-model": "Tern 4",
+      "agent-effort": "Medium"
+    }
+  },
+  "step": "hull.carve",
+  "files": [
+    {
+      "path": "carve/hull.glb"
+    }
+  ]
+}

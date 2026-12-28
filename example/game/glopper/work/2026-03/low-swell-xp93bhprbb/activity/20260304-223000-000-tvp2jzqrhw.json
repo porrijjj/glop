@@ -1,9 +1,11 @@
 {
-  "format": 3,
+  "format": 4,
   "what": "validated",
   "step": "mix",
-  "hand_in": "pdqrckph83",
-  "finding": "Calm and even, with no beat to count.",
+  "about": {
+    "files": "ea6203bd3664625b6b37741b30620cfe9768cbc1bb3d280b55119350933b3edd"
+  },
   "validation": "listening",
-  "outcome": "pass"
+  "outcome": "pass",
+  "finding": "Calm and even, with no beat to count."
 }

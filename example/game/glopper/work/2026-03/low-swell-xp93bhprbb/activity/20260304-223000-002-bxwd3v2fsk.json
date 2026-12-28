@@ -1,11 +1,13 @@
 {
-  "format": 3,
+  "format": 4,
   "what": "validated",
   "step": "mix",
-  "hand_in": "pdqrckph83",
-  "finding": "The end runs into the start without a step.",
+  "about": {
+    "files": "ea6203bd3664625b6b37741b30620cfe9768cbc1bb3d280b55119350933b3edd"
+  },
   "validation": "seam",
   "outcome": "pass",
+  "finding": "The end runs into the start without a step.",
   "evidence": [
     {
       "path": "evidence/swell-joined.png",

@@ -1,13 +1,15 @@
 {
-  "format": 3,
+  "format": 4,
   "what": "validated",
   "step": "carve",
-  "hand_in": "hqqnkkjqgc",
-  "built_on": {
-    "build": "2ftjczb7rf",
-    "sketch": "smsp5ch8j8"
+  "about": {
+    "files": "4e7d3689f77abb162916fffd47f98e0966bda8d7c549e39166ae7711190d9c35",
+    "earlier": {
+      "build": "63c79cec5027cd303ecc2c937bc4811685bc1513eb8165c9e0bad01110599ce1",
+      "sketch": "d210219c62e20a03825c00f374341e12d46bf5476cb92df348d88dcb25a21ac2"
+    }
   },
-  "finding": "2,912 triangles, no holes.",
   "validation": "budget",
-  "outcome": "pass"
+  "outcome": "pass",
+  "finding": "2,912 triangles, no holes."
 }

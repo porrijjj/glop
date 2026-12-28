@@ -1,6 +1,6 @@
 {
-  "format": 3,
-  "what": "handed in",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "b2vvq95zqz",
     "info": {
@@ -10,7 +10,10 @@
     }
   },
   "step": "sketch",
-  "revision": "e1dc96ad12d3eadeaa83a1402aeb8a205be876280d47e08d1aff863b11cf1df1",
+  "to": "in review",
+  "given": {
+    "files": "e1dc96ad12d3eadeaa83a1402aeb8a205be876280d47e08d1aff863b11cf1df1"
+  },
   "files": [
     {
       "path": "sketch/lantern.png",

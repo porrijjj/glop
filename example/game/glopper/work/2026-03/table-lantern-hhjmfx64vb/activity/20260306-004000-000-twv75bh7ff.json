@@ -1,14 +1,14 @@
 {
-  "format": 3,
-  "what": "reviewed",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "n2jvrdrb7r"
   },
   "step": "sketch",
-  "hand_in": "zv6wsrbzw3",
-  "finding": "Leave out the hook.",
-  "revision": "da73104274d2fdeae231054c61aae78b4fee1d0c67c6bde10ded735f2cca3e77",
-  "verdict": "approved",
-  "user_type": "person",
-  "results": []
+  "to": "done",
+  "note": "Leave out the hook.",
+  "given": {
+    "files": "da73104274d2fdeae231054c61aae78b4fee1d0c67c6bde10ded735f2cca3e77"
+  },
+  "user_type": "person"
 }

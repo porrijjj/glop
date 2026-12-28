@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "what": "validated",
   "who": {
     "user": "8mnn4v2jsp",
@@ -9,12 +9,14 @@
     }
   },
   "step": "storyboard",
-  "hand_in": "c7rzswrnt6",
-  "built_on": {
-    "script": "vpvv62h2s3",
-    "references": "9nsxv9stwg"
+  "about": {
+    "files": "c2bb76ae32df8398b743ce086c875a8c15c62400d09a7e427aef06696d8ad718",
+    "earlier": {
+      "script": "d30495a24b10f52424e4847be5009e1a833771cd04010c50d0f4fe77f4b961a2",
+      "references": "f3319530d3af4e69667add0feaf11aa9211b95a941f5751ec97968c0d27a810a"
+    }
   },
-  "finding": "Retold all six frames in order without the script. The arm in frame 5 was clear at once.",
   "validation": "without-words",
-  "outcome": "pass"
+  "outcome": "pass",
+  "finding": "Retold all six frames in order without the script. The arm in frame 5 was clear at once."
 }

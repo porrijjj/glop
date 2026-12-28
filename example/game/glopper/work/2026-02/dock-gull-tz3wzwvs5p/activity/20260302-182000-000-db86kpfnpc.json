@@ -1,14 +1,16 @@
 {
-  "format": 3,
+  "format": 4,
   "what": "validated",
   "step": "build",
-  "hand_in": "2ftjczb7rf",
-  "built_on": {
-    "sketch": "smsp5ch8j8"
+  "about": {
+    "files": "63c79cec5027cd303ecc2c937bc4811685bc1513eb8165c9e0bad01110599ce1",
+    "earlier": {
+      "sketch": "d210219c62e20a03825c00f374341e12d46bf5476cb92df348d88dcb25a21ac2"
+    }
   },
-  "finding": "Within 1% of the drawing from above.",
   "validation": "outline",
   "outcome": "pass",
+  "finding": "Within 1% of the drawing from above.",
   "evidence": [
     {
       "path": "evidence/gull-outline.png",

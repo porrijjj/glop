@@ -1,17 +1,19 @@
 {
-  "format": 3,
+  "format": 4,
   "what": "validated",
   "step": "mix",
-  "hand_in": "t5nh5prs9k",
-  "built_on": {
-    "record": "wm9xdhfn5c",
-    "listen": "f8bhppsr65"
+  "about": {
+    "files": "88cb6d7e06336dfb6488d2a505acbd4b3259f800b027ee98959d02de28d043bf",
+    "earlier": {
+      "record": "adfa7365f395b2177fe47bca88f803ddd4809ebea0d6c2a072a52d3ae7e94398",
+      "listen": "38f4c2490c1958d5046cccd8d42dd2bdba4b9ec64a8d8043640df0c384efb117"
+    }
   },
+  "validation": "loudest",
+  "outcome": "pass",
   "finding": "Headroom below the -2 dB limit.",
   "data": {
     "decibels": -3.1,
     "limit": -2
-  },
-  "validation": "loudest",
-  "outcome": "pass"
+  }
 }

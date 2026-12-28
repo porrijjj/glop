@@ -1,0 +1,30 @@
+{
+  "format": 4,
+  "what": "attached",
+  "who": {
+    "user": "mk457g5wwk",
+    "info": {
+      "agent-harness": "Lighthouse",
+      "agent-model": "Plover 3"
+    }
+  },
+  "step": "mix",
+  "files": [
+    {
+      "path": "mix/swell.wav",
+      "sources": "none",
+      "tools": [
+        {
+          "name": "Foghorn Synth",
+          "link": "https://example.com/foghorn",
+          "author": "Low Tide Works",
+          "version": "5",
+          "license": {
+            "name": "MIT",
+            "link": "https://opensource.org/license/mit"
+          }
+        }
+      ]
+    }
+  ]
+}

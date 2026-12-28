@@ -1,6 +1,6 @@
 {
-  "format": 3,
-  "what": "handed in",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "b2vvq95zqz",
     "info": {
@@ -10,7 +10,10 @@
     }
   },
   "step": "sketch",
-  "revision": "5bfcf6d1bb2ad6093206a0735c3b5b6f9f1fd0e78fdd3a56f4d03298e5916734",
+  "to": "in review",
+  "given": {
+    "files": "5bfcf6d1bb2ad6093206a0735c3b5b6f9f1fd0e78fdd3a56f4d03298e5916734"
+  },
   "files": [
     {
       "path": "sketch/boat-sketch.png",

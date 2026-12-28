@@ -1,17 +1,18 @@
 {
-  "format": 3,
-  "what": "reviewed",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "mnq2whrbbs"
   },
   "step": "record",
-  "hand_in": "x8mj653b6k",
-  "built_on": {
-    "listen": "wcf4fx3k5z"
+  "to": "done",
+  "note": "Clean layers. Drips sit lightly in the background.",
+  "given": {
+    "files": "838d10b85522089b8a9a8c8ba7f4dfcb9f877c3c523be074a3c5e3571500aec8",
+    "earlier": {
+      "listen": "aa05546f9b5bff888a0b7ccb7604971b48bd4899c2d96290e1ace120a826d941"
+    }
   },
-  "finding": "Clean layers. Drips sit lightly in the background.",
-  "revision": "700ade11a86343337669178db4f1a171ba9bf9a53ffbd446280e3ca0af7c40a7",
-  "verdict": "approved",
   "user_type": "person",
   "results": [
     "xgrkp7dprd"

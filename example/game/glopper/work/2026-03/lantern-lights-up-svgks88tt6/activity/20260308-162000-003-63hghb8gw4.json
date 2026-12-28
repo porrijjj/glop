@@ -1,18 +1,19 @@
 {
-  "format": 3,
-  "what": "reviewed",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "n2jvrdrb7r"
   },
   "step": "mix",
-  "hand_in": "t5nh5prs9k",
-  "built_on": {
-    "record": "wm9xdhfn5c",
-    "listen": "f8bhppsr65"
+  "to": "done",
+  "note": "Warm and calm. It says safe without a word.",
+  "given": {
+    "files": "88cb6d7e06336dfb6488d2a505acbd4b3259f800b027ee98959d02de28d043bf",
+    "earlier": {
+      "record": "adfa7365f395b2177fe47bca88f803ddd4809ebea0d6c2a072a52d3ae7e94398",
+      "listen": "38f4c2490c1958d5046cccd8d42dd2bdba4b9ec64a8d8043640df0c384efb117"
+    }
   },
-  "finding": "Warm and calm. It says safe without a word.",
-  "revision": "3d2f2dd0d4b8db0c3269ea4a6dbbfb23f56f517c41c2a7c74770c1c7f7d9095a",
-  "verdict": "approved",
   "user_type": "person",
   "results": [
     "g84qvv8nxh",

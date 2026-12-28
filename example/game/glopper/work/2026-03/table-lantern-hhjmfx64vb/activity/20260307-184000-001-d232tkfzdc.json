@@ -1,24 +1,23 @@
 {
-  "format": 3,
-  "what": "reviewed",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "n2jvrdrb7r"
   },
   "step": "build",
-  "hand_in": "v9m2s76fp6",
-  "built_on": {
-    "sketch": "zv6wsrbzw3"
+  "to": "done",
+  "note": "Good shape for a table.",
+  "given": {
+    "files": "6192d4fae4709a5a9201e5309f94a857cebe6f2850d43217e18561edddf24967",
+    "earlier": {
+      "sketch": "da73104274d2fdeae231054c61aae78b4fee1d0c67c6bde10ded735f2cca3e77"
+    },
+    "values": {
+      "props/camera-distance": "close-up"
+    }
   },
-  "finding": "Good shape for a table.",
-  "revision": "4d27cb32da2009f64e07ba0c4d97ae28aa169b2a552e56fd4765dffbd84430dd",
-  "verdict": "approved",
   "user_type": "person",
   "results": [
     "cbntmsqkr7"
-  ],
-  "judged_by": {
-    "properties": {
-      "props/camera-distance": "close-up"
-    }
-  }
+  ]
 }

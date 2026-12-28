@@ -1,18 +1,19 @@
 {
-  "format": 3,
-  "what": "reviewed",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "n2jvrdrb7r"
   },
   "step": "perform",
-  "hand_in": "r58s83prc3",
-  "built_on": {
-    "mix": "bgxb59x55b",
-    "record": "8bw4gqvt5g"
+  "to": "done",
+  "note": "Cuts cleanly over the water loop.",
+  "given": {
+    "files": "15dbabeaed0ca261702b2ffed1d5ae44fc666568d0dedb711fdd64e6303b62f8",
+    "earlier": {
+      "mix": "15dbabeaed0ca261702b2ffed1d5ae44fc666568d0dedb711fdd64e6303b62f8",
+      "record": "db3eb54adf15ec52ad48ad7e7f22945291479150a9d0f7e939a1fa0997ce0d5d"
+    }
   },
-  "finding": "Cuts cleanly over the water loop.",
-  "revision": "b14b9d8917fc8cd85e5dbc8aa353a5555ae1da4d6efd9f28e2d2c0ae1821c7ea",
-  "verdict": "approved",
   "user_type": "person",
   "results": [
     "vcnwx76qm7"

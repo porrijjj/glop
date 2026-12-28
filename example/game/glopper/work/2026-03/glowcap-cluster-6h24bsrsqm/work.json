@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
 
   "type": "asset",
 
@@ -59,8 +59,8 @@
 
     "stage": "build",
 
-    "inherited": {
-      "sketch": "jkgrmdx4zc"
+    "fixed": {
+      "sketch": "c7d204440c99f50b02fbd3a0b16a5ed58b8471a12d91ca6519eb7d7f6159bab3"
     }
   }
 }
