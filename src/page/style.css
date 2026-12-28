@@ -938,6 +938,21 @@
     height: var(--covered, 0px);
   }
 }
+/* The button to the top of what scrolls, at the bottom in the middle of that, and above the toasts. */
+@utility to-top {
+  position: fixed;
+  z-index: var(--z-index-over);
+  left: var(--middle);
+  bottom: calc(max(var(--below), var(--covered, 0px)) + var(--spacing-3));
+  translate: -50%;
+  white-space: nowrap;
+  transition-duration: var(--transition-duration-fade);
+  transition-property: opacity, visibility;
+}
+@utility to-top-away {
+  visibility: hidden;
+  opacity: var(--opacity-none);
+}
 /* What the page says about all of itself. It lies over everything around it, and what is beside it can still be pressed. */
 @utility toasts {
   position: fixed;
