@@ -9,7 +9,7 @@ import { type Sentence, within } from '#backend/rules/sentence.ts';
 export const inFile = (place: string, all: readonly string[]): string[] => all.map((why) => `${place}: ${why}`);
 
 interface Noticed {
-  /** The asset types of an extension that the project uses. */
+  /** The types of an extension that the project uses. */
   readonly typesOf: Parameters<typeof unknownSubtypes>[1];
   /** About properties whose kind or name can't be used. */
   readonly ofProperties: readonly { readonly name: string; readonly why: Sentence }[];

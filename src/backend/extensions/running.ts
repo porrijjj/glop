@@ -13,7 +13,7 @@ import type { World } from './source.ts';
 /** The one tool that somebody calls like this, as `ID` or as `EXTENSION/ID` when several extensions have one. */
 function toolCalled(all: readonly InstalledExtension[], called: string) {
   const tools = all.flatMap((extension) =>
-    (extension.forAssets?.tools ?? []).map((tool) => ({
+    (extension.forWork?.tools ?? []).map((tool) => ({
       id: wholeId(extension.id, tool.id),
       name: tool.name,
       extension,

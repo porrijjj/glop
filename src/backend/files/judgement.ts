@@ -2,12 +2,12 @@
 import type { Report, Result } from '#backend/rules/shapes.ts';
 import { type Known, Last, replacedBy } from './branches.ts';
 import { asSeen, covered, type Found, hasEnded, isSigned, type Judged, type Seen } from './covering.ts';
-import type { AssetEvent } from './events.ts';
+import type { StagedEvent } from './events.ts';
 import type { Happened } from './read.ts';
 import type { Names } from './renamed.ts';
 import { whoOf } from './who.ts';
 
-type Event<What extends AssetEvent['what']> = Happened<Extract<AssetEvent, { what: What }>>;
+type Event<What extends StagedEvent['what']> = Happened<Extract<StagedEvent, { what: What }>>;
 
 type Review = NonNullable<Report['review']>;
 /** Which validations it covers follows from the results its reviewer saw. */

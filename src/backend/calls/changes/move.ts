@@ -3,7 +3,7 @@ import { Refused } from '#backend/cache/refused.ts';
 import type { Changes } from '#backend/calls/does.ts';
 import { taskNow } from '#backend/files/now.ts';
 import type { calls } from '#calls/list.ts';
-import { moveAsset, reason } from './cancel.ts';
+import { moveStaged, reason } from './cancel.ts';
 import { changeable } from './changeable.ts';
 import { choose } from './choose.ts';
 import { shownRecord } from './shown.ts';
@@ -12,7 +12,7 @@ import { signedBy, signedIfKnown } from './signed.ts';
 export const move: Changes<typeof calls.move> = (now, takes, all) => {
   const { saved } = changeable(now, takes.name);
   if (goesThroughStages(saved)) {
-    moveAsset(now, saved, takes, all);
+    moveStaged(now, saved, takes, all);
     return shownRecord(saved.id);
   }
   const { id: to, category } = choose(now.setup.statuses, takes.status, 'a status');

@@ -1,4 +1,4 @@
-/** What differs with each extension: its asset types, its stages, and what only its assets can have. */
+/** What differs with each extension: its types, its stages, and what only its records can have. */
 import { askedIn } from '#backend/rules/asked.ts';
 import { idsOf } from '#backend/rules/lists.ts';
 import type { Extension, RecordProperty } from '#backend/rules/shapes.ts';
@@ -8,7 +8,7 @@ import type { Added } from './added.ts';
 import { addedTo, type Declared, grown, own } from './of-types.ts';
 import type { Property } from './properties.ts';
 
-/** Two extensions can have an asset type with one name. Those say which extension they are from. */
+/** Two extensions can have a type with one name. Those say which extension they are from. */
 export function typeOf(
   { id: extension, name: owner, asset_types: types }: Extension,
   { extensions }: Declared,
@@ -39,15 +39,15 @@ const isOf =
   ({ subtypes }: Pick<RecordProperty, 'subtypes'>): boolean =>
     subtypes === undefined || subtypes.some((type) => extensionOf(type) === extension);
 
-/** The same with only what the assets of this extension can have. */
-export function forAssetsOf({ id }: Extension, declared: Declared): Declared {
+/** The same with only what the records of this extension can have. */
+export function forStagedOf({ id }: Extension, declared: Declared): Declared {
   const isHere = isOf(id);
   const withThose = (one: Added) =>
     typeof one.choices === 'object' ? Object.assign({}, one, { choices: one.choices.filter(isHere) }) : one;
   return { ...declared, properties: declared.properties.filter(isHere).map(withThose) };
 }
 
-/** What its validations and tools ask an asset for, which is all that they can have a value for. Of a property that others add choices to, only its own. */
+/** What its validations and tools ask a record for, which is all that they can have a value for. Of a property that others add choices to, only its own. */
 export function askedBy(extension: Extension, declared: Declared): Readonly<Record<string, readonly Property[]>> {
   const asked = new Map(askedIn(extension).map((one) => [one.id, new Set(idsOf(one.choices))]));
   const others = addedTo(

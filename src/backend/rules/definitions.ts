@@ -14,7 +14,7 @@ export interface Filter {
 
 /** Which property fills which slot, wherever a record is shown. */
 export interface Slots {
-  /** Which kind of its type it is, such as the asset type of an asset. */
+  /** Which kind of its type it is, such as the asset type of a record. */
   readonly subtype?: string;
   /** Where it stands: on a card, in a row and beside Activity. */
   readonly status?: string;
@@ -66,7 +66,7 @@ interface Parent {
 interface Workflow extends Named {
   readonly tone: Tone;
   readonly weak?: true;
-  /** The status of an asset whose steps come to this. */
+  /** The status of a record whose steps come to this. */
   readonly asset?: string;
 }
 

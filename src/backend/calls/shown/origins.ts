@@ -2,7 +2,7 @@
 import type { ListedFile } from '#backend/rules/shapes.ts';
 import type { Given } from '#calls/call.ts';
 import type { file } from '#calls/shapes/files.ts';
-import type { AssetHere } from './saved.ts';
+import type { StagedHere } from './saved.ts';
 
 type Shown = Given<typeof file>['info']['sources'][number];
 export type Origin = Exclude<NonNullable<ListedFile['sources']>, 'none'>[number];
@@ -20,8 +20,8 @@ export const baseOf = (path: string): string => path.slice(path.lastIndexOf('/')
 
 const nameOf = ({ file, path, isThere }: Named): string => file?.name ?? (isThere ? baseOf(path) : path);
 
-/** The asset that lists the files, which can be made from some that it no longer has. */
-export type Past = Pick<AssetHere, 'history' | 'ever' | 'files'>;
+/** The record that lists the files, which can be made from some that it no longer has. */
+export type Past = Pick<StagedHere, 'history' | 'ever' | 'files'>;
 
 /** A file that another one was made from or with. */
 export interface Named {

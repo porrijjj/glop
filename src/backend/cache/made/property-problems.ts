@@ -1,7 +1,7 @@
-/** What is wrong with what an epic, a task or an asset says of the properties that its project and extensions add. */
+/** What is wrong with what any work says of the properties that its project and extensions add. */
 import type { AddedProperties } from '#backend/cache/record-properties.ts';
 import type { ExtensionHere, Setup } from '#backend/cache/setup.ts';
-import type { SavedAsset } from '#backend/files/read.ts';
+import type { SavedStaged } from '#backend/files/read.ts';
 import { type Values, valuesOf } from '#backend/files/values.ts';
 import { valueProblems } from '#backend/rules/properties.ts';
 import { eachOnce, onPage, type Sentence } from '#backend/rules/sentence.ts';
@@ -31,9 +31,9 @@ export function valuesProblems(
 export const alsoWrong = (known: readonly Sentence[], broken: readonly string[]): Sentence[] =>
   eachOnce([...known, ...broken.filter((why) => !known.some((one) => onPage(one).startsWith(`${why}. `)))]);
 
-/** What is wrong with what an asset says of its properties. Without its extension nobody knows its rules, and that comes first. */
+/** What is wrong with what a record with stages says of its properties. Without its extension nobody knows its rules, and that comes first. */
 export const saidProblems = (
-  saved: SavedAsset,
+  saved: SavedStaged,
   { unknown }: ExtensionHere,
   { properties }: Pick<Setup, 'properties'>,
 ): Sentence[] => eachOnce([...(unknown === undefined ? [] : [unknown]), ...valuesProblems(saved, saved, properties)]);

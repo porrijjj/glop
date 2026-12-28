@@ -50,7 +50,7 @@ export interface Found {
   /** Its folder. */
   readonly place: string;
   readonly files: readonly string[];
-  /** Where the files of an asset are. None while no folder, or more than one, says it is this asset's. */
+  /** Where the files of a record are. None while no folder, or more than one, says it is this record's. */
   readonly folder?: string | undefined;
   /** Why nobody knows that, one sentence for each folder that can be it and that nobody can look into. */
   readonly shut?: readonly string[];
@@ -233,7 +233,7 @@ function recordsIn(files: Files, problems: Problems): Map<string, Found> {
   );
 }
 
-/** Each folder of an asset that is in the one of another, with the IDs of both. */
+/** Each folder of a record that is in the one of another, with the IDs of both. */
 export function nested(records: ReadonlyMap<string, Found>) {
   const all = new Map(Array.from(records.values(), ({ id, folder }) => [folder, id]));
   return [...all].flatMap(([folder = '', id]) => {

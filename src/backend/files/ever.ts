@@ -1,16 +1,16 @@
-/** Every file an asset ever listed. What was made from one stays made from it, whatever became of that since. */
+/** Every file a record ever listed. What was made from one stays made from it, whatever became of that since. */
 import { withoutLinks } from '#backend/rules/files.ts';
 import { originsOf } from '#backend/rules/info.ts';
 import type { ListedFile } from '#backend/rules/shapes.ts';
-import type { AssetEvent, TaskEvent } from './events.ts';
-import type { Placed, SavedAsset } from './read.ts';
+import type { StagedEvent, TaskEvent } from './events.ts';
+import type { Placed, SavedStaged } from './read.ts';
 
 type Origin = ReturnType<typeof originsOf>[number];
 /** One that somebody handed in has its fingerprint. */
 type Listed = ListedFile & { readonly sha256?: string };
 
 /** The files that an event lists. */
-export function filesIn(event: AssetEvent | TaskEvent): readonly Listed[] {
+export function filesIn(event: StagedEvent | TaskEvent): readonly Listed[] {
   if (event.what === 'commented' || event.what === 'live') return event.files ?? [];
   if (event.what === 'handed in') return [...event.files, ...(event.attachments ?? [])];
   if (event.what === 'validated' || event.what === 'reviewed') return event.evidence ?? [];
@@ -32,7 +32,7 @@ interface Told {
   /** Only a hand-in says all there is to say about a file. */
   readonly isHandIn: boolean;
 }
-const toldBy = (event: Placed<AssetEvent>): Told => ({
+const toldBy = (event: Placed<StagedEvent>): Told => ({
   at: event.at,
   event: event.id,
   files: filesIn(event),
@@ -40,12 +40,12 @@ const toldBy = (event: Placed<AssetEvent>): Told => ({
 });
 
 /** What a fork has from its origin, in the order it was handed in there, and the rest of what happened to it. */
-function told({ text: { fork }, events }: Pick<SavedAsset, 'text' | 'events'>): Told[] {
-  // A comment gives an asset no files
+function told({ text: { fork }, events }: Pick<SavedStaged, 'text' | 'events'>): Told[] {
+  // A comment gives a record with stages no files
   const all = events.filter((event) => event.what !== 'commented');
   if (!fork) return all.map(toldBy);
   const inherited = new Set(Object.values(fork.inherited));
-  const isThere = (event: Placed<AssetEvent>) => inherited.has('hand_in' in event ? event.hand_in : event.id);
+  const isThere = (event: Placed<StagedEvent>) => inherited.has('hand_in' in event ? event.hand_in : event.id);
   const before = Array.from(
     Map.groupBy(fork.made_from ?? [], ({ at }) => at),
     ([at, files]) => ({ at: new Date(at), files, isHandIn: true }),
@@ -62,7 +62,7 @@ export class Ever {
   readonly #last = new Map<string, Before>();
   readonly #named = new WeakMap<Origin, Before>();
 
-  constructor(saved: Pick<SavedAsset, 'text' | 'events'>) {
+  constructor(saved: Pick<SavedStaged, 'text' | 'events'>) {
     for (const one of told(saved)) this.#add(one);
   }
 

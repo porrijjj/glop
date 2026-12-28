@@ -19,7 +19,7 @@ import { EDITION } from './edition.ts';
 import { fingerprint, newId } from './ids.ts';
 import { type Files, onDisk, type Outline, outline } from './look.ts';
 import * as places from './places.ts';
-import { goesThroughStages, readRecord, type SavedAsset, type SavedRecord, type SavedTask } from './read.ts';
+import { goesThroughStages, readRecord, type SavedStaged, type SavedRecord, type SavedTask } from './read.ts';
 
 export const ANN = newId();
 export const HASH = '1'.repeat(64);
@@ -32,7 +32,7 @@ export const taskNamed = (name: string): formats.Task => ({
   files: [],
   properties: { cost: null, due: null, epic: null, 'requested-by': ANN, branch: null, 'pull-request': null },
 });
-const assetNamed = (name: string): formats.Asset => ({
+const assetNamed = (name: string): formats.StagedWork => ({
   type: 'asset',
   subtype: 'cakes/cake',
   name,
@@ -187,7 +187,7 @@ export function savedAt(files: Files, { records }: Outline, id: string): SavedRe
 export function read(
   { root, lantern, eggs }: Sample,
   { files, found }: Project = lookAt(root),
-): { asset: SavedAsset | undefined; task: SavedTask | undefined } {
+): { asset: SavedStaged | undefined; task: SavedTask | undefined } {
   const [asset, task] = [lantern, eggs].map(({ id }) => savedAt(files, found, id));
   return {
     asset: asset && goesThroughStages(asset) ? asset : undefined,

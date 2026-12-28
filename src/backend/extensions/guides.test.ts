@@ -25,6 +25,6 @@ test('Glopper takes the extension in its guide, as it is at first and with all t
   expect(extensionIn('flags', 'flags', JSON.stringify(whole))).toMatchObject({
     why: undefined,
     problems: [],
-    forAssets: { tools: [{ id: 'stripes', types: ['banner'] }], properties: [{ id: 'tags' }, { id: 'flags/size' }] },
+    forWork: { tools: [{ id: 'stripes', types: ['banner'] }], properties: [{ id: 'tags' }, { id: 'flags/size' }] },
   });
 });

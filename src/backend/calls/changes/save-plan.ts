@@ -1,17 +1,17 @@
-/** Saves what is planned for an asset, unless that would break a rule. Each says whether there was anything to save. */
+/** Saves what is planned for a record, unless that would break a rule. Each says whether there was anything to save. */
 import type { Now } from '#backend/cache/now.ts';
 import type { Change } from '#backend/files/change.ts';
 import * as formats from '#backend/files/formats.ts';
 import { putPart } from '#backend/files/parts.ts';
 import { textOf } from '#backend/files/places.ts';
-import { checkAsset } from './checked.ts';
+import { checkStaged } from './checked.ts';
 import type { GoingOn } from './part-text.ts';
 
 type Own = Pick<GoingOn, 'saved' | 'here'>;
 
-export function saveSteps(now: Now, { saved, here }: Own, steps: formats.Asset['steps'], all: Change): boolean {
-  all.edit(formats.asset, textOf(saved.place), (text) => ({ ...text, steps }));
-  checkAsset(now, here, { ...saved, text: { ...saved.text, steps } }, saved);
+export function saveSteps(now: Now, { saved, here }: Own, steps: formats.StagedWork['steps'], all: Change): boolean {
+  all.edit(formats.staged, textOf(saved.place), (text) => ({ ...text, steps }));
+  checkStaged(now, here, { ...saved, text: { ...saved.text, steps } }, saved);
   return all.writes.length > 0;
 }
 
@@ -20,6 +20,6 @@ export function savePart(now: Now, { saved, here }: Own, id: string, part: forma
   putPart(all, saved.place, id, part);
   const parts = new Map(saved.parts).set(id, part);
   if (part.deleted) parts.delete(id);
-  checkAsset(now, here, { ...saved, parts }, saved);
+  checkStaged(now, here, { ...saved, parts }, saved);
   return all.writes.length > 0;
 }

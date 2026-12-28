@@ -1,5 +1,5 @@
 /**
- * What the `backend` of a file type gives as its default. A type only knows its files. It decides nothing about an asset, so
+ * What the `backend` of a file type gives as its default. A type only knows its files. It decides nothing about a record with stages, so
  * no status, approval or fingerprint depends on one, and what it gives back has no place for any.
  */
 import { z } from 'zod';

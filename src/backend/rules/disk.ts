@@ -1,9 +1,9 @@
-/** Whether the files an asset lists are the ones it was recorded with. */
+/** Whether the files a record lists are the ones it was recorded with. */
 import { evidenceOf, handedIn, withoutLinks } from './files.ts';
 import { licenseCopies } from './info.ts';
 import { keyOf } from './plan.ts';
 import { withoutOldReports } from './revision.ts';
-import type { Asset, Result } from './shapes.ts';
+import type { StagedWork, Result } from './shapes.ts';
 
 /** What is known about a file that is there. */
 export interface Found {
@@ -35,8 +35,8 @@ export const lostEvidence = (results: readonly Result[], found: Here): string[] 
 ];
 
 /** `revisions` are those of its files as they are now, since nobody misses the evidence for earlier ones. */
-export const fileProblems = (asset: Asset, revisions: ReadonlyMap<string, string>, found: Here): string[] =>
-  withoutOldReports(asset, revisions).steps.flatMap((step) => {
+export const fileProblems = (work: StagedWork, revisions: ReadonlyMap<string, string>, found: Here): string[] =>
+  withoutOldReports(work, revisions).steps.flatMap((step) => {
     const key = keyOf(step);
     const files = [...handedIn(step), ...evidenceOf(step)];
     const problems = withoutLinks(files).flatMap((file) => lostIn(file, found));

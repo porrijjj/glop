@@ -1,4 +1,4 @@
-/** Which assets are forks of one another. */
+/** Which records are forks of one another. */
 import type { Database } from './database.ts';
 import { inSql, WORK } from './item.ts';
 
@@ -17,7 +17,7 @@ const forksOf = (db: Database, id: string): string[] =>
     )
     .map(([fork]) => fork);
 
-/** All that go back to the same asset, without this one. None goes back to itself, since the cache lets go of such an origin. */
+/** All that go back to the same record, without this one. None goes back to itself, since the cache lets go of such an origin. */
 export function familyOf(db: Database, id: string): string[] {
   let first = id;
   for (let origin = originOf(db, id); origin !== undefined; origin = originOf(db, origin)) first = origin;

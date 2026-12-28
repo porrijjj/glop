@@ -4,13 +4,13 @@ import type { StoredRecord } from '#backend/cache/stored.ts';
 import { type Called, stepAsked } from './asked-step.ts';
 import type { Mentioned } from './names.ts';
 import { handInsOf } from './hand-ins.ts';
-import type { AssetHere } from './saved.ts';
+import type { StagedHere } from './saved.ts';
 import type { Asset } from './stages.ts';
 
 interface Shown {
   readonly record: StoredRecord;
   /** Both are there only for an asset whose steps are known. */
-  readonly own: AssetHere | undefined;
+  readonly own: StagedHere | undefined;
   readonly asset: Asset | undefined;
   readonly mentioned: Mentioned;
 }

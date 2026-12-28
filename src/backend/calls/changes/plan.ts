@@ -1,16 +1,16 @@
-/** Changes which stages an asset goes through, and what its steps wait for. */
+/** Changes which stages a record goes through, and what its steps wait for. */
 import { Refused } from '#backend/cache/refused.ts';
 import type { Changes } from '#backend/calls/does.ts';
-import type { Asset } from '#backend/files/formats.ts';
+import type { StagedWork } from '#backend/files/formats.ts';
 import type { calls } from '#calls/list.ts';
-import { assetGoingOn, planned, titleOf } from './asset-here.ts';
+import { stagedGoingOn, planned, titleOf } from './staged-here.ts';
 import { choose } from './choose.ts';
 import { savePart, saveSteps } from './save-plan.ts';
-import { shownAsset } from './shown-step.ts';
+import { shownStaged } from './shown-step.ts';
 import { stageCalled, stepCalled } from './step-called.ts';
 import { takenOut } from './taken-out.ts';
 
-type Steps = Asset['steps'];
+type Steps = StagedWork['steps'];
 
 /** These steps with one that waits for others, or for what it waited for before. */
 function waiting(steps: Steps, stage: string, after: readonly string[] | undefined): Steps {
@@ -31,14 +31,14 @@ export const plan: Changes<typeof calls.plan> = (now, takes, all) => {
   const isNew = of
     ? savePart(now, own, part, { ...of, steps: waiting(of.steps, stage, after) }, all)
     : saveSteps(now, own, waiting(saved.text.steps, stage, after), all);
-  return (shown) => ({ ...shownAsset(saved.id)(shown), step: key, isNew });
+  return (shown) => ({ ...shownStaged(saved.id)(shown), step: key, isNew });
 };
 
 export const unplan: Changes<typeof calls.unplan> = (now, { name, stage: called }, all) => {
-  const own = assetGoingOn(now, name);
+  const own = stagedGoingOn(now, name);
   const { saved, here, type, current } = own;
   const stage = stageCalled(now, own, called);
-  const title = titleOf({ here, asset: current.asset }, { stage });
+  const title = titleOf({ here, work: current.work }, { stage });
   if (type?.optional.includes(stage) !== true)
     throw new Refused(`${title} is required for every ${type?.name ?? saved.subtype} and cannot be removed`);
   const part = [...saved.parts.values()].find(({ steps }) => steps.some((one) => one.stage === stage));
@@ -46,5 +46,5 @@ export const unplan: Changes<typeof calls.unplan> = (now, { name, stage: called 
   const kept = takenOut(own, (step) => step === stage);
   const steps = saved.text.steps.filter((one) => one.stage !== stage);
   const isNew = saveSteps(now, own, steps, all);
-  return (after) => ({ ...shownAsset(saved.id)(after), isNew, kept });
+  return (after) => ({ ...shownStaged(saved.id)(after), isNew, kept });
 };

@@ -1,4 +1,4 @@
-/** What is worked out of an asset, by the IDs the project has for its properties and choices. */
+/** What is worked out of a record, by the IDs the project has for its properties and choices. */
 import { type Facts, filled } from '#backend/cache/item.ts';
 import { type ExtensionHere, type Setup, userWith } from '#backend/cache/setup.ts';
 import { heldSays, isOfOthers, valuesOf } from '#backend/rules/calculation.ts';
@@ -26,7 +26,7 @@ export const stepsOf = ({ now, history }: Standing, setup: Setup) =>
 
 const { asset: workers } = ownProperty('assignee').types;
 
-/** Those who still have something to do in the steps of an asset with this status category. */
+/** Those who still have something to do in the steps of a record with this status category. */
 export const workersIn = (steps: ReturnType<typeof stepsOf>, category: Category): string[] =>
   isOfOthers(workers)
     ? valuesOf(

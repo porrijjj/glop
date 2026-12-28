@@ -2,7 +2,7 @@
 import { type Facts, filled, type Item } from '#backend/cache/item.ts';
 import { subtypeFacts } from '#backend/cache/made/property-facts.ts';
 import { withoutNames } from '#backend/cache/said-names.ts';
-import type { AssetEvent } from '#backend/files/events.ts';
+import type { StagedEvent } from '#backend/files/events.ts';
 import type { SavedRecord } from '#backend/files/read.ts';
 import { calledOf, infoOf } from '#backend/files/who.ts';
 import { addressOf, asFile } from '#backend/rules/files.ts';
@@ -10,7 +10,7 @@ import type { Asked } from '#backend/rules/comments.ts';
 import { pairsOf } from '#backend/rules/reactions.ts';
 import type { ListedFile, Result } from '#backend/rules/shapes.ts';
 
-type Commented = Extract<AssetEvent, { what: 'commented' }>;
+type Commented = Extract<StagedEvent, { what: 'commented' }>;
 
 /** A question as it is now, with whoever chose each option. */
 interface Question extends Asked {
@@ -25,7 +25,7 @@ interface Question extends Asked {
 interface Said extends Pick<Commented, 'answers' | 'resolved' | 'edited' | 'deleted' | 'reactions'> {
   readonly id: string;
   readonly question?: Question;
-  /** With the name the asset gives it now, if it still lists it with one. */
+  /** With the name the record gives it now, if it still lists it with one. */
   readonly file?: NonNullable<Commented['file']> & { readonly name?: string };
 }
 
@@ -38,7 +38,7 @@ export interface Happening {
   /** With the ID of whatever it names, see `said-names.ts`. */
   readonly says: string;
   /** Left out when nobody knows. */
-  readonly who?: AssetEvent['who'];
+  readonly who?: StagedEvent['who'];
   /** The value that a property got, which ends what it says. */
   readonly set?: {
     /** The ID it has in the project. */
@@ -54,7 +54,7 @@ export interface Happening {
   readonly workflow?: string;
   readonly text?: string | undefined;
   readonly files?: readonly ListedFile[] | undefined;
-  /** The files somebody made for a step, by their paths in the folder of the asset. */
+  /** The files somebody made for a step, by their paths in the folder of the record. */
   readonly made?: { readonly step: string; readonly files: readonly string[] };
   /** What a reviewer saw. */
   readonly results?: readonly Result[];

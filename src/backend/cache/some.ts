@@ -82,7 +82,7 @@ export interface Some {
   readonly files: ReadonlyMap<string, Mark>;
 }
 
-/** None when the changes can matter to any record, such as one of a shared file, or of what an asset has outside of here. */
+/** None when the changes can matter to any record, such as one of a shared file, or of what a record with stages has outside of here. */
 export function someIn(db: Database, found: Differences, names: Names): Some | undefined {
   if (note(db, 'shut') !== '[]') return undefined;
   const changed = changedIn(db, found);

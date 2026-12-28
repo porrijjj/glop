@@ -88,7 +88,7 @@ export const broughtForPage = ({
   property_kinds: propertyKinds = [],
 }: Said): ForPage => ({ icons: own, fileTypes, views, sections, recordTabs, properties, choices, propertyKinds });
 
-/** What is wrong with their IDs and with the asset types that they name, one sentence each. */
+/** What is wrong with their IDs and with the types that they name, one sentence each. */
 export const pageProblems = (
   { fileTypes, views, sections, recordTabs, properties, choices: more, propertyKinds }: ForPage,
   typesOf: Parameters<typeof unknownSubtypes>[1],

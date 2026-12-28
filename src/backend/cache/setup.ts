@@ -27,9 +27,9 @@ export interface Setup {
   readonly whyNoStatus: string | undefined;
   /** Those that the project and its extensions add to records. */
   readonly properties: AddedProperties;
-  /** Its extensions with asset types, by their ID, also while nobody can use one of them. */
-  readonly withAssets: ReadonlyMap<string, ExtensionHere>;
-  /** The extension of an asset type, whatever an asset says there. */
+  /** Its extensions with types, by their ID, also while nobody can use one of them. */
+  readonly withTypes: ReadonlyMap<string, ExtensionHere>;
+  /** The extension of a type, whatever a record says there. */
   readonly extensionOf: (type: string) => ExtensionHere;
   readonly collections: ReturnType<typeof listsOf>['collections'];
   readonly calculations: ReturnType<typeof listsOf>['calculations'];
@@ -54,7 +54,7 @@ export interface WholeSetup extends Setup {
   readonly views: InstalledHere['views'];
   /** Those that a record can have, in the order they stand in. */
   readonly sections: InstalledHere['sections'];
-  /** The same for its tabs, which stand between Details and the stages of an asset. */
+  /** The same for its tabs, which stand between Details and the stages of a record. */
   readonly recordTabs: InstalledHere['recordTabs'];
   /** What somebody has to correct, one sentence each. */
   readonly notices: ReturnType<typeof listProblems>;
@@ -73,8 +73,8 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
   const icons = iconsFor(installed, uses);
   const { notices: ofIcons, pages, properties } = iconsIn(shared, { icons, uses, without });
   const own = { properties, choices: shared.properties?.choices ?? [] };
-  const { extensions, withAssets } = neededBy(wanted);
-  const all = Array.from(withAssets.values(), ({ extension }) => extension);
+  const { extensions, withTypes } = neededBy(wanted);
+  const all = Array.from(withTypes.values(), ({ extension }) => extension);
   const { notices: ofProperties, ...added } = addedBy(own, installed, {
     uses,
     without,
@@ -85,7 +85,7 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
   return {
     name: shared.project?.name ?? '',
     extensions,
-    withAssets,
+    withTypes,
     uses,
     without,
     users,
@@ -94,7 +94,7 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
     statuses,
     whyNoStatus: whyNoStatus(shared.lost),
     properties: added,
-    extensionOf: extensionIn(withAssets, added.whyWithout),
+    extensionOf: extensionIn(withTypes, added.whyWithout),
     collections: lists.collections,
     calculations: lists.calculations,
     pages,
@@ -104,7 +104,7 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
     notices: [
       ...listProblems(
         { statuses, ...own },
-        { typesOf: typesHere(withAssets, uses), ofProperties: [...ofProperties, ...ofProject(lists)] },
+        { typesOf: typesHere(withTypes, uses), ofProperties: [...ofProperties, ...ofProject(lists)] },
       ),
       ...ofIcons,
       ...extensions.flatMap(({ problems }) => problems),

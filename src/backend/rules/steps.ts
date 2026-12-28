@@ -1,10 +1,10 @@
-/** Where the steps of an asset stand. */
-import { assetProblems, type Planned } from './check.ts';
+/** Where the steps of a record stand. */
+import { stagedProblems, type Planned } from './check.ts';
 import { refuse } from './invalid.ts';
 import { contentProblems, planOf, withMissing } from './plan.ts';
 import { currentReport, revisionsOf } from './revision.ts';
 import { askedProblems, type Unchosen, unchosenFor } from './asked.ts';
-import type { Asset, AssetType, Review, Step, Validation } from './shapes.ts';
+import type { StagedWork, StagedType, Review, Step, Validation } from './shapes.ts';
 import type { User } from './team.ts';
 import { resultsFor, unsettled, validationsFor, withoutResult, worst } from './validations.ts';
 
@@ -24,14 +24,14 @@ export interface StepWorkflow {
   readonly waiting: readonly string[];
   /** The required validations without a result that its approvals cover, so it is open again. */
   readonly reopened: readonly Validation[];
-  /** What its stage requires and the asset has no value for yet. */
+  /** What its stage requires and the record has no value for yet. */
   readonly unchosen: readonly Unchosen[];
 }
 
 /** What the stage of this step requires and nobody has chosen yet. */
-function unchosenAt(type: AssetType, asset: Asset, { stage }: Step): Unchosen[] {
+function unchosenAt(type: StagedType, work: StagedWork, { stage }: Step): Unchosen[] {
   const at = type.stages.find((one) => one.id === stage);
-  return at ? unchosenFor(type, asset, at) : [];
+  return at ? unchosenFor(type, work, at) : [];
 }
 
 type Judged = Pick<StepWorkflow, 'workflow' | 'reopened'>;
@@ -40,9 +40,9 @@ const only = (workflow: WorkflowProgress): Judged => ({ workflow, reopened: [] }
 
 /**
  * What the files and the report of a step come to when it waits for nothing. It is done while its approvals cover what is
- * required today. Nothing in the asset is wrong when they don't, so it is never refused.
+ * required today. Nothing in the record is wrong when they don't, so it is never refused.
  */
-function judge(type: AssetType, validations: readonly Validation[], step: Step, revision: string): Judged {
+function judge(type: StagedType, validations: readonly Validation[], step: Step, revision: string): Judged {
   if (!step.files) return only(step.live && step.live.length > 0 ? 'in progress' : 'to do');
   if (!step.report) return only('in review');
   const report = currentReport(step, revision);
@@ -65,45 +65,45 @@ const NEEDS_CHOICE: ReadonlySet<WorkflowProgress> = new Set(['to do', 'in progre
 const WAITING = { workflow: 'waiting', reopened: [], unchosen: [] } as const;
 
 /** Where a step stands that waits for no other. */
-export function standing(type: AssetType, asset: Asset, step: Step, revision: string) {
-  const { workflow, reopened } = judge(type, validationsFor(type, asset, step), step, revision);
-  const unchosen = unchosenAt(type, asset, step);
+export function standing(type: StagedType, work: StagedWork, step: Step, revision: string) {
+  const { workflow, reopened } = judge(type, validationsFor(type, work, step), step, revision);
+  const unchosen = unchosenAt(type, work, step);
   const needsChoice = unchosen.length > 0 && NEEDS_CHOICE.has(workflow);
   return { workflow: needsChoice ? 'in review' : workflow, reopened, unchosen } as const;
 }
 
 /**
- * Refuses an asset that breaks a rule, or says where each of its steps stands, also those it still has to go through.
+ * Refuses a record that breaks a rule, or says where each of its steps stands, also those it still has to go through.
  * `earlier` are the files it ever had.
  */
 export function workflowOf(
-  type: AssetType,
-  asset: Asset,
+  type: StagedType,
+  work: StagedWork,
   team: readonly User[],
   earlier: ReadonlySet<string> = new Set(),
 ): ReadonlyMap<string, StepWorkflow> {
-  const planned = plannedAs(type, asset, contentProblems);
-  refuse(assetProblems(type, planned, team, earlier));
+  const planned = plannedAs(type, work, contentProblems);
+  refuse(stagedProblems(type, planned, team, earlier));
   return standingIn(type, planned);
 }
 
 /**
- * The same for an asset as it was at some earlier moment, which nobody can correct any more. So only a plan that can't be
+ * The same for a record as it was at some earlier moment, which nobody can correct any more. So only a plan that can't be
  * followed is refused, and a mistake in one step says nothing about where the others stood.
  */
-export const workflowThen = (type: AssetType, asset: Asset): ReadonlyMap<string, StepWorkflow> =>
-  standingIn(type, plannedAs(type, asset));
+export const workflowThen = (type: StagedType, work: StagedWork): ReadonlyMap<string, StepWorkflow> =>
+  standingIn(type, plannedAs(type, work));
 
-function plannedAs(type: AssetType, asset: Asset, problemsOf: typeof contentProblems = () => []): Planned {
-  refuse(askedProblems(type, asset));
-  const plan = planOf(type, asset, problemsOf(type, asset));
-  return { asset, plan, revisions: revisionsOf(plan) };
+function plannedAs(type: StagedType, work: StagedWork, problemsOf: typeof contentProblems = () => []): Planned {
+  refuse(askedProblems(type, work));
+  const plan = planOf(type, work, problemsOf(type, work));
+  return { work, plan, revisions: revisionsOf(plan) };
 }
 
-function standingIn(type: AssetType, { asset, plan, revisions }: Planned): ReadonlyMap<string, StepWorkflow> {
+function standingIn(type: StagedType, { work, plan, revisions }: Planned): ReadonlyMap<string, StepWorkflow> {
   // A stage that turns out to be missing never undoes work on a later one: it is in no revision, and only steps with
   // nothing handed in wait for it.
-  const whole = planOf(type, withMissing(type, asset));
+  const whole = planOf(type, withMissing(type, work));
   const allRevisions = new Map([...revisionsOf(whole), ...revisions]);
   const found = new Map<string, StepWorkflow>();
   for (const key of whole.order) {
@@ -116,7 +116,7 @@ function standingIn(type: AssetType, { asset, plan, revisions }: Planned): Reado
       step,
       revision,
       waiting,
-      ...(waiting.length > 0 ? WAITING : standing(type, asset, step, revision)),
+      ...(waiting.length > 0 ? WAITING : standing(type, work, step, revision)),
     });
   }
   return new Map(

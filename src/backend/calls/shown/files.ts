@@ -22,7 +22,7 @@ interface How {
 
 interface Known {
   readonly properties?: readonly Property[] | undefined;
-  /** Only of those of an asset. Nobody works it out before something was made from another file. */
+  /** Only of those of a record. Nobody works it out before something was made from another file. */
   readonly past?: () => Past | undefined;
 }
 

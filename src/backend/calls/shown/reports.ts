@@ -1,10 +1,10 @@
-/** What was found out about the steps of an asset, and what their reviewers said. */
+/** What was found out about the steps of a record, and what their reviewers said. */
 import { filesBeside, rowsIn } from '#backend/cache/activity/beside.ts';
 import { whoFrom } from '#backend/files/who.ts';
 import { handedIn } from '#backend/rules/files.ts';
 import type { ListedFile, Report, Result as Saved } from '#backend/rules/shapes.ts';
 import { type Around, type Result, resultOf } from './results.ts';
-import type { AssetHere } from './saved.ts';
+import type { StagedHere } from './saved.ts';
 import type { Step } from './stages.ts';
 import { whoIn } from './who.ts';
 
@@ -12,11 +12,11 @@ type Review = NonNullable<Step['review']>;
 
 export class Reports {
   readonly #around: Around;
-  readonly #own: AssetHere;
+  readonly #own: StagedHere;
   /** Everything handed in, as it was then. */
   readonly #all: readonly ListedFile[];
 
-  constructor(own: AssetHere, around: Around) {
+  constructor(own: StagedHere, around: Around) {
     this.#around = around;
     this.#own = own;
     this.#all = own.recorded.steps.flatMap(handedIn);

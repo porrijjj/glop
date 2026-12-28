@@ -81,7 +81,7 @@ test('an extension in a folder counts from its first day on, and so does each ch
     /^Installed Pies 1\.2\.0 \(pies\)[^]*Added Pies 1\.2\.0 \(pies\) to this project/u,
   );
   await here.look('bakery'); // which one that runs already does by itself
-  expect(await here.ask('bakery', ({ setup }) => [...setup.withAssets.keys()])).toContain('pies');
+  expect(await here.ask('bakery', ({ setup }) => [...setup.withTypes.keys()])).toContain('pies');
   here.close();
   expect(await run('install', folder)).not.toContain('to this project');
   say({ version: '1.1.0' });

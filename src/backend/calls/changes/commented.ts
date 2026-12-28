@@ -1,21 +1,21 @@
-/** Finds the file of an asset that somebody comments on. */
+/** Finds the file of a record that somebody comments on. */
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
-import type { AssetEvent } from '#backend/files/events.ts';
+import type { StagedEvent } from '#backend/files/events.ts';
 import { handedIn, withoutLinks } from '#backend/rules/files.ts';
 import type { TakesOf } from '#backend/calls/does.ts';
 import { StepFile } from '#backend/calls/shown/listed.ts';
 import { Mentioned } from '#backend/calls/shown/names.ts';
-import { savedAsset } from '#backend/calls/shown/saved.ts';
+import { savedStaged } from '#backend/calls/shown/saved.ts';
 import { pathCalled } from './choose.ts';
 
 type Wanted = NonNullable<TakesOf<'comment'>['on']>;
-type About = NonNullable<Extract<AssetEvent, { what: 'commented' }>['file']>;
+type About = NonNullable<Extract<StagedEvent, { what: 'commented' }>['file']>;
 
 /** The fingerprint a file had when somebody handed it in. */
 function recorded(now: Now, { record, step, path }: StepFile): string | undefined {
-  const files = savedAsset(now, record)?.steps.get(step);
+  const files = savedStaged(now, record)?.steps.get(step);
   return files && withoutLinks(handedIn(files.step)).find((one) => one.path === path)?.sha256;
 }
 

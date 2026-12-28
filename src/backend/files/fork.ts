@@ -1,37 +1,37 @@
-/** What a fork has of the asset it comes from: the files of some steps, and what was found about them. */
+/** What a fork has of the record it comes from: the files of some steps, and what was found about them. */
 import { keyOf } from '#backend/rules/plan.ts';
 import type { Step } from '#backend/rules/shapes.ts';
-import type { CurrentAsset } from './current.ts';
+import type { CurrentStaged } from './current.ts';
 import { filesIn } from './ever.ts';
-import type { AssetEvent } from './events.ts';
+import type { StagedEvent } from './events.ts';
 import { newId } from './ids.ts';
-import type { Placed, SavedAsset } from './read.ts';
+import type { Placed, SavedStaged } from './read.ts';
 import { setIn } from './values.ts';
 import { allWithOrigins, withOrigins } from './views.ts';
 import { whoFrom } from './who.ts';
 
-type Event<What extends AssetEvent['what']> = Extract<AssetEvent, { what: What }>;
+type Event<What extends StagedEvent['what']> = Extract<StagedEvent, { what: What }>;
 type Evidence = Event<'reviewed'>['evidence'];
 type Names = Pick<Event<'reviewed'>, 'step' | 'hand_in' | 'built_on'>;
-type MadeFrom = NonNullable<NonNullable<SavedAsset['text']['fork']>['made_from']>;
-type Judged = NonNullable<ReturnType<CurrentAsset['history']['judged']>>;
+type MadeFrom = NonNullable<NonNullable<SavedStaged['text']['fork']>['made_from']>;
+type Judged = NonNullable<ReturnType<CurrentStaged['history']['judged']>>;
 
-/** Tells a second asset what counts now for steps of the first one. The events are its own, with the people and moments of the first. */
+/** Tells a second record what counts now for steps of the first one. The events are its own, with the people and moments of the first. */
 export class Inherited {
-  readonly events: Placed<AssetEvent>[] = [];
-  /** The values of properties that only the events of the first asset say. */
+  readonly events: Placed<StagedEvent>[] = [];
+  /** The values of properties that only the events of the first record say. */
   readonly sets: ReturnType<typeof setIn>;
   /** The hand-in of each step. */
   readonly handIns: Record<string, string> = {};
-  readonly #current: CurrentAsset;
-  readonly #saved: SavedAsset;
-  /** Files of the first asset that the second one gets. */
+  readonly #current: CurrentStaged;
+  readonly #saved: SavedStaged;
+  /** Files of the first record that the second one gets. */
   readonly #files: ReturnType<typeof filesIn>[number][] = [];
-  /** The events of the first asset that the second one gets. */
+  /** The events of the first record that the second one gets. */
   readonly told = new Set<string>();
 
   /** `steps` are finished, and so is everything they are built on. */
-  constructor(current: CurrentAsset, saved: SavedAsset, steps: readonly Step[]) {
+  constructor(current: CurrentStaged, saved: SavedStaged, steps: readonly Step[]) {
     this.#current = current;
     this.#saved = saved;
     this.sets = setIn(saved);
@@ -39,8 +39,8 @@ export class Inherited {
     for (const step of steps.toSorted((a, b) => order.indexOf(keyOf(a)) - order.indexOf(keyOf(b)))) this.#add(step);
   }
 
-  /** What the files were made from, also through others, as far as the second asset doesn't get it. */
-  get behind(): ReturnType<CurrentAsset['ever']['behind']> {
+  /** What the files were made from, also through others, as far as the second record doesn't get it. */
+  get behind(): ReturnType<CurrentStaged['ever']['behind']> {
     const { ever, history } = this.#current;
     const { now } = history.names;
     const called = ({ path = '', sha256 = '' }) => `${sha256} ${now(path)}`;
@@ -65,7 +65,7 @@ export class Inherited {
     if (!judged || !step.maker) throw new Error(`${key} is not finished`);
     const { at, revision, files, attachments, note } = this.#said('handed in', [judged.names.hand_in]);
     const made = { files, ...(attachments && { attachments }), ...(note !== undefined && { note }) };
-    // The second asset never had the earlier names of its files
+    // The second record never had the earlier names of its files
     const named = allWithOrigins(made, this.#current.history.names.now);
     const own = { step: key, ...(revision !== undefined && { revision }), ...named };
     const handIn = this.#tell(at, { what: 'handed in', who: whoFrom(step.maker), ...own });
@@ -94,14 +94,14 @@ export class Inherited {
     return evidence ? { evidence: evidence.map((file) => withOrigins(file, this.#current.history.names.now)) } : {};
   }
 
-  #tell(at: Date, event: AssetEvent): string {
+  #tell(at: Date, event: StagedEvent): string {
     const id = newId();
     this.events.push({ ...event, happened_at: at.toISOString(), id, at, order: new Date() });
     return id;
   }
 
-  /** What the first asset says in one of these events. */
-  #said<What extends AssetEvent['what']>(what: What, ids: readonly string[], moment?: string): Placed<Event<What>> {
+  /** What the first record says in one of these events. */
+  #said<What extends StagedEvent['what']>(what: What, ids: readonly string[], moment?: string): Placed<Event<What>> {
     const found = this.#saved.events.find(
       (event): event is Placed<Event<What>> =>
         event.what === what && ids.includes(event.id) && (moment ?? event.at.toISOString()) === event.at.toISOString(),

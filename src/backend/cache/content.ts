@@ -1,4 +1,4 @@
-/** What is in a file that an asset lists. */
+/** What is in a file that a record lists. */
 import { createHash } from 'node:crypto';
 import { closeSync, openSync, readSync } from 'node:fs';
 import { pointerIn } from '#backend/files/pointer.ts';

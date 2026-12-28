@@ -50,7 +50,7 @@ export function eventOf(now: Now, item: number, mentioned: Mentioned, owner?: st
   const thread = record === owner ? undefined : threadOf(now, found, first);
   const { edited, deleted } = row.comment ?? {};
   const shown = filesOf(now, record, [...files, ...beside, ...(results ?? []).flatMap((one) => one.evidence ?? [])]);
-  const validations = [...now.setup.withAssets.values()].flatMap(({ extension }) => extension.validations);
+  const validations = [...now.setup.withTypes.values()].flatMap(({ extension }) => extension.validations);
   const around = { now, files: shown, validations, mentioned };
   return {
     id,

@@ -1,7 +1,7 @@
-/** The fields an extension adds to its assets, steps, results and reviews. It says with a JSON Schema what they have to be. */
+/** The fields an extension adds to its records, steps, results and reviews. It says with a JSON Schema what they have to be. */
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 import { leadsBack, walk } from './graph.ts';
-import type { AssetType, Extension } from './shapes.ts';
+import type { StagedType, Extension } from './shapes.ts';
 
 type Schemas = NonNullable<Extension['data']>;
 type Schema = NonNullable<Schemas[keyof Schemas]>;
@@ -26,7 +26,7 @@ const refsIn = (node: unknown) =>
 /** A pattern can take forever for one text. The others lead somewhere that nobody sees by reading a `$ref`. */
 const WITHOUT = new Set(['pattern', '$anchor', '$dynamicAnchor', '$dynamicRef', '$recursiveRef']);
 
-/** What would let the data of an asset keep Glopper busy forever. */
+/** What would let the data of a record keep Glopper busy forever. */
 function endless(schema: Schema): string | undefined {
   const { $id: _, ...rest } = schema;
   const word = saidIn(rest).find(
@@ -67,9 +67,9 @@ export const schemaProblems = ({ data = {} }: Pick<Extension, 'data'>): string[]
     return why === undefined ? [] : [`Invalid ${kind} data schema: ${why}`];
   });
 
-/** What is wrong with these fields of an asset, a step, a result or a review. Having none is the same as an empty object. */
+/** What is wrong with these fields of a record, a step, a result or a review. Having none is the same as an empty object. */
 export function dataProblems(
-  { data: schemas }: AssetType,
+  { data: schemas }: StagedType,
   kind: (typeof KINDS)[number],
   { data }: { readonly data?: unknown },
   place: string,

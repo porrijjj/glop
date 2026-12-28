@@ -34,7 +34,7 @@ export const fileType = z
     ),
     /** The page can show one straight from another website, so an address with such an ending is one too. */
     linked: z.boolean().exactOptional(),
-    /** Whether one can be the cover of an asset. */
+    /** Whether one can be the cover of a record. */
     cover: z.boolean(),
     /** The JavaScript that measures one, and says a spot in it in words. */
     backend: path.exactOptional(),

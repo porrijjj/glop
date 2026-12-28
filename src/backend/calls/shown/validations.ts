@@ -4,14 +4,14 @@ import { keyOf } from '#backend/rules/plan.ts';
 import type { StepWorkflow } from '#backend/rules/steps.ts';
 import { resultsFor, validationsFor } from '#backend/rules/validations.ts';
 import type { Reports } from './reports.ts';
-import type { AssetHere } from './saved.ts';
+import type { StagedHere } from './saved.ts';
 import type { Step } from './stages.ts';
 
 /** The validations that apply to a step, each with what it found. */
-function validationsOf({ type, asset }: AssetHere, found: StepWorkflow, reports: Reports) {
+function validationsOf({ type, work }: StagedHere, found: StepWorkflow, reports: Reports) {
   const { step, revision } = found;
   const report = step.report ?? { revision, results: [] };
-  return validationsFor(type, asset, step).map((validation) => {
+  return validationsFor(type, work, step).map((validation) => {
     const { id, name, proves, required, evidence } = validation;
     const outcome = validationOutcome(validation, found);
     const results = reports.results(report, resultsFor([validation], step), handedIn(step));
@@ -29,7 +29,7 @@ function reopenedIn(found: StepWorkflow): Pick<Step, 'reopened'> {
 }
 
 /** What was found about a step. */
-export function foundOf(own: AssetHere, found: StepWorkflow, reports: Reports) {
+export function foundOf(own: StagedHere, found: StepWorkflow, reports: Reports) {
   const { step } = found;
   const review = step.report?.review;
   const validations = validationsOf(own, found, reports);

@@ -21,8 +21,8 @@ const usesOf = (installed: Installed): ReadonlySet<string> =>
 function everythingOf(installed: Installed, own: readonly OwnProperty[]) {
   const uses = usesOf(installed);
   const properties = addedBy({ properties: [...own] }, installed, { uses, without: new Map(), lost: [] });
-  // The lists of all assets are only there with an extension that has some, so there is always one here
-  const extensions = [...usableOf(installed).flatMap(({ forAssets }) => forAssets ?? []), withoutRules('', '')];
+  // The lists of all records with stages are only there with an extension that has some, so there is always one here
+  const extensions = [...usableOf(installed).flatMap(({ forWork }) => forWork ?? []), withoutRules('', '')];
   return listsOf({ statuses: [], extensions }, properties);
 }
 

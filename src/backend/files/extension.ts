@@ -5,7 +5,7 @@
 import { z } from 'zod';
 import { address } from '#calls/shapes/address.ts';
 import { extensionProblems, rowProblems, typesOf } from '#backend/rules/extension.ts';
-import { broughtForAssets, forAssets, type ForAssets } from './for-assets.ts';
+import { broughtForWork, forWork, type ForWork } from './for-work.ts';
 import { broughtForPage, type ForPage, forPage, NOTHING_FOR_PAGE, pageProblems, strangeIcons } from './for-page.ts';
 import { parsed, saved, Unreadable, withoutNumber } from './json.ts';
 import { hash, path, text, version, word } from './pieces.ts';
@@ -50,7 +50,7 @@ const extension = z
     ...about,
     /** What to read first. It can lead to others beside it. */
     guide: path.exactOptional(),
-    ...forAssets,
+    ...forWork,
     ...forPage,
     /** What has to run once, in its folder, before its tools can, and again when the file changes that says what it gets. */
     prepare: z.array(z.strictObject({ run: command, lock: path })).exactOptional(),
@@ -83,13 +83,13 @@ export interface InstalledExtension extends ForPage {
   readonly origin: 'Glopper' | 'elsewhere' | { readonly repo: string };
   /** What an agent reads first, from its folder. */
   readonly guide: string | undefined;
-  /** What it brings to make assets with. None when it has no asset types, or when nobody can use it. */
-  readonly forAssets: ForAssets | undefined;
+  /** What it brings to make records with. None when it has no types, or when nobody can use it. */
+  readonly forWork: ForWork | undefined;
   readonly prepare: NonNullable<SavedExtension['prepare']>;
   readonly programs: NonNullable<SavedExtension['programs']>;
   /** Why nobody can use it, in one sentence. */
   readonly why: string | undefined;
-  /** What has to be corrected before anybody changes an asset of its asset types. */
+  /** What has to be corrected before anybody changes a record of its types. */
   readonly problems: readonly string[];
 }
 
@@ -102,7 +102,7 @@ export const nothingIn = (id: string, folder: string): InstalledExtension => ({
   about: undefined,
   origin: 'Glopper',
   guide: undefined,
-  forAssets: undefined,
+  forWork: undefined,
   ...NOTHING_FOR_PAGE,
   prepare: [],
   programs: {},
@@ -166,7 +166,7 @@ export function extensionIn(id: string, folder: string, content: string): Instal
   const strange = strangeIcons(said);
   if (strange.length > 0) return unread(strange);
   const { name, version: its, about: when, guide, prepare = [], programs = {} } = said;
-  const brings = broughtForAssets(said);
+  const brings = broughtForWork(said);
   const drawn = broughtForPage(said);
   return {
     ...none,
@@ -174,7 +174,7 @@ export function extensionIn(id: string, folder: string, content: string): Instal
     version: its,
     about: when,
     guide,
-    forAssets: brings.asset_types.length > 0 ? brings : undefined,
+    forWork: brings.asset_types.length > 0 ? brings : undefined,
     ...drawn,
     prepare,
     programs,
@@ -187,10 +187,7 @@ export function extensionIn(id: string, folder: string, content: string): Instal
 }
 
 /** Why a tool can't run. Somebody who works on an extension can use the rest of it while one of its tools is wrong. */
-export function toolProblems(
-  { forAssets: own, prepare }: InstalledExtension,
-  tool: ForAssets['tools'][number],
-): string[] {
+export function toolProblems({ forWork: own, prepare }: InstalledExtension, tool: ForWork['tools'][number]): string[] {
   const runs = [...prepare, tool].flatMap(({ run }) =>
     (command.safeParse(run).error?.issues ?? []).map(({ message }) => `${run.join(' ')}: ${message}`),
   );

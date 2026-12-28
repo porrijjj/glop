@@ -1,9 +1,9 @@
 import { join } from 'node:path';
-import type { AssetEvent } from '#backend/files/events.ts';
-import { currentAsset } from '#backend/files/current.ts';
+import type { StagedEvent } from '#backend/files/events.ts';
+import { currentStaged } from '#backend/files/current.ts';
 import { fill, lookAt, savedAt } from '#backend/files/sample.ts';
 import { History } from '#backend/files/history.ts';
-import { goesThroughStages, type SavedAsset } from '#backend/files/read.ts';
+import { goesThroughStages, type SavedStaged } from '#backend/files/read.ts';
 import { contentOf } from './content.ts';
 import type { Random } from './random.ts';
 import { SETUP } from './sample-extension.ts';
@@ -24,14 +24,14 @@ export function following(root: string, id: string, what: 'handed in' | 'live', 
   return follows.length > 0 ? { follows } : {};
 }
 
-const typeOf = ({ subtype }: SavedAsset) => SETUP.extensionOf(subtype).types.get(subtype);
+const typeOf = ({ subtype }: SavedStaged) => SETUP.extensionOf(subtype).types.get(subtype);
 
-/** What a result or a review of the last hand-in of an asset has to name, and the results there are of it. */
+/** What a result or a review of the last hand-in of a record has to name, and the results there are of it. */
 function lastHandIn(root: string, id: string) {
   const saved = savedIn(root, id);
   const history = new History(saved.events);
   const last = saved.events.findLast((event) => event.what === 'handed in');
-  const judged = last && history.judged(last.step, currentAsset(typeOf(saved), saved, SETUP.team, history).today);
+  const judged = last && history.judged(last.step, currentStaged(typeOf(saved), saved, SETUP.team, history).today);
   if (!judged) throw new Error(`${id} has nothing handed in`);
   return { ...judged, results: judged.results.map((one) => one.id) };
 }
@@ -44,7 +44,7 @@ export function judge(
 ): void {
   const { names, results: seen, reviews } = lastHandIn(root, id);
   let results = seen;
-  const happened = (event: AssetEvent) => fill(root, (all) => all.happened(place, event));
+  const happened = (event: StagedEvent) => fill(root, (all) => all.happened(place, event));
   const who = { name: 'Cy' }; // nobody reviews their own work
   const validate = () => {
     const outcome = random.one(['pass', 'fail', 'open'] as const);

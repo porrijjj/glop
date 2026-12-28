@@ -52,7 +52,7 @@ export function allWithOrigins<Made extends Files>(files: Made, instead: (path: 
 /** Files as they were handed in, and with what their sources and tools were then in place of the names of those. Nothing when nobody knows them. */
 export type Views = readonly View[];
 
-/** `known` has the fingerprints of all other files of the asset at that moment. */
+/** `known` has the fingerprints of all other files of the record at that moment. */
 export function viewsOf(files: Files, known: ReadonlyMap<string, string>): Views {
   const own = printsOf(files);
   return [files, allWithOrigins(files, (path) => own.get(path) ?? known.get(path) ?? path)].map(viewOf);

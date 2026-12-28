@@ -1,5 +1,5 @@
 /**
- * What can happen to a task or an asset. Each event is a file of its own that nobody ever changes, so it leaves out what it
+ * What can happen to any work. Each event is a file of its own that nobody ever changes, so it leaves out what it
  * has nothing to say about. `formats.ts` says what the number is.
  */
 import { z } from 'zod';
@@ -38,7 +38,7 @@ const signed = <What extends string, Shape extends z.ZodRawShape>(what: What, sh
 const said = {
   text: text.exactOptional(),
   /**
-   * The file of an asset it is about, exactly as it was. Only the type of the file knows what a spot in it says, so any is
+   * The file of a record it is about, exactly as it was. Only the type of the file knows what a spot in it says, so any is
    * valid here.
    */
   file: z.strictObject({ step, path, sha256: hash, spot: anything.exactOptional() }).exactOptional(),
@@ -76,10 +76,10 @@ const listing = <Shown extends z.ZodType>(shown: Shown) =>
 /** A task has a copy of its own of each file somebody shows. */
 const commentOnTask = comment(event('commented', { ...said, files: listing(file) }));
 /**
- * One that lies in the folder of the asset stays there, and its fingerprint says what somebody showed. Of any other the
+ * One that lies in the folder of the record stays there, and its fingerprint says what somebody showed. Of any other the
  * comment has a copy of its own, as on a task, and that one has none.
  */
-const commentOnAsset = comment(event('commented', { ...said, files: listing(z.union([kept, file])) }));
+const commentOnStaged = comment(event('commented', { ...said, files: listing(z.union([kept, file])) }));
 
 /** Whoever wrote a comment has written it anew. The files it shows stay, and only with some can it be without words. */
 const commentEdited = signed('comment edited', { comment: id, text: text.exactOptional() });
@@ -159,7 +159,7 @@ const judged = {
 };
 
 /** What can happen to work that goes through stages. */
-export const assetEvent = saved(
+export const stagedEvent = saved(
   EVENT,
   z.discriminatedUnion('what', [
     event('created', {}),
@@ -202,7 +202,7 @@ export const assetEvent = saved(
       results: z.array(id),
       evidence: z.array(kept).min(1).readonly().exactOptional(),
     }),
-    commentOnAsset,
+    commentOnStaged,
     commentEdited,
     commentDeleted,
     answered,
@@ -217,7 +217,7 @@ export const assetEvent = saved(
 
 /** The way they are saved. */
 export type SavedTaskEvent = z.infer<typeof taskEvent.says>;
-export type SavedAssetEvent = z.infer<typeof assetEvent.says>;
+export type SavedStagedEvent = z.infer<typeof stagedEvent.says>;
 
 /** What became of a comment since. A deleted one has no words, no files and no question any more. */
 interface Since {
@@ -244,4 +244,4 @@ type Known<Event extends { what: string }> =
   | Exclude<Event, { what: 'commented' | OfComment }>
   | (Extract<Event, { what: 'commented' }> & Since);
 export type TaskEvent = Known<SavedTaskEvent>;
-export type AssetEvent = Known<SavedAssetEvent>;
+export type StagedEvent = Known<SavedStagedEvent>;

@@ -1,15 +1,15 @@
-/** Goes through everything that happened to an asset, and says after each event where its steps stood. */
+/** Goes through everything that happened to a record, and says after each event where its steps stood. */
 import type { ExtensionHere, Setup } from '#backend/cache/setup.ts';
-import { assetAfter, type CurrentAsset } from '#backend/files/current.ts';
+import { stagedAfter, type CurrentStaged } from '#backend/files/current.ts';
 import { History } from '#backend/files/history.ts';
-import type { SavedAsset } from '#backend/files/read.ts';
-import { assetStatus } from '#backend/rules/asset.ts';
+import type { SavedStaged } from '#backend/files/read.ts';
+import { stagedStatus } from '#backend/rules/staged.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
 import { workflowThen, type WorkflowProgress } from '#backend/rules/steps.ts';
 
-type Event = SavedAsset['events'][number];
+type Event = SavedStaged['events'][number];
 
-/** Where an asset stood. */
+/** Where a record stood. */
 interface Then {
   /** Its status, unless somebody canceled it. */
   readonly status: string | undefined;
@@ -23,8 +23,8 @@ const NOTHING: Then = { status: undefined, steps: new Map(), handedIn: new Set()
 /** What can change where a step stands. */
 const MOVES: ReadonlySet<Event['what']> = new Set(['created', 'live', 'handed in', 'validated', 'reviewed']);
 
-/** What the asset is now, with its files as they were handed in. */
-export type Now = Pick<CurrentAsset, 'asset' | 'ever'>;
+/** What the record is now, with its files as they were handed in. */
+export type Now = Pick<CurrentStaged, 'work' | 'ever'>;
 
 export interface Moment {
   readonly event: Event;
@@ -35,7 +35,7 @@ export interface Moment {
 }
 
 export function* replay(
-  saved: SavedAsset,
+  saved: SavedStaged,
   { types }: ExtensionHere,
   { users }: Pick<Setup, 'users'>,
 ): Generator<Moment> {
@@ -53,11 +53,11 @@ export function* replay(
   function standing(): Then {
     if (!type) return NOTHING;
     try {
-      const { asset } = assetAfter(type, saved, users, history);
-      const steps = workflowThen(type, asset);
+      const { work } = stagedAfter(type, saved, users, history);
+      const steps = workflowThen(type, work);
       const own = Array.from(steps);
       return {
-        status: assetStatus(type, asset, steps).status,
+        status: stagedStatus(type, work, steps).status,
         steps: new Map(own.map(([key, { workflow }]) => [key, workflow])),
         handedIn: new Set(own.filter(([, { step }]) => step.files).map(([key]) => key)),
       };

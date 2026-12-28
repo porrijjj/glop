@@ -23,8 +23,8 @@ interface Help {
 }
 
 /** Every validation and tool there is. */
-export const helpIn = ({ withAssets }: Setup): Help[] =>
-  Array.from(withAssets.values(), ({ extension }) =>
+export const helpIn = ({ withTypes }: Setup): Help[] =>
+  Array.from(withTypes.values(), ({ extension }) =>
     (['validations', 'tools'] as const).flatMap((kind) =>
       extension[kind].map((one) => ({ id: `${extension.id}.${kind}/${one.id}`, kind, extension, one })),
     ),

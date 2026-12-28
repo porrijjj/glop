@@ -128,7 +128,7 @@ export const give = (values: formats.Task['properties']) =>
   });
 export const tag = (id: string) =>
   saving((all, { lantern }) => {
-    all.edit(formats.asset, places.textOf(lantern.place), ({ properties, ...now }) => ({
+    all.edit(formats.staged, places.textOf(lantern.place), ({ properties, ...now }) => ({
       ...now,
       properties: { ...properties, tags: ['cakes/small', id] },
     }));

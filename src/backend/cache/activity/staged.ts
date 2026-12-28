@@ -1,7 +1,7 @@
-/** Everything that happened to an asset. */
+/** Everything that happened to a record with stages. */
 import type { Item } from '#backend/cache/item.ts';
 import type { ExtensionHere, Setup } from '#backend/cache/setup.ts';
-import type { SavedAsset } from '#backend/files/read.ts';
+import type { SavedStaged } from '#backend/files/read.ts';
 import { reviewedAs, saidOf, type WorkflowProgress } from '#backend/rules/steps.ts';
 import { filesThen } from './beside.ts';
 import { answerHappening, commentHappening, type Commented, fileNames, questionsOf } from './comments.ts';
@@ -14,18 +14,18 @@ type Event<What> = Extract<Moment['event'], { what: What }>;
 type Common = Pick<Happening, 'id' | 'at' | 'order' | 'who'>;
 
 class Told {
-  readonly #saved: SavedAsset;
+  readonly #saved: SavedStaged;
   readonly #setup: Setup;
   readonly #ever: Now['ever'];
   readonly #nameOf: (step: string) => string;
-  /** The ID that a status of assets has in the project. */
+  /** The ID that a status of records with stages has in the project. */
   readonly #statusId: (own: string) => string;
   readonly #here: ExtensionHere;
   readonly #comments: ReadonlyMap<string, Commented>;
   readonly #questions: ReturnType<typeof questionsOf>;
   readonly #names: ReadonlyMap<string, string>;
 
-  constructor(saved: SavedAsset, { asset, ever }: Now, here: ExtensionHere, setup: Setup) {
+  constructor(saved: SavedStaged, { work, ever }: Now, here: ExtensionHere, setup: Setup) {
     const { collections } = setup;
     this.#saved = saved;
     this.#setup = setup;
@@ -35,7 +35,7 @@ class Told {
     this.#here = here;
     this.#comments = new Map(saved.events.flatMap((one) => (one.what === 'commented' ? [[one.id, one]] : [])));
     this.#questions = questionsOf(saved, setup);
-    this.#names = fileNames(asset);
+    this.#names = fileNames(work);
   }
 
   /** What an event says itself. None when it changed nothing worth telling. */
@@ -76,7 +76,7 @@ class Told {
     return (this.#comments.get(one?.answers ?? '') ?? one)?.file?.step;
   }
 
-  /** Where that step stood, or else the asset. */
+  /** Where that step stood, or else the record. */
   #then(step: string | undefined, { after, history }: Moment): Pick<Happening, 'status' | 'workflow'> {
     if (step !== undefined) {
       const workflow = after.steps.get(step);
@@ -150,7 +150,7 @@ class Told {
  * Tells what a fork has from its origin, which happened there and not to the fork: the hand-ins it names, and what was found
  * about them. Whatever is found about them later either takes the place of that, or happened when its name says.
  */
-function copiedIn({ text: { fork } }: SavedAsset): (event: Moment['event']) => boolean {
+function copiedIn({ text: { fork } }: SavedStaged): (event: Moment['event']) => boolean {
   const handIns = new Set(Object.values(fork?.inherited ?? {}));
   return (event) =>
     event.what === 'handed in'
@@ -161,7 +161,7 @@ function copiedIn({ text: { fork } }: SavedAsset): (event: Moment['event']) => b
         event.follows === undefined;
 }
 
-export function assetEvents(saved: SavedAsset, now: Now, here: ExtensionHere, setup: Setup): Item[] {
+export function stagedEvents(saved: SavedStaged, now: Now, here: ExtensionHere, setup: Setup): Item[] {
   const told = new Told(saved, now, here, setup);
   const isCopied = copiedIn(saved);
   return Array.from(replay(saved, here, setup), (moment) =>

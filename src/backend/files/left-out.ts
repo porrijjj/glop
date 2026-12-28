@@ -2,12 +2,12 @@
 import { addressOf, handedIn, isAddress } from '#backend/rules/files.ts';
 import { keyOf } from '#backend/rules/plan.ts';
 import type { Step } from '#backend/rules/shapes.ts';
-import type { CurrentAsset } from './current.ts';
+import type { CurrentStaged } from './current.ts';
 import type { Inherited } from './fork.ts';
-import type { SavedAsset } from './read.ts';
+import type { SavedStaged } from './read.ts';
 import type { LeftOut } from './without-wrong.ts';
 
-/** With each file as it is called in the project, for an asset with its files in this folder. */
+/** With each file as it is called in the project, for a record with its files in this folder. */
 export const namedIn = (folder: string | undefined, leftOut: readonly LeftOut[]): LeftOut[] =>
   leftOut.map(({ file, why }) => {
     if (file === undefined) return { why };
@@ -16,10 +16,10 @@ export const namedIn = (folder: string | undefined, leftOut: readonly LeftOut[])
 
 /**
  * The wrong values in these events, each once, about files that `isTaken` picks. One that is about none can be a link without an address.
- * `undefined` stands for what the asset itself says.
+ * `undefined` stands for what the record itself says.
  */
 function leftOutIn(
-  { folder, leftOut = [] }: Pick<SavedAsset, 'folder' | 'leftOut'>,
+  { folder, leftOut = [] }: Pick<SavedStaged, 'folder' | 'leftOut'>,
   events: Iterable<string | undefined>,
   isTaken: (file: string | undefined) => boolean = () => true,
 ): LeftOut[] {
@@ -29,8 +29,8 @@ function leftOutIn(
 }
 
 /** The step somebody goes on with. */
-interface GoingOn extends Pick<CurrentAsset, 'history'> {
-  readonly saved: SavedAsset;
+interface GoingOn extends Pick<CurrentStaged, 'history'> {
+  readonly saved: SavedStaged;
   readonly step: Step;
 }
 
@@ -52,7 +52,7 @@ export function leftOutOf({ saved, step, history }: GoingOn, named: ReadonlyMap<
 }
 
 /** What a fork lacks of its origin: what is wrong in the events it gets, and in what its files were made from. */
-export const leftOutOfFork = (saved: SavedAsset, { told, behind }: Inherited): LeftOut[] => [
+export const leftOutOfFork = (saved: SavedStaged, { told, behind }: Inherited): LeftOut[] => [
   ...leftOutIn(saved, told),
   ...behind.flatMap(({ event, file }) => leftOutIn(saved, [event], (one) => one === file.path)),
 ];

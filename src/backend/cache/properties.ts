@@ -17,7 +17,7 @@ export interface Choice {
   readonly category?: Category;
   /** Nobody gives it to a record, so it is only there while a record has it. */
   readonly onlyUsed?: true;
-  /** The asset types it goes with. Without them it goes with any. */
+  /** The types it goes with. Without them it goes with any. */
   readonly types?: readonly string[];
 }
 

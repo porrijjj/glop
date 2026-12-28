@@ -1,19 +1,18 @@
 /** Which validations and tools are for a step, and what the results of its report come to. */
 import { addressOf } from './files.ts';
-import { suitsAsset } from './asked.ts';
-import type { Asset, AssetType, Outcome, Result, Step, Tool, Validation } from './shapes.ts';
+import { suitsWork } from './asked.ts';
+import type { StagedWork, StagedType, Outcome, Result, Step, Tool, Validation } from './shapes.ts';
 
-const suits = (one: Validation | Tool, asset: Asset, step: Step) =>
-  one.stages.includes(step.stage) && suitsAsset(one, asset);
+const suits = (one: Validation | Tool, work: StagedWork, step: Step) =>
+  one.stages.includes(step.stage) && suitsWork(one, work);
 
-export const validationsFor = (type: AssetType, asset: Asset, step: Step): Validation[] =>
+export const validationsFor = (type: StagedType, work: StagedWork, step: Step): Validation[] =>
   type.validations.filter(
-    (validation) =>
-      validation.on.includes(step.part === undefined ? 'whole' : 'part') && suits(validation, asset, step),
+    (validation) => validation.on.includes(step.part === undefined ? 'whole' : 'part') && suits(validation, work, step),
   );
 
-export const toolsFor = (type: AssetType, asset: Asset, step: Step): Tool[] =>
-  type.tools.filter((tool) => suits(tool, asset, step));
+export const toolsFor = (type: StagedType, work: StagedWork, step: Step): Tool[] =>
+  type.tools.filter((tool) => suits(tool, work, step));
 
 /**
  * The results that count: of a validation that applies, also one that asks for evidence only since then. The others stay in
@@ -42,7 +41,7 @@ export function withoutResult(validations: readonly Validation[], step: Step): V
 }
 
 /** The validations with an open result, for a type where one keeps a step from being approved. */
-export const unsettled = ({ approval }: AssetType, validations: readonly Validation[], step: Step): Validation[] => {
+export const unsettled = ({ approval }: StagedType, validations: readonly Validation[], step: Step): Validation[] => {
   if (approval.open_results !== 'block') return [];
   const results = resultsFor(validations, step);
   return validations.filter((validation) => outcomeOf(validation, results) === 'open');

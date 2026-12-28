@@ -6,7 +6,7 @@ import { extensionOf, ownId } from '#backend/rules/whole-ids.ts';
 import type { ExtensionHere } from './extension-here.ts';
 import { type Setup, userWith } from './setup.ts';
 
-type Named = Pick<Setup, 'statuses' | 'users' | 'properties' | 'withAssets'>;
+type Named = Pick<Setup, 'statuses' | 'users' | 'properties' | 'withTypes'>;
 type Extension = ExtensionHere['extension'];
 type Rows = readonly { readonly id: string; readonly name: string }[];
 
@@ -15,8 +15,8 @@ const nameIn = (all: Rows | undefined, id: string) => all?.find((one) => one.id 
 /** That of something an extension brings, by its whole ID. */
 const broughtIn =
   (rowsOf: (extension: Extension) => Rows) =>
-  ({ withAssets }: Named, whole: string) => {
-    const here = withAssets.get(extensionOf(whole));
+  ({ withTypes }: Named, whole: string) => {
+    const here = withTypes.get(extensionOf(whole));
     return nameIn(here && rowsOf(here.extension), ownId(whole)) ?? ownId(whole);
   };
 

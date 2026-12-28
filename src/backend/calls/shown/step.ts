@@ -1,4 +1,4 @@
-/** A step of an asset with everything somebody needs to work on it or to review it. */
+/** A step of a record with everything somebody needs to work on it or to review it. */
 import { approvalProblems, choicesNeeded } from '#backend/rules/notes.ts';
 import { keyOf } from '#backend/rules/plan.ts';
 import { contentOf, currentReport } from '#backend/rules/revision.ts';
@@ -6,7 +6,7 @@ import { standing, type StepWorkflow } from '#backend/rules/steps.ts';
 import { toolsFor } from '#backend/rules/validations.ts';
 import type { Reports } from './reports.ts';
 import { jsonOf } from './results.ts';
-import type { AssetHere } from './saved.ts';
+import type { StagedHere } from './saved.ts';
 import type { Step } from './stages.ts';
 import { foundOf } from './validations.ts';
 
@@ -25,8 +25,8 @@ const madeOf = ({ step, revision }: StepWorkflow, by: StepWorkflow['step']['make
 };
 
 /** Whether a step has other files now than were handed in for it. */
-function isEdited({ asset, recorded }: AssetHere, key: string): boolean {
-  const [now, then] = [asset, recorded].map(({ steps }) => steps.find((one) => keyOf(one) === key));
+function isEdited({ work, recorded }: StagedHere, key: string): boolean {
+  const [now, then] = [work, recorded].map(({ steps }) => steps.find((one) => keyOf(one) === key));
   return now?.files !== undefined && then !== undefined && contentOf(now) !== contentOf(then);
 }
 
@@ -34,25 +34,25 @@ function isEdited({ asset, recorded }: AssetHere, key: string): boolean {
  * What a review would be refused for. Nothing that was found about earlier files counts for that. With `isFresh` it says
  * nothing about validations, since that would give away what others found.
  */
-function needsOf(own: AssetHere, found: StepWorkflow, isFresh: boolean): string[] {
+function needsOf(own: StagedHere, found: StepWorkflow, isFresh: boolean): string[] {
   const { report: _, ...step } = found.step;
-  const { type, asset } = own;
+  const { type, work } = own;
   const isCurrent = currentReport(found.step, found.revision) !== undefined;
   const needs = isFresh
-    ? choicesNeeded(standing(type, asset, step, found.revision))
-    : approvalProblems(type, asset, isCurrent ? found : { ...found, step });
+    ? choicesNeeded(standing(type, work, step, found.revision))
+    : approvalProblems(type, work, isCurrent ? found : { ...found, step });
   return [...(isEdited(own, keyOf(step)) ? ['hand in the current files first'] : []), ...needs].map(sentence);
 }
 
 /** `stage` is its stage by the ID that has in the project, and `before` the steps whose approvals matter to it. */
 export function stepOf(
-  own: AssetHere,
+  own: StagedHere,
   [key, found]: readonly [string, StepWorkflow],
   { stage, before, isFresh }: { readonly stage: string; readonly before: readonly string[]; readonly isFresh: boolean },
   files: Pick<Step, 'live' | 'files' | 'attachments'>,
   reports: Reports,
 ): Step {
-  const { asset, type } = own;
+  const { work, type } = own;
   const { step, workflow, waiting } = found;
   return {
     id: key,
@@ -62,12 +62,12 @@ export function stepOf(
     before: [...before],
     waiting: [...waiting],
     ...own.history.changedSince(key, own.today?.below.get(key) ?? [], (one) => isEdited(own, one)),
-    open: !asset.canceled && workflow !== 'waiting' && workflow !== 'done',
+    open: !work.canceled && workflow !== 'waiting' && workflow !== 'done',
     needs: needsOf(own, found, isFresh),
-    inherited: asset.fork?.inherited[key] !== undefined,
+    inherited: work.fork?.inherited[key] !== undefined,
     ...files,
     ...madeOf(found, own.history.assignee(key), reports),
-    tools: toolsFor(type, asset, step).map(({ id, name, use, args }) =>
+    tools: toolsFor(type, work, step).map(({ id, name, use, args }) =>
       Object.assign({ id, name, use }, args !== undefined && { args }),
     ),
     ...foundOf(own, found, reports),

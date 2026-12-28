@@ -3,7 +3,7 @@ import { readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { addressOf } from '#backend/rules/files.ts';
 import { History } from './history.ts';
-import { assetNow, taskNow } from './now.ts';
+import { stagedNow, taskNow } from './now.ts';
 import * as samples from './sample.ts';
 
 type Sample = samples.Sample;
@@ -13,7 +13,7 @@ export const read = (sample: Merged) => samples.read(sample, sample.merged);
 
 export function stepOf(sample: Merged, name = 'base.bake') {
   const { asset } = read(sample);
-  return asset && assetNow(asset).steps.find((one) => `${one.part ?? ''}.${one.stage}` === name);
+  return asset && stagedNow(asset).steps.find((one) => `${one.part ?? ''}.${one.stage}` === name);
 }
 export function taskOf(sample: Merged) {
   const { task: saved } = read(sample);

@@ -64,9 +64,9 @@ export const missingOfDrawn = (folder: string, what: Draws, one: Drawn): string[
 function allLost(
   look: Look,
   isReady: boolean,
-  { guide, prepare, forAssets, fileTypes, views, sections, recordTabs, propertyKinds }: InstalledExtension,
+  { guide, prepare, forWork, fileTypes, views, sections, recordTabs, propertyKinds }: InstalledExtension,
 ): string[] {
-  const { validations = [], tools = [] } = forAssets ?? {};
+  const { validations = [], tools = [] } = forWork ?? {};
   const lost = lostWith(look);
   const listed = ({ files = [] }: (typeof validations)[number] | (typeof tools)[number]) =>
     files.map((file) => addressOf(asFile(file))).filter((path) => !isAddress(path));

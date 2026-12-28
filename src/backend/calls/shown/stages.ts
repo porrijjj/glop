@@ -1,14 +1,14 @@
-/** The stages of an asset with what is in them, and why there is no file where somebody looks for one. */
+/** The stages of a record with what is in them, and why there is no file where somebody looks for one. */
 import { idsOf } from '#backend/rules/lists.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
 import type { Given } from '#calls/call.ts';
 import type { show } from '#calls/show.ts';
-import type { AssetHere } from './saved.ts';
+import type { StagedHere } from './saved.ts';
 
 export type Asset = NonNullable<Given<(typeof show)['gives']>['asset']>;
 export type Step = Asset['steps'][number];
 
-/** Something of the whole asset can be seen in it. */
+/** Something of the whole record can be seen in it. */
 const isSeen = ({ part, live, files }: Step) =>
   part === undefined && [...live, ...files].some(({ state }) => state !== 'missing');
 const hasFile = ({ live, files }: Step) => live.length + files.length > 0;
@@ -29,7 +29,7 @@ const isReviewable = (here: readonly Step[], isUnchosen: boolean) =>
 
 /** `steps` are those of all stages, which only say what is in them so far. */
 export function stagesOf(
-  { here: { extension }, stages }: AssetHere,
+  { here: { extension }, stages }: StagedHere,
   { stages: rows = [] }: StoredRecord['row'],
   steps: readonly Step[],
 ): Pick<Asset, 'opens' | 'stages' | 'steps'> {
