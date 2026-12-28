@@ -19,9 +19,9 @@ function whyNone({ shown, record, workflow, stage, step }: Props) {
   if (empty === 'in parts') {
     const type = shown.byId.typeOf(record)?.name.toLowerCase();
     const where = type === undefined ? 'here' : `for the whole ${type}`;
-    return `No file handed in ${where} yet. View individual parts under Parts.`;
+    return `No file ${where} yet. View individual parts under Parts.`;
   }
-  return empty === 'nothing' ? 'Nothing handed in yet.' : null;
+  return empty === 'nothing' ? 'No files yet.' : null;
 }
 
 export function NoFile(props: Props) {

@@ -6,7 +6,7 @@ import { useForViewer } from '#page/views/for-viewer.tsx';
 import { useTalk } from './file-talk.tsx';
 import { comparedOf, type Known } from './file-title-in.tsx';
 
-interface Props extends Pick<ComponentProps<typeof Viewer>, 'kept' | 'above' | 'tools' | 'corner' | 'talk'> {
+interface Props extends Pick<ComponentProps<typeof Viewer>, 'kept' | 'above' | 'corner' | 'talk'> {
   place: string;
   known: Known;
 }

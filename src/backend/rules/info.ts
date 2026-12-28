@@ -55,7 +55,7 @@ function valueProblems({ place, file }: Place, { definedBy, properties }: Owner)
   });
 }
 
-/** A file listed twice, such as evidence that was also handed in, needs its sources and tools only once. */
+/** A file listed twice, such as evidence that was also attached, needs its sources and tools only once. */
 function pathsByFile(places: readonly Place[]): Map<string, string[]> {
   const known = new Map<string, Pick<ListedFile, 'sources' | 'tools'>>();
   for (const { file } of places) if (!('link' in file)) known.set(file.path, { ...file, ...known.get(file.path) });

@@ -5,7 +5,7 @@ import { Tile } from '#page/pieces/shelf.tsx';
 import { Thumb } from '#page/pieces/thumb.tsx';
 import { FileTile } from './files.tsx';
 import { Grouped } from './grouped.tsx';
-import { madeFor, mainOf, type stepsAt } from './steps.ts';
+import { mainOf, type stepsAt } from './steps.ts';
 
 interface Props {
   place: string;
@@ -18,16 +18,15 @@ interface Props {
 export function PartsShelf({ place, record, parts, several }: Props) {
   const here = usePlace();
   const tiles = parts.map(({ step, name }) => {
-    const all = madeFor(step);
-    const file = mainOf(all);
-    const comments = all.reduce((sum, one) => sum + (one.comments ?? 0), 0);
+    const file = mainOf(step.files);
+    const comments = step.files.reduce((sum, one) => sum + (one.comments ?? 0), 0);
     const part = toAddress(withLink(here, { kind: 'part', record, step: step.id }));
     const href = several || !file ? part : toAddress(withLink(here, { kind: 'file', path: file.path }));
     const tile = file ? (
       <FileTile key={step.id} file={file} name={name} href={href} comments={comments} />
     ) : (
       <Tile key={step.id} name={name} {...(several && { href })}>
-        <Thumb place="tile" preview={null} icon="file" absent={{ says: 'Nothing handed in yet' }} />
+        <Thumb place="tile" preview={null} icon="file" absent={{ says: 'No files yet' }} />
       </Tile>
     );
     return { id: step.id, workflowProgress: step.workflowProgress, tile };

@@ -116,8 +116,6 @@ export const memory = {
   against: visit('against', z.string()),
   /** How the two are compared, and how far across the change from one to the other is. */
   comparison: visit('comparison', z.object({ way: z.string().optional(), cut: z.number().min(0).max(100).optional() })),
-  /** Which file of a step somebody looks at, where one is being made and one was handed in. */
-  moment: visit('moment', z.enum(['working', 'handed-in'])),
   /** The chosen comment on a file. */
   chosen: visit('chosen', z.string()),
   /** Under which event of a list somebody writes each reply, by the place of its draft. */

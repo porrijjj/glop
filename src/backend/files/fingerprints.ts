@@ -25,7 +25,7 @@ async function readAside(file: string): Promise<string> {
   return String(hash.read());
 }
 
-/** Refuses a file that isn't downloaded, since nobody can hand in or copy what isn't here. */
+/** Refuses a file that isn't downloaded, since nobody can attach or copy what isn't here. */
 export const ofDownloaded =
   (root: string, of = fingerprint) =>
   (file: string): string => {

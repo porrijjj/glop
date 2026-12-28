@@ -7,7 +7,7 @@ import type { Shown } from './facts.tsx';
 import { Files } from './files.tsx';
 import type { Opened } from './folds.ts';
 import { Behind, outcomes } from './results.tsx';
-import { decidedBy, waitedFor, madeFor, type Step } from './steps.ts';
+import { decidedBy, waitedFor, type Step } from './steps.ts';
 import { ByReviewer } from './who.tsx';
 
 /** A step, and what it is called where there are several. */
@@ -38,7 +38,8 @@ const joined = (all: readonly (string | undefined)[]) => all.filter(Boolean).joi
 
 /** What a result is about. A file that was replaced since says so. */
 function aboutOf({ where, file }: Seen, { step, of }: Named) {
-  const name = file === undefined ? undefined : madeFor(step).find(({ path }) => path === file.path)?.name;
+  const name =
+    file === undefined ? undefined : [...step.files, ...step.supporting].find(({ path }) => path === file.path)?.name;
   return joined([of, where, name ?? (file === undefined ? undefined : `Replaced file: ${file.name}`)]);
 }
 
@@ -86,9 +87,15 @@ export const ran = (shown: Shown, steps: readonly Named[], opened: Opened, place
     });
     const { outcome: group } = step;
     if (!group || !step.review) return found;
-    const { finding, evidence, ...by } = step.review;
+    const { note, evidence, ...by } = step.review;
     const row = (
-      <Finding key={`${step.id} review`} name="Review" {...about} says={says(finding)} fold={foldAt(group, 'review')}>
+      <Finding
+        key={`${step.id} review`}
+        name="Review"
+        {...about}
+        says={note !== undefined && says(note)}
+        fold={foldAt(group, 'review')}
+      >
         <div className="grid gap-3">
           {evidence.length > 0 && (
             <div className="mt-2">
@@ -102,8 +109,8 @@ export const ran = (shown: Shown, steps: readonly Named[], opened: Opened, place
     return [...found, { group, row }];
   });
 
-const verdicts = {
-  approved: { name: 'Approved', tone: 'green' },
+const looks = {
+  done: { name: 'Done', tone: 'green' },
   'needs changes': { name: 'Needs changes', tone: 'red' },
 } as const;
 
@@ -141,11 +148,9 @@ export function notYet(shown: Shown, steps: readonly Named[], opened: Opened, pl
     const { id, name, proves } = validation;
     const own = steps.filter(({ step }) => step.validations.some((one) => one.id === id && one.outcome === undefined));
     const behind = own.flatMap((one) =>
-      one.step.validations
-        .filter((same) => same.id === id)
-        .flatMap(({ results }) =>
-          results.map((r, i) => resultOf(shown, r, one, true, `${place}/${one.step.id}/${id}/${i}`)),
-        ),
+      (one.step.since?.results ?? [])
+        .filter((result) => result.validation === id)
+        .map((result, i) => resultOf(shown, result, one, true, `${place}/${one.step.id}/${id}/${i}`)),
     );
     return rowOf({ id, name, proves, how: decidedBy(validation) }, own, behind);
   });
@@ -162,15 +167,15 @@ export function notYet(shown: Shown, steps: readonly Named[], opened: Opened, pl
   ];
 }
 
-/** A review that no longer counts says its own verdict. */
+/** A review that no longer counts says what it set. */
 const outdated = (shown: Shown, { step: { id, review }, of }: Named) =>
   review
     ? [
         <Result
           key={id}
-          outcome={verdicts[review.verdict]}
+          outcome={looks[review.status]}
           {...(of !== undefined && { about: of })}
-          says={saysBehind(review.finding)}
+          says={review.note !== undefined && saysBehind(review.note)}
         >
           {review.evidence.length > 0 && <Files files={review.evidence} />}
           <ByReviewer shown={shown} {...review} />
