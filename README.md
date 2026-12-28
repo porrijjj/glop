@@ -83,15 +83,8 @@ Everything runs on your own computer, with no account and nothing to host. Your 
 
 ## Installation
 
-Glopper is a Windows pre-release that you build from source for now. See [Setup](docs/setup.md) for the two programs to install before running these commands:
+Glopper is an early beta for Windows only. Download and run `install-glopper.exe` from the [Releases](https://github.com/porrijjj/glopper/releases) page, then open your project folder in the app. Windows warns because the installer is not signed; click **More info**, then **Run anyway**.
 
-```sh
-git clone https://github.com/porrijjj/glopper.git
-cd glopper
-npm ci
-npm run installer
-```
-
-Then run `dist/installer/install-glopper.exe` and open your project folder in the app.
+See [Setup](docs/setup.md) for first-time setup, updates, and building from source.
 
 More: [Quick start](docs/quick-start.md) · [All docs](docs/README.md)
