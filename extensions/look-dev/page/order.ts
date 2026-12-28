@@ -23,7 +23,7 @@ export const BASICS: Sections = {
   fields: ['text-box', 'search'],
   entries: ['entry'],
   skeletons: ['skeleton'],
-  overlays: ['menu', 'panel', 'fold', 'edge', 'to-top'],
+  overlays: ['menu', 'panel', 'emoji', 'emoji-picker', 'fold', 'edge', 'to-top'],
   messages: ['notice', 'toast', 'says', 'middle'],
 };
 
@@ -40,7 +40,17 @@ export const RECORDS: Sections = {
   'one-record': ['record-name', 'glance', 'card', 'facts', 'row', 'table'],
   types: ['face'],
   'open-record': ['section'],
-  activity: ['timeline', 'event-line', 'comment', 'comment-words', 'question', 'finding'],
+  activity: [
+    'timeline',
+    'event-line',
+    'comment',
+    'comment-words',
+    'comment-bar',
+    'reactions',
+    'names',
+    'question',
+    'finding',
+  ],
   problems: [],
 };
 

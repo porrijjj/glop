@@ -1,7 +1,6 @@
 /** The line that ends every event, comment and review, and what else is known about it. */
 import { useId, type ComponentProps } from 'react';
 import { Button } from './button.tsx';
-import { CopyLink } from './copy-link.tsx';
 import { QuietLine, type Fact } from './facts.tsx';
 import { Pairs } from './named-facts.tsx';
 import { Panel, useOpen } from './panel.tsx';
@@ -19,22 +18,16 @@ export interface EventLineProps {
   note?: string | undefined;
   /** Everything else that is known, behind a button. */
   info?: Info;
-  /** The record link of what this line ends. */
-  link?: string;
 }
 
-export function EventLine({ facts = NONE, at, how, edited = false, note, info, link }: EventLineProps) {
+export function EventLine({ facts = NONE, at, how, edited = false, note, info }: EventLineProps) {
   const words = [
     { id: 'at', value: <Time at={at} {...(how && { how })} /> },
     ...(edited ? [{ id: 'edited', value: 'Edited' }] : []),
   ];
-  const end = (
-    <>
-      {info && info.length > 0 && <EventInfo facts={info} />}
-      {link !== undefined && <CopyLink link={link} place="line" />}
-    </>
+  return (
+    <QuietLine facts={[...facts, ...words]} note={note} end={info && info.length > 0 && <EventInfo facts={info} />} />
   );
-  return <QuietLine facts={[...facts, ...words]} note={note} end={end} />;
 }
 const NONE: readonly Fact[] = [];
 

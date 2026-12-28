@@ -18,7 +18,7 @@ interface OtherProps {
   leave: () => void;
 }
 
-interface Props extends OtherProps, Answering {
+interface Props extends OtherProps, Pick<Answering, 'opening' | 'box'> {
   shown: Shown;
   record: RecordId;
   question: Asks;

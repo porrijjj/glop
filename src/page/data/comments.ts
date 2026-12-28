@@ -186,19 +186,16 @@ export function useSettling(record: RecordId, { id: comment, resolved }: Pick<Co
   return { failed, press };
 }
 
-/** Chooses an option of a question, or takes that back without one. */
-export function useAnswer(record: RecordId, comment: CommentId) {
-  const { ask, refresh } = useConnection();
-  const signed = { ...useSigned(record), comment };
-  const { mutateAsync: answer } = useMutation(ask.answer.mutationOptions());
-  const { mutateAsync: takeBack } = useMutation(ask.deleteAnswer.mutationOptions());
+/** For what one click saves. Another one does nothing until that is done. */
+function useClicking() {
+  const { refresh } = useConnection();
   const isGoing = useRef(false);
   const [failed, setFailed] = useState<string>();
-  const press = async (option?: string) => {
+  const save = async (change: () => Promise<{ version: string }>) => {
     if (isGoing.current) return;
     isGoing.current = true;
     try {
-      const { version } = await (option === undefined ? takeBack(signed) : answer({ ...signed, option }));
+      const { version } = await change();
       setFailed(undefined);
       refresh(version);
     } catch (error) {
@@ -207,6 +204,29 @@ export function useAnswer(record: RecordId, comment: CommentId) {
       isGoing.current = false;
     }
   };
+  return { failed, save };
+}
+
+/** Chooses an option of a question, or takes that back without one. */
+export function useAnswer(record: RecordId, comment: CommentId) {
+  const { ask } = useConnection();
+  const signed = { ...useSigned(record), comment };
+  const { mutateAsync: answer } = useMutation(ask.answer.mutationOptions());
+  const { mutateAsync: takeBack } = useMutation(ask.deleteAnswer.mutationOptions());
+  const { failed, save } = useClicking();
+  const press = (option?: string) =>
+    save(() => (option === undefined ? takeBack(signed) : answer({ ...signed, option })));
+  return { failed, press };
+}
+
+/** Puts an emoji on what somebody wrote, or takes back yours. */
+export function useReacting(record: RecordId, comment: CommentId) {
+  const { ask } = useConnection();
+  const signed = { ...useSigned(record), comment };
+  const { mutateAsync: react } = useMutation(ask.react.mutationOptions());
+  const { mutateAsync: takeBack } = useMutation(ask.deleteReaction.mutationOptions());
+  const { failed, save } = useClicking();
+  const press = (emoji: string, isThere: boolean) => save(() => (isThere ? takeBack : react)({ ...signed, emoji }));
   return { failed, press };
 }
 

@@ -1,7 +1,18 @@
 /** What people say in the examples. Somebody can answer it, and it is gone with the tab. */
 import { useState } from 'react';
-import { ByWhom, Comment, comment, CommentWords, type File, Markdown, type Talk, useShown } from '#page/for-pieces.ts';
+import {
+  ByWhom,
+  Comment,
+  comment,
+  type CommentWordsProps,
+  CommentWords,
+  type File,
+  Markdown,
+  type Talk,
+  useShown,
+} from '#page/for-pieces.ts';
 import { Asked, type Asks, OTHER } from './question.tsx';
+import { useReacted, type Reacted } from './reactions.tsx';
 import { names } from './records.ts';
 
 type Said = Talk['comments'][number];
@@ -83,12 +94,23 @@ interface RemarkProps {
   about: string | undefined;
   /** What it asks. Left out when that is nothing. */
   asks?: Asks;
+  /** What was chosen for it, and for each reply. */
+  reacted?: readonly Reacted[];
+}
+
+/** Of a comment that isn't there. */
+const LINK = 'glopper://saltport/harbor-banner-b2ftttcx97/k7wq2m9xtd';
+
+/** A reply that you can react to. */
+function Reply({ start, ...words }: Omit<CommentWordsProps, 'kind' | 'reactions'> & { start: Reacted | undefined }) {
+  return <CommentWords kind="reply" reactions={useReacted(start)} link={LINK} {...words} />;
 }
 
 /** One of them with its replies. */
-export function Remark({ said, about, asks }: RemarkProps) {
+export function Remark({ said, about, asks, reacted }: RemarkProps) {
   const shown = useShown()(names);
   const { replies, question, writes } = useAnswers(said.resolved);
+  const reactions = useReacted(reacted?.[0]);
   return (
     <Comment
       who={said.who && <ByWhom shown={shown} who={said.who} />}
@@ -96,11 +118,13 @@ export function Remark({ said, about, asks }: RemarkProps) {
       line={{ at: said.at, ...(about !== undefined && { facts: [{ id: 'about', value: about }] }) }}
       {...(asks && { question: (answering) => <Asked {...asks} {...answering} {...question} /> })}
       writes={writes}
+      reactions={reactions}
+      link={LINK}
     >
-      {said.replies.map((reply) => (
-        <CommentWords
+      {said.replies.map((reply, i) => (
+        <Reply
           key={reply.id}
-          kind="reply"
+          start={reacted?.[i + 1]}
           who={reply.who && <ByWhom shown={shown} who={reply.who} />}
           {...(reply.resolved === true && { did: DID.resolve })}
           text={reply.text}
@@ -108,9 +132,9 @@ export function Remark({ said, about, asks }: RemarkProps) {
         />
       ))}
       {replies.map((one) => (
-        <CommentWords
+        <Reply
           key={one.at}
-          kind="reply"
+          start={undefined}
           who="You"
           {...(one.did && { did: DID[one.did] })}
           text={one.text}

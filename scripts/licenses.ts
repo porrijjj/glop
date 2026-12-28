@@ -9,7 +9,17 @@ import type { Plugin } from 'vite';
 import { borrowed, leftOut, type Notice } from './borrowed.ts';
 
 /** Under each of these, anybody may use and pass on the code for anything, as long as its notice stays with it. */
-const FREE = new Set(['0BSD', 'Apache-2.0', 'BlueOak-1.0.0', 'BSD-2-Clause', 'BSD-3-Clause', 'CC0-1.0', 'ISC', 'MIT']);
+const FREE = new Set([
+  '0BSD',
+  'Apache-2.0',
+  'BlueOak-1.0.0',
+  'BSD-2-Clause',
+  'BSD-3-Clause',
+  'CC0-1.0',
+  'ISC',
+  'MIT',
+  'Unicode-3.0',
+]);
 /** Those in `borrowed.ts` that are not one license by its usual name. Somebody has read them. */
 const READ = new Set(['MIT and BSD-3-Clause', 'TextMate bundle', 'zlib and LGPL-2.1']);
 

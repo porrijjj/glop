@@ -1,7 +1,8 @@
 /** What somebody wrote, with the replies under it, the same in Activity and beside its file. */
-import type { ReactNode, Ref } from 'react';
+import { useEffect, useRef, type ReactNode, type Ref } from 'react';
 import { Button } from './button.tsx';
-import { CommentWords, COPY, Does, WordsBox, type CommentWordsProps } from './comment-words.tsx';
+import { CommentBar, hasBar, type BarProps } from './comment-bar.tsx';
+import { CommentWords, COPY, Under, WordsBox, type CommentWordsProps, type Settling } from './comment-words.tsx';
 import { useEntered } from './refocus.ts';
 import { TextBox } from './text-box.tsx';
 
@@ -21,20 +22,22 @@ interface Writes {
   /** Why the last one could not be sent. */
   failed?: string;
   /** Resolves the comment, or reopens it. Left out where only a reply to it stands. */
-  settle?: Omit<NonNullable<CommentWordsProps['settle']>, 'resolved'>;
+  settle?: Omit<Settling, 'resolved'>;
 }
 
-/** For what can have the box under its options. */
+/** For what stands under the comment: its question, and its replies. */
 export interface Answering {
-  /** Says so right before it opens there, or it wouldn't have the focus. */
+  /** Says so right before the box opens under the options of a question, or it wouldn't have the focus. */
   opening: () => void;
   /** None while nobody answers with Other. */
   box: ReactNode;
+  /** Opens the box at the end. Left out while nobody can reply. */
+  onReply: (() => void) | undefined;
 }
 type Opens = ReactNode | ((answering: Answering) => ReactNode);
 const drawn = (one: Opens, answering: Answering) => (typeof one === 'function' ? one(answering) : one);
 
-interface Props extends Omit<CommentWordsProps, 'kind' | 'reply' | 'settle' | 'question'> {
+interface Props extends Omit<CommentWordsProps, 'kind' | 'onReply' | 'replying' | 'settle' | 'question'> {
   question?: Opens;
   /** The words of each reply. */
   children?: Opens;
@@ -43,14 +46,15 @@ interface Props extends Omit<CommentWordsProps, 'kind' | 'reply' | 'settle' | 'q
 }
 
 export function Comment({ children, question, writes, ...words }: Props) {
-  const { reply, settle, answering, atEnd } = useBox(writes, words.deleted);
+  const { settle, answering, atEnd } = useBox(writes, words.deleted);
   return (
     <div className="wrap-anywhere">
       <CommentWords
         {...words}
         kind="comment"
         question={drawn(question, answering)}
-        {...(reply && { reply })}
+        onReply={answering.onReply}
+        replying={writes?.text !== undefined}
         {...(settle && { settle })}
       />
       {drawn(children, answering)}
@@ -59,42 +63,71 @@ export function Comment({ children, question, writes, ...words }: Props) {
   );
 }
 
-/** The usual Reply and Resolve, and the one box, which stands at the end or under the options of a question. */
+/** The one box, which stands at the end or under the options of a question, and what opens it. */
 function useBox(writes: Writes | undefined, deleted = false) {
   const { press, enter } = useEntered();
   const isOpen = writes?.text !== undefined;
+  const opener = useRef<Element>(null);
+  useEffect(() => {
+    if (isOpen) return;
+    // What opened it has the focus again
+    if (document.activeElement === document.body && opener.current instanceof HTMLElement) opener.current.focus();
+    opener.current = null;
+  }, [isOpen]);
   const isAnswer = writes?.answers === true && !deleted;
   const box = writes && isOpen && <Replying ref={enter} {...writes} text={writes.text ?? ''} deleted={deleted} />;
-  const onStart = () => {
+  const onReply = () => {
+    opener.current = document.activeElement;
     press();
     writes?.onStart();
   };
   return {
-    answering: { opening: press, box: isAnswer && box },
+    answering: {
+      opening: press,
+      box: isAnswer && box,
+      onReply: writes && !writes.resolved && !deleted ? onReply : undefined,
+    },
     atEnd: !isAnswer && box,
-    reply: writes && { isOpen, isAnswer, ...(!writes.resolved && { onStart }) },
     settle: writes?.settle && { ...writes.settle, resolved: writes.resolved },
   };
 }
 
-interface UnderProps {
+interface UnderProps extends Pick<BarProps, 'kind' | 'reactions' | 'link'> {
   question?: Opens;
   writes: Writes;
   /** What it stands under was deleted, so only a box that is open is left. */
   gone?: boolean;
   /** The whole comment was, so nothing can be sent. */
   deleted?: boolean;
+  /** Draws the words, with the bar over them and the rest under them. */
+  children: (bar: ReactNode, under: ReactNode) => ReactNode;
 }
 
-/** Only what answers it, where the words are drawn by something else, as in the activity of several records. */
-export function ReplyUnder({ question, writes, gone = false, deleted = false }: UnderProps) {
-  const { reply, settle, answering, atEnd } = useBox(writes, deleted);
-  return (
+/** All that answers it, where the words are drawn by something else, as in the activity of several records. */
+export function Answered({
+  kind,
+  reactions,
+  link,
+  question,
+  writes,
+  gone = false,
+  deleted = false,
+  children,
+}: UnderProps) {
+  const { settle, answering, atEnd } = useBox(writes, deleted);
+  const can = {
+    kind,
+    onReply: answering.onReply,
+    ...(reactions && { reactions }),
+    ...(link !== undefined && { link }),
+    ...(settle && !deleted && { settle }),
+  };
+  return children(
+    !gone && hasBar(can) && <CommentBar {...can} />,
     <>
-      {!gone && question !== undefined && <div className="mt-2">{drawn(question, answering)}</div>}
-      {!gone && !deleted && reply && <Does kind="comment" reply={reply} {...(settle && { settle })} />}
+      {!gone && <Under question={drawn(question, answering)} {...can} />}
       {atEnd}
-    </>
+    </>,
   );
 }
 

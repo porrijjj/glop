@@ -1,5 +1,5 @@
 import { useId, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
-import { Button } from './button.tsx';
+import { Button, type ButtonProps } from './button.tsx';
 import { Panel, useOpen } from './panel.tsx';
 import { start, walk } from './walk.ts';
 
@@ -62,6 +62,7 @@ interface MoreProps {
   /** Those that take something away, so they stand under a line. */
   last?: readonly Deed[];
   off?: boolean;
+  look?: ButtonProps['look'];
 }
 
 const NONE: readonly never[] = [];
@@ -70,14 +71,14 @@ const ROW =
   'flex min-h-control-2 w-full cursor-pointer items-center rounded-2 px-2 text-left whitespace-nowrap outline-none hover:bg-sunk focus-visible:bg-sunk';
 
 /** What else can be done with it, behind three dots at the end of its row. */
-export function More({ name, deeds, last = NONE, off = false }: MoreProps) {
+export function More({ name, deeds, last = NONE, off = false, look = 'plain' }: MoreProps) {
   const id = useId();
   const { open, onToggle, onBeforeToggle } = useOpen();
   const [asking, setAsking] = useState<Deed>();
   if (deeds.length === 0 && last.length === 0) return null;
   return (
     <>
-      <Button look="plain" icon="more" label="More actions" off={off} opens={{ id, kind: 'menu', open }} />
+      <Button look={look} icon="more" label="More actions" off={off} opens={{ id, kind: 'menu', open }} />
       <Panel
         id={id}
         label={asking?.name ?? name}

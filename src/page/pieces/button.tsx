@@ -1,6 +1,6 @@
 import type { KeyboardEventHandler, MouseEventHandler, ReactNode } from 'react';
 import type { Face as Shown } from '#calls/shapes/records.ts';
-import { looks, ON } from './button-looks.ts';
+import { looks, ON, SMALL } from './button-looks.ts';
 import { Face } from './face.tsx';
 import { Icon } from './icon.tsx';
 import type { IconName } from './icons.ts';
@@ -11,12 +11,16 @@ const rooms = {
   plain: 'px-2 py-1',
   chip: 'py-1 pr-1 pl-3',
   inside: '',
+  small: 'px-2',
+  bare: 'px-1',
   link: '',
 };
 /** Where there is little room, it has less beside its words, and then the least a button can have. */
 const tighter = { tight: 'px-2 py-1', tightest: 'px-1 py-1' };
 /** One that ends in an arrow has less room after it. */
 const ARROW = 'py-1 pr-2 pl-3';
+/** Those that are as high as a line of words. */
+const LOW: ReadonlySet<keyof typeof looks> = new Set(['inside', 'small', 'bare']);
 /** One whose menu is open looks as if you still pointed at it. */
 const OPEN = 'bg-sunk';
 
@@ -61,7 +65,8 @@ export function Button({
 }: ButtonProps) {
   const alone = children === undefined;
   const inside = room ? tighter[room] : arrow ? ARROW : rooms[look];
-  const square = look === 'inside' ? 'w-control-1' : 'w-control-2';
+  const square = LOW.has(look) ? 'w-control-1' : 'w-control-2';
+  const isOn = LOW.has(look) ? SMALL.on : ON;
   return (
     <button
       type="button"
@@ -74,7 +79,7 @@ export function Button({
       data-first={first || undefined}
       onClick={onClick}
       onKeyDown={onKeyDown}
-      className={`inline-flex max-w-full cursor-pointer items-center justify-center gap-2 font-2 disabled:pointer-events-none disabled:opacity-off ${on === true ? ON : looks[look]} ${alone && room !== 'tightest' ? square : inside} ${opens?.open === true ? OPEN : ''}`}
+      className={`inline-flex max-w-full cursor-pointer items-center justify-center gap-2 font-2 disabled:pointer-events-none disabled:opacity-off ${on === true ? isOn : looks[look]} ${alone && room !== 'tightest' ? square : inside} ${opens?.open === true ? OPEN : ''}`}
     >
       {icon !== undefined && <Icon name={icon} />}
       {face && <Face face={face} alone />}

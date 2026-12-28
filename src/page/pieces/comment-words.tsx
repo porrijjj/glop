@@ -1,8 +1,9 @@
 /** What somebody wrote, in a comment or in a reply. Whoever did can change it there, or delete it. */
-import { useId, type ComponentProps, type ReactNode, type Ref } from 'react';
+import type { ComponentProps, ReactNode, Ref } from 'react';
 import { Button } from './button.tsx';
+import { CommentBar, hasBar, type BarProps } from './comment-bar.tsx';
 import { EventLine, type EventLineProps } from './event-line.tsx';
-import { Panel, useOpen } from './panel.tsx';
+import { Reactions } from './reactions.tsx';
 import { useEntered, useRefocus } from './refocus.ts';
 import { TextBox } from './text-box.tsx';
 
@@ -22,7 +23,7 @@ interface Own {
   failed?: string;
 }
 
-export interface CommentWordsProps {
+export interface CommentWordsProps extends Pick<BarProps, 'reactions' | 'link'> {
   kind: Kind;
   /** The name of who wrote it. Left out when nobody knows. */
   who?: ReactNode;
@@ -37,13 +38,19 @@ export interface CommentWordsProps {
   own?: Own;
   /** What somebody can answer with one click, and who has. */
   question?: ReactNode;
-  /**
-   * Whether somebody writes a reply to it now, which can be an answer to a question, and what starts one that isn't. That is
-   * left out once it is resolved. Left out where nobody can reply.
-   */
-  reply?: { isOpen: boolean; isAnswer: boolean; onStart?: () => void };
+  /** Opens a box for a reply. Left out where nobody can reply. */
+  onReply?: (() => void) | undefined;
+  /** Somebody writes a reply to it now. */
+  replying?: boolean;
   /** Resolves a comment, or reopens it, and why the last try failed. */
-  settle?: { resolved: boolean; onPress: () => void; failed: string | undefined };
+  settle?: Settling;
+}
+
+/** Resolves a comment, or reopens it, and why the last try failed. */
+export interface Settling {
+  resolved: boolean;
+  onPress: () => void;
+  failed: string | undefined;
 }
 
 export function CommentWords({
@@ -55,137 +62,72 @@ export function CommentWords({
   line,
   deleted = false,
   question,
+  own,
+  replying = false,
   ...does
 }: CommentWordsProps) {
-  const { own, reply } = does;
   const isOpen = own?.text !== undefined;
   // What had the focus goes once it is deleted, or later with the box that was still open
-  const around = useRefocus<HTMLDivElement>(deleted && !isOpen && reply?.isOpen !== true);
+  const around = useRefocus<HTMLDivElement>(deleted && !isOpen && !replying);
+  const more = useRefocus<HTMLSpanElement>(isOpen);
   const isGone = deleted && did === undefined;
   const { press, enter } = useEntered();
-  const edit = () => {
+  const onEdit = () => {
     press();
     own?.onChange(own.says);
   };
+  const can = { ...does, kind, ...(own && { own: { onEdit, onDelete: own.onDelete } }) };
+  const isReady = !deleted && !isOpen && hasBar(can);
   return (
-    <div ref={around} tabIndex={-1} className={`shows-pointed ${kind === 'reply' ? 'beside-line mt-2' : ''}`}>
-      {isGone ? (
-        <p className="text-soft">This {kind} was deleted</p>
-      ) : (
-        <strong className="block font-3">
-          {who}
-          {did !== undefined && ` ${did}`}
-        </strong>
-      )}
-      {own && isOpen ? (
-        <Editing ref={enter} kind={kind} {...own} text={own.text ?? ''} deleted={deleted} />
-      ) : (
-        text !== undefined && <div className="mt-1">{text}</div>
-      )}
-      {files !== undefined && <div className="mt-2">{files}</div>}
-      {!isGone && !isOpen && (
-        <div className="mt-1 text-2">
-          <EventLine {...line} />
-        </div>
-      )}
-      {!deleted && question !== undefined && <div className="mt-2">{question}</div>}
-      {!deleted && <Does kind={kind} onEdit={edit} {...does} />}
+    <div className={kind === 'reply' ? 'beside-line mt-2' : ''}>
+      <div ref={around} tabIndex={-1} className={isReady ? 'has-bar' : ''}>
+        {isReady && <CommentBar ref={more} {...can} />}
+        {isGone ? <p className="text-soft">This {kind} was deleted</p> : <Title who={who} did={did} />}
+        {own && isOpen ? (
+          <Editing ref={enter} kind={kind} {...own} text={own.text ?? ''} deleted={deleted} />
+        ) : (
+          text !== undefined && <div className="mt-1">{text}</div>
+        )}
+        {files !== undefined && <div className="mt-2">{files}</div>}
+        {!isGone && !isOpen && (
+          <div className="mt-1 text-2">
+            <EventLine {...line} />
+          </div>
+        )}
+        {!deleted && <Under question={question} {...does} failed={isOpen ? undefined : own?.failed} />}
+      </div>
     </div>
   );
 }
 
-interface DoesProps extends Pick<CommentWordsProps, 'kind' | 'own' | 'reply' | 'settle'> {
-  onEdit?: () => void;
+const Title = ({ who, did }: { who: ReactNode; did: string | undefined }) => (
+  <strong className="block font-3">
+    {who}
+    {did !== undefined && ` ${did}`}
+  </strong>
+);
+
+interface UnderProps extends Pick<CommentWordsProps, 'question' | 'reactions' | 'settle'> {
+  /** Why it could not be deleted. */
+  failed?: string | undefined;
 }
 
-/**
- * All that can be done with it, in one row. While somebody writes, only what ends that can be pressed, and Resolve. Reply can
- * be too beside an answer, and then what they wrote goes on as a reply.
- */
-export function Does({ kind, own, reply, settle, onEdit }: DoesProps) {
-  const isEditing = own?.text !== undefined;
-  const isThere = !isEditing && reply?.isOpen !== true;
-  if (!own && !reply?.onStart && !settle) return null;
-  const isReplying = reply?.isOpen === true && !reply.isAnswer;
-  const canReply = reply?.onStart !== undefined && !isEditing && !isReplying;
-  const isShown = isThere || canReply || (settle !== undefined && !isEditing);
-  return (
-    <div className={isShown ? 'flex flex-wrap gap-3' : 'hidden'}>
-      {reply?.onStart && <Opener name="Reply" isOpen={isReplying} isThere={canReply} onClick={reply.onStart} />}
-      {settle && <Settle {...settle} isKept={!reply?.onStart && reply?.isOpen === true} />}
-      {own && onEdit && <Opener name="Edit" isOpen={isEditing} isThere={isThere} onClick={onEdit} />}
-      {own && isThere && <Delete kind={kind} own={own} />}
-      {settle?.failed !== undefined && (
-        <p role="alert" className="w-full text-red">
-          {settle.failed}
-        </p>
-      )}
-    </div>
-  );
-}
-
-interface SettleProps extends NonNullable<CommentWordsProps['settle']> {
-  /** A reply that can't be sent now is still there. */
-  isKept: boolean;
-}
-
-/** One stands in the place of the other, and takes the focus from it. It also has it after the box of such a reply. */
-function Settle({ resolved, onPress, isKept }: SettleProps) {
-  const name = resolved ? 'Reopen' : 'Resolve';
-  return (
-    <span ref={useRefocus<HTMLSpanElement>(`${resolved} ${isKept}`)}>
-      <Button key={name} look="link" onClick={onPress}>
-        {name}
-      </Button>
-    </span>
-  );
-}
-
-interface OpenerProps {
-  name: string;
-  /** What it opened is still there. */
-  isOpen: boolean;
-  isThere: boolean;
-  onClick: () => void;
-}
-
-/** Opens a box to write in, and has the focus again once that is closed. */
-function Opener({ name, isOpen, isThere, onClick }: OpenerProps) {
-  const around = useRefocus<HTMLSpanElement>(isOpen);
-  return (
-    <span ref={around} hidden={!isThere}>
-      {isThere && (
-        <Button look="link" onClick={onClick}>
-          {name}
-        </Button>
-      )}
-    </span>
-  );
-}
-
-/** Nothing brings it back on the page, so it asks first. */
-function Delete({ kind, own: { onDelete, sending = false, failed } }: { kind: Kind; own: Own }) {
-  const id = useId();
-  const panel = useOpen();
-  return (
-    <>
-      <Button look="link" opens={{ id, kind: 'dialog', open: panel.open }}>
-        Delete
-      </Button>
-      <Panel id={id} label={`Delete ${kind}`} kind="dialog" {...panel}>
-        <div className="grid justify-items-start gap-2 p-2 whitespace-normal">
-          <p>Delete this {kind}?</p>
-          {failed !== undefined && (
-            <p role="alert" className="text-red">
-              {failed}
-            </p>
-          )}
-          <Button onClick={() => !sending && onDelete()}>Delete</Button>
-        </div>
-      </Panel>
-    </>
-  );
-}
+/** What others chose for it, and what of all that could not be saved. */
+export const Under = ({ question, reactions, settle, failed }: UnderProps) => (
+  <>
+    {question !== undefined && <div className="mt-2">{question}</div>}
+    {reactions && <Reactions {...reactions} />}
+    {[failed, settle?.failed, reactions?.failed].map(
+      (why, i) =>
+        why !== undefined && (
+          // oxlint-disable-next-line react/no-array-index-key -- each has its own place
+          <p key={i} role="alert" className="mt-1 text-2 text-red">
+            {why}
+          </p>
+        ),
+    )}
+  </>
+);
 
 interface BoxProps extends Pick<ComponentProps<typeof TextBox>, 'label' | 'sending' | 'failed'> {
   ref: Ref<HTMLTextAreaElement>;

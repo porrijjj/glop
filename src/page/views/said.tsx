@@ -29,8 +29,8 @@ export function Said({ shown, record, comment, facts }: Props) {
   const { text, write, start, answers, other, leave, failed, sending, reply } = useReply(record, comment, asks);
   const settling = useSettling(record, comment);
   const words = useWords({ shown, record, said: comment, facts });
-  const asked = (question: Reply['question'], answering: Answering) =>
-    question && <Asked {...{ shown, record, question, other, start, leave, ...answering }} />;
+  const asked = (question: Reply['question'], { opening, box }: Answering) =>
+    question && <Asked {...{ shown, record, question, other, start, leave, opening, box }} />;
   return (
     <Comment
       {...words}
@@ -49,7 +49,14 @@ export function Said({ shown, record, comment, facts }: Props) {
     >
       {(answering) =>
         replies.map((one) => (
-          <ReplyWords key={one.id} shown={shown} record={record} said={one} question={asked(one.question, answering)} />
+          <ReplyWords
+            key={one.id}
+            shown={shown}
+            record={record}
+            said={one}
+            question={asked(one.question, answering)}
+            onReply={answering.onReply}
+          />
         ))
       }
     </Comment>

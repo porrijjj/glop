@@ -1,5 +1,5 @@
 /** A button with its menu: a list to choose from, by mouse or with the arrows, letters, Home and End. */
-import { useId, useRef, useState, type RefObject, type ToggleEvent } from 'react';
+import { useId, useRef, useState, type ReactNode, type ToggleEvent } from 'react';
 import { Button, type ButtonProps } from './button.tsx';
 import { narrow, one, type Choice, type MenuRow, type MenuRows } from './choices.ts';
 import { Icon } from './icon.tsx';
@@ -63,20 +63,9 @@ interface ListProps extends Pick<Props, 'name' | 'rows'> {
   beside?: boolean;
   onBeforeToggle: (event: ToggleEvent<HTMLElement>) => void;
   onToggle: (event: ToggleEvent<HTMLElement>) => void;
-  /** The row that opened it. */
-  from?: RefObject<HTMLButtonElement | null>;
 }
 
-function List({
-  id,
-  name,
-  rows: { kind, first, rows },
-  open,
-  beside = false,
-  onBeforeToggle,
-  onToggle,
-  from,
-}: ListProps) {
+function List({ id, name, rows: { kind, first, rows }, open, beside = false, onBeforeToggle, onToggle }: ListProps) {
   const [words, setWords] = useState('');
   const isLong = rows.filter(({ heads }) => heads !== true).length > MANY;
   const left = narrow(rows, words);
@@ -88,7 +77,7 @@ function List({
     if (event.newState === 'open') start(event.currentTarget);
     else {
       setWords('');
-      if (from?.current) giveBack(event.currentTarget, from.current);
+      giveBack(event.currentTarget);
     }
   };
 
@@ -114,9 +103,20 @@ function List({
   );
 }
 
-const Finder = ({ words, onChange }: { words: string; onChange: (words: string) => void }) => (
-  <div className="sticky -top-1 z-above -mx-1 -mt-1 mb-1 border-b border-line bg-raised p-1">
-    <Search label="Search" value={words} onChange={onChange} />
+interface FinderProps {
+  words: string;
+  onChange: (words: string) => void;
+  /** Beside the field. */
+  children?: ReactNode;
+}
+
+/** The search at the top of a panel, which stays there. */
+export const Finder = ({ words, onChange, children }: FinderProps) => (
+  <div className="sticky -top-1 z-above -mx-1 -mt-1 mb-1 flex gap-1 border-b border-line bg-raised p-1">
+    <div className="flex-1">
+      <Search label="Search" value={words} onChange={onChange} />
+    </div>
+    {children}
   </div>
 );
 
@@ -169,7 +169,7 @@ function Row({ row, kind, hasIcons = false, isOut }: RowProps) {
         {row.sign !== undefined && <Icon name={row.sign} className="text-soft" />}
         {opens && <Icon name="right" className="text-soft" />}
       </button>
-      {opens && <List id={id} name={row.name} rows={opens} open={open} beside from={button} {...toggles} />}
+      {opens && <List id={id} name={row.name} rows={opens} open={open} beside {...toggles} />}
     </>
   );
 }

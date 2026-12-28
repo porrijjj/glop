@@ -59,7 +59,11 @@ function grammar(file: string): Notice | undefined {
   return undefined;
 }
 
+/** The names of the emoji are from the Unicode Consortium. */
+const names = (): Notice => ({ name: 'Unicode CLDR', license: 'Unicode-3.0', text: saved('unicode') });
+
 const FOLDERS = [
+  { of: 'emojibase-data', folder: 'en/', whose: names },
   { of: 'three', folder: LIBS, whose: decoder },
   { of: '@shikijs/langs', folder: 'dist/', whose: grammar },
 ];

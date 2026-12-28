@@ -11,8 +11,8 @@ const SAYS = {
 interface Props {
   /** What it copies. */
   link: string;
-  /** `line` ends a line of facts and only shows while somebody points at what that is about. `title` is always there. */
-  place: 'line' | 'title';
+  /** In the bar over a comment, or beside the title of a record. */
+  place: 'bar' | 'title';
 }
 
 /** Copies the record link of a record or a comment, for whoever wants to ask about exactly that. */
@@ -32,8 +32,8 @@ export function CopyLink({ link, place }: Props) {
   };
   const { icon, words } = last ? SAYS[last.was] : { icon: 'link' as const, words: undefined };
   return (
-    <output className={place === 'line' && !last ? 'only-pointed' : ''}>
-      <Button look={place === 'line' ? 'inside' : 'plain'} icon={icon} label="Copy link" onClick={() => void copy()}>
+    <output>
+      <Button look={place === 'bar' ? 'bare' : 'plain'} icon={icon} label="Copy link" onClick={() => void copy()}>
         {words}
       </Button>
     </output>

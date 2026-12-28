@@ -71,6 +71,13 @@ const ALONE = [
     </span>,
   ],
   ['Icon button', <Button key="icon" icon="refresh" label="Refresh" />],
+  [
+    'Small button',
+    <Button key="small" look="small" icon="react">
+      2
+    </Button>,
+  ],
+  ['Small icon button', <Button key="small-icon" look="bare" icon="react" label="Add reaction" />],
   ['Borderless icon button', <Button key="bare" look="plain" icon="close" label="Close" />],
   ['Copy link button', <CopyLink key="copy" link="glopper://saltport/harbor-banner-b2ftttcx97" place="title" />],
   [
