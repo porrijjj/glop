@@ -71,7 +71,6 @@
   --spacing-fact-name: 96px; /* Label column width in key-value lists */
   --spacing-fact: 176px; /* Min column width in Properties grid */
   --spacing-name-least: 190px; /* Min table name column width */
-  --spacing-name-most: 460px; /* Max table name column width */
   --spacing-text-least: 200px; /* Min width for text columns in tables */
   --spacing-finding-least: 170px; /* Min validation name column width */
   --spacing-finding-most: 250px; /* Max validation name column width */
@@ -79,7 +78,7 @@
   --spacing-share: 64px; /* Inline progress bar width */
   --spacing-tile: 180px; /* Min file shelf tile width */
   --spacing-attached: 96px; /* Tile width of a file attached to an unsent comment */
-  --spacing-glance: 320px; /* Hover card and compact popover width */
+  --spacing-glance: 320px; /* Hover card and compact popover width, and the most a table column asks for */
   --spacing-ring: 52px; /* Loading spinner diameter */
   --spacing-chosen: 160px; /* Max width for selected value in a menu row */
   --spacing-menu-tall: min(70vh, 560px); /* Max menu height before scrolling */
@@ -593,7 +592,6 @@
   display: flex;
   gap: var(--spacing-2);
   min-width: var(--spacing-name-least);
-  max-width: var(--spacing-name-most);
   padding-left: calc(var(--in) - var(--spacing-side));
 }
 @utility row-link {

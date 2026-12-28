@@ -76,7 +76,7 @@ function Head({ column: { name, sorted, onSort, widest }, isFirst }: { column: C
         name
       )}
       {widest !== undefined && (
-        <span inert className="invisible h-0 font-1">
+        <span inert className="cut-short invisible h-0 max-w-glance font-1">
           {widest}
         </span>
       )}
@@ -166,10 +166,10 @@ export function TableRow({ name, href, at, depth, fold, picture, marks, count = 
         <div
           key={id}
           role="cell"
-          className={`row-cell py-2 text-firm tabular-nums ${reads ? 'pr-4 last:pr-side' : 'pr-1 whitespace-nowrap'}`}
+          className={`row-cell py-2 text-firm tabular-nums ${reads ? 'pr-4 last:pr-side' : 'pr-2'}`}
         >
           {i === 0 && <a href={href} aria-hidden tabIndex={-1} className="row-rest" />}
-          <span className="lets-through">{value}</span>
+          <span className={`lets-through ${reads ? '' : 'cut-short holds-ring block'}`}>{value}</span>
         </div>
       ))}
     </div>
