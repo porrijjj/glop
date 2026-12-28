@@ -21,6 +21,8 @@ export interface Row {
   readonly status?: Status | null;
   /** When it last changed. */
   readonly at?: string;
+  /** Of a user, that they aren't on the team any more. */
+  readonly archived?: boolean;
   readonly detail?: Readonly<Record<string, readonly Held[]>>;
 }
 
@@ -45,7 +47,10 @@ type Work = (about: About) => Value | undefined;
 const CODE: Readonly<Record<string, Work>> = {
   type: ({ row }) => row.type,
   'status-category': ({ row }) => row.status?.category,
-  'user-status': ({ work }) => (work().includes('in-progress') ? 'working' : 'free'),
+  'user-status': ({ row, work }) => {
+    if (row.archived === true) return 'archived';
+    return work().includes('in-progress') ? 'working' : 'free';
+  },
 };
 
 /** The ways a record can sit under another. */

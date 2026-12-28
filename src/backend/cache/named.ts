@@ -33,7 +33,7 @@ export function recordNamed(db: Database, called: string, types?: readonly strin
   );
   if (exact && isOne(types, exact)) return exact[0];
   const all = db.all<Row>(
-    "select n, id, name, type, kind from items where kind not in ('activity', 'deleted', 'left') order by sort, id",
+    "select n, id, name, type, kind from items where kind not in ('activity', 'deleted') order by sort, id",
   );
   const rows = all.filter((row) => isOne(types, row));
   const words = wordsIn(called);

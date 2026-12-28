@@ -205,7 +205,7 @@ export class FromOthers {
     return this.#db
       .all<[number]>(
         `select distinct n from facts join items using (n)
-          where facts.kind in ('tasks', 'assets', 'team', 'left') and property = ? and type = ? and value in ${LISTED}`,
+          where facts.kind in ('tasks', 'assets', 'team') and property = ? and type = ? and value in ${LISTED}`,
         one.property,
         one.type,
         listed(called.flatMap(({ known }) => known.map(({ id }) => id))),

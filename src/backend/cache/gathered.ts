@@ -143,10 +143,8 @@ export class Gathered {
     if (from !== undefined)
       return db
         .all<[string, string, number]>(
-          `select id, name, n from items where type = ? and kind <> 'deleted'
-            and (kind <> 'left' or id in (select value from json_each(?))) order by sort, id`,
+          "select id, name, n from items where type = ? and kind <> 'deleted' order by sort, id",
           from,
-          JSON.stringify(used.map(([, value]) => value)),
         )
         .map(([record, name, item]) => ({ id: record, name, item }));
     const rows = db.all<[string, string, number]>(
@@ -165,7 +163,7 @@ export class Gathered {
     return ordered(Array.from(named.keys()), (i) => places[i], false).flatMap((i) => named[i] ?? []);
   }
 
-  /** What no item has now, as far as there is a list of it: what is only there while it is used, and everyone on the team. */
+  /** What no item has now, as far as there is a list of it: what is only there while it is used, and every user. */
   unused(property: Property): readonly Option[] {
     const used = new Set(this.options(property).map(({ id }) => id));
     const all: readonly Option[] = property.who

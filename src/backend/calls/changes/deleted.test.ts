@@ -1,10 +1,8 @@
 import { afterAll, expect, test } from 'vitest';
 import { bakery } from '#backend/calls/sample.ts';
 import type { Change } from '#backend/files/change.ts';
-import * as formats from '#backend/files/formats.ts';
 import { newId } from '#backend/files/ids.ts';
-import * as places from '#backend/files/places.ts';
-import { addUser, fill } from '#backend/files/sample.ts';
+import { fill } from '#backend/files/sample.ts';
 
 const { root, here, asking, end } = bakery();
 afterAll(end);
@@ -16,22 +14,6 @@ const byHand = async (work: (all: Change) => void) => {
   fill(root, work);
   await here.look('bakery');
 };
-
-test('a deleted user is still named by their name, and nobody can choose them', async () => {
-  const bo = newId();
-  await byHand((all) => {
-    addUser(all, 'Bo', bo);
-  });
-  await asking.assign({ name: EGGS, user: 'Bo', by: 'Bo' });
-  await byHand((all) => {
-    all.edit(formats.user, places.newUser('Bo', bo), (now) => ({ ...now, deleted: true }));
-  });
-  const { names, problems } = await asking.show({ name: EGGS });
-  expect([names[bo]?.name, problems]).toEqual(['Bo', []]);
-  expect((await asking.show({ name: bo })).row.name).toBe('Bo');
-  expect((await asking.project()).users.map(({ name }) => name)).toEqual(['Ann']);
-  await expect(asking.assign({ name: LANTERN, stage: 'pack', user: bo })).rejects.toThrow('No user on the team');
-});
 
 test('a task in a deleted epic says which one that was, and nothing else gets its ID', async () => {
   const party = { type: 'epic', name: 'Party', requestedBy: 'Theo', id: newId() };

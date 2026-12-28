@@ -31,7 +31,11 @@ export interface Moment {
   readonly history: History;
 }
 
-export function* replay(saved: SavedAsset, { types }: ExtensionHere, { team }: Pick<Setup, 'team'>): Generator<Moment> {
+export function* replay(
+  saved: SavedAsset,
+  { types }: ExtensionHere,
+  { users }: Pick<Setup, 'users'>,
+): Generator<Moment> {
   const type = types.get(saved.text.type);
   const history = new History();
   let before = NOTHING;
@@ -46,7 +50,7 @@ export function* replay(saved: SavedAsset, { types }: ExtensionHere, { team }: P
   function standing(): Then {
     if (!type) return NOTHING;
     try {
-      const { asset } = assetAfter(type, saved, team, history);
+      const { asset } = assetAfter(type, saved, users, history);
       const steps = workflowThen(type, asset);
       const own = Array.from(steps);
       return {

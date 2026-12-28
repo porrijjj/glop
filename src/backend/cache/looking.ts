@@ -41,7 +41,7 @@ export class Looking {
     const rows = this.#db.all<[number, Value]>(
       property === 'name'
         ? `select n, name from items where n in ${LISTED}`
-        : `select n, value from facts where kind in ('tasks', 'assets', 'team', 'left') and property = ? and n in ${LISTED}
+        : `select n, value from facts where kind in ('tasks', 'assets', 'team') and property = ? and n in ${LISTED}
             order by n, place`,
       ...(property === 'name' ? [] : [property]),
       listed(items),

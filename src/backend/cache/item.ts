@@ -3,10 +3,10 @@ import type { Row } from '#backend/rules/calculated.ts';
 import type { Fact } from './database.ts';
 
 /**
- * What an item is, for finding all of a collection. No collection has a user who `left`, whose name still stands wherever
- * something names them, or a `deleted` task or asset, of which only the ID and the name are known.
+ * What an item is, for finding all of a collection. No collection has a `deleted` task or asset,
+ * of which only the ID and the name are known.
  */
-export type Kind = 'tasks' | 'assets' | 'team' | 'validations' | 'tools' | 'activity' | 'left' | 'deleted';
+export type Kind = 'tasks' | 'assets' | 'team' | 'validations' | 'tools' | 'activity' | 'deleted';
 
 /** The users or records that a property holds. */
 export interface Refers {

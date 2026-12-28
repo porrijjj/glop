@@ -16,8 +16,10 @@ type WithYou = Omit<Before, 'home'>;
 const withYou = (now: Now, you: You): WithYou => {
   const before = now.setup.team.find(({ id }) => id === you.id);
   const others = now.setup.team.filter((one) => one !== before);
-  const team = [...others, { id: you.id, name: you.name, color: you.color, type: 'person' as const }];
-  return { ...now, you, ...(before && { formerly: before.name }), setup: { ...now.setup, team } };
+  const own = { id: you.id, name: you.name, color: you.color, type: 'person' as const };
+  const team = [...others, own];
+  const users = [...now.setup.users.filter(({ id }) => id !== you.id), own];
+  return { ...now, you, ...(before && { formerly: before.name }), setup: { ...now.setup, team, users } };
 };
 
 /** Whether they are on the team as they are now, and not as they were before a new name or color. */

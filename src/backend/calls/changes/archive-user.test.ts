@@ -1,0 +1,84 @@
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { bakery } from '#backend/calls/sample.ts';
+import * as formats from '#backend/files/formats.ts';
+import * as places from '#backend/files/places.ts';
+import { ANN, fill } from '#backend/files/sample.ts';
+
+const LANTERN = 'Lantern lantern-0';
+const EGGS = 'Buy eggs lantern-0';
+
+let its: ReturnType<typeof bakery> & { readonly bo: string };
+beforeEach(async () => {
+  const all = bakery();
+  const { row } = await all.asking.add({ type: 'user', name: 'Bo', userType: 'agent' });
+  its = { ...all, bo: row.id };
+});
+afterEach(() => {
+  its.end();
+});
+
+const propertiesOf = async (name: string): Promise<object> => (await its.asking.show({ name })).row.properties;
+const onTeam = async () => (await its.asking.project()).users.map(({ name }) => name);
+
+test('an archived user loses only what is left to do, and all they did keeps their name', async () => {
+  const { asking, bo } = its;
+  await asking.assign({ name: EGGS, user: 'Bo', by: 'Ann' });
+  await asking.assign({ name: LANTERN, stage: 'pack', user: 'Bo', by: 'Ann' });
+  const sweep = { type: 'task', name: 'Sweep', requestedBy: 'Bo', assignee: 'Bo', status: 'Done', by: 'Bo' };
+  await asking.add(sweep);
+  const { row, work } = await asking.archiveUser({ name: 'bo', by: 'Ann' });
+  expect(row).toMatchObject({ id: bo, properties: { 'user-status': ['archived'] } });
+  expect(work.map(({ name }) => name).toSorted()).toEqual([EGGS, LANTERN]);
+  for (const name of [EGGS, LANTERN]) expect(JSON.stringify(await propertiesOf(name))).not.toContain(bo);
+  expect(await propertiesOf('Sweep')).toMatchObject({ assignee: [bo], 'requested-by': [bo] });
+  expect((await asking.show({ name: 'Sweep' })).names).toMatchObject({ [bo]: { name: 'Bo' } });
+});
+
+test('nothing new can name an archived user until somebody restores them', async () => {
+  const { asking, bo } = its;
+  await asking.archiveUser({ name: 'Bo' });
+  expect(await onTeam()).toEqual(['Ann']);
+  const all = [
+    () => asking.assign({ name: EGGS, user: 'Bo' }),
+    () => asking.assign({ name: LANTERN, stage: 'pack', user: bo }),
+    () => asking.comment({ name: EGGS, text: 'Six', by: 'bo' }),
+    () => asking.comment({ name: EGGS, text: 'Six?', options: ['Yes', 'No'], for: ['Bo'], by: 'Ann' }),
+    () => asking.add({ type: 'user', name: 'Bo', userType: 'agent' }),
+    () => asking.add({ type: 'user', name: 'Bo', userType: 'agent', id: bo }),
+    () => asking.archiveUser({ name: 'Bo' }),
+  ];
+  for (const one of all) await expect(one()).rejects.toThrow(`Bo is archived. Run glopper restore-user ${bo} first`);
+  await asking.restoreUser({ name: 'Bo' });
+  await asking.assign({ name: EGGS, user: 'Bo' });
+  expect([await onTeam(), await propertiesOf(EGGS)]).toMatchObject([['Ann', 'Bo'], { assignee: [bo] }]);
+});
+
+test('a question waits for nobody who is archived', async () => {
+  const { asking } = its;
+  const asks = { name: EGGS, text: 'Six?', options: ['Yes', 'No'], by: 'Ann' };
+  const { comment: both } = await asking.comment({ ...asks, for: ['Ann', 'Bo'] });
+  const { comment: one } = await asking.comment({ ...asks, for: ['Bo'] });
+  await asking.answer({ name: EGGS, comment: both.id, option: 'Yes', by: 'Ann' });
+  await asking.archiveUser({ name: 'Bo' });
+  const stands = async ({ id }: { id: string }) =>
+    (await asking.reply({ name: EGGS, comment: id, text: 'So', by: 'Ann' })).comment.question?.stands;
+  expect([await stands(both), await stands(one)]).toEqual(['answered', 'closed']);
+});
+
+test('whoever an archived user managed goes to their manager', async () => {
+  const { asking, root, here, bo } = its;
+  const { row } = await asking.add({ type: 'user', name: 'Cleo', userType: 'agent' });
+  fill(root, (all) => {
+    all.edit(formats.user, places.newUser('Bo', bo), (now) => ({ ...now, manager: ANN }));
+    all.edit(formats.user, places.newUser('Cleo', row.id), (now) => ({ ...now, manager: bo }));
+  });
+  await here.look('bakery');
+  const { reports } = await asking.archiveUser({ name: 'Bo' });
+  expect(reports).toMatchObject([{ id: row.id, properties: { manager: [ANN] } }]);
+});
+
+test('whoever uses this computer is not archived, since their next change would bring them back', async () => {
+  const { asking } = its;
+  await asking.you({ as: 'ann' });
+  await expect(asking.archiveUser({ name: 'Ann' })).rejects.toThrow('You are Ann on this computer');
+});

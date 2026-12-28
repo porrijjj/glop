@@ -26,6 +26,25 @@ export const describedText = (
   { description }: { readonly description?: string | null | undefined },
 ): string[] => [...recordText(changed, around), ...adviceOn(description)];
 
+/** What somebody else can take over now, with whoever they managed. */
+export const archivedText = (
+  { row, work, reports, names }: Given<(typeof calls.archiveUser)['gives']>,
+  { project }: Around,
+): string[] => {
+  const words = new Words(project, names);
+  const list = (title: string, rows: readonly (typeof row)[]) =>
+    rows.length > 0 ? [title, ...rows.map((one) => `  ${rowLine(one, words)}`)] : [];
+  const manager = reports[0]?.properties['manager'];
+  return [
+    `Archived ${row.name}. Run glopper restore-user ${row.id} to bring them back`,
+    ...list('Unassigned from:', work),
+    ...list(
+      manager === undefined ? 'Now without a manager:' : `Now managed by ${words.value('manager', manager)}:`,
+      reports,
+    ),
+  ];
+};
+
 /** What was wrong and isn't saved again, one line each. */
 export const leftOutText = ({ leftOut }: Pick<Given<(typeof calls.fork)['gives']>, 'leftOut'>): string[] =>
   leftOut.map(({ file, why }) => `Skipped${file === undefined ? '' : ` for ${file}`}: ${why}`);

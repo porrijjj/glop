@@ -40,11 +40,11 @@ function filesOf(asset: Asset, folder: string | undefined, media: Pick<Media, 'l
 
 export function standingOf(
   saved: SavedAsset,
-  { setup, ...here }: ExtensionHere & { readonly setup: Pick<Setup, 'team' | 'properties' | 'lost'> },
+  { setup, ...here }: ExtensionHere & { readonly setup: Pick<Setup, 'users' | 'properties' | 'lost'> },
   media: Pick<Media, 'look'>,
 ): Standing {
   const { types, unknown } = here;
-  const { asset: recorded, ...known } = currentAsset(types.get(saved.text.type), saved, setup.team);
+  const { asset: recorded, ...known } = currentAsset(types.get(saved.text.type), saved, setup.users);
   const wrong = saidProblems(saved.text, here, setup);
   if (unknown !== undefined) return { ...known, asset: recorded, recorded, now: undefined, problems: wrong };
   const { found, closed = [] } = filesOf(recorded, saved.folder, media);
@@ -64,7 +64,7 @@ export function standingOf(
   ];
   try {
     const type = typeWith(types, asset.type);
-    const steps = workflowOf(type, asset, setup.team, known.ever.paths);
+    const steps = workflowOf(type, asset, setup.users, known.ever.paths);
     const whole = assetStatus(type, asset, steps);
     const revisions = new Map(Array.from(steps, ([key, step]) => [key, step.revision]));
     problems.push(...(found ? missingProblems(type, asset, revisions, found) : lostProblems(asset, saved.shut)));

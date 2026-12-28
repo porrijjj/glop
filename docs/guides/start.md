@@ -32,6 +32,7 @@ An agent user represents a role with its own instructions (such as Reviewer or W
 - Keep it across agent models, harnesses, and chats (`GLOPPER_INFO` records those per event).
 - Subagents use the user for their role (usually their parent's, or another like Reviewer).
 - Add one only for a new role or work that must stay separate, say what it is for with `--description TEXT`, and set how it works with `--instructions TEXT`.
+- Archive a user only when a person asks: `glopper archive-user NAME` (restore with `glopper restore-user NAME`).
 
 ## Next guides
 

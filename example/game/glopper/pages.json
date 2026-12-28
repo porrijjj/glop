@@ -73,6 +73,12 @@
           "nest": [
             "records"
           ],
+          "picked": {
+            "user-status": [
+              "working",
+              "free"
+            ]
+          },
           "sort": "name"
         },
         {

@@ -11,6 +11,8 @@ export interface User extends Named {
   readonly about?: string;
   /** How an agent works. Left out for a person, and while nobody has said it. */
   readonly instructions?: string;
+  /** Not on the team any more. All they did keeps their name, and nothing new can name them. */
+  readonly archived?: true;
 }
 
 /** A letter without its case. Through its capital ẞ and ß are the same, and ı without a dot stays another letter than i. */

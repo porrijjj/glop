@@ -74,7 +74,7 @@ function assetIn(now: Now, record: StoredRecord): AssetHere | undefined {
   if (!type) return undefined;
   const { now: standing, problems: _, ...own } = standingOf(saved, { ...here, setup: now.setup }, now);
   if (!standing) return undefined;
-  const earlier = earlierReviews(type, saved, now.setup.team);
+  const earlier = earlierReviews(type, saved, now.setup.users);
   const { steps, whole } = standing;
   return {
     ...own,

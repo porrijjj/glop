@@ -20,20 +20,21 @@ const itemOf = (id: string, name: string, ...says: readonly (string | undefined)
   words: [name, ...says.filter((one) => one !== undefined)],
 });
 
-const userItem = (user: User, kind: Kind & ('team' | 'left')): Item =>
+const userItem = (user: User): Item =>
   Object.assign(itemOf(user.id, user.name, user.about, user.instructions), {
-    kind,
+    kind: 'team' as const,
     type: 'user',
     facts: { 'user-type': user.type },
     row: { ...(user.about !== undefined && { about: user.about }), face: pictureOf(user) },
-    own: { name: user.name, row: {}, names: user.manager === undefined ? {} : { manager: user.manager } },
+    own: {
+      name: user.name,
+      row: user.archived ? { archived: true } : {},
+      names: user.manager === undefined ? {} : { manager: user.manager },
+    },
   });
 
 /** Everyone who is or was on the team. */
-export const userItems = ({ team, left }: Setup): Item[] => [
-  ...team.map((user) => userItem(user, 'team')),
-  ...left.map((user) => userItem(user, 'left')),
-];
+export const userItems = ({ users }: Setup): Item[] => users.map(userItem);
 
 /** What the type of each is called in types.json. */
 const TYPES = { validations: 'validation', tools: 'tool' } as const;
