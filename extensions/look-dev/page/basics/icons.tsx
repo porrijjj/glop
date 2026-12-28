@@ -30,7 +30,7 @@ export default function Icons() {
         <All names={PILLS} size={2} />
       </Example>
       {brought.length > 0 && (
-        <Example name="From extensions" about="Icons that the extensions of this project bring." wide>
+        <Example name="From extensions" about="Icons provided by this project’s extensions." wide>
           <All names={brought} size={3} />
         </Example>
       )}

@@ -113,9 +113,11 @@ export function strangeIcons({
   const strange = (what: string, all: readonly Naming[]) =>
     all.flatMap(({ name, icon }) => {
       if (icon === undefined || !isWhole(icon) || known.has(icon)) return [];
-      const isItsOwn = extensionOf(icon) === extension;
-      const why = isItsOwn ? 'add it to icons' : 'an extension can only use its own icons and those of Glopper';
-      return `${what} ${name}: unknown icon ${icon}; ${why}`;
+      const why =
+        extensionOf(icon) === extension
+          ? `unknown icon ${icon}; fix the name or add it to icons`
+          : `cannot use icon ${icon}; an extension can only use its own icons and those of Glopper`;
+      return `${what} ${name}: ${why}`;
     });
   return [
     ...strange('File type', file_types),

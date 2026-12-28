@@ -26,7 +26,8 @@ interface Around {
 function whyNone(name: string, { icons, uses }: Around): string {
   const extension = extensionOf(name);
   if (!isWhole(name)) return noIcon(name);
-  if (!uses.has(extension)) return `icon ${name} is not available here. Fix the name or install its extension`;
+  if (!uses.has(extension))
+    return `icon ${name} is not available here. Fix the name or add its extension to this project`;
   return `unknown icon ${name}${toUse(idsOf(icons.filter((one) => one.extension === extension)))}`;
 }
 

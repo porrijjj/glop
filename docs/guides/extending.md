@@ -105,7 +105,7 @@ Add this to `extension.json`:
 
 ## Icons
 
-An extension can bring its own icons. Each one is a line drawing, written as the `d` value of an SVG path. Add this to `extension.json`:
+An extension can define its own icons as line drawings, written as the `d` value of an SVG path. Add this to `extension.json`:
 
 ```json
 "icons": {
@@ -113,10 +113,10 @@ An extension can bring its own icons. Each one is a line drawing, written as the
 }
 ```
 
-- `24` and `13` are the sizes an icon can be drawn at: a square of 24 for most places, and a square of 13 for pills. An icon needs at least one of them.
-- Glopper uses the nearest size when one is missing, so an icon without `13` looks slightly softer in a pill.
-- Glopper sets the line thickness and the color. Keep every point inside the square.
-- Use the icon as `flags/pennant` anywhere an icon can be named: for views, file types, properties, and tag groups in the extension, and for pages and tabs in a project that uses it. In page code, write `<Icon name="flags/pennant" />`.
+- Draw icons on a `24` (24×24) canvas for most places and `13` (13×13) for pills. Include at least one size.
+- If a size is omitted, Glopper scales the other—an icon without `13` looks slightly softer in pills.
+- Glopper sets color, size, and stroke width. Keep every point within `0` to `24` (or `0` to `13`).
+- Reference the icon as `flags/pennant` anywhere an icon is accepted: views, file types, properties, and tag groups in your extension, or pages, tabs, properties, and tag groups in a project that uses it. In page code, write `<Icon name="flags/pennant" />`.
 - An extension can only use its own icons and those of Glopper.
 
 ## File types

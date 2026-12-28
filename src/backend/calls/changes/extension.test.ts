@@ -144,7 +144,7 @@ test('a project can use the icons of its extensions by their whole names', async
   expect(pages[0]?.tabs.map(({ icon }) => icon)).toEqual(['cakes/ladle', undefined, undefined]);
   expect(notices.filter((one) => one.includes('icon'))).toEqual([
     'glopper/pages.json: Tab cakes/spoon: unknown icon cakes/spoon. Use cakes/ladle',
-    'glopper/pages.json: Tab pies/ladle: icon pies/ladle is not available here. Fix the name or install its extension',
+    'glopper/pages.json: Tab pies/ladle: icon pies/ladle is not available here. Fix the name or add its extension to this project',
   ]);
 });
 
@@ -154,9 +154,9 @@ test.each([
   [{ icons: { ladle: { 24: 'M5 3v' } } }, 'icons.ladle.24: use the d value of an SVG path'],
   [{ icons: { ladle: { 13: 'M5 3v11' } } }, 'icons.ladle.13: keep every point between 0 and 13'],
   [{ icons: { ladle: { 16: 'M5 3v11' } } }, 'icons.ladle: unknown size 16; use 24 or 13'],
-  [{ icons: { ladle: {} } }, 'icons.ladle: add a drawing for 24 or 13'],
-  [{ views: [WHISK] }, 'View Whisk: unknown icon cakes/ladle; add it to icons'],
-  [{ views: [{ ...WHISK, icon: 'pies/ladle' }] }, 'View Whisk: unknown icon pies/ladle; an extension can only use'],
+  [{ icons: { ladle: {} } }, 'icons.ladle: add an SVG path for 24 or 13'],
+  [{ views: [WHISK] }, 'View Whisk: unknown icon cakes/ladle; fix the name or add it'],
+  [{ views: [{ ...WHISK, icon: 'pies/ladle' }] }, 'View Whisk: cannot use icon pies/ladle; an extension can only use'],
 ])('an extension with a wrong icon cannot be used, and says why: %j', async (other, why) => {
   const { asking } = bakeryWith(other);
   expect((await asking.project()).notices.join('\n')).toContain(why);

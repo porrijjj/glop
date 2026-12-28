@@ -29,7 +29,7 @@ const drawn = z
         origin: 'object',
         minimum: 1,
         input: value,
-        message: `add a drawing for ${EITHER}`,
+        message: `add an SVG path for ${EITHER}`,
       });
   });
 export const icons = z.record(word, drawn);
