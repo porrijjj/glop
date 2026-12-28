@@ -7,6 +7,7 @@ import { put, remove, taskNamed } from '#backend/files/sample.ts';
 import { change } from '#backend/files/save.ts';
 import { Here } from './here.ts';
 import { THREAD } from './looking-program.ts';
+import { pause } from './patience.ts';
 
 const names = ({ db }: Now) => db.all<[string]>("select name from items where kind <> 'activity'").flat();
 const add = (name: string) => (all: Change) => all.record('tasks', taskNamed(name), { what: 'created', to: 'to-do' });
@@ -29,6 +30,11 @@ function opened(threadIn: (root: string) => string = () => THREAD) {
 function program(folder: string, does: string): string {
   put(folder, 'thread.mjs', does);
   return `${folder}/thread.mjs`;
+}
+
+function damage(root: string): void {
+  put(root, '.glopper/cache.db-wal', '');
+  put(root, '.glopper/cache.db', 'not a database '.repeat(9999));
 }
 
 /** Asks for the version as a page does, until this name is there. */
@@ -75,9 +81,28 @@ test('a cache that is damaged while a thread looks at the project is made again'
   const { root, here } = opened();
   await here.look('bakery');
   const before = await here.ask('bakery', names);
-  put(root, '.glopper/cache.db-wal', '');
-  put(root, '.glopper/cache.db', 'not a database '.repeat(9999));
+  damage(root);
   change(root, add('Rye'));
   await until(here, 'Rye');
   expect(await here.ask('bakery', names)).toEqual(expect.arrayContaining(before));
+});
+
+test('a cache that turns out to be damaged during a look is made again too', async () => {
+  // What a look found comes later, so the cache is closed by then
+  const { root, here } = opened((folder) =>
+    program(
+      folder,
+      `import { parentPort } from 'node:worker_threads';
+      const say = parentPort.postMessage.bind(parentPort);
+      parentPort.postMessage = (said) => ('looked' in said ? setTimeout(say, 200, said) : say(said));
+      await import(${JSON.stringify(`file:///${THREAD.replaceAll('\\', '/')}`)});`,
+    ),
+  );
+  await here.look('bakery');
+  const looks = [here.look('bakery'), here.look('bakery')];
+  await pause(100);
+  damage(root);
+  change(root, add('Rye'));
+  await until(here, 'Rye');
+  await expect(Promise.all(looks)).resolves.toHaveLength(2);
 });

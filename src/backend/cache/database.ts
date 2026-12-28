@@ -219,6 +219,10 @@ export class Database {
     }
   }
 
+  get isOpen(): boolean {
+    return this.#file.isOpen;
+  }
+
   close(): void {
     this.#file.close();
   }

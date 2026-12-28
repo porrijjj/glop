@@ -132,6 +132,11 @@ export class Project {
     forget(this.#cache.db, this.#root, types);
   };
 
+  /** Whether nobody can ask it anything any more. */
+  get isClosed(): boolean {
+    return !this.#cache.db.isOpen;
+  }
+
   close(): void {
     this.#cache.db.close();
   }
