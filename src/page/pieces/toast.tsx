@@ -1,6 +1,7 @@
 /** What the page says about all of itself, at the bottom in the middle. `toasts.ts` is how something says it. */
 import { useId, useLayoutEffect, useState } from 'react';
 import { Icon } from './icon.tsx';
+import { ToTop } from './to-top.tsx';
 import { takePlace, type ToastWords, useIsLast, useToasts } from './toasts.ts';
 
 export const Toast = ({ title, says }: ToastWords) => (
@@ -13,11 +14,18 @@ export const Toast = ({ title, says }: ToastWords) => (
   </div>
 );
 
-/** Where they are drawn: once for the page, and once in the popup, since nothing outside of that can be over it. */
+/** Where they are drawn: once for the page, and once in the popup, since nothing outside of that can be over it. So is the button to the top. */
 export function Toasts() {
   const place = useId();
   useLayoutEffect(() => takePlace(place), [place]);
-  return useIsLast(place) && <Stack />;
+  return (
+    useIsLast(place) && (
+      <>
+        <ToTop />
+        <Stack />
+      </>
+    )
+  );
 }
 
 /** Each is read aloud when it comes, and takes the focus from nothing. */

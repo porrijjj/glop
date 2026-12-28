@@ -185,6 +185,15 @@ function Drag() {
   );
 }
 
+/** Anything that scrolls this far has the real one. */
+const Far = () => (
+  <div className="framed low-room scrolls">
+    {Array.from({ length: 8 }, () => CLIPS).map((clips, turn) =>
+      clips.map((clip) => <p key={`${turn} ${clip}`}>{clip}</p>),
+    )}
+  </div>
+);
+
 const Opened = () => (
   <>
     <Example
@@ -259,6 +268,12 @@ export default function Overlays() {
         about="Draggable resize handle with arrow-key support. Double-click to restore the default width."
       >
         <Drag />
+      </Example>
+      <Example
+        name="Scroll to top"
+        about="Appears at the bottom of any scrollable container once you scroll past two screens, and hides shortly after you stop. Press Home to do the same."
+      >
+        <Far />
       </Example>
     </Topic>
   );

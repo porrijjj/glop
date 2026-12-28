@@ -155,6 +155,11 @@
     flex-direction: column;
     height: calc(var(--list) / 2);
   }
+  &.scrolls {
+    display: block;
+    overflow: auto;
+    padding: var(--spacing-3);
+  }
   &.tall-file {
     flex-direction: column;
     height: var(--some);

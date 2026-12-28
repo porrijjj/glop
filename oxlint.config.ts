@@ -231,6 +231,7 @@ export default defineConfig({
         'src/page/pieces/spots.tsx',
         'src/page/pieces/table.tsx',
         'src/page/pieces/time-bar.tsx',
+        'src/page/pieces/to-top.tsx',
         'src/page/viewer/file-place.tsx',
         'src/page/viewer/side-bar.tsx',
         'src/page/viewer/twin.tsx',
