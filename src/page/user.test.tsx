@@ -86,7 +86,10 @@ test('what is written and not sent is in every window of whoever writes it, and 
 });
 
 test('a list of your own work is that of whoever you are now, in every window', async () => {
-  sessionStorage.setItem('glopper:saltport:filters:tasks/all', '{"assignee":["me"],"status":["done"]}');
+  sessionStorage.setItem(
+    'glopper:saltport:filters:tasks/all',
+    '{"filters":{"assignee":["me"],"status":["done"]},"not":{}}',
+  );
   dispatchEvent(new StorageEvent('storage')); // or the page would go on with what it read before
   onTestFinished(() => sessionStorage.clear());
   const { here, other } = await windows();

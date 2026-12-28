@@ -7,11 +7,16 @@ interface Props {
   options: readonly { id: string; name: string; icon?: IconName }[];
   picked: string;
   onPick: (id: string) => void;
+  /** From edge to edge of its place, with the same width for each. */
+  wide?: boolean;
 }
 
 /** One of a few. They look like one control, so they read as one choice. */
-export const Either = ({ label, options, picked, onPick }: Props) => (
-  <fieldset aria-label={label} className="inline-flex flex-wrap gap-1 rounded-3 bg-sunk p-1">
+export const Either = ({ label, options, picked, onPick, wide = false }: Props) => (
+  <fieldset
+    aria-label={label}
+    className={`gap-1 rounded-3 bg-sunk p-1 ${wide ? 'grid auto-cols-fr grid-flow-col' : 'inline-flex flex-wrap'}`}
+  >
     {options.map(({ id, name, icon }) => (
       <button
         key={id}

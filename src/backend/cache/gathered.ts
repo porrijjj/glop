@@ -18,9 +18,15 @@ import {
   type Property,
 } from './properties.ts';
 import { every, type Test } from './scope.ts';
-import type { Tab } from './tabs.ts';
+import type { Picks, Tab } from './tabs.ts';
 
 export type Filters = ReadonlyMap<string, readonly string[]>;
+
+/** Whether a choice goes with a subtype, such as an asset type, that these filters leave. */
+function goesWith(types: readonly string[] | undefined, { filters, not }: Picks): boolean {
+  const [only, refused] = [subtypesIn(filters), subtypesIn(not)];
+  return !types || types.some((type) => (only.length === 0 || only.includes(type)) && !refused.includes(type));
+}
 
 /** What people mostly sort by. */
 const LEADS = ['progress', 'at', 'created', 'name'];
@@ -122,11 +128,7 @@ export class Gathered {
   /** What only goes with asset types that the tab leaves out isn't there. */
   #possible({ id, choices = [] }: Property): readonly Choice[] {
     const { filter, not } = this.tab;
-    const [only, refused] = [subtypesIn(filter), subtypesIn(not)];
-    return choices.filter((choice) => {
-      const types = isSubtype(id) ? [choice.id] : choice.types;
-      return !types || types.some((type) => (only.length === 0 || only.includes(type)) && !refused.includes(type));
-    });
+    return choices.filter((choice) => goesWith(isSubtype(id) ? [choice.id] : choice.types, { filters: filter, not }));
   }
 
   /** In the order that the project first said them, so every list of it has the same. */
@@ -205,15 +207,15 @@ export class Gathered {
 
   /**
    * The choices one can filter by, which are those that some item has. An empty one is for having none. Of what goes with
-   * asset types, an item of one of these `types` has to have it, if there are any.
+   * asset types, an item of one that these filters leave has to have it.
    */
-  filterable(property: Property, types: readonly string[] = []): string[] {
+  filterable(property: Property, beside?: Picks): string[] {
     const used = this.used(property);
     const only = this.tab.filter.get(property.id);
     const allowed = only && new Set(this.asks.meant(property.id, only));
-    const isOfThese = this.asks.isOf(types);
+    const isOfThese = beside && this.asks.ofSubtypes(subtypesIn(beside.filters), subtypesIn(beside.not));
     const isUsed = (choice: string) =>
-      types.length === 0 ||
+      !isOfThese ||
       !this.#typesOf(property, choice) ||
       this.items.some(every([this.asks.has(property.id, [choice]), isOfThese]));
     const own = this.options(property).filter(({ id }) => used.has(id) && (allowed?.has(id) ?? true) && isUsed(id));
@@ -233,32 +235,19 @@ export class Gathered {
 
   /**
    * The filters that mean something here. One that no item matches stays. Only a choice that nobody knows any more is let go,
-   * and one that goes with none of the asset types picked beside it.
+   * and one that goes with none of the asset types that the filters beside it leave.
    */
-  fitting(filters: Filters): Filters {
-    const types = subtypesIn(filters);
-    const kept = Array.from(filters, ([id, choices]): [string, string[]] => {
+  fitting(picks: Picks): Picks {
+    const kept = ([id, choices]: readonly [string, readonly string[]]): [string, string[]] => {
       const property = this.property(id);
       if (!property || !isFilter(property)) return [id, []];
       if (property.kind !== 'choice') return [id, [...choices]];
-      const fits = (choice: string) =>
-        types.length === 0 || (this.#typesOf(property, choice)?.some((type) => types.includes(type)) ?? true);
+      const fits = (choice: string) => goesWith(this.#typesOf(property, choice), picks);
       const isKnown = (choice: string) => choice === '' || this.known(property, choice) !== undefined;
       return [id, meant(id, choices).filter((choice) => isKnown(choice) && fits(choice))];
-    });
-    return new Map(kept.filter(([, choices]) => choices.length > 0));
-  }
-
-  /** The filters a tab starts with. One can name a status category, which picks the statuses that some item has. */
-  startingFilters(): Filters {
-    const picked = new Map([...this.tab.picked].filter(([id]) => this.choosable(id)));
-    const status = this.choosable('status');
-    const categories = new Set(meant(CATEGORY, picked.get(CATEGORY) ?? []));
-    if (!status || categories.size === 0) return this.fitting(picked);
-    const own = this.options(status).filter(({ category }) => category !== undefined && categories.has(category));
-    const used = own.filter(({ id }) => this.filterable(status).includes(id));
-    const statuses = (used.length > 0 ? used : own).map(({ id }) => id);
-    return this.fitting(new Map([['status', statuses], ...[...picked].filter(([id]) => id !== CATEGORY)]));
+    };
+    const left = (filters: Filters) => new Map(Array.from(filters, kept).filter(([, choices]) => choices.length > 0));
+    return { filters: left(picks.filters), not: left(picks.not) };
   }
 
   /** The properties to filter and group by: those with choices, unless all items say the same. `on` stays in any case. */

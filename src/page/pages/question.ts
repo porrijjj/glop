@@ -6,6 +6,7 @@ import { useList } from '#page/data/lines.ts';
 import { memory, useMemory } from '#page/data/memory.ts';
 import type { Setup } from '#page/data/project.ts';
 import { useViews, type View } from '#page/data/views.ts';
+import { ticked } from '#page/views/filters.ts';
 
 type Tab = Setup['pages'][number]['tabs'][number];
 
@@ -30,7 +31,7 @@ function useQuestion({ asks, place, keeps }: Where, tab: Tab) {
   const { on } = usePlace();
   const [chosen] = useMemory(memory.view, keeps);
   const [words] = useMemory(memory.search, place);
-  const [filters] = useMemory(memory.filters, place);
+  const [picks] = useMemory(memory.filters, place);
   const keep = useKept(place);
   const [folds] = useMemory(memory.folds, place);
   const [group] = useMemory(memory.group, keeps);
@@ -38,12 +39,23 @@ function useQuestion({ asks, place, keeps }: Where, tab: Tab) {
   const view = viewOf(useViews(tab.views), tab, chosen, on !== undefined);
   // A column doesn't fold, so what is folded in the other views is all there on a board
   const folded = view?.lines === 'columns' ? undefined : folds;
-  return { tab: asks, view: view?.id, words, filters, keep, folds: folded, group, sort: order?.by, down: order?.down };
+  return {
+    tab: asks,
+    view: view?.id,
+    words,
+    filters: picks?.filters,
+    not: picks && ticked(picks.not),
+    keep,
+    folds: folded,
+    group,
+    sort: order?.by,
+    down: order?.down,
+  };
 }
 
 export function useTab(where: Where, tab: Tab) {
   const question = useQuestion(where, tab);
   const list = useList(question, where.place);
-  const offers = useOffers(where.asks, question.filters);
+  const offers = useOffers(where.asks, question);
   return { list, offers, view: question.view };
 }

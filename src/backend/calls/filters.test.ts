@@ -108,3 +108,27 @@ test('me is whoever asks, in a tab and in every filter for a user', async () => 
   const { choices } = await asking.choices({ tab: 'mine/log', properties: ['assignee', 'for', 'kind'] });
   expect(Object.values(choices).map(([first]) => String(first))).toEqual(['me', 'me', 'moved']);
 });
+
+test('a tab can start with filters that leave records out, until somebody filters it', async () => {
+  const { root, here, asking } = withPies();
+  const open = { type: ['task'], not: { 'status-category': 'done', assignee: ['', 'me'] } };
+  const twice = { 'status-category': 'to-do', not: { status: 'done' } };
+  const tabs = Object.entries({ open, twice }).map(([id, picked]) => ({ id, name: id, data: 'work', picked }));
+  put(root, 'glopper/pages.json', JSON.stringify({ format: 1, pages: [{ id: 'mine', name: 'Mine', tabs }] }));
+  await here.look('bakery');
+  beOn(root, () => ({ id: ANN, name: 'Ann', color: 'teal' }));
+  const bo = (await asking.add({ type: 'user', name: 'Bo', userType: 'person' })).row.id;
+  const task = async (name: string, assignee: string | null, status: string) =>
+    (await asking.add({ type: 'task', name, status, properties: { 'requested-by': 'Ann', assignee } })).row.id;
+  const left = await task('Knead', bo, 'To do');
+  const others = [await task('Fold', bo, 'Done'), await task('Rest', ANN, 'To do')];
+  const nobodys = await task('Shape', null, 'To do');
+  const records = [left, nobodys, ...others];
+  const { count, uses } = await asking.find({ tab: 'mine/open', records });
+  expect([count, uses.filters, uses.not]).toEqual([1, { type: ['task'] }, { status: ['done'], assignee: ['', 'me'] }]);
+  const asked = { tab: 'mine/open', filters: {}, not: { assignee: [bo] } };
+  expect((await asking.find({ ...asked, records })).count).toBe(2);
+  expect((await asking.find({ ...asked, records: [left] })).count).toBe(0);
+  const { notices } = await asking.project();
+  expect(notices.join('\n')).toContain('Tab twice uses Status both inside and outside not in picked');
+});

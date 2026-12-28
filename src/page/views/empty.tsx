@@ -41,6 +41,11 @@ function wordsFor({ of, uses, asked }: Found, { name, filtered }: Tab, many: str
     return `No ${own.endsWith(many) ? own : `${many} here`}.`;
   }
   const [first, second] = Object.entries(uses.filters);
-  const isOneType = first !== undefined && subtypes.has(first[0]) && first[1].length === 1 && !second;
+  const isOneType =
+    Object.keys(uses.not).length === 0 &&
+    first !== undefined &&
+    subtypes.has(first[0]) &&
+    first[1].length === 1 &&
+    !second;
   return isOneType && (asked.words ?? '').trim() === '' ? `No ${many} of this type.` : `No matching ${many}.`;
 }

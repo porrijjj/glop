@@ -2,6 +2,7 @@
 import { useId, useRef, useState, type ReactNode, type ToggleEvent } from 'react';
 import { Button, type ButtonProps } from './button.tsx';
 import { narrow, one, type Choice, type MenuRow, type MenuRows } from './choices.ts';
+import { Either } from './either.tsx';
 import { Icon } from './icon.tsx';
 import { Panel, useOpen } from './panel.tsx';
 import { Search } from './search.tsx';
@@ -65,7 +66,15 @@ interface ListProps extends Pick<Props, 'name' | 'rows'> {
   onToggle: (event: ToggleEvent<HTMLElement>) => void;
 }
 
-function List({ id, name, rows: { kind, first, rows }, open, beside = false, onBeforeToggle, onToggle }: ListProps) {
+function List({
+  id,
+  name,
+  rows: { kind, turn, first, rows },
+  open,
+  beside = false,
+  onBeforeToggle,
+  onToggle,
+}: ListProps) {
   const [words, setWords] = useState('');
   const isLong = rows.filter(({ heads }) => heads !== true).length > MANY;
   const left = narrow(rows, words);
@@ -92,7 +101,7 @@ function List({ id, name, rows: { kind, first, rows }, open, beside = false, onB
       onToggle={toggle}
       onKeyDown={walk}
     >
-      {isLong && <Finder words={words} onChange={setWords} />}
+      <Top turn={turn} isLong={isLong} words={words} onChange={setWords} />
       {first && <Row row={first} kind={kind} isOut={words.trim() !== ''} />}
       {first && words.trim() === '' && <hr className="my-1 border-line" />}
       {rows.map((row) => (
@@ -103,6 +112,25 @@ function List({ id, name, rows: { kind, first, rows }, open, beside = false, onB
   );
 }
 
+interface TopProps extends Pick<FinderProps, 'words' | 'onChange'> {
+  turn: MenuRows['turn'];
+  isLong: boolean;
+}
+
+/** What stays above the rows of a menu, if anything does. */
+function Top({ turn, isLong, words, onChange }: TopProps) {
+  const search = isLong ? <Search label="Search" value={words} onChange={onChange} /> : null;
+  if (!turn && !isLong) return null;
+  return (
+    <Head>
+      <div className="flex flex-1 flex-col gap-1">
+        {turn && <Either wide {...turn} />}
+        {search}
+      </div>
+    </Head>
+  );
+}
+
 interface FinderProps {
   words: string;
   onChange: (words: string) => void;
@@ -110,14 +138,19 @@ interface FinderProps {
   children?: ReactNode;
 }
 
-/** The search at the top of a panel, which stays there. */
+/** What stays at the top of a panel. */
+const Head = ({ children }: { children: ReactNode }) => (
+  <div className="sticky -top-1 z-above -mx-1 -mt-1 mb-1 flex gap-1 border-b border-line bg-raised p-1">{children}</div>
+);
+
+/** The search there. */
 export const Finder = ({ words, onChange, children }: FinderProps) => (
-  <div className="sticky -top-1 z-above -mx-1 -mt-1 mb-1 flex gap-1 border-b border-line bg-raised p-1">
+  <Head>
     <div className="flex-1">
       <Search label="Search" value={words} onChange={onChange} />
     </div>
     {children}
-  </div>
+  </Head>
 );
 
 const roles = { plain: 'menuitem', deeds: 'menuitem', one: 'menuitemradio', several: 'menuitemcheckbox' };

@@ -5,7 +5,7 @@ import { idsOf, toUse } from '#backend/rules/lists.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 import type { Collections } from './collections.ts';
 import { inFile } from './list-problems.ts';
-import { isOfUsers, ME, type Property, userIn } from './properties.ts';
+import { CATEGORY, isOfUsers, ME, type Property, userIn } from './properties.ts';
 import type { Tab } from './tabs.ts';
 import { lackingViews, viewProblems } from './views.ts';
 
@@ -35,29 +35,42 @@ interface Around extends AroundViews {
   readonly collections: Collections;
 }
 
+/** A status category stands for its statuses there. */
+const pickedAs = (id: string) => (id === CATEGORY ? 'status' : id);
+
+/** What its viewers would start with both ways, which no filter can be. */
+function pickedTwice({ picked: { filters, not } }: Tab): string[] {
+  const has = new Set(Array.from(filters.keys(), pickedAs));
+  return [...new Set(Array.from(not.keys(), pickedAs))].filter((id) => has.has(id));
+}
+
 /** What a tab was given that means nothing here. */
 function problemsOf(tab: Tab, around: Around): string[] {
   const { collections, without } = around;
   const { data, group, splits, sort, columns, filter, not, picked } = tab;
+  const inPicked = [...picked.filters, ...picked.not];
   const collection = collections.all.get(data);
   if (data === '') return viewProblems(tab, around);
   if (!collection) return [`references ${data}, which is not available here. Fix the name or install its extension`];
   const properties = [...collection.properties, collection.order];
   const property = (id: string) => properties.find((one) => one.id === id);
-  const named = [group, sort?.by, ...splits, ...filter.keys(), ...not.keys(), ...picked.keys()].filter(
+  const named = [group, sort?.by, ...splits, ...[...filter, ...not, ...inPicked].map(([id]) => id)].filter(
     (id) => id !== undefined,
   );
   const by = group === undefined ? undefined : property(group);
   const chosen = [
     ...filter,
     ...not,
-    ...picked,
+    ...inPicked,
     ...(by && typeof columns === 'object' ? [[by.id, columns] as const] : []),
   ];
-  const unpicked = [...picked.keys()].flatMap((id) => (property(id)?.kind === 'reaction' ? (property(id) ?? []) : []));
+  const unpicked = inPicked.flatMap(([id]) => (property(id)?.kind === 'reaction' ? (property(id) ?? []) : []));
   return [
     ...viewProblems(tab, around),
     ...unpicked.map(({ name }) => `cannot use ${name} in picked; move it to filter`),
+    ...pickedTwice(tab).map(
+      (id) => `uses ${property(id)?.name ?? id} both inside and outside not in picked; use only one`,
+    ),
     ...[...new Set(named)]
       .filter((id) => !property(id))
       .map((id) => `references property ${id}, which is not available for these records`),

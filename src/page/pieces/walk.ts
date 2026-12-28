@@ -13,6 +13,10 @@ export const openBy =
   };
 
 const fieldOf = (menu: Element) => menu.querySelector<HTMLInputElement>(':scope > div input');
+/** What stands above the rows: the switch that turns the menu around, at the way it stands, and the field. */
+const aboveIn = (menu: Element) => [
+  ...menu.querySelectorAll<HTMLElement>(':scope > div :is([aria-pressed=true], input)'),
+];
 const rowsOf = (menu: Element) =>
   [...menu.querySelectorAll<HTMLElement>(':scope > :is(button, a)')].filter(
     (row) => !row.classList.contains('invisible'),
@@ -37,34 +41,46 @@ export function walk(event: KeyboardEvent<HTMLElement>) {
 }
 
 function goTo({ key, currentTarget: menu, target }: KeyboardEvent<HTMLElement>): boolean {
-  const rows = rowsOf(menu);
+  if (!(target instanceof HTMLElement)) return false;
   const isTyping = target instanceof HTMLInputElement;
-  const to = nextOf({ key, at: rows.findIndex((row) => row === target), isTyping, rows });
+  const sides = target.closest('fieldset');
+  const from = sides?.querySelector<HTMLElement>('[aria-pressed=true]') ?? target;
+  const side = sides && besideOf(target)[key];
+  const to =
+    side instanceof HTMLElement ? side : nextOf({ key, from, isTyping, above: aboveIn(menu), rows: rowsOf(menu) });
   if (to) to.focus();
   else if (key === 'ArrowLeft' && !isTyping && menu.parentElement?.closest('[popover]')) menu.hidePopover();
   else return false;
   return true;
 }
 
+/** The other way of a switch. */
+const besideOf = (button: Element): Record<string, Element | null> => ({
+  ArrowLeft: button.previousElementSibling,
+  ArrowRight: button.nextElementSibling,
+});
+
 interface Step {
   key: string;
-  at: number;
+  from: HTMLElement;
   isTyping: boolean;
+  above: readonly HTMLElement[];
   rows: readonly HTMLElement[];
 }
 
-function nextOf({ key, at, isTyping, rows }: Step): HTMLElement | null | undefined {
-  if (key === 'ArrowDown') return rows[(at + 1) % rows.length];
-  if (key === 'ArrowUp') return (at === 0 ? fieldAbove(rows[0]) : null) ?? rows.at(Math.max(at, 0) - 1);
+function nextOf({ key, from, isTyping, above, rows }: Step): HTMLElement | undefined {
+  const all = [...above, ...rows];
+  const at = all.indexOf(from);
+  if (key === 'ArrowDown') return all[at + 1] ?? rows[0];
+  if (key === 'ArrowUp') return all[at - 1] ?? rows.at(-1);
   if (isTyping) return undefined;
   if (key === 'Home') return rows[0];
   if (key === 'End') return rows.at(-1);
   if (key.length !== 1 || key === ' ') return undefined;
   const letter = key.toLowerCase();
-  return [...rows.slice(at + 1), ...rows].find((row) => nameOf(row).startsWith(letter));
+  return [...rows.slice(rows.indexOf(from) + 1), ...rows].find((row) => nameOf(row).startsWith(letter));
 }
 
-const fieldAbove = (row: HTMLElement | undefined) => row?.parentElement && fieldOf(row.parentElement);
 const nameOf = (row: HTMLElement) => row.textContent.trim().toLowerCase();
 
 /** Going on with Tab leaves all of them. */

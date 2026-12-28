@@ -8,8 +8,11 @@ import { find } from '#calls/find.ts';
 import { commentId, draftId, recordId } from '#calls/shapes/ids.ts';
 import { useProject } from './project.ts';
 
-const { filters, folds, group, sort, under } = find.takes.shape;
+const { filters, not, folds, group, sort, under } = find.takes.shape;
 const key = under.unwrap();
+
+/** What records have to have, and what they must not. */
+const picks = z.strictObject({ filters: filters.unwrap(), not: not.unwrap() });
 
 /** One thing to remember. What no longer has its form is as if it was never there. */
 interface Memory<T> {
@@ -93,7 +96,7 @@ export const memory = {
   /** Of a list. */
   search: visit('search', z.string()),
   /** Those chosen instead of the ones the tab starts with. */
-  filters: visit('filters', filters.unwrap()),
+  filters: visit('filters', picks),
   folds: visit('folds', folds.unwrap()),
   /** How far something is scrolled. */
   scroll: visit('scroll', z.object({ left: z.number(), top: z.number() })),

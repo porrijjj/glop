@@ -13,13 +13,19 @@ export interface SavedTab {
   readonly data?: string;
   readonly nest?: readonly string[];
   readonly filter?: Filter;
-  readonly picked?: Readonly<Record<string, readonly string[]>>;
+  readonly picked?: Filter;
   readonly sort?: string;
   readonly group?: string;
   readonly columns?: 'all' | 'used' | readonly string[];
   readonly options?: Readonly<Record<string, unknown>>;
 }
 type Section = Omit<SectionOfRecords, 'log' | 'views' | 'sort'> & Partial<Pick<SavedTab, 'views' | 'sort'>>;
+
+/** Filters that somebody can change: what records have to have, and what they must not. */
+export interface Picks {
+  readonly filters: ReadonlyMap<string, readonly string[]>;
+  readonly not: ReadonlyMap<string, readonly string[]>;
+}
 
 export interface Tab {
   readonly id: string;
@@ -36,7 +42,7 @@ export interface Tab {
   /** Those it is not about: whatever has any of these. */
   readonly not: ReadonlyMap<string, readonly string[]>;
   /** What the filters start with. */
-  readonly picked: ReadonlyMap<string, readonly string[]>;
+  readonly picked: Picks;
   readonly group?: string;
   /** What splits its records after that, in the list and the table. */
   readonly splits: readonly string[];
@@ -62,6 +68,7 @@ const RECORDS = 'records';
 export function tabFrom(saved: SavedTab | Section, ids: Ids): Tab {
   const { id, name, data = '', nest = [], group, sort, views } = saved;
   const filter = partsOf(saved.filter);
+  const picked = partsOf('picked' in saved ? saved.picked : undefined);
   const mapped = (all: Iterable<readonly [property: string, choices: readonly string[]]>) =>
     new Map(Array.from(all, ([own, choices]) => [own, choices.map((one) => ids.choice('', own, one))]));
   const columns = 'columns' in saved ? saved.columns : undefined;
@@ -73,7 +80,7 @@ export function tabFrom(saved: SavedTab | Section, ids: Ids): Tab {
     data,
     filter: mapped(filter.has),
     not: mapped(filter.not),
-    picked: mapped(Object.entries('picked' in saved ? (saved.picked ?? {}) : {})),
+    picked: { filters: mapped(picked.has), not: mapped(picked.not) },
     splits: nest.filter((one) => one !== RECORDS),
     nests: nest.includes(RECORDS),
     columns: typeof columns === 'object' ? columns.map((one) => ids.choice('', group ?? '', one)) : (columns ?? 'used'),
