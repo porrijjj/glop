@@ -130,7 +130,8 @@ export const user = saved(
       instructions: text.exactOptional(),
       properties: valuesOfRecord,
       color: z.enum(['violet', 'teal', 'pink', 'olive', 'orchid', 'cyan', 'indigo', 'lime']).nullable(),
-      deleted,
+      /** Whether they left the team. What they did still names them. */
+      archived: z.boolean(),
     })
     .refine((one) => one.type === 'agent' || one.instructions === undefined, {
       path: ['instructions'],

@@ -5423,12 +5423,12 @@
     "text": "{\n  \"format\": 3,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 9\",\n\n  \"about\": \"Ça va, 良い.\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null,\n\n    \"epic\": \"cxt7b6zcjp\",\n\n    \"requested-by\": \"Dee\",\n\n    \"branch\": null,\n\n    \"pull-request\": null\n  }\n}\n"
   },
   "project/glopper/team/ann-flour-5qqz3jv5v2.json": {
-    "text": "{\n  \"format\": 2,\n\n  \"name\": \"Ann Flour\",\n\n  \"type\": \"person\",\n\n  \"about\": \"Bakes.\",\n\n  \"properties\": {\n    \"manager\": null\n  },\n\n  \"color\": \"olive\",\n\n  \"deleted\": false\n}\n"
+    "text": "{\n  \"format\": 2,\n\n  \"name\": \"Ann Flour\",\n\n  \"type\": \"person\",\n\n  \"about\": \"Bakes.\",\n\n  \"properties\": {\n    \"manager\": null\n  },\n\n  \"color\": \"olive\",\n\n  \"archived\": false\n}\n"
   },
   "project/glopper/team/bo-mn29g95q37.json": {
-    "text": "{\n  \"format\": 2,\n\n  \"name\": \"Bo\",\n\n  \"type\": \"person\",\n\n  \"about\": \"Bakes.\",\n\n  \"properties\": {\n    \"manager\": \"5qqz3jv5v2\"\n  },\n\n  \"color\": \"olive\",\n\n  \"deleted\": false\n}\n"
+    "text": "{\n  \"format\": 2,\n\n  \"name\": \"Bo\",\n\n  \"type\": \"person\",\n\n  \"about\": \"Bakes.\",\n\n  \"properties\": {\n    \"manager\": \"5qqz3jv5v2\"\n  },\n\n  \"color\": \"olive\",\n\n  \"archived\": false\n}\n"
   },
   "project/glopper/team/cy-7xs79gwsbn.json": {
-    "text": "{\n  \"format\": 2,\n\n  \"name\": \"Cy\",\n\n  \"type\": \"agent\",\n\n  \"about\": \"Bakes.\",\n\n  \"properties\": {\n    \"manager\": \"5qqz3jv5v2\"\n  },\n\n  \"color\": \"olive\",\n\n  \"deleted\": false\n}\n"
+    "text": "{\n  \"format\": 2,\n\n  \"name\": \"Cy\",\n\n  \"type\": \"agent\",\n\n  \"about\": \"Bakes.\",\n\n  \"properties\": {\n    \"manager\": \"5qqz3jv5v2\"\n  },\n\n  \"color\": \"olive\",\n\n  \"archived\": false\n}\n"
   }
 }

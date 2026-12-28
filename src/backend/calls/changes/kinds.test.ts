@@ -102,7 +102,7 @@ test('a record that is deleted later is named as a problem until somebody remove
   const [rosa = '', otto] = await Promise.all(['Rosa', 'Otto'].map(idOf));
   const { path = '' } = await asking.show({ name: LANTERN });
   fill(root, (all) => {
-    all.edit(formats.user, places.newUser('Rosa', rosa), (now) => ({ ...now, deleted: true }));
+    all.edit(formats.user, places.newUser('Rosa', rosa), (now) => ({ ...now, archived: true }));
     all.happened(path, { what: 'deleted' });
   });
   await here.look('bakery');
