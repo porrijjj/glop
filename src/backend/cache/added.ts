@@ -1,0 +1,27 @@
+/** A property that records can have saved values for, and those that Glopper itself has. */
+import type { Drawing } from '#backend/files/drawn.ts';
+import { definitions, type OwnProperty } from '#backend/rules/definitions.ts';
+import type { RecordProperty } from '#backend/rules/properties.ts';
+import type { typesFrom } from './property-kinds.ts';
+
+export interface Added extends RecordProperty {
+  /** Where the values of each of those types come from. */
+  readonly from: ReturnType<typeof typesFrom>['from'];
+  /** Why nobody can tell where its values come from. */
+  readonly wrong?: string;
+  /** The property it stands right after or before. */
+  readonly after?: string;
+  readonly before?: string;
+  /** What Activity says of a change. */
+  readonly change?: NonNullable<OwnProperty['change']>;
+  /** What draws its values, when an extension does. */
+  readonly drawing?: Drawing;
+}
+
+export const OF_GLOPPER: readonly Added[] = definitions.properties.flatMap(({ types: all, kind, choices, ...one }) => {
+  const from = Object.fromEntries(Object.entries(all).filter(([, its]) => its !== 'field'));
+  const types = Object.keys(from);
+  const calculated = types.filter((type) => from[type] !== 'saved');
+  if (types.length === calculated.length || kind === 'reaction') return []; // which only events have
+  return [Object.assign(one, { kind, types, calculated, from }, choices === 'any' && { choices })];
+});

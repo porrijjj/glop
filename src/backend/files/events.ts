@@ -11,6 +11,7 @@ import {
   evidence,
   file,
   hash,
+  anyWord,
   id,
   kept,
   link,
@@ -19,6 +20,7 @@ import {
   somebody,
   step,
   text,
+  valueOfRecord,
   who,
   word,
 } from './pieces.ts';
@@ -102,6 +104,9 @@ const reacted = signed('reacted', { comment: id, emoji: text });
 /** They have taken it back. */
 const reactionDeleted = signed('reaction deleted', { comment: id, emoji: text });
 
+/** What the record has for a property from then on. Nothing takes away what it had. */
+const set = event('set', { property: anyWord, value: valueOfRecord });
+
 /** The record stays with everything that happened to it, and nobody sees it any more. */
 const deleted = event('deleted', {});
 
@@ -110,7 +115,6 @@ export const taskEvent = saved(
   z.discriminatedUnion('what', [
     event('created', { to: word }),
     event('moved', { to: word }),
-    event('assigned', { to: somebody.nullable() }),
     commentOnTask,
     commentEdited,
     commentDeleted,
@@ -119,6 +123,7 @@ export const taskEvent = saved(
     questionClosed,
     reacted,
     reactionDeleted,
+    set,
     deleted,
   ]),
 );
@@ -198,6 +203,7 @@ export const assetEvent = saved(
     questionClosed,
     reacted,
     reactionDeleted,
+    set,
     deleted,
   ]),
 );

@@ -57,7 +57,7 @@ export const step = z.string().regex(/^[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*
 export const anything = z.record(z.string(), z.json());
 const value = z.union([z.string(), z.number()]);
 const values = z.record(word, value);
-const valueOfRecord = z.union([value, z.array(value).min(1)]).nullable();
+export const valueOfRecord = z.union([value, z.array(value).min(1)]).nullable();
 /**
  * A record can also have properties that extensions bring, each with its extension in front. Some can have several values.
  * One without a value says `null`, so its line is there already when somebody gives it one. Two people who each add the

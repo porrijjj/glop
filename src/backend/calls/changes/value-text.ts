@@ -1,5 +1,5 @@
 /** What is saved as a value of a property that a project or an extension adds. A command always gets it as text. */
-import type { Added } from '#backend/cache/record-properties.ts';
+import type { Added } from '#backend/cache/added.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Before } from '#backend/calls/does.ts';
 import { fits, wrongAddress } from '#backend/rules/properties.ts';
@@ -34,7 +34,7 @@ const NEEDS: Partial<Record<Added['kind'], string>> = {
 export function valueOf(now: Before, property: Added, value: Value): Value {
   const { name, kind, choices = [], of = [] } = property;
   const text = String(value);
-  if (kind === 'choice') return choose(choices, text, `a value of ${name}`).id;
+  if (kind === 'choice' && choices !== 'any') return choose(choices, text, `a value of ${name}`).id;
   if (kind === 'record') return idsIn(now, [text], ...of)[0] ?? text;
   if (kind === 'user' && text.trim() !== '') return userOf(now, property, text);
   const isNumber = (kind === 'number' || kind === 'share') && text.trim() !== '';

@@ -177,7 +177,7 @@ export const ROWS: readonly Row[] = [
     name: 'a task is moved, and assigned',
     one: move('eggs', 'done'),
     other: assign,
-    after: (sample) => [taskOf(sample)?.status, taskOf(sample)?.assignee],
+    after: (sample) => [taskOf(sample)?.status, taskOf(sample)?.properties?.['assignee']],
     is: ['done', samples.ANN],
   },
   {

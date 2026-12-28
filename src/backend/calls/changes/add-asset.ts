@@ -12,31 +12,28 @@ type Takes = Omit<TakesOf<'add'>, 'type'>;
 
 /** Gives its ID. */
 export function addAsset(now: Before, takes: Takes, all: Change): string {
-  const { name, assetType, folder: called, status, assignee, assets } = takes;
-  if ((status ?? assignee ?? assets) !== undefined)
-    throw new Refused('Assets cannot have an assignee, hold other assets, or set a manual status');
+  const { name, assetType, folder: called, status, assets } = takes;
+  if ((status ?? assets) !== undefined) throw new Refused('Assets cannot hold other assets or set a manual status');
   if (assetType === undefined) throw new Refused(`Choose an asset type for ${name}`, 'assetType');
   if (called === undefined) throw new Refused(`Specify a folder for ${name}`, 'folder');
   const kind = assetTypeCalled(now, assetType);
   const folder = homeFor(all.root, called, (asset) => now.items.deleted(asset) !== undefined);
-  const text = assetWith(
-    now,
-    kind.here,
-    {
-      type: kind.type.id,
-      name,
-      about: null,
-      epics: [],
-      tags: [],
-      project_tags: [],
-      properties: withoutValues(now.setup.properties, 'asset'),
-      steps: stepsFor(kind.type),
-      data: null,
-      fork: null,
-    },
-    takes,
-  );
-  const { id, place } = all.record('assets', text, { what: 'created', ...signedIfKnown(now, takes) }, takes.id);
+  const empty = {
+    type: kind.type.id,
+    name,
+    about: null,
+    epics: [],
+    tags: [],
+    project_tags: [],
+    properties: withoutValues(now.setup.properties, 'asset'),
+    steps: stepsFor(kind.type),
+    data: null,
+    fork: null,
+  };
+  const { text, sets } = assetWith(now, kind.here, { text: empty, events: [] }, takes);
+  const who = signedIfKnown(now, takes);
+  const { id, place } = all.record('assets', text, { what: 'created', ...who }, takes.id);
+  for (const set of sets) all.happened('assets', place, { ...set, ...who });
   checkAsset(now, kind.here, { kind: 'assets', id, place, text, parts: new Map(), events: [], folder });
   all.own(folder, id);
   return id;

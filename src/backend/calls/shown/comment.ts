@@ -54,9 +54,8 @@ function fileOf(now: Now, { file }: NonNullable<EventRow['comment']>, record: st
   if (!file) return {};
   const { step, path, name, sha256, spot } = file;
   const files = filesOf(now, record);
-  const isLink = isAddress(path);
-  const state = isLink ? undefined : files.since(path, sha256);
-  const place = isLink ? path : files.placeOf(path);
+  const state = isAddress(path) ? undefined : files.since(path, sha256);
+  const place = files.placeOf(path);
   const called = shownSmall(now, { path: place, ...(name !== undefined && { name }) }).name;
   return {
     file: { step, path: place, name: called, mark: sha256, ...(spot && { spot: jsonOf(spot) }) },

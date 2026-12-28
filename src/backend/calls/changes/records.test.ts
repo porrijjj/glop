@@ -37,9 +37,8 @@ test('an epic is added with its assets, and a task in it with all it says', asyn
     description: 'All of them.',
     epics: ['party'],
     mentions: [LANTERN],
-    properties: { priority: 'HIGH', Eggs: '6' },
+    properties: { priority: 'HIGH', Eggs: '6', assignee: 'Ann' },
     requestedBy: 'ann',
-    assignee: 'Ann',
     status: 'doing',
     ...by,
   });
@@ -140,7 +139,11 @@ test.each([
   ['a user who is on the team already', { ...user, name: 'ann' }, 'Ann is already on the team in Bakery'],
   ['a user with a status', { ...user, status: 'done' }, 'Users only accept'],
   ['a task that is an agent', { ...task, userType: 'agent' }, 'Only users have a user type'],
-  ['an asset with an assignee', { ...cake, assignee: 'ann' }, 'cannot have an assignee'],
+  [
+    'an asset with an assignee',
+    { ...cake, properties: { assignee: 'ann' } },
+    'Assignee is calculated and cannot be set',
+  ],
 ])('%s is refused, and nothing is saved', async (_, wrong, why) => {
   const before = saved();
   await expect(asking.add(wrong)).rejects.toThrow(why);

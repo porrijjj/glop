@@ -7,7 +7,7 @@ import type { Extension, Tag, TagGroup } from '#backend/rules/shapes.ts';
 import { INVALID, statusLike } from '#backend/rules/statuses.ts';
 import type { Status } from '#backend/rules/tasks.ts';
 import type { Choice, Property } from './properties.ts';
-import type { Added } from './record-properties.ts';
+import type { Added } from './added.ts';
 
 /** What the shared files of a project declare. */
 export interface Declared {

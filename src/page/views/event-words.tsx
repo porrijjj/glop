@@ -2,20 +2,23 @@
 import type { ComponentProps } from 'react';
 import type { Event } from '#calls/shapes/activity.ts';
 import { Markdown } from '#page/pieces/markdown.tsx';
-import { RecordName } from '#page/pieces/record-name.tsx';
-import { nameOf, statusOf, type Shown } from './facts.tsx';
+import { Value } from '#page/pieces/value.tsx';
+import { statusOf, type Shown, valueOf } from './facts.tsx';
 import { Files } from './files.tsx';
 import { Results } from './results.tsx';
 
-/** What happened. Whoever something was given to is named at its end. */
-export function What({ shown, event: { says, whom } }: { shown: Shown; event: Event }) {
-  const { name, record } = nameOf(shown, whom ?? '');
-  if (!record || !says.endsWith(name)) return says;
-  return (
+/** What happened. The value that a property got ends it, in words like the rest of the line. */
+export function What({ shown, event: { says, set } }: { shown: Shown; event: Event }) {
+  const property = set && shown.byId.properties.get(set.property);
+  if (!property) return says;
+  const { color: _, ...plain } = property;
+  const value = valueOf(shown, { properties: { [property.id]: set.value } }, plain);
+  return value ? (
     <>
-      {says.slice(0, -name.length)}
-      <RecordName name={name} record={record} />
+      {says} <Value oneLine value={value} />
     </>
+  ) : (
+    says
   );
 }
 

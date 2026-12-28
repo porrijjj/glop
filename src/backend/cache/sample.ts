@@ -110,8 +110,8 @@ export class RandomProject {
   };
 
   readonly #assign = (): void => {
-    const to = this.#random.one([WHO, null, { user: newId() }, { name: 'Di' }]);
-    fill(this.root, (all) => all.happened('tasks', this.#task(), { what: 'assigned', to }));
+    const value = this.#random.one([ANN, null, newId(), 'Di']);
+    fill(this.root, (all) => all.happened('tasks', this.#task(), { what: 'set', property: 'assignee', value }));
   };
 
   readonly #comment = (): void => {

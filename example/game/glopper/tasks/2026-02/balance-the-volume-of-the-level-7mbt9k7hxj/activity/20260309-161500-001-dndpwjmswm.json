@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "what": "assigned",
+  "what": "set",
   "who": {
     "user": "8mnn4v2jsp",
     "info": {
@@ -8,7 +8,6 @@
       "agent-effort": "Extra high"
     }
   },
-  "to": {
-    "user": "mk457g5wwk"
-  }
+  "property": "assignee",
+  "value": "mk457g5wwk"
 }

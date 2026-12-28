@@ -9,6 +9,6 @@ type Values = Task['properties'];
 export const inOrder = (values: Iterable<readonly [string, Values[string]]>): Values =>
   Object.fromEntries([...values].toSorted(([a], [b]) => byCharacter(a, b)));
 
-/** For a new record, one for all that it can have, without a value. */
-export const withoutValues = ({ all }: AddedProperties, type: string): Values =>
-  inOrder(all.flatMap(({ id, from }) => (from[type] === 'saved' ? [[id, null] as const] : [])));
+/** For a new record, one for all that it can have, without a value. What has a history is only in what happened. */
+export const withoutValues = ({ withOwn: all }: AddedProperties, type: string): Values =>
+  inOrder(all.flatMap(({ id, from, history }) => (from[type] === 'saved' && !history ? [[id, null] as const] : [])));

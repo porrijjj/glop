@@ -1,8 +1,8 @@
 /** Which property of a record somebody means. */
-import type { Added, AddedProperties } from '#backend/cache/record-properties.ts';
+import type { Added } from '#backend/cache/added.ts';
+import type { AddedProperties } from '#backend/cache/record-properties.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { calledIn } from '#backend/calls/meant.ts';
-import type { Task } from '#backend/files/formats.ts';
 import { toUse } from '#backend/rules/lists.ts';
 import { aRecord } from '#backend/rules/nesting.ts';
 import { within } from '#backend/rules/sentence.ts';
@@ -20,7 +20,7 @@ const isCalculated = ({ calculated = [] }: Added, type: string) => calculated.in
 
 /** One whose extension is missing, or that nobody can read, stays as it is, since nobody here knows what it can be. */
 export function propertyCalled(
-  { all, whyWithout }: AddedProperties,
+  { withOwn: all, whyWithout }: AddedProperties,
   called: string,
   { type, others = [] }: For,
 ): Added {
@@ -38,9 +38,9 @@ export function propertyCalled(
 
 /** A value that the record can't have here, so that somebody can only remove it. */
 export function strayCalled(
-  { all, whyWithout }: AddedProperties,
+  { withOwn: all, whyWithout }: AddedProperties,
   called: string,
-  values: Task['properties'],
+  values: Readonly<Record<string, unknown>>,
   type: string,
 ) {
   const here = all.filter((one) => one.types.includes(type) || Object.hasOwn(values, one.id));

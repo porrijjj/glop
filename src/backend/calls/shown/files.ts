@@ -3,7 +3,7 @@ import { placeIn } from '#backend/cache/made/on-disk.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { fileAt, type SeenFile } from '#backend/cache/stored.ts';
 import { typeOf } from '#backend/files/file-type.ts';
-import { addressOf, withoutLinks } from '#backend/rules/files.ts';
+import { addressOf, isAddress, withoutLinks } from '#backend/rules/files.ts';
 import type { ListedFile, Property } from '#backend/rules/shapes.ts';
 import { shownSmall } from './cover.ts';
 import { type Fact, type File, recordedFacts, typeFact, updated } from './facts.ts';
@@ -53,8 +53,8 @@ export class Files {
     this.#origins = new Origins(this.#named, this.placeOf, (path) => this.seen(path) !== undefined);
   }
 
-  /** From the folder of the project. */
-  placeOf = (path: string): string => placeIn(this.#folder ?? '', path);
+  /** From the folder of the project. A link stays what it is. */
+  placeOf = (path: string): string => (isAddress(path) ? path : placeIn(this.#folder ?? '', path));
 
   /** The file as it is now, if it is there. */
   seen = (path: string): SeenFile | undefined =>

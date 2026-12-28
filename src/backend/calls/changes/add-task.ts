@@ -7,7 +7,7 @@ import { textOf } from '#backend/files/places.ts';
 import { assetCalled } from './changeable.ts';
 import { choose } from './choose.ts';
 import { withoutValues } from './lines-of-values.ts';
-import { signedIfKnown, someone, userIn } from './signed.ts';
+import { signedIfKnown, someone } from './signed.ts';
 import { taskWith } from './task-text.ts';
 
 type Takes = Omit<TakesOf<'add'>, 'type'> & { readonly type: 'epic' | 'task' };
@@ -24,7 +24,7 @@ function gather(now: Before, assets: readonly string[], epic: string, all: Chang
 
 /** Gives its ID. */
 export function addTask(now: Before, takes: Takes, all: Change): string {
-  const { type, name, requestedBy, assignee, status, assets } = takes;
+  const { type, name, requestedBy, status, assets } = takes;
   if (requestedBy === undefined) throw new Refused(`Specify who requested ${name}`, 'requestedBy');
   if ((takes.assetType ?? takes.folder) !== undefined)
     throw new Refused('Only assets can have an asset type or folder');
@@ -45,10 +45,9 @@ export function addTask(now: Before, takes: Takes, all: Change): string {
     properties: withoutValues(now.setup.properties, type),
   };
   const who = signedIfKnown(now, takes);
-  const text = taskWith(now, empty, takes);
+  const { text, sets } = taskWith(now, { text: empty, events: [] }, takes);
   const { id, place } = all.record('tasks', text, { what: 'created', to: first.id, ...who }, takes.id);
-  if (assignee !== undefined)
-    all.happened('tasks', place, { what: 'assigned', to: { user: userIn(now, assignee) }, ...who });
+  for (const set of sets) all.happened('tasks', place, { ...set, ...who });
   gather(now, assets ?? [], id, all);
   return id;
 }

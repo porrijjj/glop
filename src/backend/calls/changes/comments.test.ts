@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
-import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import { newId } from '#backend/files/ids.ts';
 import { look } from '#backend/files/look.ts';
@@ -7,7 +6,8 @@ import * as places from '#backend/files/places.ts';
 import { ANN, linkOut, put, remove } from '#backend/files/sample.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
-import { event, type Question } from '#calls/shapes/activity.ts';
+import { eventsIn, INSTALLED } from '#backend/calls/sample.ts';
+import type { Question } from '#calls/shapes/activity.ts';
 
 // Always noon, so that an hour later is the same day at any time this runs
 vi.useFakeTimers({ toFake: ['Date'], now: new Date().setHours(12, 0, 0, 0) });
@@ -128,9 +128,6 @@ test('a comment sent twice is saved once, and nobody can use its ID for somethin
   const others = [{ text: 'White ones' }, { files: ['notes/oven.txt', 'https://a.example/b'] }, { files: undefined }];
   for (const other of others) await expect(asking.comment({ ...sent, ...other })).rejects.toThrow('is already in use');
 });
-
-const eventsIn = ({ lines }: Awaited<ReturnType<typeof asking.find>>) =>
-  lines.map((line) => event.parse(Reflect.get(line, 'event')));
 
 /** How a question stands, and what each of these users has chosen. */
 const stands = ({ question }: { question?: Question }) => [

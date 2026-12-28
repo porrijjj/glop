@@ -9,7 +9,6 @@ import { mismatches, names, row, userType } from './shapes/records.ts';
 /** The record as it is afterwards. */
 const gives = z.object({ version, row, names, mismatches });
 
-const user = words.describe('User ID or name');
 const someone = words.describe('User ID or name, or any name outside the team');
 const value = z.union([words, z.number()]);
 
@@ -52,7 +51,6 @@ export const add = call({
     name: newUser.name,
     ...said,
     requestedBy: someone.optional().describe('Who requested the task or epic (required for tasks and epics)'),
-    assignee: user.optional().describe('User assigned to the task or epic'),
     status: words.optional().describe('Initial status for a task or epic (defaults to the first status)'),
     assets: z.array(record).optional().describe('Assets belonging to an epic'),
     assetType: words.optional().describe('Asset type (required for assets)'),
@@ -113,6 +111,7 @@ export const set = call({
     ...said,
     instructions: words.nullable().optional().describe(instructions),
     requestedBy: someone.optional().describe('Who requested the task or epic'),
+    ...signed,
   }),
   gives,
 });

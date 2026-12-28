@@ -21,7 +21,3 @@ export function whoIn({ setup }: Now, saved: NonNullable<EventRow['who']>, menti
   const known = { info: { ...info }, ...(note !== undefined && { note }) };
   return 'user' in saved ? { user: mentioned.add(saved.user), ...known } : { name: saved.name, ...known };
 }
-
-/** Whoever something was given to, as long as they are or were on the team. */
-export const whomIn = ({ setup }: Now, id: string | undefined, mentioned: Mentioned): { whom?: string } =>
-  id !== undefined && userWith(setup, id) ? { whom: mentioned.add(id) } : {};

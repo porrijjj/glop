@@ -62,9 +62,11 @@ export interface Info {
   readonly note?: string;
 }
 
-/** Where the value of a property comes from: a file says it, or it is calculated. */
+/** Where the value of a property comes from: a file says it among the values of its record, or it is calculated. */
 export type ValueFrom =
   | 'saved'
+  /** A file says it in a field of its own, which only Glopper's own have. */
+  | 'field'
   /** The record that has it. */
   | 'itself'
   | { readonly count: Look }
@@ -97,6 +99,10 @@ export interface OwnProperty extends Named {
   readonly of?: Ids;
   /** It can also have the name of somebody who isn't on the team. */
   readonly others?: true;
+  /** Each change of a value is saved as something that happened, and Activity shows it. */
+  readonly history?: true;
+  /** What Activity says before the new value, and which kind of event that is there, when it isn't what it says of any other. */
+  readonly change?: { readonly kind: 'assigned'; readonly says: string };
   readonly none?: string;
   readonly icon?: IconName;
   /** The property it stands right before, where a record has that too. */

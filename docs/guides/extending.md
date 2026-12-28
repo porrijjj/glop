@@ -439,6 +439,7 @@ And this as `flags/page/stripes.css`:
 - Outside your extension, use the full ID: `glopper set TASK --flags/colors "crimson gold"`.
 - `types` maps each type that can have the property to how its value is produced. Use `"saved"` when people and agents set it (allowed only on `epic`, `task`, and `asset`). For calculated values, see **Calculated properties** below.
 - `several` lists which of those `types` can hold more than one value, such as `"several": ["task"]`. Repeat the option to set multiple values: `--crew Iris --crew Theo`.
+- Add `"history": true` to list every change of a saved value in Activity (only for epics, tasks, and assets).
 - `as` sets how Glopper saves, sorts, and searches values of a property kind: as `text`, `number`, or `date`. Your code receives the property's `value` and `name`.
 - `after` or `before` names the property yours stands next to. Without either, yours comes after the others.
 - **A project defines its own properties the same way in `glopper/properties.json`,** without `after` and `before`: `{ "format": 2, "properties": [...] }`. They can have a kind from your extension too: `"kind": "flags/stripes"`.

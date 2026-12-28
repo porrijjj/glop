@@ -97,7 +97,7 @@ test('me is whoever asks, in a tab and in every filter for a user', async () => 
   const log = async (...assignee: string[]) => (await asking.find({ tab: 'mine/log', filters: { assignee } })).count;
   const before = await log('me');
   expect([await log(bo), await log('me', bo)]).toEqual([before, before]);
-  await asking.add({ type: 'task', name: 'Buy flour', requestedBy: 'Ann', assignee: 'Bo', by: 'Ann' });
+  await asking.add({ type: 'task', name: 'Buy flour', requestedBy: 'Ann', properties: { assignee: 'Bo' }, by: 'Ann' });
   expect(await log('me')).toBeGreaterThan(before);
   const { choices } = await asking.choices({ tab: 'mine/log', properties: ['assignee', 'for', 'kind'] });
   expect(Object.values(choices).map(([first]) => String(first))).toEqual(['me', 'me', 'moved']);

@@ -34,7 +34,7 @@ export function taskItem(
       facts: factsOf(saved),
       words: wordsOf(saved),
       row: shownOf(saved, around),
-      names: { ...(epic !== null && { epic }), ...(task.assignee !== undefined && { assignee: task.assignee }) },
+      names: epic === null ? {} : { epic },
       problems: [...told(problems), ...valuesProblems(saved, text.type, properties), ...filesProblems(saved)],
     },
     setup,

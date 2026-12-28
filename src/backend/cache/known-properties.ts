@@ -3,7 +3,8 @@ import { definitions, type ValueFrom } from '#backend/rules/definitions.ts';
 import type { TagGroup } from '#backend/rules/shapes.ts';
 import { wholeId } from '#backend/rules/whole-ids.ts';
 import type { Collections } from './collections.ts';
-import type { Added, AddedProperties } from './record-properties.ts';
+import type { Added } from './added.ts';
+import type { AddedProperties } from './record-properties.ts';
 
 /** A property that something can name, whoever has it. */
 export interface Known {

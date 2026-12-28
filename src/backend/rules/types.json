@@ -35,9 +35,9 @@
     {"id": "done", "name": "Done", "tone": "green", "asset": "done"}
   ],
   "properties": [
-    {"id": "name", "name": "Name", "kind": "text", "types": {"epic": "saved", "task": "saved", "asset": "saved", "user": "saved", "validation": "saved", "tool": "saved"}},
+    {"id": "name", "name": "Name", "kind": "text", "types": {"epic": "field", "task": "field", "asset": "field", "user": "field", "validation": "field", "tool": "field"}},
     {"id": "type", "name": "Type", "kind": "choice", "plain": true, "choices": "types", "types": {"epic": "code", "task": "code", "asset": "code", "user": "code", "validation": "code", "tool": "code", "event": "code"}},
-    {"id": "status", "name": "Status", "kind": "choice", "stands": true, "choices": "added", "types": {"epic": "saved", "task": "saved", "asset": "code"}},
+    {"id": "status", "name": "Status", "kind": "choice", "stands": true, "choices": "added", "types": {"epic": "field", "task": "field", "asset": "code"}},
     {"id": "user-status", "name": "Status", "kind": "choice", "stands": true, "types": {"user": "code"}, "choices": [
       {"id": "working", "name": "Working", "tone": "blue"},
       {"id": "free", "name": "Free", "tone": "plain"},
@@ -49,33 +49,34 @@
       {"id": "done", "name": "Done", "tone": "green"},
       {"id": "canceled", "name": "Canceled", "tone": "green", "hollow": true}
     ], "groups": [{"id": "open", "name": "Open", "choices": ["to-do", "in-progress"]}]},
-    {"id": "epic", "name": "Epic", "kind": "record", "of": ["epic"], "several": ["asset"], "types": {"epic": "itself", "task": "saved", "asset": "saved"}},
-    {"id": "asset-type", "name": "Asset type", "kind": "choice", "icon": "type", "choices": "added", "several": ["validation", "tool"], "types": {"asset": "saved", "validation": "saved", "tool": "saved", "event": "code"}},
-    {"id": "tags", "name": "Tags", "kind": "choice", "icon": "tag", "choices": "added", "several": ["asset", "validation", "tool"], "types": {"asset": "saved", "validation": "saved", "tool": "saved"}},
-    {"id": "stage", "name": "Stage", "kind": "choice", "icon": "stage", "choices": "added", "several": ["validation", "tool"], "types": {"asset": "code", "validation": "saved", "tool": "saved"}},
-    {"id": "needed", "name": "Requirement", "kind": "choice", "icon": "requirement", "types": {"validation": "saved"}, "choices": [
+    {"id": "epic", "name": "Epic", "kind": "record", "of": ["epic"], "several": ["asset"], "types": {"epic": "itself", "task": "field", "asset": "field"}},
+    {"id": "asset-type", "name": "Asset type", "kind": "choice", "icon": "type", "choices": "added", "several": ["validation", "tool"], "types": {"asset": "field", "validation": "field", "tool": "field", "event": "code"}},
+    {"id": "tags", "name": "Tags", "kind": "choice", "icon": "tag", "choices": "added", "several": ["asset", "validation", "tool"], "types": {"asset": "field", "validation": "field", "tool": "field"}},
+    {"id": "stage", "name": "Stage", "kind": "choice", "icon": "stage", "choices": "added", "several": ["validation", "tool"], "types": {"asset": "code", "validation": "field", "tool": "field"}},
+    {"id": "needed", "name": "Requirement", "kind": "choice", "icon": "requirement", "types": {"validation": "field"}, "choices": [
       {"id": "yes", "name": "Required"},
       {"id": "no", "name": "Optional"}
     ]},
-    {"id": "on", "name": "Runs on", "kind": "choice", "icon": "scope", "several": ["validation"], "types": {"validation": "saved"}, "choices": [
+    {"id": "on", "name": "Runs on", "kind": "choice", "icon": "scope", "several": ["validation"], "types": {"validation": "field"}, "choices": [
       {"id": "whole", "name": "Whole asset"},
       {"id": "part", "name": "Parts"}
     ]},
-    {"id": "user-type", "name": "User type", "kind": "choice", "icon": "type", "choices": "user-types", "types": {"user": "saved"}},
-    {"id": "manager", "name": "Manager", "kind": "user", "types": {"user": "saved"}},
-    {"id": "kind", "name": "Event", "kind": "choice", "plain": true, "types": {"event": "saved"}, "choices": [
+    {"id": "user-type", "name": "User type", "kind": "choice", "icon": "type", "choices": "user-types", "types": {"user": "field"}},
+    {"id": "manager", "name": "Manager", "kind": "user", "types": {"user": "field"}},
+    {"id": "kind", "name": "Event", "kind": "choice", "plain": true, "types": {"event": "field"}, "choices": [
       {"id": "moved", "name": "Status change"},
       {"id": "assigned", "name": "Assignee change"},
+      {"id": "property", "name": "Property change"},
       {"id": "updated", "name": "File update"},
       {"id": "plan", "name": "Plan change"},
       {"id": "review", "name": "Review"},
       {"id": "comment", "name": "Comment"},
       {"id": "comment-action", "name": "Comment action"}
     ]},
-    {"id": "requested-by", "name": "Requested by", "kind": "user", "others": true, "none": "No requester", "types": {"epic": "saved", "task": "saved"}},
-    {"id": "branch", "name": "Branch", "kind": "choice", "choices": "any", "types": {"epic": "saved", "task": "saved"}},
-    {"id": "pull-request", "name": "Pull request", "kind": "link", "types": {"epic": "saved", "task": "saved"}},
-    {"id": "assignee", "name": "Assignee", "kind": "user", "several": ["asset", "event"], "before": "requested-by", "types": {"epic": "saved", "task": "saved", "asset": {"values": {"in": "steps", "property": "assignee", "filter": {"status-category": "open"}}}, "event": {"values": {"through": "record", "property": "assignee"}}}},
+    {"id": "requested-by", "name": "Requested by", "kind": "user", "others": true, "none": "No requester", "types": {"epic": "field", "task": "field"}},
+    {"id": "branch", "name": "Branch", "kind": "choice", "choices": "any", "types": {"epic": "field", "task": "field"}},
+    {"id": "pull-request", "name": "Pull request", "kind": "link", "types": {"epic": "field", "task": "field"}},
+    {"id": "assignee", "name": "Assignee", "kind": "user", "several": ["asset", "event"], "before": "requested-by", "history": true, "change": {"kind": "assigned", "says": "Assigned to"}, "types": {"epic": "saved", "task": "saved", "asset": {"values": {"in": "steps", "property": "assignee", "filter": {"status-category": "open"}}}, "event": {"values": {"through": "record", "property": "assignee"}}}},
     {"id": "progress", "name": "Progress", "kind": "share", "types": {
       "epic": {"share": {"by": "epic", "filter": {"status-category": ["open", "done", ""]}, "done": {"status-category": "done"}}},
       "asset": {"share": {"in": "steps", "done": {"workflow": "done"}}}
@@ -96,13 +97,13 @@
     ]},
     {"id": "for", "name": "Question for", "kind": "user", "none": "Nobody", "several": ["event"], "types": {"event": "code"}},
     {"id": "reactions", "name": "Reactions", "kind": "reaction", "types": {"event": "code"}},
-    {"id": "by", "name": "By", "kind": "user", "others": true, "none": "Unknown", "types": {"event": "saved"}},
+    {"id": "by", "name": "By", "kind": "user", "others": true, "none": "Unknown", "types": {"event": "field"}},
     {"id": "agent-harness", "name": "Agent harness", "kind": "choice", "choices": "any", "types": {"event": {"info": {"note": "Sent by {}", "signs": {"CLAUDECODE": "Claude Code", "CODEX_SANDBOX_NETWORK_DISABLED": "Codex", "GEMINI_CLI": "Gemini CLI"}}}}},
     {"id": "agent-model", "name": "Agent model", "kind": "choice", "choices": "any", "types": {"event": {"info": {}}}},
     {"id": "agent-effort", "name": "Agent effort", "kind": "choice", "choices": "any", "none": "Unknown", "types": {"event": {"info": {}}}},
     {"id": "at", "name": "Updated", "kind": "date-time", "types": {"epic": "code", "task": "code", "asset": "code"}},
     {"id": "created", "name": "Created", "kind": "date-time", "types": {"epic": "code", "task": "code", "asset": "code"}},
-    {"id": "when", "name": "When", "kind": "date-time", "types": {"event": "saved"}}
+    {"id": "when", "name": "When", "kind": "date-time", "types": {"event": "field"}}
   ],
   "sections": [
     {"id": "open-work", "name": "Open work", "data": "work", "by": ["assignee"], "filter": {"status-category": "open"}, "group": "status-category", "nest": ["records"], "views": ["table", "grid"], "sort": "-at"},

@@ -4,21 +4,23 @@ import type { Step } from '#backend/rules/shapes.ts';
 import type { CurrentAsset } from './current.ts';
 import { filesIn } from './ever.ts';
 import type { AssetEvent } from './events.ts';
-import type { Asset } from './formats.ts';
 import { newId } from './ids.ts';
 import type { Placed, SavedAsset } from './read.ts';
+import { setIn } from './values.ts';
 import { allWithOrigins, withOrigins } from './views.ts';
 import { whoFrom } from './who.ts';
 
 type Event<What extends AssetEvent['what']> = Extract<AssetEvent, { what: What }>;
 type Evidence = Event<'reviewed'>['evidence'];
 type Names = Pick<Event<'reviewed'>, 'step' | 'hand_in' | 'built_on'>;
-type MadeFrom = NonNullable<NonNullable<Asset['fork']>['made_from']>;
+type MadeFrom = NonNullable<NonNullable<SavedAsset['text']['fork']>['made_from']>;
 type Judged = NonNullable<ReturnType<CurrentAsset['history']['judged']>>;
 
 /** Tells a second asset what counts now for steps of the first one. The events are its own, with the people and moments of the first. */
 export class Inherited {
   readonly events: Placed<AssetEvent>[] = [];
+  /** The values of properties that only the events of the first asset say. */
+  readonly sets: ReturnType<typeof setIn>;
   /** The hand-in of each step. */
   readonly handIns: Record<string, string> = {};
   readonly #current: CurrentAsset;
@@ -32,6 +34,7 @@ export class Inherited {
   constructor(current: CurrentAsset, saved: SavedAsset, steps: readonly Step[]) {
     this.#current = current;
     this.#saved = saved;
+    this.sets = setIn(saved);
     const order = [...(current.today?.revisions.keys() ?? [])];
     for (const step of steps.toSorted((a, b) => order.indexOf(keyOf(a)) - order.indexOf(keyOf(b)))) this.#add(step);
   }

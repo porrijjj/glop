@@ -49,6 +49,8 @@ const said = {
   of: z.array(type).min(1).exactOptional(),
   /** Whether it can also have the name of somebody who isn't on the team. */
   others: z.literal(true).exactOptional(),
+  /** Whether each change of a value is saved as something that happened, and Activity shows it. */
+  history: z.literal(true).exactOptional(),
 };
 const own = z.strictObject(said);
 const brought = z.strictObject({ ...said, after: anyWord.exactOptional(), before: anyWord.exactOptional() });
@@ -75,6 +77,9 @@ export function whyUnusable(one: Said): string | undefined {
   return lacking && `${lacking.field}: ${lacks(one.kind)}`;
 }
 
+/** Nothing happens to a user, so nobody could see there what they had. */
+const keepsHistory = ({ types }: Said) => Object.values(types).includes('saved') && types['user'] !== 'saved';
+
 function check({ value, issues }: z.core.ParsePayload<Said>): void {
   const refuse = (field: string, message: string) =>
     issues.push({ code: 'custom', input: value, path: [field], message });
@@ -84,6 +89,8 @@ function check({ value, issues }: z.core.ParsePayload<Said>): void {
     if (!isThere && value.kind === kind && isNeeded(value)) refuse(field, lacks(kind));
   }
   const strange = value.several?.find((one) => !Object.hasOwn(value.types, one));
+  if (value.history && !keepsHistory(value))
+    refuse('history', 'only the saved values of epics, tasks, and assets can have a history');
   if (strange !== undefined) refuse('several', `${strange} is not in types; add it to types or remove it from several`);
 }
 

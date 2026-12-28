@@ -8,13 +8,15 @@ import type { SavedAsset, SavedTask } from '#backend/files/read.ts';
 import { valuesOf } from '#backend/files/values.ts';
 import { type Sentence } from '#backend/rules/sentence.ts';
 import { commentProblems, threadsOf } from '#backend/rules/comments.ts';
-import { addedFacts, addedRefers, addedWords } from './property-facts.ts';
+import { addedFacts, addedWords, parentsOf, refersOf } from './property-facts.ts';
 
 type Status = NonNullable<Own['row']['status']>;
 
 /** What only a task or only an asset can say. */
-interface Said extends Pick<Item, 'row'>, Pick<Own, 'names' | 'origin'> {
+interface Said extends Pick<Item, 'row'>, Pick<Own, 'origin'> {
   readonly type: string;
+  /** What it sits under besides what its properties say. */
+  readonly names: Own['names'];
   readonly status: Status;
   /** The ID its status has in the project. */
   readonly choice: string;
@@ -34,7 +36,7 @@ export function recordItem(saved: SavedTask | SavedAsset, said: Said, setup: Set
   const [created, at] = [events.at(0), events.at(-1)].map((event) => event?.at.getTime());
   const comments = commentsOf(saved);
   const values = valuesOf(saved);
-  const refers = addedRefers(values, type, setup);
+  const refers = refersOf(values, type, setup);
   const extensions = extensionsIn([saved.text.type, ...Object.keys(values)]);
   return {
     id,
@@ -62,7 +64,7 @@ export function recordItem(saved: SavedTask | SavedAsset, said: Said, setup: Set
           comments: threadsOf(comments).flatMap(({ comment, resolved }) => (comment.deleted ? [] : { resolved })),
         },
       },
-      names,
+      names: { ...parentsOf(values, type, setup), ...names },
       ...(refers.length > 0 && { refers }),
       ...(origin !== undefined && { origin }),
     },

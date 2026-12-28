@@ -26,12 +26,13 @@ const idIn = ({ thread, deleted }: Event): string => (thread && !deleted ? ` ${t
 
 /** Something that happened, under its day. `isOwn` says that all of the list is about one record, so none is named. */
 export function eventLines(event: Event, words: Words, isOwn: boolean): string[] {
-  const { at, who, record, says, text, files = [], results = [], comment, reactions } = event;
+  const { at, who, record, says, set, text, files = [], results = [], comment, reactions } = event;
   if (comment && isOwn) return commentLines(comment, words);
   const about = isOwn ? '' : `${words.record(record)}: `;
+  const value = set ? ` ${words.value(set.property, set.value)}` : '';
   const by = who ? ` (${words.who(who)})` : '';
   return [
-    `${clockOf(at)} ${about}${says}${comment ? '' : idIn(event)}${by}`,
+    `${clockOf(at)} ${about}${says}${value}${comment ? '' : idIn(event)}${by}`,
     ...(comment ? inside(commentLines(comment, words).join('\n')) : []), // which has its words and files
     ...(comment || text === undefined ? [] : inside(text)),
     ...[...madeLine(event), ...(comment ? [] : files.map(fileIn))].flatMap((line) => inside(line)),

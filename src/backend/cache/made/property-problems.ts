@@ -9,8 +9,8 @@ import { eachOnce, type Sentence } from '#backend/rules/sentence.ts';
 import { projectTagProblems } from '#backend/rules/tags.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 
-const wrongValues = (values: Values, type: string, { all, whyWithout }: AddedProperties): string[] =>
-  valueProblems(values, { type, properties: all, isHere: (extension) => whyWithout(extension) === undefined });
+const wrongValues = (values: Values, type: string, { withOwn, whyWithout }: AddedProperties): string[] =>
+  valueProblems(values, { type, properties: withOwn, isHere: (extension) => whyWithout(extension) === undefined });
 
 /** Values of extensions that the project doesn't need stay as they are, and this is all that says so. */
 const strangeValues = (values: Values, { whyWithout, isStrange }: AddedProperties): Sentence[] =>
@@ -30,7 +30,7 @@ export function valuesProblems(
 
 /** What is wrong with what an asset says about its tags and other properties. Without its extension nobody knows its tags, and that comes first. */
 export const saidProblems = (
-  saved: Pick<SavedAsset, 'text'>,
+  saved: Pick<SavedAsset, 'text' | 'events'>,
   { tags, unknown }: ExtensionHere,
   { properties: added, lost }: Pick<Setup, 'properties' | 'lost'>,
 ): Sentence[] => {

@@ -8,494 +8,1883 @@
   "2/extension.json": {
     "text": "{\"format\":2,\"id\":\"bakes\",\"name\":\"Bakes\",\"version\":\"0.0.0\",\"about\":\"Make, change or review what belongs to Bakes.\",\"needs\":[{\"id\":\"glopper\",\"version\":\"0.0.0\"}],\"asset_types\":[{\"id\":\"cake\",\"name\":\"Cake\",\"about\":\"Baked, then covered.\",\"stages\":[\"ideas\",\"bake\",\"ice\",\"pack\"],\"optional\":[\"ideas\",\"ice\",\"pack\"],\"approval\":{\"by\":[\"person\",\"agent\"],\"open_results\":\"allowed\"}},{\"id\":\"biscuit\",\"name\":\"Biscuit\",\"about\":\"Covered, then baked.\",\"stages\":[\"ice\",\"bake\",\"pack\"],\"optional\":[\"ice\",\"pack\"],\"approval\":{\"by\":[\"person\",\"agent\"],\"open_results\":\"allowed\"}}],\"stages\":[{\"id\":\"pack\",\"name\":\"Pack\",\"goal\":\"Box it.\",\"done\":\"Closed.\",\"holds\":\"one\"},{\"id\":\"bake\",\"name\":\"Bake\",\"goal\":\"Bake it.\",\"done\":\"Cooked through.\",\"holds\":\"one\",\"requires\":[\"size\"]},{\"id\":\"ideas\",\"name\":\"Ideas\",\"goal\":\"Find some.\",\"done\":\"Enough to choose from.\",\"holds\":\"several\",\"links\":true},{\"id\":\"ice\",\"name\":\"Ice\",\"goal\":\"Cover it.\",\"done\":\"Smooth.\",\"holds\":\"one\",\"requires\":[\"size\",\"look\"]}],\"tags\":[{\"id\":\"nutty\",\"name\":\"Nutty\",\"about\":\"Has nuts in it.\",\"types\":[\"cake\",\"biscuit\"]},{\"id\":\"tall\",\"name\":\"Tall\",\"about\":\"More than one layer.\",\"types\":[\"cake\"]},{\"id\":\"small\",\"name\":\"Small\",\"about\":\"For two.\",\"types\":[\"cake\"],\"group\":\"size\"},{\"id\":\"large\",\"name\":\"Large\",\"about\":\"For a party.\",\"types\":[\"cake\"],\"group\":\"size\"},{\"id\":\"striped\",\"name\":\"Striped\",\"about\":\"In two colors.\",\"types\":[\"cake\",\"biscuit\"],\"group\":\"look\"},{\"id\":\"shiny\",\"name\":\"Shiny\",\"about\":\"With a glaze.\",\"types\":[\"cake\"],\"group\":\"look\"}],\"validations\":[{\"id\":\"taste\",\"name\":\"Taste\",\"proves\":\"It is good.\",\"types\":[\"cake\",\"biscuit\"],\"stages\":[\"ideas\",\"bake\",\"ice\",\"pack\"],\"on\":[\"whole\",\"part\"],\"required\":true,\"evidence\":false},{\"id\":\"photo\",\"name\":\"Photo\",\"proves\":\"It looks right.\",\"types\":[\"cake\"],\"stages\":[\"ice\"],\"on\":[\"whole\",\"part\"],\"required\":false,\"evidence\":true},{\"id\":\"label\",\"name\":\"Nut label\",\"proves\":\"The box warns about nuts.\",\"types\":[\"cake\",\"biscuit\"],\"stages\":[\"bake\",\"pack\"],\"tags\":[\"nutty\"],\"on\":[\"whole\"],\"required\":true,\"evidence\":false},{\"id\":\"joins\",\"name\":\"Joins\",\"proves\":\"It sits flat on its neighbors.\",\"types\":[\"cake\"],\"stages\":[\"bake\"],\"on\":[\"part\"],\"required\":false,\"evidence\":false}],\"data\":{\"step\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"degrees\":{\"type\":\"number\"}}},\"asset\":{\"type\":\"object\",\"required\":[\"guests\"],\"properties\":{\"guests\":{\"type\":\"number\"}}},\"result\":{\"type\":\"object\",\"properties\":{\"score\":{\"type\":\"number\",\"maximum\":10}}},\"review\":{\"type\":\"object\"}},\"tag_groups\":[{\"id\":\"size\",\"name\":\"Size\",\"about\":\"How many it feeds.\"},{\"id\":\"look\",\"name\":\"Look\",\"about\":\"How it is decorated.\",\"several\":true}],\"file_properties\":[{\"id\":\"sweet\",\"name\":\"Sweetness\",\"kind\":\"number\"},{\"id\":\"flavor\",\"name\":\"Flavor\",\"kind\":\"choice\",\"choices\":[{\"id\":\"lemon\",\"name\":\"Lemon\"},{\"id\":\"mint\",\"name\":\"Mint\"}]},{\"id\":\"baked\",\"name\":\"Baked on\",\"kind\":\"date\"},{\"id\":\"words\",\"name\":\"Words\",\"kind\":\"text\"},{\"id\":\"eaten\",\"name\":\"Eaten\",\"kind\":\"share\"}],\"tools\":[{\"id\":\"oven\",\"name\":\"Oven\",\"use\":\"Heat.\",\"types\":[\"cake\",\"biscuit\"],\"stages\":[\"bake\"],\"args\":\"180\",\"run\":[\"uv\",\"run\",\"--project\",\"./tools\",\"--frozen\",\"--no-sync\",\"./tools/oven.py\"]},{\"id\":\"dowel\",\"name\":\"Dowel\",\"use\":\"Hold layers up.\",\"types\":[\"cake\"],\"stages\":[\"bake\"],\"tags\":[\"tall\"],\"run\":[\"uv\",\"run\",\"--project\",\"./tools\",\"--frozen\",\"--no-sync\",\"./tools/oven.py\"]}],\"prepare\":[{\"run\":[\"uv\",\"sync\",\"--project\",\"./tools\",\"--locked\"],\"lock\":\"tools/uv.lock\"}],\"programs\":{\"uv\":{\"version\":\"0.14.0\",\"windows-x64\":{\"get\":\"https://files.pythonhosted.org/packages/bf/58/06a44d31faa6c149eb8ff52b5f8788a1a7ab49a99600d648c49c96d0f53d/uv-0.14.0-py3-none-win_amd64.whl\",\"sha256\":\"bf2aa77b0798ddc74520593c4a89f37deca603761eec08a792587a934f42ecb3\",\"file\":\"uv-0.14.0.data/scripts/uv.exe\"},\"windows-arm64\":{\"get\":\"https://files.pythonhosted.org/packages/e6/65/a1ecdbc0a69e69aaa5774e78c91db1574936e6a0c28de130b3e23f28ca23/uv-0.14.0-py3-none-win_arm64.whl\",\"sha256\":\"f16a8c333b11056609b5827f2ea7fe863fd73b6110cc8626bcb4ff1e848f34c5\",\"file\":\"uv-0.14.0.data/scripts/uv.exe\"},\"mac-x64\":{\"get\":\"https://files.pythonhosted.org/packages/cc/44/25800c67dc2bfc113b878c51d46efb9de2db785315106197530caa393fdf/uv-0.14.0-py3-none-macosx_10_12_x86_64.whl\",\"sha256\":\"278b26679b8213678e50c675d44fe374086ae4451c10503021fba1745af1317f\",\"file\":\"uv-0.14.0.data/scripts/uv\"},\"mac-arm64\":{\"get\":\"https://files.pythonhosted.org/packages/4f/b6/53273f03693939d28b735d44d37dadd578187efefab8f91e1b3fdfb5dbfe/uv-0.14.0-py3-none-macosx_11_0_arm64.whl\",\"sha256\":\"facb765f1064d5831935155ff350e181a691aeb57671edac3df03e4fc19c43ee\",\"file\":\"uv-0.14.0.data/scripts/uv\"},\"linux-x64\":{\"get\":\"https://files.pythonhosted.org/packages/82/2e/71128f4d8235d7d82560f0c9ab305f26880a2122e4402f464dff7aae14f1/uv-0.14.0-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl\",\"sha256\":\"db600d1278ae358b79cad74f956e1e147a9d234303dbf67c2749bb9f0446bb66\",\"file\":\"uv-0.14.0.data/scripts/uv\"},\"linux-arm64\":{\"get\":\"https://files.pythonhosted.org/packages/c3/9c/539451da25a0501c0512317f41678d73a97601e29693ea0737a4b3967c24/uv-0.14.0-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.musllinux_1_1_aarch64.whl\",\"sha256\":\"8e0f49f43a6b8dffa1101e53543e751f8ef2b89e2554b820dfd556bc4a4ae3c3\",\"file\":\"uv-0.14.0.data/scripts/uv\"}}}}"
   },
-  "project/art/a0/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"dqd6kz4mgk\"\n}\n" },
-  "project/art/a0/ideas.txt": { "text": "ideas.txt 1", "at": 1767348000 },
-  "project/art/a0/ideas1.txt": { "text": "ideas1.txt 1", "at": 1767348000 },
-  "project/art/a0/ideas2.txt": { "text": "ideas2.txt 0", "at": 1767348000 },
-  "project/art/a1/evidence/label-0.txt": { "text": "proof 0", "at": 1767351600 },
-  "project/art/a1/evidence/taste-0.txt": { "text": "proof 0", "at": 1767351600 },
-  "project/art/a1/evidence/taste-1.txt": { "text": "proof 1", "at": 1767351600 },
-  "project/art/a1/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"pc4f5z7px2\"\n}\n" },
-  "project/art/a1/ice.txt": { "text": "ice.txt 0", "at": 1767351600 },
-  "project/art/a1/p1.ice.txt": { "text": "p1.ice.txt 1", "at": 1767351600 },
-  "project/art/a1/p1.ice.work.txt": { "text": "p1.ice.work.txt 0", "at": 1767351600 },
-  "project/art/a1/p2.ice.txt": { "text": "p2.ice.txt 2", "at": 1767351600 },
-  "project/art/a1/pack.txt": { "text": "pack.txt 0", "at": 1767351600 },
-  "project/art/a10/evidence/taste-0.txt": { "text": "proof 0", "at": 1767384000 },
-  "project/art/a10/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"9tn766tm7m\"\n}\n" },
-  "project/art/a10/ice.txt": { "text": "ice.txt 2", "at": 1767384000 },
-  "project/art/a10/p2.bake.txt": { "text": "p2.bake.txt 0", "at": 1767384000 },
-  "project/art/a10/p2.ice.txt": { "text": "p2.ice.txt 2", "at": 1767384000 },
-  "project/art/a10/p2.ice.work.txt": { "text": "p2.ice.work.txt 1", "at": 1767384000 },
-  "project/art/a10/pack.txt": { "text": "pack.txt 2", "at": 1767384000 },
-  "project/art/a11/bake.txt": { "text": "bake.txt 0", "at": 1767387600 },
-  "project/art/a11/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"zbf34bk5m5\"\n}\n" },
-  "project/art/a11/ice.txt": { "text": "ice.txt 2", "at": 1767387600 },
-  "project/art/a12/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"8gn9p8fpvd\"\n}\n" },
-  "project/art/a12/p0.bake.txt": { "text": "p0.bake.txt 2", "at": 1767391200 },
-  "project/art/a13/bake.txt": { "text": "bake.txt 0", "at": 1767394800 },
-  "project/art/a13/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"9bmcwgt854\"\n}\n" },
-  "project/art/a13/ideas.txt": { "text": "ideas.txt 1", "at": 1767394800 },
-  "project/art/a13/ideas1.txt": { "text": "ideas1.txt 2", "at": 1767394800 },
-  "project/art/a13/p0.bake.txt": { "text": "p0.bake.txt 2", "at": 1767394800 },
-  "project/art/a13/p1.ideas.txt": { "text": "p1.ideas.txt 2", "at": 1767394800 },
-  "project/art/a13/p1.ideas1.txt": { "text": "p1.ideas1.txt 1", "at": 1767394800 },
-  "project/art/a13/p1.pack.live.txt": { "text": "live", "at": 1767394800 },
-  "project/art/a13/pack.txt": { "text": "pack.txt 1", "at": 1767394800 },
-  "project/art/a14/evidence/label-0.txt": { "text": "proof 0", "at": 1767398400 },
-  "project/art/a14/evidence/label-1.txt": { "text": "proof 1", "at": 1767398400 },
-  "project/art/a14/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"2mgw323xcp\"\n}\n" },
-  "project/art/a14/ideas.txt": { "text": "ideas.txt 1", "at": 1767398400 },
-  "project/art/a14/ideas.work.txt": { "text": "ideas.work.txt 2", "at": 1767398400 },
-  "project/art/a14/ideas1.txt": { "text": "ideas1.txt 0", "at": 1767398400 },
-  "project/art/a14/ideas2.txt": { "text": "ideas2.txt 0", "at": 1767398400 },
-  "project/art/a14/licenses/song.txt": { "text": "Free to use.", "at": 1767398400 },
-  "project/art/a15/bake.live.txt": { "text": "live", "at": 1767402000 },
-  "project/art/a15/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"wj84ktbcq7\"\n}\n" },
-  "project/art/a15/ice.txt": { "text": "ice.txt 1", "at": 1767402000 },
-  "project/art/a15/ideas.txt": { "text": "ideas.txt 0", "at": 1767402000 },
-  "project/art/a15/ideas1.txt": { "text": "ideas1.txt 0", "at": 1767402000 },
-  "project/art/a15/ideas2.txt": { "text": "ideas2.txt 2", "at": 1767402000 },
-  "project/art/a15/p0.ideas.txt": { "text": "p0.ideas.txt 1", "at": 1767402000 },
-  "project/art/a15/p0.ideas.work.txt": { "text": "p0.ideas.work.txt 2", "at": 1767402000 },
-  "project/art/a15/p0.ideas1.txt": { "text": "p0.ideas1.txt 1", "at": 1767402000 },
-  "project/art/a15/p1.ice.txt": { "text": "p1.ice.txt 1", "at": 1767402000 },
-  "project/art/a15/p2.bake.live.txt": { "text": "live", "at": 1767402000 },
-  "project/art/a15/p2.ice.live.txt": { "text": "live", "at": 1767402000 },
-  "project/art/a16/bake.txt": { "text": "bake.txt 0", "at": 1767405600 },
-  "project/art/a16/evidence/taste-0.txt": { "text": "proof 0", "at": 1767405600 },
-  "project/art/a16/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"kxv4bvck22\"\n}\n" },
-  "project/art/a16/ice.txt": { "text": "ice.txt 2", "at": 1767405600 },
-  "project/art/a16/ice.work.txt": { "text": "ice.work.txt 2", "at": 1767405600 },
-  "project/art/a16/ideas.txt": { "text": "ideas.txt 2", "at": 1767405600 },
-  "project/art/a16/ideas.work.txt": { "text": "ideas.work.txt 1", "at": 1767405600 },
-  "project/art/a16/p0.bake.txt": { "text": "p0.bake.txt 1", "at": 1767405600 },
-  "project/art/a16/p0.ice.txt": { "text": "p0.ice.txt 2", "at": 1767405600 },
-  "project/art/a16/p0.ideas.txt": { "text": "p0.ideas.txt 0", "at": 1767405600 },
-  "project/art/a16/p1.bake.live.txt": { "text": "live", "at": 1767405600 },
-  "project/art/a16/p1.ideas.txt": { "text": "p1.ideas.txt 2", "at": 1767405600 },
-  "project/art/a16/p1.ideas1.txt": { "text": "p1.ideas1.txt 1", "at": 1767405600 },
-  "project/art/a17/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"btkxw7kxcq\"\n}\n" },
-  "project/art/a17/ice.live.txt": { "text": "live", "at": 1767409200 },
-  "project/art/a17/ideas.txt": { "text": "ideas.txt 1", "at": 1767409200 },
-  "project/art/a17/ideas1.txt": { "text": "ideas1.txt 2", "at": 1767409200 },
-  "project/art/a17/p0.ideas.txt": { "text": "p0.ideas.txt 1", "at": 1767409200 },
-  "project/art/a17/p0.ideas1.txt": { "text": "p0.ideas1.txt 1", "at": 1767409200 },
-  "project/art/a17/p2.ideas.txt": { "text": "p2.ideas.txt 1", "at": 1767409200 },
-  "project/art/a17/p2.ideas1.txt": { "text": "p2.ideas1.txt 1", "at": 1767409200 },
-  "project/art/a18/bake.txt": { "text": "bake.txt 0", "at": 1767412800 },
-  "project/art/a18/evidence/photo-0.txt": { "text": "proof 0", "at": 1767412800 },
-  "project/art/a18/evidence/taste-0.txt": { "text": "proof 0", "at": 1767412800 },
-  "project/art/a18/evidence/taste-1.txt": { "text": "proof 1", "at": 1767412800 },
-  "project/art/a18/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"wzpnjqd6zq\"\n}\n" },
-  "project/art/a18/ice.txt": { "text": "ice.txt 0", "at": 1767412800 },
-  "project/art/a18/licenses/song.txt": { "text": "Free to use.", "at": 1767412800 },
-  "project/art/a18/p0.ice.txt": { "text": "p0.ice.txt 0", "at": 1767412800 },
-  "project/art/a18/p0.pack.txt": { "text": "p0.pack.txt 1", "at": 1767412800 },
-  "project/art/a18/pack.txt": { "text": "pack.txt 0", "at": 1767412800 },
-  "project/art/a19/bake.txt": { "text": "bake.txt 2", "at": 1767416400 },
-  "project/art/a19/evidence/photo-0.txt": { "text": "proof 0", "at": 1767416400 },
-  "project/art/a19/evidence/photo-1.txt": { "text": "proof 1", "at": 1767416400 },
-  "project/art/a19/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"smn934rkpw\"\n}\n" },
-  "project/art/a19/ice.txt": { "text": "ice.txt 1", "at": 1767416400 },
-  "project/art/a19/p0.bake.live.txt": { "text": "live", "at": 1767416400 },
-  "project/art/a19/p1.ice.txt": { "text": "p1.ice.txt 0", "at": 1767416400 },
-  "project/art/a2/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"pzpnjpqsng\"\n}\n" },
-  "project/art/a2/ideas.txt": { "text": "ideas.txt 1", "at": 1767355200 },
-  "project/art/a20/bake.live.txt": { "text": "live", "at": 1767420000 },
-  "project/art/a20/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"p4rgmwd2nq\"\n}\n" },
-  "project/art/a20/pack.txt": { "text": "pack.txt 1", "at": 1767420000 },
-  "project/art/a21/bake.txt": { "text": "bake.txt 1", "at": 1767423600 },
-  "project/art/a21/evidence/label-0.txt": { "text": "proof 0", "at": 1767423600 },
-  "project/art/a21/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"tfvz8r86sz\"\n}\n" },
-  "project/art/a21/ice.txt": { "text": "ice.txt 2", "at": 1767423600 },
-  "project/art/a21/ideas.txt": { "text": "ideas.txt 1", "at": 1767423600 },
-  "project/art/a21/ideas1.txt": { "text": "ideas1.txt 0", "at": 1767423600 },
-  "project/art/a21/pack.live.txt": { "text": "live", "at": 1767423600 },
-  "project/art/a22/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"cdd6hgqqbc\"\n}\n" },
-  "project/art/a22/ice.txt": { "text": "ice.txt 0", "at": 1767427200 },
-  "project/art/a23/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"9pb5z52r94\"\n}\n" },
-  "project/art/a23/ice.live.txt": { "text": "live", "at": 1767430800 },
-  "project/art/a23/ideas.txt": { "text": "ideas.txt 1", "at": 1767430800 },
-  "project/art/a23/ideas1.txt": { "text": "ideas1.txt 0", "at": 1767430800 },
-  "project/art/a23/ideas2.txt": { "text": "ideas2.txt 2", "at": 1767430800 },
-  "project/art/a24/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"7pzphnj2gd\"\n}\n" },
-  "project/art/a24/pack.txt": { "text": "pack.txt 0", "at": 1767434400 },
-  "project/art/a25/bake.txt": { "text": "bake.txt 2", "at": 1767438000 },
-  "project/art/a25/evidence/joins-0.txt": { "text": "proof 0", "at": 1767438000 },
-  "project/art/a25/evidence/taste-0.txt": { "text": "proof 0", "at": 1767438000 },
-  "project/art/a25/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"r94zf6v5vw\"\n}\n" },
-  "project/art/a25/ideas.txt": { "text": "ideas.txt 2", "at": 1767438000 },
-  "project/art/a25/ideas.work.txt": { "text": "ideas.work.txt 1", "at": 1767438000 },
-  "project/art/a25/p0.ideas.txt": { "text": "p0.ideas.txt 2", "at": 1767438000 },
-  "project/art/a25/p1.bake.txt": { "text": "p1.bake.txt 2", "at": 1767438000 },
-  "project/art/a25/p1.pack.txt": { "text": "p1.pack.txt 1", "at": 1767438000 },
-  "project/art/a25/p1.pack.work.txt": { "text": "p1.pack.work.txt 2", "at": 1767438000 },
-  "project/art/a25/pack.txt": { "text": "pack.txt 2", "at": 1767438000 },
-  "project/art/a26/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"bfqxxjdbhx\"\n}\n" },
-  "project/art/a26/ideas.txt": { "text": "ideas.txt 0", "at": 1767441600 },
-  "project/art/a26/ideas1.txt": { "text": "ideas1.txt 0", "at": 1767441600 },
-  "project/art/a26/ideas2.txt": { "text": "ideas2.txt 0", "at": 1767441600 },
-  "project/art/a26/licenses/song.txt": { "text": "Free to use.", "at": 1767441600 },
-  "project/art/a26/p0.bake.live.txt": { "text": "live", "at": 1767441600 },
-  "project/art/a26/p0.pack.txt": { "text": "p0.pack.txt 0", "at": 1767441600 },
-  "project/art/a26/p1.ideas.txt": { "text": "p1.ideas.txt 1", "at": 1767441600 },
-  "project/art/a26/p1.ideas1.txt": { "text": "p1.ideas1.txt 1", "at": 1767441600 },
-  "project/art/a26/p1.ideas2.txt": { "text": "p1.ideas2.txt 1", "at": 1767441600 },
-  "project/art/a26/p1.pack.live.txt": { "text": "live", "at": 1767441600 },
-  "project/art/a26/p2.ideas.txt": { "text": "p2.ideas.txt 1", "at": 1767441600 },
-  "project/art/a26/p2.ideas1.txt": { "text": "p2.ideas1.txt 0", "at": 1767441600 },
-  "project/art/a26/p2.pack.txt": { "text": "p2.pack.txt 0", "at": 1767441600 },
-  "project/art/a26/pack.txt": { "text": "pack.txt 1", "at": 1767441600 },
-  "project/art/a27/bake.txt": { "text": "bake.txt 2", "at": 1767445200 },
-  "project/art/a27/bake.work.txt": { "text": "bake.work.txt 2", "at": 1767445200 },
-  "project/art/a27/evidence/photo-0.txt": { "text": "proof 0", "at": 1767445200 },
-  "project/art/a27/evidence/taste-0.txt": { "text": "proof 0", "at": 1767445200 },
-  "project/art/a27/evidence/taste-1.txt": { "text": "proof 1", "at": 1767445200 },
-  "project/art/a27/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"t977pzj4tk\"\n}\n" },
-  "project/art/a27/ice.txt": { "text": "ice.txt 0", "at": 1767445200 },
-  "project/art/a27/p0.pack.txt": { "text": "p0.pack.txt 2", "at": 1767445200 },
-  "project/art/a27/p1.ice.txt": { "text": "p1.ice.txt 1", "at": 1767445200 },
-  "project/art/a27/p1.ice.work.txt": { "text": "p1.ice.work.txt 0", "at": 1767445200 },
-  "project/art/a27/p2.bake.live.txt": { "text": "live", "at": 1767445200 },
-  "project/art/a27/pack.txt": { "text": "pack.txt 2", "at": 1767445200 },
-  "project/art/a28/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"p9ddhrqsxp\"\n}\n" },
-  "project/art/a28/pack.live.txt": { "text": "live", "at": 1767448800 },
-  "project/art/a29/evidence/taste-0.txt": { "text": "proof 0", "at": 1767452400 },
-  "project/art/a29/evidence/taste-1.txt": { "text": "proof 1", "at": 1767452400 },
-  "project/art/a29/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"wh8fsn4dgq\"\n}\n" },
-  "project/art/a29/ideas.txt": { "text": "ideas.txt 2", "at": 1767452400 },
-  "project/art/a29/p0.bake.live.txt": { "text": "live", "at": 1767452400 },
-  "project/art/a29/p0.ideas.txt": { "text": "p0.ideas.txt 1", "at": 1767452400 },
-  "project/art/a29/p0.ideas1.txt": { "text": "p0.ideas1.txt 1", "at": 1767452400 },
-  "project/art/a29/p0.ideas2.txt": { "text": "p0.ideas2.txt 0", "at": 1767452400 },
-  "project/art/a3/bake.txt": { "text": "bake.txt 2", "at": 1767358800 },
-  "project/art/a3/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"h8mz7qsz6d\"\n}\n" },
-  "project/art/a30/bake.live.txt": { "text": "live", "at": 1767456000 },
-  "project/art/a30/evidence/taste-0.txt": { "text": "proof 0", "at": 1767456000 },
-  "project/art/a30/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"zkshzpvvdr\"\n}\n" },
-  "project/art/a30/ideas.txt": { "text": "ideas.txt 2", "at": 1767456000 },
-  "project/art/a30/ideas1.txt": { "text": "ideas1.txt 2", "at": 1767456000 },
-  "project/art/a30/ideas2.txt": { "text": "ideas2.txt 0", "at": 1767456000 },
-  "project/art/a30/licenses/song.txt": { "text": "Free to use.", "at": 1767456000 },
-  "project/art/a30/p0.bake.live.txt": { "text": "live", "at": 1767456000 },
-  "project/art/a30/p0.ideas.txt": { "text": "p0.ideas.txt 0", "at": 1767456000 },
-  "project/art/a30/p0.ideas1.txt": { "text": "p0.ideas1.txt 1", "at": 1767456000 },
-  "project/art/a30/p0.ideas2.txt": { "text": "p0.ideas2.txt 2", "at": 1767456000 },
-  "project/art/a30/p0.pack.live.txt": { "text": "live", "at": 1767456000 },
-  "project/art/a31/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"r6cm9smmh2\"\n}\n" },
-  "project/art/a31/pack.live.txt": { "text": "live", "at": 1767459600 },
-  "project/art/a32/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"qwq4hsk33c\"\n}\n" },
-  "project/art/a32/ideas.txt": { "text": "ideas.txt 2", "at": 1767463200 },
-  "project/art/a33/bake.live.txt": { "text": "live", "at": 1767466800 },
-  "project/art/a33/evidence/taste-0.txt": { "text": "proof 0", "at": 1767466800 },
-  "project/art/a33/evidence/taste-1.txt": { "text": "proof 1", "at": 1767466800 },
-  "project/art/a33/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"vnkj8tt54g\"\n}\n" },
-  "project/art/a33/ideas.txt": { "text": "ideas.txt 1", "at": 1767466800 },
-  "project/art/a33/ideas1.txt": { "text": "ideas1.txt 0", "at": 1767466800 },
-  "project/art/a33/ideas2.txt": { "text": "ideas2.txt 1", "at": 1767466800 },
-  "project/art/a34/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"9zc4mm4nzr\"\n}\n" },
-  "project/art/a34/ice.txt": { "text": "ice.txt 1", "at": 1767470400 },
-  "project/art/a34/ice.work.txt": { "text": "ice.work.txt 0", "at": 1767470400 },
-  "project/art/a34/p1.ice.txt": { "text": "p1.ice.txt 0", "at": 1767470400 },
-  "project/art/a34/p1.ice.work.txt": { "text": "p1.ice.work.txt 1", "at": 1767470400 },
-  "project/art/a35/bake.txt": { "text": "bake.txt 1", "at": 1767474000 },
-  "project/art/a35/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"34jqf95w7x\"\n}\n" },
-  "project/art/a35/p0.bake.txt": { "text": "p0.bake.txt 2", "at": 1767474000 },
-  "project/art/a36/bake.live.txt": { "text": "live", "at": 1767477600 },
-  "project/art/a36/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"5474tcs53x\"\n}\n" },
-  "project/art/a36/ice.live.txt": { "text": "live", "at": 1767477600 },
-  "project/art/a37/bake.txt": { "text": "bake.txt 2", "at": 1767481200 },
-  "project/art/a37/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"8pjhxqnx89\"\n}\n" },
-  "project/art/a37/p0.bake.txt": { "text": "p0.bake.txt 1", "at": 1767481200 },
-  "project/art/a37/p2.bake.txt": { "text": "p2.bake.txt 0", "at": 1767481200 },
-  "project/art/a38/bake.txt": { "text": "bake.txt 0", "at": 1767484800 },
-  "project/art/a38/evidence/taste-0.txt": { "text": "proof 0", "at": 1767484800 },
-  "project/art/a38/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"z6x64vjrtd\"\n}\n" },
-  "project/art/a38/ideas.txt": { "text": "ideas.txt 2", "at": 1767484800 },
-  "project/art/a38/ideas1.txt": { "text": "ideas1.txt 2", "at": 1767484800 },
-  "project/art/a38/p0.bake.txt": { "text": "p0.bake.txt 1", "at": 1767484800 },
-  "project/art/a38/p0.bake.work.txt": { "text": "p0.bake.work.txt 0", "at": 1767484800 },
-  "project/art/a38/p1.bake.txt": { "text": "p1.bake.txt 2", "at": 1767484800 },
-  "project/art/a38/p1.bake.work.txt": { "text": "p1.bake.work.txt 0", "at": 1767484800 },
-  "project/art/a38/p1.ideas.txt": { "text": "p1.ideas.txt 2", "at": 1767484800 },
-  "project/art/a38/p1.ideas1.txt": { "text": "p1.ideas1.txt 1", "at": 1767484800 },
-  "project/art/a38/p1.ideas2.txt": { "text": "p1.ideas2.txt 1", "at": 1767484800 },
-  "project/art/a38/p1.pack.txt": { "text": "p1.pack.txt 0", "at": 1767484800 },
-  "project/art/a38/p2.ideas.txt": { "text": "p2.ideas.txt 1", "at": 1767484800 },
-  "project/art/a38/p2.ideas1.txt": { "text": "p2.ideas1.txt 1", "at": 1767484800 },
-  "project/art/a38/p2.ideas2.txt": { "text": "p2.ideas2.txt 0", "at": 1767484800 },
-  "project/art/a38/pack.txt": { "text": "pack.txt 0", "at": 1767484800 },
-  "project/art/a39/bake.live.txt": { "text": "live", "at": 1767488400 },
-  "project/art/a39/evidence/photo-0.txt": { "text": "proof 0", "at": 1767488400 },
-  "project/art/a39/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"j5rwzntwq3\"\n}\n" },
-  "project/art/a39/p0.bake.txt": { "text": "p0.bake.txt 2", "at": 1767488400 },
-  "project/art/a39/p0.ice.txt": { "text": "p0.ice.txt 1", "at": 1767488400 },
-  "project/art/a39/p0.ideas.txt": { "text": "p0.ideas.txt 1", "at": 1767488400 },
-  "project/art/a39/p0.ideas1.txt": { "text": "p0.ideas1.txt 2", "at": 1767488400 },
-  "project/art/a39/p0.ideas2.txt": { "text": "p0.ideas2.txt 1", "at": 1767488400 },
-  "project/art/a39/p1.bake.txt": { "text": "p1.bake.txt 1", "at": 1767488400 },
-  "project/art/a39/p1.ideas.txt": { "text": "p1.ideas.txt 0", "at": 1767488400 },
-  "project/art/a39/p1.ideas.work.txt": { "text": "p1.ideas.work.txt 0", "at": 1767488400 },
-  "project/art/a39/p1.ideas1.txt": { "text": "p1.ideas1.txt 2", "at": 1767488400 },
-  "project/art/a39/p2.bake.live.txt": { "text": "live", "at": 1767488400 },
-  "project/art/a4/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"6r54h2ppbc\"\n}\n" },
-  "project/art/a4/ideas.txt": { "text": "ideas.txt 0", "at": 1767362400 },
-  "project/art/a4/ideas1.txt": { "text": "ideas1.txt 1", "at": 1767362400 },
-  "project/art/a4/ideas2.txt": { "text": "ideas2.txt 0", "at": 1767362400 },
-  "project/art/a4/licenses/song.txt": { "text": "Free to use.", "at": 1767362400 },
-  "project/art/a4/p0.ideas.txt": { "text": "p0.ideas.txt 1", "at": 1767362400 },
-  "project/art/a4/p0.ideas.work.txt": { "text": "p0.ideas.work.txt 0", "at": 1767362400 },
-  "project/art/a40/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"n2h7bxxxxg\"\n}\n" },
-  "project/art/a40/ice.txt": { "text": "ice.txt 2", "at": 1767492000 },
-  "project/art/a40/p0.pack.live.txt": { "text": "live", "at": 1767492000 },
-  "project/art/a40/pack.live.txt": { "text": "live", "at": 1767492000 },
-  "project/art/a41/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"twcrnxp7kz\"\n}\n" },
-  "project/art/a41/ideas.txt": { "text": "ideas.txt 2", "at": 1767495600 },
-  "project/art/a42/bake.txt": { "text": "bake.txt 2", "at": 1767499200 },
-  "project/art/a42/evidence/label-0.txt": { "text": "proof 0", "at": 1767499200 },
-  "project/art/a42/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"cs3rjtfvwb\"\n}\n" },
-  "project/art/a42/ice.txt": { "text": "ice.txt 1", "at": 1767499200 },
-  "project/art/a42/ideas.txt": { "text": "ideas.txt 0", "at": 1767499200 },
-  "project/art/a42/p0.bake.txt": { "text": "p0.bake.txt 0", "at": 1767499200 },
-  "project/art/a42/p1.ideas.txt": { "text": "p1.ideas.txt 0", "at": 1767499200 },
-  "project/art/a42/p1.ideas1.txt": { "text": "p1.ideas1.txt 2", "at": 1767499200 },
-  "project/art/a42/p1.pack.txt": { "text": "p1.pack.txt 2", "at": 1767499200 },
-  "project/art/a42/p1.pack.work.txt": { "text": "p1.pack.work.txt 1", "at": 1767499200 },
-  "project/art/a42/p2.ice.txt": { "text": "p2.ice.txt 0", "at": 1767499200 },
-  "project/art/a42/pack.txt": { "text": "pack.txt 0", "at": 1767499200 },
-  "project/art/a42/pack.work.txt": { "text": "pack.work.txt 2", "at": 1767499200 },
-  "project/art/a43/bake.txt": { "text": "bake.txt 1", "at": 1767502800 },
-  "project/art/a43/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"qfdjkn4vp4\"\n}\n" },
-  "project/art/a43/ideas.txt": { "text": "ideas.txt 0", "at": 1767502800 },
-  "project/art/a43/pack.txt": { "text": "pack.txt 1", "at": 1767502800 },
-  "project/art/a43/pack.work.txt": { "text": "pack.work.txt 2", "at": 1767502800 },
-  "project/art/a44/bake.txt": { "text": "bake.txt 2", "at": 1767506400 },
-  "project/art/a44/bake.work.txt": { "text": "bake.work.txt 0", "at": 1767506400 },
-  "project/art/a44/evidence/taste-0.txt": { "text": "proof 0", "at": 1767506400 },
-  "project/art/a44/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"w576mf78cj\"\n}\n" },
-  "project/art/a44/ice.txt": { "text": "ice.txt 2", "at": 1767506400 },
-  "project/art/a45/evidence/taste-0.txt": { "text": "proof 0", "at": 1767510000 },
-  "project/art/a45/evidence/taste-1.txt": { "text": "proof 1", "at": 1767510000 },
-  "project/art/a45/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"s2d5xx7t7t\"\n}\n" },
-  "project/art/a45/ideas.txt": { "text": "ideas.txt 0", "at": 1767510000 },
-  "project/art/a45/ideas1.txt": { "text": "ideas1.txt 2", "at": 1767510000 },
-  "project/art/a45/p0.ice.txt": { "text": "changed by hand", "at": 1767510000 },
-  "project/art/a45/p1.ideas.txt": { "text": "changed by hand", "at": 1767510000 },
-  "project/art/a45/p1.ideas1.txt": { "text": "p1.ideas1.txt 1", "at": 1767510000 },
-  "project/art/a46/bake.live.txt": { "text": "live", "at": 1767513600 },
-  "project/art/a46/evidence/taste-0.txt": { "text": "proof 0", "at": 1767513600 },
-  "project/art/a46/evidence/taste-1.txt": { "text": "proof 1", "at": 1767513600 },
-  "project/art/a46/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"z7rs8cxzbc\"\n}\n" },
-  "project/art/a46/ice.txt": { "text": "ice.txt 0", "at": 1767513600 },
-  "project/art/a46/ideas.txt": { "text": "ideas.txt 2", "at": 1767513600 },
-  "project/art/a46/ideas1.txt": { "text": "ideas1.txt 2", "at": 1767513600 },
-  "project/art/a46/ideas2.txt": { "text": "ideas2.txt 0", "at": 1767513600 },
-  "project/art/a46/p0.ice.live.txt": { "text": "live", "at": 1767513600 },
-  "project/art/a46/p0.ideas.txt": { "text": "p0.ideas.txt 0", "at": 1767513600 },
-  "project/art/a46/p0.pack.live.txt": { "text": "live", "at": 1767513600 },
-  "project/art/a46/p1.ideas.txt": { "text": "p1.ideas.txt 1", "at": 1767513600 },
-  "project/art/a47/evidence/taste-0.txt": { "text": "proof 0", "at": 1767517200 },
-  "project/art/a47/evidence/taste-1.txt": { "text": "proof 1", "at": 1767517200 },
-  "project/art/a47/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"kmptnrnfp5\"\n}\n" },
-  "project/art/a47/ideas.txt": { "text": "ideas.txt 0", "at": 1767517200 },
-  "project/art/a47/ideas.work.txt": { "text": "ideas.work.txt 0", "at": 1767517200 },
-  "project/art/a47/ideas1.txt": { "text": "ideas1.txt 2", "at": 1767517200 },
-  "project/art/a47/ideas2.txt": { "text": "ideas2.txt 0", "at": 1767517200 },
-  "project/art/a47/licenses/song.txt": { "text": "Free to use.", "at": 1767517200 },
-  "project/art/a47/p0.bake.txt": { "text": "p0.bake.txt 0", "at": 1767517200 },
-  "project/art/a47/p1.bake.txt": { "text": "p1.bake.txt 1", "at": 1767517200 },
-  "project/art/a47/p1.bake.work.txt": { "text": "p1.bake.work.txt 1", "at": 1767517200 },
-  "project/art/a47/pack.txt": { "text": "pack.txt 2", "at": 1767517200 },
-  "project/art/a48/bake.live.txt": { "text": "live", "at": 1767520800 },
-  "project/art/a48/evidence/joins-0.txt": { "text": "proof 0", "at": 1767520800 },
-  "project/art/a48/evidence/joins-1.txt": { "text": "proof 1", "at": 1767520800 },
-  "project/art/a48/evidence/taste-0.txt": { "text": "proof 0", "at": 1767520800 },
-  "project/art/a48/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"q57sq2nkbx\"\n}\n" },
-  "project/art/a48/ice.txt": { "text": "ice.txt 1", "at": 1767520800 },
-  "project/art/a48/p0.ice.txt": { "text": "p0.ice.txt 1", "at": 1767520800 },
-  "project/art/a48/pack.txt": { "text": "pack.txt 0", "at": 1767520800 },
-  "project/art/a49/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"rwmpg9vzdd\"\n}\n" },
-  "project/art/a49/ideas.txt": { "text": "ideas.txt 0", "at": 1767524400 },
-  "project/art/a49/licenses/song.txt": { "text": "Free to use.", "at": 1767524400 },
-  "project/art/a5/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"6nx7s3wpbj\"\n}\n" },
-  "project/art/a5/ice.txt": { "text": "ice.txt 1", "at": 1767366000 },
-  "project/art/a5/pack.txt": { "text": "pack.txt 2", "at": 1767366000 },
-  "project/art/a5/pack.work.txt": { "text": "pack.work.txt 2", "at": 1767366000 },
-  "project/art/a50/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"k8z3xp8xrx\"\n}\n" },
-  "project/art/a50/ice.txt": { "text": "ice.txt 0", "at": 1767528000 },
-  "project/art/a51/bake.txt": { "text": "bake.txt 2", "at": 1767531600 },
-  "project/art/a51/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"x97rrb5mwz\"\n}\n" },
-  "project/art/a51/ice.txt": { "text": "changed by hand", "at": 1767531600 },
-  "project/art/a51/pack.txt": { "text": "pack.txt 2", "at": 1767531600 },
-  "project/art/a52/bake.txt": { "text": "bake.txt 0", "at": 1767535200 },
-  "project/art/a52/evidence/photo-0.txt": { "text": "proof 0", "at": 1767535200 },
-  "project/art/a52/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"mf95k88cxs\"\n}\n" },
-  "project/art/a52/ice.txt": { "text": "ice.txt 2", "at": 1767535200 },
-  "project/art/a52/pack.txt": { "text": "pack.txt 0", "at": 1767535200 },
-  "project/art/a52/pack.work.txt": { "text": "pack.work.txt 1", "at": 1767535200 },
-  "project/art/a53/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"9xq6rxtjcf\"\n}\n" },
-  "project/art/a53/p0.bake.txt": { "text": "p0.bake.txt 0", "at": 1767538800 },
-  "project/art/a53/p0.bake.work.txt": { "text": "p0.bake.work.txt 2", "at": 1767538800 },
-  "project/art/a54/bake.live.txt": { "text": "live", "at": 1767542400 },
-  "project/art/a54/evidence/photo-0.txt": { "text": "proof 0", "at": 1767542400 },
-  "project/art/a54/evidence/photo-1.txt": { "text": "proof 1", "at": 1767542400 },
-  "project/art/a54/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"bmp67r5zjw\"\n}\n" },
-  "project/art/a54/ice.txt": { "text": "ice.txt 1", "at": 1767542400 },
-  "project/art/a54/ideas.txt": { "text": "ideas.txt 0", "at": 1767542400 },
-  "project/art/a55/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"scbcmdppfk\"\n}\n" },
-  "project/art/a55/ideas.live.txt": { "text": "live", "at": 1767546000 },
-  "project/art/a56/bake.txt": { "text": "bake.txt 0", "at": 1767549600 },
-  "project/art/a56/evidence/label-0.txt": { "text": "proof 0", "at": 1767549600 },
-  "project/art/a56/evidence/photo-0.txt": { "text": "proof 0", "at": 1767549600 },
-  "project/art/a56/evidence/photo-1.txt": { "text": "proof 1", "at": 1767549600 },
-  "project/art/a56/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"h2r9kq8t3w\"\n}\n" },
-  "project/art/a56/ice.txt": { "text": "ice.txt 1", "at": 1767549600 },
-  "project/art/a56/licenses/song.txt": { "text": "Free to use.", "at": 1767549600 },
-  "project/art/a56/p0.ice.txt": { "text": "p0.ice.txt 1", "at": 1767549600 },
-  "project/art/a57/bake.live.txt": { "text": "live", "at": 1767553200 },
-  "project/art/a57/evidence/photo-0.txt": { "text": "proof 0", "at": 1767553200 },
-  "project/art/a57/evidence/taste-0.txt": { "text": "proof 0", "at": 1767553200 },
-  "project/art/a57/evidence/taste-1.txt": { "text": "proof 1", "at": 1767553200 },
-  "project/art/a57/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"hg2q7fhz2v\"\n}\n" },
-  "project/art/a57/ice.txt": { "text": "ice.txt 2", "at": 1767553200 },
-  "project/art/a57/ideas.txt": { "text": "ideas.txt 1", "at": 1767553200 },
-  "project/art/a57/ideas1.txt": { "text": "ideas1.txt 2", "at": 1767553200 },
-  "project/art/a57/ideas2.txt": { "text": "ideas2.txt 1", "at": 1767553200 },
-  "project/art/a57/licenses/song.txt": { "text": "Free to use.", "at": 1767553200 },
-  "project/art/a57/p0.ideas.txt": { "text": "p0.ideas.txt 1", "at": 1767553200 },
-  "project/art/a57/p0.ideas1.txt": { "text": "p0.ideas1.txt 2", "at": 1767553200 },
-  "project/art/a57/p1.ice.txt": { "text": "p1.ice.txt 0", "at": 1767553200 },
-  "project/art/a57/p1.ideas.txt": { "text": "p1.ideas.txt 2", "at": 1767553200 },
-  "project/art/a57/p1.ideas1.txt": { "text": "p1.ideas1.txt 2", "at": 1767553200 },
-  "project/art/a57/p2.bake.txt": { "text": "p2.bake.txt 2", "at": 1767553200 },
-  "project/art/a57/p2.ideas1.txt": { "text": "p2.ideas1.txt 0", "at": 1767553200 },
-  "project/art/a57/p2.ideas2.txt": { "text": "p2.ideas2.txt 0", "at": 1767553200 },
-  "project/art/a57/p2.pack.txt": { "text": "p2.pack.txt 1", "at": 1767553200 },
-  "project/art/a57/pack.live.txt": { "text": "live", "at": 1767553200 },
-  "project/art/a58/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"s77wsm66pg\"\n}\n" },
-  "project/art/a59/bake.live.txt": { "text": "live", "at": 1767560400 },
-  "project/art/a59/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"9bfkjzs8r6\"\n}\n" },
-  "project/art/a59/ice.live.txt": { "text": "live", "at": 1767560400 },
-  "project/art/a59/p1.pack.live.txt": { "text": "live", "at": 1767560400 },
-  "project/art/a59/p2.pack.txt": { "text": "p2.pack.txt 1", "at": 1767560400 },
-  "project/art/a59/p2.pack.work.txt": { "text": "p2.pack.work.txt 0", "at": 1767560400 },
-  "project/art/a6/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"pgpdg58922\"\n}\n" },
-  "project/art/a60/bake.live.txt": { "text": "live", "at": 1767564000 },
-  "project/art/a60/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"2s5mp5hdp3\"\n}\n" },
-  "project/art/a60/ice.live.txt": { "text": "live", "at": 1767564000 },
-  "project/art/a60/ideas.txt": { "text": "ideas.txt 2", "at": 1767564000 },
-  "project/art/a61/bake.txt": { "text": "bake.txt 2", "at": 1767567600 },
-  "project/art/a61/evidence/taste-0.txt": { "text": "proof 0", "at": 1767567600 },
-  "project/art/a61/evidence/taste-1.txt": { "text": "proof 1", "at": 1767567600 },
-  "project/art/a61/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"5xvgx56r2q\"\n}\n" },
-  "project/art/a61/ice.txt": { "text": "ice.txt 0", "at": 1767567600 },
-  "project/art/a61/ideas.txt": { "text": "ideas.txt 2", "at": 1767567600 },
-  "project/art/a61/ideas.work.txt": { "text": "ideas.work.txt 2", "at": 1767567600 },
-  "project/art/a61/ideas1.txt": { "text": "ideas1.txt 2", "at": 1767567600 },
-  "project/art/a61/ideas2.txt": { "text": "ideas2.txt 0", "at": 1767567600 },
-  "project/art/a62/bake.live.txt": { "text": "live", "at": 1767571200 },
-  "project/art/a62/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"2vzfh9kgmp\"\n}\n" },
-  "project/art/a62/ideas.txt": { "text": "ideas.txt 1", "at": 1767571200 },
-  "project/art/a62/ideas1.txt": { "text": "ideas1.txt 1", "at": 1767571200 },
-  "project/art/a62/p0.bake.live.txt": { "text": "live", "at": 1767571200 },
-  "project/art/a62/p1.bake.txt": { "text": "p1.bake.txt 1", "at": 1767571200 },
-  "project/art/a62/p1.ideas.txt": { "text": "p1.ideas.txt 2", "at": 1767571200 },
-  "project/art/a62/p1.ideas.work.txt": { "text": "p1.ideas.work.txt 1", "at": 1767571200 },
-  "project/art/a62/p1.pack.txt": { "text": "p1.pack.txt 2", "at": 1767571200 },
-  "project/art/a62/pack.txt": { "text": "pack.txt 2", "at": 1767571200 },
-  "project/art/a63/bake.live.txt": { "text": "live", "at": 1767574800 },
-  "project/art/a63/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"9tnfzkr98v\"\n}\n" },
-  "project/art/a63/ice.txt": { "text": "ice.txt 0", "at": 1767574800 },
-  "project/art/a63/pack.txt": { "text": "pack.txt 1", "at": 1767574800 },
-  "project/art/a64/bake.txt": { "text": "bake.txt 0", "at": 1767578400 },
-  "project/art/a64/evidence/photo-0.txt": { "text": "proof 0", "at": 1767578400 },
-  "project/art/a64/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"nz73bqmjk7\"\n}\n" },
-  "project/art/a64/ice.txt": { "text": "ice.txt 2", "at": 1767578400 },
-  "project/art/a64/ideas.txt": { "text": "ideas.txt 2", "at": 1767578400 },
-  "project/art/a64/ideas.work.txt": { "text": "ideas.work.txt 0", "at": 1767578400 },
-  "project/art/a64/ideas1.txt": { "text": "ideas1.txt 1", "at": 1767578400 },
-  "project/art/a64/ideas2.txt": { "text": "ideas2.txt 2", "at": 1767578400 },
-  "project/art/a64/p0.ideas.txt": { "text": "p0.ideas.txt 2", "at": 1767578400 },
-  "project/art/a64/p0.ideas.work.txt": { "text": "p0.ideas.work.txt 0", "at": 1767578400 },
-  "project/art/a64/p0.ideas1.txt": { "text": "p0.ideas1.txt 2", "at": 1767578400 },
-  "project/art/a64/p0.pack.txt": { "text": "p0.pack.txt 1", "at": 1767578400 },
-  "project/art/a64/p1.bake.txt": { "text": "p1.bake.txt 1", "at": 1767578400 },
-  "project/art/a64/p1.ice.txt": { "text": "p1.ice.txt 2", "at": 1767578400 },
-  "project/art/a64/p1.ice.work.txt": { "text": "p1.ice.work.txt 2", "at": 1767578400 },
-  "project/art/a64/p1.ideas.live.txt": { "text": "live", "at": 1767578400 },
-  "project/art/a64/pack.txt": { "text": "pack.txt 0", "at": 1767578400 },
-  "project/art/a64/pack.work.txt": { "text": "pack.work.txt 0", "at": 1767578400 },
-  "project/art/a65/bake.txt": { "text": "bake.txt 0", "at": 1767582000 },
-  "project/art/a65/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"wdfsf6pqd6\"\n}\n" },
-  "project/art/a66/bake.live.txt": { "text": "live", "at": 1767585600 },
-  "project/art/a66/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"q69cdkckwm\"\n}\n" },
-  "project/art/a66/pack.txt": { "text": "pack.txt 2", "at": 1767585600 },
-  "project/art/a66/pack.work.txt": { "text": "pack.work.txt 1", "at": 1767585600 },
-  "project/art/a67/bake.txt": { "text": "bake.txt 1", "at": 1767589200 },
-  "project/art/a67/evidence/joins-0.txt": { "text": "proof 0", "at": 1767589200 },
-  "project/art/a67/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"7jdntw24q8\"\n}\n" },
-  "project/art/a67/p0.bake.txt": { "text": "p0.bake.txt 0", "at": 1767589200 },
-  "project/art/a67/p0.pack.txt": { "text": "p0.pack.txt 1", "at": 1767589200 },
-  "project/art/a67/pack.live.txt": { "text": "live", "at": 1767589200 },
-  "project/art/a68/bake.txt": { "text": "bake.txt 0", "at": 1767592800 },
-  "project/art/a68/evidence/taste-0.txt": { "text": "proof 0", "at": 1767592800 },
-  "project/art/a68/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"2dwz3td9vr\"\n}\n" },
-  "project/art/a68/licenses/song.txt": { "text": "Free to use.", "at": 1767592800 },
-  "project/art/a68/p0.bake.txt": { "text": "p0.bake.txt 0", "at": 1767592800 },
-  "project/art/a68/p0.pack.txt": { "text": "p0.pack.txt 1", "at": 1767592800 },
-  "project/art/a68/pack.txt": { "text": "pack.txt 1", "at": 1767592800 },
-  "project/art/a69/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"6p2gthsfzq\"\n}\n" },
-  "project/art/a69/ideas.txt": { "text": "ideas.txt 1", "at": 1767596400 },
-  "project/art/a7/evidence/photo-0.txt": { "text": "proof 0", "at": 1767373200 },
-  "project/art/a7/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"vszxm6443q\"\n}\n" },
-  "project/art/a7/ice.txt": { "text": "ice.txt 2", "at": 1767373200 },
-  "project/art/a7/ideas.txt": { "text": "ideas.txt 0", "at": 1767373200 },
-  "project/art/a7/pack.txt": { "text": "pack.txt 1", "at": 1767373200 },
-  "project/art/a70/bake.txt": { "text": "bake.txt 1", "at": 1767600000 },
-  "project/art/a70/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"cgvrdz8p9z\"\n}\n" },
-  "project/art/a71/bake.txt": { "text": "bake.txt 1", "at": 1767603600 },
-  "project/art/a71/evidence/photo-0.txt": { "text": "proof 0", "at": 1767603600 },
-  "project/art/a71/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"fqkwwt8sjb\"\n}\n" },
-  "project/art/a71/ice.txt": { "text": "ice.txt 0", "at": 1767603600 },
-  "project/art/a71/p0.bake.live.txt": { "text": "live", "at": 1767603600 },
-  "project/art/a71/p0.ice.txt": { "text": "p0.ice.txt 2", "at": 1767603600 },
-  "project/art/a72/evidence/taste-0.txt": { "text": "proof 0", "at": 1767607200 },
-  "project/art/a72/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"ntnghgsx7v\"\n}\n" },
-  "project/art/a72/ideas.txt": { "text": "ideas.txt 1", "at": 1767607200 },
-  "project/art/a72/ideas1.txt": { "text": "ideas1.txt 1", "at": 1767607200 },
-  "project/art/a72/ideas2.txt": { "text": "ideas2.txt 1", "at": 1767607200 },
-  "project/art/a73/bake.live.txt": { "text": "live", "at": 1767610800 },
-  "project/art/a73/evidence/taste-0.txt": { "text": "proof 0", "at": 1767610800 },
-  "project/art/a73/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"rpn27dft4j\"\n}\n" },
-  "project/art/a73/ideas.txt": { "text": "ideas.txt 2", "at": 1767610800 },
-  "project/art/a73/ideas.work.txt": { "text": "ideas.work.txt 1", "at": 1767610800 },
-  "project/art/a73/ideas1.txt": { "text": "ideas1.txt 1", "at": 1767610800 },
-  "project/art/a73/ideas2.txt": { "text": "ideas2.txt 1", "at": 1767610800 },
-  "project/art/a73/p1.ideas.txt": { "text": "p1.ideas.txt 2", "at": 1767610800 },
-  "project/art/a73/p1.ideas.work.txt": { "text": "p1.ideas.work.txt 2", "at": 1767610800 },
-  "project/art/a73/p1.ideas1.txt": { "text": "p1.ideas1.txt 2", "at": 1767610800 },
-  "project/art/a73/p1.ideas2.txt": { "text": "p1.ideas2.txt 1", "at": 1767610800 },
-  "project/art/a74/evidence/joins-0.txt": { "text": "proof 0", "at": 1767614400 },
-  "project/art/a74/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"7nwvq72q6k\"\n}\n" },
-  "project/art/a74/ideas.txt": { "text": "ideas.txt 0", "at": 1767614400 },
-  "project/art/a74/ideas1.txt": { "text": "ideas1.txt 2", "at": 1767614400 },
-  "project/art/a74/ideas2.txt": { "text": "ideas2.txt 1", "at": 1767614400 },
-  "project/art/a74/licenses/song.txt": { "text": "Free to use.", "at": 1767614400 },
-  "project/art/a74/p0.bake.txt": { "text": "p0.bake.txt 1", "at": 1767614400 },
-  "project/art/a74/p0.ideas.txt": { "text": "p0.ideas.txt 1", "at": 1767614400 },
-  "project/art/a74/p0.ideas1.txt": { "text": "p0.ideas1.txt 0", "at": 1767614400 },
-  "project/art/a8/bake.txt": { "text": "bake.txt 0", "at": 1767376800 },
-  "project/art/a8/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"pghb6wswcn\"\n}\n" },
-  "project/art/a9/bake.txt": { "text": "bake.txt 2", "at": 1767380400 },
-  "project/art/a9/glopper.json": { "text": "{\n  \"format\": 1,\n\n  \"asset\": \"bp3mq588qv\"\n}\n" },
-  "project/art/a9/ideas.txt": { "text": "ideas.txt 0", "at": 1767380400 },
-  "project/art/a9/ideas.work.txt": { "text": "ideas.work.txt 2", "at": 1767380400 },
-  "project/art/a9/ideas1.txt": { "text": "ideas1.txt 1", "at": 1767380400 },
-  "project/art/a9/p0.ideas.txt": { "text": "p0.ideas.txt 0", "at": 1767380400 },
-  "project/art/a9/p0.ideas1.txt": { "text": "p0.ideas1.txt 2", "at": 1767380400 },
-  "project/art/a9/p1.ideas.txt": { "text": "p1.ideas.txt 2", "at": 1767380400 },
-  "project/art/a9/p1.pack.live.txt": { "text": "live", "at": 1767380400 },
+  "project/art/a0/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"dqd6kz4mgk\"\n}\n"
+  },
+  "project/art/a0/ideas.txt": {
+    "text": "ideas.txt 1",
+    "at": 1767348000
+  },
+  "project/art/a0/ideas1.txt": {
+    "text": "ideas1.txt 1",
+    "at": 1767348000
+  },
+  "project/art/a0/ideas2.txt": {
+    "text": "ideas2.txt 0",
+    "at": 1767348000
+  },
+  "project/art/a1/evidence/label-0.txt": {
+    "text": "proof 0",
+    "at": 1767351600
+  },
+  "project/art/a1/evidence/taste-0.txt": {
+    "text": "proof 0",
+    "at": 1767351600
+  },
+  "project/art/a1/evidence/taste-1.txt": {
+    "text": "proof 1",
+    "at": 1767351600
+  },
+  "project/art/a1/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"pc4f5z7px2\"\n}\n"
+  },
+  "project/art/a1/ice.txt": {
+    "text": "ice.txt 0",
+    "at": 1767351600
+  },
+  "project/art/a1/p1.ice.txt": {
+    "text": "p1.ice.txt 1",
+    "at": 1767351600
+  },
+  "project/art/a1/p1.ice.work.txt": {
+    "text": "p1.ice.work.txt 0",
+    "at": 1767351600
+  },
+  "project/art/a1/p2.ice.txt": {
+    "text": "p2.ice.txt 2",
+    "at": 1767351600
+  },
+  "project/art/a1/pack.txt": {
+    "text": "pack.txt 0",
+    "at": 1767351600
+  },
+  "project/art/a10/evidence/taste-0.txt": {
+    "text": "proof 0",
+    "at": 1767384000
+  },
+  "project/art/a10/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"9tn766tm7m\"\n}\n"
+  },
+  "project/art/a10/ice.txt": {
+    "text": "ice.txt 2",
+    "at": 1767384000
+  },
+  "project/art/a10/p2.bake.txt": {
+    "text": "p2.bake.txt 0",
+    "at": 1767384000
+  },
+  "project/art/a10/p2.ice.txt": {
+    "text": "p2.ice.txt 2",
+    "at": 1767384000
+  },
+  "project/art/a10/p2.ice.work.txt": {
+    "text": "p2.ice.work.txt 1",
+    "at": 1767384000
+  },
+  "project/art/a10/pack.txt": {
+    "text": "pack.txt 2",
+    "at": 1767384000
+  },
+  "project/art/a11/bake.txt": {
+    "text": "bake.txt 0",
+    "at": 1767387600
+  },
+  "project/art/a11/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"zbf34bk5m5\"\n}\n"
+  },
+  "project/art/a11/ice.txt": {
+    "text": "ice.txt 2",
+    "at": 1767387600
+  },
+  "project/art/a12/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"8gn9p8fpvd\"\n}\n"
+  },
+  "project/art/a12/p0.bake.txt": {
+    "text": "p0.bake.txt 2",
+    "at": 1767391200
+  },
+  "project/art/a13/bake.txt": {
+    "text": "bake.txt 0",
+    "at": 1767394800
+  },
+  "project/art/a13/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"9bmcwgt854\"\n}\n"
+  },
+  "project/art/a13/ideas.txt": {
+    "text": "ideas.txt 1",
+    "at": 1767394800
+  },
+  "project/art/a13/ideas1.txt": {
+    "text": "ideas1.txt 2",
+    "at": 1767394800
+  },
+  "project/art/a13/p0.bake.txt": {
+    "text": "p0.bake.txt 2",
+    "at": 1767394800
+  },
+  "project/art/a13/p1.ideas.txt": {
+    "text": "p1.ideas.txt 2",
+    "at": 1767394800
+  },
+  "project/art/a13/p1.ideas1.txt": {
+    "text": "p1.ideas1.txt 1",
+    "at": 1767394800
+  },
+  "project/art/a13/p1.pack.live.txt": {
+    "text": "live",
+    "at": 1767394800
+  },
+  "project/art/a13/pack.txt": {
+    "text": "pack.txt 1",
+    "at": 1767394800
+  },
+  "project/art/a14/evidence/label-0.txt": {
+    "text": "proof 0",
+    "at": 1767398400
+  },
+  "project/art/a14/evidence/label-1.txt": {
+    "text": "proof 1",
+    "at": 1767398400
+  },
+  "project/art/a14/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"2mgw323xcp\"\n}\n"
+  },
+  "project/art/a14/ideas.txt": {
+    "text": "ideas.txt 1",
+    "at": 1767398400
+  },
+  "project/art/a14/ideas.work.txt": {
+    "text": "ideas.work.txt 2",
+    "at": 1767398400
+  },
+  "project/art/a14/ideas1.txt": {
+    "text": "ideas1.txt 0",
+    "at": 1767398400
+  },
+  "project/art/a14/ideas2.txt": {
+    "text": "ideas2.txt 0",
+    "at": 1767398400
+  },
+  "project/art/a14/licenses/song.txt": {
+    "text": "Free to use.",
+    "at": 1767398400
+  },
+  "project/art/a15/bake.live.txt": {
+    "text": "live",
+    "at": 1767402000
+  },
+  "project/art/a15/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"wj84ktbcq7\"\n}\n"
+  },
+  "project/art/a15/ice.txt": {
+    "text": "ice.txt 1",
+    "at": 1767402000
+  },
+  "project/art/a15/ideas.txt": {
+    "text": "ideas.txt 0",
+    "at": 1767402000
+  },
+  "project/art/a15/ideas1.txt": {
+    "text": "ideas1.txt 0",
+    "at": 1767402000
+  },
+  "project/art/a15/ideas2.txt": {
+    "text": "ideas2.txt 2",
+    "at": 1767402000
+  },
+  "project/art/a15/p0.ideas.txt": {
+    "text": "p0.ideas.txt 1",
+    "at": 1767402000
+  },
+  "project/art/a15/p0.ideas.work.txt": {
+    "text": "p0.ideas.work.txt 2",
+    "at": 1767402000
+  },
+  "project/art/a15/p0.ideas1.txt": {
+    "text": "p0.ideas1.txt 1",
+    "at": 1767402000
+  },
+  "project/art/a15/p1.ice.txt": {
+    "text": "p1.ice.txt 1",
+    "at": 1767402000
+  },
+  "project/art/a15/p2.bake.live.txt": {
+    "text": "live",
+    "at": 1767402000
+  },
+  "project/art/a15/p2.ice.live.txt": {
+    "text": "live",
+    "at": 1767402000
+  },
+  "project/art/a16/bake.txt": {
+    "text": "bake.txt 0",
+    "at": 1767405600
+  },
+  "project/art/a16/evidence/taste-0.txt": {
+    "text": "proof 0",
+    "at": 1767405600
+  },
+  "project/art/a16/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"kxv4bvck22\"\n}\n"
+  },
+  "project/art/a16/ice.txt": {
+    "text": "ice.txt 2",
+    "at": 1767405600
+  },
+  "project/art/a16/ice.work.txt": {
+    "text": "ice.work.txt 2",
+    "at": 1767405600
+  },
+  "project/art/a16/ideas.txt": {
+    "text": "ideas.txt 2",
+    "at": 1767405600
+  },
+  "project/art/a16/ideas.work.txt": {
+    "text": "ideas.work.txt 1",
+    "at": 1767405600
+  },
+  "project/art/a16/p0.bake.txt": {
+    "text": "p0.bake.txt 1",
+    "at": 1767405600
+  },
+  "project/art/a16/p0.ice.txt": {
+    "text": "p0.ice.txt 2",
+    "at": 1767405600
+  },
+  "project/art/a16/p0.ideas.txt": {
+    "text": "p0.ideas.txt 0",
+    "at": 1767405600
+  },
+  "project/art/a16/p1.bake.live.txt": {
+    "text": "live",
+    "at": 1767405600
+  },
+  "project/art/a16/p1.ideas.txt": {
+    "text": "p1.ideas.txt 2",
+    "at": 1767405600
+  },
+  "project/art/a16/p1.ideas1.txt": {
+    "text": "p1.ideas1.txt 1",
+    "at": 1767405600
+  },
+  "project/art/a17/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"btkxw7kxcq\"\n}\n"
+  },
+  "project/art/a17/ice.live.txt": {
+    "text": "live",
+    "at": 1767409200
+  },
+  "project/art/a17/ideas.txt": {
+    "text": "ideas.txt 1",
+    "at": 1767409200
+  },
+  "project/art/a17/ideas1.txt": {
+    "text": "ideas1.txt 2",
+    "at": 1767409200
+  },
+  "project/art/a17/p0.ideas.txt": {
+    "text": "p0.ideas.txt 1",
+    "at": 1767409200
+  },
+  "project/art/a17/p0.ideas1.txt": {
+    "text": "p0.ideas1.txt 1",
+    "at": 1767409200
+  },
+  "project/art/a17/p2.ideas.txt": {
+    "text": "p2.ideas.txt 1",
+    "at": 1767409200
+  },
+  "project/art/a17/p2.ideas1.txt": {
+    "text": "p2.ideas1.txt 1",
+    "at": 1767409200
+  },
+  "project/art/a18/bake.txt": {
+    "text": "bake.txt 0",
+    "at": 1767412800
+  },
+  "project/art/a18/evidence/photo-0.txt": {
+    "text": "proof 0",
+    "at": 1767412800
+  },
+  "project/art/a18/evidence/taste-0.txt": {
+    "text": "proof 0",
+    "at": 1767412800
+  },
+  "project/art/a18/evidence/taste-1.txt": {
+    "text": "proof 1",
+    "at": 1767412800
+  },
+  "project/art/a18/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"wzpnjqd6zq\"\n}\n"
+  },
+  "project/art/a18/ice.txt": {
+    "text": "ice.txt 0",
+    "at": 1767412800
+  },
+  "project/art/a18/licenses/song.txt": {
+    "text": "Free to use.",
+    "at": 1767412800
+  },
+  "project/art/a18/p0.ice.txt": {
+    "text": "p0.ice.txt 0",
+    "at": 1767412800
+  },
+  "project/art/a18/p0.pack.txt": {
+    "text": "p0.pack.txt 1",
+    "at": 1767412800
+  },
+  "project/art/a18/pack.txt": {
+    "text": "pack.txt 0",
+    "at": 1767412800
+  },
+  "project/art/a19/bake.txt": {
+    "text": "bake.txt 2",
+    "at": 1767416400
+  },
+  "project/art/a19/evidence/photo-0.txt": {
+    "text": "proof 0",
+    "at": 1767416400
+  },
+  "project/art/a19/evidence/photo-1.txt": {
+    "text": "proof 1",
+    "at": 1767416400
+  },
+  "project/art/a19/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"smn934rkpw\"\n}\n"
+  },
+  "project/art/a19/ice.txt": {
+    "text": "ice.txt 1",
+    "at": 1767416400
+  },
+  "project/art/a19/p0.bake.live.txt": {
+    "text": "live",
+    "at": 1767416400
+  },
+  "project/art/a19/p1.ice.txt": {
+    "text": "p1.ice.txt 0",
+    "at": 1767416400
+  },
+  "project/art/a2/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"pzpnjpqsng\"\n}\n"
+  },
+  "project/art/a2/ideas.txt": {
+    "text": "ideas.txt 1",
+    "at": 1767355200
+  },
+  "project/art/a20/bake.live.txt": {
+    "text": "live",
+    "at": 1767420000
+  },
+  "project/art/a20/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"p4rgmwd2nq\"\n}\n"
+  },
+  "project/art/a20/pack.txt": {
+    "text": "pack.txt 1",
+    "at": 1767420000
+  },
+  "project/art/a21/bake.txt": {
+    "text": "bake.txt 1",
+    "at": 1767423600
+  },
+  "project/art/a21/evidence/label-0.txt": {
+    "text": "proof 0",
+    "at": 1767423600
+  },
+  "project/art/a21/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"tfvz8r86sz\"\n}\n"
+  },
+  "project/art/a21/ice.txt": {
+    "text": "ice.txt 2",
+    "at": 1767423600
+  },
+  "project/art/a21/ideas.txt": {
+    "text": "ideas.txt 1",
+    "at": 1767423600
+  },
+  "project/art/a21/ideas1.txt": {
+    "text": "ideas1.txt 0",
+    "at": 1767423600
+  },
+  "project/art/a21/pack.live.txt": {
+    "text": "live",
+    "at": 1767423600
+  },
+  "project/art/a22/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"cdd6hgqqbc\"\n}\n"
+  },
+  "project/art/a22/ice.txt": {
+    "text": "ice.txt 0",
+    "at": 1767427200
+  },
+  "project/art/a23/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"9pb5z52r94\"\n}\n"
+  },
+  "project/art/a23/ice.live.txt": {
+    "text": "live",
+    "at": 1767430800
+  },
+  "project/art/a23/ideas.txt": {
+    "text": "ideas.txt 1",
+    "at": 1767430800
+  },
+  "project/art/a23/ideas1.txt": {
+    "text": "ideas1.txt 0",
+    "at": 1767430800
+  },
+  "project/art/a23/ideas2.txt": {
+    "text": "ideas2.txt 2",
+    "at": 1767430800
+  },
+  "project/art/a24/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"7pzphnj2gd\"\n}\n"
+  },
+  "project/art/a24/pack.txt": {
+    "text": "pack.txt 0",
+    "at": 1767434400
+  },
+  "project/art/a25/bake.txt": {
+    "text": "bake.txt 2",
+    "at": 1767438000
+  },
+  "project/art/a25/evidence/joins-0.txt": {
+    "text": "proof 0",
+    "at": 1767438000
+  },
+  "project/art/a25/evidence/taste-0.txt": {
+    "text": "proof 0",
+    "at": 1767438000
+  },
+  "project/art/a25/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"r94zf6v5vw\"\n}\n"
+  },
+  "project/art/a25/ideas.txt": {
+    "text": "ideas.txt 2",
+    "at": 1767438000
+  },
+  "project/art/a25/ideas.work.txt": {
+    "text": "ideas.work.txt 1",
+    "at": 1767438000
+  },
+  "project/art/a25/p0.ideas.txt": {
+    "text": "p0.ideas.txt 2",
+    "at": 1767438000
+  },
+  "project/art/a25/p1.bake.txt": {
+    "text": "p1.bake.txt 2",
+    "at": 1767438000
+  },
+  "project/art/a25/p1.pack.txt": {
+    "text": "p1.pack.txt 1",
+    "at": 1767438000
+  },
+  "project/art/a25/p1.pack.work.txt": {
+    "text": "p1.pack.work.txt 2",
+    "at": 1767438000
+  },
+  "project/art/a25/pack.txt": {
+    "text": "pack.txt 2",
+    "at": 1767438000
+  },
+  "project/art/a26/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"bfqxxjdbhx\"\n}\n"
+  },
+  "project/art/a26/ideas.txt": {
+    "text": "ideas.txt 0",
+    "at": 1767441600
+  },
+  "project/art/a26/ideas1.txt": {
+    "text": "ideas1.txt 0",
+    "at": 1767441600
+  },
+  "project/art/a26/ideas2.txt": {
+    "text": "ideas2.txt 0",
+    "at": 1767441600
+  },
+  "project/art/a26/licenses/song.txt": {
+    "text": "Free to use.",
+    "at": 1767441600
+  },
+  "project/art/a26/p0.bake.live.txt": {
+    "text": "live",
+    "at": 1767441600
+  },
+  "project/art/a26/p0.pack.txt": {
+    "text": "p0.pack.txt 0",
+    "at": 1767441600
+  },
+  "project/art/a26/p1.ideas.txt": {
+    "text": "p1.ideas.txt 1",
+    "at": 1767441600
+  },
+  "project/art/a26/p1.ideas1.txt": {
+    "text": "p1.ideas1.txt 1",
+    "at": 1767441600
+  },
+  "project/art/a26/p1.ideas2.txt": {
+    "text": "p1.ideas2.txt 1",
+    "at": 1767441600
+  },
+  "project/art/a26/p1.pack.live.txt": {
+    "text": "live",
+    "at": 1767441600
+  },
+  "project/art/a26/p2.ideas.txt": {
+    "text": "p2.ideas.txt 1",
+    "at": 1767441600
+  },
+  "project/art/a26/p2.ideas1.txt": {
+    "text": "p2.ideas1.txt 0",
+    "at": 1767441600
+  },
+  "project/art/a26/p2.pack.txt": {
+    "text": "p2.pack.txt 0",
+    "at": 1767441600
+  },
+  "project/art/a26/pack.txt": {
+    "text": "pack.txt 1",
+    "at": 1767441600
+  },
+  "project/art/a27/bake.txt": {
+    "text": "bake.txt 2",
+    "at": 1767445200
+  },
+  "project/art/a27/bake.work.txt": {
+    "text": "bake.work.txt 2",
+    "at": 1767445200
+  },
+  "project/art/a27/evidence/photo-0.txt": {
+    "text": "proof 0",
+    "at": 1767445200
+  },
+  "project/art/a27/evidence/taste-0.txt": {
+    "text": "proof 0",
+    "at": 1767445200
+  },
+  "project/art/a27/evidence/taste-1.txt": {
+    "text": "proof 1",
+    "at": 1767445200
+  },
+  "project/art/a27/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"t977pzj4tk\"\n}\n"
+  },
+  "project/art/a27/ice.txt": {
+    "text": "ice.txt 0",
+    "at": 1767445200
+  },
+  "project/art/a27/p0.pack.txt": {
+    "text": "p0.pack.txt 2",
+    "at": 1767445200
+  },
+  "project/art/a27/p1.ice.txt": {
+    "text": "p1.ice.txt 1",
+    "at": 1767445200
+  },
+  "project/art/a27/p1.ice.work.txt": {
+    "text": "p1.ice.work.txt 0",
+    "at": 1767445200
+  },
+  "project/art/a27/p2.bake.live.txt": {
+    "text": "live",
+    "at": 1767445200
+  },
+  "project/art/a27/pack.txt": {
+    "text": "pack.txt 2",
+    "at": 1767445200
+  },
+  "project/art/a28/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"p9ddhrqsxp\"\n}\n"
+  },
+  "project/art/a28/pack.live.txt": {
+    "text": "live",
+    "at": 1767448800
+  },
+  "project/art/a29/evidence/taste-0.txt": {
+    "text": "proof 0",
+    "at": 1767452400
+  },
+  "project/art/a29/evidence/taste-1.txt": {
+    "text": "proof 1",
+    "at": 1767452400
+  },
+  "project/art/a29/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"wh8fsn4dgq\"\n}\n"
+  },
+  "project/art/a29/ideas.txt": {
+    "text": "ideas.txt 2",
+    "at": 1767452400
+  },
+  "project/art/a29/p0.bake.live.txt": {
+    "text": "live",
+    "at": 1767452400
+  },
+  "project/art/a29/p0.ideas.txt": {
+    "text": "p0.ideas.txt 1",
+    "at": 1767452400
+  },
+  "project/art/a29/p0.ideas1.txt": {
+    "text": "p0.ideas1.txt 1",
+    "at": 1767452400
+  },
+  "project/art/a29/p0.ideas2.txt": {
+    "text": "p0.ideas2.txt 0",
+    "at": 1767452400
+  },
+  "project/art/a3/bake.txt": {
+    "text": "bake.txt 2",
+    "at": 1767358800
+  },
+  "project/art/a3/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"h8mz7qsz6d\"\n}\n"
+  },
+  "project/art/a30/bake.live.txt": {
+    "text": "live",
+    "at": 1767456000
+  },
+  "project/art/a30/evidence/taste-0.txt": {
+    "text": "proof 0",
+    "at": 1767456000
+  },
+  "project/art/a30/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"zkshzpvvdr\"\n}\n"
+  },
+  "project/art/a30/ideas.txt": {
+    "text": "ideas.txt 2",
+    "at": 1767456000
+  },
+  "project/art/a30/ideas1.txt": {
+    "text": "ideas1.txt 2",
+    "at": 1767456000
+  },
+  "project/art/a30/ideas2.txt": {
+    "text": "ideas2.txt 0",
+    "at": 1767456000
+  },
+  "project/art/a30/licenses/song.txt": {
+    "text": "Free to use.",
+    "at": 1767456000
+  },
+  "project/art/a30/p0.bake.live.txt": {
+    "text": "live",
+    "at": 1767456000
+  },
+  "project/art/a30/p0.ideas.txt": {
+    "text": "p0.ideas.txt 0",
+    "at": 1767456000
+  },
+  "project/art/a30/p0.ideas1.txt": {
+    "text": "p0.ideas1.txt 1",
+    "at": 1767456000
+  },
+  "project/art/a30/p0.ideas2.txt": {
+    "text": "p0.ideas2.txt 2",
+    "at": 1767456000
+  },
+  "project/art/a30/p0.pack.live.txt": {
+    "text": "live",
+    "at": 1767456000
+  },
+  "project/art/a31/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"r6cm9smmh2\"\n}\n"
+  },
+  "project/art/a31/pack.live.txt": {
+    "text": "live",
+    "at": 1767459600
+  },
+  "project/art/a32/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"qwq4hsk33c\"\n}\n"
+  },
+  "project/art/a32/ideas.txt": {
+    "text": "ideas.txt 2",
+    "at": 1767463200
+  },
+  "project/art/a33/bake.live.txt": {
+    "text": "live",
+    "at": 1767466800
+  },
+  "project/art/a33/evidence/taste-0.txt": {
+    "text": "proof 0",
+    "at": 1767466800
+  },
+  "project/art/a33/evidence/taste-1.txt": {
+    "text": "proof 1",
+    "at": 1767466800
+  },
+  "project/art/a33/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"vnkj8tt54g\"\n}\n"
+  },
+  "project/art/a33/ideas.txt": {
+    "text": "ideas.txt 1",
+    "at": 1767466800
+  },
+  "project/art/a33/ideas1.txt": {
+    "text": "ideas1.txt 0",
+    "at": 1767466800
+  },
+  "project/art/a33/ideas2.txt": {
+    "text": "ideas2.txt 1",
+    "at": 1767466800
+  },
+  "project/art/a34/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"9zc4mm4nzr\"\n}\n"
+  },
+  "project/art/a34/ice.txt": {
+    "text": "ice.txt 1",
+    "at": 1767470400
+  },
+  "project/art/a34/ice.work.txt": {
+    "text": "ice.work.txt 0",
+    "at": 1767470400
+  },
+  "project/art/a34/p1.ice.txt": {
+    "text": "p1.ice.txt 0",
+    "at": 1767470400
+  },
+  "project/art/a34/p1.ice.work.txt": {
+    "text": "p1.ice.work.txt 1",
+    "at": 1767470400
+  },
+  "project/art/a35/bake.txt": {
+    "text": "bake.txt 1",
+    "at": 1767474000
+  },
+  "project/art/a35/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"34jqf95w7x\"\n}\n"
+  },
+  "project/art/a35/p0.bake.txt": {
+    "text": "p0.bake.txt 2",
+    "at": 1767474000
+  },
+  "project/art/a36/bake.live.txt": {
+    "text": "live",
+    "at": 1767477600
+  },
+  "project/art/a36/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"5474tcs53x\"\n}\n"
+  },
+  "project/art/a36/ice.live.txt": {
+    "text": "live",
+    "at": 1767477600
+  },
+  "project/art/a37/bake.txt": {
+    "text": "bake.txt 2",
+    "at": 1767481200
+  },
+  "project/art/a37/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"8pjhxqnx89\"\n}\n"
+  },
+  "project/art/a37/p0.bake.txt": {
+    "text": "p0.bake.txt 1",
+    "at": 1767481200
+  },
+  "project/art/a37/p2.bake.txt": {
+    "text": "p2.bake.txt 0",
+    "at": 1767481200
+  },
+  "project/art/a38/bake.txt": {
+    "text": "bake.txt 0",
+    "at": 1767484800
+  },
+  "project/art/a38/evidence/taste-0.txt": {
+    "text": "proof 0",
+    "at": 1767484800
+  },
+  "project/art/a38/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"z6x64vjrtd\"\n}\n"
+  },
+  "project/art/a38/ideas.txt": {
+    "text": "ideas.txt 2",
+    "at": 1767484800
+  },
+  "project/art/a38/ideas1.txt": {
+    "text": "ideas1.txt 2",
+    "at": 1767484800
+  },
+  "project/art/a38/p0.bake.txt": {
+    "text": "p0.bake.txt 1",
+    "at": 1767484800
+  },
+  "project/art/a38/p0.bake.work.txt": {
+    "text": "p0.bake.work.txt 0",
+    "at": 1767484800
+  },
+  "project/art/a38/p1.bake.txt": {
+    "text": "p1.bake.txt 2",
+    "at": 1767484800
+  },
+  "project/art/a38/p1.bake.work.txt": {
+    "text": "p1.bake.work.txt 0",
+    "at": 1767484800
+  },
+  "project/art/a38/p1.ideas.txt": {
+    "text": "p1.ideas.txt 2",
+    "at": 1767484800
+  },
+  "project/art/a38/p1.ideas1.txt": {
+    "text": "p1.ideas1.txt 1",
+    "at": 1767484800
+  },
+  "project/art/a38/p1.ideas2.txt": {
+    "text": "p1.ideas2.txt 1",
+    "at": 1767484800
+  },
+  "project/art/a38/p1.pack.txt": {
+    "text": "p1.pack.txt 0",
+    "at": 1767484800
+  },
+  "project/art/a38/p2.ideas.txt": {
+    "text": "p2.ideas.txt 1",
+    "at": 1767484800
+  },
+  "project/art/a38/p2.ideas1.txt": {
+    "text": "p2.ideas1.txt 1",
+    "at": 1767484800
+  },
+  "project/art/a38/p2.ideas2.txt": {
+    "text": "p2.ideas2.txt 0",
+    "at": 1767484800
+  },
+  "project/art/a38/pack.txt": {
+    "text": "pack.txt 0",
+    "at": 1767484800
+  },
+  "project/art/a39/bake.live.txt": {
+    "text": "live",
+    "at": 1767488400
+  },
+  "project/art/a39/evidence/photo-0.txt": {
+    "text": "proof 0",
+    "at": 1767488400
+  },
+  "project/art/a39/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"j5rwzntwq3\"\n}\n"
+  },
+  "project/art/a39/p0.bake.txt": {
+    "text": "p0.bake.txt 2",
+    "at": 1767488400
+  },
+  "project/art/a39/p0.ice.txt": {
+    "text": "p0.ice.txt 1",
+    "at": 1767488400
+  },
+  "project/art/a39/p0.ideas.txt": {
+    "text": "p0.ideas.txt 1",
+    "at": 1767488400
+  },
+  "project/art/a39/p0.ideas1.txt": {
+    "text": "p0.ideas1.txt 2",
+    "at": 1767488400
+  },
+  "project/art/a39/p0.ideas2.txt": {
+    "text": "p0.ideas2.txt 1",
+    "at": 1767488400
+  },
+  "project/art/a39/p1.bake.txt": {
+    "text": "p1.bake.txt 1",
+    "at": 1767488400
+  },
+  "project/art/a39/p1.ideas.txt": {
+    "text": "p1.ideas.txt 0",
+    "at": 1767488400
+  },
+  "project/art/a39/p1.ideas.work.txt": {
+    "text": "p1.ideas.work.txt 0",
+    "at": 1767488400
+  },
+  "project/art/a39/p1.ideas1.txt": {
+    "text": "p1.ideas1.txt 2",
+    "at": 1767488400
+  },
+  "project/art/a39/p2.bake.live.txt": {
+    "text": "live",
+    "at": 1767488400
+  },
+  "project/art/a4/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"6r54h2ppbc\"\n}\n"
+  },
+  "project/art/a4/ideas.txt": {
+    "text": "ideas.txt 0",
+    "at": 1767362400
+  },
+  "project/art/a4/ideas1.txt": {
+    "text": "ideas1.txt 1",
+    "at": 1767362400
+  },
+  "project/art/a4/ideas2.txt": {
+    "text": "ideas2.txt 0",
+    "at": 1767362400
+  },
+  "project/art/a4/licenses/song.txt": {
+    "text": "Free to use.",
+    "at": 1767362400
+  },
+  "project/art/a4/p0.ideas.txt": {
+    "text": "p0.ideas.txt 1",
+    "at": 1767362400
+  },
+  "project/art/a4/p0.ideas.work.txt": {
+    "text": "p0.ideas.work.txt 0",
+    "at": 1767362400
+  },
+  "project/art/a40/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"n2h7bxxxxg\"\n}\n"
+  },
+  "project/art/a40/ice.txt": {
+    "text": "ice.txt 2",
+    "at": 1767492000
+  },
+  "project/art/a40/p0.pack.live.txt": {
+    "text": "live",
+    "at": 1767492000
+  },
+  "project/art/a40/pack.live.txt": {
+    "text": "live",
+    "at": 1767492000
+  },
+  "project/art/a41/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"twcrnxp7kz\"\n}\n"
+  },
+  "project/art/a41/ideas.txt": {
+    "text": "ideas.txt 2",
+    "at": 1767495600
+  },
+  "project/art/a42/bake.txt": {
+    "text": "bake.txt 2",
+    "at": 1767499200
+  },
+  "project/art/a42/evidence/label-0.txt": {
+    "text": "proof 0",
+    "at": 1767499200
+  },
+  "project/art/a42/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"cs3rjtfvwb\"\n}\n"
+  },
+  "project/art/a42/ice.txt": {
+    "text": "ice.txt 1",
+    "at": 1767499200
+  },
+  "project/art/a42/ideas.txt": {
+    "text": "ideas.txt 0",
+    "at": 1767499200
+  },
+  "project/art/a42/p0.bake.txt": {
+    "text": "p0.bake.txt 0",
+    "at": 1767499200
+  },
+  "project/art/a42/p1.ideas.txt": {
+    "text": "p1.ideas.txt 0",
+    "at": 1767499200
+  },
+  "project/art/a42/p1.ideas1.txt": {
+    "text": "p1.ideas1.txt 2",
+    "at": 1767499200
+  },
+  "project/art/a42/p1.pack.txt": {
+    "text": "p1.pack.txt 2",
+    "at": 1767499200
+  },
+  "project/art/a42/p1.pack.work.txt": {
+    "text": "p1.pack.work.txt 1",
+    "at": 1767499200
+  },
+  "project/art/a42/p2.ice.txt": {
+    "text": "p2.ice.txt 0",
+    "at": 1767499200
+  },
+  "project/art/a42/pack.txt": {
+    "text": "pack.txt 0",
+    "at": 1767499200
+  },
+  "project/art/a42/pack.work.txt": {
+    "text": "pack.work.txt 2",
+    "at": 1767499200
+  },
+  "project/art/a43/bake.txt": {
+    "text": "bake.txt 1",
+    "at": 1767502800
+  },
+  "project/art/a43/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"qfdjkn4vp4\"\n}\n"
+  },
+  "project/art/a43/ideas.txt": {
+    "text": "ideas.txt 0",
+    "at": 1767502800
+  },
+  "project/art/a43/pack.txt": {
+    "text": "pack.txt 1",
+    "at": 1767502800
+  },
+  "project/art/a43/pack.work.txt": {
+    "text": "pack.work.txt 2",
+    "at": 1767502800
+  },
+  "project/art/a44/bake.txt": {
+    "text": "bake.txt 2",
+    "at": 1767506400
+  },
+  "project/art/a44/bake.work.txt": {
+    "text": "bake.work.txt 0",
+    "at": 1767506400
+  },
+  "project/art/a44/evidence/taste-0.txt": {
+    "text": "proof 0",
+    "at": 1767506400
+  },
+  "project/art/a44/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"w576mf78cj\"\n}\n"
+  },
+  "project/art/a44/ice.txt": {
+    "text": "ice.txt 2",
+    "at": 1767506400
+  },
+  "project/art/a45/evidence/taste-0.txt": {
+    "text": "proof 0",
+    "at": 1767510000
+  },
+  "project/art/a45/evidence/taste-1.txt": {
+    "text": "proof 1",
+    "at": 1767510000
+  },
+  "project/art/a45/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"s2d5xx7t7t\"\n}\n"
+  },
+  "project/art/a45/ideas.txt": {
+    "text": "ideas.txt 0",
+    "at": 1767510000
+  },
+  "project/art/a45/ideas1.txt": {
+    "text": "ideas1.txt 2",
+    "at": 1767510000
+  },
+  "project/art/a45/p0.ice.txt": {
+    "text": "changed by hand",
+    "at": 1767510000
+  },
+  "project/art/a45/p1.ideas.txt": {
+    "text": "changed by hand",
+    "at": 1767510000
+  },
+  "project/art/a45/p1.ideas1.txt": {
+    "text": "p1.ideas1.txt 1",
+    "at": 1767510000
+  },
+  "project/art/a46/bake.live.txt": {
+    "text": "live",
+    "at": 1767513600
+  },
+  "project/art/a46/evidence/taste-0.txt": {
+    "text": "proof 0",
+    "at": 1767513600
+  },
+  "project/art/a46/evidence/taste-1.txt": {
+    "text": "proof 1",
+    "at": 1767513600
+  },
+  "project/art/a46/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"z7rs8cxzbc\"\n}\n"
+  },
+  "project/art/a46/ice.txt": {
+    "text": "ice.txt 0",
+    "at": 1767513600
+  },
+  "project/art/a46/ideas.txt": {
+    "text": "ideas.txt 2",
+    "at": 1767513600
+  },
+  "project/art/a46/ideas1.txt": {
+    "text": "ideas1.txt 2",
+    "at": 1767513600
+  },
+  "project/art/a46/ideas2.txt": {
+    "text": "ideas2.txt 0",
+    "at": 1767513600
+  },
+  "project/art/a46/p0.ice.live.txt": {
+    "text": "live",
+    "at": 1767513600
+  },
+  "project/art/a46/p0.ideas.txt": {
+    "text": "p0.ideas.txt 0",
+    "at": 1767513600
+  },
+  "project/art/a46/p0.pack.live.txt": {
+    "text": "live",
+    "at": 1767513600
+  },
+  "project/art/a46/p1.ideas.txt": {
+    "text": "p1.ideas.txt 1",
+    "at": 1767513600
+  },
+  "project/art/a47/evidence/taste-0.txt": {
+    "text": "proof 0",
+    "at": 1767517200
+  },
+  "project/art/a47/evidence/taste-1.txt": {
+    "text": "proof 1",
+    "at": 1767517200
+  },
+  "project/art/a47/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"kmptnrnfp5\"\n}\n"
+  },
+  "project/art/a47/ideas.txt": {
+    "text": "ideas.txt 0",
+    "at": 1767517200
+  },
+  "project/art/a47/ideas.work.txt": {
+    "text": "ideas.work.txt 0",
+    "at": 1767517200
+  },
+  "project/art/a47/ideas1.txt": {
+    "text": "ideas1.txt 2",
+    "at": 1767517200
+  },
+  "project/art/a47/ideas2.txt": {
+    "text": "ideas2.txt 0",
+    "at": 1767517200
+  },
+  "project/art/a47/licenses/song.txt": {
+    "text": "Free to use.",
+    "at": 1767517200
+  },
+  "project/art/a47/p0.bake.txt": {
+    "text": "p0.bake.txt 0",
+    "at": 1767517200
+  },
+  "project/art/a47/p1.bake.txt": {
+    "text": "p1.bake.txt 1",
+    "at": 1767517200
+  },
+  "project/art/a47/p1.bake.work.txt": {
+    "text": "p1.bake.work.txt 1",
+    "at": 1767517200
+  },
+  "project/art/a47/pack.txt": {
+    "text": "pack.txt 2",
+    "at": 1767517200
+  },
+  "project/art/a48/bake.live.txt": {
+    "text": "live",
+    "at": 1767520800
+  },
+  "project/art/a48/evidence/joins-0.txt": {
+    "text": "proof 0",
+    "at": 1767520800
+  },
+  "project/art/a48/evidence/joins-1.txt": {
+    "text": "proof 1",
+    "at": 1767520800
+  },
+  "project/art/a48/evidence/taste-0.txt": {
+    "text": "proof 0",
+    "at": 1767520800
+  },
+  "project/art/a48/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"q57sq2nkbx\"\n}\n"
+  },
+  "project/art/a48/ice.txt": {
+    "text": "ice.txt 1",
+    "at": 1767520800
+  },
+  "project/art/a48/p0.ice.txt": {
+    "text": "p0.ice.txt 1",
+    "at": 1767520800
+  },
+  "project/art/a48/pack.txt": {
+    "text": "pack.txt 0",
+    "at": 1767520800
+  },
+  "project/art/a49/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"rwmpg9vzdd\"\n}\n"
+  },
+  "project/art/a49/ideas.txt": {
+    "text": "ideas.txt 0",
+    "at": 1767524400
+  },
+  "project/art/a49/licenses/song.txt": {
+    "text": "Free to use.",
+    "at": 1767524400
+  },
+  "project/art/a5/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"6nx7s3wpbj\"\n}\n"
+  },
+  "project/art/a5/ice.txt": {
+    "text": "ice.txt 1",
+    "at": 1767366000
+  },
+  "project/art/a5/pack.txt": {
+    "text": "pack.txt 2",
+    "at": 1767366000
+  },
+  "project/art/a5/pack.work.txt": {
+    "text": "pack.work.txt 2",
+    "at": 1767366000
+  },
+  "project/art/a50/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"k8z3xp8xrx\"\n}\n"
+  },
+  "project/art/a50/ice.txt": {
+    "text": "ice.txt 0",
+    "at": 1767528000
+  },
+  "project/art/a51/bake.txt": {
+    "text": "bake.txt 2",
+    "at": 1767531600
+  },
+  "project/art/a51/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"x97rrb5mwz\"\n}\n"
+  },
+  "project/art/a51/ice.txt": {
+    "text": "changed by hand",
+    "at": 1767531600
+  },
+  "project/art/a51/pack.txt": {
+    "text": "pack.txt 2",
+    "at": 1767531600
+  },
+  "project/art/a52/bake.txt": {
+    "text": "bake.txt 0",
+    "at": 1767535200
+  },
+  "project/art/a52/evidence/photo-0.txt": {
+    "text": "proof 0",
+    "at": 1767535200
+  },
+  "project/art/a52/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"mf95k88cxs\"\n}\n"
+  },
+  "project/art/a52/ice.txt": {
+    "text": "ice.txt 2",
+    "at": 1767535200
+  },
+  "project/art/a52/pack.txt": {
+    "text": "pack.txt 0",
+    "at": 1767535200
+  },
+  "project/art/a52/pack.work.txt": {
+    "text": "pack.work.txt 1",
+    "at": 1767535200
+  },
+  "project/art/a53/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"9xq6rxtjcf\"\n}\n"
+  },
+  "project/art/a53/p0.bake.txt": {
+    "text": "p0.bake.txt 0",
+    "at": 1767538800
+  },
+  "project/art/a53/p0.bake.work.txt": {
+    "text": "p0.bake.work.txt 2",
+    "at": 1767538800
+  },
+  "project/art/a54/bake.live.txt": {
+    "text": "live",
+    "at": 1767542400
+  },
+  "project/art/a54/evidence/photo-0.txt": {
+    "text": "proof 0",
+    "at": 1767542400
+  },
+  "project/art/a54/evidence/photo-1.txt": {
+    "text": "proof 1",
+    "at": 1767542400
+  },
+  "project/art/a54/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"bmp67r5zjw\"\n}\n"
+  },
+  "project/art/a54/ice.txt": {
+    "text": "ice.txt 1",
+    "at": 1767542400
+  },
+  "project/art/a54/ideas.txt": {
+    "text": "ideas.txt 0",
+    "at": 1767542400
+  },
+  "project/art/a55/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"scbcmdppfk\"\n}\n"
+  },
+  "project/art/a55/ideas.live.txt": {
+    "text": "live",
+    "at": 1767546000
+  },
+  "project/art/a56/bake.txt": {
+    "text": "bake.txt 0",
+    "at": 1767549600
+  },
+  "project/art/a56/evidence/label-0.txt": {
+    "text": "proof 0",
+    "at": 1767549600
+  },
+  "project/art/a56/evidence/photo-0.txt": {
+    "text": "proof 0",
+    "at": 1767549600
+  },
+  "project/art/a56/evidence/photo-1.txt": {
+    "text": "proof 1",
+    "at": 1767549600
+  },
+  "project/art/a56/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"h2r9kq8t3w\"\n}\n"
+  },
+  "project/art/a56/ice.txt": {
+    "text": "ice.txt 1",
+    "at": 1767549600
+  },
+  "project/art/a56/licenses/song.txt": {
+    "text": "Free to use.",
+    "at": 1767549600
+  },
+  "project/art/a56/p0.ice.txt": {
+    "text": "p0.ice.txt 1",
+    "at": 1767549600
+  },
+  "project/art/a57/bake.live.txt": {
+    "text": "live",
+    "at": 1767553200
+  },
+  "project/art/a57/evidence/photo-0.txt": {
+    "text": "proof 0",
+    "at": 1767553200
+  },
+  "project/art/a57/evidence/taste-0.txt": {
+    "text": "proof 0",
+    "at": 1767553200
+  },
+  "project/art/a57/evidence/taste-1.txt": {
+    "text": "proof 1",
+    "at": 1767553200
+  },
+  "project/art/a57/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"hg2q7fhz2v\"\n}\n"
+  },
+  "project/art/a57/ice.txt": {
+    "text": "ice.txt 2",
+    "at": 1767553200
+  },
+  "project/art/a57/ideas.txt": {
+    "text": "ideas.txt 1",
+    "at": 1767553200
+  },
+  "project/art/a57/ideas1.txt": {
+    "text": "ideas1.txt 2",
+    "at": 1767553200
+  },
+  "project/art/a57/ideas2.txt": {
+    "text": "ideas2.txt 1",
+    "at": 1767553200
+  },
+  "project/art/a57/licenses/song.txt": {
+    "text": "Free to use.",
+    "at": 1767553200
+  },
+  "project/art/a57/p0.ideas.txt": {
+    "text": "p0.ideas.txt 1",
+    "at": 1767553200
+  },
+  "project/art/a57/p0.ideas1.txt": {
+    "text": "p0.ideas1.txt 2",
+    "at": 1767553200
+  },
+  "project/art/a57/p1.ice.txt": {
+    "text": "p1.ice.txt 0",
+    "at": 1767553200
+  },
+  "project/art/a57/p1.ideas.txt": {
+    "text": "p1.ideas.txt 2",
+    "at": 1767553200
+  },
+  "project/art/a57/p1.ideas1.txt": {
+    "text": "p1.ideas1.txt 2",
+    "at": 1767553200
+  },
+  "project/art/a57/p2.bake.txt": {
+    "text": "p2.bake.txt 2",
+    "at": 1767553200
+  },
+  "project/art/a57/p2.ideas1.txt": {
+    "text": "p2.ideas1.txt 0",
+    "at": 1767553200
+  },
+  "project/art/a57/p2.ideas2.txt": {
+    "text": "p2.ideas2.txt 0",
+    "at": 1767553200
+  },
+  "project/art/a57/p2.pack.txt": {
+    "text": "p2.pack.txt 1",
+    "at": 1767553200
+  },
+  "project/art/a57/pack.live.txt": {
+    "text": "live",
+    "at": 1767553200
+  },
+  "project/art/a58/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"s77wsm66pg\"\n}\n"
+  },
+  "project/art/a59/bake.live.txt": {
+    "text": "live",
+    "at": 1767560400
+  },
+  "project/art/a59/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"9bfkjzs8r6\"\n}\n"
+  },
+  "project/art/a59/ice.live.txt": {
+    "text": "live",
+    "at": 1767560400
+  },
+  "project/art/a59/p1.pack.live.txt": {
+    "text": "live",
+    "at": 1767560400
+  },
+  "project/art/a59/p2.pack.txt": {
+    "text": "p2.pack.txt 1",
+    "at": 1767560400
+  },
+  "project/art/a59/p2.pack.work.txt": {
+    "text": "p2.pack.work.txt 0",
+    "at": 1767560400
+  },
+  "project/art/a6/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"pgpdg58922\"\n}\n"
+  },
+  "project/art/a60/bake.live.txt": {
+    "text": "live",
+    "at": 1767564000
+  },
+  "project/art/a60/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"2s5mp5hdp3\"\n}\n"
+  },
+  "project/art/a60/ice.live.txt": {
+    "text": "live",
+    "at": 1767564000
+  },
+  "project/art/a60/ideas.txt": {
+    "text": "ideas.txt 2",
+    "at": 1767564000
+  },
+  "project/art/a61/bake.txt": {
+    "text": "bake.txt 2",
+    "at": 1767567600
+  },
+  "project/art/a61/evidence/taste-0.txt": {
+    "text": "proof 0",
+    "at": 1767567600
+  },
+  "project/art/a61/evidence/taste-1.txt": {
+    "text": "proof 1",
+    "at": 1767567600
+  },
+  "project/art/a61/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"5xvgx56r2q\"\n}\n"
+  },
+  "project/art/a61/ice.txt": {
+    "text": "ice.txt 0",
+    "at": 1767567600
+  },
+  "project/art/a61/ideas.txt": {
+    "text": "ideas.txt 2",
+    "at": 1767567600
+  },
+  "project/art/a61/ideas.work.txt": {
+    "text": "ideas.work.txt 2",
+    "at": 1767567600
+  },
+  "project/art/a61/ideas1.txt": {
+    "text": "ideas1.txt 2",
+    "at": 1767567600
+  },
+  "project/art/a61/ideas2.txt": {
+    "text": "ideas2.txt 0",
+    "at": 1767567600
+  },
+  "project/art/a62/bake.live.txt": {
+    "text": "live",
+    "at": 1767571200
+  },
+  "project/art/a62/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"2vzfh9kgmp\"\n}\n"
+  },
+  "project/art/a62/ideas.txt": {
+    "text": "ideas.txt 1",
+    "at": 1767571200
+  },
+  "project/art/a62/ideas1.txt": {
+    "text": "ideas1.txt 1",
+    "at": 1767571200
+  },
+  "project/art/a62/p0.bake.live.txt": {
+    "text": "live",
+    "at": 1767571200
+  },
+  "project/art/a62/p1.bake.txt": {
+    "text": "p1.bake.txt 1",
+    "at": 1767571200
+  },
+  "project/art/a62/p1.ideas.txt": {
+    "text": "p1.ideas.txt 2",
+    "at": 1767571200
+  },
+  "project/art/a62/p1.ideas.work.txt": {
+    "text": "p1.ideas.work.txt 1",
+    "at": 1767571200
+  },
+  "project/art/a62/p1.pack.txt": {
+    "text": "p1.pack.txt 2",
+    "at": 1767571200
+  },
+  "project/art/a62/pack.txt": {
+    "text": "pack.txt 2",
+    "at": 1767571200
+  },
+  "project/art/a63/bake.live.txt": {
+    "text": "live",
+    "at": 1767574800
+  },
+  "project/art/a63/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"9tnfzkr98v\"\n}\n"
+  },
+  "project/art/a63/ice.txt": {
+    "text": "ice.txt 0",
+    "at": 1767574800
+  },
+  "project/art/a63/pack.txt": {
+    "text": "pack.txt 1",
+    "at": 1767574800
+  },
+  "project/art/a64/bake.txt": {
+    "text": "bake.txt 0",
+    "at": 1767578400
+  },
+  "project/art/a64/evidence/photo-0.txt": {
+    "text": "proof 0",
+    "at": 1767578400
+  },
+  "project/art/a64/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"nz73bqmjk7\"\n}\n"
+  },
+  "project/art/a64/ice.txt": {
+    "text": "ice.txt 2",
+    "at": 1767578400
+  },
+  "project/art/a64/ideas.txt": {
+    "text": "ideas.txt 2",
+    "at": 1767578400
+  },
+  "project/art/a64/ideas.work.txt": {
+    "text": "ideas.work.txt 0",
+    "at": 1767578400
+  },
+  "project/art/a64/ideas1.txt": {
+    "text": "ideas1.txt 1",
+    "at": 1767578400
+  },
+  "project/art/a64/ideas2.txt": {
+    "text": "ideas2.txt 2",
+    "at": 1767578400
+  },
+  "project/art/a64/p0.ideas.txt": {
+    "text": "p0.ideas.txt 2",
+    "at": 1767578400
+  },
+  "project/art/a64/p0.ideas.work.txt": {
+    "text": "p0.ideas.work.txt 0",
+    "at": 1767578400
+  },
+  "project/art/a64/p0.ideas1.txt": {
+    "text": "p0.ideas1.txt 2",
+    "at": 1767578400
+  },
+  "project/art/a64/p0.pack.txt": {
+    "text": "p0.pack.txt 1",
+    "at": 1767578400
+  },
+  "project/art/a64/p1.bake.txt": {
+    "text": "p1.bake.txt 1",
+    "at": 1767578400
+  },
+  "project/art/a64/p1.ice.txt": {
+    "text": "p1.ice.txt 2",
+    "at": 1767578400
+  },
+  "project/art/a64/p1.ice.work.txt": {
+    "text": "p1.ice.work.txt 2",
+    "at": 1767578400
+  },
+  "project/art/a64/p1.ideas.live.txt": {
+    "text": "live",
+    "at": 1767578400
+  },
+  "project/art/a64/pack.txt": {
+    "text": "pack.txt 0",
+    "at": 1767578400
+  },
+  "project/art/a64/pack.work.txt": {
+    "text": "pack.work.txt 0",
+    "at": 1767578400
+  },
+  "project/art/a65/bake.txt": {
+    "text": "bake.txt 0",
+    "at": 1767582000
+  },
+  "project/art/a65/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"wdfsf6pqd6\"\n}\n"
+  },
+  "project/art/a66/bake.live.txt": {
+    "text": "live",
+    "at": 1767585600
+  },
+  "project/art/a66/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"q69cdkckwm\"\n}\n"
+  },
+  "project/art/a66/pack.txt": {
+    "text": "pack.txt 2",
+    "at": 1767585600
+  },
+  "project/art/a66/pack.work.txt": {
+    "text": "pack.work.txt 1",
+    "at": 1767585600
+  },
+  "project/art/a67/bake.txt": {
+    "text": "bake.txt 1",
+    "at": 1767589200
+  },
+  "project/art/a67/evidence/joins-0.txt": {
+    "text": "proof 0",
+    "at": 1767589200
+  },
+  "project/art/a67/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"7jdntw24q8\"\n}\n"
+  },
+  "project/art/a67/p0.bake.txt": {
+    "text": "p0.bake.txt 0",
+    "at": 1767589200
+  },
+  "project/art/a67/p0.pack.txt": {
+    "text": "p0.pack.txt 1",
+    "at": 1767589200
+  },
+  "project/art/a67/pack.live.txt": {
+    "text": "live",
+    "at": 1767589200
+  },
+  "project/art/a68/bake.txt": {
+    "text": "bake.txt 0",
+    "at": 1767592800
+  },
+  "project/art/a68/evidence/taste-0.txt": {
+    "text": "proof 0",
+    "at": 1767592800
+  },
+  "project/art/a68/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"2dwz3td9vr\"\n}\n"
+  },
+  "project/art/a68/licenses/song.txt": {
+    "text": "Free to use.",
+    "at": 1767592800
+  },
+  "project/art/a68/p0.bake.txt": {
+    "text": "p0.bake.txt 0",
+    "at": 1767592800
+  },
+  "project/art/a68/p0.pack.txt": {
+    "text": "p0.pack.txt 1",
+    "at": 1767592800
+  },
+  "project/art/a68/pack.txt": {
+    "text": "pack.txt 1",
+    "at": 1767592800
+  },
+  "project/art/a69/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"6p2gthsfzq\"\n}\n"
+  },
+  "project/art/a69/ideas.txt": {
+    "text": "ideas.txt 1",
+    "at": 1767596400
+  },
+  "project/art/a7/evidence/photo-0.txt": {
+    "text": "proof 0",
+    "at": 1767373200
+  },
+  "project/art/a7/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"vszxm6443q\"\n}\n"
+  },
+  "project/art/a7/ice.txt": {
+    "text": "ice.txt 2",
+    "at": 1767373200
+  },
+  "project/art/a7/ideas.txt": {
+    "text": "ideas.txt 0",
+    "at": 1767373200
+  },
+  "project/art/a7/pack.txt": {
+    "text": "pack.txt 1",
+    "at": 1767373200
+  },
+  "project/art/a70/bake.txt": {
+    "text": "bake.txt 1",
+    "at": 1767600000
+  },
+  "project/art/a70/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"cgvrdz8p9z\"\n}\n"
+  },
+  "project/art/a71/bake.txt": {
+    "text": "bake.txt 1",
+    "at": 1767603600
+  },
+  "project/art/a71/evidence/photo-0.txt": {
+    "text": "proof 0",
+    "at": 1767603600
+  },
+  "project/art/a71/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"fqkwwt8sjb\"\n}\n"
+  },
+  "project/art/a71/ice.txt": {
+    "text": "ice.txt 0",
+    "at": 1767603600
+  },
+  "project/art/a71/p0.bake.live.txt": {
+    "text": "live",
+    "at": 1767603600
+  },
+  "project/art/a71/p0.ice.txt": {
+    "text": "p0.ice.txt 2",
+    "at": 1767603600
+  },
+  "project/art/a72/evidence/taste-0.txt": {
+    "text": "proof 0",
+    "at": 1767607200
+  },
+  "project/art/a72/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"ntnghgsx7v\"\n}\n"
+  },
+  "project/art/a72/ideas.txt": {
+    "text": "ideas.txt 1",
+    "at": 1767607200
+  },
+  "project/art/a72/ideas1.txt": {
+    "text": "ideas1.txt 1",
+    "at": 1767607200
+  },
+  "project/art/a72/ideas2.txt": {
+    "text": "ideas2.txt 1",
+    "at": 1767607200
+  },
+  "project/art/a73/bake.live.txt": {
+    "text": "live",
+    "at": 1767610800
+  },
+  "project/art/a73/evidence/taste-0.txt": {
+    "text": "proof 0",
+    "at": 1767610800
+  },
+  "project/art/a73/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"rpn27dft4j\"\n}\n"
+  },
+  "project/art/a73/ideas.txt": {
+    "text": "ideas.txt 2",
+    "at": 1767610800
+  },
+  "project/art/a73/ideas.work.txt": {
+    "text": "ideas.work.txt 1",
+    "at": 1767610800
+  },
+  "project/art/a73/ideas1.txt": {
+    "text": "ideas1.txt 1",
+    "at": 1767610800
+  },
+  "project/art/a73/ideas2.txt": {
+    "text": "ideas2.txt 1",
+    "at": 1767610800
+  },
+  "project/art/a73/p1.ideas.txt": {
+    "text": "p1.ideas.txt 2",
+    "at": 1767610800
+  },
+  "project/art/a73/p1.ideas.work.txt": {
+    "text": "p1.ideas.work.txt 2",
+    "at": 1767610800
+  },
+  "project/art/a73/p1.ideas1.txt": {
+    "text": "p1.ideas1.txt 2",
+    "at": 1767610800
+  },
+  "project/art/a73/p1.ideas2.txt": {
+    "text": "p1.ideas2.txt 1",
+    "at": 1767610800
+  },
+  "project/art/a74/evidence/joins-0.txt": {
+    "text": "proof 0",
+    "at": 1767614400
+  },
+  "project/art/a74/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"7nwvq72q6k\"\n}\n"
+  },
+  "project/art/a74/ideas.txt": {
+    "text": "ideas.txt 0",
+    "at": 1767614400
+  },
+  "project/art/a74/ideas1.txt": {
+    "text": "ideas1.txt 2",
+    "at": 1767614400
+  },
+  "project/art/a74/ideas2.txt": {
+    "text": "ideas2.txt 1",
+    "at": 1767614400
+  },
+  "project/art/a74/licenses/song.txt": {
+    "text": "Free to use.",
+    "at": 1767614400
+  },
+  "project/art/a74/p0.bake.txt": {
+    "text": "p0.bake.txt 1",
+    "at": 1767614400
+  },
+  "project/art/a74/p0.ideas.txt": {
+    "text": "p0.ideas.txt 1",
+    "at": 1767614400
+  },
+  "project/art/a74/p0.ideas1.txt": {
+    "text": "p0.ideas1.txt 0",
+    "at": 1767614400
+  },
+  "project/art/a8/bake.txt": {
+    "text": "bake.txt 0",
+    "at": 1767376800
+  },
+  "project/art/a8/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"pghb6wswcn\"\n}\n"
+  },
+  "project/art/a9/bake.txt": {
+    "text": "bake.txt 2",
+    "at": 1767380400
+  },
+  "project/art/a9/glopper.json": {
+    "text": "{\n  \"format\": 1,\n\n  \"asset\": \"bp3mq588qv\"\n}\n"
+  },
+  "project/art/a9/ideas.txt": {
+    "text": "ideas.txt 0",
+    "at": 1767380400
+  },
+  "project/art/a9/ideas.work.txt": {
+    "text": "ideas.work.txt 2",
+    "at": 1767380400
+  },
+  "project/art/a9/ideas1.txt": {
+    "text": "ideas1.txt 1",
+    "at": 1767380400
+  },
+  "project/art/a9/p0.ideas.txt": {
+    "text": "p0.ideas.txt 0",
+    "at": 1767380400
+  },
+  "project/art/a9/p0.ideas1.txt": {
+    "text": "p0.ideas1.txt 2",
+    "at": 1767380400
+  },
+  "project/art/a9/p1.ideas.txt": {
+    "text": "p1.ideas.txt 2",
+    "at": 1767380400
+  },
+  "project/art/a9/p1.pack.live.txt": {
+    "text": "live",
+    "at": 1767380400
+  },
   "project/glopper/.gitattributes": {
     "text": "# Glopper: the files of the project keep their line endings, and with them their fingerprints\n* -text\n"
   },
@@ -614,7 +2003,7 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"reviewed\",\n  \"who\": {\n    \"name\": \"Dee\"\n  },\n  \"step\": \"pack\",\n  \"hand_in\": \"zhmtfz7f33\",\n  \"built_on\": {\n    \"ice\": \"s9mxzfsxhj\",\n    \"p2.ice\": \"625s8q75dp\",\n    \"p2.bake\": \"23g98ptj4g\"\n  },\n  \"finding\": \"Ça va, 良い.\",\n  \"revision\": \"027b2e030199039dddb1d4a431889409133e1c8faece8abee1594033198b6a05\",\n  \"verdict\": \"approved\",\n  \"user_type\": \"person\",\n  \"results\": [\n    \"9k5k22kdh3\",\n    \"d9qvfk46f9\"\n  ]\n}\n"
   },
   "project/glopper/assets/asset-10-9tn766tm7m/asset.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"pies/biscuit\",\n\n  \"name\": \"Asset 10\",\n\n  \"about\": null,\n\n  \"epics\": [\n    \"3b26phfk5b\"\n  ],\n\n  \"tags\": [],\n\n  \"project_tags\": [],\n\n  \"properties\": {},\n\n  \"steps\": [\n    {\n      \"stage\": \"ice\",\n      \"data\": {\n        \"degrees\": 180\n      }\n    },\n    {\n      \"stage\": \"bake\"\n    },\n    {\n      \"stage\": \"pack\"\n    }\n  ],\n\n  \"data\": null,\n\n  \"fork\": {\n    \"origin\": {\n      \"id\": \"4mzd7xjqsj\",\n      \"name\": \"Orange\"\n    },\n    \"stage\": \"bake\",\n    \"inherited\": {\n      \"p2.ice\": \"625s8q75dp\",\n      \"ice\": \"s9mxzfsxhj\"\n    }\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"pies/biscuit\",\n\n  \"name\": \"Asset 10\",\n\n  \"about\": null,\n\n  \"epics\": [\n    \"3b26phfk5b\"\n  ],\n\n  \"tags\": [],\n\n  \"project_tags\": [],\n\n  \"properties\": {},\n\n  \"steps\": [\n    {\n      \"stage\": \"ice\",\n      \"data\": {\n        \"degrees\": 180\n      }\n    },\n    {\n      \"stage\": \"bake\"\n    },\n    {\n      \"stage\": \"pack\"\n    }\n  ],\n\n  \"data\": null,\n\n  \"fork\": {\n    \"origin\": {\n      \"id\": \"4mzd7xjqsj\",\n      \"name\": \"Orange\"\n    },\n\n    \"stage\": \"bake\",\n\n    \"inherited\": {\n      \"p2.ice\": \"625s8q75dp\",\n      \"ice\": \"s9mxzfsxhj\"\n    }\n  }\n}\n"
   },
   "project/glopper/assets/asset-10-9tn766tm7m/parts/p0.json": {
     "text": "{\n  \"format\": 1,\n\n  \"name\": \"Layer 0\",\n\n  \"parent\": null,\n\n  \"steps\": [\n    {\n      \"stage\": \"bake\"\n    }\n  ],\n\n  \"deleted\": false\n}\n"
@@ -920,7 +2309,7 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"validated\",\n  \"step\": \"p0.bake\",\n  \"hand_in\": \"grw79r95r8\",\n  \"built_on\": {\n    \"p0.ideas\": \"tdx28fk8cr\"\n  },\n  \"finding\": \"Ça va, 良い.\",\n  \"validation\": \"taste\",\n  \"outcome\": \"pass\"\n}\n"
   },
   "project/glopper/assets/asset-16-kxv4bvck22/asset.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"pies/cake\",\n\n  \"name\": \"Asset 16\",\n\n  \"about\": null,\n\n  \"epics\": [\n    \"tbhrkjg2b6\"\n  ],\n\n  \"tags\": [\n    \"tall\",\n    \"large\"\n  ],\n\n  \"project_tags\": [],\n\n  \"properties\": {},\n\n  \"steps\": [\n    {\n      \"stage\": \"ideas\"\n    },\n    {\n      \"stage\": \"ice\"\n    },\n    {\n      \"stage\": \"bake\"\n    }\n  ],\n\n  \"data\": null,\n\n  \"fork\": {\n    \"origin\": {\n      \"id\": \"4mzd7xjqsj\",\n      \"name\": \"Orange\"\n    },\n    \"stage\": \"ice\",\n    \"inherited\": {\n      \"ideas\": \"gxd86mmtct\",\n      \"p1.ideas\": \"rfr99jprcm\",\n      \"p1.bake\": null,\n      \"p0.ideas\": \"tdx28fk8cr\",\n      \"bake\": \"v828rp5s3d\",\n      \"p0.bake\": \"grw79r95r8\"\n    }\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"pies/cake\",\n\n  \"name\": \"Asset 16\",\n\n  \"about\": null,\n\n  \"epics\": [\n    \"tbhrkjg2b6\"\n  ],\n\n  \"tags\": [\n    \"tall\",\n    \"large\"\n  ],\n\n  \"project_tags\": [],\n\n  \"properties\": {},\n\n  \"steps\": [\n    {\n      \"stage\": \"ideas\"\n    },\n    {\n      \"stage\": \"ice\"\n    },\n    {\n      \"stage\": \"bake\"\n    }\n  ],\n\n  \"data\": null,\n\n  \"fork\": {\n    \"origin\": {\n      \"id\": \"4mzd7xjqsj\",\n      \"name\": \"Orange\"\n    },\n\n    \"stage\": \"ice\",\n\n    \"inherited\": {\n      \"ideas\": \"gxd86mmtct\",\n      \"p1.ideas\": \"rfr99jprcm\",\n      \"p1.bake\": null,\n      \"p0.ideas\": \"tdx28fk8cr\",\n      \"bake\": \"v828rp5s3d\",\n      \"p0.bake\": \"grw79r95r8\"\n    }\n  }\n}\n"
   },
   "project/glopper/assets/asset-16-kxv4bvck22/parts/p0.json": {
     "text": "{\n  \"format\": 1,\n\n  \"name\": \"Layer 0\",\n\n  \"parent\": null,\n\n  \"steps\": [\n    {\n      \"stage\": \"ice\"\n    },\n    {\n      \"stage\": \"ideas\"\n    },\n    {\n      \"stage\": \"bake\"\n    }\n  ],\n\n  \"deleted\": false\n}\n"
@@ -1421,7 +2810,7 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"live\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"step\": \"p2.bake\",\n  \"files\": [\n    {\n      \"path\": \"p2.bake.live.txt\"\n    }\n  ]\n}\n"
   },
   "project/glopper/assets/asset-27-t977pzj4tk/asset.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"cakes/biscuit\",\n\n  \"name\": \"Asset 27\",\n\n  \"about\": null,\n\n  \"epics\": [],\n\n  \"tags\": [\n    \"nutty\"\n  ],\n\n  \"project_tags\": [],\n\n  \"properties\": {},\n\n  \"steps\": [\n    {\n      \"stage\": \"pack\"\n    },\n    {\n      \"stage\": \"bake\"\n    },\n    {\n      \"stage\": \"ice\"\n    }\n  ],\n\n  \"data\": null,\n\n  \"fork\": {\n    \"origin\": {\n      \"id\": \"9r4g57wp69\",\n      \"name\": \"Orange\"\n    },\n    \"stage\": \"ice\",\n    \"inherited\": {}\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"cakes/biscuit\",\n\n  \"name\": \"Asset 27\",\n\n  \"about\": null,\n\n  \"epics\": [],\n\n  \"tags\": [\n    \"nutty\"\n  ],\n\n  \"project_tags\": [],\n\n  \"properties\": {},\n\n  \"steps\": [\n    {\n      \"stage\": \"pack\"\n    },\n    {\n      \"stage\": \"bake\"\n    },\n    {\n      \"stage\": \"ice\"\n    }\n  ],\n\n  \"data\": null,\n\n  \"fork\": {\n    \"origin\": {\n      \"id\": \"9r4g57wp69\",\n      \"name\": \"Orange\"\n    },\n\n    \"stage\": \"ice\",\n\n    \"inherited\": {}\n  }\n}\n"
   },
   "project/glopper/assets/asset-27-t977pzj4tk/parts/p0.json": {
     "text": "{\n  \"format\": 1,\n\n  \"name\": \"Layer 0\",\n\n  \"parent\": null,\n\n  \"steps\": [\n    {\n      \"stage\": \"pack\"\n    }\n  ],\n\n  \"deleted\": false\n}\n"
@@ -1940,7 +3329,7 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"reviewed\",\n  \"happened_at\": \"2026-01-02T10:00:00.000Z\",\n  \"who\": {\n    \"name\": \"Dee\"\n  },\n  \"step\": \"ideas\",\n  \"hand_in\": \"486r9kj877\",\n  \"finding\": \"Good.\",\n  \"revision\": \"66fbfda480e9744870ea17f4ef78ac0829e5bd77aca1ed5c11d29773fbffc485\",\n  \"verdict\": \"approved\",\n  \"user_type\": \"person\",\n  \"results\": [\n    \"pwk9scq2pv\",\n    \"wh3kkqwttt\"\n  ]\n}\n"
   },
   "project/glopper/assets/asset-41-twcrnxp7kz/asset.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"bakes/cake\",\n\n  \"name\": \"Asset 41\",\n\n  \"about\": null,\n\n  \"epics\": [\n    \"jrt36bb4b5\"\n  ],\n\n  \"tags\": [\n    \"tall\"\n  ],\n\n  \"project_tags\": [],\n\n  \"properties\": {},\n\n  \"steps\": [\n    {\n      \"stage\": \"bake\"\n    },\n    {\n      \"stage\": \"ideas\"\n    },\n    {\n      \"stage\": \"ice\"\n    }\n  ],\n\n  \"data\": {\n    \"guests\": 4\n  },\n\n  \"fork\": {\n    \"origin\": {\n      \"id\": \"hdnj66jzrv\",\n      \"name\": \"Orange\"\n    },\n    \"stage\": \"bake\",\n    \"inherited\": {\n      \"ideas\": \"486r9kj877\"\n    }\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"bakes/cake\",\n\n  \"name\": \"Asset 41\",\n\n  \"about\": null,\n\n  \"epics\": [\n    \"jrt36bb4b5\"\n  ],\n\n  \"tags\": [\n    \"tall\"\n  ],\n\n  \"project_tags\": [],\n\n  \"properties\": {},\n\n  \"steps\": [\n    {\n      \"stage\": \"bake\"\n    },\n    {\n      \"stage\": \"ideas\"\n    },\n    {\n      \"stage\": \"ice\"\n    }\n  ],\n\n  \"data\": {\n    \"guests\": 4\n  },\n\n  \"fork\": {\n    \"origin\": {\n      \"id\": \"hdnj66jzrv\",\n      \"name\": \"Orange\"\n    },\n\n    \"stage\": \"bake\",\n\n    \"inherited\": {\n      \"ideas\": \"486r9kj877\"\n    }\n  }\n}\n"
   },
   "project/glopper/assets/asset-42-cs3rjtfvwb/activity/20251231-210000-000-2fj9hm4h5c.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\"\n}\n"
@@ -2078,7 +3467,7 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"validated\",\n  \"who\": {\n    \"user\": \"7xs79gwsbn\"\n  },\n  \"step\": \"bake\",\n  \"hand_in\": \"qwfqv2nssr\",\n  \"built_on\": {\n    \"ice\": \"6m8cbqs28q\"\n  },\n  \"finding\": \"Good.\",\n  \"data\": {\n    \"score\": 6\n  },\n  \"validation\": \"taste\",\n  \"outcome\": \"pass\",\n  \"evidence\": [\n    {\n      \"path\": \"evidence/taste-0.txt\",\n      \"sha256\": \"7f84a8eede3609dcfe6e7705cf0c56a4f369bdc723f9636eca3382bb855fb955\",\n      \"against\": \"ice.txt\"\n    }\n  ]\n}\n"
   },
   "project/glopper/assets/asset-44-w576mf78cj/asset.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"bakes/biscuit\",\n\n  \"name\": \"Asset 44\",\n\n  \"about\": null,\n\n  \"epics\": [],\n\n  \"tags\": [],\n\n  \"project_tags\": [\n    \"gift\",\n    \"spring\"\n  ],\n\n  \"properties\": {},\n\n  \"steps\": [\n    {\n      \"stage\": \"ice\",\n      \"data\": {\n        \"degrees\": 180\n      }\n    },\n    {\n      \"stage\": \"bake\",\n      \"data\": {\n        \"degrees\": 180\n      }\n    }\n  ],\n\n  \"data\": {\n    \"guests\": 4\n  },\n\n  \"fork\": {\n    \"origin\": {\n      \"id\": \"hdnj66jzrv\",\n      \"name\": \"Orange\"\n    },\n    \"stage\": \"pack\",\n    \"inherited\": {\n      \"ice\": \"6m8cbqs28q\",\n      \"bake\": \"qwfqv2nssr\"\n    }\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"bakes/biscuit\",\n\n  \"name\": \"Asset 44\",\n\n  \"about\": null,\n\n  \"epics\": [],\n\n  \"tags\": [],\n\n  \"project_tags\": [\n    \"gift\",\n    \"spring\"\n  ],\n\n  \"properties\": {},\n\n  \"steps\": [\n    {\n      \"stage\": \"ice\",\n      \"data\": {\n        \"degrees\": 180\n      }\n    },\n    {\n      \"stage\": \"bake\",\n      \"data\": {\n        \"degrees\": 180\n      }\n    }\n  ],\n\n  \"data\": {\n    \"guests\": 4\n  },\n\n  \"fork\": {\n    \"origin\": {\n      \"id\": \"hdnj66jzrv\",\n      \"name\": \"Orange\"\n    },\n\n    \"stage\": \"pack\",\n\n    \"inherited\": {\n      \"ice\": \"6m8cbqs28q\",\n      \"bake\": \"qwfqv2nssr\"\n    }\n  }\n}\n"
   },
   "project/glopper/assets/asset-45-s2d5xx7t7t/activity/20251231-160000-000-rfn9rcqbk7.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\"\n}\n"
@@ -2111,7 +3500,7 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"reviewed\",\n  \"happened_at\": \"2026-01-02T10:00:00.000Z\",\n  \"who\": {\n    \"user\": \"mn29g95q37\"\n  },\n  \"step\": \"ideas\",\n  \"hand_in\": \"d8bbsn6vw7\",\n  \"built_on\": {\n    \"p1.ideas\": \"3bpwdq67wd\"\n  },\n  \"finding\": \"Too dark.\",\n  \"revision\": \"f0b09fccae968311ffb48a2d04df667a18334e16073a98259170ed22868e2618\",\n  \"verdict\": \"approved\",\n  \"user_type\": \"person\",\n  \"results\": [\n    \"gdbmrbf327\"\n  ]\n}\n"
   },
   "project/glopper/assets/asset-45-s2d5xx7t7t/asset.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"cakes/cake\",\n\n  \"name\": \"Asset 45\",\n\n  \"about\": null,\n\n  \"epics\": [],\n\n  \"tags\": [],\n\n  \"project_tags\": [],\n\n  \"properties\": {},\n\n  \"steps\": [\n    {\n      \"stage\": \"bake\"\n    },\n    {\n      \"stage\": \"ice\"\n    },\n    {\n      \"stage\": \"ideas\"\n    }\n  ],\n\n  \"data\": null,\n\n  \"fork\": {\n    \"origin\": {\n      \"id\": \"9r4g57wp69\",\n      \"name\": \"Orange\"\n    },\n    \"stage\": \"ice\",\n    \"inherited\": {\n      \"p1.bake\": null,\n      \"bake\": null,\n      \"p0.ideas\": null,\n      \"p1.ideas\": \"3bpwdq67wd\",\n      \"ideas\": \"d8bbsn6vw7\"\n    }\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"cakes/cake\",\n\n  \"name\": \"Asset 45\",\n\n  \"about\": null,\n\n  \"epics\": [],\n\n  \"tags\": [],\n\n  \"project_tags\": [],\n\n  \"properties\": {},\n\n  \"steps\": [\n    {\n      \"stage\": \"bake\"\n    },\n    {\n      \"stage\": \"ice\"\n    },\n    {\n      \"stage\": \"ideas\"\n    }\n  ],\n\n  \"data\": null,\n\n  \"fork\": {\n    \"origin\": {\n      \"id\": \"9r4g57wp69\",\n      \"name\": \"Orange\"\n    },\n\n    \"stage\": \"ice\",\n\n    \"inherited\": {\n      \"p1.bake\": null,\n      \"bake\": null,\n      \"p0.ideas\": null,\n      \"p1.ideas\": \"3bpwdq67wd\",\n      \"ideas\": \"d8bbsn6vw7\"\n    }\n  }\n}\n"
   },
   "project/glopper/assets/asset-45-s2d5xx7t7t/parts/p0.json": {
     "text": "{\n  \"format\": 1,\n\n  \"name\": \"Layer 0\",\n\n  \"parent\": null,\n\n  \"steps\": [\n    {\n      \"stage\": \"ice\"\n    },\n    {\n      \"stage\": \"ideas\"\n    }\n  ],\n\n  \"deleted\": false\n}\n"
@@ -2381,7 +3770,7 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"reviewed\",\n  \"who\": {\n    \"user\": \"7xs79gwsbn\"\n  },\n  \"step\": \"ice\",\n  \"hand_in\": \"796s5fs4rq\",\n  \"finding\": \"Too dark.\",\n  \"revision\": \"4d214efa223449ad990cd8eeb7918df8e9dc87d3519a58a113f9fae4e39dd220\",\n  \"verdict\": \"approved\",\n  \"user_type\": \"agent\",\n  \"results\": [\n    \"8x5w9pbhx6\"\n  ]\n}\n"
   },
   "project/glopper/assets/asset-50-k8z3xp8xrx/asset.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"bakes/biscuit\",\n\n  \"name\": \"Asset 50\",\n\n  \"about\": null,\n\n  \"epics\": [],\n\n  \"tags\": [\n    \"striped\"\n  ],\n\n  \"project_tags\": [],\n\n  \"properties\": {},\n\n  \"steps\": [\n    {\n      \"stage\": \"bake\"\n    },\n    {\n      \"stage\": \"ice\"\n    }\n  ],\n\n  \"data\": {\n    \"guests\": 4\n  },\n\n  \"fork\": {\n    \"origin\": {\n      \"id\": \"hdnj66jzrv\",\n      \"name\": \"Orange\"\n    },\n    \"stage\": \"ice\",\n    \"inherited\": {}\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"bakes/biscuit\",\n\n  \"name\": \"Asset 50\",\n\n  \"about\": null,\n\n  \"epics\": [],\n\n  \"tags\": [\n    \"striped\"\n  ],\n\n  \"project_tags\": [],\n\n  \"properties\": {},\n\n  \"steps\": [\n    {\n      \"stage\": \"bake\"\n    },\n    {\n      \"stage\": \"ice\"\n    }\n  ],\n\n  \"data\": {\n    \"guests\": 4\n  },\n\n  \"fork\": {\n    \"origin\": {\n      \"id\": \"hdnj66jzrv\",\n      \"name\": \"Orange\"\n    },\n\n    \"stage\": \"ice\",\n\n    \"inherited\": {}\n  }\n}\n"
   },
   "project/glopper/assets/asset-51-x97rrb5mwz/activity/20260102-095959-999-rpqchfw78t.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"handed in\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"step\": \"ice\",\n  \"files\": [\n    {\n      \"path\": \"ice.txt\",\n      \"sha256\": \"4148dd72a32c27207bdc10d8cdd3be671979661a4de2c26e81c13e4460bb1432\",\n      \"name\": \"The ice.txt\"\n    }\n  ]\n}\n"
@@ -2441,7 +3830,7 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"handed in\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"step\": \"pack\",\n  \"files\": [\n    {\n      \"path\": \"pack.txt\",\n      \"sha256\": \"0ddde6335f058c7fe203db68d2ea630edaaa845e683c775391b7215c174a642d\",\n      \"name\": \"The pack.txt\"\n    }\n  ],\n  \"attachments\": [\n    {\n      \"path\": \"pack.work.txt\",\n      \"sha256\": \"f647481a9ce557d0470acb31ee96de02aad974897a1938170283ddd2d07b2ea0\"\n    }\n  ],\n  \"note\": \"Ça va, 良い.\"\n}\n"
   },
   "project/glopper/assets/asset-52-mf95k88cxs/asset.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"pies/cake\",\n\n  \"name\": \"Asset 52\",\n\n  \"about\": null,\n\n  \"epics\": [\n    \"cxt7b6zcjp\"\n  ],\n\n  \"tags\": [\n    \"tall\",\n    \"small\"\n  ],\n\n  \"project_tags\": [],\n\n  \"properties\": {},\n\n  \"steps\": [\n    {\n      \"stage\": \"bake\"\n    },\n    {\n      \"stage\": \"pack\"\n    },\n    {\n      \"stage\": \"ice\"\n    }\n  ],\n\n  \"data\": null,\n\n  \"fork\": {\n    \"origin\": {\n      \"id\": \"4mzd7xjqsj\",\n      \"name\": \"Orange\"\n    },\n    \"stage\": \"bake\",\n    \"inherited\": {}\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"pies/cake\",\n\n  \"name\": \"Asset 52\",\n\n  \"about\": null,\n\n  \"epics\": [\n    \"cxt7b6zcjp\"\n  ],\n\n  \"tags\": [\n    \"tall\",\n    \"small\"\n  ],\n\n  \"project_tags\": [],\n\n  \"properties\": {},\n\n  \"steps\": [\n    {\n      \"stage\": \"bake\"\n    },\n    {\n      \"stage\": \"pack\"\n    },\n    {\n      \"stage\": \"ice\"\n    }\n  ],\n\n  \"data\": null,\n\n  \"fork\": {\n    \"origin\": {\n      \"id\": \"4mzd7xjqsj\",\n      \"name\": \"Orange\"\n    },\n\n    \"stage\": \"bake\",\n\n    \"inherited\": {}\n  }\n}\n"
   },
   "project/glopper/assets/asset-53-9xq6rxtjcf/activity/20260102-095959-999-zrrfv8785d.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"handed in\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"step\": \"p0.bake\",\n  \"files\": [\n    {\n      \"path\": \"p0.bake.txt\",\n      \"sha256\": \"de813b0a7064372d5a0fac80b9d17a9ea6214737736a55142d23be548a86e8dc\"\n    }\n  ],\n  \"attachments\": [\n    {\n      \"path\": \"p0.bake.work.txt\",\n      \"sha256\": \"885b031cffe2589f15a02048cc4b69ffb4a26e57dd6f89b6257d4f8a5ed6f704\",\n      \"properties\": {\n        \"baked\": \"2026-01-02\"\n      }\n    }\n  ]\n}\n"
@@ -3116,7 +4505,7 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"validated\",\n  \"who\": {\n    \"user\": \"7xs79gwsbn\"\n  },\n  \"step\": \"pack\",\n  \"hand_in\": \"7krxnxfkv2\",\n  \"built_on\": {\n    \"bake\": \"z8f5pfbss6\",\n    \"p0.pack\": \"rmbtqwv6zf\",\n    \"p0.bake\": \"tbfhgfnjtf\"\n  },\n  \"finding\": \"Ça va, 良い.\",\n  \"data\": {\n    \"score\": 3\n  },\n  \"validation\": \"label\",\n  \"outcome\": \"fail\",\n  \"where\": \"right\"\n}\n"
   },
   "project/glopper/assets/asset-68-2dwz3td9vr/asset.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"bakes/biscuit\",\n\n  \"name\": \"Asset 68\",\n\n  \"about\": null,\n\n  \"epics\": [],\n\n  \"tags\": [\n    \"nutty\",\n    \"striped\"\n  ],\n\n  \"project_tags\": [],\n\n  \"properties\": {},\n\n  \"steps\": [\n    {\n      \"stage\": \"pack\"\n    },\n    {\n      \"stage\": \"bake\"\n    }\n  ],\n\n  \"data\": {\n    \"guests\": 4\n  },\n\n  \"fork\": {\n    \"origin\": {\n      \"id\": \"hdnj66jzrv\",\n      \"name\": \"Orange\"\n    },\n    \"stage\": \"ice\",\n    \"inherited\": {}\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"bakes/biscuit\",\n\n  \"name\": \"Asset 68\",\n\n  \"about\": null,\n\n  \"epics\": [],\n\n  \"tags\": [\n    \"nutty\",\n    \"striped\"\n  ],\n\n  \"project_tags\": [],\n\n  \"properties\": {},\n\n  \"steps\": [\n    {\n      \"stage\": \"pack\"\n    },\n    {\n      \"stage\": \"bake\"\n    }\n  ],\n\n  \"data\": {\n    \"guests\": 4\n  },\n\n  \"fork\": {\n    \"origin\": {\n      \"id\": \"hdnj66jzrv\",\n      \"name\": \"Orange\"\n    },\n\n    \"stage\": \"ice\",\n\n    \"inherited\": {}\n  }\n}\n"
   },
   "project/glopper/assets/asset-68-2dwz3td9vr/parts/p0.json": {
     "text": "{\n  \"format\": 1,\n\n  \"name\": \"Layer 0\",\n\n  \"parent\": null,\n\n  \"steps\": [\n    {\n      \"stage\": \"bake\"\n    },\n    {\n      \"stage\": \"pack\"\n    }\n  ],\n\n  \"deleted\": false\n}\n"
@@ -3431,13 +4820,13 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"text\": \"Good.\"\n}\n"
   },
   "project/glopper/tasks/2025-12/bake-12-dthc27wqq5/activity/20260103-100000-000-f88gnjp963.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
   },
   "project/glopper/tasks/2025-12/bake-12-dthc27wqq5/activity/20260103-130000-000-skgs8ktwt2.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"text\": \"Good.\"\n}\n"
   },
   "project/glopper/tasks/2025-12/bake-12-dthc27wqq5/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 12\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 12\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2025-12/bake-36-67bpx777r8/activity/20251231-200000-000-rn8gh9934d.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
@@ -3446,7 +4835,7 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"mn29g95q37\"\n  },\n  \"text\": \"Too dark.\"\n}\n"
   },
   "project/glopper/tasks/2025-12/bake-36-67bpx777r8/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 36\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 36\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2025-12/bake-56-m54vk2hsbq/activity/20251231-190000-000-xs9hm98mkn.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"doing\"\n}\n"
@@ -3470,7 +4859,7 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"text\": \"Good.\"\n}\n"
   },
   "project/glopper/tasks/2025-12/bake-56-m54vk2hsbq/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 56\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 56\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-0-cxt7b6zcjp/activity/20260102-070000-000-tpkcvhcj7s.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"dropped\"\n}\n"
@@ -3488,49 +4877,49 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"mn29g95q37\"\n  },\n  \"text\": \"It leans to the left.\",\n  \"answers\": \"d9bzwjkbrq\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-0-cxt7b6zcjp/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"epic\",\n\n  \"name\": \"Bake 0\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"epic\",\n\n  \"name\": \"Bake 0\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-1-2sd3gfpkbs/activity/20260103-100000-000-ttd92f6pv6.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"done\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-1-2sd3gfpkbs/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"epic\",\n\n  \"name\": \"Bake 1\",\n\n  \"about\": \"Too dark.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"epic\",\n\n  \"name\": \"Bake 1\",\n\n  \"about\": \"Too dark.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-10-5t8p7h62gq/activity/20260103-100000-000-wdtfm2p2hk.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-10-5t8p7h62gq/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 10\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 10\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-11-2xr66kqxbc/activity/20260103-100000-000-npfsh6fg4t.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"dropped\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-11-2xr66kqxbc/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 11\",\n\n  \"about\": \"Too dark.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"size\": 11\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 11\",\n\n  \"about\": \"Too dark.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": 11\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-13-xqwgrbb4hp/activity/20260103-100000-000-fw63sssrsc.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-13-xqwgrbb4hp/activity/20260103-100000-001-tntxgqk7th.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-13-xqwgrbb4hp/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 13\",\n\n  \"about\": \"Too dark.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [\n    \"2vzfh9kgmp\",\n    \"pghb6wswcn\"\n  ],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 13\",\n\n  \"about\": \"Too dark.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [\n    \"2vzfh9kgmp\",\n    \"pghb6wswcn\"\n  ],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-14-47f3xcf2cv/activity/20260103-100000-000-8p4nkbqxbq.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-14-47f3xcf2cv/activity/20260103-100000-001-f5v68fnrrx.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"mn29g95q37\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"mn29g95q37\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-14-47f3xcf2cv/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 14\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 14\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-15-d89pfm9ntw/activity/20260103-100000-000-996f2dgftt.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"doing\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-15-d89pfm9ntw/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 15\",\n\n  \"about\": \"Good.\",\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"2sd3gfpkbs\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"size\": 15\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 15\",\n\n  \"about\": \"Good.\",\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"2sd3gfpkbs\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": 15\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-16-xxwj5r2fbs/activity/20260102-000000-000-927dkhdtzt.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"done\"\n}\n"
@@ -3542,7 +4931,7 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"mn29g95q37\"\n  },\n  \"text\": \"Good.\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-16-xxwj5r2fbs/activity/20260103-100000-000-s9j2hmdb2g.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"mn29g95q37\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"mn29g95q37\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-16-xxwj5r2fbs/activity/20260104-050000-000-s6fchjh6dp.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"text\": \"Good.\"\n}\n"
@@ -3551,43 +4940,43 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"text\": \"Ça va, 良い.\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-16-xxwj5r2fbs/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 16\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"3b26phfk5b\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 16\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"3b26phfk5b\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-17-7g47crd3zx/activity/20260103-100000-000-k2rf28c4sd.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"dropped\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-17-7g47crd3zx/activity/20260103-100000-001-47qbc695c7.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"7xs79gwsbn\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"7xs79gwsbn\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-17-7g47crd3zx/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 17\",\n\n  \"about\": \"It leans to the left.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": \"bake-17\",\n\n  \"pull_request\": \"https://example.org/pull/17\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 17\",\n\n  \"about\": \"It leans to the left.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": \"bake-17\",\n\n  \"pull_request\": \"https://example.org/pull/17\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-18-d6vkn2ggnv/activity/20260103-100000-000-j8bnhc9g7d.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"done\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-18-d6vkn2ggnv/activity/20260103-100000-001-mxv7mf3hmn.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"mn29g95q37\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"mn29g95q37\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-18-d6vkn2ggnv/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 18\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"2sd3gfpkbs\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 18\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"2sd3gfpkbs\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-19-6bprk6kb9d/activity/20260103-100000-000-2brf5rp63b.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"dropped\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-19-6bprk6kb9d/activity/20260103-100000-001-3bfxf8whtv.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"7xs79gwsbn\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"7xs79gwsbn\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-19-6bprk6kb9d/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 19\",\n\n  \"about\": \"Ça va, 良い.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"2sd3gfpkbs\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"size\": 19\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 19\",\n\n  \"about\": \"Ça va, 良い.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"2sd3gfpkbs\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": 19\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-2-jrt36bb4b5/activity/20260103-100000-000-cm6m2r47r9.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"done\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-2-jrt36bb4b5/activity/20260103-100000-001-5bfvz63svn.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-2-jrt36bb4b5/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"epic\",\n\n  \"name\": \"Bake 2\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"epic\",\n\n  \"name\": \"Bake 2\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-20-bz7mtc2cjm/activity/20260101-200000-000-ktwtnxpfhp.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"doing\"\n}\n"
@@ -3608,34 +4997,34 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"text\": \"It leans to the left.\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-20-bz7mtc2cjm/activity/20260103-100000-000-x8tvpxmvkb.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-20-bz7mtc2cjm/activity/20260103-100000-001-9r4dftrrqp.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"mn29g95q37\"\n  },\n  \"text\": \"Too dark.\",\n  \"answers\": \"wjr5qzwk9n\",\n  \"resolved\": true\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-20-bz7mtc2cjm/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 20\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [\n    \"7nwvq72q6k\",\n    \"9xq6rxtjcf\"\n  ],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 20\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [\n    \"7nwvq72q6k\",\n    \"9xq6rxtjcf\"\n  ],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-21-df9fqbrrmb/activity/20260103-100000-000-ztw3bgp5j4.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"dropped\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-21-df9fqbrrmb/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 21\",\n\n  \"about\": \"It leans to the left.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 21\",\n\n  \"about\": \"It leans to the left.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-22-nnxm9x7hgx/activity/20260103-100000-000-3f4kf5kchr.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"dropped\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-22-nnxm9x7hgx/activity/20260103-100000-001-542ntk3wsv.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"mn29g95q37\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"mn29g95q37\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-22-nnxm9x7hgx/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 22\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"tbhrkjg2b6\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 22\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"tbhrkjg2b6\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-23-bhs7rtxjk3/activity/20260103-100000-000-mc3t88vcqk.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-23-bhs7rtxjk3/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 23\",\n\n  \"about\": \"It leans to the left.\",\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"tbhrkjg2b6\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"size\": 23\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 23\",\n\n  \"about\": \"It leans to the left.\",\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"tbhrkjg2b6\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": 23\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-24-b3bs42cxc9/activity/20260101-000000-000-9r8wczx668.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
@@ -3647,31 +5036,31 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"text\": \"Good.\",\n  \"answers\": \"bnjb6d3csn\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-24-b3bs42cxc9/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 24\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"tbhrkjg2b6\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 24\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"tbhrkjg2b6\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-25-c55hpgj7jb/activity/20260103-100000-000-829ng5p77n.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-25-c55hpgj7jb/activity/20260103-100000-001-mg5hdfc6hj.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-25-c55hpgj7jb/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 25\",\n\n  \"about\": \"It leans to the left.\",\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"3b26phfk5b\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 25\",\n\n  \"about\": \"It leans to the left.\",\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"3b26phfk5b\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-26-psf74tdsms/activity/20260103-100000-000-7ntvn7p9mk.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-26-psf74tdsms/activity/20260103-100000-001-gxctzjghrj.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"7xs79gwsbn\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"7xs79gwsbn\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-26-psf74tdsms/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 26\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": \"bake-26\",\n\n  \"pull_request\": \"https://example.org/pull/26\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 26\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": \"bake-26\",\n\n  \"pull_request\": \"https://example.org/pull/26\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-27-shb5m3389f/activity/20260103-100000-000-dxhnmxqt98.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"done\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-27-shb5m3389f/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 27\",\n\n  \"about\": \"Good.\",\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"jrt36bb4b5\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [\n    \"cgvrdz8p9z\",\n    \"6nx7s3wpbj\"\n  ],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"size\": 27\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 27\",\n\n  \"about\": \"Good.\",\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"jrt36bb4b5\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [\n    \"cgvrdz8p9z\",\n    \"6nx7s3wpbj\"\n  ],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": 27\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-28-pbg2pg9qnv/activity/20260101-230000-000-bj9x6mv9bb.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
@@ -3680,7 +5069,7 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"text\": \"Too dark.\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-28-pbg2pg9qnv/activity/20260103-100000-000-6s3whh7hpk.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-28-pbg2pg9qnv/activity/20260104-020000-000-vw95v7pjbd.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"mn29g95q37\"\n  },\n  \"text\": \"Ça va, 良い.\"\n}\n"
@@ -3689,34 +5078,34 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"mn29g95q37\"\n  },\n  \"answers\": \"4kdwhmtnfg\",\n  \"resolved\": true\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-28-pbg2pg9qnv/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 28\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"rbnnq8h39f\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 28\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"rbnnq8h39f\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-29-z939jbbvqg/activity/20260103-100000-000-r4ttcvng47.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"dropped\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-29-z939jbbvqg/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 29\",\n\n  \"about\": \"Ça va, 良い.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"2sd3gfpkbs\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 29\",\n\n  \"about\": \"Ça va, 良い.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"2sd3gfpkbs\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-3-tbhrkjg2b6/activity/20260103-100000-000-mfn9qjw2wr.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-3-tbhrkjg2b6/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"epic\",\n\n  \"name\": \"Bake 3\",\n\n  \"about\": \"Good.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"size\": 3\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"epic\",\n\n  \"name\": \"Bake 3\",\n\n  \"about\": \"Good.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": 3\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-30-9kdjm9zpdb/activity/20260103-100000-000-jk35nb4bjv.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"dropped\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-30-9kdjm9zpdb/activity/20260103-100000-001-7fm58tj34j.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"7xs79gwsbn\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"7xs79gwsbn\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-30-9kdjm9zpdb/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 30\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 30\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-31-mmccbfh2zj/activity/20260103-100000-000-mjdwjt59ct.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"doing\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-31-mmccbfh2zj/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 31\",\n\n  \"about\": \"Ça va, 良い.\",\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"2sd3gfpkbs\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"size\": 31\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 31\",\n\n  \"about\": \"Ça va, 良い.\",\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"2sd3gfpkbs\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": 31\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-32-qhw2pdfr52/activity/20260102-050000-000-vw649n7k43.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"dropped\"\n}\n"
@@ -3725,61 +5114,61 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"mn29g95q37\"\n  },\n  \"text\": \"Ça va, 良い.\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-32-qhw2pdfr52/activity/20260103-100000-000-2b2gcr4ppz.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"mn29g95q37\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"mn29g95q37\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-32-qhw2pdfr52/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 32\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"2sd3gfpkbs\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 32\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"2sd3gfpkbs\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-33-xp45vj9d63/activity/20260103-100000-000-b87rksjrkf.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"done\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-33-xp45vj9d63/activity/20260103-100000-001-28hp9hmmnc.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"7xs79gwsbn\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"7xs79gwsbn\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-33-xp45vj9d63/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 33\",\n\n  \"about\": \"Ça va, 良い.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 33\",\n\n  \"about\": \"Ça va, 良い.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-34-bhq8grnffg/activity/20260103-100000-000-6qhsfg3dxt.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-34-bhq8grnffg/activity/20260103-100000-001-z8x8rn7kz8.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-34-bhq8grnffg/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 34\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"2sd3gfpkbs\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [\n    \"tfvz8r86sz\",\n    \"2mgw323xcp\"\n  ],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 34\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"2sd3gfpkbs\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [\n    \"tfvz8r86sz\",\n    \"2mgw323xcp\"\n  ],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-35-5qn45fbwsv/activity/20260103-100000-000-734bp8gd3k.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-35-5qn45fbwsv/activity/20260103-100000-001-9ftj993zht.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-35-5qn45fbwsv/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 35\",\n\n  \"about\": \"Too dark.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"3b26phfk5b\",\n\n  \"branch\": \"bake-35\",\n\n  \"pull_request\": \"https://example.org/pull/35\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"size\": 35\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 35\",\n\n  \"about\": \"Too dark.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"3b26phfk5b\",\n\n  \"branch\": \"bake-35\",\n\n  \"pull_request\": \"https://example.org/pull/35\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": 35\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-37-rvd2khq766/activity/20260103-100000-000-tjdtf5638g.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"doing\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-37-rvd2khq766/activity/20260103-100000-001-qfzd2mp2xc.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-37-rvd2khq766/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 37\",\n\n  \"about\": \"Good.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"jrt36bb4b5\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 37\",\n\n  \"about\": \"Good.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"jrt36bb4b5\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-38-skzw4rbmwk/activity/20260103-100000-000-f7dkhd7j99.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"dropped\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-38-skzw4rbmwk/activity/20260103-100000-001-h8nn9sc8bb.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"mn29g95q37\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"mn29g95q37\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-38-skzw4rbmwk/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 38\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"rbnnq8h39f\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 38\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"rbnnq8h39f\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-39-44rgdzsrwc/activity/20260103-100000-000-23p3tgqvm9.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"done\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-39-44rgdzsrwc/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 39\",\n\n  \"about\": \"Good.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"size\": 39\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 39\",\n\n  \"about\": \"Good.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": 39\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-4-rbnnq8h39f/activity/20260103-030000-000-bjbj7hvwsg.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"done\"\n}\n"
@@ -3794,7 +5183,7 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"mn29g95q37\"\n  },\n  \"text\": \"Ça va, 良い.\",\n  \"answers\": \"mzv947gqd5\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-4-rbnnq8h39f/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"epic\",\n\n  \"name\": \"Bake 4\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"epic\",\n\n  \"name\": \"Bake 4\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-40-c7drphk43z/activity/20260103-050000-000-sxpf8mxckp.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"doing\"\n}\n"
@@ -3806,31 +5195,31 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"answers\": \"pgspxpdk9m\",\n  \"resolved\": false\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-40-c7drphk43z/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 40\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"2sd3gfpkbs\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 40\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"2sd3gfpkbs\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-41-m3mp32h4sf/activity/20260103-100000-000-cc2f92sc8x.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"doing\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-41-m3mp32h4sf/activity/20260103-100000-001-g9wggzg8wn.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"7xs79gwsbn\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"7xs79gwsbn\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-41-m3mp32h4sf/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 41\",\n\n  \"about\": \"Good.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [\n    \"9tn766tm7m\",\n    \"kmptnrnfp5\"\n  ],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 41\",\n\n  \"about\": \"Good.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [\n    \"9tn766tm7m\",\n    \"kmptnrnfp5\"\n  ],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-42-rnkh8xzwpd/activity/20260103-100000-000-6fn98vxt5f.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"done\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-42-rnkh8xzwpd/activity/20260103-100000-001-75kg5jtk7n.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"mn29g95q37\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"mn29g95q37\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-42-rnkh8xzwpd/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 42\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 42\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-43-w8p27pkxwp/activity/20260103-100000-000-xdhc2rdd5w.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-43-w8p27pkxwp/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 43\",\n\n  \"about\": \"Ça va, 良い.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"3b26phfk5b\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"size\": 43\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 43\",\n\n  \"about\": \"Ça va, 良い.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"3b26phfk5b\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": 43\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-44-p2x9998svr/activity/20260102-000000-000-ps2xsdgqms.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"done\"\n}\n"
@@ -3842,85 +5231,85 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"text\": \"It leans to the left.\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-44-p2x9998svr/activity/20260103-100000-000-8z69qqfn3s.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"7xs79gwsbn\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"7xs79gwsbn\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-44-p2x9998svr/activity/20260103-140000-000-f5bmd5pbsj.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"text\": \"Too dark.\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-44-p2x9998svr/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 44\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": \"bake-44\",\n\n  \"pull_request\": \"https://example.org/pull/44\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 44\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": \"bake-44\",\n\n  \"pull_request\": \"https://example.org/pull/44\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-45-tkbb9wdsf3/activity/20260103-100000-000-2228m5556k.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"dropped\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-45-tkbb9wdsf3/activity/20260103-100000-001-wb3dfmz7ds.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-45-tkbb9wdsf3/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 45\",\n\n  \"about\": \"Ça va, 良い.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 45\",\n\n  \"about\": \"Ça va, 良い.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-46-z7248g3p9w/activity/20260103-100000-000-j2b6pzvczw.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"dropped\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-46-z7248g3p9w/activity/20260103-100000-001-wpq3z42322.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-46-z7248g3p9w/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 46\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"tbhrkjg2b6\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 46\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"tbhrkjg2b6\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-47-6cpb62585h/activity/20260103-100000-000-khdqgxqj8v.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"done\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-47-6cpb62585h/activity/20260103-100000-001-hh4w4mffpd.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"7xs79gwsbn\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"7xs79gwsbn\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-47-6cpb62585h/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 47\",\n\n  \"about\": \"Good.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"2sd3gfpkbs\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"size\": 47\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 47\",\n\n  \"about\": \"Good.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"2sd3gfpkbs\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": 47\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-48-fcgpgmv6r2/activity/20260103-100000-000-3mfs7rnvrr.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-48-fcgpgmv6r2/activity/20260103-100000-001-868kkhfjc3.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"7xs79gwsbn\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"7xs79gwsbn\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-48-fcgpgmv6r2/activity/20260103-220000-000-mzcxx93gps.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"mn29g95q37\"\n  },\n  \"text\": \"It leans to the left.\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-48-fcgpgmv6r2/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 48\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"tbhrkjg2b6\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [\n    \"8gn9p8fpvd\",\n    \"vnkj8tt54g\"\n  ],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 48\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"tbhrkjg2b6\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [\n    \"8gn9p8fpvd\",\n    \"vnkj8tt54g\"\n  ],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-49-wx7cnd29vd/activity/20260103-100000-000-t94n7tqjsf.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"done\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-49-wx7cnd29vd/activity/20260103-100000-001-hbh9jzxj3j.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-49-wx7cnd29vd/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 49\",\n\n  \"about\": \"It leans to the left.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 49\",\n\n  \"about\": \"It leans to the left.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-5-3b26phfk5b/activity/20260103-100000-000-fksfm6bf5r.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"doing\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-5-3b26phfk5b/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"epic\",\n\n  \"name\": \"Bake 5\",\n\n  \"about\": \"Too dark.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"epic\",\n\n  \"name\": \"Bake 5\",\n\n  \"about\": \"Too dark.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-50-57nkrrzfzt/activity/20260103-100000-000-2pxbm55s2t.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"doing\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-50-57nkrrzfzt/activity/20260103-100000-001-hd459fc7fn.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"7xs79gwsbn\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"7xs79gwsbn\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-50-57nkrrzfzt/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 50\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 50\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-51-p6pkwn7w6p/activity/20260103-100000-000-4r543269sr.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"done\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-51-p6pkwn7w6p/activity/20260103-100000-001-2vcft7fpjc.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-51-p6pkwn7w6p/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 51\",\n\n  \"about\": \"Too dark.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"size\": 51\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 51\",\n\n  \"about\": \"Too dark.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": 51\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-52-3hh2nxx7hq/activity/20260101-070000-000-mbbfp6drjv.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"done\"\n}\n"
@@ -3935,43 +5324,43 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"mn29g95q37\"\n  },\n  \"answers\": \"sfkmq9pmkf\",\n  \"resolved\": true\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-52-3hh2nxx7hq/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 52\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"rbnnq8h39f\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 52\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"rbnnq8h39f\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-53-4q6fb557jb/activity/20260103-100000-000-9zb3xrqtb3.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-53-4q6fb557jb/activity/20260103-100000-001-c9jvr8ttrw.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-53-4q6fb557jb/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 53\",\n\n  \"about\": \"Too dark.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"2sd3gfpkbs\",\n\n  \"branch\": \"bake-53\",\n\n  \"pull_request\": \"https://example.org/pull/53\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 53\",\n\n  \"about\": \"Too dark.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"2sd3gfpkbs\",\n\n  \"branch\": \"bake-53\",\n\n  \"pull_request\": \"https://example.org/pull/53\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-54-63txkf9zw3/activity/20260103-100000-000-jc8zmgbpjb.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"dropped\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-54-63txkf9zw3/activity/20260103-100000-001-v85xw7gmrg.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"mn29g95q37\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"mn29g95q37\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-54-63txkf9zw3/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 54\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 54\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": null,\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-55-b6grvcqvcd/activity/20260103-100000-000-kvrdznrt8r.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"dropped\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-55-b6grvcqvcd/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 55\",\n\n  \"about\": \"It leans to the left.\",\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"tbhrkjg2b6\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [\n    \"dqd6kz4mgk\",\n    \"z6x64vjrtd\"\n  ],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"size\": 55\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 55\",\n\n  \"about\": \"It leans to the left.\",\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"tbhrkjg2b6\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [\n    \"dqd6kz4mgk\",\n    \"z6x64vjrtd\"\n  ],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": 55\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-57-447xgmbh97/activity/20260103-100000-000-rg69z49knq.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"doing\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-57-447xgmbh97/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 57\",\n\n  \"about\": \"It leans to the left.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"3b26phfk5b\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 57\",\n\n  \"about\": \"It leans to the left.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"3b26phfk5b\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-58-tzdtsb6r8h/activity/20260103-100000-000-3zx2v7bq52.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"doing\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-58-tzdtsb6r8h/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 58\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"tbhrkjg2b6\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 58\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"tbhrkjg2b6\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-59-4j7h4qbsg6/activity/20260101-010000-000-nx75d49424.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"lost\"\n}\n"
@@ -3983,37 +5372,37 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"text\": \"It leans to the left.\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-59-4j7h4qbsg6/activity/20260103-150000-000-58hwrfhzzf.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-59-4j7h4qbsg6/activity/20260103-150000-001-4wfb9bvcvh.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"text\": \"Good.\",\n  \"answers\": \"67nxcrwdpj\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-59-4j7h4qbsg6/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 59\",\n\n  \"about\": \"Too dark.\",\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"size\": 59\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 59\",\n\n  \"about\": \"Too dark.\",\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": 59\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-59-rq2pq3sj4x/activity/20260103-100000-000-m4jj3824ct.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"done\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-59-rq2pq3sj4x/activity/20260103-100000-001-vwktzmn425.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-59-rq2pq3sj4x/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 59\",\n\n  \"about\": \"Too dark.\",\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"size\": 59\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 59\",\n\n  \"about\": \"Too dark.\",\n\n  \"requested_by\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": 59\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-6-j482jrvh2c/activity/20260103-100000-000-94xc3t4c9j.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-6-j482jrvh2c/activity/20260103-100000-001-pbfncwk749.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"5qqz3jv5v2\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"5qqz3jv5v2\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-6-j482jrvh2c/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 6\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"3b26phfk5b\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [\n    \"9pb5z52r94\",\n    \"7jdntw24q8\"\n  ],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 6\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"3b26phfk5b\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [\n    \"9pb5z52r94\",\n    \"7jdntw24q8\"\n  ],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-7-kqb7z6njs2/activity/20260103-100000-000-wgsc4482rf.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-7-kqb7z6njs2/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 7\",\n\n  \"about\": \"Good.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"rbnnq8h39f\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"size\": 7\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 7\",\n\n  \"about\": \"Good.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"rbnnq8h39f\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": 7\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-8-snzjzvsgkg/activity/20260101-210000-000-qkzt4wkcsr.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"next\"\n}\n"
@@ -4025,22 +5414,22 @@
     "text": "{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"text\": \"Too dark.\",\n  \"answers\": \"2wqtrw9m58\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-8-snzjzvsgkg/activity/20260103-100000-000-tks5gr9tc4.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"7xs79gwsbn\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"7xs79gwsbn\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-8-snzjzvsgkg/activity/20260103-160000-000-2wqtrw9m58.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"commented\",\n  \"who\": {\n    \"user\": \"5qqz3jv5v2\"\n  },\n  \"text\": \"Ça va, 良い.\",\n  \"answers\": \"npg8mhs3g5\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-8-snzjzvsgkg/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 8\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"2sd3gfpkbs\",\n\n  \"branch\": \"bake-8\",\n\n  \"pull_request\": \"https://example.org/pull/8\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 8\",\n\n  \"about\": null,\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"2sd3gfpkbs\",\n\n  \"branch\": \"bake-8\",\n\n  \"pull_request\": \"https://example.org/pull/8\",\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-9-6z43gtdqnn/activity/20260103-100000-000-ff6c9293kx.json": {
     "text": "{\n  \"format\": 1,\n  \"what\": \"created\",\n  \"to\": \"dropped\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-9-6z43gtdqnn/activity/20260103-100000-001-3hj5c4rcd5.json": {
-    "text": "{\n  \"format\": 1,\n  \"what\": \"assigned\",\n  \"to\": {\n    \"user\": \"mn29g95q37\"\n  }\n}\n"
+    "text": "{\n  \"format\": 1,\n  \"what\": \"set\",\n  \"property\": \"assignee\",\n  \"value\": \"mn29g95q37\"\n}\n"
   },
   "project/glopper/tasks/2026-01/bake-9-6z43gtdqnn/task.json": {
-    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 9\",\n\n  \"about\": \"Ça va, 良い.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {}\n}\n"
+    "text": "{\n  \"format\": 1,\n\n  \"type\": \"task\",\n\n  \"name\": \"Bake 9\",\n\n  \"about\": \"Ça va, 良い.\",\n\n  \"requested_by\": {\n    \"name\": \"Dee\"\n  },\n\n  \"epic\": \"cxt7b6zcjp\",\n\n  \"branch\": null,\n\n  \"pull_request\": null,\n\n  \"mentions\": [],\n\n  \"files\": [],\n\n  \"properties\": {\n    \"due\": null,\n\n    \"eaten\": null,\n\n    \"note\": null,\n\n    \"oven\": null,\n\n    \"size\": null\n  }\n}\n"
   },
   "project/glopper/team/ann-flour-5qqz3jv5v2.json": {
     "text": "{\n  \"format\": 1,\n\n  \"name\": \"Ann Flour\",\n\n  \"type\": \"person\",\n\n  \"about\": \"Bakes.\",\n\n  \"manager\": null,\n\n  \"color\": \"olive\",\n\n  \"deleted\": false\n}\n"

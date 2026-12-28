@@ -1,16 +1,18 @@
-/** What an epic, a task or an asset says of the properties that its project and extensions add. */
-import type { Facts, Refers } from '#backend/cache/item.ts';
+/** What a record says of its properties. */
+import type { Facts, Own, Refers } from '#backend/cache/item.ts';
 import { linkFacts, nameOfLink } from '#backend/cache/link-names.ts';
-import type { Added, AddedProperties } from '#backend/cache/record-properties.ts';
+import type { Added } from '#backend/cache/added.ts';
+import type { AddedProperties } from '#backend/cache/record-properties.ts';
 import type { Setup } from '#backend/cache/setup.ts';
 import type { Values } from '#backend/files/values.ts';
+import { WAYS } from '#backend/rules/calculated.ts';
 import { fits } from '#backend/rules/properties.ts';
 
 type Value = string | number;
 
 /** The properties that a record of this type has values for. One that doesn't fit is a problem, and nothing to show. */
-const valuesIn = (values: Values, type: string, { all }: AddedProperties): [Added, Value[]][] =>
-  all.flatMap((property): [Added, Value[]][] => {
+const valuesIn = (values: Values, type: string, { withOwn }: AddedProperties): [Added, Value[]][] =>
+  withOwn.flatMap((property): [Added, Value[]][] => {
     const { id, kind, types, calculated = [], several = [], fixed } = property;
     const said = [values[id] ?? []].flat();
     if (!types.includes(type) || calculated.includes(type) || (said.length > 1 && !several.includes(type))) return [];
@@ -40,7 +42,17 @@ export const addedFacts = (values: Values, type: string, setup: Setup): Facts =>
       }),
   );
 
-/** The users and records it names. */
+/** Those it sits under, by the way it does. */
+export const parentsOf = (values: Values, type: string, { properties }: Pick<Setup, 'properties'>): Own['names'] =>
+  Object.fromEntries(
+    valuesIn(values, type, properties).flatMap(([{ id }, all]) => (WAYS.has(id) ? [[id, all.map(String)]] : [])),
+  );
+
+/** The other users and records it names. */
+export const refersOf = (values: Values, type: string, setup: Setup): Refers[] =>
+  addedRefers(values, type, setup).filter(({ property }) => !WAYS.has(property));
+
+/** All of them. */
 export const addedRefers = (values: Values, type: string, { properties, collections: { ids } }: Setup): Refers[] =>
   valuesIn(values, type, properties)
     .filter(([property]) => isOfRecords(property))

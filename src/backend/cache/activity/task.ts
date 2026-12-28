@@ -5,6 +5,7 @@ import type { Setup } from '#backend/cache/setup.ts';
 import type { SavedTask } from '#backend/files/read.ts';
 import { answerHappening, commentHappening, questionsOf } from './comments.ts';
 import { eventItem, type Happening } from './event.ts';
+import { setHappening } from './new-value.ts';
 
 type Event = SavedTask['events'][number];
 
@@ -17,17 +18,13 @@ export function taskEvents(saved: SavedTask, setup: Setup): Item[] {
 
   const questions = questionsOf(saved, setup);
   const threads = new Map(events.flatMap((event) => (event.what === 'commented' ? [[event.id, event.answers]] : [])));
-  function happening(event: Exclude<Event, { what: 'deleted' }>): Happening {
+  function happening(event: Exclude<Event, { what: 'deleted' }>): Happening | undefined {
     if (event.what === 'commented') return commentHappening(event, { status }, { question: questions.get(event.id) });
     if (event.what === 'answered')
       return answerHappening(event, threads.get(event.comment) ?? event.comment, { status });
+    if (event.what === 'set') return setHappening(event, text.type, setup);
     const { who, at, order, what, to } = event;
     const own = { id: event.id, at, order, ...(who && { who }) };
-    if (what === 'assigned') {
-      if (to === null) return { ...own, kind: 'assigned', says: 'Assignee removed' };
-      const called = 'user' in to ? nameOf('user', to.user) : to.name;
-      return { ...own, kind: 'assigned', says: `Assigned to ${called}`, ...('user' in to && { whom: to.user }) };
-    }
     status = idOf(to);
     const isNew = what === 'created';
     return {
@@ -38,7 +35,8 @@ export function taskEvents(saved: SavedTask, setup: Setup): Item[] {
     };
   }
 
-  return events.flatMap((event) =>
-    event.what === 'deleted' ? [] : eventItem({ id, type: text.type }, happening(event)),
-  );
+  return events.flatMap((event) => {
+    const happened = event.what === 'deleted' ? undefined : happening(event);
+    return happened ? eventItem({ id, type: text.type }, happened) : [];
+  });
 }

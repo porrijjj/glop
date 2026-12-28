@@ -1,6 +1,6 @@
 /** Goes through everything that happened to an asset, and says after each event where its steps stood. */
 import type { ExtensionHere, Setup } from '#backend/cache/setup.ts';
-import { assetAfter } from '#backend/files/current.ts';
+import { assetAfter, type CurrentAsset } from '#backend/files/current.ts';
 import { History } from '#backend/files/history.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 import { assetStatus } from '#backend/rules/asset.ts';
@@ -22,6 +22,9 @@ const NOTHING: Then = { status: undefined, steps: new Map(), handedIn: new Set()
 
 /** What can change where a step stands. */
 const MOVES: ReadonlySet<Event['what']> = new Set(['created', 'live', 'handed in', 'validated', 'reviewed']);
+
+/** What the asset is now, with its files as they were handed in. */
+export type Now = Pick<CurrentAsset, 'asset' | 'ever'>;
 
 export interface Moment {
   readonly event: Event;

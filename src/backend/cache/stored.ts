@@ -36,7 +36,7 @@ interface Shows {
 }
 export type EventRow = Pick<
   Happening,
-  'who' | 'whom' | 'status' | 'workflow' | 'text' | 'files' | 'made' | 'results' | 'beside' | 'comment'
+  'who' | 'set' | 'status' | 'workflow' | 'text' | 'files' | 'made' | 'results' | 'beside' | 'comment'
 > & {
   /** When it happened, if its place among the others says something else. */
   readonly at?: string;

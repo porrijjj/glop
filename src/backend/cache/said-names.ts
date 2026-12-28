@@ -6,7 +6,7 @@ import { extensionOf, ownId } from '#backend/rules/whole-ids.ts';
 import type { ExtensionHere } from './extension-here.ts';
 import { type Setup, userWith } from './setup.ts';
 
-type Named = Pick<Setup, 'statuses' | 'users' | 'withAssets'>;
+type Named = Pick<Setup, 'statuses' | 'users' | 'properties' | 'withAssets'>;
 type Extension = ExtensionHere['extension'];
 type Rows = readonly { readonly id: string; readonly name: string }[];
 
@@ -20,10 +20,20 @@ const broughtIn =
     return nameIn(here && rowsOf(here.extension), ownId(whole)) ?? ownId(whole);
   };
 
+const propertyIn = ({ properties }: Named, id: string) => properties.withOwn.find((one) => one.id === id);
+
 /** What an event can name, and how to find what it is called now. What nobody knows is called by its ID. */
 const NAMES = {
   status: ({ statuses }: Named, id: string) => nameIn(statuses, id) ?? id,
   user: (setup: Named, id: string) => userWith(setup, id)?.name ?? id,
+  property: (setup: Named, id: string) => propertyIn(setup, id)?.name ?? id,
+  /** By the ID of its property, a space and its own. */
+  choice(setup: Named, both: string) {
+    const at = both.indexOf(' ');
+    const [id, own] = [both.slice(0, at), both.slice(at + 1)];
+    const choices = propertyIn(setup, id)?.choices;
+    return nameIn(choices === 'any' ? undefined : choices, own) ?? own;
+  },
   stage: broughtIn(({ stages }) => stages),
   validation: broughtIn(({ validations }) => validations),
 };

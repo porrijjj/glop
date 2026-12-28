@@ -4,6 +4,7 @@ import { EXTENSION, installed, INSTALLED } from '#backend/cache/sample-extension
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import { remove } from '#backend/files/sample.ts';
+import { event } from '#calls/shapes/activity.ts';
 import { Asking } from './ask-all.ts';
 import { Here } from './here.ts';
 
@@ -18,6 +19,10 @@ export const extensionAt = (folder: string, files: string[]): InstalledExtension
   const validations = EXTENSION.validations.map((one) => Object.assign({}, one, { files }));
   return { ...installed({ validations }), folder };
 };
+
+/** The events in an answer about activity. */
+export const eventsIn = ({ lines }: { readonly lines: readonly object[] }) =>
+  lines.map((line) => event.parse(Reflect.get(line, 'event')));
 
 /** `finds` gives other extensions on that computer. */
 export function bakery(finds: Finds = INSTALLED) {

@@ -2,13 +2,11 @@
 import type { Before } from '#backend/calls/does.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { ExtensionHere } from '#backend/cache/setup.ts';
-import type { Change } from '#backend/files/change.ts';
-import * as formats from '#backend/files/formats.ts';
-import { textOf } from '#backend/files/places.ts';
+import type * as formats from '#backend/files/formats.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 import { assetValues } from './asset-values.ts';
-import { checkAsset, extensionFor } from './checked.ts';
 import { idsIn, type Said } from './said.ts';
+import type { Sets } from './values-text.ts';
 
 /** What only an epic or a task can say. */
 const unfit = ({ requestedBy, mentions, branch, pullRequest }: Said) =>
@@ -19,31 +17,26 @@ const unfit = ({ requestedBy, mentions, branch, pullRequest }: Said) =>
     [pullRequest, 'a pull request'],
   ].find(([value]) => value !== undefined)?.[1];
 
-/** The same with what somebody says about it now. */
+/** The same with what somebody says about it now, and what happens to it with that. */
 export function assetWith(
   now: Before,
   here: ExtensionHere,
-  text: formats.Asset,
+  { text, events }: Pick<SavedAsset, 'text' | 'events'>,
   said: Said,
   id?: string,
-): formats.Asset {
+): { readonly text: formats.Asset; readonly sets: Sets } {
   const what = unfit(said);
   if (what !== undefined) throw new Refused(`${text.name} is an asset; only epics and tasks can have ${String(what)}`);
   const { rename, description, epics, properties } = said;
+  const values = properties && assetValues(now, here, { text, events }, properties, id);
   return {
-    ...text,
-    ...(rename !== undefined && { name: rename }),
-    ...(description !== undefined && { about: description }),
-    ...(epics && { epics: idsIn(now, epics, 'epic') }),
-    ...(properties && assetValues(now, here, text, properties, id)),
+    text: {
+      ...text,
+      ...(rename !== undefined && { name: rename }),
+      ...(description !== undefined && { about: description }),
+      ...(epics && { epics: idsIn(now, epics, 'epic') }),
+      ...values?.says,
+    },
+    sets: values?.sets ?? [],
   };
-}
-
-export function setAsset(now: Before, saved: SavedAsset, said: Said, all: Change): void {
-  const here = extensionFor(now, saved);
-  all.edit(formats.asset, textOf('assets', saved.place), (before) => {
-    const text = assetWith(now, here, before, said, saved.id);
-    checkAsset(now, here, { ...saved, text }, saved);
-    return text;
-  });
 }
