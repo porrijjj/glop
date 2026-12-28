@@ -3,7 +3,7 @@ import type { Now } from '#backend/cache/now.ts';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import type { Change } from '#backend/files/change.ts';
-import { put, remove, taskNamed } from '#backend/files/sample.ts';
+import { fill, put, remove, taskNamed } from '#backend/files/sample.ts';
 import { change } from '#backend/files/save.ts';
 import { Here } from './here.ts';
 import { THREAD } from './looking-program.ts';
@@ -105,4 +105,34 @@ test('a cache that turns out to be damaged during a look is made again too', asy
   change(root, add('Rye'));
   await until(here, 'Rye');
   await expect(Promise.all(looks)).resolves.toHaveLength(2);
+});
+
+test('a change waits for the look that goes on after something was lost, and needs no other one after that', async () => {
+  // The first look is over at once and says that something was lost, and a third one would never end
+  const { root, here } = opened((folder) =>
+    program(
+      folder,
+      `import { parentPort } from 'node:worker_threads';
+      const say = parentPort.postMessage.bind(parentPort);
+      let looks = 0;
+      parentPort.postMessage = (said) => {
+        if (!('looked' in said)) return say(said);
+        looks += 1;
+        if (looks === 1) [said, { heard: new Map(), isLost: true }].forEach((one) => say(one));
+        if (looks === 2) setTimeout(say, 500, said);
+      };
+      await import(${JSON.stringify(`file:///${THREAD.replaceAll('\\', '/')}`)});`,
+    ),
+  );
+  await here.look('bakery');
+  await pause(100); // until that is heard
+  const look = here.look('bakery');
+  await pause(200); // it has seen all files by then, so it misses what somebody adds by hand
+  fill(root, add('Rye'));
+  const known = await here.change('bakery', (now) => {
+    const before = names(now);
+    return () => before;
+  });
+  expect(known).toContain('Rye');
+  await look;
 });
