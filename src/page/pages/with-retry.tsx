@@ -1,12 +1,10 @@
-/** Why something on a website could not be read, with a button beside it while asking again can change that. */
+/** The button that asks a website once more, while that can change why something could not be read. */
 import { useRetryLibraries } from '#page/data/settings.ts';
 import { Button } from '#page/pieces/button.tsx';
 import { handsFocusTo } from '#page/pieces/refocus.ts';
 import { Failed } from './updates.tsx';
 
-interface Props {
-  why: string;
-  canRetry: boolean;
+interface RetryProps {
   isRetrying: boolean;
   onRetry: () => void;
 }
@@ -14,18 +12,11 @@ interface Props {
 /** The button goes once it has worked. */
 const toField = handsFocusTo((around) => around.closest('[popover], dialog')?.querySelector('input'));
 
-export const WithRetry = ({ why, canRetry, isRetrying, onRetry }: Props) => (
-  <div className="flex items-center gap-2">
-    <div className="min-w-0 flex-1">
-      <Failed why={why} />
-    </div>
-    {canRetry && (
-      <span ref={toField}>
-        {/* It stays on meanwhile, so it keeps the focus when it fails again */}
-        <Button onClick={onRetry}>{isRetrying ? 'Retrying…' : 'Retry'}</Button>
-      </span>
-    )}
-  </div>
+/** It stays on meanwhile, so it keeps the focus when it fails again. */
+export const Retry = ({ isRetrying, onRetry }: RetryProps) => (
+  <span ref={toField}>
+    <Button onClick={onRetry}>{isRetrying ? 'Retrying…' : 'Retry'}</Button>
+  </span>
 );
 
 interface LibraryProps {
@@ -35,9 +26,16 @@ interface LibraryProps {
   canRetry: boolean;
 }
 
-/** The same for libraries. */
+/** Why libraries could not be read. There is room for the button beside it. */
 export function LibraryFailed({ failed, why, canRetry }: LibraryProps) {
   const { isRetrying, retry } = useRetryLibraries();
   if (failed !== undefined || why === undefined) return <Failed why={failed} />;
-  return <WithRetry why={why} canRetry={canRetry} isRetrying={isRetrying} onRetry={retry} />;
+  return (
+    <div className="flex items-center gap-2">
+      <div className="min-w-0 flex-1">
+        <Failed why={why} />
+      </div>
+      {canRetry && <Retry isRetrying={isRetrying} onRetry={retry} />}
+    </div>
+  );
 }

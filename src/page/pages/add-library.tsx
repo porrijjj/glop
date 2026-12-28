@@ -6,7 +6,7 @@ import { Panel, useOpen } from '#page/pieces/panel.tsx';
 import { SkeletonLine, Skeleton } from '#page/pieces/skeleton.tsx';
 import { deedOf } from './extension-rows.tsx';
 import { Failed } from './updates.tsx';
-import { WithRetry } from './with-retry.tsx';
+import { Retry } from './with-retry.tsx';
 
 export const ADD = 'Add library';
 
@@ -92,10 +92,7 @@ function Form({ adding }: { adding: ReturnType<typeof useAddingLibrary> }) {
       <div>
         <div aria-live="polite" className="not-empty:mb-3">
           {found && <Found name={found.name} extensions={found.extensions} isChanged={adding.changed === address} />}
-          <Failed why={adding.failed} />
-          {adding.failed === undefined && failed !== undefined && (
-            <WithRetry why={failed} canRetry={canRetry} isRetrying={false} onRetry={read} />
-          )}
+          <Failed why={adding.failed ?? failed} />
           {isReading && <FoundComing />}
         </div>
         <p className="text-1 text-soft">Only add libraries you trust.</p>
@@ -104,6 +101,7 @@ function Form({ adding }: { adding: ReturnType<typeof useAddingLibrary> }) {
         <Button onClick={(event) => event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover()}>
           Cancel
         </Button>
+        {adding.failed === undefined && failed !== undefined && canRetry && <Retry isRetrying={false} onRetry={read} />}
         {/* It stays on while it sends, or the browser couldn't give the focus back to what opened this */}
         <Button
           look="main"
