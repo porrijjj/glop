@@ -1,7 +1,13 @@
 /** The project that the examples are of. Nobody has it: it is only what the pieces are told of any project. */
 import { project, type Setup } from '#page/for-pieces.ts';
 
-const WORK = { status: 'status', who: 'assignee', facts: ['priority', 'place', 'due'], strip: 'progress', end: 'at' };
+const WORK = {
+  status: 'status',
+  who: 'assignee',
+  facts: ['epic', 'priority', 'place', 'due'],
+  strip: 'progress',
+  end: 'at',
+};
 
 const SETUP = project.gives.parse({
   version: '1',
