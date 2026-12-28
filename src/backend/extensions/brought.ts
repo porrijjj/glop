@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { Drawing } from '#backend/files/drawn.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import type { FileType } from '#backend/files/file-type.ts';
-import { type Brought, OWN_FOR_PAGE } from '#backend/files/for-page.ts';
+import { type Brought, iconsOf, OWN_FOR_PAGE } from '#backend/files/for-page.ts';
 import { wholeId } from '#backend/rules/whole-ids.ts';
 import { type Draws, isFile, missingOf, missingOfDrawn } from './missing.ts';
 import { hashOf } from './source.ts';
@@ -91,6 +91,7 @@ export function broughtBy(all: readonly Brings[], own: readonly Brings[]): Broug
   );
   return {
     own: own.map(({ id }) => id),
+    icons: all.flatMap(iconsOf),
     types: all.flatMap((one) => typesIn(one, own.includes(one))),
     views: [...OWN_FOR_PAGE.views, ...views],
     sections: [...OWN_FOR_PAGE.sections, ...sections],

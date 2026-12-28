@@ -16,7 +16,7 @@ const TAGS: TagGroup = {
   id: OURS.id,
   name: OURS.name,
   about: '',
-  ...(OURS.icon && { icon: OURS.icon }),
+  ...(OURS.icon !== undefined && { icon: OURS.icon }),
   several: OURS.several?.includes('asset') === true,
 };
 

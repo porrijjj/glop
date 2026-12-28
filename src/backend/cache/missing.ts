@@ -19,7 +19,15 @@ export const extensionsIn = (names: readonly string[]): string[] => [
 
 const ASSET_TYPE = 'asset-type';
 /** The IDs of what a tab shows. A value can have a sign of these in it by itself, such as a branch, so only asset types count. */
-function namedIn({ views = [], data = '', nest = [], group = '', sort = '', filter = {}, picked = {} }: SavedTab) {
+function namedIn({
+  views = [],
+  data = '',
+  nest = [],
+  group = '',
+  sort = '',
+  filter = {},
+  picked = {},
+}: Omit<SavedTab, 'icon'>) {
   const [owner, list] = data.split('.');
   return [
     ...views,
@@ -35,16 +43,15 @@ function namedIn({ views = [], data = '', nest = [], group = '', sort = '', filt
 
 type Named = readonly (readonly [extension: string, type: string])[];
 
-/** The extensions that each property and each tab of the project names. */
-const namedBySettings = ({ properties, pages }: Shared): Named => [
-  ...(properties?.properties ?? [])
-    .filter(({ kind }) => isWhole(kind))
-    .map(({ kind }) => [extensionOf(kind), 'property'] as const),
-  ...(pages?.pages ?? []).flatMap(({ filter, tabs }) =>
-    tabs.flatMap((tab) => {
-      const names = [...namedIn(tab), ...namedIn({ ...tab, filter: filter ?? {} })];
-      return extensionsIn(names).map((id) => [id, 'tab'] as const);
-    }),
+const named = (type: string, names: readonly string[]): Named => extensionsIn(names).map((id) => [id, type] as const);
+
+/** The extensions that each property, tag group, page and tab of the project names. */
+const namedBySettings = ({ properties, tags, pages }: Shared): Named => [
+  ...(properties?.properties ?? []).flatMap(({ kind, icon = '' }) => named('property', [kind, icon])),
+  ...Array.from(tags.values()).flatMap(({ icon }) => named('tag group', [icon ?? ''])),
+  ...(pages?.pages ?? []).flatMap(({ icon = '' }) => named('page', [icon])),
+  ...(pages?.pages ?? []).flatMap(({ filter = {}, tabs }) =>
+    tabs.flatMap((tab) => named('tab', [tab.icon ?? '', ...namedIn(tab), ...namedIn({ ...tab, filter })])),
   ),
 ];
 
@@ -60,7 +67,7 @@ const namedByRecords = (db: Database): Row[] =>
 /** What names it. What records do comes before what only the settings of the project do. */
 const TYPES = [
   ['asset', 'epic', 'task'],
-  ['tab', 'property'],
+  ['page', 'tab', 'property', 'tag group'],
 ];
 const MANY: Readonly<Record<string, string>> = { property: 'properties' };
 const counted = (type: string, count: number) => `${count} ${count === 1 ? type : (MANY[type] ?? `${type}s`)}`;

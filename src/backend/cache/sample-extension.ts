@@ -67,6 +67,7 @@ export const installed = (other: object = {}): InstalledExtension =>
 const all: Installed = {
   extensions: [installed()],
   own: [],
+  icons: [],
   types: [
     {
       id: 'cakes/recipe',

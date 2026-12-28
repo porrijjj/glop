@@ -3,9 +3,9 @@
  * same of themselves, and nothing else in Glopper knows one by its name to find out how it works.
  */
 import { z } from 'zod';
-import { iconName } from '#calls/shapes/icons.ts';
 import { type Drawing, inFolder, isInOneFolder, notInOneFolder } from './drawn.ts';
 import type { Entry } from './entries.ts';
+import { anyIcon } from './icon.ts';
 import { anyWord, text, word } from './pieces.ts';
 
 export const view = z
@@ -13,7 +13,7 @@ export const view = z
     id: word,
     /** What people call it, such as "Board". */
     name: text,
-    icon: iconName,
+    icon: anyIcon,
     /** The view it stands right after or before where a tab has both, such as `board` or `flags/pennants`. */
     after: anyWord.exactOptional(),
     before: anyWord.exactOptional(),

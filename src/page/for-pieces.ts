@@ -3,7 +3,7 @@
  * want more than `for-extensions.ts` has. Their code gets it as `glopper/pieces`, which is only loaded once some code asks
  * for it. Nothing here is promised: with any new version of Glopper a piece can be another one or be gone.
  */
-export { type IconName, iconName } from '#calls/shapes/icons.ts';
+export { anyIcon, chosenIcon, type IconName, iconName, plainIcon } from '#calls/shapes/icons.ts';
 export * from './pieces/absent.tsx';
 export * from './pieces/again.ts';
 export * from './pieces/button-looks.ts';

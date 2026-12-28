@@ -35,6 +35,7 @@ export const projectFor =
         const { id, name, icon, lines, opens } = view;
         return { id, name, icon, lines, ...(opens && { opens }), ...drawnBy(view) };
       }),
+      icons: Object.fromEntries(setup.icons.map(({ id, drawings }) => [id, drawings])),
       fileTypes: types.map((type) => fileTypeOf(type, now.wrongTypes)),
       notices: [...aboutYou, ...notices.map(say)],
       shut: [...now.shutNotices],

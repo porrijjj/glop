@@ -7,8 +7,8 @@
  */
 import { z } from 'zod';
 import { address, pullRequest } from '#calls/shapes/address.ts';
-import { chosenIcon } from '#calls/shapes/icons.ts';
 import { EDITION } from './edition.ts';
+import { pillIcon } from './icon.ts';
 import { saved } from './json.ts';
 import { property } from './property.ts';
 import {
@@ -70,7 +70,7 @@ const filter = z.record(anyWord, z.union([choice, z.array(choice)]));
 export const tab = z.strictObject({
   id: word,
   name: text,
-  icon: word.exactOptional(),
+  icon: anyWord.exactOptional(),
   /** Those it offers, starting with the first. */
   views: z.array(anyWord).min(1).exactOptional(),
   data: data.exactOptional(),
@@ -95,7 +95,7 @@ export const tab = z.strictObject({
 const page = z.strictObject({
   id: word,
   name: text,
-  icon: word.exactOptional(),
+  icon: anyWord.exactOptional(),
   /** What all of its tabs are about. A tab that says something else about the same property counts for itself. */
   filter: filter.exactOptional(),
   tabs: z.array(tab).min(1),
@@ -131,7 +131,7 @@ export const tagGroup = saved(
   z.strictObject({
     name: text,
     about: text.nullable(),
-    icon: chosenIcon.nullable(),
+    icon: pillIcon.nullable(),
     several: z.boolean(),
     tags: z.array(z.strictObject({ id: word, name: text, about: text })),
     deleted,

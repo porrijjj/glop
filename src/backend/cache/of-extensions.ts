@@ -37,7 +37,7 @@ const ofGroup = ({ id, name, about, icon }: TagGroup, tags: readonly Tag[]): Pro
   name,
   kind: 'choice',
   ...(about !== '' && about !== name && { about }),
-  ...(icon && { icon }),
+  ...(icon !== undefined && { icon }),
   choices: tags,
 });
 

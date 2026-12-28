@@ -33,7 +33,7 @@ Each page contains one or more tabs, and each tab displays records in one or mor
 - `filter` defines which records belong on the tab and cannot be removed in the dashboard.
 - `picked` sets the filters the tab starts with, which can be changed in the dashboard. Each takes a list, such as `{ "status": ["in-review"] }`.
 - Use `me` in `filter` or `picked` for the current user. For example, `"filter": { "assignee": "me" }` shows each user their own work. It works for any user property.
-- Extensions can add custom [views](guides/extending.md#views).
+- Extensions can add custom [views](guides/extending.md#views) and [icons](guides/extending.md#icons).
 
 ## Statuses
 

@@ -5,6 +5,9 @@
   "version": "0.0.0",
   "about": "Draws flags, shows records as pennants and task priority as signal flags, and adds Flag colors, Crew, and Flagship properties.",
   "needs": [{ "id": "glopper", "version": "0.0.0" }],
+  "icons": {
+    "pennant": { "24": "M5.250 20.250V3.750L18.750 8.250 5.250 12.750", "13": "M3.500 11.500v-10l7 3-7 3" }
+  },
   "file_types": [
     {
       "id": "flag",
@@ -21,7 +24,7 @@
     {
       "id": "pennants",
       "name": "Pennants",
-      "icon": "flag",
+      "icon": "flags/pennant",
       "after": "grid",
       "lines": "groups",
       "opens": "over",

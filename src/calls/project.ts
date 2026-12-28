@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { call, inProject, version, worksAs } from './call.ts';
 import { tool, validation as provable } from './shapes/asset.ts';
-import { iconName } from './shapes/icons.ts';
+import { anyIcon, drawings } from './shapes/icons.ts';
 import { choiceId, fileTypeId, propertyId, typeId, words, workflowId } from './shapes/ids.ts';
 import { names, row, user } from './shapes/records.ts';
 
@@ -31,7 +31,7 @@ const property = z.object({
   /** What a tag group is for. */
   about: z.string().exactOptional(),
   /** That of its pills, or of the one type that all records it names are of. */
-  icon: iconName.exactOptional(),
+  icon: anyIcon.exactOptional(),
   /** The color of its pills. Left out when it isn't shown as pills, such as a status or a name. */
   color: z.string().exactOptional(),
   /** Its choices are the names of things, such as users, and not labels. */
@@ -50,7 +50,7 @@ const property = z.object({
 const tab = z.object({
   id: z.string(),
   name: z.string(),
-  icon: iconName.exactOptional(),
+  icon: anyIcon.exactOptional(),
   /** The IDs of the views it offers, always in the same order, and the one it starts with. */
   views: z.array(z.string()),
   first: z.string(),
@@ -77,7 +77,7 @@ const section = z.object({
 const view = z.object({
   id: z.string(),
   name: z.string(),
-  icon: iconName,
+  icon: anyIcon,
   /**
    * How the records stand in it: in groups one after another, in columns side by side, or in days, which are for what
    * happened. One with none shows something else, and is the only view of its tab.
@@ -95,7 +95,7 @@ const type = z.object({
   article: z.enum(['a', 'an']),
   /** What several are called, as in the middle of a sentence. */
   many: z.string(),
-  icon: iconName,
+  icon: anyIcon,
   /** What stands for one: its cover, or the face of a user. */
   picture: z.enum(['cover', 'face']),
   /** What its description is called where that is a column of a table. Left out when it is none. */
@@ -123,7 +123,7 @@ export const project = call({
      */
     you: user.nullable(),
     users: z.array(user),
-    pages: z.array(z.object({ id: z.string(), name: z.string(), icon: iconName.exactOptional(), tabs: z.array(tab) })),
+    pages: z.array(z.object({ id: z.string(), name: z.string(), icon: anyIcon.exactOptional(), tabs: z.array(tab) })),
     /** Where it opens. Without a tab, at the first one of the page. */
     opens: z.object({ page: z.string(), tab: z.string().exactOptional() }),
     /** Those that Details can have, for every type of record, in the order they stand in. */
@@ -135,12 +135,14 @@ export const project = call({
     workflow: z.array(z.object({ id: workflowId, name: z.string(), tone, weak: z.boolean().exactOptional() })),
     /** All that a tab can have, in the order it offers them. */
     views: z.array(view),
+    /** The drawings of each icon that its extensions bring, by its whole name, such as `flags/pennant`. */
+    icons: z.record(z.string(), drawings),
     /** What files can be. One that none of them knows is any other file. */
     fileTypes: z.array(
       z.object({
         id: fileTypeId,
         name: z.string(),
-        icon: iconName,
+        icon: anyIcon,
         /** Left out when the page can't show it. */
         drawn: drawn.exactOptional(),
       }),

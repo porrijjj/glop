@@ -67,6 +67,10 @@ export const isLostIn = (lost: readonly Problem[], place: string): boolean =>
 /** What to say of something that only this file could tell, such as `Status is`. */
 export const unread = (what: string, place: string): string => `${what} unavailable because ${place} could not be read`;
 
+/** Why nobody can say where a task stands. None while the statuses can be read. */
+export const whyNoStatus = (lost: readonly Problem[]): string | undefined =>
+  isLostIn(lost, places.STATUSES) ? unread('Status is', places.STATUSES) : undefined;
+
 const inFolder = (all: Iterable<string>, folder: string) => [...all].filter((place) => place.startsWith(`${folder}/`));
 
 class Reader {
