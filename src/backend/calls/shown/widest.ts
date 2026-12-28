@@ -1,5 +1,6 @@
 /** What decides how much room the columns of a list need. */
 import type { Heading } from '#backend/cache/arrange.ts';
+import type { Columns } from '#backend/cache/columns.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { definitions } from '#backend/rules/definitions.ts';
 import type { Mentioned } from './names.ts';
@@ -12,12 +13,12 @@ export function widest(
   now: Now,
   items: readonly number[],
   headings: readonly Heading[],
+  hasCover: Columns['hasCover'],
 ): 'cover' | 'face' | 'icon' | null {
   // All records that one property names are of one type, and so are users wherever a list has them
   const heads = new Map(
     headings.flatMap(({ value, item }) => (value && item !== undefined ? [[value.property, item]] : [])),
   );
-  const { hasCover } = now.all.columns;
   if (items.some(hasCover) || [...heads.values()].some(hasCover)) return 'cover';
   const some = [...items.slice(0, 1), ...heads.values()];
   if (some.length === 0) return null;

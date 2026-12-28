@@ -31,12 +31,14 @@ export type Option = Choice & { readonly item?: number };
 
 interface More {
   /** Leaves only some of them, such as those that a record has under it. */
-  readonly belongs?: readonly Test[];
+  readonly belongs?: Test | undefined;
   /** What stands inside others, such as replies in a comment. */
   readonly within?: ReadonlyMap<number, readonly number[]> | undefined;
   /** The ID of whoever asks, if anybody knows. */
   readonly me?: string | undefined;
   readonly withNames?: (says: string) => string; // puts the names into what an event says
+  /** Those of the whole project, when `columns` has only some items. One can pick whatever anything in there says. */
+  readonly whole?: Columns;
 }
 
 export class Gathered {
@@ -47,20 +49,24 @@ export class Gathered {
   #items: readonly number[] | undefined;
   readonly #isOne: Test;
   readonly asks: Asks;
-  readonly #me: string | undefined;
+  readonly #more: More;
   readonly #options = new Map<string, readonly Option[]>();
   readonly #used = new Map<string, ReadonlyMap<Fact, number>>();
 
   constructor(columns: Columns, collection: Collection, tab: Tab, more: More = {}) {
-    const { belongs = [], within = new Map(), me, withNames = String } = more;
+    const { belongs = () => true, within = new Map(), me, withNames = String } = more;
     this.columns = columns;
     this.tab = tab;
     this.collection = collection;
-    this.#me = me;
+    this.#more = more;
     this.withNames = withNames;
     this.asks = new Asks({ tab, property: (id) => this.property(id), column: this.column, me, within });
-    this.#isOne = every([this.asks.found(), ...belongs]);
+    this.#isOne = every([this.asks.found(), belongs]);
   }
+
+  /** Those of them that a test leaves. */
+  only = (belongs: Test): Gathered =>
+    new Gathered(this.columns, this.collection, this.tab, { ...this.#more, within: undefined, belongs });
 
   /** All of them, in order. */
   get items(): readonly number[] {
@@ -75,11 +81,9 @@ export class Gathered {
   /** Everything in the collection. */
   #all = (): readonly number[] => this.columns.inOrder(this.collection.kinds);
 
-  column = (property: string): ReturnType<Columns['column']> => {
+  column = (property: string, columns = this.columns): ReturnType<Columns['column']> => {
     const { ofRecord } = this.property(property) ?? {};
-    return ofRecord === undefined
-      ? this.columns.column(property, this.collection.kinds)
-      : this.columns.ofRecords(ofRecord);
+    return ofRecord === undefined ? columns.column(property, this.collection.kinds) : columns.ofRecords(ofRecord);
   };
 
   property(id: string | undefined): Property | undefined {
@@ -144,9 +148,6 @@ export class Gathered {
     const { id, choices, from } = property;
     const { db } = this.columns;
     if (choices) return this.#declared(property);
-    // Whatever the items of the collection say, which can be a record too. A tab may gather none that says it
-    const column = this.column(id);
-    const used = column.used();
     if (from !== undefined)
       return db
         .all<[string, string, number]>(
@@ -154,6 +155,9 @@ export class Gathered {
           from,
         )
         .map(([record, name, item]) => ({ id: record, name, item }));
+    // Whatever the items of the collection say, which can be a record too. A tab may gather none that says it
+    const column = this.column(id, this.#more.whole);
+    const used = column.used();
     const rows = db.all<[string, string, number]>(
       'select id, name, n from items where id in (select value from json_each(?))',
       JSON.stringify(used.map(([, value]) => value)),
@@ -232,7 +236,8 @@ export class Gathered {
   isForMe(property: Property): boolean {
     const only = this.tab.filter.get(property.id);
     return (
-      isOfUsers(property) && (!only || this.asks.meant(property.id, only).some((id) => [ME.id, this.#me].includes(id)))
+      isOfUsers(property) &&
+      (!only || this.asks.meant(property.id, only).some((id) => [ME.id, this.#more.me].includes(id)))
     );
   }
 

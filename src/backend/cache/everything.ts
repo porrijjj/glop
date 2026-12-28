@@ -1,17 +1,20 @@
 /** Every page, tab and section of a project with the records in it, as long as nothing changes. */
 import type { Collection } from './collections.ts';
-import type { Columns } from './columns.ts';
+import { Columns } from './columns.ts';
 import { Gathered } from './gathered.ts';
 import { Lately } from './lately.ts';
 import { type Opens, type Page, pagesOf, unknownPlace } from './pages.ts';
 import { Refused } from './refused.ts';
-import { belongsTo, cutPlace, listsOf, repliesIn, type Section } from './sections.ts';
+import { belongingTo, besideEvents, cutPlace, listsOf, repliesIn, type Section } from './sections.ts';
 import type { WholeSetup } from './setup.ts';
 import { withNames } from './said-names.ts';
 import { type Tab, tabFrom } from './tabs.ts';
 
 /** As many as a page has on screen at once, and some more to go back to. */
 export const MOST = 20;
+
+/** Up to this many, what belongs to a record is read by itself, instead of everything there is of its kind. */
+const FEW = 5000;
 
 /** What somebody looks through when they name no tab. */
 const EVERYTHING = { id: 'all', name: 'All', data: 'work', nest: ['records'], sort: '-at' };
@@ -55,8 +58,8 @@ export class Everything {
     return found;
   }
 
-  #gather(tab: Tab, me: string | undefined, belongs: readonly ReturnType<typeof belongsTo>[] = []): Gathered {
-    return new Gathered(this.columns, this.#collection(tab), tab, { belongs, me, withNames: this.withNames });
+  #gather(tab: Tab, me: string | undefined): Gathered {
+    return new Gathered(this.columns, this.#collection(tab), tab, { me, withNames: this.withNames });
   }
 
   /** What belongs to a record in a section of Details, or in a tab beside it. */
@@ -64,12 +67,15 @@ export class Everything {
     return this.#gathered.get(JSON.stringify([`${record}/${section.tab.id}`, me]), () => {
       const collection = this.#collection(section.tab);
       const replies = collection.happened ? repliesIn(this.columns, record) : undefined;
-      const belongs = belongsTo(record, section, collection, this.columns, replies);
-      return new Gathered(this.columns, collection, section.tab, {
-        belongs: [belongs],
+      const belonging = belongingTo(record, section, collection, this.columns, replies);
+      const { db } = this.columns;
+      const few = () => new Columns(db, replies ? besideEvents(db, belonging, replies) : belonging);
+      return new Gathered(belonging.size > FEW ? this.columns : few(), collection, section.tab, {
+        belongs: (item) => belonging.has(item),
         within: replies,
         me,
         withNames: this.withNames,
+        whole: this.columns,
       });
     });
   }
@@ -96,7 +102,7 @@ export class Everything {
       const own = all ?? this.gathered({ me });
       const wanted = new Set(records);
       const here = new Set(own.items.filter((item) => wanted.has(this.columns.id(item))));
-      return this.#gather(own.tab, me, [(item) => here.has(item)]);
+      return own.only((item) => here.has(item));
     });
   }
 }

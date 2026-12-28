@@ -21,7 +21,9 @@ export function upwards(items: readonly number[]): Int32Array {
 export class Numbers {
   #all = new Int32Array(1024).fill(NOTHING);
 
-  get = (item: number): number => this.#all[item] ?? NOTHING;
+  get(item: number): number {
+    return this.#all[item] ?? NOTHING;
+  }
 
   set(item: number, value: number): void {
     if (item >= this.#all.length) {
@@ -37,11 +39,10 @@ export class Numbers {
    * several times as fast as `for of`, which counts with 100,000 records in every column.
    */
   widest(items: Int32Array, room: (value: number, item: number) => number): number | undefined {
-    const all = this.#all;
     let [widest, most] = [NOTHING, -Infinity];
     for (let at = 0; at < items.length; at += 1) {
       const item = items[at] ?? 0;
-      const value = all[item] ?? NOTHING;
+      const value = this.get(item);
       if (value === NOTHING) continue;
       const own = room(value, item);
       if (own <= most) continue;

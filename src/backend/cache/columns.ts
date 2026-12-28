@@ -6,6 +6,7 @@ import { byCharacter } from '#backend/rules/lists.ts';
 import { ColumnOfRecords } from './column-of-records.ts';
 import { Column } from './column.ts';
 import type { Database, Fact, Value } from './database.ts';
+import { FewNumbers } from './few-numbers.ts';
 import { type Kind, WORK } from './item.ts';
 import { changedSince, versionOf } from './notes.ts';
 import { NOTHING, Numbers } from './numbers.ts';
@@ -42,9 +43,27 @@ export class Columns {
   /** What the records say, by the property. Made again after each change. */
   readonly #ofRecords = new Map<string, Column>();
 
-  constructor(db: Database) {
+  /** The only items that anybody asks about, as JSON. */
+  readonly #only: string | undefined;
+
+  /** Without `only` it is about all items. With it, nobody brings in what changed, so it is only good for one version. */
+  constructor(db: Database, only?: Iterable<number>) {
     this.db = db;
     this.#version = versionOf(db);
+    this.#only = only && JSON.stringify([...only]);
+    if (only) this.#lengths = new FewNumbers();
+  }
+
+  /** What `where` finds among the items that this is about. */
+  #rows<Of extends Value[]>(what: string, where: string, values: readonly Value[], order = ''): Of[] {
+    if (this.#only === undefined) return this.db.all<Of>(`${what} where ${where} ${order}`, ...values);
+    const only = 'n in (select value from json_each(?))';
+    return this.db.all<Of>(`${what} where ${where} and ${only} ${order}`, ...values, this.#only);
+  }
+
+  /** With a plus, SQLite goes to each of a few items, instead of through everything of a kind. */
+  get #kind(): string {
+    return this.#only === undefined ? 'kind' : '+kind';
   }
 
   /** Also of one that no list asked for, such as a user whose name is a heading. */
@@ -58,7 +77,9 @@ export class Columns {
   /** Which of some items has the longest name. */
   longestName = (items: Int32Array): number | undefined => this.#lengths.widest(items, (length) => length);
 
-  hasCover = (item: number): boolean => this.#covers.has(item);
+  /** Also of one that isn't in any list, such as a record that is only a heading. */
+  hasCover = (item: number): boolean =>
+    this.#known[item] ? this.#covers.has(item) : this.found("n = ? and row->'$.cover' is not null", item).has(item);
 
   #know([item, id, kind, order, length, hasCover]: Row): void {
     this.#known[item] = { id, kind, order };
@@ -72,9 +93,11 @@ export class Columns {
     const key = kinds.join(' ');
     const known = this.#inOrder.get(key);
     if (known) return known;
-    const rows = this.db.all<Row>(
-      `select ${ROW} from items where kind in (${marks(kinds)}) order by sort, id`,
-      ...kinds,
+    const rows = this.#rows<Row>(
+      `select ${ROW} from items`,
+      `${this.#kind} in (${marks(kinds)})`,
+      kinds,
+      'order by sort, id',
     );
     for (const row of rows) this.#know(row);
     const items = rows.map(([item]) => item);
@@ -89,12 +112,14 @@ export class Columns {
     this.#columns.set(key, own);
     const known = own.get(property);
     if (known) return known;
-    const column = new Column();
+    const column = this.#empty();
+    const where = 'kind = ? and property = ?';
     for (const kind of kinds)
-      for (const [item, value] of this.db.all<[number, Fact]>(
-        'select n, value from facts where kind = ? and property = ? order by n, place',
-        kind,
-        property,
+      for (const [item, value] of this.#rows<[number, Fact]>(
+        'select n, value from facts',
+        where,
+        [kind, property],
+        'order by n, place',
       ))
         column.add(item, value);
     own.set(property, column);
@@ -113,12 +138,18 @@ export class Columns {
     return column;
   }
 
+  #empty = (): Column => new Column(this.#only === undefined ? new Numbers() : new FewNumbers());
+
   #recordOf = (event: number): string =>
     this.db.all<[string]>('select record from items where n = ?', event)[0]?.[0] ?? '';
 
   #records(): Column {
-    const about = new Column();
-    for (const [item, id] of this.db.all<[number, string]>("select n, record from items where kind = 'activity'"))
+    const about = this.#empty();
+    for (const [item, id] of this.#rows<[number, string]>(
+      'select n, record from items',
+      `${this.#kind} = 'activity'`,
+      [],
+    ))
       about.add(item, id);
     return about;
   }
