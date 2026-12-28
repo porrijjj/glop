@@ -14,9 +14,9 @@ const OWN = idsOf(OF_GLOPPER);
 export const inOrder = (values: Iterable<readonly [string, Values[string]]>): Values =>
   Object.fromEntries([...values].toSorted(([a], [b]) => OWN.indexOf(a) - OWN.indexOf(b) || byCharacter(a, b)));
 
-/** For a new record, one for all that it can have, without a value. What has a history is only in what happened. */
+/** For a new record, one for all that it can have, without a value. What Activity shows is only in what happened. */
 export const withoutValues = ({ withOwn: all }: AddedProperties, type: string): Values =>
-  inOrder(all.flatMap(({ id, from, history }) => (from[type] === 'saved' && !history ? [[id, null] as const] : [])));
+  inOrder(all.flatMap(({ id, from, activity }) => (from[type] === 'saved' && !activity ? [[id, null] as const] : [])));
 
 interface New {
   readonly type: string;

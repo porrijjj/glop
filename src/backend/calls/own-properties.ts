@@ -10,7 +10,7 @@ export const ownProperties = OF_GLOPPER.map(({ id, name, types, from, several = 
   const repeated = several.filter((type) => saved.includes(type));
   const more = [
     ...(repeated.length > 0 ? [`Can be repeated for ${manyOf(repeated)}`] : []),
-    ...(required === true ? [`Required for new ${manyOf(saved)}`] : []),
+    ...(required === true ? ['Required when adding'] : []),
   ];
   return { id, help: [`${name}, for ${manyOf(saved)}`, ...more].join('. ') };
 });

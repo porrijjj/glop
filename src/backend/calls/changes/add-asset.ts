@@ -13,7 +13,7 @@ type Takes = Omit<TakesOf<'add'>, 'type'>;
 /** Gives its ID. */
 export function addAsset(now: Before, takes: Takes, all: Change): string {
   const { name, assetType, folder: called, status, assets } = takes;
-  if ((status ?? assets) !== undefined) throw new Refused('Assets cannot hold other assets or set a manual status');
+  if ((status ?? assets) !== undefined) throw new Refused('Assets cannot hold other assets or have a manual status');
   if (assetType === undefined) throw new Refused(`Choose an asset type for ${name}`, 'assetType');
   if (called === undefined) throw new Refused(`Specify a folder for ${name}`, 'folder');
   const kind = assetTypeCalled(now, assetType);

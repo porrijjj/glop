@@ -53,7 +53,7 @@ test.each<[object, string]>([
   ],
   [
     one('number', { event: 'saved' }),
-    'types.event: only epic, task, asset, and user can have saved values. Calculate it or remove it',
+    'types.event: only epic, task, asset, and user can have saved values. Calculate the value or remove this type',
   ],
   [
     one('number', { tool: { count: { by: 'crew' } } }),

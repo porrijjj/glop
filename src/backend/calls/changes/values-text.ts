@@ -48,7 +48,7 @@ export function valuesWith(now: Before, saved: Saying, said: Iterable<readonly [
       throw new Refused(holdsItself(property.name, record.itself.name));
     const [first = null] = own;
     const after = isSeveral && first !== null ? own : first;
-    if (property.history === true || Object.hasOwn(happened, property.id)) happens(property.id, after);
+    if (property.activity === true || Object.hasOwn(happened, property.id)) happens(property.id, after);
     else all.set(property.id, after);
   }
   return { properties: inOrder(all), sets: [...sets.values()] };

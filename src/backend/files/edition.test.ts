@@ -22,6 +22,6 @@ test('the edition rises with the first change since the last release to what is 
   const says = createHash('sha256').update(JSON.stringify(schemas)).digest('hex');
   expect(
     EDITION > RELEASED.edition,
-    `Glopper saves something else than edition ${RELEASED.edition} did, so raise EDITION in edition.ts, and the format number of each kind of file (${kinds.map(([name]) => name).join(', ')}) that would no longer be valid or mean something else. What it saves now is ${says}`,
+    `Glopper saves something different from edition ${RELEASED.edition}, so raise EDITION in edition.ts, and the format number of each kind of file (${kinds.map(([name]) => name).join(', ')}) that would no longer be valid or have a different meaning. What it saves now is ${says}`,
   ).toBe(says !== RELEASED.says);
 });

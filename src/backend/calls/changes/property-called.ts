@@ -28,7 +28,7 @@ export function propertyCalled(
   const known = all.filter(({ types }) => types.includes(type));
   const found = calledIn(known, called);
   if (found?.from[type] === 'itself')
-    throw new Refused(`${found.name} of ${aRecord(type)} is always the ${type} itself and cannot be set`);
+    throw new Refused(`${found.name} cannot be set on ${aRecord(type)}; its value is always the ${type} itself`);
   if (found && isCalculated(found, type)) throw new Refused(`${found.name} is calculated and cannot be set`);
   const why = found ? found.fixed : whyWithout(extensionOf(called));
   if (why !== undefined)
@@ -37,11 +37,12 @@ export function propertyCalled(
   const settable = known.filter((one) => !isCalculated(one, type));
   const near = nearest(settable, called);
   const instead = toUse([...others, ...settable.map((one) => one.name)]) || ' (none defined)';
+  const isNone = `is not a property of ${aRecord(type)}`;
   throw new Refused(
-    within(near ? { page: near.name, typed: `--${near.id}` } : '', (one) => {
-      const more = one === '' ? instead : `. Did you mean ${one}?`;
-      return `${called} is not a property of ${aRecord(type)}${more}`;
-    }),
+    {
+      page: `${called} ${isNone}${near ? `. Did you mean ${near.name}?` : instead}`,
+      typed: `--${called} ${isNone}${near ? `. Did you mean --${near.id}?` : instead}`,
+    },
     'properties',
   );
 }

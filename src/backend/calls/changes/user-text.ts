@@ -33,7 +33,7 @@ export function setUser(now: Before, called: string, said: Omit<TakesOf<'set'>, 
   if (instructions !== undefined && !isAgent) throw new Refused(NO_INSTRUCTIONS);
   if (Object.values(rest).some((one) => one !== undefined))
     throw new Refused(
-      `${name} is a user; only the description${isAgent ? ', instructions,' : ''} and properties can be changed`,
+      `${name} is a user; only their description${isAgent ? ', instructions,' : ''} and properties can be changed`,
     );
   editUser(all, id, ({ instructions: before, ...text }) => {
     const after = instructions === undefined ? before : instructions;

@@ -50,7 +50,9 @@ function typeFrom(type: string, said: unknown): From {
   if (!TYPES.includes(type)) return { why: `unknown type. Use ${eitherOf(TYPES)}` };
   const found = valueFrom(said);
   return 'from' in found && found.from === 'saved' && !SAVED.includes(type)
-    ? { why: `only ${new Intl.ListFormat('en-US').format(SAVED)} can have saved values. Calculate it or remove it` }
+    ? {
+        why: `only ${new Intl.ListFormat('en-US').format(SAVED)} can have saved values. Calculate the value or remove this type`,
+      }
     : found;
 }
 

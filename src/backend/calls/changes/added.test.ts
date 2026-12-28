@@ -44,7 +44,7 @@ beforeAll(() => {
   const properties = [
     { id: 'priority', name: 'Priority', types: { task: 'saved' }, kind: 'number' },
     { id: 'paint', name: 'Paint', types: { asset: 'saved' }, kind: 'flags/stripes' },
-    { id: 'glaze', name: 'Glaze', types: { asset: 'saved' }, kind: 'text', history: true },
+    { id: 'glaze', name: 'Glaze', types: { asset: 'saved' }, kind: 'text', activity: true },
     { id: 'talk', name: 'Talk', types: { task: { count: { in: 'comments' } } }, kind: 'number' },
   ];
   put(root, 'glopper/properties.json', JSON.stringify({ format: 2, properties }));
@@ -73,7 +73,7 @@ test('a property that is added to an asset or a task takes only what fits, on th
   await expect(wrong(LANTERN, { priority: 3 })).rejects.toThrow('priority is not a property of an asset. Use Tags');
 });
 
-test('each new value of a property with a history is in Activity, and only the last one counts', async () => {
+test('each new value of a property whose changes are in Activity is there, and only the last one counts', async () => {
   for (const glaze of ['white', 'white', 'gold', null])
     await asking.set({ name: LANTERN, properties: { glaze }, by: 'Ann' });
   await asking.set({ name: LANTERN, properties: { glaze: 'gold' } });

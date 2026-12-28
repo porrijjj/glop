@@ -101,9 +101,9 @@ export interface OwnProperty extends Named {
   /** Nobody can add a record without a value for it. */
   readonly required?: true;
   /** Each change of a value is saved as something that happened, and Activity shows it. */
-  readonly history?: true;
-  /** What Activity says before the new value, and which kind of event that is there, when it isn't what it says of any other. */
-  readonly change?: { readonly kind: 'assigned'; readonly says: string };
+  readonly activity?: true;
+  /** What Activity says before the new value, and which event that is there, when it isn't what it says of any other. */
+  readonly change?: { readonly event: 'assigned'; readonly says: string };
   readonly none?: string;
   readonly icon?: IconName;
   /** The property it stands right before, where a record has that too. */

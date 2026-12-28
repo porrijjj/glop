@@ -27,7 +27,7 @@ export interface RecordProperty extends Omit<Property, 'kind' | 'choices'> {
   /** Nobody can add a record without a value for it. */
   readonly required?: true;
   /** Each change of a value is saved as something that happened, and Activity shows it. */
-  readonly history?: true;
+  readonly activity?: true;
   /** Those of them for which its values are calculated, so nobody can say one. */
   readonly calculated?: readonly string[];
   /** Why nobody can change its values, such as that what they have to be isn't known here. */

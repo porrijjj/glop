@@ -13,10 +13,10 @@ type Set = Placed<Extract<AssetEvent | TaskEvent, { what: 'set' }>>;
 export function setHappening(event: Set, type: string, setup: Setup): Happening | undefined {
   const { id, at, order, who, property: called, value } = event;
   const property = setup.properties.withOwn.find((one) => one.id === called);
-  if (property?.history !== true) return undefined;
+  if (property?.activity !== true) return undefined;
   const { choices, change } = property;
   const name = nameOf('property', called);
-  const own = { id, at, order, ...(who && { who }), kind: change?.kind ?? ('property' as const) };
+  const own = { id, at, order, ...(who && { who }), kind: change?.event ?? ('property' as const) };
   if (value === null) return { ...own, says: `${name} removed` };
   const says = change?.says ?? `${name}:`;
   const known = { [called]: value };

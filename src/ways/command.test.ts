@@ -259,7 +259,7 @@ test('somebody says who they are outside of any project, and Glopper never signs
 test.each([
   [['add', 'task', 'Pie'], 'Specify --requested-by for Pie'],
   [['add', 'task', 'Pie', '--requested-by', 'Ann', '--descripton', 'Hot'], '--description, '],
-  [['set', 'eggs', '--epics', 'Party'], 'epics is not a property of a task. Did you mean --epic?'],
+  [['set', 'eggs', '--epics', 'Party'], '--epics is not a property of a task. Did you mean --epic?'],
   [['add', 'user', 'Whisk'], 'Specify whether Whisk is a person or an agent, with --user-type'],
   [['assign', 'eggs', 'Whisk'], 'or add one only for a new role with glopper add user NAME --user-type agent'],
   [['assign', 'lantern lantern-0', 'Ann'], 'Cannot assign anyone to Lantern lantern-0 as a whole right now'],

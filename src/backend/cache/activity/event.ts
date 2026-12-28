@@ -2,10 +2,9 @@
 import { type Facts, filled, type Item } from '#backend/cache/item.ts';
 import { withoutNames } from '#backend/cache/said-names.ts';
 import type { AssetEvent } from '#backend/files/events.ts';
-import { calledOf } from '#backend/files/who.ts';
+import { calledOf, infoOf } from '#backend/files/who.ts';
 import { addressOf, asFile } from '#backend/rules/files.ts';
 import type { Asked } from '#backend/rules/comments.ts';
-import { infoProperties } from '#backend/rules/event-info.ts';
 import { pairsOf } from '#backend/rules/reactions.ts';
 import type { ListedFile, Result } from '#backend/rules/shapes.ts';
 
@@ -78,15 +77,6 @@ export interface Owner {
 
 const factsOf = ({ stands, for: whom }: Question) => ({ question: stands, for: whom });
 
-/** Somebody can write anything there by hand, also the names of other properties of an event. */
-const infoIn = (who: Happening['who']) =>
-  Object.fromEntries(
-    infoProperties.flatMap(({ id }) => {
-      const said = who?.info?.[id];
-      return said === undefined ? [] : [[id, said]];
-    }),
-  );
-
 export function eventItem(owner: Owner, happening: Happening): Item {
   const { id, at, order, kind, says, who, text, ...more } = happening;
   const isLate = at.getTime() !== order.getTime();
@@ -99,7 +89,7 @@ export function eventItem(owner: Owner, happening: Happening): Item {
     order: order.toISOString(),
     words: [withoutNames(says), text ?? ''],
     facts: {
-      ...infoIn(who),
+      ...infoOf(who),
       kind,
       type: owner.type, // an event goes by what it is about
       ...(owner.assetType !== undefined && { 'asset-type': owner.assetType }),
