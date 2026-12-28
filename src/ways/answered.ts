@@ -1,10 +1,16 @@
+import { z } from 'zod';
 import type { Here } from '#backend/calls/here.ts';
 import { does, doing } from '#backend/calls/list.ts';
 import { calls } from '#calls/list.ts';
+import { mismatches } from '#calls/shapes/records.ts';
 import { Mistyped } from './command/mistyped.ts';
 import type { Name } from './named.ts';
 import type { Around } from './says/around.ts';
+import { mismatchText } from './says/changed.ts';
 import { says } from './says/list.ts';
+
+/** What any change can say besides what it is about. */
+const remarks = z.object({ mismatches });
 
 interface Asked {
   /** None for what isn't about one. */
@@ -30,5 +36,6 @@ export async function answered(here: Here, name: Name, { project, takes, isJson,
         };
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `says` has the same type as the call with this name
   const text = says[name] as (answer: object, around: Around | undefined, takes: object) => Promise<readonly string[]>;
-  return (await text(answer, around, takes)).join('\n');
+  const said = await text(answer, around, takes);
+  return [...said, ...(around ? mismatchText(remarks.parse(answer), around.project) : [])].join('\n');
 }

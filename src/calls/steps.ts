@@ -4,7 +4,7 @@ import { atStep, call, inProject, record, signed, version } from './call.ts';
 import { asset } from './shapes/asset.ts';
 import { fileInfo, leftOut } from './shapes/files.ts';
 import { allOf, anyPath, eventId, path, stepId, words } from './shapes/ids.ts';
-import { names, row, userType } from './shapes/records.ts';
+import { mismatches, names, row, userType } from './shapes/records.ts';
 
 const onStep = {
   ...inProject,
@@ -39,6 +39,7 @@ const gives = z.object({
   /** As it is afterwards. Left out while nobody can say where it stands. */
   asset: asset.exactOptional(),
   names,
+  mismatches,
 });
 
 /** What was wrong in what was said about its files before. */

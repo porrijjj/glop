@@ -4,11 +4,14 @@ import { youOn } from '#backend/files/you.ts';
 import { namesake } from '#backend/rules/team.ts';
 import type { Given, InProject, Taken } from '#calls/call.ts';
 import { isNamedIn, isUpToDate, refuseNamesake, withThem } from './on-team.ts';
+import { remarking } from './remarking.ts';
 
 /** Makes a change in its project while nobody else can. */
-export const changing =
-  <Of extends InProject>(changes: Changes<Of>) =>
-  (here: Here, { project, ...takes }: Taken<Of>): Promise<Given<Of['gives']>> =>
+export const changing = <Of extends InProject>(
+  makes: Changes<Of>,
+): ((here: Here, takes: Taken<Of>) => Promise<Given<Of['gives']>>) => {
+  const changes = remarking(makes);
+  return (here, { project, ...takes }) =>
     here.change(project, (now, all) => {
       const { home } = here;
       const you = youOn(home);
@@ -18,3 +21,4 @@ export const changing =
       if (isNamedIn(you, JSON.stringify(takes))) refuseNamesake(now, you);
       return changes({ ...now, you, home }, takes, all);
     });
+};

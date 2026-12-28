@@ -4,10 +4,10 @@ import { atStep, call, inProject, record, signed, version } from './call.ts';
 import { asset } from './shapes/asset.ts';
 import { leftOut } from './shapes/files.ts';
 import { allOf, newRecordId, path, stepId, words } from './shapes/ids.ts';
-import { names, row, userType } from './shapes/records.ts';
+import { mismatches, names, row, userType } from './shapes/records.ts';
 
 /** The record as it is afterwards. */
-const gives = z.object({ version, row, names });
+const gives = z.object({ version, row, names, mismatches });
 
 const user = words.describe('User ID or name');
 const someone = words.describe('User ID or name, or any name outside the team');
