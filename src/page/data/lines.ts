@@ -113,15 +113,22 @@ export function useList(question: Question, place: string) {
     placeholderData: keepPreviousData,
   });
   const here = viewIn(place, found?.asked ?? asked);
-  const row = useMemo(
+  const { row, heights } = useMemo(
     () => ({
-      recall: (column = '') => memory.row.recall(project, here + column),
-      remember: (left: Left, column = '') => memory.row.remember(project, here + column, left),
-      forget: (column = '') => memory.row.forget(project, here + column),
+      row: {
+        recall: (column = '') => memory.row.recall(project, here + column),
+        remember: (left: Left, column = '') => memory.row.remember(project, here + column, left),
+        forget: (column = '') => memory.row.forget(project, here + column),
+      },
+      heights: {
+        recall: (column = '') => memory.heights.recall(project, here + column),
+        remember: (all: Held<typeof memory.heights>, column = '') =>
+          memory.heights.remember(project, here + column, all),
+      },
     }),
     [project, here],
   );
-  return { found, error, screens, row };
+  return { found, error, screens, row, heights };
 }
 
 /** A column of a board adds its own name, since each scrolls by itself. */

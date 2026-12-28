@@ -1,5 +1,5 @@
 /** Puts what scrolls around it back where it was when this place was left. */
-import { use, useLayoutEffect } from 'react';
+import { use, useLayoutEffect, useState } from 'react';
 import { memory, untilLeft } from '#page/data/memory.ts';
 import { useProject } from '#page/data/project.ts';
 import { AcrossContext, RoomContext } from '#page/pieces/room.tsx';
@@ -13,6 +13,10 @@ interface Props {
 export function Kept({ place, across = false }: Props) {
   const { id } = useProject();
   const room = use(across ? AcrossContext : RoomContext);
+  // What has to know its width first is drawn a moment later, still before anybody sees it. Until then this is too short to scroll
+  const [isWhole, setWhole] = useState(false);
+  // oxlint-disable-next-line react/set-state-in-effect -- only once everything else is drawn can this know that it is
+  useLayoutEffect(() => setWhole(true), []);
   useLayoutEffect(() => {
     const come = () => {
       const was = memory.scroll.recall(id, place);
@@ -23,7 +27,7 @@ export function Kept({ place, across = false }: Props) {
       if (left > 0 || top > 0) memory.scroll.remember(id, place, { left, top });
       else if (room) memory.scroll.forget(id, place);
     };
-    return untilLeft(come, leave);
-  }, [room, id, place, across]);
+    return isWhole ? untilLeft(come, leave) : undefined;
+  }, [isWhole, room, id, place, across]);
   return null;
 }

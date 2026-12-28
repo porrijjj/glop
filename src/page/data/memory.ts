@@ -97,6 +97,8 @@ export const memory = {
   scroll: visit('scroll', z.object({ left: z.number(), top: z.number() })),
   /** The row at the top of a list, and how much of it is above the edge. A heading has no line. */
   row: visit('row', z.object({ under: key, line: z.object({ key, at: z.number() }).optional(), above: z.number() })),
+  /** How high each row of a list was that somebody has seen, by its name, so it is as long as before when they come back. */
+  heights: visit('heights', z.record(z.string(), z.number())),
   /** The open record that a list was scrolled to last, so it goes to each only once. */
   shown: visit('shown', recordId),
   /** Which side bar of a file is open. */
