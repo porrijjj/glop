@@ -22,6 +22,8 @@ const home = mkdtempSync(join(tmpdir(), 'glopper-'));
 /** What the page is asked for: the link to a task, and where somebody writes a comment. */
 const link = `[...document.links].find((one) => one.textContent.includes('Bake bread'))`;
 const box = `document.querySelector('textarea')`;
+/** What takes its place once it has words. */
+const editor = `document.querySelector('[contenteditable=true]')`;
 /** Presses a link to a website, both ways it can open. */
 const leaving = `for (const target of ['_blank', '']) {
   const link = Object.assign(document.createElement('a'), { href: 'https://example.com/' + target, target });
@@ -229,11 +231,11 @@ test('an update is only installed after a click, keeps what somebody writes and 
     for (const one of [basename(home), 'Ann', 'Bakery', String(await page('navigator.userAgent', false))])
       expect(said).not.toContain(one);
     await page(`${link}.click()`, false);
-    await expect.poll(() => page(`${box} !== null`, false)).toBe(true);
+    await expect.poll(() => page(`${editor} !== null`, false)).toBe(true);
     hash = await page('location.hash', false);
     expect(existsSync(join(home, 'installed.txt')), 'nobody clicked yet').toBe(false);
     await page(
-      `${box}.focus(); document.execCommand('insertText', false, 'Rye next.'); glopper.restartToUpdate(Promise.resolve(['flags'])); true`,
+      `${editor}.focus(); document.execCommand('insertText', false, 'Rye next.'); glopper.restartToUpdate(Promise.resolve(['flags'])); true`,
     );
     expect(await ended()).toBe(0);
     await expect.poll(() => existsSync(join(home, 'installed.txt'))).toBe(true);
@@ -250,7 +252,7 @@ test('an update is only installed after a click, keeps what somebody writes and 
   try {
     await after.run(github.instead);
     await expect.poll(() => there('location.hash')).toBe(hash);
-    await expect.poll(() => there(`${box}?.value`)).toContain('Rye next.');
+    await expect.poll(() => there(`${editor}?.textContent`)).toContain('Rye next.');
     expect(await there(`${told}.then(({ version, why }) => version + ': ' + why)`)).toContain(
       `${version}: Could not update Glopper`,
     );
