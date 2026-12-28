@@ -4,7 +4,7 @@ import type { Statuses } from '#backend/files/formats.ts';
 import { EDITION } from '#backend/files/edition.ts';
 import type { OwnProperty } from '#backend/files/property.ts';
 import { VERSION } from '#backend/files/version.ts';
-import { SECTIONS } from '#backend/files/section.ts';
+import { RECORD_TABS, SECTIONS } from '#backend/files/section.ts';
 import { VIEWS } from '#backend/files/view.ts';
 import type { Installed } from './from.ts';
 import { setupOf } from './setup.ts';
@@ -85,7 +85,7 @@ const all: Installed = {
   ],
   views: VIEWS,
   sections: SECTIONS,
-  recordTabs: [],
+  recordTabs: RECORD_TABS,
   properties: [],
   propertyKinds: [],
 };

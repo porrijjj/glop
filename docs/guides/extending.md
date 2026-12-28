@@ -375,9 +375,9 @@ Save this as `flags/page/hoist.css`:
 ```
 
 - A tab accepts the same fields as a section, appears on the same matching records, and receives the same props (`record`, `files`, and `shown`).
-- A tab can also list records without any code: `{ "id": "board", "name": "Board", "types": ["epic"], "data": "tasks", "by": ["epic"], "views": ["board", "table"] }` shows an epic’s tasks on a board.
+- A tab can also list records without any code: `{ "id": "board", "name": "Board", "types": ["user"], "data": "work", "by": ["assignee"], "views": ["board", "table"] }` shows everything assigned to a user on a board.
 - **Show a given feature as either a section or a tab, not both.** Reusing the same `id` in `sections` and `tabs` is an error.
-- Added tabs appear after Details and before an asset’s stages. Use `after` or `before` to place yours next to another added tab, such as `flags/flag`.
+- Added tabs appear after Details and before an asset’s stages. Use `after` or `before` to place yours next to another added tab, such as `flags/flag`, or next to `work`, the tab with an epic’s tasks and assets.
 - Staged assets still open at their furthest stage with work in Main (or Details if none yet), and every other record opens at Details.
 - If something goes wrong, only this tab fails.
 

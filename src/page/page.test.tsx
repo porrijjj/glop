@@ -157,10 +157,13 @@ function type(field: HTMLInputElement | HTMLTextAreaElement | null | undefined, 
   field?.dispatchEvent(new Event('input', { bubbles: true }));
 }
 const search = () => layer()?.querySelector<HTMLInputElement>('input[type="search"]');
+const table = () => layer()?.querySelector<HTMLElement>('[aria-label="Table"]');
 
 test('a record holds what belongs to it, and what you look for there is still there on the way back', async () => {
   layOut();
-  open(`#/tasks/all?over=record/${EXAMPLE.harbor}`);
+  open(`#/tasks/all?over=record/${EXAMPLE.harbor}%3Fin%3Dwork`);
+  await soon(() => expect(table()).toBeTruthy());
+  table()?.click();
   await soon(() => expect(link('Place barrels')).toBeDefined());
   const field = search();
   field?.focus();

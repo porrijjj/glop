@@ -45,14 +45,6 @@
   ],
   "tabs": [
     {
-      "id": "board",
-      "name": "Board",
-      "types": ["epic"],
-      "data": "tasks",
-      "by": ["epic"],
-      "views": ["board", "table"]
-    },
-    {
       "id": "flag",
       "name": "Flag",
       "types": ["task"],
