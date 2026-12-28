@@ -73,9 +73,10 @@ export async function showText(
   around: Around,
   { fresh: isFresh = false }: { readonly fresh?: boolean | undefined },
 ): Promise<string[]> {
-  const { row, about, path, sections, problems, files = [], asset, step, handIns, names } = shown;
+  const { row, about, path, sections, problems, files = [], asset, step, handIns, comment, names } = shown;
   const words = new Words(around.project, names);
   const { problems: _, ...own } = row;
+  if (comment) return [rowLine(own, words), '', ...commentLines(comment, words)];
   const one = asset?.steps.find(({ id }) => id === step);
   const lists: string[][] = [];
   for (const section of step === undefined ? sections : [])

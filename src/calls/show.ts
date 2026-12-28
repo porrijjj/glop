@@ -1,25 +1,32 @@
 import { z } from 'zod';
 import { call, inProject, me, record, version } from './call.ts';
+import { comment as written } from './shapes/activity.ts';
 import { asset, handIn } from './shapes/asset.ts';
 import { file } from './shapes/files.ts';
-import { path, stepId, words } from './shapes/ids.ts';
+import { commentId, path, stepId, words } from './shapes/ids.ts';
 import { names, row } from './shapes/records.ts';
 
 export const show = call({
   kind: 'ask',
   help: 'Show full details for a record',
   words: ['name'],
-  takes: z.strictObject({
-    ...inProject,
-    me,
-    name: record,
-    stage: words.optional().describe('Show a stage in full (ID or name)'),
-    part: words.optional().describe('Show a part instead of the whole asset (ID or name)'),
-    fresh: z
-      .boolean()
-      .optional()
-      .describe('Hide maker notes, results, reviews, and comments for an unbiased first look'),
-  }),
+  takes: z
+    .strictObject({
+      ...inProject,
+      me,
+      name: record,
+      stage: words.optional().describe('Show a stage in full (ID or name)'),
+      part: words.optional().describe('Show a part instead of the whole asset (ID or name)'),
+      comment: commentId.optional().describe('Show only one comment or reply'),
+      fresh: z
+        .boolean()
+        .optional()
+        .describe('Hide maker notes, results, reviews, and comments for an unbiased first look'),
+    })
+    .refine(({ comment, stage, part, fresh }) => comment === undefined || (stage ?? part ?? fresh) === undefined, {
+      error: 'cannot be combined with --stage, --part, or --fresh',
+      path: ['comment'],
+    }),
   gives: z.object({
     version,
     row,
@@ -45,6 +52,8 @@ export const show = call({
     step: stepId.exactOptional(),
     /** What was handed in for that step before, the newest first. */
     handIns: z.array(handIn).exactOptional(),
+    /** The one that was asked for. A reply stands alone under its comment. Nothing else about the record is there then. */
+    comment: written.exactOptional(),
     names,
   }),
 });

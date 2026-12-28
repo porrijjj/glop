@@ -4,6 +4,7 @@
  * for it. Nothing here is promised: with any new version of Glopper a piece can be another one or be gone.
  */
 export { anyIcon, chosenIcon, type IconName, iconName, plainIcon } from '#calls/shapes/icons.ts';
+export * from './pieces/copy-link.tsx';
 export * from './pieces/absent.tsx';
 export * from './pieces/again.ts';
 export * from './pieces/button-looks.ts';

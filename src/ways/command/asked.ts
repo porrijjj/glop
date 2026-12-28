@@ -8,13 +8,14 @@ import { commandFor, type Option, optionsOf } from './options.ts';
 import { jsonIn, withPaths } from './paths.ts';
 import { namedIn, signed } from './signed.ts';
 import type { Terminal } from './terminal.ts';
-import { takesFrom } from './typed.ts';
+import { linkedIn, takesFrom } from './typed.ts';
 
 const ANY = {
   isFlag: false,
   isMany: false,
   isNumber: false,
   isPath: false,
+  isRecord: false,
   isAlsoText: false,
   isJson: false,
   isFromAnywhere: false,
@@ -57,6 +58,8 @@ export function asked(name: string, call: AnyCall, argv: readonly string[], { fo
   const who = whoIn(shape, takes, env);
   return {
     folder: typeof project === 'string' ? resolve(folder, project) : undefined,
+    /** The ID of the project that the record is in, when they name it by a link. */
+    linked: linkedIn(options, takes),
     isJson: json === true,
     /** A project has its folder as its ID here. None for what isn't about one. */
     takes: (root: string | undefined) => {

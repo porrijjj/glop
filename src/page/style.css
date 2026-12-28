@@ -367,6 +367,22 @@
   min-height: calc(2lh + var(--edges));
   max-height: calc(6lh + var(--edges));
 }
+/* A button that only shows while somebody points at what it is about, or reaches it with the keyboard. Without a pointer it is
+   always there. */
+@utility only-pointed {
+  @media (hover: hover) {
+    opacity: 0;
+    &:has(:focus-visible) {
+      opacity: 1;
+    }
+  }
+}
+/* What that button is about. */
+@utility shows-pointed {
+  &:hover .only-pointed {
+    opacity: 1;
+  }
+}
 /* The line beside a quote or an answer. */
 @utility beside-line {
   border-left: var(--spacing-thick) solid var(--color-line);

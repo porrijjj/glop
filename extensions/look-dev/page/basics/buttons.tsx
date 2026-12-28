@@ -1,5 +1,5 @@
 import { useState, type ComponentProps } from 'react';
-import { Button, Either, Joined, Menu, one, Resettable } from '#page/for-pieces.ts';
+import { Button, CopyLink, Either, Joined, Menu, one, Resettable } from '#page/for-pieces.ts';
 import { Example, Named, Topic } from '#extensions/look-dev/page/topic.tsx';
 
 function Toggle({ start }: { start: boolean }) {
@@ -72,6 +72,7 @@ const ALONE = [
   ],
   ['Icon button', <Button key="icon" icon="refresh" label="Refresh" />],
   ['Borderless icon button', <Button key="bare" look="plain" icon="close" label="Close" />],
+  ['Copy a link', <CopyLink key="copy" link="glopper://saltport/harbor-banner-b2ftttcx97" place="title" />],
   [
     'Compact and icon-only sizes',
     <span key="room" className="side-by-side">

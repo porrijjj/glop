@@ -18,13 +18,13 @@ const firstOf = (now: Now, found: StoredEvent): StoredEvent | undefined =>
 
 const isSaid = ({ row: { text, files, comment } }: StoredEvent) => (text ?? files) !== undefined && !comment?.deleted;
 
-function threadOf(now: Now, first: StoredEvent | undefined): Event['thread'] {
+function threadOf(now: Now, { row: { comment: said } }: StoredEvent, first: StoredEvent | undefined): Event['thread'] {
   const { id: comment, answers, deleted } = first?.row.comment ?? {};
-  if (!first || comment === undefined || answers !== undefined) return undefined;
+  if (!first || !said || comment === undefined || answers !== undefined) return undefined;
   const replies = repliesTo(now.db, first.record, comment);
   const newest = replies.findLast(isSaid) ?? first;
   const resolved = replies.findLast(({ row }) => row.comment?.resolved !== undefined)?.row.comment?.resolved ?? false;
-  return { comment, resolved, ...(deleted && { deleted }), first: first.id, newest: newest.id };
+  return { comment, own: said.id, resolved, ...(deleted && { deleted }), first: first.id, newest: newest.id };
 }
 
 /**
@@ -37,7 +37,7 @@ export function eventOf(now: Now, item: number, mentioned: Mentioned, owner?: st
   const { who, whom, status, workflow, text, files = [], made, results, beside = [] } = row;
   const first = row.comment && firstOf(now, found);
   const comment = first && (record === owner || row.comment?.question) ? commentOf(now, first, mentioned) : undefined;
-  const thread = record === owner ? undefined : threadOf(now, first);
+  const thread = record === owner ? undefined : threadOf(now, found, first);
   const { edited, deleted } = row.comment ?? {};
   const shown = filesOf(now, record, [...files, ...beside, ...(results ?? []).flatMap((one) => one.evidence ?? [])]);
   const validations = [...now.setup.withAssets.values()].flatMap(({ extension }) => extension.validations);

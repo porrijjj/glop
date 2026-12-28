@@ -28,10 +28,12 @@ async function answerFor(argv: readonly string[], terminal: Terminal, finds: Fin
   if (rest.some((one) => one !== 'help' && HELP.has(one))) return helpOn(first);
   if (own) return own.does({ ...given(first, own.call, rest, terminal), terminal, finds });
   const [name, call] = callNamed(first);
-  const { around, ...asks } = given(name, call, rest, terminal);
+  const { around, elsewhere, ...asks } = given(name, call, rest, terminal);
   const here = hereWith(around, finds, terminal.home);
   try {
-    return await answered(here, name, asks);
+    const answer = await answered(here, name, asks);
+    if (elsewhere === undefined || asks.isJson) return answer;
+    return `${answer}\n\nThis is in another project. Pass --project "${elsewhere}" to other commands about it`;
   } catch (error) {
     throw error instanceof Refused ? new Mistyped(worded(error, name, call)) : error;
   } finally {

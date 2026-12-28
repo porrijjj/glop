@@ -4,7 +4,7 @@ import type { RecordId } from '#calls/shapes/ids.ts';
 import { NOTHING_INSIDE, toAddress, usePlace, withInside, type Inside, type Place } from '#page/data/address.ts';
 import type { Known } from '#page/data/record.ts';
 import { Icon } from '#page/pieces/icon.tsx';
-import { RecordTitle } from '#page/views/record-title.tsx';
+import { LinkTo, RecordTitle } from '#page/views/record-title.tsx';
 import { NoAnswer, TitleComing } from './no-answer.tsx';
 import { RecordOpen } from './record-open.tsx';
 import { useRecordSoFar } from './record-so-far.ts';
@@ -30,6 +30,11 @@ export function RecordBeside({ record, back }: Props) {
           </a>
         )}
         <h2>{known ? <RecordTitle row={known.row} names={known.names} /> : isComing && <TitleComing />}</h2>
+        {known && (
+          <span className="popup-corner ml-auto">
+            <LinkTo row={known.row} />
+          </span>
+        )}
       </header>
       {known ? (
         <Beside key={known.row.id} known={known} />

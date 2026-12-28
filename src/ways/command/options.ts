@@ -12,6 +12,8 @@ export interface Form {
   readonly isPath: boolean;
   /** Names one that somebody has, wherever it is, and not one that Glopper knows already. */
   readonly isFromAnywhere: boolean;
+  /** Names a record, so a record link is as good. */
+  readonly isRecord: boolean;
   /** Has fields of its own, so it is typed as JSON. */
   readonly isJson: boolean;
   /** Can also be typed as a text, which says the most important of those fields. */
@@ -62,6 +64,7 @@ function formOf(shapes: readonly Shape[]): Form {
     isNumber: is('number', 'integer'),
     isPath: all.some((one) => one['isPath'] === true),
     isFromAnywhere: all.some((one) => one['isFull'] === true),
+    isRecord: shapes.some((one) => one['isRecord'] === true),
     isJson: shapes.some(({ properties }) => properties !== undefined),
     isAlsoText: is('string'),
     isNothing: is('null'),

@@ -19,7 +19,7 @@ export const BASICS: Sections = {
   status: ['status', 'progress'],
   values: ['pill', 'value', 'time', 'web-link', 'named-facts'],
   text: ['markdown'],
-  buttons: ['button', 'joined', 'either'],
+  buttons: ['button', 'joined', 'either', 'copy-link'],
   fields: ['text-box', 'search'],
   entries: ['entry'],
   skeletons: ['skeleton'],

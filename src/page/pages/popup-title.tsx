@@ -16,9 +16,11 @@ interface Props {
   open?: boolean;
   /** Where the buttons of a file go. */
   buttons?: ReactNode;
+  /** Right before Close. */
+  end?: ReactNode;
 }
 
-export const PopupTitle = ({ id, before, children, beside, open = false, buttons }: Props) => (
+export const PopupTitle = ({ id, before, children, beside, open = false, buttons, end }: Props) => (
   <header className={`popup-title flex flex-none items-center ${open ? 'popup-title-open' : 'border-b border-line'}`}>
     {before && (
       <span className="popup-corner title-back">
@@ -31,6 +33,7 @@ export const PopupTitle = ({ id, before, children, beside, open = false, buttons
     {beside}
     {buttons}
     <span className={`popup-corner ${buttons === undefined ? 'ml-auto' : '-ml-3'}`}>
+      {end}
       <Button look="plain" label="Close" icon="close" onClick={closeLink} />
     </span>
   </header>
