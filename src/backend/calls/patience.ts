@@ -4,6 +4,7 @@ import type { Steps } from '#backend/cache/database.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { Fingerprints } from '#backend/files/fingerprints.ts';
 import { isGitAtWork, PATIENCE as GIT_PATIENCE } from '#backend/files/git.ts';
+import { Line } from '#backend/files/line.ts';
 import { isBusy as isBusyNow } from '#backend/files/sqlite.ts';
 import { Unread } from '#backend/files/save.ts';
 import { NotSaved } from '#backend/files/write.ts';
@@ -16,6 +17,8 @@ export const isBusy = (error: unknown): boolean =>
 const PATIENCE = 10_000;
 /** Between two tries while another program writes. Each try keeps everything else here waiting for a moment. */
 const LONGER_PAUSE = 200;
+/** The same for whoever stands in line. Nobody can have the project until they ask again, so that is soon. */
+const SHORT_PAUSE = 20;
 
 /** Between two looks whether Git is done. */
 const PAUSE = 50;
@@ -82,7 +85,11 @@ export async function inTurns<Of>(steps: Steps<Of>, { tell, inLine }: Turns = {}
 }
 
 /** Tries again while another program is at the same project. So `work` must not have done anything by then. */
-export async function patiently<Of>(work: () => Of | Promise<Of>, patience = PATIENCE): Promise<Of> {
+export async function patiently<Of>(
+  work: () => Of | Promise<Of>,
+  patience = PATIENCE,
+  time = LONGER_PAUSE,
+): Promise<Of> {
   const end = performance.now() + patience;
   while (true) {
     try {
@@ -91,7 +98,17 @@ export async function patiently<Of>(work: () => Of | Promise<Of>, patience = PAT
       if (!isBusy(error)) throw error;
       if (performance.now() >= end) throw error instanceof NotSaved ? error : new StillReading();
     }
-    await pause(LONGER_PAUSE);
+    await pause(time);
+  }
+}
+
+/** The same for what changes the project in a folder, with a place in line for it from the first try on. */
+export async function lineUp<Of>(folder: string, work: (line: Line) => Promise<Of>, patience?: number): Promise<Of> {
+  const line = new Line(folder);
+  try {
+    return await patiently(() => work(line), patience, SHORT_PAUSE);
+  } finally {
+    line.leave();
   }
 }
 
