@@ -2,7 +2,8 @@
  * The commands for what adds to Glopper. A terminal can name any address or folder. The page can only install what a library lists that somebody trusts, and a project never installs anything.
  */
 import { z } from 'zod';
-import { hereWith, needed } from '#backend/calls/around.ts';
+import { needed } from '#backend/calls/around.ts';
+import { hereFor } from '#ways/other.ts';
 import { install } from '#backend/calls/extensions.ts';
 import { guide, remove, runTool, takeSkill, writeSkills } from '#backend/calls/installed.ts';
 import { Refused } from '#backend/calls/refusal.ts';
@@ -56,7 +57,7 @@ function installedNow({ extension, why, folder, from, isNew }: Installing): stri
 /** Only the project does without it. */
 async function leaving({ terminal, finds, around }: Typed, extension: string): Promise<string> {
   const project = needed(around);
-  const here = hereWith(project, finds, terminal.home);
+  const here = hereFor(project, finds, terminal.home);
   try {
     await leave(here, project, extension);
     return `Removed ${extension} from this project. It remains installed on this computer`;
@@ -75,7 +76,7 @@ export const extensions: Readonly<Record<string, Own>> = {
       gives: z.null(),
     }),
     does: async ({ terminal, finds, around, takes }) => {
-      const here = hereWith(around, finds, terminal.home);
+      const here = hereFor(around, finds, terminal.home);
       try {
         const { address: said, replace: replaces = false } = address.parse(takes);
         const { installed, known, missing } = await install(here, around, { said, replaces }, terminal);

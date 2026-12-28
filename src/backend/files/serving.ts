@@ -20,6 +20,9 @@ const serving = new AtHome('serve.json', saved(1, format));
 
 const fresh = (): Serving => ({ port: randomInt(...PORTS), secret: randomBytes(32).toString('base64url') });
 
+/** Where one could be right now. None when none ever was, or nobody can read it. */
+export const servedOn = (home: string): Serving | undefined => serving.tried(home).saved;
+
 /** The same for everybody who asks. */
 export const servingOn = (home: string): Serving =>
   serving.read(home) ?? serving.change(home, (before) => before ?? fresh());

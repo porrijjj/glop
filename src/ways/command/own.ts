@@ -1,6 +1,6 @@
 /** The commands that no other way in has: they open one, or install something. */
 import { z } from 'zod';
-import type { hereWith } from '#backend/calls/around.ts';
+import type { hereFor } from '#ways/other.ts';
 import { type AnyCall, call, inProject } from '#calls/call.ts';
 import { keepServing } from '#ways/keep-serving.ts';
 import { addressFor } from '#ways/open.ts';
@@ -11,7 +11,7 @@ import { libraries } from './libraries.ts';
 
 export interface Typed {
   readonly terminal: Terminal;
-  readonly finds: Parameters<typeof hereWith>[1];
+  readonly finds: Parameters<typeof hereFor>[1];
   /** The folder of the project, for those that are about one. */
   readonly project: string | undefined;
   /** The one that somebody is in. */

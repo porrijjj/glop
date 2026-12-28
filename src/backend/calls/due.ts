@@ -78,10 +78,15 @@ export class Due {
     return heard;
   }
 
+  /** Whether more can have changed than what the system named. Only a look at everything can tell then. */
+  get isUnsure(): boolean {
+    if (!this.#messages || this.#messages.isOver || this.#messages.heap.isLost) return true;
+    return this.#taken.values().some(({ isLost }) => isLost);
+  }
+
   /** Every place that isn't taken in by now, also those that somebody else is still taking in. None when more than that can be. */
   #open(): Names | undefined {
-    const isUnsure = !this.#messages || this.#messages.isOver || this.#messages.heap.isLost;
-    if (isUnsure || this.#taken.values().some(({ isLost }) => isLost)) return undefined;
+    if (this.isUnsure) return undefined;
     const open = new Map<string, boolean>();
     for (const { names } of this.#taken)
       for (const [name, isMoved] of names) open.set(name, isMoved || open.get(name) === true);

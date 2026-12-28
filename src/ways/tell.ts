@@ -8,9 +8,10 @@ import { isSame, proofOf } from './proof.ts';
 
 /**
  * `/open` gives an address that lets one browser in to the project in `folder`, there `at` a place in the page, and `/find` the full path of the file
- * that the page gets `at` an address. `/choose` gives an ID with which the page can open that folder, `/leave` says
- * that the app was closed, and `/end` makes room for a newer Glopper. `/wait` is only answered when somebody has asked
- * for that, and breaks off when Glopper ends in any other way.
+ * that the page gets `at` an address. `/known` says which version has all that changed in the project in `folder` until now,
+ * when it is open there. `/choose` gives an ID with which the page can open that folder, `/leave` says that the app was closed,
+ * and `/end` makes room for a newer Glopper. `/wait` is only answered when somebody has asked for that, and breaks off when
+ * Glopper ends in any other way.
  */
 export const asked = z.strictObject({ folder: z.string().optional(), at: z.string().optional() });
 const answered = z.object({
@@ -20,6 +21,7 @@ const answered = z.object({
   id: z.string().optional(),
   /** None when it isn't there. */
   file: z.string().optional(),
+  known: z.object({ version: z.string(), changes: z.number() }).optional(),
   /** Why it didn't do it. */
   refused: z.string().optional(),
 });
@@ -48,17 +50,21 @@ async function send(port: number, what: string, patience: number, content = '', 
   return { said: await text(response), proof: String(response.headers[PROOF]) };
 }
 
-/** None when nobody is there, or another program. That one learns nothing it could use, and nobody believes it. */
+/**
+ * `patience` is for all of it. None when nobody is there, or another program. That one learns nothing it could use, and nobody
+ * believes it.
+ */
 export async function tell(
   { port, secret }: Serving,
-  what: 'open' | 'find' | 'choose' | 'wait' | 'leave' | 'end',
+  what: 'open' | 'find' | 'known' | 'choose' | 'wait' | 'leave' | 'end',
   asks: Asked = {},
   patience = PATIENCE,
 ): Promise<Answered | undefined> {
   try {
-    const { said: once } = await send(port, ONCE, PATIENCE);
+    const end = performance.now() + patience;
+    const { said: once } = await send(port, ONCE, Math.min(patience, PATIENCE));
     const content = JSON.stringify(asks);
-    const { said, proof } = await send(port, what, patience, content, {
+    const { said, proof } = await send(port, what, Math.max(0, Math.ceil(end - performance.now())), content, {
       [ONCE]: once,
       [PROOF]: proofOf(secret, what, once, content),
     });

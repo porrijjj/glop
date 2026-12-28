@@ -29,6 +29,12 @@ export interface Saving {
   readonly again: (isLocked: boolean) => Promise<unknown>;
 }
 
+/**
+ * Asks another Glopper that has the project in this folder open for what it knows, once it has taken in everything until now.
+ * None when there is none, or it isn't sure.
+ */
+export type AsksOther = (folder: string) => Promise<Looked | undefined>;
+
 export interface Saved<Of> {
   readonly answer: Of;
   readonly all: Change;
@@ -39,13 +45,28 @@ export class Looks {
   /** What the last look at everything saw of each project. */
   readonly #seen = new Map<string, Looked>();
 
-  constructor(lookers: Lookers) {
+  readonly #asksOther: AsksOther | undefined;
+
+  constructor(lookers: Lookers, asksOther?: AsksOther) {
     this.lookers = lookers;
+    this.#asksOther = asksOther;
+  }
+
+  /** What was last known of a project, with how often a Glopper had changed it before. */
+  known = (id: string): Looked | undefined => this.#seen.get(id);
+
+  /** Spares a look at everything when another Glopper has kept the same cache up to date. */
+  async #fromOther({ project, folder }: Open): Promise<Looked | undefined> {
+    if (!this.#asksOther || project.isNew()) return undefined;
+    const known = await this.#asksOther(folder);
+    return known && project.isSince(known.version) && !project.isOtherInstalled() ? known : undefined;
   }
 
   /** Takes in everything that changed, and gives the version there is then. */
   async all(open: Open, wants?: Wants): Promise<string> {
-    const looked = await this.lookers.all(open, wants);
+    // Nobody else can answer while the project is locked
+    const known = wants?.isLocked === true ? undefined : await this.#fromOther(open);
+    const looked = known ?? (await this.lookers.all(open, wants));
     this.#seen.set(open.project.id, looked);
     return looked.version;
   }
@@ -54,6 +75,8 @@ export class Looks {
   async named(open: Open, due: Due): Promise<string | undefined> {
     const changes = await this.lookers.untilNow(open);
     if (changes === undefined) return undefined;
+    // Whoever only asks takes nothing then, or that would count as lost, and everybody would have to look at everything again
+    if (due.isUnsure) return undefined;
     const version = await due.some(async (_, names) => names && (await this.lookers.some(open, names)));
     if (version !== undefined) this.#seen.set(open.project.id, { version, changes });
     return version;
