@@ -26,7 +26,7 @@ export function addAsset(now: Before, takes: TakesOf<'add'>, all: Change): strin
     data: null,
     fork: null,
   };
-  const { text, sets } = assetWith(now, { text: empty, events: [] }, takes);
+  const { text, sets } = assetWith(now, { ...type, text: empty, events: [] }, takes);
   refuseWithout(now.setup.properties, { ...type, name }, { text, events: sets });
   const who = signedIfKnown(now, takes);
   const { id, place } = all.record('assets', text, { what: 'created', ...who }, takes.id);

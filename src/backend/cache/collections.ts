@@ -1,9 +1,9 @@
 /** The lists of records a project has, each with its properties. A tab shows the records of one of them. */
-import { type Slots, slotsOf } from '#backend/rules/definitions.ts';
+import { type Slots, slotsOf, subtypes } from '#backend/rules/definitions.ts';
 import { looksOf } from '#backend/rules/pills.ts';
 import type { Extension } from '#backend/rules/shapes.ts';
 import { OF_ASSETS } from '#backend/rules/statuses.ts';
-import { isWork, workTypes } from '#backend/rules/work.ts';
+import { isWork, movedTypes, stagedTypes, workTypes } from '#backend/rules/work.ts';
 import type { Kind } from './item.ts';
 import { askedBy, forAssetsOf, stageOf, typeOf } from './of-extensions.ts';
 import { addedTo, type Declared, grown, ofStatuses, ofTypes, own, statusOf } from './of-types.ts';
@@ -50,13 +50,15 @@ const onlyInTable = (all: readonly Property[], added: readonly Property[]) => [
 /** Gives the choices of a property the IDs they have in the project. */
 type Naming = (one: Property) => Property;
 
+/** What says which kind of its type a record is comes from the lists of those records, whose extensions have them. */
+const noSubtypes = Object.fromEntries(Array.from(subtypes, (id) => [id, []]));
+
 const activityOf = (declared: Declared): Collection => ({
   name: 'activity',
   kinds: ['activity'],
   types: ['event'],
   happened: true,
-  // The asset types are those of the assets, whose extensions have them
-  properties: ofTypes(['event'], { order: WHEN, added: addedTo(declared, 'event'), instead: { 'asset-type': [] } }),
+  properties: ofTypes(['event'], { order: WHEN, added: addedTo(declared, 'event'), instead: noSubtypes }),
   order: WHEN,
   slots: {},
 });
@@ -79,30 +81,32 @@ const slotsFor = (types: readonly string[], { added = [], instead = {} }: More):
 /** The assets of one extension. No tab shows only those, but their properties are declared together. */
 function assetsOf(extension: Extension, all: Declared, named: Naming): Collection {
   const declared = forAssetsOf(extension, all);
-  const added = addedTo(declared, 'asset');
+  const added = addedTo(declared, ...stagedTypes);
+  const subtype = typeOf(extension, all);
   const instead = {
     ...grown(declared),
     status: [named(statusOf(OF_ASSETS))],
-    'asset-type': [typeOf(extension, all)],
+    [subtype.id]: [subtype],
     stage: [named(stageOf(extension))],
   };
-  const properties = ofTypes(['asset'], { order: NAME, added, instead });
+  const properties = ofTypes(stagedTypes, { order: NAME, added, instead });
   return {
     name: 'assets',
     kinds: ['assets'],
-    types: ['asset'],
+    types: stagedTypes,
     properties,
     order: NAME,
-    slots: slotsFor(['asset'], { added, instead }),
+    slots: slotsFor(stagedTypes, { added, instead }),
     inTable: onlyInTable(properties, added),
   };
 }
 
 /** What an extension has to work with. */
 function helpOf(extension: Extension, declared: Declared, named: Naming): Collection[] {
+  const subtype = typeOf(extension, declared);
   const instead = {
     ...askedBy(extension, declared),
-    'asset-type': [typeOf(extension, declared)],
+    [subtype.id]: [subtype],
     stage: [named(stageOf(extension))],
   };
   return [
@@ -167,17 +171,16 @@ function workOf(all: readonly Collection[]): Collection {
 }
 
 function tasksOf(declared: Declared, named: Naming): Collection {
-  const added = addedTo(declared, 'epic', 'task');
-  const types = ['epic', 'task'];
-  const properties = ofTypes(types, { order: NAME, added, instead: { status: [named(ofStatuses(declared))] } });
+  const added = addedTo(declared, ...movedTypes);
+  const properties = ofTypes(movedTypes, { order: NAME, added, instead: { status: [named(ofStatuses(declared))] } });
   return {
     name: 'tasks',
     kinds: ['tasks'],
     called: 'task',
-    types,
+    types: movedTypes,
     properties,
     order: NAME,
-    slots: slotsFor(types, { added }),
+    slots: slotsFor(movedTypes, { added }),
     inTable: onlyInTable(properties, added),
   };
 }
@@ -226,7 +229,7 @@ export function collectionsOf(declared: Declared): Collections {
   const assets = declared.extensions.map((one) => assetsOf(one, declared, naming(one.id)));
   const help = declared.extensions.flatMap((one) => helpOf(one, declared, naming(one.id)));
   const ofKind = (kind: Kind) => help.filter(({ kinds }) => kinds.includes(kind));
-  const types = assets.map((one) => one.properties.filter(({ id }) => id === 'asset-type'));
+  const types = assets.map((one) => one.properties.filter(({ id }) => subtypes.has(id)));
   const activity = activityOf(declared);
   const lists = [tasks, team, ...assets, ...help];
   const all = [

@@ -1,6 +1,7 @@
 import type { Filters, Gathered } from '#backend/cache/gathered.ts';
 import { CATEGORY, ME, type Property } from '#backend/cache/properties.ts';
 import { Refused } from '#backend/cache/refused.ts';
+import { subtypesIn } from '#backend/rules/filters.ts';
 import type { choices as definition } from '#calls/choices.ts';
 import { meantBy, tabCalled } from './asked.ts';
 import { calledIn } from './meant.ts';
@@ -11,7 +12,7 @@ import { Mentioned } from './shown/names.ts';
 function choicesOf(gathered: Gathered, property: Property, filters: Filters): string[] {
   const on = filters.get(property.id) ?? [];
   const me = gathered.isForMe(property) ? [ME.id] : [];
-  const offered = new Set([...me, ...gathered.filterable(property, filters.get('asset-type')), ...on]);
+  const offered = new Set([...me, ...gathered.filterable(property, subtypesIn(filters)), ...on]);
   const all = new Set([...me, ...gathered.inMenu(property, on).map(({ id }) => id), '']);
   return [...all].filter((id) => offered.has(id));
 }

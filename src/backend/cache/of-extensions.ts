@@ -3,6 +3,7 @@ import { askedIn } from '#backend/rules/asked.ts';
 import { idsOf } from '#backend/rules/lists.ts';
 import type { Extension, RecordProperty } from '#backend/rules/shapes.ts';
 import { extensionOf, wholeId } from '#backend/rules/whole-ids.ts';
+import { stagedTypes } from '#backend/rules/work.ts';
 import type { Added } from './added.ts';
 import { addedTo, type Declared, grown, own } from './of-types.ts';
 import type { Property } from './properties.ts';
@@ -49,7 +50,10 @@ export function forAssetsOf({ id }: Extension, declared: Declared): Declared {
 /** What its validations and tools ask an asset for, which is all that they can have a value for. Of a property that others add choices to, only its own. */
 export function askedBy(extension: Extension, declared: Declared): Readonly<Record<string, readonly Property[]>> {
   const asked = new Map(askedIn(extension).map((one) => [one.id, new Set(idsOf(one.choices))]));
-  const others = addedTo({ ...declared, properties: declared.properties.filter(({ id }) => asked.has(id)) }, 'asset');
+  const others = addedTo(
+    { ...declared, properties: declared.properties.filter(({ id }) => asked.has(id)) },
+    ...stagedTypes,
+  );
   return Object.fromEntries(
     Object.entries(grown(declared)).map(([id, all], at) => {
       const itsOwn = asked.get(id);

@@ -1,18 +1,26 @@
 /** All that a tab gathers, before anybody searches or filters, and what one can filter, group and sort it by. */
-import { meant } from '#backend/rules/filters.ts';
+import { meant, subtypesIn } from '#backend/rules/filters.ts';
 import { Asks } from './asks.ts';
 import type { Collection } from './collections.ts';
 import { ID } from '#backend/files/ids.ts';
 import type { Columns } from './columns.ts';
 import type { Fact } from './database.ts';
 import { ordered, ranked } from './order.ts';
-import { CATEGORY, type Choice, isFilter, isOfUsers, isStanding, isStatus, ME, type Property } from './properties.ts';
+import {
+  CATEGORY,
+  type Choice,
+  isFilter,
+  isOfUsers,
+  isStanding,
+  isStatus,
+  isSubtype,
+  ME,
+  type Property,
+} from './properties.ts';
 import { every, type Test } from './scope.ts';
 import type { Tab } from './tabs.ts';
 
 export type Filters = ReadonlyMap<string, readonly string[]>;
-
-const TYPE = 'asset-type';
 
 /** What people mostly sort by. */
 const LEADS = ['progress', 'at', 'created', 'name'];
@@ -113,11 +121,10 @@ export class Gathered {
   /** What only goes with asset types that the tab leaves out isn't there. */
   #possible({ id, choices = [] }: Property): readonly Choice[] {
     const { filter, not } = this.tab;
-    const only = filter.get(TYPE);
-    const refused = not.get(TYPE) ?? [];
+    const [only, refused] = [subtypesIn(filter), subtypesIn(not)];
     return choices.filter((choice) => {
-      const types = id === TYPE ? [choice.id] : choice.types;
-      return !types || types.some((type) => (only?.includes(type) ?? true) && !refused.includes(type));
+      const types = isSubtype(id) ? [choice.id] : choice.types;
+      return !types || types.some((type) => (only.length === 0 || only.includes(type)) && !refused.includes(type));
     });
   }
 
@@ -212,10 +219,11 @@ export class Gathered {
     const used = this.used(property);
     const only = this.tab.filter.get(property.id);
     const allowed = only && new Set(this.asks.meant(property.id, only));
+    const isOfThese = this.asks.isOf(types);
     const isUsed = (choice: string) =>
       types.length === 0 ||
       !this.#typesOf(property, choice) ||
-      this.items.some(every([this.asks.has(property.id, [choice]), this.asks.has(TYPE, types)]));
+      this.items.some(every([this.asks.has(property.id, [choice]), isOfThese]));
     const own = this.options(property).filter(({ id }) => used.has(id) && (allowed?.has(id) ?? true) && isUsed(id));
     return [...own.map(({ id }) => id), ...(used.has('') ? [''] : [])];
   }
@@ -230,14 +238,14 @@ export class Gathered {
 
   /** The asset types a choice goes with, when it doesn't go with any. */
   #typesOf = ({ id, choices }: Property, choice: string) =>
-    id === TYPE ? undefined : choices?.find((one) => one.id === choice)?.types;
+    isSubtype(id) ? undefined : choices?.find((one) => one.id === choice)?.types;
 
   /**
    * The filters that mean something here. One that no item matches stays. Only a choice that nobody knows any more is let go,
    * and one that goes with none of the asset types picked beside it.
    */
   fitting(filters: Filters): Filters {
-    const types = filters.get(TYPE) ?? [];
+    const types = subtypesIn(filters);
     const kept = Array.from(filters, ([id, choices]): [string, string[]] => {
       const property = this.property(id);
       if (!property || !isFilter(property)) return [id, []];

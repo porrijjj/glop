@@ -1,4 +1,5 @@
 /** What filters ask of each thing in a list, and what they mean for whoever asks. */
+import { subtypes } from '#backend/rules/definitions.ts';
 import { meant } from '#backend/rules/filters.ts';
 import type { Column } from './column.ts';
 import type { Filters } from './gathered.ts';
@@ -41,6 +42,12 @@ export class Asks {
   /** Whether it has one of these choices itself. */
   has = (property: string, choices: readonly string[]): Test =>
     has(this.#around.column(property), this.meant(property, choices));
+
+  /** Whether it is of one of these kinds of its type, such as an asset type. */
+  isOf(kinds: readonly string[]): Test {
+    const tests = Array.from(subtypes, (id) => this.has(id, kinds));
+    return (item) => tests.some((isOne) => isOne(item));
+  }
 
   /** A test for each filter. */
   having = (filters: Filters): Test[] => Array.from(filters, ([property, choices]) => this.has(property, choices));

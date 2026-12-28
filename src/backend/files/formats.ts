@@ -6,7 +6,7 @@
  * that are saved already would stop being valid or mean something else. `edition.ts` says what else has to happen then.
  */
 import { z } from 'zod';
-import { hasStages, workTypes } from '#backend/rules/work.ts';
+import { movedTypes } from '#backend/rules/work.ts';
 import { address, alone, pullRequest } from '#calls/shapes/address.ts';
 import { EDITION } from './edition.ts';
 import { filterOf } from './filter.ts';
@@ -156,7 +156,7 @@ export const task = saved(
   2,
   z
     .strictObject({
-      type: z.enum(workTypes.filter((type) => !hasStages(type))),
+      type: z.enum(movedTypes),
       name: text,
       about: text.nullable(),
       mentions: z.array(id),

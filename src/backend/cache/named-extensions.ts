@@ -1,6 +1,7 @@
 /** The extensions that something in a project names. */
 import { subtypesIn } from '#backend/files/property.ts';
 import type { Shared } from '#backend/files/read.ts';
+import { subtypes } from '#backend/rules/definitions.ts';
 import { partsOf } from '#backend/rules/filters.ts';
 import { extensionOf, isWhole } from '#backend/rules/whole-ids.ts';
 import type { SavedTab } from './tabs.ts';
@@ -10,8 +11,7 @@ export const extensionsIn = (names: readonly string[]): string[] => [
   ...new Set(names.filter(isWhole).map(extensionOf)),
 ];
 
-const ASSET_TYPE = 'asset-type';
-/** The IDs of what a tab shows. A value can have a sign of these in it by itself, such as a branch, so only asset types count. */
+/** The IDs of what a tab shows. A value can have a sign of these in it by itself, such as a branch, so only the kinds of a type count. */
 function namedIn({
   views = [],
   data = '',
@@ -31,7 +31,7 @@ function namedIn({
     group,
     sort.replace(/^-/u, ''),
     ...filters.map(([property]) => property),
-    ...filters.flatMap(([property, choices]) => (property === ASSET_TYPE ? choices : [])),
+    ...filters.flatMap(([property, choices]) => (subtypes.has(property) ? choices : [])),
   ];
 }
 

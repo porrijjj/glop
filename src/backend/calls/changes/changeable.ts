@@ -5,7 +5,7 @@ import { Refused } from '#backend/cache/refused.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
 import { goesThroughStages, type SavedAsset, type SavedRecord } from '#backend/files/read.ts';
 import { definitions } from '#backend/rules/definitions.ts';
-import { hasStages, isWork, workTypes } from '#backend/rules/work.ts';
+import { isWork, stagedTypes } from '#backend/rules/work.ts';
 import { savedRecord } from '#backend/calls/shown/saved.ts';
 import { extensionFor } from './checked.ts';
 
@@ -37,7 +37,7 @@ export function changeable(now: Now, name: string, isFor = isWork): Named {
 }
 
 export function assetCalled(now: Now, name: string): SavedAsset {
-  const { saved } = savedIn(now, now.items.record(recordNamed(now.db, name, workTypes.filter(hasStages))));
+  const { saved } = savedIn(now, now.items.record(recordNamed(now.db, name, stagedTypes)));
   if (!goesThroughStages(saved)) throw new Error(`${saved.id} goes through no stages`);
   return saved;
 }
