@@ -44,7 +44,7 @@ export function valuesWith(now: Before, saved: Saying, said: Iterable<readonly [
     const property = propertyCalled(properties, called, record);
     const isSeveral = property.several?.includes(record.type) === true;
     const own = [...new Set(given(value, property, isSeveral).map((one) => valueOf(now, property, one)))];
-    if (property.kind === 'record' && record.itself && own.some((one) => one === record.itself?.id))
+    if (['record', 'user'].includes(property.kind) && record.itself && own.some((one) => one === record.itself?.id))
       throw new Refused(holdsItself(property.name, record.itself.name));
     const [first = null] = own;
     const after = isSeveral && first !== null ? own : first;

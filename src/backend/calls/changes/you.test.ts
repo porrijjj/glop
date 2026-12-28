@@ -60,7 +60,7 @@ test('you are the same user in every project, and on a team from the first thing
     name: 'Theo',
     type: 'person',
     about: null,
-    manager: null,
+    properties: { manager: null },
     color: 'teal',
     deleted: false,
   });

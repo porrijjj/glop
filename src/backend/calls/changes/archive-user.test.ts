@@ -69,8 +69,8 @@ test('whoever an archived user managed goes to their manager', async () => {
   const { asking, root, here, bo } = its;
   const { row } = await asking.add({ type: 'user', name: 'Cleo', userType: 'agent' });
   fill(root, (all) => {
-    all.edit(formats.user, places.newUser('Bo', bo), (now) => ({ ...now, manager: ANN }));
-    all.edit(formats.user, places.newUser('Cleo', row.id), (now) => ({ ...now, manager: bo }));
+    all.edit(formats.user, places.newUser('Bo', bo), (now) => ({ ...now, properties: { manager: ANN } }));
+    all.edit(formats.user, places.newUser('Cleo', row.id), (now) => ({ ...now, properties: { manager: bo } }));
   });
   await here.look('bakery');
   const { reports } = await asking.archiveUser({ name: 'Bo' });

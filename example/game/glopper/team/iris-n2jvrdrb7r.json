@@ -7,7 +7,9 @@
 
   "about": "Directs the art and builds the levels.",
 
-  "manager": null,
+  "properties": {
+    "manager": null
+  },
 
   "color": "violet",
 

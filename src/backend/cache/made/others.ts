@@ -1,40 +1,15 @@
-/** What the cache keeps of users, and of the validations and tools that extensions bring. */
+/** What the cache keeps of the validations and tools that extensions bring. */
 import type { Item, Kind } from '#backend/cache/item.ts';
-import { sortKey } from '#backend/cache/order.ts';
 import type { Setup } from '#backend/cache/setup.ts';
 import { placeOfExtension } from '#backend/files/folders.ts';
 import type { Extension, Tool, Validation } from '#backend/rules/shapes.ts';
 import { tagsByGroup } from '#backend/rules/tags.ts';
 import { wholeId } from '#backend/rules/whole-ids.ts';
 import { type Choosing, coverAmong } from './cover.ts';
-import { pictureOf } from './picture.ts';
 import { shownIn } from './shown.ts';
+import { itemOf } from './users.ts';
 
-type User = Setup['team'][number];
-
-const itemOf = (id: string, name: string, ...says: readonly (string | undefined)[]) => ({
-  id,
-  record: id,
-  name,
-  order: sortKey(name),
-  words: [name, ...says.filter((one) => one !== undefined)],
-});
-
-const userItem = (user: User): Item =>
-  Object.assign(itemOf(user.id, user.name, user.about, user.instructions), {
-    kind: 'team' as const,
-    type: 'user',
-    facts: { 'user-type': user.type },
-    row: { ...(user.about !== undefined && { about: user.about }), face: pictureOf(user) },
-    own: {
-      name: user.name,
-      row: user.archived ? { archived: true } : {},
-      names: user.manager === undefined ? {} : { manager: user.manager },
-    },
-  });
-
-/** Everyone who is or was on the team. */
-export const userItems = ({ users }: Setup): Item[] => users.map(userItem);
+export { userItems } from './users.ts';
 
 /** What the type of each is called in types.json. */
 const TYPES = { validations: 'validation', tools: 'tool' } as const;

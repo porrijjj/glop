@@ -62,7 +62,7 @@
       {"id": "part", "name": "Parts"}
     ]},
     {"id": "user-type", "name": "User type", "kind": "choice", "icon": "type", "choices": "user-types", "types": {"user": "field"}},
-    {"id": "manager", "name": "Manager", "kind": "user", "types": {"user": "field"}},
+    {"id": "manager", "name": "Manager", "kind": "user", "types": {"user": "saved"}},
     {"id": "kind", "name": "Event", "kind": "choice", "plain": true, "types": {"event": "field"}, "choices": [
       {"id": "moved", "name": "Status change"},
       {"id": "assigned", "name": "Assignee change"},

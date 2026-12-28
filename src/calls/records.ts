@@ -97,7 +97,7 @@ export const newId = call({
 
 export const set = call({
   kind: 'change',
-  help: "Edit an epic, task, or asset, or a user's description and instructions",
+  help: 'Edit an epic, task, asset, or user',
   words: ['name'],
   others: 'properties',
   takes: z.strictObject({

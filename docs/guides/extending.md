@@ -437,7 +437,7 @@ And this as `flags/page/stripes.css`:
 ```
 
 - Outside your extension, use the full ID: `glopper set TASK --flags/colors "crimson gold"`.
-- `types` maps each type that can have the property to how its value is produced. Use `"saved"` when people and agents set it (allowed only on `epic`, `task`, and `asset`). For calculated values, see **Calculated properties** below.
+- `types` maps each type that can have the property to how its value is produced. Use `"saved"` when people and agents set it (allowed only on `epic`, `task`, `asset`, and `user`). For calculated values, see **Calculated properties** below.
 - `several` lists which of those `types` can hold more than one value, such as `"several": ["task"]`. Repeat the option to set multiple values: `--crew Iris --crew Theo`.
 - Add `"required": true` to require a saved value on every new record. Records that already exist can be without one.
 - Add `"history": true` to list every change of a saved value in Activity (only for epics, tasks, and assets).
@@ -449,7 +449,7 @@ And this as `flags/page/stripes.css`:
 
 ### Calculated properties
 
-Glopper can also calculate a property's values, for the types above as well as `user` and `event`. This example adds a crew property to tasks and counts each user's open work across crews:
+Glopper can also calculate a property's values, for the types above as well as `event`. This example adds a crew property to tasks and counts each user's open work across crews:
 
 ```json
 {

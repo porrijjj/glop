@@ -4,7 +4,7 @@ import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { All, Before, Changes } from '#backend/calls/does.ts';
 import { archive, manage } from '#backend/files/team.ts';
-import { namesake, userNamed } from '#backend/rules/team.ts';
+import { namesake, type User, userNamed } from '#backend/rules/team.ts';
 import { archivedCalled, refuseArchived } from './archived.ts';
 import { shownRecord, shownRows } from './shown.ts';
 import { unassign } from './unassign.ts';
@@ -16,6 +16,8 @@ function onTeam({ db, items, setup }: Now, called: string): string {
   refuseArchived({ setup }, called);
   return items.record(recordNamed(db, called, ['user'])).id;
 }
+
+const managerOf = ({ properties }: User) => properties?.['manager'];
 
 /** Whoever uses this computer is back on the team with the next thing they write, so they would only seem to be gone. */
 function refuseYou({ you }: Before, id: string): void {
@@ -29,11 +31,11 @@ export const archiveUser: Changes<All['archiveUser']> = (now, takes, all) => {
   const { team, users } = now.setup;
   const id = onTeam(now, takes.name);
   refuseYou(now, id);
-  const above = team.find((one) => one.id === id)?.manager;
-  const manager = team.some((one) => one.id === above) ? above : undefined;
+  const above = team.filter((one) => one.id === id).map(managerOf)[0];
+  const manager = team.find((one) => one.id === above)?.id ?? null;
   // Those who are archived too, or they would come back to somebody who isn't there
-  for (const one of users) if (one.manager === id) manage(all, one.id, manager ?? null);
-  const reports = team.filter((one) => one.manager === id).map((one) => one.id);
+  for (const one of users) if (managerOf(one) === id) manage(all, one.id, manager);
+  const reports = team.filter((one) => managerOf(one) === id).map((one) => one.id);
   const work = unassign(now, id, takes, all);
   archive(all, id, true);
   return (after) => {

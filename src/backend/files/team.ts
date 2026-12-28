@@ -33,55 +33,34 @@ export function teamIn(root: string): { users: ReadonlyMap<string, formats.User>
 }
 
 /** Puts a new user on the team. */
-export function addUser(
-  all: Change,
-  id: string,
-  said: Pick<formats.User, 'name' | 'type' | 'about' | 'instructions'>,
-): void {
-  all.add(formats.user, places.newUser(said.name, id), { ...said, manager: null, color: null, deleted: false });
-}
-
-interface Described {
-  readonly description?: string | null | undefined;
-  readonly instructions?: string | null | undefined;
+export function addUser(all: Change, id: string, said: Omit<formats.User, 'color' | 'deleted'>): void {
+  all.add(formats.user, places.newUser(said.name, id), { ...said, color: null, deleted: false });
 }
 
 /** Changes what the file of a user says. */
-function edit(all: Change, id: string, change: (now: formats.User) => formats.User): void {
+export function editUser(all: Change, id: string, now: (before: formats.User) => formats.User): void {
   const place = filesIn(all.root).find(([one]) => one === id)?.[1];
-  if (place !== undefined) all.edit(formats.user, place, change);
+  if (place !== undefined) all.edit(formats.user, place, now);
 }
 
 /** Takes a user off the team, or back. Their file stays, so whatever names them can still say who that is. */
 export const archive = (all: Change, id: string, deleted: boolean): void => {
-  edit(all, id, (now) => ({ ...now, deleted }));
+  editUser(all, id, (now) => ({ ...now, deleted }));
 };
 
 /** Gives a user another manager, or none with `null`. */
 export const manage = (all: Change, id: string, manager: string | null): void => {
-  edit(all, id, (now) => ({ ...now, manager }));
+  editUser(all, id, (now) => ({ ...now, properties: { ...now.properties, manager } }));
 };
-
-/** Gives a user another description or other instructions, or none with `null`. */
-export function describeUser(all: Change, id: string, { description, instructions }: Described): void {
-  edit(all, id, ({ instructions: before, ...now }) => {
-    const after = instructions === undefined ? before : instructions;
-    return {
-      ...now,
-      ...(description !== undefined && { about: description }),
-      ...(typeof after === 'string' && { instructions: after }),
-    };
-  });
-}
 
 /**
  * Puts the user of this computer on the team. Their file is called only by their ID, so two branches that both add them
- * have the same one. Somebody who was on the team before gets back the file they had.
+ * have the same one. Somebody who was on the team before gets back the file they had. `properties` are for a new one.
  */
-export function addYou(all: Change, { id, name, color }: You): void {
+export function addYou(all: Change, { id, name, color }: You, properties: formats.User['properties']): void {
   const before = filesIn(all.root).find(([one]) => one === id)?.[1];
   if (before === undefined) {
-    const user = { name, type: 'person', about: null, manager: null, color, deleted: false } as const;
+    const user = { name, type: 'person', about: null, properties, color, deleted: false } as const;
     all.add(formats.user, places.userAt(id), user);
   } else all.edit(formats.user, before, (now) => ({ ...now, name, color, deleted: false }));
 }

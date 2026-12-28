@@ -31,11 +31,10 @@ export function tagsOf(groups: ReadonlyMap<string, DrawnTagGroup>): { tags: Tag[
 
 /** Everyone who is or was on the team. */
 export const usersOf = (users: Shared['users']): User[] =>
-  byName(users).map(({ id, name, type, about, instructions, manager, color, deleted }) =>
+  byName(users).map(({ id, name, type, about, instructions, properties, color, deleted }) =>
     Object.assign(
-      { id, name, type },
+      { id, name, type, properties },
       { ...(about !== null && { about }), ...(instructions !== undefined && { instructions }) },
-      manager === null ? {} : { manager },
       { ...(color !== null && { color }), ...(deleted && { archived: true as const }) },
     ),
   );

@@ -216,14 +216,14 @@ test('an agent starts with its instructions, and nobody else reads anything of i
         INSTALLED,
       )
     ).text;
-  await as('Ann', 'add', 'user', 'Baker', '--user-type', 'agent');
-  expect(await as('Baker', 'guide')).toBe('Start here.'); // nobody has said what it does
-  await as('Ann', 'set', 'Baker', '--description', 'Bakes.', '--instructions', 'Ask **Theo** before you bake.');
+  await as('Ann', 'add', 'user', 'Baker', '--user-type', 'agent', '--description', 'Bakes.', '--manager', 'Ann');
+  expect(await as('Baker', 'guide')).toMatch(/^You are Baker, .*team\.\n\nBakes\.\n\n---\n\nStart here\.$/u);
+  await as('Ann', 'set', 'Baker', '--instructions', 'Ask **Theo** before you bake.');
   expect(await as('baker', 'guide')).toMatch(
     /^You are Baker, [^]*Ask \*\*Theo\*\* before you bake\.\n\n---\n\nStart here\.$/u,
   );
   expect(await as('baker', 'project')).toContain('You are Baker. Follow your instructions: glopper show "Baker"');
-  expect(await as('Ann', 'show', 'Baker')).toMatch(/Bakes\.\n\nInstructions\nAsk \*\*Theo\*\* before you bake\./u);
+  expect(await as('Ann', 'show', 'Baker')).toMatch(/Manager: Ann[^]*Bakes\.\n\nInstructions\nAsk \*\*Theo\*\* /u);
   await as('Ann', 'set', 'Ann', '--description', 'Bakes on Sundays.');
   for (const name of ['Ann', 'eggs'])
     expect(await as('Ann', 'set', name, '--instructions', 'Hurry.')).toBe('Only agent users have instructions');

@@ -7,7 +7,9 @@
 
   "about": "Places finished assets in the levels.",
 
-  "manager": "n2jvrdrb7r",
+  "properties": {
+    "manager": "n2jvrdrb7r"
+  },
 
   "color": "teal",
 

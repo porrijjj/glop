@@ -121,7 +121,7 @@ export const user = saved(
       about: text.nullable(),
       /** How an agent works, which it reads before anything else. */
       instructions: text.exactOptional(),
-      manager: id.nullable(),
+      properties: valuesOfRecord,
       color: z.enum(['violet', 'teal', 'pink', 'olive', 'orchid', 'cyan', 'indigo', 'lime']).nullable(),
       deleted,
     })

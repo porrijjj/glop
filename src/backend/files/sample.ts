@@ -108,7 +108,7 @@ export const addUser = (all: Change, name: string, id = newId()): void => {
     name,
     type: 'person',
     about: 'Bakes.',
-    manager: null,
+    properties: { manager: null },
     color: null,
     deleted: false,
   });
