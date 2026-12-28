@@ -1,13 +1,11 @@
 {
-  "format": 1,
+  "format": 2,
 
   "type": "props/moving",
 
   "name": "Tide octopus",
 
   "about": "Watches the player from the tide rocks and retreats when approached.",
-
-  "epics": [],
 
   "tags": [
     "hero"
@@ -18,7 +16,13 @@
     "eerie"
   ],
 
-  "properties": {},
+  "properties": {
+    "flags/colors": null,
+
+    "hull": null,
+
+    "epic": null
+  },
 
   "steps": [
     {

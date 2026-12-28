@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
 
   "type": "props/still",
 
@@ -7,17 +7,21 @@
 
   "about": "Stackable wooden barrel for the harbor market.",
 
-  "epics": [
-    "kgwv82q2q8"
-  ],
-
   "tags": [
     "mid-range"
   ],
 
   "project_tags": [],
 
-  "properties": {},
+  "properties": {
+    "flags/colors": null,
+
+    "hull": null,
+
+    "epic": [
+      "kgwv82q2q8"
+    ]
+  },
 
   "steps": [
     {

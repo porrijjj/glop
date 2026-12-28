@@ -16,8 +16,8 @@ interface Forked {
   readonly name: string;
   readonly folder: string;
   readonly stage: string;
-  /** The stages of what it has from its origin. */
-  readonly fixed: ReadonlySet<string>;
+  /** The steps that it has from its origin. */
+  readonly steps: readonly { readonly stage: string }[];
   readonly inherited: Inherited;
   readonly files: ReturnType<typeof filesOf>;
 }
@@ -26,17 +26,18 @@ interface Forked {
 export function saveFork(
   now: Before,
   { saved, here }: AssetHere,
-  { name, folder, stage, fixed, inherited, files }: Forked,
+  { name, folder, stage, steps, inherited, files }: Forked,
   takes: TakesOf<'fork'>,
   all: Change,
 ): { id: string; leftOut: LeftOut[] } {
+  const fixed = new Set(steps.map((step) => step.stage));
   const planOf = (plan: Plan): Plan =>
     plan.map(({ data, ...step }) => Object.assign(step, data !== undefined && fixed.has(step.stage) && { data }));
-  const { events, handIns, madeFrom } = inherited;
+  const { events, handIns, madeFrom, sets } = inherited;
   const text = {
     ...saved.text,
     name,
-    epics: [],
+    properties: { ...saved.text.properties, epic: null },
     steps: planOf(saved.text.steps),
     fork: {
       origin: { id: saved.id, name: saved.text.name },
@@ -47,6 +48,8 @@ export function saveFork(
   };
   const parts = new Map(Array.from(saved.parts, ([id, part]) => [id, { ...part, steps: planOf(part.steps) }]));
   const { id, place } = all.record('assets', text, { what: 'created', ...signedIfKnown(now, takes) }, takes.id);
+  for (const [property, value] of Object.entries(sets))
+    all.happened('assets', place, { what: 'set', property, value, ...signedIfKnown(now, takes) });
   checkAsset(now, here, { kind: 'assets', id, place, text, parts, events, folder }, undefined, files);
   all.own(folder, id);
   for (const [part, said] of parts) all.add(formats.part, partAt(place, part), said);

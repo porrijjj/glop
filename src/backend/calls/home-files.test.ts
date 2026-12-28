@@ -54,7 +54,7 @@ test('without the lists of the home folder everything goes on that does not need
     const { projects, notices } = await asking.projects();
     expect(projects.map((one) => one.name)).toEqual(['Bakery']);
     expect(notices).toEqual([expect.stringContaining(`projects.json: ${NOT_THIS}`)]);
-    await asking.add({ type: 'task', name: 'Grind beans', requestedBy: 'Theo' });
+    await asking.add({ type: 'task', name: 'Grind beans', properties: { 'requested-by': 'Theo' } });
     const asset = asking.set({ name: 'Lantern lantern-0', description: 'Red' });
     await expect(asset).rejects.toThrow(`extensions.json: ${NOT_THIS}`);
     expect((await asking.project()).notices.join('\n')).not.toContain('isn’t installed');

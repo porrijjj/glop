@@ -3,7 +3,7 @@ import type { Now } from '#backend/cache/now.ts';
 import type { ExtensionHere } from '#backend/cache/setup.ts';
 import type { Before } from '#backend/calls/does.ts';
 import { calledIn } from '#backend/calls/meant.ts';
-import type { Asset } from '#backend/files/formats.ts';
+import type { SavedAsset } from '#backend/files/read.ts';
 import { idsOf } from '#backend/rules/lists.ts';
 import type { GroupWithTags } from '#backend/rules/shapes.ts';
 import { choicesOf } from '#backend/rules/tags.ts';
@@ -22,7 +22,7 @@ const groupsFor = ({ types, tags }: ExtensionHere, type: string): GroupWithTags[
 function groupCalled({ setup }: Now, extension: string, groups: readonly GroupWithTags[], called: string) {
   const { ids } = setup.collections;
   const own = groups.map((one) => ({ id: ids.property(extension, one.group.id), name: one.group.name, one }));
-  const others = setup.properties.all.filter(({ types }) => types.includes('asset'));
+  const others = setup.properties.withOwn.filter(({ types }) => types.includes('asset'));
   const isExact = [...own, ...others].some(({ id }) => id === called);
   const exact = isExact ? undefined : groups.find(({ group }) => group.id === called);
   if (exact) return exact;
@@ -37,7 +37,7 @@ function groupCalled({ setup }: Now, extension: string, groups: readonly GroupWi
 export function assetValues(
   now: Before,
   here: ExtensionHere,
-  text: Asset,
+  { text, events }: Pick<SavedAsset, 'text' | 'events'>,
   said: Readonly<Record<string, Given>>,
   asset?: string,
 ) {
@@ -62,13 +62,10 @@ export function assetValues(
   const own = new Set(idsOf(here.tags.tags));
   const isOurs = (tag: string) => own.has(tag) || text.project_tags.includes(tag);
   const names = groups.map(({ group }) => group.name);
-  return {
-    tags: all.filter((tag) => !isOurs(tag)),
-    project_tags: all.filter(isOurs),
-    properties: valuesWith(now, text.properties, others, {
-      type: 'asset',
-      others: names,
-      itself: { id: asset, name: text.name },
-    }),
-  };
+  const { properties, sets } = valuesWith(now, { text, events }, others, {
+    type: 'asset',
+    others: names,
+    itself: { id: asset, name: text.name },
+  });
+  return { says: { tags: all.filter((tag) => !isOurs(tag)), project_tags: all.filter(isOurs), properties }, sets };
 }

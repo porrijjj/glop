@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
 
   "name": "Noise maker",
 
@@ -7,7 +7,9 @@
 
   "about": "Makes and mixes the noises.",
 
-  "manager": "mnq2whrbbs",
+  "properties": {
+    "manager": "mnq2whrbbs"
+  },
 
   "color": "pink",
 

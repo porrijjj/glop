@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
 
   "type": "noises/loop",
 
@@ -7,15 +7,19 @@
 
   "about": "Slow water under the far end of the pier, where nothing else plays.",
 
-  "epics": [],
-
   "tags": [],
 
   "project_tags": [
     "calm"
   ],
 
-  "properties": {},
+  "properties": {
+    "flags/colors": null,
+
+    "hull": null,
+
+    "epic": null
+  },
 
   "steps": [
     {

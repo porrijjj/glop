@@ -110,8 +110,8 @@ export class RandomProject {
   };
 
   readonly #assign = (): void => {
-    const to = this.#random.one([WHO, null, { user: newId() }, { name: 'Di' }]);
-    fill(this.root, (all) => all.happened('tasks', this.#task(), { what: 'assigned', to }));
+    const value = this.#random.one([ANN, null, newId(), 'Di']);
+    fill(this.root, (all) => all.happened('tasks', this.#task(), { what: 'set', property: 'assignee', value }));
   };
 
   readonly #comment = (): void => {
@@ -138,7 +138,7 @@ export class RandomProject {
         ...now,
         name,
         type,
-        epic,
+        properties: { ...now.properties, epic },
       }));
     });
   };
@@ -147,7 +147,10 @@ export class RandomProject {
     const epics = this.#samples.filter(() => this.#random.below(3) === 0).map(({ eggs }) => eggs.id);
     const place = places.textOf('assets', this.#sample().lantern.place);
     fill(this.root, (all) => {
-      all.edit(formats.asset, place, (now) => ({ ...now, epics }));
+      all.edit(formats.asset, place, (now) => ({
+        ...now,
+        properties: { ...now.properties, epic: epics.length === 0 ? null : epics },
+      }));
     });
   };
 
@@ -238,7 +241,7 @@ export class RandomProject {
     fill(this.root, (all) => {
       all.edit(formats.task, places.textOf('tasks', this.#sample().eggs.place), (now) => ({
         ...now,
-        properties: { tray: ANN },
+        properties: { ...now.properties, tray: ANN },
       }));
     });
     put(this.root, places.PROPERTIES, JSON.stringify({ format: formats.properties.number, properties }));

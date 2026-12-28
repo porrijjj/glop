@@ -79,13 +79,13 @@ test('nothing is changed in a project that another Glopper saved, or while nobod
 });
 
 test.each([
-  ['"format": 2', 'requires a newer version of Glopper; update Glopper'],
+  ['"format": 3', 'requires a newer version of Glopper; update Glopper'],
   ['"format": 0', 'uses an older format that this version of Glopper cannot read'],
-  ['"other": 1', 'missing format; expected format 1'],
+  ['"other": 1', 'missing format; expected format 2'],
 ])('a file with %s is refused for that alone, and nothing else is', (says, why) => {
   const place = places.textOf('tasks', sample.milk.place);
   const before = readFileSync(join(root, place), 'utf8');
-  put(root, place, before.replace('"format": 1', says).replace('"name"', '"called"'));
+  put(root, place, before.replace('"format": 2', says).replace('"name"', '"called"'));
   const files = onDisk(root);
   const { tasks, problems } = outline(files);
   const wrong = [...tasks.values()].flatMap((one) => readTask(files, one).problems);
@@ -117,7 +117,7 @@ test('a file with a name that is taken gets a number, and the same file is not c
 /** Puts a move into the project as if another computer had saved it this much later than now. */
 function movedLater(hours: number, id: string): string {
   const place = places.eventAt(sample.milk.place, new Date(Date.now() + hours * 3_600_000), id);
-  put(root, place, '{ "format": 1, "what": "moved", "to": "done" }');
+  put(root, place, '{ "format": 2, "what": "moved", "to": "done" }');
   return place;
 }
 const milk = () => {
@@ -143,7 +143,7 @@ test('an event comes after the last one, but nothing comes after one from the fu
 test('two changes that Git put together can break a rule, which stops no other change and can be corrected', () => {
   const place = places.textOf('tasks', sample.milk.place);
   const before = readFileSync(join(root, place), 'utf8');
-  put(root, place, before.replace('"pull_request": null', '"pull_request": "https://example.org/pull/3"'));
+  put(root, place, before.replace('"pull-request": null', '"pull-request": "https://example.org/pull/3"'));
   const { value, problems } = milk();
   expect([value?.text.name, problems.map((one) => one.why)]).toEqual([
     'Buy milk lantern',
@@ -154,12 +154,13 @@ test('two changes that Git put together can break a rule, which stops no other c
       all.edit(formats.task, place, (now) => ({ ...now, ...words }));
     });
   };
+  const propertiesWith = (pull: string | null) => ({ ...value?.text.properties, 'pull-request': pull });
   const broken = readFileSync(join(root, place), 'utf8');
   edit({ name: 'Buy oat milk' })();
   expect(readFileSync(join(root, place), 'utf8')).toBe(broken.replace('Buy milk lantern', 'Buy oat milk'));
-  edit({ name: 'Buy milk lantern', pull_request: null })();
+  edit({ name: 'Buy milk lantern', properties: propertiesWith(null) })();
   expect(readFileSync(join(root, place), 'utf8')).toBe(before);
-  expect(edit({ pull_request: 'https://example.org/pull/3' })).toThrow('also requires a branch');
+  expect(edit({ properties: propertiesWith('https://example.org/pull/3') })).toThrow('also requires a branch');
 });
 
 test('what a stopped program left halfway is undone by the next change', async () => {

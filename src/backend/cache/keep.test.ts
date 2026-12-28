@@ -135,7 +135,7 @@ function anItem(id: string): Item {
   const link = `https://example.org/${random.below(3)}`;
   const names = isUser
     ? some('manager', USERS)
-    : { ...fitting('assignee', USERS), ...fitting(type === 'asset' ? 'epics' : 'epic', ['eggs', 'milk']) };
+    : { ...fitting('assignee', USERS), ...fitting('epic', ['eggs', 'milk']) };
   const held = [random.one([...IDS, 'gone']), random.one(IDS)];
   const refers = [
     { property: 'keeps', called: 'Keeps', of: ['user', 'asset'], others: false, all: held },

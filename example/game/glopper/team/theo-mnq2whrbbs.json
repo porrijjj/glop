@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
 
   "name": "Theo",
 
@@ -7,7 +7,9 @@
 
   "about": "Designs the game and reviews its noises.",
 
-  "manager": "n2jvrdrb7r",
+  "properties": {
+    "manager": "n2jvrdrb7r"
+  },
 
   "color": "orchid",
 

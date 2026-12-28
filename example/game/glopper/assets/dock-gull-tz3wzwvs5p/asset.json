@@ -1,13 +1,11 @@
 {
-  "format": 1,
+  "format": 2,
 
   "type": "props/moving",
 
   "name": "Dock gull",
 
   "about": "Circles over the harbor and steals food from the market.",
-
-  "epics": [],
 
   "tags": [],
 
@@ -16,7 +14,13 @@
     "trailer"
   ],
 
-  "properties": {},
+  "properties": {
+    "flags/colors": null,
+
+    "hull": null,
+
+    "epic": null
+  },
 
   "steps": [
     {

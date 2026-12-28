@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
 
   "name": "Iris",
 
@@ -7,7 +7,9 @@
 
   "about": "Directs the art and builds the levels.",
 
-  "manager": null,
+  "properties": {
+    "manager": null
+  },
 
   "color": "violet",
 

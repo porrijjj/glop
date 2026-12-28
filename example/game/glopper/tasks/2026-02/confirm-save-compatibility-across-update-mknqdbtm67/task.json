@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
 
   "type": "task",
 
@@ -7,22 +7,35 @@
 
   "about": "Load a save from last month and walk the full pier.",
 
-  "requested_by": {
-    "user": "n2jvrdrb7r"
-  },
-
-  "epic": null,
-
-  "branch": null,
-
-  "pull_request": null,
-
   "mentions": [],
 
   "files": [],
 
   "properties": {
+    "copies": null,
+
+    "due": null,
+
+    "flags/colors": null,
+
+    "flags/crew": null,
+
+    "flags/flagship": null,
+
     "milestone": "release",
-    "size": "day"
+
+    "place": null,
+
+    "priority": null,
+
+    "size": "day",
+
+    "epic": null,
+
+    "requested-by": "n2jvrdrb7r",
+
+    "branch": null,
+
+    "pull-request": null
   }
 }

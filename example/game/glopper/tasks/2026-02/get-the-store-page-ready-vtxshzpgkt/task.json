@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
 
   "type": "epic",
 
@@ -7,23 +7,31 @@
 
   "about": "Name, trailer, words and pictures for the store.",
 
-  "requested_by": {
-    "user": "n2jvrdrb7r"
-  },
-
-  "epic": null,
-
-  "branch": null,
-
-  "pull_request": null,
-
   "mentions": [],
 
   "files": [],
 
   "properties": {
-    "milestone": "release",
+    "copies": null,
+
     "due": "2026-03-26",
-    "size": "week"
+
+    "flags/colors": null,
+
+    "flags/flagship": null,
+
+    "milestone": "release",
+
+    "place": null,
+
+    "priority": null,
+
+    "size": "week",
+
+    "requested-by": "n2jvrdrb7r",
+
+    "branch": null,
+
+    "pull-request": null
   }
 }

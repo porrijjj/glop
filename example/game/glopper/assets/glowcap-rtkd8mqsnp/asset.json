@@ -1,13 +1,11 @@
 {
-  "format": 1,
+  "format": 2,
 
   "type": "props/still",
 
   "name": "Glowcap",
 
   "about": "Grows on wet stones under the pier and lights the path at night.",
-
-  "epics": [],
 
   "tags": [
     "glows",
@@ -19,7 +17,13 @@
     "reusable"
   ],
 
-  "properties": {},
+  "properties": {
+    "flags/colors": null,
+
+    "hull": null,
+
+    "epic": null
+  },
 
   "steps": [
     {

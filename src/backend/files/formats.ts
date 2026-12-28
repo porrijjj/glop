@@ -6,7 +6,7 @@
  * that are saved already would stop being valid or mean something else. `edition.ts` says what else has to happen then.
  */
 import { z } from 'zod';
-import { address, pullRequest } from '#calls/shapes/address.ts';
+import { address, alone, pullRequest } from '#calls/shapes/address.ts';
 import { EDITION } from './edition.ts';
 import { filterOf } from './filter.ts';
 import { pillIcon } from './icon.ts';
@@ -20,7 +20,6 @@ import {
   id,
   link,
   moment,
-  somebody,
   step,
   text,
   valuesOfRecord,
@@ -113,7 +112,7 @@ export const pages = saved(
 );
 
 export const user = saved(
-  1,
+  2,
   z
     .strictObject({
       name: text,
@@ -122,7 +121,7 @@ export const user = saved(
       about: text.nullable(),
       /** How an agent works, which it reads before anything else. */
       instructions: text.exactOptional(),
-      manager: id.nullable(),
+      properties: valuesOfRecord,
       color: z.enum(['violet', 'teal', 'pink', 'olive', 'orchid', 'cyan', 'indigo', 'lime']).nullable(),
       deleted,
     })
@@ -145,25 +144,32 @@ export const tagGroup = saved(
   }),
 );
 
+/** What these two can be, which is less than any text or link. */
+const OF_TASK = {
+  branch: z.string().regex(/^(?![/~.-])(?!.*\.\.)[^\s\\:]+$/u, 'use a valid Git branch name'),
+  'pull-request': pullRequest,
+};
+const valuesOfTask = valuesOfRecord.check(({ value, issues }) => {
+  for (const [called, says] of Object.entries(OF_TASK)) {
+    const said = value[called];
+    const [wrong] = typeof said === 'string' ? (says.safeParse(said).error?.issues ?? []) : [];
+    if (wrong)
+      issues.push({ code: 'custom', input: said, path: [called], message: wrong.message, continue: true, ...alone });
+  }
+});
+
 export const task = saved(
-  1,
+  2,
   z
     .strictObject({
       type: z.enum(['epic', 'task']),
       name: text,
       about: text.nullable(),
-      requested_by: somebody,
-      epic: id.nullable(),
-      branch: z
-        .string()
-        .regex(/^(?![/~.-])(?!.*\.\.)[^\s\\:]+$/u, 'use a valid Git branch name')
-        .nullable(),
-      pull_request: pullRequest.nullable(),
       mentions: z.array(id),
       files: z.array(z.union([link, file])).readonly(),
-      properties: valuesOfRecord,
+      properties: valuesOfTask,
     })
-    .refine((one) => one.pull_request === null || one.branch !== null, {
+    .refine(({ properties: all }) => typeof all['pull-request'] !== 'string' || typeof all['branch'] === 'string', {
       error: 'a pull request also requires a branch',
     }),
 );
@@ -174,13 +180,12 @@ const plan = z.array(
 );
 
 export const asset = saved(
-  1,
+  2,
   z.strictObject({
     /** Its asset type, after the extension that brings it. */
     type: whole,
     name: text,
     about: text.nullable(),
-    epics: z.array(id),
     tags: z.array(word),
     project_tags: z.array(word),
     properties: valuesOfRecord,

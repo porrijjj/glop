@@ -5,6 +5,7 @@ import type { Before } from '#backend/calls/does.ts';
 import type { Here } from '#backend/calls/here.ts';
 import type { Change } from '#backend/files/change.ts';
 import { addYou } from '#backend/files/team.ts';
+import { withoutValues } from './lines-of-values.ts';
 import type { You } from '#backend/files/you.ts';
 import { faceOf, namesake } from '#backend/rules/team.ts';
 
@@ -42,7 +43,7 @@ export function refuseNamesake({ setup: { name, team } }: Now, you: You): void {
 export function withThem<Of>(you: You, now: Now, all: Change, work: (now: WithYou) => Of): Of {
   const answer = work(withYou(now, you));
   if (all.writes.some(({ content, before }) => isNamedIn(you, content) && !isNamedIn(you, before?.toString())))
-    addYou(all, you);
+    addYou(all, you, withoutValues(now.setup.properties, 'user'));
   return answer;
 }
 
@@ -50,6 +51,6 @@ export function withThem<Of>(you: You, now: Now, all: Change, work: (now: WithYo
 export const tell = (here: Here, project: string, you: You): Promise<void> =>
   here.change(project, (now, all) => {
     refuseNamesake(now, you);
-    if (now.setup.team.some(({ id }) => id === you.id)) addYou(all, you);
+    if (now.setup.team.some(({ id }) => id === you.id)) addYou(all, you, withoutValues(now.setup.properties, 'user'));
     return () => {};
   });

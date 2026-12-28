@@ -30,7 +30,10 @@ export function unassign(now: Before, user: string, takes: Signed, all: Change):
   return open.map((item) => {
     const { saved } = changeable(now, items.record(item).id);
     if (saved.kind === 'assets') fromSteps(now, saved.id, user, takes, all);
-    else all.happened('tasks', saved.place, { what: 'assigned', ...signedIfKnown(now, takes), to: null });
+    else {
+      const set = { what: 'set', property: 'assignee', value: null } as const;
+      all.happened('tasks', saved.place, { ...set, ...signedIfKnown(now, takes) });
+    }
     return saved.id;
   });
 }

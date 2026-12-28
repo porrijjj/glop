@@ -68,14 +68,14 @@ test.each(['a.example/pull/12', 'javascript:alert(1)//12'])(
     const before = textsIn(root).text(file);
     const wrong = before
       .replace('"branch": null', '"branch": "eggs"')
-      .replace('"pull_request": null', `"pull_request": "${address}"`)
+      .replace('"pull-request": null', `"pull-request": "${address}"`)
       .replace('"files": []', `"files": [{ "link": "${address}" }]`);
     put(root, file, wrong);
     await here.look('bakery');
 
     const said = await asking.show({ name: EGGS });
     expect(said.problems).toEqual([
-      expect.stringContaining(`pull_request: ${address} is not a valid web URL\nfiles.0.link`),
+      expect.stringContaining(`files.0.link: ${address} is not a valid web URL\nproperties.pull-request`),
     ]);
     expect(JSON.stringify({ ...said, problems: [], row: said.row.properties })).not.toContain(address);
     expect(said.row.properties).toMatchObject({ branch: ['eggs'] });

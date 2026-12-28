@@ -1,22 +1,21 @@
 /** Everything that happened to an asset. */
 import type { Item } from '#backend/cache/item.ts';
 import type { ExtensionHere, Setup } from '#backend/cache/setup.ts';
-import type { CurrentAsset } from '#backend/files/current.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
 import { reviewedAs, saidOf, type WorkflowProgress } from '#backend/rules/steps.ts';
 import { filesThen } from './beside.ts';
 import { answerHappening, commentHappening, type Commented, fileNames, questionsOf } from './comments.ts';
 import { eventItem, type Happening, madeFor } from './event.ts';
-import { type Moment, replay } from './replay.ts';
+import { setHappening } from './new-value.ts';
+import { type Moment, type Now, replay } from './replay.ts';
 import { failed, stepNames } from './step-names.ts';
 
 type Event<What> = Extract<Moment['event'], { what: What }>;
-/** What it is now, with its files as they were handed in. */
-type Now = Pick<CurrentAsset, 'asset' | 'ever'>;
 type Common = Pick<Happening, 'id' | 'at' | 'order' | 'who'>;
 
 class Told {
   readonly #saved: SavedAsset;
+  readonly #setup: Setup;
   readonly #ever: Now['ever'];
   readonly #nameOf: (step: string) => string;
   /** The ID that a status of assets has in the project. */
@@ -29,6 +28,7 @@ class Told {
   constructor(saved: SavedAsset, { asset, ever }: Now, here: ExtensionHere, setup: Setup) {
     const { collections } = setup;
     this.#saved = saved;
+    this.#setup = setup;
     this.#ever = ever;
     this.#nameOf = stepNames(here, saved);
     this.#statusId = (own) => collections.ids.choice(here.extension.id, 'status', own);
@@ -62,6 +62,8 @@ class Told {
       case 'handed in':
       case 'validated':
         return this.#moved(own, event, moment);
+      case 'set':
+        return setHappening(event, 'asset', this.#setup);
       case 'live': // the files themselves say when somebody last changed them
       case 'assigned':
       case 'deleted':

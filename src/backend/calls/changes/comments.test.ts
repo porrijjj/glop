@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
-import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import { newId } from '#backend/files/ids.ts';
 import { look } from '#backend/files/look.ts';
@@ -7,7 +6,8 @@ import * as places from '#backend/files/places.ts';
 import { ANN, linkOut, put, remove } from '#backend/files/sample.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
-import { event, type Question } from '#calls/shapes/activity.ts';
+import { eventsIn, INSTALLED } from '#backend/calls/sample.ts';
+import type { Question } from '#calls/shapes/activity.ts';
 
 // Always noon, so that an hour later is the same day at any time this runs
 vi.useFakeTimers({ toFake: ['Date'], now: new Date().setHours(12, 0, 0, 0) });
@@ -111,7 +111,7 @@ test('what happened last counts, also after a clock that was an hour fast', asyn
   const { comment } = await asking.comment({ name: EGGS, text: 'Fresh?', ...byAnn });
   const { path } = await asking.show({ name: EGGS });
   const early = places.eventAt(String(path), new Date(Date.now() + 3_600_000), newId());
-  put(root, early, JSON.stringify({ format: 1, what: 'commented', answers: comment.id, resolved: true }));
+  put(root, early, JSON.stringify({ format: 2, what: 'commented', answers: comment.id, resolved: true }));
   const { comment: now } = await asking.reopen({ name: EGGS, comment: comment.id, ...byAnn });
   expect([now.resolved, now.replies.map((one) => one.resolved)]).toEqual([false, [true, false]]);
   expect(Date.now() - Date.parse(String(now.replies[1]?.at))).toBeLessThan(60_000); // it still says when it really was
@@ -128,9 +128,6 @@ test('a comment sent twice is saved once, and nobody can use its ID for somethin
   const others = [{ text: 'White ones' }, { files: ['notes/oven.txt', 'https://a.example/b'] }, { files: undefined }];
   for (const other of others) await expect(asking.comment({ ...sent, ...other })).rejects.toThrow('is already in use');
 });
-
-const eventsIn = ({ lines }: Awaited<ReturnType<typeof asking.find>>) =>
-  lines.map((line) => event.parse(Reflect.get(line, 'event')));
 
 /** How a question stands, and what each of these users has chosen. */
 const stands = ({ question }: { question?: Question }) => [
@@ -219,7 +216,7 @@ test('a file with a very long name gets one that Git takes, and is still called 
   const { row } = await asking.add({
     type: 'task',
     name: 'Bake a very long loaf of bread for everyone',
-    requestedBy: 'ann',
+    properties: { 'requested-by': 'ann' },
     by: 'ann',
   });
   const [long, other] = ['a', 'b'].map((end) => `${'The oven at night '.repeat(8)}${end}.png`);

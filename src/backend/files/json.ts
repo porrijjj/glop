@@ -153,7 +153,7 @@ function checkedAfter<Of>(format: Format<Of>, before: Of, value: Of): Of {
   return Object.assign({ format: format.number }, value);
 }
 
-/** The text of a file that a change goes on from, with an empty line between two fields. */
+/** The text of a file that a change goes on from, with an empty line between two fields, and between two inside a field. */
 export const writtenAfter = <Of extends object>(format: Format<Of>, before: Of, value: Of): string =>
   apart(checkedAfter(format, before, value));
 
@@ -161,9 +161,14 @@ export const writtenAfter = <Of extends object>(format: Format<Of>, before: Of, 
 export const writtenApart = <Of extends object>(format: Format<Of>, value: Of): string => apart(checked(format, value));
 
 /** Without an empty line between two fields, Git can't merge a change of one with a change of the next. */
-function apart(value: object): string {
+const apart = (value: object): string => `${fieldsApart(value, (one) => fieldsApart(one, plainly))}\n`;
+
+const plainly = (value: unknown) => JSON.stringify(value, undefined, 2);
+
+function fieldsApart(value: unknown, inside: (one: unknown) => string): string {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return plainly(value);
   const fields = Object.entries(value).map(([key, one]) =>
-    `${JSON.stringify(key)}: ${JSON.stringify(one, undefined, 2)}`.replaceAll('\n', '\n  '),
+    `${JSON.stringify(key)}: ${inside(one)}`.replaceAll(/\n(?!\n)/gu, '\n  '),
   );
-  return `{\n  ${fields.join(',\n\n  ')}\n}\n`;
+  return fields.length === 0 ? '{}' : `{\n  ${fields.join(',\n\n  ')}\n}`;
 }

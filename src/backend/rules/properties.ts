@@ -10,8 +10,10 @@ const builtIn = (...all: readonly string[]): readonly Row[] =>
   definitions.properties.filter(({ types }) => all.some((type) => type in types));
 
 /** A property that a project or an extension adds to records. */
-export interface RecordProperty extends Omit<Property, 'kind'> {
+export interface RecordProperty extends Omit<Property, 'kind' | 'choices'> {
   readonly kind: Property['kind'] | 'date-time' | 'link' | 'user' | 'record';
+  /** `any` is whatever somebody says. */
+  readonly choices?: Property['choices'] | 'any';
   /** The types of records that can have it. */
   readonly types: readonly string[];
   /** Those of them that can have several values. */
@@ -22,6 +24,10 @@ export interface RecordProperty extends Omit<Property, 'kind'> {
   readonly of?: readonly string[];
   /** Whether it can also have the name of somebody who isn't on the team. */
   readonly others?: true;
+  /** Nobody can add a record without a value for it. */
+  readonly required?: true;
+  /** Each change of a value is saved as something that happened, and Activity shows it. */
+  readonly activity?: true;
   /** Those of them for which its values are calculated, so nobody can say one. */
   readonly calculated?: readonly string[];
   /** Why nobody can change its values, such as that what they have to be isn't known here. */
@@ -51,7 +57,7 @@ const isText = (value: unknown) => typeof value === 'string' && value.trim() !==
 
 type Holds = Pick<RecordProperty, 'kind' | 'choices'>;
 const FITS: Readonly<Record<Holds['kind'], (value: unknown, property: Holds) => boolean>> = {
-  choice: (value, { choices = [] }) => choices.some((choice) => choice.id === value),
+  choice: (value, { choices = [] }) => (choices === 'any' ? isText(value) : choices.some(({ id }) => id === value)),
   number: Number.isFinite,
   share: (value) => typeof value === 'number' && value >= 0 && value <= 1,
   date: (value) => typeof value === 'string' && isDate(value),

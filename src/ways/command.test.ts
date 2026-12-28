@@ -216,14 +216,14 @@ test('an agent starts with its instructions, and nobody else reads anything of i
         INSTALLED,
       )
     ).text;
-  await as('Ann', 'add', 'user', 'Baker', '--user-type', 'agent');
-  expect(await as('Baker', 'guide')).toBe('Start here.'); // nobody has said what it does
-  await as('Ann', 'set', 'Baker', '--description', 'Bakes.', '--instructions', 'Ask **Theo** before you bake.');
+  await as('Ann', 'add', 'user', 'Baker', '--user-type', 'agent', '--description', 'Bakes.', '--manager', 'Ann');
+  expect(await as('Baker', 'guide')).toMatch(/^You are Baker, .*team\.\n\nBakes\.\n\n---\n\nStart here\.$/u);
+  await as('Ann', 'set', 'Baker', '--instructions', 'Ask **Theo** before you bake.');
   expect(await as('baker', 'guide')).toMatch(
     /^You are Baker, [^]*Ask \*\*Theo\*\* before you bake\.\n\n---\n\nStart here\.$/u,
   );
   expect(await as('baker', 'project')).toContain('You are Baker. Follow your instructions: glopper show "Baker"');
-  expect(await as('Ann', 'show', 'Baker')).toMatch(/Bakes\.\n\nInstructions\nAsk \*\*Theo\*\* before you bake\./u);
+  expect(await as('Ann', 'show', 'Baker')).toMatch(/Manager: Ann[^]*Bakes\.\n\nInstructions\nAsk \*\*Theo\*\* /u);
   await as('Ann', 'set', 'Ann', '--description', 'Bakes on Sundays.');
   for (const name of ['Ann', 'eggs'])
     expect(await as('Ann', 'set', name, '--instructions', 'Hurry.')).toBe('Only agent users have instructions');
@@ -231,7 +231,7 @@ test('an agent starts with its instructions, and nobody else reads anything of i
   const nobody = "Notice: Somebody is not on this project's team. Team users: ";
   expect(await as('Somebody', 'guide')).toMatch(new RegExp(`^${nobody}.*\\n\\n---\\n\\nStart here\\.$`, 'u'));
   expect(await as('Somebody', 'project')).toContain(nobody);
-  expect(await as('Ann', 'set', 'Baker', '--branch', 'oven')).toContain('only description and instructions can be');
+  expect(await as('Ann', 'set', 'Baker', '--branch', 'oven')).toContain('branch is not a property of a user');
   expect(await as('Ann', 'set', 'Baker')).toBe('Specify at least one field to update');
   const broken = join(root, 'glopper/team/broken-2222222222.json');
   writeFileSync(broken, '{');
@@ -257,13 +257,11 @@ test('somebody says who they are outside of any project, and Glopper never signs
 });
 
 test.each([
-  [['add', 'task', 'Pie'], 'Specify who requested Pie, with --requested-by'],
+  [['add', 'task', 'Pie'], 'Specify --requested-by for Pie'],
   [['add', 'task', 'Pie', '--requested-by', 'Ann', '--descripton', 'Hot'], '--description, '],
+  [['set', 'eggs', '--epics', 'Party'], '--epics is not a property of a task. Did you mean --epic?'],
   [['add', 'user', 'Whisk'], 'Specify whether Whisk is a person or an agent, with --user-type'],
-  [
-    ['assign', 'eggs', 'Whisk'],
-    'or add one only for a new role with glopper add user NAME --user-type agent --instructions TEXT',
-  ],
+  [['assign', 'eggs', 'Whisk'], 'or add one only for a new role with glopper add user NAME --user-type agent'],
   [['assign', 'lantern lantern-0', 'Ann'], 'Cannot assign anyone to Lantern lantern-0 as a whole right now'],
   [['review', 'lantern lantern-0', 'approved', 'Good'], '--revision is missing'],
   [['find', '--status', 'Lost'], 'Lost is not a value of Status. Use '],

@@ -2,7 +2,6 @@
 import { z } from 'zod';
 import { definitions, type ValueFrom } from '#backend/rules/definitions.ts';
 import { eitherOf } from '#backend/rules/lists.ts';
-import { workTypes } from '#backend/rules/work.ts';
 import { filterOf } from './filter.ts';
 import { anyWord } from './pieces.ts';
 import { inWords, reasons } from './reasons.ts';
@@ -42,14 +41,18 @@ function valueFrom(said: unknown): From {
 /** Nothing names a validation or a tool, and neither names a record, so there is nothing to work out anything from. */
 const WITHOUT = new Set(definitions.types.filter(({ document }) => document).map(({ id }) => id));
 const TYPES = definitions.types.map(({ id }) => id).filter((id) => !WITHOUT.has(id));
+/** An event has no file that somebody could change. */
+const SAVED = definitions.types.filter(({ id, happened }) => TYPES.includes(id) && !happened).map(({ id }) => id);
 
 function typeFrom(type: string, said: unknown): From {
   if (WITHOUT.has(type))
     return { why: `no record references a ${type}, so nothing can be calculated for it. Remove it` };
   if (!TYPES.includes(type)) return { why: `unknown type. Use ${eitherOf(TYPES)}` };
   const found = valueFrom(said);
-  return 'from' in found && found.from === 'saved' && !workTypes.includes(type)
-    ? { why: `only ${new Intl.ListFormat('en-US').format(workTypes)} can have saved values. Calculate it or remove it` }
+  return 'from' in found && found.from === 'saved' && !SAVED.includes(type)
+    ? {
+        why: `only ${new Intl.ListFormat('en-US').format(SAVED)} can have saved values. Calculate the value or remove this type`,
+      }
     : found;
 }
 

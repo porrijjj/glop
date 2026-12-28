@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
 
   "type": "epic",
 
@@ -7,24 +7,31 @@
 
   "about": "Fill the pier and the market so the harbor looks lived in from the first step ashore.",
 
-  "requested_by": {
-    "user": "n2jvrdrb7r"
-  },
-
-  "epic": null,
-
-  "branch": null,
-
-  "pull_request": null,
-
   "mentions": [],
 
   "files": [],
 
   "properties": {
+    "copies": null,
+
+    "due": "2026-03-18",
+
+    "flags/colors": null,
+
     "flags/flagship": "mp9hv2g74n",
+
     "milestone": "level-2",
+
+    "place": null,
+
     "priority": "must",
-    "due": "2026-03-18"
+
+    "size": null,
+
+    "requested-by": "n2jvrdrb7r",
+
+    "branch": null,
+
+    "pull-request": null
   }
 }

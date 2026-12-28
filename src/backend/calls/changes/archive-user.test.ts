@@ -24,8 +24,8 @@ test('an archived user loses only what is left to do, and all they did keeps the
   const { asking, bo } = its;
   await asking.assign({ name: EGGS, user: 'Bo', by: 'Ann' });
   await asking.assign({ name: LANTERN, stage: 'pack', user: 'Bo', by: 'Ann' });
-  const sweep = { type: 'task', name: 'Sweep', requestedBy: 'Bo', assignee: 'Bo', status: 'Done', by: 'Bo' };
-  await asking.add(sweep);
+  const sweep = { type: 'task', name: 'Sweep', properties: { 'requested-by': 'Bo', assignee: 'Bo' }, status: 'Done' };
+  await asking.add({ ...sweep, by: 'Bo' });
   const { row, work } = await asking.archiveUser({ name: 'bo', by: 'Ann' });
   expect(row).toMatchObject({ id: bo, properties: { 'user-status': ['archived'] } });
   expect(work.map(({ name }) => name).toSorted()).toEqual([EGGS, LANTERN]);
@@ -69,8 +69,8 @@ test('whoever an archived user managed goes to their manager', async () => {
   const { asking, root, here, bo } = its;
   const { row } = await asking.add({ type: 'user', name: 'Cleo', userType: 'agent' });
   fill(root, (all) => {
-    all.edit(formats.user, places.newUser('Bo', bo), (now) => ({ ...now, manager: ANN }));
-    all.edit(formats.user, places.newUser('Cleo', row.id), (now) => ({ ...now, manager: bo }));
+    all.edit(formats.user, places.newUser('Bo', bo), (now) => ({ ...now, properties: { manager: ANN } }));
+    all.edit(formats.user, places.newUser('Cleo', row.id), (now) => ({ ...now, properties: { manager: bo } }));
   });
   await here.look('bakery');
   const { reports } = await asking.archiveUser({ name: 'Bo' });

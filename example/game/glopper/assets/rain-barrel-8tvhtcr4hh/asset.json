@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
 
   "type": "props/still",
 
@@ -7,15 +7,19 @@
 
   "about": "Stands under the gutter of the harbor office and fills up when it rains.",
 
-  "epics": [],
-
   "tags": [
     "mid-range"
   ],
 
   "project_tags": [],
 
-  "properties": {},
+  "properties": {
+    "flags/colors": null,
+
+    "hull": null,
+
+    "epic": null
+  },
 
   "steps": [
     {

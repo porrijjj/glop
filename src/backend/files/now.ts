@@ -5,6 +5,7 @@ import type { Task } from '#backend/rules/tasks.ts';
 import type { AssetEvent } from './events.ts';
 import { History, type Today } from './history.ts';
 import type { SavedAsset, SavedTask } from './read.ts';
+import { valuesOf } from './values.ts';
 import { calledOf, whoOf } from './who.ts';
 
 type Commented = Extract<AssetEvent, { what: 'commented' }>;
@@ -59,20 +60,14 @@ export function assetNow({ id, text, parts, events }: SavedAsset, history = new 
 /** None for a task whose first event is missing, since nothing then says where it stands. */
 export function taskNow({ text, events }: SavedTask): Task | undefined {
   const status = events.findLast((event) => event.what === 'moved' || event.what === 'created')?.to;
-  const assignee = events.findLast((event) => event.what === 'assigned')?.to ?? undefined;
   if (status === undefined) return undefined;
-  const { type, name, about, requested_by, epic, branch, pull_request, mentions, files, properties } = text;
+  const { type, name, about, mentions, files } = text;
   return {
     type,
     name,
     ...(about !== null && { about }),
     status,
-    requested_by: calledOf(requested_by),
-    ...(assignee && { assignee: calledOf(assignee) }),
-    ...(branch !== null && { branch }),
-    ...(pull_request !== null && { pull_request }),
-    properties,
-    ...(epic !== null && { epic }),
+    properties: valuesOf({ text, events }),
     mentions,
     files,
   };

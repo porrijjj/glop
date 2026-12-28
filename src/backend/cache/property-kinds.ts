@@ -9,7 +9,8 @@ import {
 } from '#backend/files/property.ts';
 import { typesIn } from '#backend/files/value-from.ts';
 import { extensionOf, ownId } from '#backend/rules/whole-ids.ts';
-import type { Added, AddedProperties } from './record-properties.ts';
+import type { Added } from './added.ts';
+import type { AddedProperties } from './record-properties.ts';
 
 type Why = AddedProperties['whyWithout'];
 type Kind = Pick<Added, 'kind' | 'drawing' | 'fixed'>;

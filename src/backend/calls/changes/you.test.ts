@@ -46,16 +46,21 @@ test('you are the same user in every project, and on a team from the first thing
   const shown = await Promise.all([bakery.projects(), bakery.project(), cafe.project()]);
   expect(shown.map((one) => one.you)).toEqual([you, you, you]);
   expect([(await cafe.project()).users, teamOf(folders.cafe)]).toEqual([[], []]);
-  const { row } = await cafe.add({ type: 'task', name: 'Grind beans', requestedBy: 'theo', by: you.id });
+  const { row } = await cafe.add({
+    type: 'task',
+    name: 'Grind beans',
+    properties: { 'requested-by': 'theo' },
+    by: you.id,
+  });
   expect(row.name).toBe('Grind beans');
   expect((await cafe.project()).users).toEqual([you]);
   expect(teamOf(folders.cafe)).toEqual([`glopper/team/${you.id}.json`]);
   expect(JSON.parse(textsIn(folders.cafe).text(`glopper/team/${you.id}.json`))).toEqual({
-    format: 1,
+    format: 2,
     name: 'Theo',
     type: 'person',
     about: null,
-    manager: null,
+    properties: { manager: null },
     color: 'teal',
     deleted: false,
   });

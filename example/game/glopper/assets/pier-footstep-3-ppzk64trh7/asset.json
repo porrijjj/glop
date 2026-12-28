@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
 
   "type": "noises/single",
 
@@ -7,15 +7,19 @@
 
   "about": "A boot on a loose pier plank.",
 
-  "epics": [],
-
   "tags": [
     "footstep"
   ],
 
   "project_tags": [],
 
-  "properties": {},
+  "properties": {
+    "flags/colors": null,
+
+    "hull": null,
+
+    "epic": null
+  },
 
   "steps": [
     {

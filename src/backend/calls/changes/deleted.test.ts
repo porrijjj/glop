@@ -16,9 +16,9 @@ const byHand = async (work: (all: Change) => void) => {
 };
 
 test('a task in a deleted epic says which one that was, and nothing else gets its ID', async () => {
-  const party = { type: 'epic', name: 'Party', requestedBy: 'Theo', id: newId() };
+  const party = { type: 'epic', name: 'Party', properties: { 'requested-by': 'Theo' }, id: newId() };
   const { row, path = '' } = await asking.show({ name: (await asking.add(party)).row.id });
-  await asking.set({ name: EGGS, epics: [row.id] });
+  await asking.set({ name: EGGS, properties: { epic: row.id } });
   await byHand((all) => {
     all.happened('tasks', path, { what: 'deleted' });
   });

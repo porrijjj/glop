@@ -1,13 +1,11 @@
 {
-  "format": 1,
+  "format": 2,
 
   "type": "props/still",
 
   "name": "Glowcap, cluster",
 
   "about": "Cluster of small caps spaced so the player can step between them.",
-
-  "epics": [],
 
   "tags": [
     "glows",
@@ -19,7 +17,13 @@
     "reusable"
   ],
 
-  "properties": {},
+  "properties": {
+    "flags/colors": null,
+
+    "hull": null,
+
+    "epic": null
+  },
 
   "steps": [
     {
@@ -43,7 +47,9 @@
       "id": "rtkd8mqsnp",
       "name": "Glowcap"
     },
+
     "stage": "build",
+
     "inherited": {
       "sketch": "jkgrmdx4zc"
     }

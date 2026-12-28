@@ -1,11 +1,10 @@
 /** One thing that happened, as an item of its own. */
-import { filled, type Item } from '#backend/cache/item.ts';
+import { type Facts, filled, type Item } from '#backend/cache/item.ts';
 import { withoutNames } from '#backend/cache/said-names.ts';
 import type { AssetEvent } from '#backend/files/events.ts';
-import { calledOf } from '#backend/files/who.ts';
+import { calledOf, infoOf } from '#backend/files/who.ts';
 import { addressOf, asFile } from '#backend/rules/files.ts';
 import type { Asked } from '#backend/rules/comments.ts';
-import { infoProperties } from '#backend/rules/event-info.ts';
 import { pairsOf } from '#backend/rules/reactions.ts';
 import type { ListedFile, Result } from '#backend/rules/shapes.ts';
 
@@ -33,13 +32,20 @@ export interface Happening {
   readonly at: Date;
   /** What puts it in order, whenever it happened. */
   readonly order: Date;
-  readonly kind: 'moved' | 'assigned' | 'updated' | 'plan' | 'review' | 'comment' | 'comment-action';
+  readonly kind: 'moved' | 'assigned' | 'property' | 'updated' | 'plan' | 'review' | 'comment' | 'comment-action';
   /** With the ID of whatever it names, see `said-names.ts`. */
   readonly says: string;
   /** Left out when nobody knows. */
   readonly who?: AssetEvent['who'];
-  /** The ID of whoever it was given to, whose name ends what it says. */
-  readonly whom?: string;
+  /** The value that a property got, which ends what it says. */
+  readonly set?: {
+    /** The ID it has in the project. */
+    readonly property: string;
+    /** What the cache would keep of a record with that value. */
+    readonly facts: Facts;
+    /** What it says before the value. */
+    readonly says: string;
+  };
   /** Where the record stood then, by the ID its status has in the project. */
   readonly status?: string;
   /** Where the step it is about stood then. */
@@ -71,15 +77,6 @@ export interface Owner {
 
 const factsOf = ({ stands, for: whom }: Question) => ({ question: stands, for: whom });
 
-/** Somebody can write anything there by hand, also the names of other properties of an event. */
-const infoIn = (who: Happening['who']) =>
-  Object.fromEntries(
-    infoProperties.flatMap(({ id }) => {
-      const said = who?.info?.[id];
-      return said === undefined ? [] : [[id, said]];
-    }),
-  );
-
 export function eventItem(owner: Owner, happening: Happening): Item {
   const { id, at, order, kind, says, who, text, ...more } = happening;
   const isLate = at.getTime() !== order.getTime();
@@ -92,7 +89,7 @@ export function eventItem(owner: Owner, happening: Happening): Item {
     order: order.toISOString(),
     words: [withoutNames(says), text ?? ''],
     facts: {
-      ...infoIn(who),
+      ...infoOf(who),
       kind,
       type: owner.type, // an event goes by what it is about
       ...(owner.assetType !== undefined && { 'asset-type': owner.assetType }),

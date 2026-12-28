@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
 
   "type": "task",
 
@@ -7,23 +7,35 @@
 
   "about": "Draft three summary sentences and select five screenshots.",
 
-  "requested_by": {
-    "user": "n2jvrdrb7r"
-  },
-
-  "epic": "vtxshzpgkt",
-
-  "branch": null,
-
-  "pull_request": null,
-
   "mentions": [],
 
   "files": [],
 
   "properties": {
-    "milestone": "release",
+    "copies": null,
+
     "due": "2026-03-26",
-    "size": "day"
+
+    "flags/colors": null,
+
+    "flags/crew": null,
+
+    "flags/flagship": null,
+
+    "milestone": "release",
+
+    "place": null,
+
+    "priority": null,
+
+    "size": "day",
+
+    "epic": "vtxshzpgkt",
+
+    "requested-by": "n2jvrdrb7r",
+
+    "branch": null,
+
+    "pull-request": null
   }
 }

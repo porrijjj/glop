@@ -7,12 +7,8 @@ import type { Given } from './choose.ts';
 export interface Said {
   readonly rename?: string | undefined;
   readonly description?: string | null | undefined;
-  readonly epics?: readonly string[] | undefined;
   readonly mentions?: readonly string[] | undefined;
-  readonly branch?: string | null | undefined;
-  readonly pullRequest?: string | null | undefined;
   readonly properties?: Readonly<Record<string, Given>> | undefined;
-  readonly requestedBy?: string | undefined;
 }
 
 /** The IDs of records of these types that somebody names, each once. */

@@ -49,6 +49,10 @@ const said = {
   of: z.array(type).min(1).exactOptional(),
   /** Whether it can also have the name of somebody who isn't on the team. */
   others: z.literal(true).exactOptional(),
+  /** Whether nobody can add a record without a value for it. One that is there already can be without. */
+  required: z.literal(true).exactOptional(),
+  /** Whether each change of a value is saved as something that happened, and Activity shows it. */
+  activity: z.literal(true).exactOptional(),
 };
 const own = z.strictObject(said);
 const brought = z.strictObject({ ...said, after: anyWord.exactOptional(), before: anyWord.exactOptional() });
@@ -75,6 +79,10 @@ export function whyUnusable(one: Said): string | undefined {
   return lacking && `${lacking.field}: ${lacks(one.kind)}`;
 }
 
+const isSaved = ({ types }: Said) => Object.values(types).includes('saved');
+/** Nothing happens to a user, so nobody could see there what they had. */
+const canBeInActivity = (one: Said) => isSaved(one) && one.types['user'] !== 'saved';
+
 function check({ value, issues }: z.core.ParsePayload<Said>): void {
   const refuse = (field: string, message: string) =>
     issues.push({ code: 'custom', input: value, path: [field], message });
@@ -84,6 +92,13 @@ function check({ value, issues }: z.core.ParsePayload<Said>): void {
     if (!isThere && value.kind === kind && isNeeded(value)) refuse(field, lacks(kind));
   }
   const strange = value.several?.find((one) => !Object.hasOwn(value.types, one));
+  if (value.required && !isSaved(value))
+    refuse('required', 'only saved values can be required; remove it or use "saved" in types');
+  if (value.activity && !canBeInActivity(value))
+    refuse(
+      'activity',
+      'only saved values on epics, tasks, and assets can be logged in Activity; remove it or change types',
+    );
   if (strange !== undefined) refuse('several', `${strange} is not in types; add it to types or remove it from several`);
 }
 

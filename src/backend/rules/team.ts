@@ -5,7 +5,8 @@ import { COLORS } from './pills.ts';
 /** A person or an agent on the team. */
 export interface User extends Named {
   readonly type: 'person' | 'agent';
-  readonly manager?: string;
+  /** What their file says for each property. */
+  readonly properties?: Record<string, string | number | (string | number)[] | null>;
   readonly color?: (typeof COLORS)[number];
   /** Left out while nobody has said what they do. */
   readonly about?: string;

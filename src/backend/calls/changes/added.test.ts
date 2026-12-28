@@ -1,7 +1,7 @@
 /** What happens to properties that the project and its extensions add to records. */
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
-import { bakery } from '#backend/calls/sample.ts';
+import { bakery, eventsIn } from '#backend/calls/sample.ts';
 import { broughtBy } from '#backend/extensions/brought.ts';
 import { extensionIn } from '#backend/files/extension.ts';
 import * as formats from '#backend/files/formats.ts';
@@ -44,6 +44,7 @@ beforeAll(() => {
   const properties = [
     { id: 'priority', name: 'Priority', types: { task: 'saved' }, kind: 'number' },
     { id: 'paint', name: 'Paint', types: { asset: 'saved' }, kind: 'flags/stripes' },
+    { id: 'glaze', name: 'Glaze', types: { asset: 'saved' }, kind: 'text', activity: true },
     { id: 'talk', name: 'Talk', types: { task: { count: { in: 'comments' } } }, kind: 'number' },
   ];
   put(root, 'glopper/properties.json', JSON.stringify({ format: 2, properties }));
@@ -66,8 +67,28 @@ test('a property that is added to an asset or a task takes only what fits, on th
 
   const wrong = (name: string, properties: object) => asking.set({ name, properties });
   await expect(wrong(LANTERN, { 'flags/winds': 'many' })).rejects.toThrow('Winds requires a number');
-  await expect(wrong(EGGS, { winds: 3 })).rejects.toThrow('winds is not a property of a task. Use Priority, Colors');
+  await expect(wrong(EGGS, { winds: 3 })).rejects.toThrow(
+    'winds is not a property of a task. Use Epic, Requested by, Branch, Pull request, Assignee, Priority, Colors',
+  );
   await expect(wrong(LANTERN, { priority: 3 })).rejects.toThrow('priority is not a property of an asset. Use Tags');
+});
+
+test('each new value of a property whose changes are in Activity is there, and only the last one counts', async () => {
+  for (const glaze of ['white', 'white', 'gold', null])
+    await asking.set({ name: LANTERN, properties: { glaze }, by: 'Ann' });
+  await asking.set({ name: LANTERN, properties: { glaze: 'gold' } });
+  const { id } = (await asking.show({ name: LANTERN })).row;
+  const log = await asking.find({ tab: `${id}/activity`, view: 'timeline' });
+  const own = eventsIn(log)
+    .filter(({ says }) => says.startsWith('Glaze'))
+    .map(({ says, set }) => [says, set?.value]);
+  expect(own).toEqual([
+    ['Glaze:', 'gold'],
+    ['Glaze removed', undefined],
+    ['Glaze:', 'gold'],
+    ['Glaze:', 'white'],
+  ]);
+  expect(await valuesOf(LANTERN)).toMatchObject({ ...values, glaze: 'gold' });
 });
 
 test('without its extension a value stays as it is, nobody can change it, and the rest of the record goes on', async () => {

@@ -1,4 +1,5 @@
 /** What the command says about itself. All of it comes from the list of calls. */
+import { ownProperties } from '#backend/calls/own-properties.ts';
 import type { AnyCall } from '#calls/call.ts';
 import { commandFor, nameOf, type Option, optionsOf, wordFor } from './options.ts';
 
@@ -56,6 +57,7 @@ export function helpFor(name: string, call: AnyCall): string {
   const rows = [
     ...words.map((word): [string, string] => [wordFor(word.field), helpOf({ ...word, isNeeded: false })]),
     ...(others ? [['--PROPERTY VALUE', others.help] as const] : []),
+    ...(others?.field === 'properties' ? ownProperties.map(({ id, help }) => [`--${id} VALUE`, help] as const) : []),
     ...named.filter((option) => option !== others).map(lineOf),
   ];
   const more = [...words, ...named].some(isClearable) ? ['', CLEARS] : [];

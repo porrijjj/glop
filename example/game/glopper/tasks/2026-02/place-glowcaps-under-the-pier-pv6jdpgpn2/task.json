@@ -1,21 +1,11 @@
 {
-  "format": 1,
+  "format": 2,
 
   "type": "task",
 
   "name": "Place glowcaps under the pier",
 
   "about": "Choose **one** glowcap silhouette or combine them under the pier.\n\n1. Compare all three shapes in dusk light\n2. Confirm player walking clearance\n3. Lock placement",
-
-  "requested_by": {
-    "user": "n2jvrdrb7r"
-  },
-
-  "epic": null,
-
-  "branch": "night-garden",
-
-  "pull_request": "https://example.com/saltport/pull/19",
 
   "mentions": [
     "rtkd8mqsnp",
@@ -26,10 +16,30 @@
   "files": [],
 
   "properties": {
-    "milestone": "level-2",
-    "priority": "nice",
-    "place": "shore",
+    "copies": 40,
+
     "due": "2026-03-13",
-    "copies": 40
+
+    "flags/colors": null,
+
+    "flags/crew": null,
+
+    "flags/flagship": null,
+
+    "milestone": "level-2",
+
+    "place": "shore",
+
+    "priority": "nice",
+
+    "size": null,
+
+    "epic": null,
+
+    "requested-by": "n2jvrdrb7r",
+
+    "branch": "night-garden",
+
+    "pull-request": "https://example.com/saltport/pull/19"
   }
 }

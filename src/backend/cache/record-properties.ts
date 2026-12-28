@@ -1,11 +1,10 @@
-/** The properties that a project and its extensions add to epics, tasks and assets, as one list. */
-import type { Drawing } from '#backend/files/drawn.ts';
+/** The properties that records can have saved values for: those of Glopper, and those that a project and its extensions add. */
 import { entriesFor } from '#backend/files/entries.ts';
 import { PROJECT, PROPERTIES } from '#backend/files/places.ts';
 import type { BroughtProperty, OwnProperty } from '#backend/files/property.ts';
 import { isLostIn, type Shared, unread } from '#backend/files/read.ts';
 import { takenBy } from '#backend/rules/lists.ts';
-import type { RecordProperty } from '#backend/rules/properties.ts';
+import { type Added, OF_GLOPPER } from './added.ts';
 import { type InstalledHere, kindsFor } from './for-page.ts';
 import { kindOf, typesFrom } from './property-kinds.ts';
 import { notNeeded } from './wanted.ts';
@@ -15,18 +14,6 @@ type Sentence = ReturnType<typeof notNeeded>;
 interface Notice {
   readonly name: string;
   readonly why: Sentence;
-}
-
-export interface Added extends RecordProperty {
-  /** Where the values of each of those types come from. */
-  readonly from: ReturnType<typeof typesFrom>['from'];
-  /** Why nobody can tell where its values come from. */
-  readonly wrong?: string;
-  /** The property it stands right after or before. */
-  readonly after?: string;
-  readonly before?: string;
-  /** What draws its values, when an extension does. */
-  readonly drawing?: Drawing;
 }
 
 /** What the project has of its extensions. */
@@ -41,6 +28,8 @@ interface Here {
 
 export interface AddedProperties {
   readonly all: readonly Added[];
+  /** The same with those of Glopper, which come first. */
+  readonly withOwn: readonly Added[];
   /** Why nobody here can use an extension that a value names, or the project's own properties without one. None for one that is here. */
   readonly whyWithout: (extension: string) => Sentence | undefined;
   /** Whether nothing else says that this extension is missing, since the project doesn't need it. */
@@ -81,11 +70,13 @@ export function addedBy(
     if (isOwn && notice !== undefined && !without.has(extension)) notices.push(notice);
     return { ...one, ...typesFrom(one, isOwn ? isLeft(one) : () => true), ...is };
   };
+  const all = [
+    ...own.map((one) => added(one, true)),
+    ...entriesFor(installed.properties, uses).map((one) => added(one, false)),
+  ];
   return {
-    all: [
-      ...own.map((one) => added(one, true)),
-      ...entriesFor(installed.properties, uses).map((one) => added(one, false)),
-    ],
+    all,
+    withOwn: [...OF_GLOPPER, ...all],
     whyWithout,
     isStrange,
     notices,

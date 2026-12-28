@@ -15,7 +15,7 @@ import {
   words,
   workflowId,
 } from './ids.ts';
-import { userType } from './records.ts';
+import { userType, value } from './records.ts';
 
 const known = {
   /** What else is known, by the ID of a property. */
@@ -150,8 +150,8 @@ export const event = z.object({
   who: who.exactOptional(),
   record: recordId,
   says: z.string(),
-  /** Whoever it was given to, whose name ends what it says. */
-  whom: recordId.exactOptional(),
+  /** The value that a property of the record got, which ends what it says. */
+  set: z.object({ property: propertyId, value }).exactOptional(),
   /** Where the record, or the step it is about, stood then. */
   status: choiceId.exactOptional(),
   workflow: workflowId.exactOptional(),

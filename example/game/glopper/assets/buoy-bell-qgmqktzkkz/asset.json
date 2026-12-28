@@ -1,15 +1,11 @@
 {
-  "format": 1,
+  "format": 2,
 
   "type": "noises/single",
 
   "name": "Buoy bell",
 
   "about": "Rings when the tide turns to signal that the shore path is dry. Weathered, wet and distant, with one firm strike and two fading rings.",
-
-  "epics": [
-    "8vp2wkcqdn"
-  ],
 
   "tags": [
     "signal"
@@ -21,7 +17,15 @@
     "trailer"
   ],
 
-  "properties": {},
+  "properties": {
+    "flags/colors": null,
+
+    "hull": null,
+
+    "epic": [
+      "8vp2wkcqdn"
+    ]
+  },
 
   "steps": [
     {

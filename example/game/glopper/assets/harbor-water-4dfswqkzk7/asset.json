@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
 
   "type": "noises/loop",
 
@@ -7,15 +7,19 @@
 
   "about": "Continuous ambient bed under the pier with no noticeable loop boundary.",
 
-  "epics": [
-    "8vp2wkcqdn"
-  ],
-
   "tags": [],
 
   "project_tags": [],
 
-  "properties": {},
+  "properties": {
+    "flags/colors": null,
+
+    "hull": null,
+
+    "epic": [
+      "8vp2wkcqdn"
+    ]
+  },
 
   "steps": [
     {

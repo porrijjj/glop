@@ -4,29 +4,46 @@ import { Refused } from '#backend/cache/refused.ts';
 import { userWith } from '#backend/cache/setup.ts';
 import type { Before, TakesOf } from '#backend/calls/does.ts';
 import type { Change } from '#backend/files/change.ts';
-import { describeUser } from '#backend/files/team.ts';
+import { editUser } from '#backend/files/team.ts';
+import { refuseWithout, withoutValues } from './lines-of-values.ts';
 import { valuesWith } from './values-text.ts';
+
+type Values = NonNullable<TakesOf<'set'>['properties']>;
 
 /** Why nobody else gets them. */
 export const NO_INSTRUCTIONS = 'Only agent users have instructions';
 
+/** What a new user has for each property. */
+export function valuesOfNew(now: Before, itself: { readonly id: string; readonly name: string }, said: Values) {
+  const { properties: known } = now.setup;
+  const empty = { text: { properties: withoutValues(known, 'user') }, events: [] };
+  const { properties } = valuesWith(now, empty, Object.entries(said), { type: 'user', itself });
+  refuseWithout(known, { type: 'user', name: itself.name }, { text: { properties }, events: [] });
+  return properties;
+}
+
 /** Gives the ID of the user, or null when `called` is something else. */
-export function setUser(now: Before, called: string, said: Omit<TakesOf<'set'>, 'name'>, all: Change) {
+export function setUser(now: Before, called: string, said: Omit<TakesOf<'set'>, 'name' | 'by' | 'info'>, all: Change) {
   const { db, items, setup } = now;
   const { id, name, type } = items.record(recordNamed(db, called));
   const user = userWith(setup, id);
   if (type !== 'user' || !user) return null;
-  const { description, instructions, properties, ...rest } = said;
+  const { description, instructions, properties = {}, ...rest } = said;
   const isAgent = user.type === 'agent';
   if (instructions !== undefined && !isAgent) throw new Refused(NO_INSTRUCTIONS);
-  if (properties) valuesWith(now, {}, Object.entries(properties), { type }); // it has none, so this refuses each by its name
-  if (
-    [description, instructions].every((one) => one === undefined) ||
-    Object.values(rest).some((one) => one !== undefined)
-  )
+  if (Object.values(rest).some((one) => one !== undefined))
     throw new Refused(
-      `${name} is a user; only ${isAgent ? 'description and instructions' : 'the description'} can be changed`,
+      `${name} is a user; only their description${isAgent ? ', instructions,' : ''} and properties can be changed`,
     );
-  describeUser(all, id, { description, instructions });
+  editUser(all, id, ({ instructions: before, ...text }) => {
+    const after = instructions === undefined ? before : instructions;
+    const values = valuesWith(now, { text, events: [] }, Object.entries(properties), { type, itself: { id, name } });
+    return {
+      ...text,
+      ...(description !== undefined && { about: description }),
+      ...(typeof after === 'string' && { instructions: after }),
+      properties: values.properties,
+    };
+  });
   return id;
 }

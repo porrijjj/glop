@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
 
   "type": "props/still",
 
@@ -7,13 +7,17 @@
 
   "about": "Stands on a shelf in the harbor office.",
 
-  "epics": [],
-
   "tags": [],
 
   "project_tags": [],
 
-  "properties": {},
+  "properties": {
+    "flags/colors": null,
+
+    "hull": null,
+
+    "epic": null
+  },
 
   "steps": [
     {

@@ -1,7 +1,6 @@
 /** What validations found, with the files that show it. */
 import type { Now } from '#backend/cache/now.ts';
 import { whoFrom } from '#backend/files/who.ts';
-import { isAddress } from '#backend/rules/files.ts';
 import type { ListedFile, Result as Saved, Validation } from '#backend/rules/shapes.ts';
 import type { Given } from '#calls/call.ts';
 import type { result } from '#calls/shapes/activity.ts';
@@ -38,7 +37,7 @@ function comparedIn(evidence: NonNullable<Saved['evidence']>, about: readonly Li
 /** What a result is about, as the report calls it. */
 function fileOf(path: string, about: readonly ListedFile[], { now, files }: Around): NonNullable<Result['file']> {
   const own = files.listed(path, about);
-  const place = isAddress(path) ? path : files.placeOf(path);
+  const place = files.placeOf(path);
   const { name } = shownSmall(now, { path: place, ...(own.name !== undefined && { name: own.name }) });
   // Nobody knows what a file was when only its path is known
   const state =

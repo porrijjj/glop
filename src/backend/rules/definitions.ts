@@ -32,10 +32,9 @@ interface RecordType extends Named {
 interface Parent {
   readonly id: string;
   readonly parent: string;
-  /** What can sit there, and the field of its file that names the parent. With `each`, everything in that list of it names one. */
+  /** What can sit there, and names the parent in the property with that ID. With `each`, everything in that list of it names one. */
   readonly children: readonly {
     readonly type: string;
-    readonly as: string;
     readonly each?: string;
   }[];
 }
@@ -62,9 +61,11 @@ export interface Info {
   readonly note?: string;
 }
 
-/** Where the value of a property comes from: a file says it, or it is calculated. */
+/** Where the value of a property comes from: a file says it among the values of its record, or it is calculated. */
 export type ValueFrom =
   | 'saved'
+  /** A file says it in a field of its own, which only Glopper's own have. */
+  | 'field'
   /** The record that has it. */
   | 'itself'
   | { readonly count: Look }
@@ -97,6 +98,12 @@ export interface OwnProperty extends Named {
   readonly of?: Ids;
   /** It can also have the name of somebody who isn't on the team. */
   readonly others?: true;
+  /** Nobody can add a record without a value for it. */
+  readonly required?: true;
+  /** Each change of a value is saved as something that happened, and Activity shows it. */
+  readonly activity?: true;
+  /** What Activity says before the new value, and which event that is there, when it isn't what it says of any other. */
+  readonly change?: { readonly event: 'assigned'; readonly says: string };
   readonly none?: string;
   readonly icon?: IconName;
   /** The property it stands right before, where a record has that too. */

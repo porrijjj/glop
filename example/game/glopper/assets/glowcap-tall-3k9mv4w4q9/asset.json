@@ -1,13 +1,11 @@
 {
-  "format": 1,
+  "format": 2,
 
   "type": "props/still",
 
   "name": "Glowcap, tall",
 
   "about": "Chest-high stem scaled to light an entire path.",
-
-  "epics": [],
 
   "tags": [
     "glows",
@@ -19,7 +17,13 @@
     "reusable"
   ],
 
-  "properties": {},
+  "properties": {
+    "flags/colors": null,
+
+    "hull": null,
+
+    "epic": null
+  },
 
   "steps": [
     {
@@ -43,7 +47,9 @@
       "id": "rtkd8mqsnp",
       "name": "Glowcap"
     },
+
     "stage": "build",
+
     "inherited": {
       "sketch": "35gcdtfckn"
     }

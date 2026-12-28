@@ -36,7 +36,7 @@ test('Activity says and finds the names that things have now', async () => {
   const before = await Promise.all(['Doing', 'assigned ann', 'bake:', 'taste failed'].map(saying));
   expect(before.map(([first]) => first?.[1])).toEqual([
     'Moved to Doing',
-    'Assigned to Ann',
+    'Assigned to',
     'base, bake: Taste failed',
     'base, bake: Taste failed',
   ]);
@@ -55,7 +55,7 @@ test('Activity says and finds the names that things have now', async () => {
   expect(after.map(ids)).toEqual(before.map(ids));
   expect(after.map(([first]) => first?.[1])).toEqual([
     'Moved to Baking now',
-    'Assigned to Beth',
+    'Assigned to',
     'base, Oven: Bite failed',
     'base, Oven: Bite failed',
   ]);
