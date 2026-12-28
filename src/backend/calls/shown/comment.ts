@@ -16,7 +16,7 @@ type Comment = Given<typeof shape>;
 export function questionOf({ comment }: EventRow, mentioned: Mentioned): Pick<Comment, 'question'> {
   const { id, question } = comment ?? {};
   if (id === undefined || !question) return {};
-  const { stands, missing, isOpen, options, other } = question;
+  const { stands, missing, options, other } = question;
   return {
     question: {
       id,
@@ -24,7 +24,6 @@ export function questionOf({ comment }: EventRow, mentioned: Mentioned): Pick<Co
       missing: missing.map(mentioned.add),
       options: options.map(({ text, by }) => ({ text, by: by.map(mentioned.add) })),
       other: other.map(mentioned.add),
-      isOpen,
     },
   };
 }

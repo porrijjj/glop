@@ -87,8 +87,8 @@ const commentDeleted = signed('comment deleted', { comment: id });
 const answered = signed('answered', { comment: id, option: text.nullable() });
 /** Somebody has taken back what they chose. */
 const answerDeleted = signed('answer deleted', { comment: id });
-/** Whoever asked no longer waits for an answer. */
-const questionCleared = signed('question cleared', { comment: id });
+/** Whoever asked has acted on the answers, or needs none any more. */
+const questionClosed = signed('question closed', { comment: id });
 
 /** The record stays with everything that happened to it, and nobody sees it any more. */
 const deleted = event('deleted', {});
@@ -104,7 +104,7 @@ export const taskEvent = saved(
     commentDeleted,
     answered,
     answerDeleted,
-    questionCleared,
+    questionClosed,
     deleted,
   ]),
 );
@@ -181,7 +181,7 @@ export const assetEvent = saved(
     commentDeleted,
     answered,
     answerDeleted,
-    questionCleared,
+    questionClosed,
     deleted,
   ]),
 );
@@ -195,10 +195,10 @@ interface Since {
   readonly edited?: true;
   readonly deleted?: true;
   /** Of its question. */
-  readonly cleared?: true;
+  readonly closed?: true;
 }
 /** What only changes something said before. */
-export type OfComment = 'comment edited' | 'comment deleted' | 'answer deleted' | 'question cleared';
+export type OfComment = 'comment edited' | 'comment deleted' | 'answer deleted' | 'question closed';
 /**
  * As it is known once everything is read, where each comment is as it is now, and of all that somebody chose for a question
  * only the answer they have now is left. `said.ts` works that out.

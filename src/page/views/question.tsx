@@ -25,7 +25,8 @@ interface Props extends OtherProps, Answering {
 }
 
 export function Asked({ shown, record, question, other, start, leave, opening, box }: Props) {
-  const { id, stands, missing, options, other: others, isOpen } = question;
+  const { id, stands, missing, options, other: others } = question;
+  const isOpen = stands !== 'closed';
   const { you } = useProject();
   const { press, failed } = useAnswer(record, id);
   const named = (users: readonly RecordId[]) =>
@@ -52,16 +53,14 @@ export function Asked({ shown, record, question, other, start, leave, opening, b
     },
   };
   const property = shown.byId.properties.get('question');
+  const waits = isOpen ? property && namedIn(shown.byId, shown.names, property, stands).name : 'Unanswered';
   return (
     <Question
       options={offers}
       other={something}
       box={isWriting && box}
       open={isOpen}
-      {...(property &&
-        missing.length > 0 && {
-          others: { name: namedIn(shown.byId, shown.names, property, stands).name, who: named(missing) },
-        })}
+      {...(waits !== undefined && missing.length > 0 && { others: { name: waits, who: named(missing) } })}
       failed={failed}
     />
   );

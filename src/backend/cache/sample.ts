@@ -5,20 +5,15 @@ import * as formats from '#backend/files/formats.ts';
 import { newId } from '#backend/files/ids.ts';
 import * as places from '#backend/files/places.ts';
 import { ANN, addProject, addSample, addUser, fill, newProject, put, type Sample } from '#backend/files/sample.ts';
-import type { Database } from './database.ts';
 import { Random } from './random.ts';
+import { discuss } from './sample-comments.ts';
 import { EXTENSION, STATUSES, statusesWith } from './sample-extension.ts';
 import { fileIn, following, judge } from './sample-hand-in.ts';
 
+export { everything } from './sample-everything.ts';
+
 const MOST = 3;
 const WHO = { user: ANN };
-
-/** All that a cache has, without the numbers it gives by itself. */
-export const everything = (own: Database) => ({
-  items: own.all('select id, kind, type, record, name, called, sort, said, row, own, worked from items order by id'),
-  facts: own.all('select id, property, place, value from facts join items using (n) order by id, property, place'),
-  notices: own.all("select value from notes where name = 'notices'"),
-});
 
 export class RandomProject {
   readonly root = newProject();
@@ -48,6 +43,9 @@ export class RandomProject {
       this.#move,
       this.#assign,
       this.#comment,
+      this.#discuss,
+      this.#discuss,
+      this.#discuss,
       this.#rename,
       this.#gather,
       this.#handIn,
@@ -120,6 +118,12 @@ export class RandomProject {
       all.happened('tasks', this.#task(), said);
       all.happened('assets', this.#sample().lantern.place, said);
     });
+  };
+
+  readonly #discuss = (): void => {
+    const { milk, lantern } = this.#sample();
+    const of = this.#random.one([{ kind: 'tasks', ...milk } as const, { kind: 'assets', ...lantern } as const]);
+    discuss(this.root, of, this.#random);
   };
 
   /** Also makes an epic of a task, or a task of an epic that has others. */

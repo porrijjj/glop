@@ -65,6 +65,7 @@ export const lineIcon = z.enum([
   'stop',
   'text',
   'comment',
+  'question',
   'reset',
   'sliders',
   'shown',

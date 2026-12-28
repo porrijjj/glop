@@ -8,7 +8,7 @@ import type { SavedAsset, SavedTask } from './read.ts';
 import { calledOf, whoOf } from './who.ts';
 
 type Commented = Extract<AssetEvent, { what: 'commented' }>;
-interface Comment extends Pick<Commented, 'file' | 'deleted' | 'question' | 'cleared'> {
+interface Comment extends Pick<Commented, 'file' | 'deleted' | 'question' | 'closed'> {
   readonly id: string;
   readonly at: string;
   readonly who?: Who;

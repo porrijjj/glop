@@ -11,6 +11,8 @@ type Commented = Extract<AssetEvent, { what: 'commented' }>;
 
 /** A question as it is now, with whoever chose each option. */
 interface Question extends Asked {
+  /** Whoever has to answer it, also once they have. */
+  readonly for: readonly string[];
   readonly options: readonly { readonly text: string; readonly by: readonly string[] }[];
   /** Whoever says something else, in a reply. */
   readonly other: readonly string[];
@@ -64,10 +66,7 @@ export interface Owner {
   readonly assetType?: string;
 }
 
-const factsOf = ({ stands, missing }: Question) => ({
-  question: stands,
-  ...(stands === 'awaiting' && { awaiting: missing }),
-});
+const factsOf = ({ stands, for: whom }: Question) => ({ question: stands, for: whom });
 
 /** Somebody can write anything there by hand, also the names of other properties of an event. */
 const infoIn = (who: Happening['who']) =>

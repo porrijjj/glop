@@ -11,7 +11,7 @@ const CHANGES: Readonly<Record<OfComment, true>> = {
   'comment edited': true,
   'comment deleted': true,
   'answer deleted': true,
-  'question cleared': true,
+  'question closed': true,
 };
 
 /** Whether somebody can choose that. A comment that asks nothing, or isn't there any more, offers nothing. */
@@ -25,7 +25,7 @@ const answerOf = ({ comment, who }: Pick<Answered, 'comment' | 'who'>) => `${com
 class Since {
   readonly #edits = new Map<string, string>();
   readonly #deleted = new Set<string>();
-  readonly #cleared = new Set<string>();
+  readonly #closed = new Set<string>();
   /** The event with the answer that each user has now, by the question and them. */
   readonly #answers = new Map<string, string>();
 
@@ -36,7 +36,7 @@ class Since {
     for (const event of events)
       if (event.what === 'comment edited') this.#edits.set(event.comment, event.text);
       else if (event.what === 'comment deleted') this.#deleted.add(event.comment);
-      else if (event.what === 'question cleared') this.#cleared.add(event.comment);
+      else if (event.what === 'question closed') this.#closed.add(event.comment);
       else if (event.what === 'answered' && offers(questions.get(event.comment), event.option))
         this.#answers.set(answerOf(event), event.id);
       else if (event.what === 'answer deleted') this.#answers.delete(answerOf(event));
@@ -55,7 +55,7 @@ class Since {
     return {
       ...one,
       ...(text !== undefined && { text, edited: true }),
-      ...(one.question && this.#cleared.has(one.id) && { cleared: true }),
+      ...(one.question && this.#closed.has(one.id) && { closed: true }),
     };
   }
 }

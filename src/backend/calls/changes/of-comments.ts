@@ -3,7 +3,7 @@ import type { All, Does } from '#backend/calls/does.ts';
 import { changing } from './changing.ts';
 import { comment, reopen, reply, resolve } from './comments.ts';
 import { deleteComment, editComment } from './own-comment.ts';
-import { answer, clearQuestion, deleteAnswer } from './questions.ts';
+import { answer, closeQuestion, deleteAnswer } from './questions.ts';
 
 export const ofComments: Pick<
   Does<'change'>,
@@ -15,7 +15,7 @@ export const ofComments: Pick<
   | 'deleteComment'
   | 'answer'
   | 'deleteAnswer'
-  | 'clearQuestion'
+  | 'closeQuestion'
 > = {
   comment: changing<All['comment']>(comment),
   reply: changing<All['reply']>(reply),
@@ -25,5 +25,5 @@ export const ofComments: Pick<
   deleteComment: changing<All['deleteComment']>(deleteComment),
   answer: changing<All['answer']>(answer),
   deleteAnswer: changing<All['deleteAnswer']>(deleteAnswer),
-  clearQuestion: changing<All['clearQuestion']>(clearQuestion),
+  closeQuestion: changing<All['closeQuestion']>(closeQuestion),
 };

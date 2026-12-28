@@ -2,7 +2,7 @@
 import { choices } from './choices.ts';
 import {
   answer,
-  clearQuestion,
+  closeQuestion,
   comment,
   deleteAnswer,
   deleteComment,
@@ -55,7 +55,7 @@ export const calls = {
   deleteComment,
   answer,
   deleteAnswer,
-  clearQuestion,
+  closeQuestion,
   drafts,
   keepDraft,
 };

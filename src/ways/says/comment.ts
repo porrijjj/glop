@@ -51,8 +51,8 @@ const saidIn = ({ text, files, question }: Reply, words: Words): string =>
 function asksIn({ question }: Reply, words: Words): string {
   if (!question) return '';
   const { stands, missing } = question;
-  const whom =
-    stands === 'answered' ? '' : ` ${stands === 'awaiting' ? '' : 'by '}${missing.map(words.record).join(', ')}`;
+  const names = missing.map(words.record).join(', ');
+  const whom = names === '' ? '' : `${stands === 'closed' ? ', unanswered by' : ''} ${names}`;
   return `, ${words.choice('question', stands).toLowerCase()}${whom}`;
 }
 
