@@ -58,20 +58,13 @@ function listed(declared: OwnProperty | Added): Property {
   };
 }
 
-/** Whether only the record says it that something happened to. */
-const isOfRecord = ({ types }: OwnProperty, all: readonly string[]) =>
-  all.some((type) => {
-    const from = types[type];
-    return typeof from === 'object' && 'values' in from && 'through' in from.values;
-  });
-
 /** One of Glopper's own, for records of these types. Only those have a color that no other gets. */
-function ours(one: OwnProperty, types: readonly string[] = []): Property {
+function ours(one: OwnProperty): Property {
   const color = ownColorOf(one.id);
   return {
     ...listed(one),
     ...(color !== undefined && { color }),
-    ...(isOfRecord(one, types) && { ofRecord: true }),
+    ...(one.stands && { stands: one.stands }),
   };
 }
 
@@ -92,7 +85,12 @@ interface More {
 /** All that records of these types have, in order. */
 export function ofTypes(types: readonly string[], { order, added = [], instead = {} }: More): Property[] {
   const has = (one: OwnProperty) => one.id !== order.id && types.some((type) => type in one.types);
-  const ofOurs = (one: OwnProperty) => (has(one) ? (instead[one.id] ?? [ours(one, types)]) : []);
+  const ofOurs = (one: OwnProperty) => {
+    if (!has(one)) return [];
+    const others = instead[one.id];
+    if (others === undefined && one.choices === 'added') throw new Error(`${one.id}: nothing says its choices`);
+    return others ?? [ours(one)];
+  };
   return placed(definitions.properties.flatMap((one) => (one.id === BEHIND_ADDED ? added : []).concat(ofOurs(one))));
 }
 

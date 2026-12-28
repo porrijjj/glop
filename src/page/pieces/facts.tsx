@@ -29,16 +29,25 @@ interface LineProps {
   end?: ReactNode;
 }
 
-/** Quiet text, with a dot between any two. What follows a sentence goes on in the next line as one when there is no room beside it. */
+/**
+ * Quiet text, with a dot between any two, which is never at the end of a line. What follows a sentence goes on in the next
+ * line as one when there is no room beside it.
+ */
 export function QuietLine({ facts, at, note, end }: LineProps) {
   const all: readonly Fact[] = at === undefined ? facts : [...facts, { id: 'at', value: <Time at={at} /> }];
   const after = all.findLastIndex(({ goesOn }) => goesOn === true) + 1;
   const drawn = all.map((fact, i) => (
-    <OneFact key={fact.id} {...fact} after={i < all.length - 1 ? <Between /> : note === undefined && end} />
+    <OneFact
+      key={fact.id}
+      {...fact}
+      first={i === 0}
+      end={i === all.length - 1 && note === undefined ? end : undefined}
+      last={i === all.length - 1}
+    />
   ));
   if (note !== undefined) {
     return (
-      <div className="flex flex-wrap items-baseline wrap-anywhere text-soft">
+      <div className="hides-first-dots flex flex-wrap items-baseline wrap-anywhere text-soft">
         {after > 0 && <span className="max-w-full">{drawn.slice(0, after)}</span>}
         <span className="flex max-w-full min-w-0 flex-auto flex-wrap items-baseline">
           {drawn.slice(after)}
@@ -49,7 +58,7 @@ export function QuietLine({ facts, at, note, end }: LineProps) {
   }
   // No paragraph, since what ends it can open facts of its own
   return (
-    <div className="wrap-anywhere text-soft">
+    <div className="hides-first-dots wrap-anywhere text-soft">
       {drawn.slice(0, after)}
       {after === 0 ? drawn : <span className="inline-block max-w-full">{drawn.slice(after)}</span>}
     </div>
@@ -67,21 +76,39 @@ const Note = ({ says, end }: { says: string; end: ReactNode }) => (
   </span>
 );
 
-function OneFact({ name, value, goesOn, after }: Fact & { after: ReactNode }) {
+/**
+ * Stands in the room that the fact before leaves, and has none of its own. At the start of a line that is outside of it, and
+ * hidden there. No line can end between it and what follows.
+ */
+const Before = () => (
+  <span aria-hidden className="whitespace-nowrap">
+    <span className="inline-block w-0">
+      <span className="relative -left-3 inline-block w-3 text-center">·</span>
+    </span>
+    {'\u2060'}
+  </span>
+);
+
+type OneFactProps = Fact & { first: boolean; last: boolean; end: ReactNode };
+
+function OneFact({ name, value, goesOn, first, last, end }: OneFactProps) {
+  const room = last ? '' : 'pr-3';
   if (goesOn === true)
     return (
-      <span>
+      <span className={room}>
+        {!first && <Before />}
         {value}
-        {after}
+        {end}
       </span>
     );
   return (
-    <span className="inline-flex max-w-full items-baseline">
+    <span className={`inline-flex max-w-full items-baseline ${room}`}>
+      {!first && <Before />}
       <span className="cut-short holds-ring">
         {name !== undefined && `${name} `}
         {value}
       </span>
-      <span className="flex-none">{after}</span>
+      {end !== undefined && <span className="flex-none">{end}</span>}
     </span>
   );
 }

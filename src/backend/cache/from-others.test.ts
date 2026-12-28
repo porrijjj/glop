@@ -1,0 +1,74 @@
+import { expect, test } from 'vitest';
+import type { Category } from '#backend/rules/category.ts';
+import { Database } from './database.ts';
+import type { Item, Own } from './item.ts';
+import { Keep } from './keep.ts';
+import { SETUP } from './sample-extension.ts';
+
+type Held = NonNullable<Own['row']['detail']>[string];
+const KINDS: Record<string, Item['kind']> = { user: 'team', asset: 'assets' };
+const item = (id: string, type: string, own: Partial<Own>): Item => {
+  const kind = KINDS[type] ?? 'tasks';
+  return {
+    id,
+    kind,
+    type,
+    record: id,
+    name: id,
+    order: id,
+    words: [],
+    facts: {},
+    row: {},
+    own: { name: id, row: {}, names: {}, ...own },
+  };
+};
+const work = (id: string, type: string, category: Category, names: Own['names'], detail: Record<string, Held> = {}) =>
+  item(id, type, { names, row: { status: { id: category, category }, detail } });
+
+const STEPS = [
+  { workflow: 'done', by: 'before' },
+  { workflow: 'in review', by: 'maker' },
+  { workflow: 'needs changes', by: 'maker' },
+  { workflow: 'waiting', by: 'next' },
+];
+const ITEMS = [
+  ...['maker', 'next', 'before', 'idle'].map((id) => item(id, 'user', {})),
+  work('party', 'epic', 'in-progress', {}, { comments: [{ resolved: false }, { resolved: true }] }),
+  work('eggs', 'task', 'done', { epic: 'party' }),
+  work('milk', 'task', 'canceled', { epic: 'party', assignee: 'idle' }),
+  work(
+    'lantern',
+    'asset',
+    'in-progress',
+    { epics: ['party'], assignee: ['maker', 'next', 'before'] },
+    { steps: STEPS },
+  ),
+  work('boat', 'asset', 'canceled', { assignee: ['idle'] }, { steps: [{ workflow: 'in progress', by: 'idle' }] }),
+];
+
+test('a step counts for whoever works on it, an asset once, and nothing that is over or resolved', () => {
+  const db = new Database();
+  const keep = new Keep(db, SETUP.calculations);
+  for (const one of ITEMS) keep.put(one);
+  keep.workOut();
+  const said = db.all<[string, string, string | number]>(
+    `select id, property, value from facts join items using (n)
+      where property in ('open-work', 'progress', 'comments', 'user-status', 'works') order by id, property, place`,
+  );
+  expect(said).toEqual([
+    ['before', 'user-status', 'free'],
+    ['boat', 'progress', 0],
+    ['idle', 'user-status', 'free'],
+    ['lantern', 'progress', 0.25],
+    ['maker', 'open-work', 1],
+    ['maker', 'user-status', 'working'],
+    ['maker', 'works', 'lantern'],
+    ['next', 'open-work', 1],
+    ['next', 'user-status', 'free'],
+    ['next', 'works', 'lantern'],
+    ['party', 'comments', 1],
+    ['party', 'open-work', 1],
+    ['party', 'progress', 0.5],
+  ]);
+  db.close();
+});

@@ -33,7 +33,7 @@ function iconOf({ id, icon, from, of = [], who }: Property, { items, setup }: No
 /** A property the way whoever shows it has to know it. */
 export function propertyOf(property: Property, now: Now): Shown {
   const icon = iconOf(property, now);
-  const { id, name, kind, about, color, names, choices, drawing } = property;
+  const { id, name, kind, about, color, names, stands, choices, drawing } = property;
   return {
     id,
     name,
@@ -42,6 +42,7 @@ export function propertyOf(property: Property, now: Now): Shown {
     ...(icon !== undefined && { icon }),
     ...(color !== undefined && { color }),
     ...(names === true && { names }),
+    ...(stands && { stands }),
     none: noneOf(property),
     ...(choices && { choices: choices.map(choiceOf) }),
     ...(drawing && drawnBy(drawing)),

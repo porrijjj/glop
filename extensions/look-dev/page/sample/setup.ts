@@ -1,7 +1,7 @@
 /** The project that the examples are of. Nobody has it: it is only what the pieces are told of any project. */
 import { project, type Setup } from '#page/for-pieces.ts';
 
-const WORK = ['status', 'assignee', 'priority', 'place', 'due', 'progress', 'comments', 'at'];
+const WORK = ['status', 'assignee', 'priority', 'place', 'due', 'progress', 'at'];
 
 const SETUP = project.gives.parse({
   version: '1',
@@ -25,7 +25,7 @@ const SETUP = project.gives.parse({
       many: 'assets',
       icon: 'shapes',
       picture: 'cover',
-      shows: ['status', 'stage', 'asset-type', 'tags', 'progress', 'comments', 'at'],
+      shows: ['status', 'stage', 'asset-type', 'tags', 'progress', 'at'],
     },
     {
       id: 'user',
@@ -67,6 +67,7 @@ const SETUP = project.gives.parse({
       id: 'status',
       name: 'Status',
       kind: 'choice',
+      stands: true,
       none: 'No status',
       choices: [
         { id: 'to-do', name: 'To do', tone: 'plain', category: 'to-do' },
@@ -81,6 +82,7 @@ const SETUP = project.gives.parse({
       id: 'user-status',
       name: 'Status',
       kind: 'choice',
+      stands: true,
       none: 'No status',
       choices: [{ id: 'working', name: 'Working', tone: 'blue' }],
     },

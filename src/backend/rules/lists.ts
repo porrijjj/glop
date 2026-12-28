@@ -26,6 +26,10 @@ export const idsOf = (rows: readonly { readonly id: string }[]): string[] => row
 /** Names in a sentence. */
 export const joined = (names: Iterable<string>): string => [...names].join(', ');
 
+/** Names of which one is enough. */
+export const eitherOf = (names: Iterable<string>): string =>
+  new Intl.ListFormat('en-US', { type: 'disjunction' }).format(names);
+
 /** What follows a sentence about something unknown: what to use instead, or nothing when there is nothing. */
 export const toUse = (names: readonly string[], between = ', '): string =>
   names.length === 0 ? '' : `. Use ${names.join(between)}`;

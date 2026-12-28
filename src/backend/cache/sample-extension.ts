@@ -2,6 +2,7 @@
 import { extensionIn, type InstalledExtension, type SavedExtension } from '#backend/files/extension.ts';
 import type { Statuses } from '#backend/files/formats.ts';
 import { EDITION } from '#backend/files/edition.ts';
+import type { OwnProperty } from '#backend/files/property.ts';
 import { VERSION } from '#backend/files/version.ts';
 import { SECTIONS } from '#backend/files/section.ts';
 import { VIEWS } from '#backend/files/view.ts';
@@ -102,19 +103,22 @@ export const statusesWith = (doing: string): Statuses => ({
 
 const nothing = {
   project: undefined,
-  properties: undefined,
   pages: undefined,
   users: new Map(),
   tags: new Map(),
   lost: [],
 };
-export const SETUP = setupOf(
-  {
-    ...nothing,
-    project: { edition: EDITION, name: 'Bakery', extensions: [{ id: EXTENSION.id, version: '0.0.0' }] },
-    statuses: statusesWith('Doing'),
-  },
-  all,
-);
+/** One with these properties of its own, and those that its extension brings. */
+export const setupWith = (own: readonly OwnProperty[], brought: Installed['properties'] = []) =>
+  setupOf(
+    {
+      ...nothing,
+      project: { edition: EDITION, name: 'Bakery', extensions: [{ id: EXTENSION.id, version: '0.0.0' }] },
+      statuses: statusesWith('Doing'),
+      properties: { properties: [...own] },
+    },
+    { ...all, properties: brought },
+  );
+export const SETUP = setupWith([]);
 /** What its lists can hold. */
 export const { collections } = SETUP;

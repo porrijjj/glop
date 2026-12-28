@@ -4,9 +4,9 @@ import { taskNow } from '#backend/files/now.ts';
 import type { Found } from '#backend/files/look.ts';
 import type { Read, SavedTask } from '#backend/files/read.ts';
 import { filesProblems } from './comment-files.ts';
-import { addedRefers, valuesProblems } from './property-facts.ts';
+import { valuesProblems } from './property-problems.ts';
 import { recordItem } from './record.ts';
-import { type AroundTask, factsOf, shownOf, wordsOf } from './task-facts.ts';
+import { type AroundTask, factsOf, refersOf, shownOf, wordsOf } from './task-facts.ts';
 import { taskProblems } from '#backend/rules/tasks.ts';
 import { isLost, told, unreadable } from './unreadable.ts';
 
@@ -33,7 +33,7 @@ export function taskItem(
     words: wordsOf(text, setup),
     row: shownOf(saved, around),
     names: { ...(epic !== null && { epic }), ...(task.assignee !== undefined && { assignee: task.assignee }) },
-    refers: addedRefers(text.properties, text.type, setup),
+    refers: refersOf(text, setup),
     problems: [...told(problems), ...valuesProblems(text.properties, text.type, properties), ...filesProblems(saved)],
   });
 }

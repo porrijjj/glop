@@ -63,8 +63,8 @@ export class Relations {
 
   /**
    * `wanted` are all that something can be different for: what changed, what that names or named, and whatever names
-   * something that is another one now. Of a loop it is every record. `records` also has those that name one of them, since
-   * they are what it counts, and all that one of them holds for a property.
+   * something that is another one now. Of a loop it is every record. `records` also has all that name a user among them, who may
+   * have something to do there, and all that one of them holds for a property.
    */
   touched(): { readonly records: ReadonlyMap<string, Told>; readonly wanted: ReadonlySet<string> } {
     const wanted = new Set(this.#touched);
@@ -78,7 +78,8 @@ export class Relations {
     const { loops } = walk(new Map(Array.from(records, ([id, told]) => [id, [...namedBy(told)]])));
     for (const id of loops.flat()) wanted.add(id);
     for (const id of records.keys()) if (!wanted.has(id) && this.#wasRefused(id)) wanted.add(id);
-    for (const id of wanted)
+    const users = [...records].filter(([, { type }]) => type === 'user');
+    for (const [id] of users)
       for (const row of this.#naming(id)) if (!records.has(row[0])) records.set(row[0], naming(toldIn(row), wanted));
     for (const id of wanted) this.#addHeld(records, id);
     return { records, wanted };

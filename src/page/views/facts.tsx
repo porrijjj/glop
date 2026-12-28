@@ -41,19 +41,20 @@ export function usePicture(
 
 type Stands = Partial<Pick<Row, 'status' | 'properties'>>;
 
-function standsIn({ byId, names }: Shown, { status, properties }: Stands, property: Property) {
+function statusesIn({ byId, names }: Shown, { status, properties }: Stands, property: Property) {
   const value = properties?.[property.id];
-  const [own] = String(property.id) === 'status' ? [status] : Array.isArray(value) ? value : [];
-  if (own === undefined) return null;
-  const { name, tone, hollow = false } = namedIn(byId, names, property, String(own));
-  return { name, hollow, ...(tone && { tone }) };
+  const own = String(property.id) === 'status' ? [status ?? []].flat() : Array.isArray(value) ? value : [];
+  return own.map((id) => {
+    const { name, tone, hollow = false } = namedIn(byId, names, property, String(id));
+    return Object.assign({ name, hollow }, tone && { tone });
+  });
 }
 
 /** Where a record stands, for one that stands anywhere. Work has a status, and a user one of another kind. */
 export function statusOf(shown: Shown, row: Stands) {
   const [status] = shown.byId.setup.properties
-    .filter(isStatus)
-    .flatMap((property) => standsIn(shown, row, property) ?? []);
+    .filter(({ stands }) => stands === true)
+    .flatMap((property) => statusesIn(shown, row, property));
   return status ? { status } : {};
 }
 
@@ -83,8 +84,10 @@ const idOf = (value: OneValue) => String(typeof value === 'object' ? value.link 
 /** What a record has for a property. None when there is nothing to say, such as no comments. */
 export function valueOf(shown: Shown, row: Said, property: Property): Drawn | null {
   if (isStatus(property)) {
-    const status = standsIn(shown, row, property);
-    return status ? { kind: 'status', status } : null;
+    const all = statusesIn(shown, row, property).map(
+      (status) => ({ kind: 'status', id: status.name, status }) as const,
+    );
+    return all.length > 1 ? { kind: 'several', all } : (all[0] ?? null);
   }
   const value = row.properties[property.id];
   if (value === undefined || value === '' || (value === 0 && property.kind !== 'share')) return null;
@@ -149,12 +152,12 @@ export function footOf(shown: Shown, row: Row): FootProps {
   const type = byId.typeOf(row);
   const { shows = [] } = type ?? {};
   const all = shows.flatMap((id) => byId.properties.get(id) ?? []);
-  const hasStatus = !type || all.some(isStatus); // all that is known while its file can't be read
+  const hasStatus = !type || all.some(({ stands }) => stands === true); // all that is known while its file can't be read
   const stage = hasStatus ? all.find(({ id }) => String(id) === 'stage') : undefined;
   const changed = all.find(({ id }) => String(id) === 'at');
   const [now] = stage ? choicesIn(row, stage) : [];
   const at = changed && row.properties[changed.id];
-  const others = all.filter((one) => one !== stage && !isStatus(one) && !ELSEWHERE.has(one.id));
+  const others = all.filter((one) => one !== stage && one.stands !== true && !ELSEWHERE.has(one.id));
   return {
     ...(hasStatus && statusOf(shown, row)),
     ...(stage && now !== undefined && { about: namedIn(byId, names, stage, now).name }),

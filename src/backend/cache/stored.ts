@@ -21,8 +21,6 @@ interface Shows {
     readonly finished: number;
   }[];
   readonly fork?: { readonly name: string; readonly stage: string };
-  /** The addresses behind values, by their property and in the order of its values. */
-  readonly links?: Readonly<Record<string, readonly string[]>>;
   readonly face?: {
     readonly letters: string;
     readonly color: string;

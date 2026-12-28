@@ -11,10 +11,14 @@ const GROUPS = new Map(
 export const meant = (property: string, choices: readonly string[]): string[] =>
   choices.flatMap((choice) => GROUPS.get(`${property}/${choice}`) ?? [choice]);
 
-/** Whether something says what a filter asks for. An empty choice is for saying nothing. */
-export function fitsIn(filter: Filter = {}): (one: Readonly<Record<string, string | undefined>>) => boolean {
+/** Whether something says what a filter asks for. An empty choice is for saying nothing, and of several values any will do. */
+export function fitsIn(filter: Filter = {}): (says: (property: string) => readonly (string | number)[]) => boolean {
   const all = Object.entries(filter).map(
     ([property, choices]) => [property, new Set(meant(property, [choices].flat().map(String)))] as const,
   );
-  return (one) => all.every(([property, wanted]) => wanted.has(one[property] ?? ''));
+  return (says) =>
+    all.every(([property, wanted]) => {
+      const said = says(property);
+      return said.length === 0 ? wanted.has('') : said.some((one) => wanted.has(String(one)));
+    });
 }

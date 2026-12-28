@@ -1,0 +1,240 @@
+/**
+ * Works out what records say because of others: how many there are, how much of them is done, or what they say. It goes
+ * through the properties one after another, each behind those it asks about. After a change it only looks again at the
+ * records that something can be different for, and goes no further where a value stays the same.
+ */
+import { lookOf, type Value, valuesOf } from '#backend/rules/calculation.ts';
+import { asksOf, type Calculation, nameIn } from './calculation.ts';
+import { type Database, unpacked } from './database.ts';
+import type { Own } from './item.ts';
+import { addressesOf, nameOfLink } from './link-names.ts';
+import { type Known, Looking, pushed } from './looking.ts';
+import { LISTED, listed, Naming } from './naming.ts';
+import { note, setNote } from './notes.ts';
+import { sortKey } from './order.ts';
+
+/** What is different about an item now. */
+interface Change {
+  /** What it was and what it is, unless it is new or gone. */
+  readonly known: readonly Known[];
+  readonly properties: Set<string>;
+  /** The records that it names or named, by the property. */
+  readonly named: Map<string, Set<string>>;
+}
+type Said = ReadonlyMap<string, string>;
+const compare = (a: Value, b: Value) => (a === b ? 0 : a < b ? -1 : 1);
+const isSame = (one: readonly Value[], other: readonly Value[]) =>
+  one.length === other.length && one.every((value, at) => value === other[at]);
+
+export class FromOthers {
+  readonly #db: Database;
+  readonly #looking: Looking;
+  readonly #naming: Naming;
+  readonly #all: readonly Calculation[];
+  /** The properties along which something looks for records. */
+  readonly #names: ReadonlySet<string>;
+  /** Items that somebody changed, each with what it was and said before. */
+  readonly #before = new Map<number, { readonly was: Known | undefined; readonly said: Said }>();
+  /** Those that were put in, so nothing that is calculated is left of them. */
+  readonly #fresh = new Set<number>();
+  readonly #changes = new Map<number, Change>();
+  /** The items that say something else now. */
+  readonly #changed = new Set<number>();
+
+  /** In an order in which each stands behind all that it asks about. */
+  constructor(db: Database, all: readonly Calculation[]) {
+    this.#db = db;
+    this.#looking = new Looking(db);
+    this.#naming = new Naming(db);
+    this.#all = all;
+    this.#names = new Set(all.flatMap((one) => nameIn(one) ?? []));
+  }
+
+  /** Has to be told before anything about an item changes. */
+  remember(item: number): void {
+    if (!this.#before.has(item))
+      this.#before.set(item, { was: this.#looking.known([item]).get(item), said: this.#saidBy(item) });
+  }
+
+  /** Has to be told of each item that was put in. */
+  isPut(item: number): void {
+    this.#fresh.add(item);
+    if (!this.#before.has(item)) this.#before.set(item, { was: undefined, said: new Map() });
+  }
+
+  /** Whether they were calculated another way the last time. */
+  get isAnew(): boolean {
+    return note(this.#db, 'calculated') !== JSON.stringify(this.#all);
+  }
+
+  /** `told` is what others say themselves, as far as somebody has read it already. Gives the items that say something else now. */
+  finish(told: ReadonlyMap<string, Own>): ReadonlySet<number> {
+    const { isAnew } = this;
+    if (isAnew) {
+      this.#takeOutOld();
+      this.#naming.takeOutAll();
+      this.#naming.name(this.#names);
+    } else this.#compare();
+    for (const one of this.#all)
+      this.#workOut(one, isAnew ? this.#allOf(one.type) : this.#touchedIn(one), told, isAnew);
+    if (isAnew) setNote(this.#db, 'calculated', JSON.stringify(this.#all));
+    return this.#changed;
+  }
+
+  #saidBy(item: number): Said {
+    const all = new Map<string, Value[]>();
+    const rows = this.#db.all<[string, Value]>(
+      "select property, value from facts where n = ? union all select 'name', name from items where n = ?",
+      item,
+      item,
+    );
+    for (const [property, value] of rows) pushed(all, property, value);
+    return new Map(Array.from(all, ([property, values]) => [property, JSON.stringify(values)]));
+  }
+
+  #allOf = (type: string): Set<number> =>
+    new Set(this.#db.all<[number]>("select n from items where type = ? and kind <> 'deleted'", type).map(([n]) => n));
+
+  /** What nothing calculates any more. What was put in since says it itself now. */
+  #takeOutOld(): void {
+    const before = unpacked<Calculation[]>(note(this.#db, 'calculated') ?? '[]');
+    for (const { property, type } of before) {
+      if (this.#all.some((one) => one.property === property && one.type === type)) continue;
+      const items = this.#allOf(type).difference(this.#fresh);
+      for (const own of [property, addressesOf(property)])
+        for (const item of this.#looking.valuesOf(own, items).keys()) {
+          this.#db.run('delete from facts where n = ? and property = ?', item, own);
+          this.#changed.add(item);
+        }
+    }
+  }
+
+  /** Those that only change because of others still name the same ones so far. */
+  #note(items: Iterable<number>): void {
+    const fresh = [...items].filter((item) => !this.#changes.has(item));
+    if (fresh.length === 0) return;
+    const named = this.#naming.allNamedBy(fresh);
+    for (const [item, known] of this.#looking.known(fresh))
+      this.#changes.set(item, {
+        known: [known],
+        properties: new Set(),
+        named: named.get(item) ?? new Map<string, Set<string>>(),
+      });
+  }
+
+  /** Names again whom an item names, and notes where that is different. */
+  #nameAgain(item: number, change: Change, properties: Iterable<string>): void {
+    const before = this.#naming.namedBy(item);
+    const own = new Set(properties);
+    for (const property of own) this.#naming.takeOut(item, property);
+    this.#naming.name(own, [item]);
+    const now = this.#naming.namedBy(item);
+    for (const property of own) {
+      const [old, fresh] = [before, now].map((all) => all.filter(([one]) => one === property));
+      if (JSON.stringify(old) !== JSON.stringify(fresh)) change.properties.add(property);
+      change.named.set(property, new Set([...(old ?? []), ...(fresh ?? [])].map(([, named]) => named)));
+    }
+  }
+
+  /** What is different about each item that somebody changed. */
+  #compare(): void {
+    for (const [item, { was, said }] of this.#before) {
+      const now = this.#looking.known([item]).get(item);
+      const saysNow = this.#saidBy(item);
+      const isOther = was?.id !== now?.id || was?.type !== now?.type;
+      const all = new Set([...said.keys(), ...saysNow.keys()]);
+      const change: Change = {
+        known: [was ?? [], now ?? []].flat(),
+        properties: new Set([...all].filter((one) => isOther || said.get(one) !== saysNow.get(one))),
+        named: new Map(),
+      };
+      this.#changes.set(item, change);
+      this.#nameAgain(item, change, this.#names);
+    }
+  }
+
+  /** The records whose value can be another one now. */
+  #touchedIn(one: Calculation): Set<number> {
+    // What it was before doesn't count: another type can have the same property saved
+    const isOne = (known: readonly Known[]) => known.at(-1)?.type === one.type;
+    const own = [...this.#fresh].filter((item) => isOne(this.#changes.get(item)?.known ?? []));
+    if (one.from === 'itself') return new Set(own);
+    const [look, name = ''] = [lookOf(one.from), nameIn(one)];
+    const asks = asksOf(one);
+    const ids = new Set<string>();
+    const touched = new Set(own);
+    for (const [item, { known, properties, named }] of this.#changes) {
+      const isAsked =
+        known.some(({ type }) => type !== null && one.types.includes(type)) && asks.some((ask) => properties.has(ask));
+      if ('by' in look && (isAsked || properties.has(name))) for (const id of named.get(name) ?? []) ids.add(id);
+      if ('through' in look && isAsked) for (const { id } of known) ids.add(id);
+      if ('through' in look && properties.has(name) && isOne(known)) touched.add(item);
+    }
+    const found =
+      'by' in look
+        ? this.#db.all<[number]>(`select n from items where type = ? and id in ${LISTED}`, one.type, listed(ids))
+        : this.#db.all<[number]>(
+            `select n from naming join items using (n) where type = ? and property = ? and named in ${LISTED}`,
+            one.type,
+            name,
+            listed(ids),
+          );
+    for (const [item] of found) touched.add(item);
+    return touched;
+  }
+
+  /** Several values from several records have an order of their own: that of the list, or of their names, or by size. */
+  #inOrder({ choices }: Calculation, values: readonly Value[]): readonly Value[] {
+    if (values.length < 2) return values;
+    const placeOf = new Map(choices?.map((choice, place) => [choice, String(place).padStart(6, '0')]));
+    const names = new Map(
+      this.#db.all<[string, string]>(`select id, sort from items where id in ${LISTED}`, listed(values)),
+    );
+    const keys = new Map(
+      values.map((value) => {
+        const text = String(value);
+        return [value, typeof value === 'number' ? value : (placeOf.get(text) ?? names.get(text) ?? sortKey(text))];
+      }),
+    );
+    return values.toSorted((a, b) => compare(keys.get(a) ?? '', keys.get(b) ?? '') || compare(a, b));
+  }
+
+  /** The value of each of these items, and what that is another one for. */
+  #workOut(one: Calculation, items: ReadonlySet<number>, told: ReadonlyMap<string, Own>, isAnew: boolean): void {
+    if (items.size === 0) return;
+    const { from, property, isLink } = one;
+    const known = this.#looking.known(items);
+    const saysFor = this.#looking.saysFor(one, known, told);
+    const isGathered = from !== 'itself' && 'values' in from && 'by' in from.values;
+    const saved = isLink ? addressesOf(property) : property;
+    const before = this.#looking.valuesOf(saved, items);
+    const changed: number[] = [];
+    for (const [item, { id }] of known) {
+      const all = from === 'itself' ? [id] : valuesOf(from, saysFor(item));
+      const now = isGathered ? this.#inOrder(one, all) : all;
+      const old = before.get(item) ?? [];
+      if (isSame(now, old)) continue;
+      changed.push(item);
+      this.#save(item, saved, now, old.length > 0);
+      if (isLink) this.#save(item, property, now.map(String).map(nameOfLink), old.length > 0);
+    }
+    for (const item of changed) this.#changed.add(item);
+    const isNaming = this.#names.has(property);
+    if (isAnew) {
+      if (isNaming) this.#naming.name([property]);
+      return;
+    }
+    this.#note(changed);
+    for (const item of changed) {
+      const change = this.#changes.get(item);
+      change?.properties.add(property).add(saved);
+      if (change && isNaming) this.#nameAgain(item, change, [property]);
+    }
+  }
+
+  #save(item: number, property: string, values: readonly Value[], isThere: boolean): void {
+    if (isThere) this.#db.run('delete from facts where n = ? and property = ?', item, property);
+    for (const [place, value] of values.entries())
+      this.#db.run('insert into facts select kind, ?, n, ?, ? from items where n = ?', property, place, value, item);
+  }
+}

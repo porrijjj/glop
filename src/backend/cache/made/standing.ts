@@ -7,7 +7,7 @@ import { type AssetStatus, assetStatus } from '#backend/rules/asset.ts';
 import { typeWith } from '#backend/rules/asset-type.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
 import { workflowOf, type StepWorkflow } from '#backend/rules/steps.ts';
-import { saidProblems } from './property-facts.ts';
+import { saidProblems } from './property-problems.ts';
 import { asOnDisk, lookFor, type OnDisk, lostProblems, missingProblems, turnedProblems } from './on-disk.ts';
 
 type Asset = CurrentAsset['asset'];

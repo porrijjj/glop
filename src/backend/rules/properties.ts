@@ -22,6 +22,8 @@ export interface RecordProperty extends Omit<Property, 'kind'> {
   readonly of?: readonly string[];
   /** Whether it can also have the name of somebody who isn't on the team. */
   readonly others?: true;
+  /** Those of them for which its values are calculated, so nobody can say one. */
+  readonly calculated?: readonly string[];
   /** Why nobody can change its values, such as that what they have to be isn't known here. */
   readonly fixed?: Sentence;
 }
@@ -112,8 +114,9 @@ export const valueProblems = (
         ? `properties.json has no property with ID ${id}`
         : `Extension ${extension} has no property with ID ${ownId(id)}`;
     }
-    const { name, kind, types, several = [], fixed } = property;
+    const { name, kind, types, calculated = [], several = [], fixed } = property;
     if (!types.includes(type)) return `Property ${name} does not apply to ${type}s. Remove it`;
+    if (calculated.includes(type)) return `${name} is calculated and cannot be set in a file. Remove it`;
     if (fixed !== undefined) return [];
     const all: unknown[] = [value].flat();
     if (all.length > 1 && !several.includes(type))

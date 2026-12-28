@@ -7,7 +7,7 @@ You can edit these files in `glopper/` directly. Run `glopper project` afterward
 | `project.json` | The project's name. |
 | `pages.json` | Pages, their tabs, and which page opens first. |
 | `statuses.json` | Statuses for epics and tasks. |
-| `properties.json` | Custom properties for epics, tasks, and assets. |
+| `properties.json` | Custom properties, saved or calculated. |
 | `tags/` | Custom tags, with one file per tag group. |
 
 ## Pages and tabs
@@ -67,7 +67,7 @@ Setting `hollow` draws the status dot as a ring to distinguish it from another s
 }
 ```
 
-See [Properties](guides/extending.md#properties) for the full list of supported `kind` values.
+See [Properties](guides/extending.md#properties) for all supported `kind` values, and [Calculated properties](guides/extending.md#calculated-properties) for values Glopper computes automatically, such as counts.
 
 ## Tags
 

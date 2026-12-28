@@ -4,7 +4,7 @@ import { arrange, type Fold, type Heading, type Split } from './arrange.ts';
 import { CATEGORY, type Filters, type Gathered, type Option } from './gathered.ts';
 import { ordered } from './order.ts';
 import { Column } from './column.ts';
-import { isStatus, type Property } from './properties.ts';
+import type { Property } from './properties.ts';
 import { Refused } from './refused.ts';
 import { every } from './scope.ts';
 import { widestOf } from './widest.ts';
@@ -125,7 +125,7 @@ export class List {
     const { collection, column, columns } = this.#gathered;
     const { shows, inTable = [] } = collection;
     const own = collection.properties.filter(({ id }) => shows.includes(id) || inTable.includes(id));
-    const inOrder = [...own.filter(isStatus), ...own.filter((one) => !isStatus(one))].map(({ id }) => id);
+    const inOrder = [...own.filter(({ stands }) => stands), ...own.filter(({ stands }) => !stands)].map(({ id }) => id);
     return inOrder.filter((id) => {
       const { of, values } = column(id);
       return this.items.some((item) => {
@@ -152,7 +152,7 @@ export class List {
     // Several types of record with statuses of their own have only the status category in common
     const isMixed =
       collection.kinds.length > 1 && this.#gathered.meant('type', tab.filter.get('type') ?? []).length !== 1;
-    const status = collection.properties.find(isStatus);
+    const status = collection.properties.find(({ stands }) => stands);
     const usual = tab.splits[0] ?? tab.group ?? (isMixed ? CATEGORY : status?.id);
     const needed = this.#gathered.choosable(usual) ?? status;
     return (

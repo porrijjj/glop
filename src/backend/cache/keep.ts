@@ -1,5 +1,7 @@
 /** Saves items, and remembers which ones changed. */
+import type { Calculation } from './calculation.ts';
 import { type Database, type Fact, unpacked } from './database.ts';
+import { FromOthers } from './from-others.ts';
 import type { Facts, Item } from './item.ts';
 import { Relations } from './relations.ts';
 import { type Worked, workedOut } from './worked-out.ts';
@@ -9,11 +11,14 @@ const NOTHING: Worked = { facts: {}, refused: [] };
 export class Keep {
   readonly #db: Database;
   readonly #relations: Relations;
+  readonly #fromOthers: FromOthers;
   readonly changed = new Set<number>();
 
-  constructor(db: Database) {
+  /** How values are calculated, each behind those it asks about. */
+  constructor(db: Database, calculations: readonly Calculation[]) {
     this.#db = db;
     this.#relations = new Relations(db);
+    this.#fromOthers = new FromOthers(db, calculations);
   }
 
   #facts(kind: string, item: number, facts: Facts): void {
@@ -25,7 +30,10 @@ export class Keep {
   /** Puts one in, in the place of the one that had its ID. */
   put({ id, kind, type, record, name, order, words, facts, row, own }: Item): void {
     const known = this.#db.one('select n from items where id = ?', id);
-    if (known !== undefined) this.#db.run('delete from facts where n = ?', known);
+    if (known !== undefined) {
+      if (own) this.#fromOthers.remember(Number(known));
+      this.#db.run('delete from facts where n = ?', known);
+    }
     if (own) this.#relations.put(id, { ...own, id, type });
     const item = this.#db.one(
       `insert or replace into items values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning n`,
@@ -43,6 +51,7 @@ export class Keep {
       JSON.stringify(NOTHING),
     );
     this.#facts(kind, Number(item), facts);
+    if (own) this.#fromOthers.isPut(Number(item));
     this.changed.add(Number(item));
   }
 
@@ -50,11 +59,19 @@ export class Keep {
   only(record: string, ids: ReadonlySet<string>): void {
     for (const [item, id] of this.#db.all<[number, string]>('select n, id from items where record = ?', record)) {
       if (ids.has(id)) continue;
-      if (id === record) this.#relations.put(id);
+      if (id === record) {
+        this.#relations.put(id);
+        this.#fromOthers.remember(item);
+      }
       this.#db.run('delete from facts where n = ?', item);
       this.#db.run('delete from items where n = ?', item);
       this.changed.add(item);
     }
+  }
+
+  /** Whether there is anything to work out. */
+  get isDone(): boolean {
+    return this.changed.size === 0 && !this.#fromOthers.isAnew;
   }
 
   /** Works out again what only several records together can say, and saves it where it isn't what it was. */
@@ -67,6 +84,7 @@ export class Keep {
       const [item, kind, before] = row;
       const text = JSON.stringify(now);
       if (text === before) continue;
+      this.#fromOthers.remember(item);
       const { facts } = unpacked<Worked>(before);
       for (const property of Object.keys(facts))
         this.#db.run('delete from facts where kind = ? and property = ? and n = ?', kind, property, item);
@@ -74,5 +92,6 @@ export class Keep {
       this.#db.run('update items set worked = ? where n = ?', text, item);
       this.changed.add(item);
     }
+    for (const item of this.#fromOthers.finish(records)) this.changed.add(item);
   }
 }

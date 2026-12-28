@@ -1,8 +1,9 @@
 /** What is worked out of an asset, by the IDs the project has for its properties and choices. */
 import { type Facts, filled } from '#backend/cache/item.ts';
 import { type ExtensionHere, type Setup, userWith } from '#backend/cache/setup.ts';
-import { isOver } from '#backend/rules/category.ts';
-import { categoryOfStep } from '#backend/rules/statuses.ts';
+import { heldSays, isOfOthers, valuesOf } from '#backend/rules/calculation.ts';
+import type { Category } from '#backend/rules/category.ts';
+import { ownProperty } from '#backend/rules/definitions.ts';
 import { tagsByGroup } from '#backend/rules/tags.ts';
 import type { Standing } from './standing.ts';
 
@@ -49,8 +50,13 @@ export const stepsOf = ({ now, history }: Standing, setup: Setup) =>
     return { workflow, ...(by !== undefined && { by }) };
   });
 
+const { asset: workers } = ownProperty('assignee').types;
+
 /** Those who still have something to do in the steps of an asset with this status category. */
-export function workersIn(steps: ReturnType<typeof stepsOf>, category: Parameters<typeof isOver>[0]): string[] {
-  const left = isOver(category) ? [] : (steps ?? []).filter((step) => !isOver(categoryOfStep(step.workflow)));
-  return [...new Set(left.flatMap((step) => step.by ?? []))];
-}
+export const workersIn = (steps: ReturnType<typeof stepsOf>, category: Category): string[] =>
+  isOfOthers(workers)
+    ? valuesOf(
+        workers,
+        (steps ?? []).map((step) => heldSays('steps', step, category)),
+      ).map(String)
+    : [];
