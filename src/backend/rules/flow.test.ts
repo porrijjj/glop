@@ -1,12 +1,13 @@
 import { expect, test } from 'vitest';
 import { obstaclesTo, type Setting } from './conditions.ts';
 import { type FilesOfStep, fingerprintOf } from './fingerprint.ts';
-import { differenceOf, type GivenFor } from './given.ts';
+import { type Asked, differenceOf, type GivenFor } from './given.ts';
 import { isMaker, makersOf } from './makers.ts';
 import { progressOf, type Standing } from './progress.ts';
 
 const NOTHING = { files: false, earlier: [], values: [] };
-const DONE: Standing = { status: 'done', hasReview: true, isWaiting: false, isOwnWork: false, since: NOTHING };
+const VALUES = { ...NOTHING, values: ['tags'] };
+const DONE: Standing = { status: 'done', hasReview: true, isWaiting: false, isOwnReview: false, since: NOTHING };
 
 test.each<[string, Partial<Standing>, string]>([
   ['done, and all is as it was', {}, 'done'],
@@ -14,10 +15,10 @@ test.each<[string, Partial<Standing>, string]>([
   ['done, on another stage before it', { since: { ...NOTHING, earlier: ['mix'] } }, 'changed'],
   ['done, with another value', { since: { ...NOTHING, values: ['tags'] } }, 'changed'],
   ['done, and one before it is open again', { isWaiting: true }, 'waiting'],
-  ['done by its maker', { isOwnWork: true }, 'in review'],
+  ['done in a review by its maker', { isOwnReview: true }, 'in review'],
   ['in review, with other files', { status: 'in review', since: { ...NOTHING, files: true } }, 'in review'],
   ['done without a review, with other files', { hasReview: false, since: { ...NOTHING, files: true } }, 'done'],
-  ['done without a review by its maker', { hasReview: false, isOwnWork: true }, 'done'],
+  ['done in a review by its maker, and its stage needs none any more', { hasReview: false, isOwnReview: true }, 'done'],
   ['in review, and its stage needs none any more', { hasReview: false, status: 'in review' }, 'in progress'],
 ])('%s', (_, said, progress) => {
   expect(progressOf({ ...DONE, ...said })).toBe(progress);
@@ -25,15 +26,21 @@ test.each<[string, Partial<Standing>, string]>([
 
 const THEN: GivenFor = { files: 'a', earlier: { mix: 'm' }, values: { tags: ['x', 'y'], size: null } };
 
-test.each<[string, Partial<GivenFor>, string[], object]>([
-  ['nothing', {}, ['tags', 'size'], NOTHING],
-  ['the order of several choices', { values: { tags: ['y', 'x'] } }, ['tags', 'size'], NOTHING],
+const TAGS = { property: 'tags' };
+const SIZE = { property: 'size' };
+
+test.each<[string, Partial<GivenFor>, Asked[], object]>([
+  ['nothing', {}, [TAGS, SIZE], NOTHING],
+  ['the order of several choices', { values: { tags: ['y', 'x'] } }, [TAGS, SIZE], NOTHING],
   ['the files', { files: 'b' }, [], { ...NOTHING, files: true }],
   ['an earlier step', { earlier: { mix: 'n' } }, [], { ...NOTHING, earlier: ['mix'] }],
   ['the plan', { earlier: { mix: 'm', bake: 'b' } }, [], { ...NOTHING, earlier: ['bake'] }],
-  ['a value', { values: { tags: ['x'], size: 'big' } }, ['tags', 'size'], { ...NOTHING, values: ['tags', 'size'] }],
-  ['a value that no rule asks about here', { values: { tags: ['x'] } }, ['size'], NOTHING],
-  ['only a rule, about something nobody saved', { values: { shape: 'round' } }, ['shape'], NOTHING],
+  ['two values', { values: { tags: ['x'], size: 'big' } }, [TAGS, SIZE], { ...NOTHING, values: ['tags', 'size'] }],
+  ['a choice that a rule asks for', { values: { tags: ['x'] } }, [{ ...TAGS, choices: ['y'] }], VALUES],
+  ['a choice that none asks for', { values: { tags: ['x', 'y', 'z'] } }, [{ ...TAGS, choices: ['y'] }], NOTHING],
+  ['that there is none any more', { values: {} }, [{ ...TAGS, choices: [''] }], VALUES],
+  ['a property that none asks about here', { values: { tags: ['x'] } }, [SIZE], NOTHING],
+  ['only a rule, about something nobody saved', { values: { shape: 'round' } }, [{ property: 'shape' }], NOTHING],
 ])('what is different: %s', (_, said, asked, difference) => {
   expect(differenceOf(THEN, { ...THEN, ...said }, asked)).toEqual(difference);
 });
