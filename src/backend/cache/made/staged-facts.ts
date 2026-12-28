@@ -22,13 +22,13 @@ export const stagesOf = ({ now }: Standing, extension: string, { collections: { 
     filled({ id: ids.choice(extension, 'stage', id), workflowProgress, planned, finished }),
   );
 
-/** Of the stages that count. While nobody can say where it stands, only what was approved counts as over. */
+/** Of the stages that count. While nobody can say where it stands, only what somebody set to done counts as over. */
 const progressOf = ({ now, recorded }: Standing): [key: string, workflowProgress: string][] =>
   now
     ? Array.from(now.steps)
         .filter(([, { step }]) => now.whole.counted.includes(step.stage))
         .map(([key, { workflowProgress }]) => [key, workflowProgress])
-    : recorded.steps.map((step) => [keyOf(step), step.report?.review?.verdict === 'approved' ? 'done' : 'in progress']);
+    : recorded.steps.map((step) => [keyOf(step), step.status?.to === 'done' ? 'done' : 'in progress']);
 
 /** How far each step is by its key, with the user who works on it. */
 export const stepsOf = (standing: Standing, setup: Setup): ReadonlyMap<string, StepOf> =>

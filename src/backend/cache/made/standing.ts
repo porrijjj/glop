@@ -1,23 +1,23 @@
 /** Where a record stands with its files as they are now, and what is wrong with it. */
 import type { Media } from '#backend/cache/media.ts';
 import type { ExtensionHere, Setup } from '#backend/cache/setup.ts';
-import { branchProblems, type CurrentStaged, currentStaged } from '#backend/files/current.ts';
-import type { SavedStaged } from '#backend/files/read.ts';
+import { type CurrentStaged, currentStaged } from '#backend/files/current.ts';
 import { type StagedStatus, stagedStatus } from '#backend/rules/staged.ts';
 import { typeWith } from '#backend/rules/staged-type.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
-import { workflowOf, type StepWorkflow } from '#backend/rules/steps.ts';
+import { fileProblems } from '#backend/rules/disk.ts';
+import { reviewProblems, workflowOf } from '#backend/rules/steps.ts';
 import { alsoWrong, saidProblems } from './property-problems.ts';
-import { asOnDisk, lookFor, type OnDisk, lostProblems, missingProblems, turnedProblems } from './on-disk.ts';
+import { asOnDisk, lookFor, type OnDisk, lostProblems } from './on-disk.ts';
 
 type StagedWork = CurrentStaged['work'];
 
-export interface Standing extends Pick<CurrentStaged, 'history' | 'ever' | 'today'> {
-  /** With its files as they are now, and as they were handed in. */
+export interface Standing extends Pick<CurrentStaged, 'history' | 'ever'> {
+  /** With its files as they are now, and as they were when somebody last saved what is in them. */
   readonly work: StagedWork;
   readonly recorded: StagedWork;
   /** None while it breaks a rule. */
-  readonly now: { readonly steps: ReadonlyMap<string, StepWorkflow>; readonly whole: StagedStatus } | undefined;
+  readonly now: { readonly steps: ReturnType<typeof workflowOf>; readonly whole: StagedStatus } | undefined;
   readonly problems: Readonly<ReturnType<typeof saidProblems>>;
 }
 
@@ -39,39 +39,31 @@ function filesOf(work: StagedWork, folder: string | undefined, media: Pick<Media
 }
 
 export function standingOf(
-  saved: SavedStaged,
+  saved: Parameters<typeof currentStaged>[0],
   { setup, ...here }: ExtensionHere & { readonly setup: Pick<Setup, 'users' | 'properties'> },
   media: Pick<Media, 'look'>,
 ): Standing {
   const { types, unknown } = here;
-  const { work: recorded, ...known } = currentStaged(types.get(saved.stagedType), saved, setup.users);
+  const { work: recorded, ...known } = currentStaged(saved);
   const wrong = saidProblems(saved, here, setup);
-  if (unknown !== undefined) return { ...known, work: recorded, recorded, now: undefined, problems: wrong };
-  const { found, closed = [] } = filesOf(recorded, saved.folder, media);
-  if (closed.length > 0)
-    return {
-      ...known,
-      work: recorded,
-      recorded,
-      now: undefined,
-      problems: [...branchProblems(recorded, known.history), ...wrong, ...closed],
-    };
+  const { found, closed = [] } = unknown === undefined ? filesOf(recorded, saved.folder, media) : {};
+  const nowhere = { ...known, work: recorded, recorded, now: undefined };
+  if (unknown !== undefined || closed.length > 0) return { ...nowhere, problems: [...wrong, ...closed] };
   const work = found ? asOnDisk(recorded, found) : recorded;
-  const problems: ReturnType<typeof saidProblems> = [
-    ...branchProblems(recorded, known.history),
-    ...(found ? turnedProblems(recorded, found) : []),
-    ...wrong,
-  ];
   try {
     const type = typeWith(types, work.type);
     const steps = workflowOf(type, work, setup.users, known.ever.paths);
     const whole = stagedStatus(type, work, steps);
-    const revisions = new Map(Array.from(steps, ([key, step]) => [key, step.revision]));
-    problems.push(...(found ? missingProblems(type, work, revisions, found) : lostProblems(work, saved.shut)));
-    return { ...known, work, recorded, now: { steps, whole }, problems };
+    const lost = found ? fileProblems(steps, found) : lostProblems(work, saved.shut);
+    return {
+      ...known,
+      work,
+      recorded,
+      now: { steps, whole },
+      problems: [...wrong, ...reviewProblems(steps, setup.users), ...lost],
+    };
   } catch (error) {
-    if (error instanceof Invalid)
-      return { ...known, work, recorded, now: undefined, problems: alsoWrong(problems, error.problems) };
+    if (error instanceof Invalid) return { ...nowhere, work, problems: alsoWrong(wrong, error.problems) };
     throw error;
   }
 }

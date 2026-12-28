@@ -22,7 +22,7 @@ function everyPart(root: string, record: string): Map<string, formats.Part> {
 }
 
 /**
- * The ID of a new part with this name. A removed one with that name comes back with everything that was handed in for it, and
+ * The ID of a new part with this name. A removed one with that name comes back with all its files and reviews, and
  * one that got another name since is another part. Two branches give the same name the same ID, and two names never.
  */
 export function partIdFor(root: string, record: string, name: string): string {

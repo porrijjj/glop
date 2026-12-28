@@ -7,7 +7,7 @@ import { onDisk, outline } from './look.ts';
 import * as places from './places.ts';
 import { readRecord, readShared } from './read.ts';
 import { changeAlone } from './sample-change.ts';
-import { ANN, addProject, addSample, addUser, newProject, put, read, remove, type Sample } from './sample.ts';
+import { ANN, addProject, addSample, addUser, HASH, newProject, put, read, remove, type Sample } from './sample.ts';
 
 const root = newProject();
 let sample: Sample;
@@ -43,7 +43,7 @@ test.each([Number.NaN, Number.POSITIVE_INFINITY])(
     const save = () =>
       changeAlone(root, (all) => {
         all.edit(formats.task, eggs(), about('Ten.'));
-        const judged = { step: 'base.bake', hand_in: sample.handIn, finding: 'Good.', data: { value } };
+        const judged = { step: 'base.bake', about: { files: HASH }, finding: 'Good.', data: { value } };
         all.happened(sample.lantern.place, {
           what: 'validated',
           ...judged,

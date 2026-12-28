@@ -50,6 +50,14 @@ export function listedWithStaged(
   return { path, sha256: all.fingerprint(join(all.root, folderOf(saved) + path)) };
 }
 
+/** These files of a record with what is in them right now. */
+export const printed = <Of extends { readonly path: string }>(
+  saved: SavedStaged,
+  files: readonly Of[],
+  { root, fingerprint }: Change,
+): (Of & { readonly sha256: string })[] =>
+  files.map((file) => ({ ...file, sha256: fingerprint(join(root, folderOf(saved) + file.path)) }));
+
 /** A file that lies in the folder of the record, as it is now. None for one from anywhere else. */
 export function ownFile(
   saved: SavedStaged,

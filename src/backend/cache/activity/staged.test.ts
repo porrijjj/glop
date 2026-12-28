@@ -5,6 +5,7 @@ import { EXTENSION, SETUP } from '#backend/cache/sample-extension.ts';
 import { currentStaged } from '#backend/files/current.ts';
 import type { StagedEvent } from '#backend/files/events.ts';
 import type { SavedStaged } from '#backend/files/read.ts';
+import { fingerprintOf } from '#backend/rules/fingerprint.ts';
 import { stagedEvents } from './staged.ts';
 
 const part = (name: string) => ({ name, parent: null, steps: [{ stage: 'bake' }], deleted: false });
@@ -35,37 +36,42 @@ function saidAfter(...events: readonly StagedEvent[]) {
     events: events.map((event, n) => Object.assign({ id: String(n), at: new Date(n), order: new Date(n) }, event)),
   };
   const here = SETUP.withTypes.get(EXTENSION.id);
-  const all = here && stagedEvents(saved, currentStaged(here.types.get('cake'), saved, SETUP.team), here, SETUP);
+  const all = here && stagedEvents(saved, currentStaged(saved), here, SETUP);
   return all?.map(({ name, row }) => ({ name: withNames(name, SETUP), row }));
 }
-const handIn = (step: string, letter: string, ...sources: readonly string[]): StagedEvent => ({
-  what: 'handed in',
-  who: { name: 'Ann' },
-  step,
-  files: [
+const inReview = (step: string, letter: string, ...sources: readonly string[]): StagedEvent => {
+  const files = [
     {
       path: `${step}-${letter}.txt`,
       sha256: letter.repeat(64),
       ...(sources.length > 0 && { sources: sources.map((path) => ({ path })) }),
     },
-  ],
-});
+  ];
+  return {
+    what: 'moved',
+    who: { name: 'Ann' },
+    step,
+    to: 'in review',
+    given: { files: fingerprintOf({ files }) },
+    files,
+  };
+};
 
 test('a mistake in one step never hides what happened to the others', () => {
   const notThereYet = 'top.bake-b.txt';
   expect(
     saidAfter(
       { what: 'created' },
-      handIn('base.bake', 'a', notThereYet),
-      handIn('top.bake', 'a'),
-      handIn('bake', 'a'),
-      handIn('top.bake', 'b'),
+      inReview('base.bake', 'a', notThereYet),
+      inReview('top.bake', 'a'),
+      { what: 'attached', who: { name: 'Ann' }, step: 'bake', files: [{ path: 'whole.txt' }] },
+      inReview('top.bake', 'b'),
     ),
   ).toMatchObject([
     { name: 'Asset added' },
     { name: 'Base, bake: in review', row: { workflowProgress: 'in review' } },
     { name: 'Top, bake: in review', row: { workflowProgress: 'in review' } },
-    { name: 'bake: waiting', row: { workflowProgress: 'waiting' } },
-    { name: 'Top, bake: files updated', row: { workflowProgress: 'in review' } },
+    { name: 'bake: files attached', row: { workflowProgress: 'waiting' } },
+    { name: 'Top, bake: in review', row: { workflowProgress: 'in review' } },
   ]);
 });

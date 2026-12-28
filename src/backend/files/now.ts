@@ -1,5 +1,5 @@
 /** A record as it is now, in the shapes the rules take. */
-import { contentOf } from '#backend/rules/revision.ts';
+import { keyOf } from '#backend/rules/plan.ts';
 import type { StagedWork, Files, Who } from '#backend/rules/shapes.ts';
 import type { Task } from '#backend/rules/tasks.ts';
 import type { StagedEvent } from './events.ts';
@@ -7,7 +7,6 @@ import { History } from './history.ts';
 import type { SavedStaged, SavedTask } from './read.ts';
 import { valuesOf } from './values.ts';
 import { calledOf, whoOf } from './who.ts';
-import type { Today } from './works.ts';
 
 type Commented = Extract<StagedEvent, { what: 'commented' }>;
 interface Comment extends Pick<Commented, 'file' | 'deleted' | 'question' | 'closed' | 'reactions'> {
@@ -22,18 +21,19 @@ interface Comment extends Pick<Commented, 'file' | 'deleted' | 'question' | 'clo
   readonly answered?: readonly { readonly by: string; readonly option: string | null }[];
 }
 
-const keyOf = (part: string | undefined, stage: string) => (part === undefined ? stage : `${part}.${stage}`);
-
 export function stagedNow(
   { id, stagedType, text, parts, events }: SavedStaged,
   history = new History(events),
-  today?: Today,
 ): StagedWork {
   const { canceled } = history;
   const { fork } = text;
   const steps = (plan: typeof text.steps, part?: string) =>
     plan.map((one) =>
-      Object.assign(part === undefined ? {} : { part }, one, history.step(keyOf(part, one.stage), today)),
+      Object.assign(
+        part === undefined ? {} : { part },
+        one,
+        history.step(keyOf(part === undefined ? one : { part, stage: one.stage })),
+      ),
     );
   return {
     type: stagedType,
@@ -42,17 +42,7 @@ export function stagedNow(
     name: text.name,
     ...(text.about !== null && { about: text.about }),
     ...(canceled && { canceled: { who: whoOf(canceled.who), at: canceled.at.toISOString(), why: canceled.why } }),
-    ...(fork && {
-      fork: {
-        ...fork,
-        inherited: Object.fromEntries(
-          Object.entries(fork.inherited).map(([step, handIn]) => [
-            step,
-            handIn === null ? contentOf({}) : history.holds(handIn),
-          ]),
-        ),
-      },
-    }),
+    ...(fork && { fork }),
     ...(parts.size > 0 && {
       parts: Array.from(parts, ([part, { name, parent }]) => ({ id: part, name, ...(parent !== null && { parent }) })),
     }),

@@ -2,7 +2,8 @@
 import { type Difference, isSame } from './given.ts';
 
 /** What somebody can set. */
-export type StatusOfStep = 'to do' | 'in progress' | 'in review' | 'needs changes' | 'done';
+export const STATUSES = ['to do', 'in progress', 'in review', 'needs changes', 'done'] as const;
+export type StatusOfStep = (typeof STATUSES)[number];
 /** What a stage without a review has of them. */
 export const WITHOUT_REVIEW: readonly StatusOfStep[] = ['to do', 'in progress', 'done'];
 

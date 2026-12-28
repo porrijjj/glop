@@ -1,10 +1,9 @@
 /** The steps of a record and the order they are done in. */
 import { type Graph, leadsBack, turns, walk } from './graph.ts';
 import { refuse } from './invalid.ts';
-import { asFile } from './files.ts';
 import { byCharacter, duplicates, idsOf } from './lists.ts';
 import { neededIn } from './staged-type.ts';
-import type { StagedWork, StagedType, Stage, Step } from './shapes.ts';
+import type { ListedFile, StagedWork, StagedType, Stage, Step } from './shapes.ts';
 
 /** What a step is called everywhere: its stage alone for the whole record, part.stage for a part. */
 export const keyOf = ({ part, stage }: Pick<Step, 'part' | 'stage'>): string =>
@@ -66,31 +65,24 @@ function placeProblems(key: string, { part, stage }: Step, work: StagedWork, { o
   return unknown;
 }
 
+const isLink = (file: ListedFile) => 'link' in file;
+
 function stepContentProblems(step: Step, work: StagedWork, stages: readonly Stage[]): string[] {
   const key = keyOf(step);
-  const { stage, files = [], live = [], attachments = [] } = step;
+  const { stage, files = [], supporting = [] } = step;
   const own = stages.find((one) => one.id === stage);
   const onlyOne = own?.holds === 'one' && isPlanned(work, stage);
   const linking = idsOf(stages.filter((one) => one.links === true));
   const elsewhere = (what: string) => (linking.length > 0 ? `, or put the link in ${what}${linking.join(' or ')}` : '');
-  const isLink = (file: (typeof live)[number]) => 'link' in asFile(file);
   return [
     ...(onlyOne && files.length > 1
-      ? [
-          `${key}: stage ${stage} holds only one main file, so keep one file in files and move any supporting files to attachments`,
-        ]
+      ? [`${key}: stage ${stage} holds only one main file, so detach the others or attach them as supporting files`]
       : []),
-    ...(onlyOne && live.length > 1
-      ? [`${key}: stage ${stage} holds only one live file, so list only one file in live`]
-      : []),
-    ...(own && own.links !== true && [...files, ...live].some(isLink)
+    ...(own && own.links !== true && files.some(isLink)
       ? [`${key}: stage ${stage} can't hold links, so use a file instead${elsewhere('')}`]
       : []),
-    ...(attachments.some(isLink)
-      ? [`${key}: attachments can't hold links, so attach a file instead${elsewhere('the files of ')}`]
-      : []),
-    ...(step.attachments && !step.files
-      ? [`${key}: attachments require a handed-in file, so hand in files first or remove attachments`]
+    ...(supporting.some(isLink)
+      ? [`${key}: a supporting file can't be a link, so attach a file instead${elsewhere('the files of ')}`]
       : []),
   ];
 }
@@ -165,4 +157,14 @@ export function planOf(type: StagedType, work: StagedWork, besides: readonly str
   const [loop] = loops.map((names) => [...names, ...names.slice(0, 1)].toReversed());
   refuse(loop ? [`Circular step dependency: ${loop.join(' -> ')}`] : []);
   return { steps, waits, previous, order };
+}
+
+/** Every step that each one is built on, also through others. */
+export function belowOf({ waits, order }: Pick<Plan, 'waits' | 'order'>): ReadonlyMap<string, readonly string[]> {
+  const below = new Map<string, readonly string[]>();
+  for (const key of order) {
+    const next = waits.get(key) ?? [];
+    below.set(key, [...new Set([...next, ...next.flatMap((other) => below.get(other) ?? [])])]);
+  }
+  return below;
 }

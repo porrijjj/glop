@@ -3,7 +3,7 @@ import type { StagedEvent, TaskEvent } from '#backend/files/events.ts';
 import { commentsOf } from '#backend/files/now.ts';
 import type { Placed, SavedStaged, SavedTask } from '#backend/files/read.ts';
 import { type Asked, questionsIn } from '#backend/rules/comments.ts';
-import { addressOf, asFile, handedIn } from '#backend/rules/files.ts';
+import { addressOf, attachedTo } from '#backend/rules/files.ts';
 import type { StagedWork } from '#backend/rules/shapes.ts';
 import type { Setup } from '#backend/cache/setup.ts';
 import type { Happening } from './event.ts';
@@ -15,7 +15,7 @@ export type Commented = Placed<Extract<StagedEvent | TaskEvent, { what: 'comment
 export const fileNames = ({ steps }: StagedWork): ReadonlyMap<string, string> =>
   new Map(
     steps
-      .flatMap((step) => (step.live ?? []).map(asFile).concat(handedIn(step)))
+      .flatMap((step) => attachedTo(step))
       .flatMap((file) => (file.name === undefined ? [] : [[addressOf(file), file.name]])),
   );
 

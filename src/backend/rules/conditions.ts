@@ -77,6 +77,7 @@ const NEEDS: Readonly<Record<StatusOfStep, (at: Setting) => Rows>> = {
 
 const doneByHand = (at: Setting): Rows => [
   ['is waiting', isWaiting(at)],
+  ['lacks files', at.isLacking],
   ['needs a choice', at.isUnchosen],
 ];
 

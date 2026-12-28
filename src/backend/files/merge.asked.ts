@@ -19,8 +19,17 @@ export function taskOf(sample: Merged) {
   const { task: saved } = read(sample);
   return saved && taskNow(saved);
 }
-export const verdict = (sample: Merged) => stepOf(sample)?.report?.review?.verdict;
-export const earlier = (sample: Merged) => new History(read(sample).asset?.events ?? []).earlierReviews().length;
+/** The last status that somebody set for its first part, and how many there were. */
+export const statusOf = (sample: Merged) => [
+  stepOf(sample)?.status?.to,
+  new History(read(sample).asset?.events).statuses('base.bake').length,
+];
+/** Whether that is about the files that were set to In review last. */
+export const isForSame = (sample: Merged) => {
+  const { made, status } = stepOf(sample) ?? {};
+  return made?.asked.at(-1)?.files === status?.given?.files;
+};
+export const filesOf = (sample: Merged) => stepOf(sample)?.files?.map(addressOf);
 export const folder = (sample: Merged) => read(sample).asset?.folder?.replace(sample.name, '');
 export const named = (folders: string) => (sample: Merged) =>
   readdirSync(join(sample.root, folders), { recursive: true }).filter((one) =>
@@ -28,10 +37,3 @@ export const named = (folders: string) => (sample: Merged) =>
   ).length;
 
 export const partsOf = (sample: Merged) => Array.from(read(sample).asset?.parts.values() ?? [], ({ name }) => name);
-
-/** What there is to say about the first part after somebody handed in again. */
-export const goneOn = (sample: Merged) => [
-  verdict(sample),
-  stepOf(sample)?.files?.map(addressOf),
-  new History(read(sample).asset?.events).problems('base.bake'),
-];

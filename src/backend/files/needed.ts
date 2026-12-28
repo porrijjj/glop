@@ -36,11 +36,11 @@ function namedIn(types: readonly FileType[], root: string, place: string): reado
   }
 }
 
-/** What has to be handed in with these files, so that a review covers all that it shows, in a sentence each. Places are from the folder of the project. */
+/** What has to be attached with these files, so that a review covers all that it shows, in a sentence each. Places are from the folder of the project. */
 export const lacking = (types: readonly FileType[], root: string, places: readonly string[]): string[] =>
   places.flatMap((place) =>
     namedIn(types, root, place)
       .map((name) => placeBeside(place, name))
       .filter((needed) => !places.includes(needed))
-      .map((needed) => `${place} depends on ${needed}; hand it in together`),
+      .map((needed) => `${place} depends on ${needed}; attach it too`),
   );

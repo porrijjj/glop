@@ -135,8 +135,8 @@ export interface Sample {
   /** What Ann said about the milk. */
   readonly said: string;
   readonly lantern: Place;
-  /** What is handed in for the first part. */
-  readonly handIn: string;
+  /** When somebody set its first part to In review. */
+  readonly asked: string;
   /** What was found about it. */
   readonly taste: string;
 }
@@ -151,21 +151,16 @@ export function addSample(root: string, all: Change, name: string): Sample {
   const lantern = all.record(assetNamed(`Lantern ${name}`), { what: 'created' });
   all.own(`art/${name}`, lantern.id);
   for (const part of ['base', 'top']) addPart(all, lantern.place, part);
-  const handIn = all.happened(lantern.place, {
-    what: 'handed in',
-    who: { user: ANN },
-    step: 'base.bake',
-    files: [{ path: 'base.txt', sha256: HASH }],
-  });
-  const taste = all.happened(lantern.place, {
-    what: 'validated',
-    step: 'base.bake',
-    hand_in: handIn,
-    validation: 'taste',
-    outcome: 'pass',
-    finding: 'Tastes right.',
-  });
-  return { root, name, eggs, milk, said, lantern, handIn, taste };
+  const who = { user: ANN };
+  const files = [{ path: 'base.txt' }];
+  const step = 'base.bake';
+  all.happened(lantern.place, { what: 'attached', who, step, files });
+  const kept = [{ path: 'base.txt', sha256: HASH }];
+  const about = { files: HASH };
+  const asked = all.happened(lantern.place, { what: 'moved', who, step, to: 'in review', given: about, files: kept });
+  const found = { validation: 'taste', outcome: 'pass', finding: 'Tastes right.' } as const;
+  const taste = all.happened(lantern.place, { what: 'validated', step, about, ...found });
+  return { root, name, eggs, milk, said, lantern, asked, taste };
 }
 
 export interface Project {

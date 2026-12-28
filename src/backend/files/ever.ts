@@ -3,18 +3,20 @@ import { withoutLinks } from '#backend/rules/files.ts';
 import { originsOf } from '#backend/rules/info.ts';
 import type { ListedFile } from '#backend/rules/shapes.ts';
 import type { StagedEvent, TaskEvent } from './events.ts';
+import { isFromOrigin } from './from-origin.ts';
 import type { Placed, SavedStaged } from './read.ts';
 
 type Origin = ReturnType<typeof originsOf>[number];
-/** One that somebody handed in has its fingerprint. */
+/** One that somebody looked at has its fingerprint. */
 type Listed = ListedFile & { readonly sha256?: string };
 
 /** The files that an event lists. */
 export function filesIn(event: StagedEvent | TaskEvent): readonly Listed[] {
-  if (event.what === 'commented' || event.what === 'live') return event.files ?? [];
-  if (event.what === 'handed in') return [...event.files, ...(event.attachments ?? [])];
-  if (event.what === 'validated' || event.what === 'reviewed') return event.evidence ?? [];
-  return [];
+  if (event.what === 'commented') return event.files ?? [];
+  if (event.what === 'attached') return [...(event.files ?? []), ...(event.supporting ?? [])];
+  if (event.what === 'moved' && 'step' in event)
+    return [...(event.files ?? []), ...(event.supporting ?? []), ...(event.evidence ?? [])];
+  return event.what === 'validated' ? (event.evidence ?? []) : [];
 }
 
 /** A file as somebody listed it, and when. */
@@ -29,26 +31,29 @@ interface Told {
   readonly at: Date;
   readonly event?: string;
   readonly files: readonly Listed[];
-  /** Only a hand-in says all there is to say about a file. */
-  readonly isHandIn: boolean;
+  /** Whether it says all there is to say about these files, as whoever attached them or set them to In review did. */
+  readonly isWhole: boolean;
 }
 const toldBy = (event: Placed<StagedEvent>): Told => ({
   at: event.at,
   event: event.id,
   files: filesIn(event),
-  isHandIn: event.what === 'handed in',
+  isWhole: event.what === 'attached' || event.what === 'moved',
 });
 
-/** What a fork has from its origin, in the order it was handed in there, and the rest of what happened to it. */
-function told({ text: { fork }, events }: Pick<SavedStaged, 'text' | 'events'>): Told[] {
+/** What a fork has from its origin, in the order it was attached there, and the rest of what happened to it. */
+function told(saved: Pick<SavedStaged, 'text' | 'events'>): Told[] {
+  const {
+    text: { fork },
+    events,
+  } = saved;
   // A comment gives a record with stages no files
   const all = events.filter((event) => event.what !== 'commented');
   if (!fork) return all.map(toldBy);
-  const inherited = new Set(Object.values(fork.inherited));
-  const isThere = (event: Placed<StagedEvent>) => inherited.has('hand_in' in event ? event.hand_in : event.id);
+  const isThere = isFromOrigin(saved);
   const before = Array.from(
     Map.groupBy(fork.made_from ?? [], ({ at }) => at),
-    ([at, files]) => ({ at: new Date(at), files, isHandIn: true }),
+    ([at, files]) => ({ at: new Date(at), files, isWhole: true }),
   );
   const there = [...before, ...all.filter(isThere).map(toldBy)];
   return [
@@ -71,9 +76,9 @@ export class Ever {
     return new Set(this.#last.keys());
   }
 
-  #add({ files, isHandIn, ...from }: Told): void {
+  #add({ files, isWhole, ...from }: Told): void {
     for (const file of withoutLinks(files))
-      if (isHandIn || !this.#last.has(file.path)) this.#last.set(file.path, { ...from, file });
+      if (isWhole || !this.#last.has(file.path)) this.#last.set(file.path, { ...from, file });
     for (const origin of files.flatMap(originsOf)) {
       const before = this.#last.get(origin.path ?? '');
       if (before) this.#named.set(origin, before);
@@ -85,6 +90,14 @@ export class Ever {
 
   /** The file that a source or a tool names, as it was when that was said. */
   named = (origin: Origin): Listed | undefined => this.#before(origin)?.file;
+
+  /** What was said last about the file with this path, or else about one with the same content, so it follows a new name. */
+  saidAbout(path: string, sha256: string): Omit<Before['file'], 'path' | 'sha256'> {
+    const same = () => Array.from(this.#last.values()).findLast(({ file }) => file.sha256 === sha256);
+    const { name, note, sources, tools, properties } = (this.#last.get(path) ?? same())?.file ?? {};
+    const said = { name, note, sources, tools, properties };
+    return Object.fromEntries(Object.entries(said).filter(([, one]) => one !== undefined));
+  }
 
   /** Every file that these were made from or with, also through others. */
   behind(files: readonly Listed[]): Before[] {
