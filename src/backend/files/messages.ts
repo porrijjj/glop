@@ -35,8 +35,8 @@ export class Messages {
   readonly #identity: string;
   /** The signs that somebody waits for. */
   readonly #signs = new Map<string, (isNamed: boolean) => void>();
-  /** Whether a sign tells anything here, once somebody asked. */
-  #canSign: boolean | undefined;
+  /** Whether a sign tells anything here. One that failed can work the next time, such as after a full disk. */
+  #canSign = false;
   #isOver = false;
   #isClosed = false;
 
@@ -81,7 +81,7 @@ export class Messages {
 
   /** Whether everything that changed until now is in the heap once this is over. Nobody knows when it says no. */
   async isUpToDate(): Promise<boolean> {
-    this.#canSign ??= canSign(this.#folder);
+    this.#canSign ||= canSign(this.#folder);
     if (!this.#canSign || this.#isOver || this.#isClosed) return false;
     const { promise, resolve } = Promise.withResolvers<boolean>();
     const sign = newSign();
