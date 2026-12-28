@@ -199,6 +199,7 @@ const SETUP = project.gives.parse({
     // Nothing draws this one, so it can only fail
     { id: 'map', name: 'Map', icon: 'pin', lines: 'groups', opens: 'over' },
   ],
+  recordTabs: [],
   icons: {},
   fileTypes: [],
   notices: [],

@@ -25,7 +25,8 @@ export const projectFor =
         Object.assign({ id, name, tabs: tabs.map((tab) => tabOf(tab, all)) }, icon !== undefined && { icon }),
       ),
       opens: all.opens,
-      sections: sectionsIn(all),
+      sections: sectionsIn(all, setup.sections),
+      recordTabs: sectionsIn(all, setup.recordTabs),
       types: typesOf(all),
       properties: setup.collections.properties.map((one) => propertyOf(one, now)),
       workflow: definitions.workflow.map(({ id, name, tone, weak }) =>

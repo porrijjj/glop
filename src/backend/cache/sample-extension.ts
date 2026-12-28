@@ -85,6 +85,7 @@ const all: Installed = {
   ],
   views: VIEWS,
   sections: SECTIONS,
+  recordTabs: [],
   properties: [],
   propertyKinds: [],
 };

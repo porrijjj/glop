@@ -2,7 +2,7 @@
 import { createContext, use, useMemo } from 'react';
 import type { RecordId, TypeId } from '#calls/shapes/ids.ts';
 import type { Face, Row } from '#calls/shapes/records.ts';
-import { toAddress, usePlace, withLink } from '#page/data/address.ts';
+import { NOTHING_INSIDE, toAddress, usePlace, withLink } from '#page/data/address.ts';
 import type { Names } from '#page/data/lines.ts';
 import { useProject, type Setup } from '#page/data/project.ts';
 import type { Sign } from '#page/pieces/record-name.tsx';
@@ -71,7 +71,7 @@ export function useLinks() {
   const place = usePlace();
   const isBeside = use(OpensBesideContext);
   const linkTo = (record: RecordId) => toAddress(withLink(place, { kind: 'record', record }));
-  const beside = (on: RecordId) => toAddress({ ...place, on, step: undefined, sub: undefined });
+  const beside = (on: RecordId) => toAddress({ ...place, on, ...NOTHING_INSIDE });
   return { linkTo, hrefOf: isBeside ? beside : linkTo };
 }
 

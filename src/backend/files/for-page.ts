@@ -1,4 +1,4 @@
-/** What an extension brings to the page, in its `extension.json`: icons, types of files, views, sections, and properties of records. */
+/** What an extension brings to the page, in its `extension.json`: icons, types of files, views, sections and tabs of records, and properties of records. */
 import { z } from 'zod';
 import { duplicates } from '#backend/rules/lists.ts';
 import { addedProblems } from '#backend/rules/properties.ts';
@@ -7,7 +7,7 @@ import type { Entry } from './entries.ts';
 import { type FileType, fileType } from './file-type.ts';
 import { icons } from './icon.ts';
 import { type BroughtProperty, broughtProperty, type PropertyKind, propertyKind } from './property.ts';
-import { type Section, section, SECTIONS } from './section.ts';
+import { RECORD_TABS, recordTab, type Section, section, SECTIONS } from './section.ts';
 import { type View, view, VIEWS } from './view.ts';
 
 export const forPage = {
@@ -15,6 +15,8 @@ export const forPage = {
   file_types: z.array(fileType).exactOptional(),
   views: z.array(view).exactOptional(),
   sections: z.array(section).exactOptional(),
+  /** Those of an open record. The tabs of a page are for a project to say. */
+  tabs: z.array(recordTab).exactOptional(),
   properties: z.array(broughtProperty).exactOptional(),
   property_kinds: z.array(propertyKind).exactOptional(),
 };
@@ -25,6 +27,7 @@ export interface ForPage {
   readonly fileTypes: readonly z.output<typeof fileType>[];
   readonly views: readonly z.output<typeof view>[];
   readonly sections: readonly z.output<typeof section>[];
+  readonly recordTabs: readonly z.output<typeof recordTab>[];
   readonly properties: readonly z.output<typeof broughtProperty>[];
   readonly propertyKinds: readonly z.output<typeof propertyKind>[];
 }
@@ -43,18 +46,20 @@ export interface Brought {
   readonly types: readonly FileType[];
   readonly views: readonly View[];
   readonly sections: readonly Section[];
+  readonly recordTabs: readonly Section[];
   readonly properties: readonly BroughtProperty[];
   readonly propertyKinds: readonly PropertyKind[];
 }
 
 /** What Glopper itself brings to the page, besides its types of files, which come with extensions of its own. */
-export const OWN_FOR_PAGE = { views: VIEWS, sections: SECTIONS };
+export const OWN_FOR_PAGE = { views: VIEWS, sections: SECTIONS, recordTabs: RECORD_TABS };
 
 export const NOTHING_FOR_PAGE: ForPage = {
   icons: {},
   fileTypes: [],
   views: [],
   sections: [],
+  recordTabs: [],
   properties: [],
   propertyKinds: [],
 };
@@ -64,13 +69,14 @@ export const broughtForPage = ({
   file_types: fileTypes = [],
   views = [],
   sections = [],
+  tabs: recordTabs = [],
   properties = [],
   property_kinds: propertyKinds = [],
-}: Said): ForPage => ({ icons: own, fileTypes, views, sections, properties, propertyKinds });
+}: Said): ForPage => ({ icons: own, fileTypes, views, sections, recordTabs, properties, propertyKinds });
 
 /** What is wrong with their IDs, one sentence each. `groups` are its tag groups, which are properties too. */
 export const pageProblems = (
-  { fileTypes, views, sections, properties, propertyKinds }: ForPage,
+  { fileTypes, views, sections, recordTabs, properties, propertyKinds }: ForPage,
   groups: readonly { readonly id: string }[],
 ): string[] => [
   ...duplicates(fileTypes, 'file type'),
@@ -80,6 +86,10 @@ export const pageProblems = (
   ),
   ...duplicates(views, 'view'),
   ...duplicates(sections, 'section'),
+  ...duplicates(recordTabs, 'tab'),
+  ...recordTabs
+    .filter(({ id }) => sections.some((one) => one.id === id))
+    .map(({ id }) => `${id} is both a section and a tab. Show it as only one of them`),
   ...duplicates(propertyKinds, 'property kind'),
   // Its tabs can name each of its properties and tag groups without the extension in front
   ...addedProblems(properties.map(({ id, name, choices = [] }) => ({ id, name, choices }))),

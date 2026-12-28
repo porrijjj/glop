@@ -16,8 +16,8 @@ interface Props {
 
 export function ForFiles({ project, setup, children }: Props) {
   const drawing = useMemo(() => {
-    const { fileTypes: types, views, sections, properties } = setup;
-    return { types, others: [...views, ...sections, ...properties], load, reach };
+    const { fileTypes: types, views, sections, recordTabs, properties } = setup;
+    return { types, others: [...views, ...sections, ...recordTabs, ...properties], load, reach };
   }, [setup]);
   return (
     <DrawingContext value={drawing}>

@@ -43,6 +43,31 @@
       "style": "page/signals.css"
     }
   ],
+  "tabs": [
+    {
+      "id": "board",
+      "name": "Board",
+      "types": ["epic"],
+      "data": "tasks",
+      "by": ["epic"],
+      "views": ["board", "table"]
+    },
+    {
+      "id": "flag",
+      "name": "Flag",
+      "types": ["task"],
+      "properties": ["flags/colors"],
+      "page": "page/hoist.js",
+      "style": "page/hoist.css"
+    },
+    {
+      "id": "flagship-of",
+      "name": "Flagship of",
+      "types": ["asset"],
+      "data": "work",
+      "by": ["flags/flagship"]
+    }
+  ],
   "properties": [
     {
       "id": "colors",

@@ -10,22 +10,42 @@ import type { Installed } from './from.ts';
 export type InstalledHere = Omit<Installed, 'types'>;
 
 /** The views that a tab of a project can have, in the order it offers them. It `uses` these extensions. */
-export const viewsFor = ({ views }: InstalledHere, uses: ReadonlySet<string>): readonly View[] =>
+const viewsFor = ({ views }: InstalledHere, uses: ReadonlySet<string>): readonly View[] =>
   placed(entriesFor(views, uses));
 
 /** The sections that a record of a project can have, in the order they stand in. */
-export const sectionsFor = ({ sections }: InstalledHere, uses: ReadonlySet<string>): readonly Section[] =>
+const sectionsFor = ({ sections }: InstalledHere, uses: ReadonlySet<string>): readonly Section[] =>
   placed(entriesFor(sections, uses));
+
+/** And the tabs that it can have between Details and its stages. */
+const recordTabsFor = ({ recordTabs }: InstalledHere, uses: ReadonlySet<string>): readonly Section[] =>
+  placed(entriesFor(recordTabs, uses));
 
 /** The kinds that a property of a project can have besides those of Glopper. */
 export const kindsFor = ({ propertyKinds }: InstalledHere, uses: ReadonlySet<string>): readonly PropertyKind[] =>
   entriesFor(propertyKinds, uses);
 
-/** What extensions lack to show their views, sections or properties, one sentence each. */
+/** What extensions lack to show their views, sections, tabs or properties, one sentence each. */
 export const lacking = (
-  what: 'view' | 'section' | 'property kind',
+  what: 'view' | 'section' | 'tab' | 'property kind',
   all: readonly (Drawing & { readonly id: string; readonly name?: string })[],
 ): string[] =>
   all.flatMap(({ extension, id, name = id, missing }) =>
     missing.map((why) => `Extension ${extension} cannot display ${what} ${name}. ${why}`),
   );
+
+/** What a tab and an open record can have, and what somebody has to correct before all of it shows. */
+export function forPageOf(installed: InstalledHere, uses: ReadonlySet<string>) {
+  const sections = sectionsFor(installed, uses);
+  const recordTabs = recordTabsFor(installed, uses);
+  return {
+    views: viewsFor(installed, uses),
+    sections,
+    recordTabs,
+    notices: [
+      ...lacking('section', sections),
+      ...lacking('tab', recordTabs),
+      ...lacking('property kind', kindsFor(installed, uses)),
+    ],
+  };
+}

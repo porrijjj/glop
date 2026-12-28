@@ -46,7 +46,7 @@ const property = z.object({
   drawn: drawn.exactOptional(),
 });
 
-/** A tab of a page, or what a section of Details lists, as it is after all rules. What is in it, `find` knows. */
+/** A tab of a page, or what a section or a tab of a record lists, as it is after all rules. What is in it, `find` knows. */
 const tab = z.object({
   id: z.string(),
   name: z.string(),
@@ -128,6 +128,8 @@ export const project = call({
     opens: z.object({ page: z.string(), tab: z.string().exactOptional() }),
     /** Those that Details can have, for every type of record, in the order they stand in. */
     sections: z.array(section),
+    /** The tabs that one can have between Details and its stages, in order. They say the same as sections. */
+    recordTabs: z.array(section),
     types: z.array(type),
     /** All there are in the project, in order. */
     properties: z.array(property),

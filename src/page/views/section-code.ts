@@ -1,6 +1,6 @@
 /**
- * What draws a section of Details, and all that it gets. It is the same for those of Glopper and for those of
- * extensions.
+ * What draws a section of Details or a tab beside Details, and all that it gets. It is the same for those of Glopper and
+ * for those of extensions.
  */
 import type { ComponentType } from 'react';
 import type { File } from '#calls/shapes/files.ts';
@@ -25,9 +25,9 @@ export interface GivenSection {
   readonly toOrigin: (record: RecordId) => string;
 }
 
-/** It draws everything under the name of the section. */
+/** It draws everything under the name of the section, or under the row of tabs. */
 export type SectionCode = ComponentType<GivenSection>;
 
-/** Whether a record has a section that lists something. The log of what people can comment on is there from the start. */
+/** Whether a record has a section or a tab that lists something. The log of what people can comment on is there from the start. */
 export const hasList = ({ byId }: Shown, { row, sections }: Known, { id, log = false }: Section): boolean =>
   sections.some((one) => one.id === id) || (log && byId.typeOf(row)?.comments === true);

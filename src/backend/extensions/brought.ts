@@ -61,8 +61,8 @@ export function typesIn({ id: extension, folder, version, fileTypes }: Brings, i
   });
 }
 
-/** The views, the sections or the kinds of properties of one, which only the page has code for. */
-const drawnIn = <Of extends InstalledExtension['views' | 'sections' | 'propertyKinds'][number]>(
+/** The views, the sections, the tabs or the kinds of properties of one, which only the page has code for. */
+const drawnIn = <Of extends InstalledExtension['views' | 'sections' | 'recordTabs' | 'propertyKinds'][number]>(
   { id: extension, folder, version }: Brings,
   what: Draws,
   all: readonly Of[],
@@ -83,6 +83,7 @@ const drawnIn = <Of extends InstalledExtension['views' | 'sections' | 'propertyK
 export function broughtBy(all: readonly Brings[], own: readonly Brings[]): Brought {
   const views = all.flatMap((one) => drawnIn(one, 'View', one.views));
   const sections = all.flatMap((one) => drawnIn(one, 'Section', one.sections));
+  const recordTabs = all.flatMap((one) => drawnIn(one, 'Tab', one.recordTabs));
   const propertyKinds = all.flatMap((one) => drawnIn(one, 'Property kind', one.propertyKinds));
   const properties = all.flatMap((one) =>
     one.properties.map((property) =>
@@ -95,6 +96,7 @@ export function broughtBy(all: readonly Brings[], own: readonly Brings[]): Broug
     types: all.flatMap((one) => typesIn(one, own.includes(one))),
     views: [...OWN_FOR_PAGE.views, ...views],
     sections: [...OWN_FOR_PAGE.sections, ...sections],
+    recordTabs: [...OWN_FOR_PAGE.recordTabs, ...recordTabs],
     properties,
     propertyKinds,
   };
