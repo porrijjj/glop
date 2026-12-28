@@ -6,7 +6,7 @@ import { writeSkills } from '#backend/extensions/skills.ts';
 import { sourceOf } from '#backend/extensions/source.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import type { Here } from './here.ts';
-import { refuseUnsaved } from './need.ts';
+import { needNew, refuseUnsaved } from './need.ts';
 import { Refused } from './refusal.ts';
 
 /** Those that come with Glopper. */
@@ -20,22 +20,22 @@ interface Wanted {
   readonly id: string;
   /** The open one. */
   readonly project: string | undefined;
-  /** Whether that says from then on that it needs this one. */
-  readonly isNeeded: boolean;
+  /** Whether that needs it from then on, also when it didn't before. */
+  readonly isAdded: boolean;
 }
 
-/** The newest version from its repo, when `check` lets it in. */
+/** The newest version from its repo, when `check` lets it in and the project can say that it needs it. */
 export const fromRepo = (
   here: Here,
-  { repo, id, project, isNeeded }: Wanted,
+  { repo, id, project, isAdded }: Wanted,
   check: (one: InstalledExtension, from: string) => void,
 ) =>
   here.outside.inLine(async (world) => {
-    if (project !== undefined && isNeeded) await refuseUnsaved(here, project);
     const source = await sourceOf(repo, here.home, world);
     if ('folder' in source) throw new Refused(`${repo} is not a valid GitHub repo URL`);
     const { from } = source;
-    const { extension, why } = await installZip(here.home, source, world, (one) => {
+    let isNeeded = false;
+    const { extension, why } = await installZip(here.home, source, world, async (one) => {
       if (one.id !== id)
         throw new Refused(`${repo} contains extension ${one.id} instead of ${id}, so it wasn’t installed.`, undefined, {
           isFinal: true,
@@ -44,9 +44,12 @@ export const fromRepo = (
       refuseOwn(own, id);
       refuseTaken(here.home, own, one, { project: project === undefined ? undefined : here.folder(project) });
       check(one, from);
+      if (project !== undefined) isNeeded = await refuseUnsaved(here, project, { extension: one, from }, { isAdded });
     });
     writeSkills(here.home);
-    return { extension, why, folder: undefined, from };
+    const installing = { extension, why, folder: undefined, from };
+    if (project !== undefined && isNeeded) await needNew(here, project, installing, { isAdded });
+    return installing;
   });
 
 export const shown = ({ extension: { name, version }, why }: Awaited<ReturnType<typeof fromRepo>>) => ({

@@ -4,9 +4,10 @@ import { installFrom, installZip } from '#backend/extensions/installing.ts';
 import { refuseAnother, refuseOwn, refuseTaken, replacing } from '#backend/extensions/replacing.ts';
 import { sourceOf, type World } from '#backend/extensions/source.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
+import { needsNow, type New, type Wanted } from '#backend/files/needs.ts';
 import { isOlder } from '#backend/files/version.ts';
 import type { Here } from './here.ts';
-import { need, needNew, refuseMoved, refuseUnsaved, type Wanted } from './need.ts';
+import { need, needNew, refuseMoved, refuseUnsaved } from './need.ts';
 import { Refused, typedIn } from './refusal.ts';
 
 export interface Installing {
@@ -55,20 +56,31 @@ async function get(
   said: string,
   world: Around,
   { check, anew }: ReturnType<typeof guard>,
-  wanted?: Wanted,
+  { wanted, tries }: { readonly wanted?: Wanted; readonly tries?: (one: New) => Promise<void> } = {},
 ): Promise<Installing> {
   const source = await sourceOf(said, world.folder, world);
   if ('folder' in source)
-    return { ...(await installFrom(home, source.folder, world, { check, anew })), from: undefined };
-  const done = await installZip(home, source, world, (extension) => {
+    return {
+      ...(await installFrom(home, source.folder, world, {
+        check: async (extension, place) => {
+          check(extension, place);
+          await tries?.({ extension, from: undefined });
+        },
+        anew,
+      })),
+      from: undefined,
+    };
+  const from = source.isElsewhere ? source.from : undefined;
+  const done = await installZip(home, source, world, async (extension) => {
     const { id, name, version = '' } = extension;
     if (wanted && id !== wanted.id) throw new Refused(`${source.from} contains extension ${id}, expected ${wanted.id}`);
     if (wanted && isOlder(version, wanted.version))
       throw new Refused(`${source.from} provides ${name} ${version}, but this project requires ${wanted.version}`);
     check(extension, source.from);
+    await tries?.({ extension, from });
     world.tell(`Installing ${name} ${version}. Extensions run with full access on this computer`);
   });
-  return { ...done, folder: undefined, from: source.isElsewhere ? source.from : undefined };
+  return { ...done, folder: undefined, from };
 }
 
 /** `isOther` says that somebody has the one of another repo. */
@@ -102,7 +114,7 @@ async function getNeeded(
     try {
       if (one.from === undefined) throw new Refused(without.get(one.id) ?? one.id);
       const asked = guard(here, { project, needs: wanted }, { said: one.id, replaces }, world);
-      installed.push({ ...(await get(here.home, one.from, world, asked, one)), isNew: false });
+      installed.push({ ...(await get(here.home, one.from, world, asked, { wanted: one })), isNew: false });
     } catch (error) {
       const why = typedIn(error);
       if (why === undefined) throw error;
@@ -132,6 +144,7 @@ export function knownAs(home: string, id: string | undefined): Installing | unde
 export async function install(here: Here, project: string | undefined, asked: Asked, world: Around) {
   const { said, replaces } = asked;
   refuseOwn(world.own, said);
+  const needs = project === undefined ? [] : needsNow(here.folder(project));
   const needed = project === undefined ? [] : await here.ask(project, ({ setup }) => setup.extensions);
   const wanted = said === undefined ? needed : needed.filter(({ id }) => id === said);
   if (project !== undefined && wanted.length > 0) return getNeeded(here, project, { wanted, replaces }, world);
@@ -140,9 +153,12 @@ export async function install(here: Here, project: string | undefined, asked: As
       `${project === undefined ? 'No Glopper project found here' : 'This project does not list any extensions yet'}. Pass a folder, ZIP file, or URL to install`,
     );
   const known = knownAs(here.home, said);
-  if (project !== undefined && !known) await refuseUnsaved(here, project);
+  const adding = { isAdded: true };
+  const tries = async (one: New) => {
+    if (project !== undefined) await refuseUnsaved(here, project, one, adding);
+  };
   const installing =
-    known ?? (await get(here.home, said, world, guard(here, { project, needs: needed }, asked, world)));
-  const isNew = project !== undefined && (await (known ? need : needNew)(here, project, installing));
+    known ?? (await get(here.home, said, world, guard(here, { project, needs }, asked, world), { tries }));
+  const isNew = project !== undefined && (await (known ? need : needNew)(here, project, installing, adding));
   return { installed: [{ ...installing, isNew }], known: [], missing: [] };
 }

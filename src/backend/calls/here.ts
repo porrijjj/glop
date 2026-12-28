@@ -7,7 +7,7 @@ import { Looks, type Question, type Work } from './looks.ts';
 import { Measures } from './measures.ts';
 import { NOWHERE, type Outside } from './outside.ts';
 import { besideGit, isBusy, onceRead, oneAtATime, patiently, StillReading } from './patience.ts';
-import { refusalIn, Refused } from './refusal.ts';
+import { refusalIn, Refused, Unseen } from './refusal.ts';
 import { Uses } from './uses.ts';
 
 /** A project that nobody could look at the last time. */
@@ -242,10 +242,10 @@ export class Here {
       else this.#measures.start(project, version);
       return await patiently(() => project.ask(saved.answer));
     } catch (error) {
-      if (error instanceof StillReading) throw new Refused(`${SAVED} because another program is using this project`);
+      if (error instanceof StillReading) throw new Unseen(`${SAVED} because another program is using this project`);
       const why = refusalIn(error);
-      if (why !== undefined) throw new Refused(`${SAVED}: ${why}`);
-      throw new Refused(`${SAVED}: ${String(error)}`, undefined, { cause: error });
+      if (why !== undefined) throw new Unseen(`${SAVED}: ${why}`);
+      throw new Unseen(`${SAVED}: ${String(error)}`, undefined, { cause: error });
     }
   }
 

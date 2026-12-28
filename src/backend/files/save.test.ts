@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import * as formats from './formats.ts';
@@ -106,19 +106,6 @@ test('a change that fails halfway is undone', () => {
   expect(save).toThrow('Nothing was saved');
   expect(everything()).toEqual(before);
   rmSync(join(root, 'glopper/tags/blocked'));
-});
-
-test('nothing takes the place of what somebody else changed by hand at the same time', () => {
-  const file = join(root, eggs());
-  const mine = readFileSync(file, 'utf8').replace('Six of them.', 'Changed by hand.');
-  const save = () => {
-    change(root, (all) => {
-      all.edit(formats.task, eggs(), about('Ten.'));
-      writeFileSync(file, mine);
-    });
-  };
-  expect(save).toThrow('Try again');
-  expect(readFileSync(file, 'utf8')).toBe(mine);
 });
 
 test('a file with a name that is taken gets a number, and the same file is not copied again', () => {

@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { doing } from '#backend/calls/list.ts';
@@ -229,14 +229,33 @@ test.each([
     release('1.3.0');
     writeFileSync(file, breaks(installed));
     await expect(update()).rejects.toThrow(reason);
+    await here.look('bakery').catch(() => {}); // what Glopper has seen of the file makes no difference
+    await expect(update()).rejects.toThrow(reason);
     expect([version(), needed()]).toEqual(['1.2.0', breaks(installed)]);
     writeFileSync(file, installed);
-    await here.look('bakery');
     await update();
     expect(version()).toBe('1.3.0');
     expect(needed()).toContain(`${REPO}/tree/130`);
   },
 );
+
+test('an update asks for no change of a project that says everything already, or gets it from elsewhere', async () => {
+  release('1.2.0');
+  await install();
+  const file = join(project.root, 'glopper/project.json');
+  const before = needed();
+  for (const [next, says] of [
+    ['1.3.0', before.replaceAll('120', '130').replace('1.2.0', '1.3.0')],
+    ['1.4.0', before.replace('bakers/pies', 'strangers/pies')],
+  ] as const) {
+    writeFileSync(file, says);
+    chmodSync(file, 0o444);
+    release(next);
+    await update();
+    expect([version(), needed()]).toEqual([next, says]);
+    chmodSync(file, 0o666);
+  }
+});
 
 test('an update is only ever newer, from where it was installed, and the old one stays when it goes wrong', async () => {
   release('1.2.0');

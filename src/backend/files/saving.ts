@@ -57,15 +57,19 @@ export function whyCode(place: string, code: string): string {
 const TRIES = 20;
 const PAUSE = 50;
 
-/** Moves something to a place, and takes that of a file which is there. */
-export function moveTo(from: string, to: string): void {
+/**
+ * Moves something to a place, and takes that of a file which is there. It asks right before each try whether it still may,
+ * since whoever keeps it waiting can be writing there. Says whether it did.
+ */
+export function moveTo(from: string, to: string, isFree = () => true): boolean {
   for (let attempt = 1; ; attempt += 1)
     try {
+      if (!isFree()) return false;
       renameSync(from, to);
-      return;
+      return true;
     } catch (error) {
       if (attempt === TRIES) throw error;
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, PAUSE); // Windows refuses while someone is reading it
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, PAUSE); // Windows refuses while someone has it open
     }
 }
 
@@ -158,11 +162,14 @@ export class Saving {
     renameSync(this.#in('note.tmp'), this.#in(NOTE));
   }
 
-  /** Moves it there as a whole, since a copy could be left half written. */
-  put({ place, draft }: Row): void {
+  /** Moves it there as a whole, since a copy could be left half written. Says whether it did, which it only does while `isFree`. */
+  put({ place, draft }: Row, isFree: () => boolean): boolean {
     mkdirSync(dirname(this.#at(place)), { recursive: true });
-    moveTo(this.#in(draft), this.#at(place));
+    return moveTo(this.#in(draft), this.#at(place), isFree);
   }
+
+  /** What is in the file whose place it took. One that was still open there can have been written since. */
+  replaced = ({ old }: Row): Buffer | undefined => (old === undefined ? undefined : readFileSync(this.#in(old)));
 
   /** Whether anything is left of a change that has not ended. It can have put its file in its place. */
   isBegun = (): boolean => existsSync(this.#folder);
@@ -202,9 +209,9 @@ export class Saving {
 
   #takeBack({ place, old, sha256 }: Row): void {
     const file = this.#at(place);
-    if (!existsSync(file) || fingerprint(file) !== sha256) return;
-    if (old === undefined) rmSync(file);
-    else moveTo(this.#in(old), file);
+    const isOurs = () => existsSync(file) && fingerprint(file) === sha256;
+    if (old !== undefined) moveTo(this.#in(old), file, isOurs);
+    else if (isOurs()) rmSync(file);
   }
 
   /** Deletes the folders made for a file, as far as nothing is in them. */

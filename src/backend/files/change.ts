@@ -128,11 +128,15 @@ export class Change {
     if (content !== now) this.#writes.set(place, { place, content, before });
   }
 
-  /** Saves a text once more exactly as it is, so that whatever would keep a change of it from being saved says so now. */
-  again<Of>(format: Format<Of>, place: string): void {
+  /**
+   * Saves a text once more exactly as it is when `isWanted`, so that whatever would keep a change of it from being saved says
+   * so now. Gives whether that was wanted.
+   */
+  again<Of>(format: Format<Of>, place: string, isWanted: (now: Of) => boolean): boolean {
     const now = this.#writes.get(place) ?? this.#saved(place);
-    saysIn(format, place, now.content);
-    this.#writes.set(place, now);
+    const isTried = isWanted(saysIn(format, place, now.content));
+    if (isTried) this.#writes.set(place, now);
+    return isTried;
   }
 
   /** The moment of the last event a record has. */

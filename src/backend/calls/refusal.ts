@@ -5,6 +5,9 @@ import { Invalid } from '#backend/rules/invalid.ts';
 
 export { Refused };
 
+/** Everything was saved, and only what there is now could not be shown. */
+export class Unseen extends Refused {}
+
 /** Why Glopper didn't do something, in words for whoever asked. None when Glopper itself made a mistake. */
 export const refusalIn = (error: unknown): string | undefined =>
   [Refused, NotSaved, Unreadable, Invalid].some((kind) => error instanceof kind) && error instanceof Error
