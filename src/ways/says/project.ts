@@ -18,8 +18,8 @@ export const lacking = ({ shut, extensions }: Project): string[] => [
 /** An agent works on the computer of somebody else, so it is told who it is instead. */
 function whoText({ agent, you }: Project): string[] {
   if (!agent) return you === null ? [] : [`You are ${you.name}`];
-  const { name, isDescribed } = agent;
-  return [`You are ${name}${isDescribed ? `. Follow your description: glopper show "${name}"` : ''}`];
+  const { name, isInstructed } = agent;
+  return [`You are ${name}${isInstructed ? `. Follow your instructions: glopper show "${name}"` : ''}`];
 }
 
 /** How it is set up, with the names to use in other commands. */

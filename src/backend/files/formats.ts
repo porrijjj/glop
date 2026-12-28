@@ -114,15 +114,22 @@ export const pages = saved(
 
 export const user = saved(
   1,
-  z.strictObject({
-    name: text,
-    type: z.enum(['person', 'agent']),
-    /** What they do. */
-    about: text.nullable(),
-    manager: id.nullable(),
-    color: z.enum(['violet', 'teal', 'pink', 'olive', 'orchid', 'cyan', 'indigo', 'lime']).nullable(),
-    deleted,
-  }),
+  z
+    .strictObject({
+      name: text,
+      type: z.enum(['person', 'agent']),
+      /** What they do. */
+      about: text.nullable(),
+      /** How an agent works, which it reads before anything else. */
+      instructions: text.exactOptional(),
+      manager: id.nullable(),
+      color: z.enum(['violet', 'teal', 'pink', 'olive', 'orchid', 'cyan', 'indigo', 'lime']).nullable(),
+      deleted,
+    })
+    .refine((one) => one.type === 'agent' || one.instructions === undefined, {
+      path: ['instructions'],
+      error: 'only an agent can have instructions',
+    }),
 );
 
 /** A group of tags. Its file is called after its ID. `tags` is the one for every tag without a group of its own. */

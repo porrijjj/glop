@@ -2,7 +2,7 @@
 import { Kept } from '#backend/cache/kept.ts';
 import { type Standing, standingOf } from '#backend/cache/made/standing.ts';
 import type { Now } from '#backend/cache/now.ts';
-import type { ExtensionHere } from '#backend/cache/setup.ts';
+import { type ExtensionHere, userWith } from '#backend/cache/setup.ts';
 import { type StoredRecord } from '#backend/cache/stored.ts';
 import { currentAsset, earlierReviews } from '#backend/files/current.ts';
 import type { EarlierReview } from '#backend/files/history.ts';
@@ -22,6 +22,12 @@ const readIn = (
 /** The folder of a record, or the file of a user. None for what an extension brings. */
 export const placeOf = ({ db }: Now, { id, type, row }: StoredRecord): string | undefined =>
   row.place ?? (type === 'user' ? [...Kept.shared(db).places.keys()].find((place) => userOf(place) === id) : undefined);
+
+/** The whole texts of a record: its description, and how an agent works. */
+export function textsOf({ setup }: Now, { id, row: { about } }: StoredRecord) {
+  const { instructions } = userWith(setup, id) ?? {};
+  return { ...(about !== undefined && { about }), ...(instructions !== undefined && { instructions }) };
+}
 
 /** None for what isn't in a folder of its own, or can't be read. */
 export const savedRecord = (now: Now, record: StoredRecord): SavedTask | SavedAsset | undefined =>

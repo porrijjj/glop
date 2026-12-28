@@ -115,8 +115,8 @@ export const project = call({
   gives: z.object({
     version,
     name: z.string(),
-    /** The agent on the team that `by` names, and whether it has a description to follow. */
-    agent: z.object({ name: z.string(), isDescribed: z.boolean() }).exactOptional(),
+    /** The agent on the team that `by` names, and whether it has instructions to follow. */
+    agent: z.object({ name: z.string(), isInstructed: z.boolean() }).exactOptional(),
     /**
      * The user of this computer, the way this project has them. None until `you` has been told. They are on the team, and so
      * among `users`, from the first thing they write here on.

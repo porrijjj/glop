@@ -18,9 +18,7 @@ const said = {
   description: words
     .nullable()
     .optional()
-    .describe(
-      "Description in Markdown (what is wanted, what the asset is for, or a user's role and instructions for an agent)",
-    ),
+    .describe('Description in Markdown (what is wanted, what the asset is for, or what a user does)'),
   epics: allOf(record).optional().describe('Epics this record belongs to (a task can belong to only one)'),
   mentions: allOf(record).optional().describe('Assets referenced by a task or epic'),
   branch: words.nullable().optional().describe('Git branch for a task or epic'),
@@ -31,12 +29,15 @@ const said = {
     .describe('Property values, such as priority, or asset tags grouped by tag group'),
 };
 
+const instructions = 'Instructions in Markdown for an agent user, shown at the top of glopper guide';
+
 /** What somebody can say about a new user. Nothing keeps who added them, since a user has no activity of their own. */
 export const newUser = {
   type: z.enum(['epic', 'task', 'asset', 'user']).describe('Type to add'),
   name: words.describe('Record name'),
   description: said.description,
   userType: userType.optional().describe('Whether the user is a person or an agent (required for users)'),
+  instructions: words.optional().describe(instructions),
   id: newRecordId.optional().describe('Optional idempotency ID so retries do not duplicate the record'),
 };
 
@@ -56,6 +57,7 @@ export const add = call({
     assets: z.array(record).optional().describe('Assets belonging to an epic'),
     assetType: words.optional().describe('Asset type (required for assets)'),
     userType: newUser.userType,
+    instructions: newUser.instructions,
     folder: path.optional().describe('Asset folder path relative to the project folder (may already exist)'),
     id: newUser.id,
     ...signed,
@@ -101,7 +103,7 @@ export const newId = call({
 
 export const set = call({
   kind: 'change',
-  help: "Edit an epic, task, or asset, or a user's description",
+  help: "Edit an epic, task, or asset, or a user's description and instructions",
   words: ['name'],
   others: 'properties',
   takes: z.strictObject({
@@ -109,6 +111,7 @@ export const set = call({
     name: record,
     rename: words.optional().describe('New record name'),
     ...said,
+    instructions: words.nullable().optional().describe(instructions),
     requestedBy: someone.optional().describe('Who requested the task or epic'),
   }),
   gives,

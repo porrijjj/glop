@@ -25,17 +25,17 @@ function whyNobody({ team, lost }: Team, by: string, you?: Pick<User, 'id' | 'na
 /** What somebody reads before any guide, who works as `by` in the project in this folder. */
 export function firstFor(root: string, by: string, home: string): string | undefined {
   const { users, lost } = teamIn(root);
-  const team = Array.from(users, ([id, { name, type, about }]): User => ({
+  const team = Array.from(users, ([id, { name, type, instructions }]): User => ({
     id,
     name,
     type,
-    ...(about !== null && { about }),
+    ...(instructions !== undefined && { instructions }),
   }));
   const why = whyNobody({ team, lost }, by, triedYou(home).you);
   if (why !== undefined) return `Notice: ${why}`;
   const agent = agentNamed(team, by);
-  if (agent?.about === undefined) return undefined;
-  return `You are ${agent.name}, an agent on this project's team. Follow your description below:\n\n${agent.about.trim()}`;
+  if (agent?.instructions === undefined) return undefined;
+  return `You are ${agent.name}, an agent on this project's team. Follow your instructions below:\n\n${agent.instructions.trim()}`;
 }
 
 /** Whoever asks: their ID, or why nobody can tell. */
@@ -65,6 +65,6 @@ export function teamAndYou({ setup }: Pick<Now, 'setup'>, home: string, by: stri
     users,
     you,
     notices: [why, nobody].filter((one) => one !== undefined),
-    ...(agent && { agent: { name: agent.name, isDescribed: agent.about !== undefined } }),
+    ...(agent && { agent: { name: agent.name, isInstructed: agent.instructions !== undefined } }),
   };
 }

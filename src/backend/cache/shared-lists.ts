@@ -32,10 +32,10 @@ export function tagsOf(groups: ReadonlyMap<string, DrawnTagGroup>): { tags: Tag[
 /** Those on the team, or those who left it. */
 export const usersOf = (users: Shared['users'], isThere: boolean): User[] =>
   byName(new Map(Array.from(users).filter(([, { deleted }]) => deleted !== isThere))).map(
-    ({ id, name, type, about, manager, color }) =>
+    ({ id, name, type, about, instructions, manager, color }) =>
       Object.assign(
         { id, name, type },
-        about === null ? {} : { about },
+        { ...(about !== null && { about }), ...(instructions !== undefined && { instructions }) },
         manager === null ? {} : { manager },
         color === null ? {} : { color },
       ),

@@ -28,7 +28,10 @@ export function Details({ known, place, toOrigin }: Props) {
   // One with nothing in it isn't there
   const all = sections.flatMap((section) => {
     const { id, name: title, tab } = section;
-    if (!tab) return hasDrawn(section, given) ? { id, title, holds: <DrawnSection {...{ section, given }} /> } : [];
+    if (!tab)
+      return hasDrawn(section, given)
+        ? { id, title, holds: <DrawnSection {...{ section, given }} place={`${place}/${id}`} /> }
+        : [];
     if (!hasList(shown, known, section)) return [];
     return drawList(listIn(shown, known, { ...section, tab }), { shown, row, place, isDrawn: areHere, onHere });
   });
