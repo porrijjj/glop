@@ -58,6 +58,8 @@ export class RandomProject {
       this.#receive,
       this.#renameStatus,
       this.#hire,
+      this.#renameUser,
+      this.#define,
     ])();
   }
 
@@ -216,6 +218,30 @@ export class RandomProject {
 
   readonly #renameStatus = (): void => {
     this.#putStatuses(`Doing ${this.#count}`);
+  };
+
+  readonly #renameUser = (): void => {
+    fill(this.root, (all) => {
+      all.edit(formats.user, places.newUser('Ann', ANN), (now) => ({ ...now, name: `Ann ${this.#count}` }));
+    });
+  };
+
+  /** Adds a property, takes it out again, or calculates what records said themselves before. */
+  readonly #define = (): void => {
+    const own = { id: 'tray', name: 'Tray', kind: 'user' };
+    const saved = { ...own, types: { task: 'saved', asset: 'saved' } };
+    const calculated = {
+      ...own,
+      types: { task: { values: { through: 'epic', property: 'assignee' } }, asset: 'saved' },
+    };
+    const properties = this.#random.one([[], [saved], [calculated]]);
+    fill(this.root, (all) => {
+      all.edit(formats.task, places.textOf('tasks', this.#sample().eggs.place), (now) => ({
+        ...now,
+        properties: { tray: ANN },
+      }));
+    });
+    put(this.root, places.PROPERTIES, JSON.stringify({ format: formats.properties.number, properties }));
   };
 
   readonly #hire = (): void => {

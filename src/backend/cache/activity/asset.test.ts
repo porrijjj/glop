@@ -1,5 +1,6 @@
 /** What the activity of an asset says happened. */
 import { expect, test } from 'vitest';
+import { withNames } from '#backend/cache/said-names.ts';
 import { EXTENSION, SETUP } from '#backend/cache/sample-extension.ts';
 import { currentAsset } from '#backend/files/current.ts';
 import type { AssetEvent } from '#backend/files/events.ts';
@@ -32,7 +33,8 @@ function saidAfter(...events: readonly AssetEvent[]) {
     events: events.map((event, n) => Object.assign({ id: String(n), at: new Date(n), order: new Date(n) }, event)),
   };
   const here = SETUP.withAssets.get(EXTENSION.id);
-  return here && assetEvents(saved, currentAsset(here.types.get('cake'), saved, SETUP.team), here, SETUP);
+  const all = here && assetEvents(saved, currentAsset(here.types.get('cake'), saved, SETUP.team), here, SETUP);
+  return all?.map(({ name, row }) => ({ name: withNames(name, SETUP), row }));
 }
 const handIn = (step: string, letter: string, ...sources: readonly string[]): AssetEvent => ({
   what: 'handed in',

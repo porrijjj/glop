@@ -30,12 +30,14 @@ interface More {
   readonly within?: ReadonlyMap<number, readonly number[]> | undefined;
   /** The ID of whoever asks, if anybody knows. */
   readonly me?: string | undefined;
+  readonly withNames?: (says: string) => string; // puts the names into what an event says
 }
 
 export class Gathered {
   readonly columns: Columns;
   readonly tab: Tab;
   readonly collection: Collection;
+  readonly withNames: (says: string) => string;
   #items: readonly number[] | undefined;
   readonly #isOne: Test;
   readonly asks: Asks;
@@ -43,11 +45,13 @@ export class Gathered {
   readonly #options = new Map<string, readonly Option[]>();
   readonly #used = new Map<string, ReadonlyMap<Fact, number>>();
 
-  constructor(columns: Columns, collection: Collection, tab: Tab, { belongs = [], within = new Map(), me }: More = {}) {
+  constructor(columns: Columns, collection: Collection, tab: Tab, more: More = {}) {
+    const { belongs = [], within = new Map(), me, withNames = String } = more;
     this.columns = columns;
     this.tab = tab;
     this.collection = collection;
     this.#me = me;
+    this.withNames = withNames;
     this.asks = new Asks({ tab, property: (id) => this.property(id), column: this.column, me, within });
     this.#isOne = every([this.asks.found(), ...belongs]);
   }
@@ -63,9 +67,7 @@ export class Gathered {
   }
 
   /** Everything in the collection. */
-  #all(): readonly number[] {
-    return this.columns.inOrder(this.collection.kinds);
-  }
+  #all = (): readonly number[] => this.columns.inOrder(this.collection.kinds);
 
   column = (property: string): ReturnType<Columns['column']> => {
     const { ofRecord } = this.property(property) ?? {};

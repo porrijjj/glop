@@ -61,7 +61,7 @@ export interface WholeSetup extends Setup {
 }
 
 /** Anyone who is or was on the team. */
-export const userWith = ({ users }: Setup, id: string | undefined): User | undefined =>
+export const userWith = ({ users }: Pick<Setup, 'users'>, id: string | undefined): User | undefined =>
   users.find((user) => user.id === id);
 
 /** `installed` is what there is on this computer. */

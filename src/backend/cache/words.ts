@@ -13,6 +13,10 @@ function hasWord(word: string, gathered: Gathered, columns: Columns): Test {
     word,
     word,
   );
+  // An event has only the IDs of what it names, so what it says to somebody is looked through here
+  const says = kinds.includes('activity') ? columns.said() : [];
+  const saying = says.filter((one) => gathered.withNames(one).toLowerCase().includes(word));
+  const named = columns.found("kind = 'activity' and name in (select value from json_each(?))", JSON.stringify(saying));
   const isFit = ({ name }: Option) => name.toLowerCase().includes(word);
   // The status category says nothing more than the status, so nobody looks for it, or for what only the record says
   const chosen = properties
@@ -20,7 +24,7 @@ function hasWord(word: string, gathered: Gathered, columns: Columns): Test {
     .map((property) => [property.id, gathered.options(property).filter(isFit)] as const)
     .filter(([, fit]) => fit.length > 0);
   return some([
-    (item) => said.has(item),
+    (item) => said.has(item) || named.has(item),
     ...chosen.map(([id, fit]) =>
       gathered.asks.has(
         id,

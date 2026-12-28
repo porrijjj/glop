@@ -8,7 +8,7 @@ import { commentOf, questionOf, reactionsOf } from './comment.ts';
 import { filesOf } from './files-of.ts';
 import type { Mentioned } from './names.ts';
 import { resultOf } from './results.ts';
-import { whoIn } from './who.ts';
+import { whoIn, whomIn } from './who.ts';
 
 type Event = Given<typeof event>;
 
@@ -47,8 +47,8 @@ export function eventOf(now: Now, item: number, mentioned: Mentioned, owner?: st
     at: row.at ?? order,
     ...(who && { who: whoIn(now, who, mentioned) }),
     record: mentioned.add(record),
-    says: name,
-    ...(whom !== undefined && { whom: mentioned.add(whom) }),
+    says: now.all.withNames(name),
+    ...whomIn(now, whom, mentioned),
     ...(status !== undefined && { status }),
     ...(workflow !== undefined && { workflow }),
     ...(comment && { comment }),

@@ -8,7 +8,7 @@ import { filesThen } from './beside.ts';
 import { answerHappening, commentHappening, type Commented, fileNames, questionsOf } from './comments.ts';
 import { eventItem, type Happening, madeFor } from './event.ts';
 import { type Moment, replay } from './replay.ts';
-import { stepNames } from './step-names.ts';
+import { failed, stepNames } from './step-names.ts';
 
 type Event<What> = Extract<Moment['event'], { what: What }>;
 /** What it is now, with its files as they were handed in. */
@@ -21,7 +21,7 @@ class Told {
   readonly #nameOf: (step: string) => string;
   /** The ID that a status of assets has in the project. */
   readonly #statusId: (own: string) => string;
-  readonly #validations: ReadonlyMap<string, string>;
+  readonly #here: ExtensionHere;
   readonly #comments: ReadonlyMap<string, Commented>;
   readonly #questions: ReturnType<typeof questionsOf>;
   readonly #names: ReadonlyMap<string, string>;
@@ -32,7 +32,7 @@ class Told {
     this.#ever = ever;
     this.#nameOf = stepNames(here, saved);
     this.#statusId = (own) => collections.ids.choice(here.extension.id, 'status', own);
-    this.#validations = new Map(here.extension.validations.map(({ id, name }) => [id, name]));
+    this.#here = here;
     this.#comments = new Map(saved.events.flatMap((one) => (one.what === 'commented' ? [[one.id, one]] : [])));
     this.#questions = questionsOf(saved, setup);
     this.#names = fileNames(asset);
@@ -123,7 +123,7 @@ class Told {
   /** A reviewer can ask for changes too, so a validation that does says which one it was. */
   #reason(event: Event<'handed in' | 'validated'>): string | undefined {
     if (event.what !== 'validated' || event.outcome !== 'fail') return undefined;
-    return `${this.#validations.get(event.validation) ?? event.validation} failed`;
+    return failed(this.#here, event.validation);
   }
 
   /** The steps that stand somewhere else because of what happened to another one. Nobody did that, so it names nobody. */
