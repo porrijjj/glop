@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, expect, onTestFinished, test } from 'vitest';
 import { Here } from '#backend/calls/here.ts';
-import { bakery, INSTALLED, newProject, putProject, remove } from '#backend/calls/sample.ts';
+import { bakery, INSTALLED, newProject, put, putProject, remove } from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
 
 const { root, end } = bakery();
@@ -49,4 +49,16 @@ test.each([
   expect(await here.ask('bakery', ({ setup }) => setup.name)).toBe('Bakery');
   expect(readdirSync(folder, { recursive: true })).toEqual(['glopper', join('glopper', 'project.json')]);
   expect(readFileSync(file, 'utf8')).toBe(before);
+});
+
+test('the guide says that in one sentence too, and nothing of each user on the team', async () => {
+  const [folder, guides] = [newProject(), newProject()];
+  onTestFinished(() => [folder, guides].forEach(remove));
+  put(folder, 'glopper/project.json', '{"edition": 900}');
+  for (const id of ['ann-2222222222', 'zoe-3333333333']) put(folder, `glopper/team/${id}.json`, '{"format": 900}');
+  put(guides, 'start.md', 'Start here.');
+  for (const env of [terminal.env, {}])
+    expect((await command(['guide'], { ...terminal, env, folder, guides }, INSTALLED)).text).toMatch(
+      /^Notice: This project requires a newer version of Glopper[^\n]*\n\n---\n\nStart here\./u,
+    );
 });

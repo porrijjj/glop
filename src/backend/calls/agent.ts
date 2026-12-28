@@ -1,5 +1,6 @@
 /** Whom somebody works as in a project, and what an agent on the team should follow there. */
 import type { Now } from '#backend/cache/now.ts';
+import { whyOtherIn } from '#backend/files/in-any.ts';
 import type { Problem } from '#backend/files/problems.ts';
 import { teamIn } from '#backend/files/team.ts';
 import { triedYou } from '#backend/files/you.ts';
@@ -22,8 +23,11 @@ function whyNobody({ team, lost }: Team, by: string, you?: Pick<User, 'id' | 'na
   return whyLost(by, lost) ?? `${by} is not on this project's team${names}`;
 }
 
-/** What somebody reads before any guide, who works as `by` in the project in this folder. */
-export function firstFor(root: string, by: string, home: string): string | undefined {
+/** What somebody reads before any guide in the project in this folder, who works as `by` there if they have said so. */
+export function firstFor(root: string, by: string | undefined, home: string): string | undefined {
+  const other = whyOtherIn(root);
+  if (other !== undefined) return `Notice: ${other}`; // or each file of the team would say it
+  if (by === undefined) return undefined;
   const { users, lost } = teamIn(root);
   const team = Array.from(users, ([id, { name, type, about, instructions }]): User => ({
     id,
