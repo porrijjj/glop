@@ -205,7 +205,7 @@ test('a folder becomes a project once, and what is in it stays', async () => {
   expect(agents).toMatch(/^Be kind\.\r\n\r\nThis project uses Glopper.*\r\n$/u);
 });
 
-test('an agent starts with its description, and nobody else reads anything of it', async () => {
+test('an agent starts with its instructions, and nobody else reads anything of it', async () => {
   mkdirSync(elsewhere, { recursive: true });
   writeFileSync(join(elsewhere, 'start.md'), 'Start here.');
   const as = async (by: string | undefined, ...argv: string[]) =>
@@ -218,17 +218,20 @@ test('an agent starts with its description, and nobody else reads anything of it
     ).text;
   await as('Ann', 'add', 'user', 'Baker', '--user-type', 'agent');
   expect(await as('Baker', 'guide')).toBe('Start here.'); // nobody has said what it does
-  await as('Ann', 'set', 'Baker', '--description', 'Ask **Theo** before you bake.');
+  await as('Ann', 'set', 'Baker', '--description', 'Bakes.', '--instructions', 'Ask **Theo** before you bake.');
   expect(await as('baker', 'guide')).toMatch(
     /^You are Baker, [^]*Ask \*\*Theo\*\* before you bake\.\n\n---\n\nStart here\.$/u,
   );
-  expect(await as('baker', 'project')).toContain('You are Baker. Follow your description: glopper show "Baker"');
+  expect(await as('baker', 'project')).toContain('You are Baker. Follow your instructions: glopper show "Baker"');
+  expect(await as('Ann', 'show', 'Baker')).toMatch(/Bakes\.\n\nInstructions\nAsk \*\*Theo\*\* before you bake\./u);
   await as('Ann', 'set', 'Ann', '--description', 'Bakes on Sundays.');
+  for (const name of ['Ann', 'eggs'])
+    expect(await as('Ann', 'set', name, '--instructions', 'Hurry.')).toBe('Only agent users have instructions');
   for (const by of ['Ann', undefined]) expect(await as(by, 'guide')).toBe('Start here.');
   const nobody = "Notice: Somebody is not on this project's team. Team users: ";
   expect(await as('Somebody', 'guide')).toMatch(new RegExp(`^${nobody}.*\\n\\n---\\n\\nStart here\\.$`, 'u'));
   expect(await as('Somebody', 'project')).toContain(nobody);
-  expect(await as('Ann', 'set', 'Baker', '--branch', 'oven')).toContain('only the description can be changed');
+  expect(await as('Ann', 'set', 'Baker', '--branch', 'oven')).toContain('only description and instructions can be');
   expect(await as('Ann', 'set', 'Baker')).toBe('Specify at least one field to update');
   const broken = join(root, 'glopper/team/broken-2222222222.json');
   writeFileSync(broken, '{');
@@ -259,7 +262,7 @@ test.each([
   [['add', 'user', 'Whisk'], 'Specify whether Whisk is a person or an agent, with --user-type'],
   [
     ['assign', 'eggs', 'Whisk'],
-    'or add one only for a new role with glopper add user NAME --user-type agent --description TEXT',
+    'or add one only for a new role with glopper add user NAME --user-type agent --instructions TEXT',
   ],
   [['assign', 'lantern lantern-0', 'Ann'], 'Cannot assign anyone to Lantern lantern-0 as a whole right now'],
   [['review', 'lantern lantern-0', 'approved', 'Good'], '--revision is missing'],

@@ -186,7 +186,11 @@ test('a section or a tab of an extension lists what belongs to a record of its t
   const { asking } = bakeryWith({ sections, tabs: [{ ...asked, id: 'board' }] });
   const setup = await asking.project();
   expect(setup.sections.map(({ id }) => id).slice(-3)).toEqual(['properties', 'cakes/asked', 'activity']);
-  expect(setup.recordTabs).toMatchObject([{ id: 'work' }, { id: 'cakes/board', tab: { first: 'grid' } }]);
+  expect(setup.recordTabs).toMatchObject([
+    { id: 'work' },
+    { id: 'instructions' },
+    { id: 'cakes/board', tab: { first: 'grid' } },
+  ]);
   const of = async (name: string) =>
     (await asking.show({ name })).sections.filter(({ id }) => id.startsWith('cakes/')).map(({ count }) => count);
   const { count } = await asking.find({ tab: 'Ann/cakes/asked' });

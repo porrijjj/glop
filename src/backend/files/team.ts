@@ -33,14 +33,31 @@ export function teamIn(root: string): { users: ReadonlyMap<string, formats.User>
 }
 
 /** Puts a new user on the team. */
-export function addUser(all: Change, id: string, said: Pick<formats.User, 'name' | 'type' | 'about'>): void {
+export function addUser(
+  all: Change,
+  id: string,
+  said: Pick<formats.User, 'name' | 'type' | 'about' | 'instructions'>,
+): void {
   all.add(formats.user, places.newUser(said.name, id), { ...said, manager: null, color: null, deleted: false });
 }
 
-/** Gives a user another description, or none. */
-export function describeUser(all: Change, id: string, about: string | null): void {
+interface Described {
+  readonly description?: string | null | undefined;
+  readonly instructions?: string | null | undefined;
+}
+
+/** Gives a user another description or other instructions, or none with `null`. */
+export function describeUser(all: Change, id: string, { description, instructions }: Described): void {
   const place = filesIn(all.root).find(([one]) => one === id)?.[1];
-  if (place !== undefined) all.edit(formats.user, place, (now) => ({ ...now, about }));
+  if (place === undefined) return;
+  all.edit(formats.user, place, ({ instructions: before, ...now }) => {
+    const after = instructions === undefined ? before : instructions;
+    return {
+      ...now,
+      ...(description !== undefined && { about: description }),
+      ...(typeof after === 'string' && { instructions: after }),
+    };
+  });
 }
 
 /**

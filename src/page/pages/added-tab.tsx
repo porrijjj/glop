@@ -16,7 +16,7 @@ interface Props {
 
 export function AddedTab({ tab: one, given, place }: Props) {
   const { tab } = one;
-  if (!tab) return <DrawnTab section={one} given={given} />;
+  if (!tab) return <DrawnTab section={one} {...{ given, place }} />;
   const { count, lost, ofOne } = listIn(given.shown, given.known, { ...one, tab });
   if (count === 0)
     return (

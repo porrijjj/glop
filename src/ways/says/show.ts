@@ -73,7 +73,20 @@ export async function showText(
   around: Around,
   { fresh: isFresh = false }: { readonly fresh?: boolean | undefined },
 ): Promise<string[]> {
-  const { row, about, path, sections, problems, files = [], asset, step, handIns, comment, names } = shown;
+  const {
+    row,
+    about,
+    instructions,
+    path,
+    sections,
+    problems,
+    files = [],
+    asset,
+    step,
+    handIns,
+    comment,
+    names,
+  } = shown;
   const words = new Words(around.project, names);
   const { problems: _, ...own } = row;
   if (comment) return [rowLine(own, words), '', ...commentLines(comment, words)];
@@ -89,6 +102,7 @@ export async function showText(
     [rowLine(own, words), ...facts(shown, words), ...(path === undefined ? [] : [`Saved in: ${path}`])],
     problems.map((problem) => `Problem: ${problem}`),
     about?.split('\n') ?? [],
+    instructions === undefined ? [] : ['Instructions', ...instructions.split('\n')],
     ...(asset ? assetBlocks({ id: row.id, asset, words, isFresh, handIns }, step) : []),
     listed.length > 0 ? ['Files', ...listed] : [],
     ...lists,

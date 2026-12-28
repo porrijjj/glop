@@ -12,16 +12,16 @@ import { shownIn } from './shown.ts';
 
 type User = Setup['team'][number];
 
-const itemOf = (id: string, name: string, about: string | undefined) => ({
+const itemOf = (id: string, name: string, ...says: readonly (string | undefined)[]) => ({
   id,
   record: id,
   name,
   order: sortKey(name),
-  words: about === undefined ? [name] : [name, about],
+  words: [name, ...says.filter((one) => one !== undefined)],
 });
 
 const userItem = (user: User, kind: Kind & ('team' | 'left')): Item =>
-  Object.assign(itemOf(user.id, user.name, user.about), {
+  Object.assign(itemOf(user.id, user.name, user.about, user.instructions), {
     kind,
     type: 'user',
     facts: { 'user-type': user.type },

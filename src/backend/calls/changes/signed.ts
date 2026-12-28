@@ -59,7 +59,7 @@ export function userIn(now: Before, called: string): string {
   const names = now.setup.team.map(({ name }) => name);
   const others = names.length > 0 ? `Use an existing user (${names.join(', ')}), or add` : 'Add';
   throw new Refused(
-    `No user on the team is named ${called}. ${others} one only for a new role with glopper add user NAME --user-type agent --description TEXT`,
+    `No user on the team is named ${called}. ${others} one only for a new role with glopper add user NAME --user-type agent --instructions TEXT`,
   );
 }
 

@@ -26,6 +26,8 @@ export function hasDrawn(
 interface Props {
   section: Section;
   given: GivenSection;
+  /** Where the page remembers what somebody did in it. */
+  place: string;
 }
 
 export const DrawnSection = (props: Props) => (
@@ -41,7 +43,7 @@ export const DrawnTab = (props: Props) => (
   </div>
 );
 
-function Watched({ section, given, what, failed }: Props & { what: 'section' | 'tab'; failed: ReactNode }) {
+function Watched({ section, given, place, what, failed }: Props & { what: 'section' | 'tab'; failed: ReactNode }) {
   const { id, name, drawn } = section;
   const { [id]: own } = OWN_SECTIONS;
   return (
@@ -51,7 +53,7 @@ function Watched({ section, given, what, failed }: Props & { what: 'section' | '
       instead={failed}
       onFail={(error) => drawn && tellFailure(`${what} ${name}`, drawn, error, true)}
     >
-      {own && <own.Code {...given} />}
+      {own && <own.Code {...given} place={place} />}
       {drawn && (
         <Suspense fallback={null}>
           <Brought drawn={drawn} given={given} />

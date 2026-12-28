@@ -7,14 +7,16 @@ import { setAsset } from './asset-text.ts';
 import { changeable } from './changeable.ts';
 import { shownRecord } from './shown.ts';
 import { taskWith } from './task-text.ts';
-import { setUser } from './user-text.ts';
+import { NO_INSTRUCTIONS, setUser } from './user-text.ts';
 
 export const set: Changes<typeof calls.set> = (now, { name, ...said }, all) => {
   if (Object.values(said).every((one) => one === undefined)) throw new Refused('Specify at least one field to update');
   const user = setUser(now, name, said, all);
   if (user !== null) return shownRecord(user);
+  const { instructions, ...others } = said;
+  if (instructions !== undefined) throw new Refused(NO_INSTRUCTIONS);
   const { saved } = changeable(now, name);
-  if (saved.kind === 'assets') setAsset(now, saved, said, all);
-  else all.edit(formats.task, textOf('tasks', saved.place), (text) => taskWith(now, text, said, saved.id));
+  if (saved.kind === 'assets') setAsset(now, saved, others, all);
+  else all.edit(formats.task, textOf('tasks', saved.place), (text) => taskWith(now, text, others, saved.id));
   return shownRecord(saved.id);
 };
