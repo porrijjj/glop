@@ -34,11 +34,13 @@ const VIEWS = (['list', 'grid', 'table', 'board'] as const).map((id) => ({
   icon: id,
 }));
 
-function Choice({ label, options }: Pick<ComponentProps<typeof Either>, 'label' | 'options'>) {
-  const [picked, setPicked] = useState(options[0]?.id ?? '');
+const WAYS = ['Is', 'Is not'].map((name) => ({ id: name, name }));
+
+function Choice(props: Pick<ComponentProps<typeof Either>, 'label' | 'options' | 'wide'>) {
+  const [picked, setPicked] = useState(props.options[0]?.id ?? '');
   return (
     <div>
-      <Either label={label} options={options} picked={picked} onPick={setPicked} />
+      <Either {...props} picked={picked} onPick={setPicked} />
     </div>
   );
 }
@@ -132,6 +134,7 @@ export default function Buttons() {
       >
         <Choice label="Comparison" options={LOOKS} />
         <Choice label="View" options={VIEWS} />
+        <Choice wide label="Filter" options={WAYS} />
       </Example>
     </Topic>
   );

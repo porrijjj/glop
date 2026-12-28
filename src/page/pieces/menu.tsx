@@ -124,11 +124,7 @@ function Top({ turn, isLong, words, onChange }: TopProps) {
   return (
     <Head>
       <div className="flex flex-1 flex-col gap-1">
-        {turn && (
-          <div>
-            <Either {...turn} />
-          </div>
-        )}
+        {turn && <Either wide {...turn} />}
         {search}
       </div>
     </Head>
