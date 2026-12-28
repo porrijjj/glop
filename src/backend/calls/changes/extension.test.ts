@@ -152,6 +152,7 @@ const WHISK = { id: 'whisk', name: 'Whisk', icon: 'cakes/ladle', lines: 'none', 
 test.each([
   [{ icons: { ladle: { 24: 'a spoon' } } }, 'icons.ladle.24: use the d value of an SVG path'],
   [{ icons: { ladle: { 24: 'M5 3v' } } }, 'icons.ladle.24: use the d value of an SVG path'],
+  [{ icons: { ladle: { 24: 'M5 3' } } }, 'icons.ladle.24: use the d value of an SVG path'],
   [{ icons: { ladle: { 13: 'M5 3v11' } } }, 'icons.ladle.13: keep every point between 0 and 13'],
   [{ icons: { ladle: { 16: 'M5 3v11' } } }, 'icons.ladle: unknown size 16; use 24 or 13'],
   [{ icons: { ladle: {} } }, 'icons.ladle: add an SVG path for 24 or 13'],
