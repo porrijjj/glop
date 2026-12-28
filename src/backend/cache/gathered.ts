@@ -132,12 +132,19 @@ export class Gathered {
     });
   }
 
+  /** In the order that the project first said them, so every list of it has the same. */
+  #asFirstSaid({ id }: Property, values: readonly Fact[]): Fact[] {
+    const { number } = this.column(id, this.#more.whole);
+    return values.toSorted((a, b) => (number(a) ?? 0) - (number(b) ?? 0));
+  }
+
   /** One that nobody declared stands last with its ID, such as an asset type while its extension is missing. */
   #declared(property: Property): readonly Option[] {
     const { id } = property;
     const choices = this.#possible(property);
     const known = new Set<Fact>(['', ...choices.map((choice) => choice.id)]);
-    const others = [...this.used(property).keys()].filter((value) => !known.has(value)).map(String);
+    const some = [...this.used(property).keys()].filter((value) => !known.has(value));
+    const others = (some.length > 1 ? this.#asFirstSaid(property, some) : some).map(String);
     return [
       ...choices.filter((choice) => !choice.onlyUsed || this.items.some(this.asks.has(id, [choice.id]))),
       ...others.map((other) => ({ id: other, name: other })),
@@ -234,11 +241,9 @@ export class Gathered {
 
   /** Whether one can filter it by whoever asks, who comes before all names, also while no item has them. */
   isForMe(property: Property): boolean {
+    if (!isOfUsers(property)) return false;
     const only = this.tab.filter.get(property.id);
-    return (
-      isOfUsers(property) &&
-      (!only || this.asks.meant(property.id, only).some((id) => [ME.id, this.#more.me].includes(id)))
-    );
+    return !only || this.asks.meant(property.id, only).some((id) => [ME.id, this.#more.me].includes(id));
   }
 
   /** The asset types a choice goes with, when it doesn't go with any. */
