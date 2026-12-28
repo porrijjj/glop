@@ -1,0 +1,44 @@
+{
+  "format": 3,
+
+  "type": "asset",
+
+  "subtype": "props/still",
+
+  "name": "Rain barrel",
+
+  "about": "Stands under the gutter of the harbor office and fills up when it rains.",
+
+  "mentions": [],
+
+  "files": [],
+
+  "properties": {
+    "chapter": null,
+
+    "flags/colors": null,
+
+    "hull": null,
+
+    "mood": null,
+
+    "props/camera-distance": "mid-range",
+
+    "epic": null,
+
+    "tags": null
+  },
+
+  "steps": [
+    {
+      "stage": "sketch"
+    },
+    {
+      "stage": "build"
+    }
+  ],
+
+  "data": null,
+
+  "fork": null
+}

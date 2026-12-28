@@ -1,0 +1,20 @@
+{
+  "format": 3,
+  "what": "handed in",
+  "who": {
+    "user": "mk457g5wwk",
+    "info": {
+      "agent-harness": "Lighthouse",
+      "agent-model": "Plover 3"
+    }
+  },
+  "step": "listen",
+  "revision": "38f4c2490c1958d5046cccd8d42dd2bdba4b9ec64a8d8043640df0c384efb117",
+  "files": [
+    {
+      "path": "listen/note.md",
+      "sha256": "8153cf5f35c67831141a677f1e4d4921ad27b5bb56b31e4891a49cd66d1422a9",
+      "name": "Note"
+    }
+  ]
+}

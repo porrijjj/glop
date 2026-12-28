@@ -1,0 +1,19 @@
+{
+  "format": 3,
+  "what": "handed in",
+  "who": {
+    "user": "mk457g5wwk",
+    "info": {
+      "agent-harness": "Lighthouse",
+      "agent-model": "Plover 3"
+    }
+  },
+  "step": "mix",
+  "revision": "f01f461e9acbaa050a0356fae55b5e3ed25cb1439a8e2ac767fe7f6662589d45",
+  "files": [
+    {
+      "path": "mix/footstep-2.wav",
+      "sha256": "7dcbfa159a4afd21743de03b681ad17cddfc106ce27f3daadbfa1d1da0697e6f"
+    }
+  ]
+}

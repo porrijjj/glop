@@ -70,6 +70,7 @@ Add these lists to `extension.json` in any order:
 - With `"requires": ["flags/size"]` in a stage, nobody can approve the stage until the asset has a choice for that property.
 - `requires` and `filter` can only reference `tags` and your extension's own saved choice properties. If an asset has a choice in one of these that doesn't apply to its asset type, it is marked Invalid until fixed. With `"optional": ["sketch"]` in an asset type, assets only include that stage when planned.
 - Keep each `id` once an asset uses it. You can change a `name` anytime.
+- When an update adds a required validation, each approved step it applies to returns to In review until a result is recorded and approved. No other change to a validation reopens a step. If existing steps must be validated again, add a validation with a new `id`.
 
 ## A guide
 

@@ -70,8 +70,11 @@ export class RandomProject {
   #sample = (): Sample => this.#random.one(this.#samples);
   #task(): string {
     const { eggs, milk } = this.#sample();
-    return this.#random.one([eggs, milk]).place;
+    return this.#random.one([eggs, milk].filter(this.#isReadable)).place;
   }
+  /** Nothing can happen to one whose text nobody can read, since only that says what it is. */
+  #isReadable = ({ place }: Sample['milk']): boolean =>
+    !readFileSync(join(this.root, places.textOf(place)), 'utf8').startsWith('<');
 
   /** Where the files of a sample are now. */
   #folder({ name }: Sample): string {
@@ -110,8 +113,8 @@ export class RandomProject {
   };
 
   readonly #assign = (): void => {
-    const value = this.#random.one([ANN, null, newId(), 'Di']);
-    fill(this.root, (all) => all.happened(this.#task(), { what: 'set', property: 'assignee', value }));
+    const to = this.#random.one([{ user: ANN }, null, { user: newId() }, { name: 'Di' }]);
+    fill(this.root, (all) => all.happened(this.#task(), { what: 'assigned', to }));
   };
 
   readonly #comment = (): void => {
@@ -124,7 +127,7 @@ export class RandomProject {
 
   readonly #discuss = (): void => {
     const { milk, lantern } = this.#sample();
-    const of = this.#random.one([milk, lantern]);
+    const of = this.#random.one([milk, lantern].filter(this.#isReadable));
     discuss(this.root, of, this.#random);
   };
 
@@ -208,7 +211,9 @@ export class RandomProject {
       if (existsSync(file)) writeFileSync(file, text);
       return;
     }
-    const { place } = this.#sample().milk;
+    const { milk } = this.#sample();
+    if (!this.#isReadable(milk)) return;
+    const { place } = milk;
     const events = join(this.root, places.eventsOf(place));
     fill(this.root, (all) => all.happened(place, { what: 'moved', to: 'done' }));
     const file = join(events, readdirSync(events).toSorted().at(-1) ?? '');

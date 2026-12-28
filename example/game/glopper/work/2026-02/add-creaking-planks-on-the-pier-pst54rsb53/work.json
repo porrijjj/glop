@@ -1,0 +1,41 @@
+{
+  "format": 3,
+
+  "type": "task",
+
+  "name": "Add creaking planks on the pier",
+
+  "about": "Mark six loose planks to trigger a wood creak when stepped on.",
+
+  "mentions": [],
+
+  "files": [],
+
+  "properties": {
+    "copies": 6,
+
+    "due": null,
+
+    "flags/colors": null,
+
+    "flags/crew": null,
+
+    "flags/flagship": null,
+
+    "milestone": "level-2",
+
+    "place": "pier",
+
+    "priority": "must",
+
+    "size": null,
+
+    "epic": "8vp2wkcqdn",
+
+    "requested-by": "mnq2whrbbs",
+
+    "branch": "loose-planks",
+
+    "pull-request": "https://example.com/saltport/pull/11"
+  }
+}

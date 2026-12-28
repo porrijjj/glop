@@ -61,13 +61,13 @@ export function changedSince(shown: Shown, asset: Asset, from: Step): string | u
     : `${first} changed after this report. Review again.`;
 }
 
-/** An approval that no longer covers everything it has to. */
+/** What an approved step still needs, which is all that anybody has to do for it. */
 export function backInReview({ validations }: Step, { why, validations: again }: NonNullable<Step['reopened']>) {
   const names = validations.filter(({ id }) => again.includes(id)).map(({ name }) => name);
-  const [are, have, their] =
-    names.length > 1 ? ['are', 'have no results', 'their results'] : ['is', 'has no result', 'its result'];
-  const says = why === 'no result' ? ` and ${have} yet` : `, and the reviewer has not seen ${their} yet`;
-  return `Back in review: ${and(names)} ${are} now required${says}.`;
+  const isSeveral = names.length > 1;
+  if (why === 'no result')
+    return `Back in review: ${and(names)} ${isSeveral ? 'are now required and have no results' : 'is now required and has no result'} yet.`;
+  return `Back in review: only the new ${isSeveral ? 'results' : 'result'} for ${and(names)} ${isSeveral ? 'need' : 'needs'} review.`;
 }
 
 /** Everything one row still waits for, the whole asset last. A long list is cut short, and `all` has the rest. */

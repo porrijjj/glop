@@ -1,0 +1,20 @@
+{
+  "format": 3,
+  "what": "handed in",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "agent-harness": "Dockhand",
+      "agent-model": "Tern 4",
+      "agent-effort": "Medium"
+    }
+  },
+  "step": "sketch",
+  "revision": "c7d204440c99f50b02fbd3a0b16a5ed58b8471a12d91ca6519eb7d7f6159bab3",
+  "files": [
+    {
+      "path": "sketch/glowcap-sketch.png",
+      "sha256": "f05db61c4d0e659d2a6291140e20332d666493ddd6fa6e1cfcb59c6471660748"
+    }
+  ]
+}

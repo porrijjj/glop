@@ -6,7 +6,7 @@
  * that are saved already would stop being valid or mean something else. `edition.ts` says what else has to happen then.
  */
 import { z } from 'zod';
-import { movedTypes } from '#backend/rules/work.ts';
+import { movedTypes, stagedTypes } from '#backend/rules/work.ts';
 import { address, alone, pullRequest } from '#calls/shapes/address.ts';
 import { EDITION } from './edition.ts';
 import { filterOf } from './filter.ts';
@@ -143,6 +143,13 @@ const OF_TASK = {
   branch: z.string().regex(/^(?![/~.-])(?!.*\.\.)[^\s\\:]+$/u, 'use a valid Git branch name'),
   'pull-request': pullRequest,
 };
+/** How the text of any work is saved, whatever its type is. */
+const WORK = 3;
+const mentions = z.array(id);
+const files = z.array(z.union([link, file]));
+/** Nothing shows them for work with stages yet, so a file that has some is refused. */
+const NONE = { error: 'must be empty for this type' };
+
 const valuesOfTask = valuesOfRecord.check(({ value, issues }) => {
   for (const [called, says] of Object.entries(OF_TASK)) {
     const said = value[called];
@@ -153,14 +160,14 @@ const valuesOfTask = valuesOfRecord.check(({ value, issues }) => {
 });
 
 export const task = saved(
-  2,
+  WORK,
   z
     .strictObject({
       type: z.enum(movedTypes),
       name: text,
       about: text.nullable(),
-      mentions: z.array(id),
-      files: z.array(z.union([link, file])).readonly(),
+      mentions,
+      files: files.readonly(),
       properties: valuesOfTask,
     })
     .refine(({ properties: all }) => typeof all['pull-request'] !== 'string' || typeof all['branch'] === 'string', {
@@ -173,13 +180,17 @@ const plan = z.array(
   z.strictObject({ stage: word, after: z.array(step).exactOptional(), data: anything.exactOptional() }),
 );
 
+/** Work that goes through stages. */
 export const asset = saved(
-  2,
+  WORK,
   z.strictObject({
-    /** Its asset type, after the extension that brings it. */
-    type: whole,
+    type: z.enum(stagedTypes),
+    /** Which kind of its type it is, after the extension that brings it. */
+    subtype: whole,
     name: text,
     about: text.nullable(),
+    mentions: mentions.max(0, NONE),
+    files: files.max(0, NONE).readonly(),
     properties: valuesOfRecord,
     steps: plan,
     data: anything.nullable(),
@@ -199,6 +210,9 @@ export const asset = saved(
   }),
 );
 
+/** Whatever its type says it is. */
+export const work = saved(WORK, z.discriminatedUnion('type', [task.says, asset.says]));
+
 /** A part of an asset. Its file is called after its ID. */
 export const part = saved(1, z.strictObject({ name: text, parent: word.nullable(), steps: plan, deleted }));
 
@@ -206,7 +220,7 @@ export const part = saved(1, z.strictObject({ name: text, parent: word.nullable(
  * The only file of Glopper in the folder with an asset's own files. It says whose they are. Only that of a deleted one
  * can become another's.
  */
-export const marker = saved(1, z.strictObject({ asset: id }));
+export const marker = saved(2, z.strictObject({ work: id }));
 
 type Says<Of extends { readonly says: z.ZodType }> = z.infer<Of['says']>;
 export type Project = Says<typeof project>;
@@ -216,4 +230,5 @@ export type Pages = Says<typeof pages>;
 export type User = Says<typeof user>;
 export type Task = Says<typeof task>;
 export type Asset = Says<typeof asset>;
+export type Work = Task | Asset;
 export type Part = Says<typeof part>;

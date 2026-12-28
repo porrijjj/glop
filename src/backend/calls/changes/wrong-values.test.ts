@@ -30,9 +30,7 @@ function rewrite(from: string, to: string): void {
 }
 const textOf = async (name: string) => {
   const { id } = (await asking.show({ name })).row;
-  const place = [...look(root).files.keys()].find(
-    (one) => /\/(?:task|asset)\.json$/u.test(one) && one.includes(String(id)),
-  );
+  const place = [...look(root).files.keys()].find((one) => one.endsWith(`-${id}/work.json`));
   return { place: place ?? '', text: textsIn(root).text(place ?? '') };
 };
 const revisionOf = async (name: string, step: string) =>

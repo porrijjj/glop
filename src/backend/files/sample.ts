@@ -33,9 +33,12 @@ export const taskNamed = (name: string): formats.Task => ({
   properties: { cost: null, due: null, epic: null, 'requested-by': ANN, branch: null, 'pull-request': null },
 });
 const assetNamed = (name: string): formats.Asset => ({
-  type: 'cakes/cake',
+  type: 'asset',
+  subtype: 'cakes/cake',
   name,
   about: 'A cake that glows.',
+  mentions: [],
+  files: [],
   properties: { epic: null, tags: ['cakes/small'] },
   steps: [{ stage: 'pack' }],
   data: null,
@@ -142,10 +145,10 @@ export interface Sample {
 export function addSample(root: string, all: Change, name: string): Sample {
   for (const file of ['base', 'top', 'idea']) put(root, `art/${name}/${file}.txt`, `${file} of ${name}\n`.repeat(9));
   const to = { what: 'created', to: 'to-do' } as const;
-  const eggs = all.record('tasks', taskNamed(`Buy eggs ${name}`), to);
-  const milk = all.record('tasks', taskNamed(`Buy milk ${name}`), to);
+  const eggs = all.record(taskNamed(`Buy eggs ${name}`), to);
+  const milk = all.record(taskNamed(`Buy milk ${name}`), to);
   const said = all.happened(milk.place, { what: 'commented', who: { user: ANN }, text: 'Fresh?' });
-  const lantern = all.record('assets', assetNamed(`Lantern ${name}`), { what: 'created' });
+  const lantern = all.record(assetNamed(`Lantern ${name}`), { what: 'created' });
   all.own(`art/${name}`, lantern.id);
   for (const part of ['base', 'top']) addPart(all, lantern.place, part);
   const handIn = all.happened(lantern.place, {

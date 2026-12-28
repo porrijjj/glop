@@ -9,7 +9,7 @@ import { bakery } from './sample.ts';
 
 const { root, here, end } = bakery();
 afterAll(end);
-const add = (name: string) => (all: Change) => all.record('tasks', taskNamed(name), { what: 'created', to: 'to-do' });
+const add = (name: string) => (all: Change) => all.record(taskNamed(name), { what: 'created', to: 'to-do' });
 const names = ({ db }: Now) => db.all<[string]>("select name from items where kind <> 'activity'").flat();
 
 /** Keeps the cache busy like another program that takes in a large project. Gives how to stop. */

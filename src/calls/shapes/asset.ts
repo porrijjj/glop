@@ -83,8 +83,8 @@ const step = z.object({
    */
   earlier: z.array(z.object({ handIn: eventId.exactOptional(), review, results: z.array(result) })),
   /**
-   * Why its approval no longer counts: these validations are required now. Those without a result come first, and only when
-   * all have one it is those whose result the reviewer hasn't seen.
+   * Why it is open again after its approval: these required validations have no result, or once all have one, a new result
+   * that nobody has reviewed yet.
    */
   reopened: z
     .object({ why: z.enum(['no result', 'not seen']), validations: z.array(validationId).min(1) })

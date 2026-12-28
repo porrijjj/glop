@@ -12,8 +12,9 @@ export const review: Changes<typeof calls.review> = (now, takes, all) => {
   if (before) return before;
 
   const own = judgedStep(now, takes);
-  const { saved, key, names, results, reviews } = own;
+  const { saved, key, names, results, reviews, unsigned } = own;
   const { verdict, finding } = takes;
+  const isApproval = verdict === 'approved';
   const evidence = shownBy(own, takes, all);
   const event = {
     what: 'reviewed',
@@ -23,10 +24,11 @@ export const review: Changes<typeof calls.review> = (now, takes, all) => {
     verdict,
     finding,
     user_type: userTypeOf(now, who, takes.userType),
-    results: results.map(({ id }) => id),
+    // What is signed off for these files already stays so
+    results: isApproval && unsigned.length > 0 ? unsigned : results.map(({ id }) => id),
     ...(evidence.length > 0 && { evidence }),
   } as const;
   const after = addEvent(now, own, { event, id: takes.id, fresh: evidence }, all);
-  if (verdict === 'approved') refuseUnearned(own, after);
+  if (isApproval) refuseUnearned(own, after);
   return shownStep(saved.id, key, true);
 };

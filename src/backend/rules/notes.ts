@@ -25,12 +25,9 @@ function notesOn(
     ...lacking.map(({ name, evidence }) => `needs ${name}${evidence ? ', with evidence' : ''}`),
     ...reopened
       .filter((validation) => !lacking.includes(validation) && !open.includes(validation))
-      .map(({ name }) => `needs a review that covers ${name}`),
+      .map(({ name }) => `needs review of only the new result for ${name}`),
     ...open.map(({ name }) => `${name} is still open`),
-    ...[...new Set(unused.map((result) => result.validation))].map((id) => {
-      const applies = validations.some((validation) => validation.id === id);
-      return `ignores ${id} (${applies ? 'missing evidence' : 'does not apply here'})`;
-    }),
+    ...[...new Set(unused.map((result) => result.validation))].map((id) => `ignores ${id} (does not apply here)`),
   ];
 }
 

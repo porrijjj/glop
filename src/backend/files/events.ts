@@ -110,11 +110,17 @@ const set = event('set', { property: anyWord, value: valueOfRecord });
 /** The record stays with everything that happened to it, and nobody sees it any more. */
 const deleted = event('deleted', {});
 
+/** Every event has the same, whatever type of work it happened to. */
+const EVENT = 3;
+
+/** What can happen to work that somebody moves by hand. */
 export const taskEvent = saved(
-  2,
+  EVENT,
   z.discriminatedUnion('what', [
     event('created', { to: word }),
     event('moved', { to: word }),
+    /** Who works on it, or nobody any more. */
+    event('assigned', { to: somebody.nullable() }),
     commentOnTask,
     commentEdited,
     commentDeleted,
@@ -152,8 +158,9 @@ const judged = {
   data: anything.exactOptional(),
 };
 
+/** What can happen to work that goes through stages. */
 export const assetEvent = saved(
-  2,
+  EVENT,
   z.discriminatedUnion('what', [
     event('created', {}),
     signed('canceled', { why: text }),
@@ -191,7 +198,7 @@ export const assetEvent = saved(
       verdict: z.enum(['approved', 'needs changes']),
       /** What the reviewer was then. */
       user_type: z.enum(['person', 'agent']),
-      /** The results the reviewer saw. Any other isn't covered. */
+      /** The results it is about. An approval leaves out those that an earlier one for the same files covers already. */
       results: z.array(id),
       evidence: z.array(kept).min(1).readonly().exactOptional(),
     }),

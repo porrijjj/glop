@@ -20,6 +20,12 @@ export const wrongTypes = (db: Database): Wrong[] => unpacked<Wrong[]>(note(db, 
 /** What was found while the project was taken in. */
 export const saidNotices = (db: Database): Sentence[] => unpacked<Sentence[]>(note(db, 'notices') ?? '[]');
 
+/** The records that nobody can read. Only their folders can say where they are, since no list by type has them. */
+export const unreadNotices = (db: Database): Sentence[] =>
+  db
+    .all<[string]>("select row from items where kind = 'unread' order by sort, id")
+    .flatMap(([row]) => unpacked<{ readonly problems: readonly Sentence[] }>(row).problems);
+
 /** What nobody could look into when the project was taken in, with the code the system gave. */
 export const shutIn = (db: Database): Look['shut'] => new Map(unpacked<[string, string][]>(note(db, 'shut') ?? '[]'));
 

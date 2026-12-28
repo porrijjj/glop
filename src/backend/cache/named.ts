@@ -16,7 +16,10 @@ type Row = readonly [item: number, id: string, name: string, type: string | null
 const MOST = 20;
 
 /** The types that a record can have which nobody can read. */
-const COULD_BE: ReadonlyMap<Kind, readonly string[]> = Map.groupBy(workTypes, kindOfWork);
+const COULD_BE: ReadonlyMap<Kind, readonly string[]> = new Map([
+  ...Map.groupBy(workTypes, kindOfWork),
+  ['unread', workTypes],
+]);
 
 /** Only records of some types, or of all. One that nobody can read counts too, or somebody would get another one instead. */
 const isOne = (types: readonly string[] | undefined, [, , , type, kind]: Row) =>

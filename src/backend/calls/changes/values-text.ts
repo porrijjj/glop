@@ -2,7 +2,7 @@
 import { Refused } from '#backend/cache/refused.ts';
 import type { Before } from '#backend/calls/does.ts';
 import type { Task } from '#backend/files/formats.ts';
-import { type Saying, setIn, valuesOf } from '#backend/files/values.ts';
+import { type Saying, setIn, setting, valuesOf } from '#backend/files/values.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 import { holdsItself } from '#backend/rules/nesting.ts';
 import { type Given, given } from './choose.ts';
@@ -12,7 +12,7 @@ import { valueOf } from './value-text.ts';
 
 type Values = Task['properties'];
 /** What happens to a record. */
-export type Sets = readonly { readonly what: 'set'; readonly property: string; readonly value: Values[string] }[];
+export type Sets = readonly ReturnType<typeof setting>[];
 interface Said {
   /** What its file says then. */
   readonly properties: Values;
@@ -30,7 +30,7 @@ export function valuesWith(now: Before, saved: Saying, said: Iterable<readonly [
   const sets = new Map<string, Sets[number]>();
   const happens = (property: string, value: Values[string]) => {
     if (JSON.stringify(before[property] ?? null) === JSON.stringify(value)) sets.delete(property);
-    else sets.set(property, { what: 'set', property, value });
+    else sets.set(property, setting(property, value));
   };
   for (const [called, value] of said) {
     const stray =

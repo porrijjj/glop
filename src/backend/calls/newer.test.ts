@@ -9,13 +9,16 @@ import { bakery } from './sample.ts';
 const { root, asking, end } = bakery();
 const all = [...onDisk(root).places.keys()];
 const placeOf = (...parts: readonly string[]) => all.find((place) => parts.every((part) => place.includes(part))) ?? '';
-const ASSET = placeOf('/assets/', 'asset.json');
-const EGGS = placeOf('/buy-eggs', 'task.json');
+const ASSET = placeOf('/lantern', 'work.json');
+const EGGS = placeOf('/buy-eggs', 'work.json');
+const LANTERN = places.folderOf(ASSET)?.slice(-10) ?? '';
 const SPEED = { property: 'tags', choices: [{ id: 'fast', name: 'Fast' }] };
 const PRICE = { id: 'price', name: 'Price', types: { task: 'saved', asset: 'saved' }, kind: 'text' };
 beforeAll(() => {
   const says = { format: formats.properties.number, properties: [PRICE], choices: [SPEED] };
   put(root, places.PROPERTIES, JSON.stringify(says));
+  const tabs = ['work', 'assets', 'tasks'].map((data) => ({ id: data, name: data, data }));
+  put(root, places.PAGES, JSON.stringify({ format: 1, pages: [{ id: 'mine', name: 'Mine', tabs }] }));
   fill(root, (change) => {
     change.edit(formats.asset, ASSET, (now) => ({ ...now, properties: { price: '3', tags: ['fast'] } }));
     change.edit(formats.task, EGGS, (now) => ({ ...now, properties: { price: '3' } }));
@@ -42,7 +45,7 @@ const said = async () =>
 
 test.each([
   ['the start of a task', placeOf('/buy-eggs', '/activity/')],
-  ['the start of an asset', placeOf('/assets/', '/activity/')],
+  ['the start of an asset', placeOf('/lantern', '/activity/')],
   ['the statuses', places.STATUSES],
   ['the properties', places.PROPERTIES],
   ['the project', places.PROJECT],
@@ -81,5 +84,13 @@ test('a record that cannot be read is not taken for another one', async () => {
     await expect(asking.set({ name: 'Buy eggs lantern-0', mentions: ['Lantern lantern 0'] })).rejects.toThrow(
       'cannot be read',
     );
+    // Nobody knows its type, so it is in no list of some types, and the project names it wherever it is
+    const isIn = async (tab: string) => JSON.stringify(await asking.find({ tab })).includes(LANTERN);
+    expect([await isIn('mine/work'), await isIn('mine/assets'), await isIn('mine/tasks')]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect((await asking.project()).notices.join()).toContain(ASSET);
   });
 });

@@ -2,10 +2,10 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { type Change, saysIn } from './change.ts';
+import { assetEvent } from './events.ts';
 import * as formats from './formats.ts';
 import { newId } from './ids.ts';
 import { usableText, writtenAfter } from './json.ts';
-import { kinds } from './kinds.ts';
 import * as places from './places.ts';
 import type { SavedAsset } from './read.ts';
 import type { LeftOut } from './without-wrong.ts';
@@ -19,7 +19,7 @@ export function copyRecord(all: Change, { place }: SavedAsset, name: string, id:
   const leaves = (one: LeftOut) => {
     leftOut.push(one);
   };
-  const own = places.newRecord('assets', name, id);
+  const own = places.newRecord(name, id);
   const filesIn = (folder: string) => {
     const from = join(all.root, folder);
     return existsSync(from) ? readdirSync(from).filter((file) => file.endsWith('.json')) : [];
@@ -41,7 +41,7 @@ export function copyRecord(all: Change, { place }: SavedAsset, name: string, id:
   for (const file of filesIn(places.partsOf(place)))
     all.make(`${places.partsOf(own)}/${file}`, textOf(`${places.partsOf(place)}/${file}`));
   for (const { file, at, now } of events) {
-    const event = usableText(kinds.assets.event, textOf(`${places.eventsOf(place)}/${file}`), leaves);
+    const event = usableText(assetEvent, textOf(`${places.eventsOf(place)}/${file}`), leaves);
     if (event !== undefined) all.make(places.eventAt(own, at, now), event);
   }
   // Those of its comments, which each of them names from the folder of the record

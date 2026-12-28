@@ -1,0 +1,19 @@
+{
+  "format": 3,
+  "what": "handed in",
+  "who": {
+    "user": "mk457g5wwk",
+    "info": {
+      "agent-harness": "Lighthouse",
+      "agent-model": "Plover 3"
+    }
+  },
+  "step": "mix",
+  "revision": "27ffdeee9e36dc139428e77cc8ef74a138cc6f8eb30978d5dd8b792b840b1c26",
+  "files": [
+    {
+      "path": "mix/bell.wav",
+      "sha256": "9b52cc18aa57c0e3ac26160d4de247007a10b1dbfaa9c01af17d3e24ac61c3ce"
+    }
+  ]
+}

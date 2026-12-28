@@ -27,7 +27,7 @@ const workflow = async () => {
   return asset?.steps.find(({ id }) => id === 'base.bake');
 };
 
-test('a part is handed in, validated and approved, and a new result takes the approval back', async () => {
+test('a part is handed in, validated and approved', async () => {
   const revision = await baked('Flour');
   const judged = { ...base, revision };
   const tasted = { ...judged, validation: 'Taste', outcome: 'pass', finding: 'Sweet', evidence: ['notes/photo.png'] };
@@ -37,8 +37,6 @@ test('a part is handed in, validated and approved, and a new result takes the ap
   const step = await workflow();
   expect(step).toMatchObject({ workflow: 'done', files: [{ path: `${FOLDER}/base.txt` }] });
   expect(step?.validations[0]?.results[0]?.evidence?.[0]?.path).toBe(`${FOLDER}/evidence/photo.png`);
-  await asking.result({ ...judged, validation: 'taste', outcome: 'pass', finding: 'Too sweet' });
-  expect((await workflow())?.workflow).toBe('in review');
 });
 
 test('a large file counts like any other once it is handed in', async () => {

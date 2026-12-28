@@ -1,0 +1,20 @@
+{
+  "format": 3,
+  "what": "handed in",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "agent-harness": "Dockhand",
+      "agent-model": "Tern 4",
+      "agent-effort": "Medium"
+    }
+  },
+  "step": "gills.carve",
+  "revision": "a554053acca8a785bd75bfaf95b4a7b54a4e06a8a5fb586860908f3a7459e248",
+  "files": [
+    {
+      "path": "carve/gills.glb",
+      "sha256": "aaa1759e4b759352e83cc19a123bfab3bfecfcab4bbf4a61adecaf26734bb7ac"
+    }
+  ]
+}

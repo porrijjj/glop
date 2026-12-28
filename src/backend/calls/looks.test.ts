@@ -13,7 +13,7 @@ const { root } = new RandomProject(1);
 afterAll(() => {
   remove(root);
 });
-const add = (name: string) => (all: Change) => all.record('tasks', taskNamed(name), { what: 'created', to: 'to-do' });
+const add = (name: string) => (all: Change) => all.record(taskNamed(name), { what: 'created', to: 'to-do' });
 const says = ({ db }: Now) => db.all<[string]>("select said from items where kind = 'activity'").join();
 const names = ({ db }: Now) => db.all<[string]>("select name from items where kind <> 'activity'").flat();
 
@@ -72,7 +72,7 @@ test('a command believes another Glopper only about the very cache it has itself
 test('a change that a program left halfway is undone before anybody sees it', async () => {
   const project = new Project('bakery', root, INSTALLED);
   try {
-    const place = 'glopper/tasks/half-hhhhhhhhhh/task.json';
+    const place = 'glopper/work/half-hhhhhhhhhh/work.json';
     putHalf(root, place, JSON.stringify(taskNamed('Half')));
     expect([...look(root).files.keys()]).toContain(place);
     await looksOf().all({ project, folder: root });
@@ -94,7 +94,7 @@ test('an event corrected by hand is found by the first look of the Glopper that 
     await first(looksOf());
     await first(looksOf({ isThorough: true }));
     for (const event of [...look(root).files.keys()].filter((place) => place.includes(id)))
-      put(root, event, JSON.stringify({ format: 2, what: 'commented', text: 'Sweetened' }));
+      put(root, event, JSON.stringify({ format: 3, what: 'commented', text: 'Sweetened' }));
     await first(looksOf());
     expect(project.ask(says)).toContain('salty');
     await first(looksOf({ isThorough: true }));

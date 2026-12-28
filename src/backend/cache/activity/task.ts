@@ -3,6 +3,7 @@ import type { Item } from '#backend/cache/item.ts';
 import { nameOf } from '#backend/cache/said-names.ts';
 import type { Setup } from '#backend/cache/setup.ts';
 import type { SavedTask } from '#backend/files/read.ts';
+import { withSet } from '#backend/files/values.ts';
 import { answerHappening, commentHappening, questionsOf } from './comments.ts';
 import { eventItem, type Happening } from './event.ts';
 import { setHappening } from './new-value.ts';
@@ -22,7 +23,8 @@ export function taskEvents(saved: SavedTask, setup: Setup): Item[] {
     if (event.what === 'commented') return commentHappening(event, { status }, { question: questions.get(event.id) });
     if (event.what === 'answered')
       return answerHappening(event, threads.get(event.comment) ?? event.comment, { status });
-    if (event.what === 'set') return setHappening(event, saved, setup);
+    if (event.what === 'set' || event.what === 'assigned')
+      return setHappening({ ...event, ...withSet(event) }, saved, setup);
     const { who, at, order, what, to } = event;
     const own = { id: event.id, at, order, ...(who && { who }) };
     status = idOf(to);

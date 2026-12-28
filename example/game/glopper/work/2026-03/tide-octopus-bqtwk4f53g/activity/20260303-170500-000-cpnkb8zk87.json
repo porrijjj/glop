@@ -1,0 +1,20 @@
+{
+  "format": 3,
+  "what": "handed in",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "agent-harness": "Dockhand",
+      "agent-model": "Tern 4",
+      "agent-effort": "Medium"
+    }
+  },
+  "step": "build",
+  "revision": "c2050b84ca72d4c45f7f5927144081494785c2e37bb54585325099b1faf196ca",
+  "files": [
+    {
+      "path": "build/octopus.glb",
+      "sha256": "3708a58e3b1c5ff444a646790c9769f5ef1b1a4ae3dd16b3cea470ead7d1705e"
+    }
+  ]
+}

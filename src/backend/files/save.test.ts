@@ -79,13 +79,13 @@ test('nothing is changed in a project that another Glopper saved, or while nobod
 });
 
 test.each([
-  ['"format": 3', 'requires a newer version of Glopper; update Glopper'],
+  ['"format": 4', 'requires a newer version of Glopper; update Glopper'],
   ['"format": 0', 'uses an older format that this version of Glopper cannot read'],
-  ['"other": 1', 'missing format; expected format 2'],
+  ['"other": 1', 'missing format; expected format 3'],
 ])('a file with %s is refused for that alone, and nothing else is', (says, why) => {
   const place = places.textOf(sample.milk.place);
   const before = readFileSync(join(root, place), 'utf8');
-  put(root, place, before.replace('"format": 2', says).replace('"name"', '"called"'));
+  put(root, place, before.replace('"format": 3', says).replace('"name"', '"called"'));
   const files = onDisk(root);
   const { records, problems } = outline(files);
   const wrong = [...records.values()].flatMap((one) => readRecord(files, one).problems);
@@ -100,7 +100,7 @@ test('a change that fails halfway is undone', () => {
     change(root, (all) => {
       all.edit(formats.task, eggs(), about('Ten.'));
       addUser(all, 'Bo');
-      all.add(formats.marker, 'glopper/blocked/glopper.json', { asset: sample.lantern.id });
+      all.add(formats.marker, 'glopper/blocked/glopper.json', { work: sample.lantern.id });
     });
   };
   expect(save).toThrow('Nothing was saved');
@@ -117,7 +117,7 @@ test('a file with a name that is taken gets a number, and the same file is not c
 /** Puts a move into the project as if another computer had saved it this much later than now. */
 function movedLater(hours: number, id: string): string {
   const place = places.eventAt(sample.milk.place, new Date(Date.now() + hours * 3_600_000), id);
-  put(root, place, '{ "format": 2, "what": "moved", "to": "done" }');
+  put(root, place, '{ "format": 3, "what": "moved", "to": "done" }');
   return place;
 }
 const milk = () => {
@@ -172,7 +172,7 @@ test('what a stopped program left halfway is undone by the next change', async (
     const { renameSync } = fs;
     fs.renameSync = (from, to) => {
       renameSync(from, to);
-      if (to.endsWith('task.json')) process.kill(process.pid, 'SIGKILL');
+      if (to.endsWith('work.json')) process.kill(process.pid, 'SIGKILL');
     };
     syncBuiltinESMExports();
     const formats = await import('#backend/files/formats.ts');
@@ -242,11 +242,11 @@ test('programs that save at the same moment lose nothing', async () => {
 test('what is wrong is named, and hides nothing else', () => {
   const conflict = '<<<<<<< one\n{}\n=======\n{}\n>>>>>>> other\n';
   put(root, 'glopper/team/bo-zzzzzzzzzz.json', conflict);
-  put(root, `glopper/tasks/copy-${sample.milk.id}/task.json`, readFileSync(join(root, eggs()), 'utf8'));
-  put(root, 'glopper/tasks/gone-zzzzzzzzzz/activity/20260102-100000-000-zzzzzzzzzz.json', '{}');
+  put(root, `glopper/work/copy-${sample.milk.id}/work.json`, readFileSync(join(root, eggs()), 'utf8'));
+  put(root, 'glopper/work/gone-zzzzzzzzzz/activity/20260102-100000-000-zzzzzzzzzz.json', '{}');
   put(root, 'art/copy/glopper.json', readFileSync(join(root, 'art/lantern/glopper.json'), 'utf8'));
   expect(() => places.partAt(sample.lantern.place, 'aux')).toThrow('reserved file name on Windows');
-  put(root, 'glopper/tasks/half-xxxxxxxxxx/task.json', readFileSync(join(root, eggs()), 'utf8'));
+  put(root, 'glopper/work/half-xxxxxxxxxx/work.json', readFileSync(join(root, eggs()), 'utf8'));
   const files = onDisk(root);
   const { records, problems } = outline(files);
   const half = [records.get('xxxxxxxxxx')].filter((found) => found !== undefined);
@@ -254,15 +254,15 @@ test('what is wrong is named, and hides nothing else', () => {
   expect(problems.map((one) => one.place).toSorted()).toEqual(
     [
       sample.milk.place,
-      `glopper/tasks/copy-${sample.milk.id}`,
-      'glopper/tasks/gone-zzzzzzzzzz',
+      `glopper/work/copy-${sample.milk.id}`,
+      'glopper/work/gone-zzzzzzzzzz',
       'art/copy/glopper.json',
       'art/lantern/glopper.json',
     ].toSorted(),
   );
   expect([...records.keys()].toSorted()).toEqual([sample.eggs.id, sample.lantern.id, 'xxxxxxxxxx'].toSorted());
   expect(half.flatMap((found) => readRecord(files, found).problems).map((one) => one.place)).toEqual([
-    'glopper/tasks/half-xxxxxxxxxx',
+    'glopper/work/half-xxxxxxxxxx',
   ]);
   expect(read(sample).asset?.folder).toBeUndefined();
   expect(shared.problems.filter((one) => one.why.includes('conflict')).map((one) => one.place)).toEqual([

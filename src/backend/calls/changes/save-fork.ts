@@ -47,7 +47,7 @@ export function saveFork(
     },
   };
   const parts = new Map(Array.from(saved.parts, ([id, part]) => [id, { ...part, steps: planOf(part.steps) }]));
-  const { id, place } = all.record('assets', text, { what: 'created', ...signedIfKnown(now, takes) }, takes.id);
+  const { id, place } = all.record(text, { what: 'created', ...signedIfKnown(now, takes) }, takes.id);
   for (const [property, value] of Object.entries(sets))
     all.happened(place, { what: 'set', property, value, ...signedIfKnown(now, takes) });
   checkAsset(

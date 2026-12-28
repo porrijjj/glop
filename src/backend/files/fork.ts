@@ -72,22 +72,22 @@ export class Inherited {
     const { built_on: before } = judged.names;
     const below = Object.keys(before ?? {}).map((one): [string, string] => [one, this.handIns[one] ?? '']);
     this.handIns[key] = handIn;
-    this.#report(step, { step: key, hand_in: handIn, ...(before && { built_on: Object.fromEntries(below) }) }, judged);
+    this.#report({ step: key, hand_in: handIn, ...(before && { built_on: Object.fromEntries(below) }) }, judged);
   }
 
-  #report({ report }: Step, names: Names, { results, reviews }: Judged): void {
-    const seen: string[] = [];
+  #report(names: Names, { results, approvals }: Judged): void {
+    const told = new Map<string, string>();
     for (const { id, result } of results) {
       const { at, follows: _, happened_at: _late, ...said } = this.#said('validated', [id]);
       const { file = said.file, evidence = said.evidence } = result;
       const event = { ...said, ...names, ...(file !== undefined && { file }), ...this.#shows(evidence) };
-      const told = this.#tell(at, event);
-      if (report?.review?.validations.includes(result.validation) === true) seen.push(told);
+      told.set(id, this.#tell(at, event));
     }
-    if (!report?.review) return;
-    const { at: moment, evidence } = report.review;
-    const { at, follows: _, happened_at: _late, ...said } = this.#said('reviewed', reviews, moment);
-    this.#tell(at, { ...said, ...names, results: seen, ...this.#shows(evidence) });
+    for (const { id, results: own, evidence } of approvals) {
+      const { at, follows: _, happened_at: _late, ...said } = this.#said('reviewed', [id]);
+      const about = own.flatMap((one) => told.get(one) ?? []);
+      this.#tell(at, { ...said, ...names, results: about, ...this.#shows(evidence) });
+    }
   }
 
   #shows(evidence: Evidence): { evidence?: NonNullable<Evidence> } {

@@ -3,15 +3,13 @@
  *
  * All places are written from the project's folder, with `/`.
  */
-import { parse } from 'node:path';
+import { parse, posix } from 'node:path';
 import { called, idIn } from './ids.ts';
 import { Unreadable } from './json.ts';
 import { word } from './pieces.ts';
 
 export const HOME = 'glopper';
 const EVENTS = 'activity';
-
-export type Kind = 'tasks' | 'assets';
 
 export const PROJECT = `${HOME}/project.json`;
 export const STATUSES = `${HOME}/statuses.json`;
@@ -21,30 +19,34 @@ export const PAGES = `${HOME}/pages.json`;
 export const TEAM = `${HOME}/team`;
 /** In the folder with an asset's own files, which can be anywhere. */
 export const MARKER = 'glopper.json';
+/** Where it is in this folder. */
+export const markerIn = (folder: string): string => posix.join(folder, MARKER);
 /** What can be made again at any time. Git leaves it out. */
 export const MADE = '.glopper';
 
-const recordsIn = (kind: Kind): string => `${HOME}/${kind}`;
-/** What only records of one kind have. */
-const KINDS: Readonly<Record<Kind, { readonly text: string; readonly isByMonth: boolean }>> = {
-  // Those made in one month share a folder, so no folder gets too large
-  tasks: { text: 'task.json', isByMonth: true },
-  assets: { text: 'asset.json', isByMonth: false },
-};
-/** The folders that all records are in. */
-export const RECORDS: readonly string[] = Object.keys(KINDS).map((kind) => `${HOME}/${kind}`);
-/** How the record in this folder is saved, as long as that differs. Only what finds, reads and writes files asks. */
-export const kindOf = (record: string): Kind => (isIn(record, recordsIn('assets')) ? 'assets' : 'tasks');
-/** Where a new one goes. A record can also lie in any other folder in there. */
-export function newRecord(kind: Kind, name: string, id: string, made = new Date()): string {
-  const month = KINDS[kind].isByMonth ? `${made.toISOString().slice(0, 'YYYY-MM'.length)}/` : '';
-  return `${recordsIn(kind)}/${month}${called(name, id)}`;
-}
+/** The folder that all records are in, whatever their type is. */
+export const WORK = `${HOME}/work`;
+/**
+ * Where a new one goes. Those made in one month share a folder, so no folder gets too large. A record can also lie in any
+ * other folder in there.
+ */
+export const newRecord = (name: string, id: string, made = new Date()): string =>
+  `${WORK}/${made.toISOString().slice(0, 'YYYY-MM'.length)}/${called(name, id)}`;
 /** The folder of the record that a file belongs to, which is the first whose name ends in an ID. */
 export function recordOf(place: string): string | undefined {
-  const [, kind, ...folders] = place.split('/').slice(0, -1);
+  if (!place.startsWith(`${WORK}/`)) return undefined;
+  const folders = place
+    .slice(WORK.length + 1)
+    .split('/')
+    .slice(0, -1);
   const last = folders.findIndex((folder) => idIn(folder) !== undefined);
-  return last < 0 ? undefined : [HOME, kind, ...folders.slice(0, last + 1)].join('/');
+  return last < 0 ? undefined : [WORK, ...folders.slice(0, last + 1)].join('/');
+}
+/** The folder that a file is in when it is one of Glopper that nothing reads, such as from before a project was converted. */
+export function strangeFolder(place: string): string | undefined {
+  const [home, folder, file] = place.split('/');
+  const own = `${home}/${folder}`;
+  return home !== HOME || file === undefined || own === WORK || own === TEAM ? undefined : own;
 }
 export const newUser = (name: string, id: string): string => `${TEAM}/${called(name, id)}.json`;
 /** One who added themselves, always at the same place. */
@@ -62,7 +64,7 @@ export const nameOf = (place: string): string | undefined => /([^/]+)\.json$/u.e
 export const wordOf = (place: string): string | undefined => word.safeParse(nameOf(place)).data;
 
 /** What is said about a record. */
-export const textOf = (record: string): string => `${record}/${KINDS[kindOf(record)].text}`;
+export const textOf = (record: string): string => `${record}/work.json`;
 export const partsOf = (record: string): string => `${record}/parts`;
 export const partAt = (record: string, id: string): string => wordAt(partsOf(record), id);
 export const eventsOf = (record: string): string => `${record}/${EVENTS}`;

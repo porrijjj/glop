@@ -1,0 +1,57 @@
+{
+  "format": 3,
+
+  "type": "asset",
+
+  "subtype": "props/still",
+
+  "name": "Harbor lantern",
+
+  "about": "Hangs along the pier and lights up at dusk. The player carries one, so the handle ring must fit a gloved hand.",
+
+  "mentions": [],
+
+  "files": [],
+
+  "properties": {
+    "chapter": "night-market",
+
+    "flags/colors": "gold crimson",
+
+    "hull": null,
+
+    "mood": [
+      "cozy",
+      "calm"
+    ],
+
+    "props/camera-distance": "close-up",
+
+    "epic": null,
+
+    "tags": [
+      "props/glows",
+      "props/handheld",
+      "trailer"
+    ]
+  },
+
+  "steps": [
+    {
+      "stage": "sketch"
+    },
+    {
+      "stage": "build"
+    },
+    {
+      "stage": "carve"
+    },
+    {
+      "stage": "paint"
+    }
+  ],
+
+  "data": null,
+
+  "fork": null
+}

@@ -1,0 +1,32 @@
+{
+  "format": 3,
+  "what": "handed in",
+  "who": {
+    "user": "mk457g5wwk",
+    "info": {
+      "agent-harness": "Lighthouse",
+      "agent-model": "Plover 3"
+    }
+  },
+  "step": "mix",
+  "revision": "ea6203bd3664625b6b37741b30620cfe9768cbc1bb3d280b55119350933b3edd",
+  "files": [
+    {
+      "path": "mix/swell.wav",
+      "sha256": "fbc5ac0e7de541045ea981b3651f712ddf56db23f013aca3cb99451235195c9b",
+      "sources": "none",
+      "tools": [
+        {
+          "name": "Foghorn Synth",
+          "link": "https://example.com/foghorn",
+          "author": "Low Tide Works",
+          "version": "5",
+          "license": {
+            "name": "MIT",
+            "link": "https://opensource.org/license/mit"
+          }
+        }
+      ]
+    }
+  ]
+}

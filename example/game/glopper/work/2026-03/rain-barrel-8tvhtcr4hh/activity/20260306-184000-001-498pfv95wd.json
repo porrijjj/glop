@@ -1,0 +1,19 @@
+{
+  "format": 3,
+  "what": "reviewed",
+  "who": {
+    "user": "n2jvrdrb7r"
+  },
+  "step": "build",
+  "hand_in": "rh2jvkm4gx",
+  "built_on": {
+    "sketch": "66z9ffnpsj"
+  },
+  "finding": "Good height next to the player.",
+  "revision": "f9a47413ae7d6943df3096824893012f8a6e28eb0437cacfbc826b5efddc4dfb",
+  "verdict": "approved",
+  "user_type": "person",
+  "results": [
+    "c2krr8w7dt"
+  ]
+}

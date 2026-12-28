@@ -6,7 +6,7 @@ import { marker } from './formats.ts';
 import { realPlace } from './inside.ts';
 import { isLookedInto, look, textsIn } from './look.ts';
 import { path as listable } from './pieces.ts';
-import { MARKER, sayFolder } from './places.ts';
+import { MARKER, markerIn, sayFolder } from './places.ts';
 import { Problems } from './problems.ts';
 import { NotSaved, refusedIn } from './write.ts';
 
@@ -14,11 +14,11 @@ import { NotSaved, refusedIn } from './write.ts';
 const isTaken = (file: string) => lstatSync(file, { throwIfNoEntry: false })?.isDirectory() === false;
 
 /** The asset that a marker names. */
-const assetIn = (root: string, place: string) => new Problems().read(marker, textsIn(root), place)?.asset;
+const assetIn = (root: string, place: string) => new Problems().read(marker, textsIn(root), place)?.work;
 
 /** Whether another asset has its files in a folder, or something nobody can read says so. */
 function isOwned(root: string, folder: string, isDeleted: (asset: string) => boolean): boolean {
-  const place = posix.join(folder, MARKER);
+  const place = markerIn(folder);
   if (!statSync(join(root, place), { throwIfNoEntry: false })) return false;
   const asset = assetIn(root, place);
   return asset === undefined || !isDeleted(asset);
@@ -77,7 +77,7 @@ export function whoseCopy(root: string, called: string): { folder: string; asset
   const markers = [...look(root).files.keys()].filter((place) => posix.basename(place) === MARKER);
   const own = markers.find((place) => place.toLowerCase() === `${folder}/${MARKER}`.toLowerCase());
   if (own === undefined) throw new NotSaved(`${folder} is not an asset folder`);
-  const { asset } = saysIn(marker, own, textsIn(root).text(own));
+  const { work: asset } = saysIn(marker, own, textsIn(root).text(own));
   if (!markers.some((place) => place !== own && assetIn(root, place) === asset))
     throw new NotSaved(`No duplicate asset found for ${folder}; it does not appear to be a copy`);
   refuseNested(root, posix.dirname(own), () => false);

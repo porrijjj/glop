@@ -15,11 +15,12 @@ export const validationsFor = (type: AssetType, asset: Asset, step: Step): Valid
 export const toolsFor = (type: AssetType, asset: Asset, step: Step): Tool[] =>
   type.tools.filter((tool) => suits(tool, asset, step));
 
-/** The results that count: of a validation that applies, with the evidence it asks for. The others stay in the file, unused. */
+/**
+ * The results that count: of a validation that applies, also one that asks for evidence only since then. The others stay in
+ * the file, unused.
+ */
 export const resultsFor = (validations: readonly Validation[], { report }: Step): Result[] =>
-  (report?.results ?? []).filter((result) =>
-    validations.some((one) => one.id === result.validation && (result.evidence !== undefined || !one.evidence)),
-  );
+  (report?.results ?? []).filter((result) => validations.some(({ id }) => id === result.validation));
 
 const WORST_FIRST = ['fail', 'open', 'pass'] as const;
 

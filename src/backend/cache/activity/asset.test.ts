@@ -9,17 +9,20 @@ import { assetEvents } from './asset.ts';
 
 const part = (name: string) => ({ name, parent: null, steps: [{ stage: 'bake' }], deleted: false });
 const text = {
-  type: 'cakes/cake',
+  type: 'asset',
+  subtype: 'cakes/cake',
   name: 'Layer cake',
   about: null,
+  mentions: [],
+  files: [],
   properties: {},
 };
 
 /** What it says after these events. */
 function saidAfter(...events: readonly AssetEvent[]) {
   const saved: SavedAsset = {
-    type: 'asset',
-    subtype: text.type,
+    type: text.type,
+    subtype: text.subtype,
     id: 'layer-cake',
     place: 'layer-cake',
     text: { ...text, steps: [{ stage: 'bake' }], data: null, fork: null },

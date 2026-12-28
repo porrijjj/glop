@@ -1,0 +1,20 @@
+{
+  "format": 3,
+  "what": "handed in",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "agent-harness": "Dockhand",
+      "agent-model": "Tern 4",
+      "agent-effort": "Medium"
+    }
+  },
+  "step": "sketch",
+  "revision": "da73104274d2fdeae231054c61aae78b4fee1d0c67c6bde10ded735f2cca3e77",
+  "files": [
+    {
+      "path": "sketch/lantern-sketch.png",
+      "sha256": "0f40a453c8c0ae3d7ce1ec43a5f0821068bf790d336a155dcc57223c2d084f23"
+    }
+  ]
+}

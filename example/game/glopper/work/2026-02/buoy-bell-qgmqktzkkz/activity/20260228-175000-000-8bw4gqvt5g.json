@@ -1,0 +1,20 @@
+{
+  "format": 3,
+  "what": "handed in",
+  "who": {
+    "user": "mk457g5wwk",
+    "info": {
+      "agent-harness": "Lighthouse",
+      "agent-model": "Plover 3"
+    }
+  },
+  "step": "record",
+  "revision": "db3eb54adf15ec52ad48ad7e7f22945291479150a9d0f7e939a1fa0997ce0d5d",
+  "files": [
+    {
+      "path": "record/strike.wav",
+      "sha256": "1c43db97a57fd51762833415927b64e50cd326c7a2504e63c6a16e11372605df",
+      "name": "Single strike"
+    }
+  ]
+}

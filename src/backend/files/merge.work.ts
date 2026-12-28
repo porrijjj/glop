@@ -113,7 +113,7 @@ export const move = (task: 'eggs' | 'milk', to: string) =>
     all.happened(sample[task].place, { what: 'moved', to });
   });
 export const assign = saving((all, { eggs }) => {
-  all.happened(eggs.place, { what: 'set', property: 'assignee', value: samples.ANN });
+  all.happened(eggs.place, { what: 'assigned', to: { user: samples.ANN } });
 });
 export const say = (words: Partial<formats.Task>) =>
   saving((all, { eggs }) => {
@@ -134,7 +134,7 @@ export const tag = (id: string) =>
     }));
   });
 export const newTask = saving((all, { name }) => {
-  all.record('tasks', samples.taskNamed(`Fix the door ${name}`), { what: 'created', to: 'to-do' });
+  all.record(samples.taskNamed(`Fix the door ${name}`), { what: 'created', to: 'to-do' });
 });
 export const newPart = (id: string) =>
   saving((all, { lantern }) => {

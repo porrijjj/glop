@@ -1,0 +1,14 @@
+{
+  "format": 3,
+  "what": "assigned",
+  "who": {
+    "user": "8mnn4v2jsp",
+    "info": {
+      "agent-harness": "Quayside",
+      "agent-effort": "Extra high"
+    }
+  },
+  "to": {
+    "user": "mk457g5wwk"
+  }
+}

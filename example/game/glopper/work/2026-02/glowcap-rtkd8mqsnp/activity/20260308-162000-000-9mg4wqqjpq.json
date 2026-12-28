@@ -1,0 +1,20 @@
+{
+  "format": 3,
+  "what": "handed in",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "agent-harness": "Quayside",
+      "agent-model": "Heron 2",
+      "agent-effort": "High"
+    }
+  },
+  "step": "carve",
+  "revision": "a9c4b6e0b8dee765e6c506a4829f85945317b0671f8ffc553a49f2668be57729",
+  "files": [
+    {
+      "path": "carve/glowcap.glb",
+      "sha256": "d694d4f0beb372e8d3069e2f6476e305309c7de08d94ddfaa9c0e77e30877bf2"
+    }
+  ]
+}
