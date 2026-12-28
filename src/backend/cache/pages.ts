@@ -80,6 +80,6 @@ export function unknownPlace(
     ),
     ...sections.filter(({ tab }) => isMeant(tab)).map(({ tab }) => `ID/${tab.id}`),
   ];
-  const known = meant.length > 0 ? meant : ['PAGE/TAB', 'ID/SECTION'];
-  return `${typed === '' ? 'No tab given' : `Unknown tab ${typed}`}${toUse(known, ' or ')}`;
+  if (meant.length > 0) return `Incomplete tab ${typed}${toUse(meant, ' or ')}`;
+  return `${typed === '' ? 'No tab given' : `Unknown tab ${typed}`}. Use PAGE/TAB or ID/SECTION`;
 }
