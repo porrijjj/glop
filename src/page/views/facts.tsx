@@ -44,7 +44,7 @@ type Stands = Partial<Pick<Row, 'type' | 'status' | 'properties'>>;
 /** The properties that say where a record stands. One without a type can have any, such as one whose file can't be read. */
 const standingsOf = ({ byId }: Shown, record: Pick<Stands, 'type'>) => {
   const type = byId.typeOf(record);
-  return type ? [type.places.status ?? []].flat() : [...byId.standings];
+  return type ? [type.slots.status ?? []].flat() : [...byId.standings];
 };
 
 /** Its own status is in a field of its own, and any other one it takes from others. */
@@ -150,15 +150,15 @@ export function progressOf(shown: Shown, row: Row) {
     return tone ? [{ ...said, ...tone }] : [];
   });
   if (pieces.length > 0) return <Stages stages={pieces} />;
-  const property = shown.byId.properties.get(shown.byId.typeOf(row)?.places.strip ?? '');
+  const property = shown.byId.properties.get(shown.byId.typeOf(row)?.slots.strip ?? '');
   const value = property && properties[property.id];
   return property && typeof value === 'number' ? <Share wide value={value} name={property.name} /> : undefined;
 }
 
-/** What the card of a record says at its foot, each where its type has a place for it. */
+/** What the card of a record says at its foot, each in the slot that its type has for it. */
 export function footOf(shown: Shown, row: Row): FootProps {
   const { byId } = shown;
-  const { beside = '', who, facts = [], end } = byId.typeOf(row)?.places ?? {};
+  const { beside = '', who, facts = [], end } = byId.typeOf(row)?.slots ?? {};
   const stage = byId.properties.get(beside);
   const [now] = stage ? choicesIn(row, stage) : [];
   const at = end === undefined ? undefined : row.properties[end];

@@ -5,7 +5,7 @@ import type { value } from '#calls/shapes/records.ts';
 import type { Names, Project } from './around.ts';
 
 type Property = Project['properties'][number];
-type Places = Project['types'][number]['places'];
+type Slots = Project['types'][number]['slots'];
 type Value = Given<typeof value>;
 type Who = Given<typeof who>;
 
@@ -44,13 +44,13 @@ export class Words {
 
   type = (id: unknown): string => this.#project.types.find((one) => one.id === id)?.name ?? '';
 
-  /** Which property stands where on a record of this type. */
-  places = (type: unknown): Places => this.#project.types.find((one) => one.id === type)?.places ?? {};
+  /** Which property fills each slot of a record of this type. */
+  slots = (type: unknown): Slots => this.#project.types.find((one) => one.id === type)?.slots ?? {};
 
   /** Where a record stands. One whose file can't be read has no type, and the status of work. */
   status(type: unknown, id: unknown): string {
-    const [usual] = this.#project.types.flatMap(({ places }) => places.status ?? []);
-    return this.choice(this.places(type).status ?? usual ?? '', id);
+    const [usual] = this.#project.types.flatMap(({ slots }) => slots.status ?? []);
+    return this.choice(this.slots(type).status ?? usual ?? '', id);
   }
 
   workflow = (id: unknown): string => this.#project.workflow.find((one) => one.id === id)?.name ?? String(id);

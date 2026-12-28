@@ -2,7 +2,7 @@
 import type { Heading } from '#backend/cache/arrange.ts';
 import type { Now } from '#backend/cache/now.ts';
 import type { Placed } from '#backend/calls/placed.ts';
-import { placesOf, subtypes } from '#backend/rules/definitions.ts';
+import { slotsOf, subtypes } from '#backend/rules/definitions.ts';
 import type { Given } from '#calls/call.ts';
 import type { find } from '#calls/find.ts';
 import { coverOf } from './cover.ts';
@@ -52,7 +52,7 @@ function aboutOf(now: Now, records: readonly string[], saysType: boolean): NonNu
     Array.from(found, ([id, item]) => {
       const { type, row } = now.items.record(item);
       const { cover: own } = row;
-      const { subtype = '' } = placesOf(type);
+      const { subtype = '' } = slotsOf(type);
       const cover = own && coverOf(now, own);
       const [finer] = saysType ? (now.items.facts(item).get(subtype) ?? []) : [];
       return [

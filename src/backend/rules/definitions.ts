@@ -12,8 +12,8 @@ export interface Filter {
   readonly not?: Choices;
 }
 
-/** Which property stands in which place, wherever a record is shown. */
-export interface Places {
+/** Which property fills which slot, wherever a record is shown. */
+export interface Slots {
   /** Which kind of its type it is, such as the asset type of an asset. */
   readonly subtype?: string;
   /** Where it stands: on a card, in a row and beside Activity. */
@@ -45,7 +45,7 @@ interface RecordType extends Named {
   readonly comments?: true;
   /** It is something that happened, which no record can name. */
   readonly happened?: true;
-  readonly places?: Places;
+  readonly slots?: Slots;
   readonly types?: readonly (Named & { readonly shape: 'circle' | 'square' })[];
 }
 
@@ -166,20 +166,20 @@ export function ownProperty(id: string): OwnProperty {
   return found;
 }
 
-/** Which property stands where on a record of this type. Nobody asks for one of these by its ID. */
-export const placesOf = (type: string | undefined): Places =>
-  definitions.types.find(({ id }) => id === type)?.places ?? {};
+/** Which property fills each slot of a record of this type. Nobody asks for one of these by its ID. */
+export const slotsOf = (type: string | undefined): Slots =>
+  definitions.types.find(({ id }) => id === type)?.slots ?? {};
 
 /** The properties that say where a record itself stands. One that takes a status from others only tells about those. */
-export const standings: ReadonlySet<string> = new Set(definitions.types.flatMap(({ places }) => places?.status ?? []));
+export const standings: ReadonlySet<string> = new Set(definitions.types.flatMap(({ slots }) => slots?.status ?? []));
 const [usual] = standings;
 /** That of a record. One whose file can't be read doesn't say its type, and has that of work. */
 export const standingOf = (type: string | undefined): string =>
-  (type === undefined ? usual : placesOf(type).status) ?? '';
+  (type === undefined ? usual : slotsOf(type).status) ?? '';
 
 /** The properties that say which kind of its type a record is. */
-export const subtypes: ReadonlySet<string> = new Set(definitions.types.flatMap(({ places }) => places?.subtype ?? []));
+export const subtypes: ReadonlySet<string> = new Set(definitions.types.flatMap(({ slots }) => slots?.subtype ?? []));
 
 /** All that a card shows of a record. */
-export const onCard = ({ status, who, beside, facts = [], strip, end }: Places): string[] =>
+export const onCard = ({ status, who, beside, facts = [], strip, end }: Slots): string[] =>
   [status, who, beside, ...facts, strip, end].filter((id) => id !== undefined);

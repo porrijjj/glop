@@ -26,7 +26,7 @@ export const name = z.object({
   type: typeId.exactOptional(),
   name: z.string(),
   face: face.exactOptional(),
-  /** Where it stands: its choice of the property that `places` of its type has for that. */
+  /** Where it stands: its choice of the property that `slots` of its type has for that. */
   status: choiceId.exactOptional(),
 });
 

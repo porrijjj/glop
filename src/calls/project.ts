@@ -89,8 +89,8 @@ const view = z.object({
   drawn: drawn.exactOptional(),
 });
 
-/** What each place is for, `definitions.ts` says. */
-const places = z.object({
+/** What each slot is for, `definitions.ts` says. */
+const slots = z.object({
   subtype: propertyId.exactOptional(),
   status: propertyId.exactOptional(),
   beside: propertyId.exactOptional(),
@@ -112,8 +112,8 @@ const type = z.object({
   picture: z.enum(['cover', 'face']),
   /** What its description is called where that is a column of a table. Left out when it is none. */
   column: z.string().exactOptional(),
-  /** Which property a view shows where. */
-  places,
+  /** Which property fills each slot of a card, a row or a table. */
+  slots,
   /** Whether people can write comments on it. */
   comments: z.boolean(),
   /** Whether its files are something to read, such as those of a tool. */

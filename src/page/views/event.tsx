@@ -65,7 +65,7 @@ export function RecordEvent({ shown, place, event, beside, last, fold }: Props) 
 }
 
 function subtypeOf({ byId, names }: Shown, record: Names[string] | undefined, beside: Props['beside']) {
-  const property = byId.properties.get(byId.typeOf(record ?? {})?.places.subtype ?? '');
+  const property = byId.properties.get(byId.typeOf(record ?? {})?.slots.subtype ?? '');
   const own = beside?.subtype;
   return property && own !== undefined ? namedIn(byId, names, property, String(own)).name : undefined;
 }

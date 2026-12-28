@@ -1,5 +1,5 @@
 /** The lists of records a project has, each with its properties. A tab shows the records of one of them. */
-import { type Places, placesOf } from '#backend/rules/definitions.ts';
+import { type Slots, slotsOf } from '#backend/rules/definitions.ts';
 import { looksOf } from '#backend/rules/pills.ts';
 import type { Extension } from '#backend/rules/shapes.ts';
 import { OF_ASSETS } from '#backend/rules/statuses.ts';
@@ -27,7 +27,7 @@ export interface Collection {
   /** What its items are in order of by themselves: their names, or when they happened. */
   readonly order: Property;
   /** What a card shows of each type, with what somebody adds among its facts. */
-  readonly places: Readonly<Record<string, Places>>;
+  readonly slots: Readonly<Record<string, Slots>>;
   /** Those that only a table shows too. */
   readonly inTable?: readonly string[];
   /** What a table calls the description, when it is a column of its own. */
@@ -59,7 +59,7 @@ const activityOf = (declared: Declared, named: Naming): Collection => ({
     ofTypes(['event'], { order: WHEN, added: addedTo(declared, 'event'), instead: { 'asset-type': [] } }),
   ),
   order: WHEN,
-  places: {},
+  slots: {},
 });
 
 interface More {
@@ -68,12 +68,12 @@ interface More {
 }
 
 /** What each of these types says, with every tag group in the place of the tags. */
-const placesFor = (types: readonly string[], { added = [], instead = {} }: More): Collection['places'] =>
+const slotsFor = (types: readonly string[], { added = [], instead = {} }: More): Collection['slots'] =>
   Object.fromEntries(
     types.map((type) => {
-      const places = placesOf(type);
-      const facts = (places.facts ?? []).flatMap((id) => (instead[id] ? idsOf(instead[id]) : id));
-      return [type, { ...places, facts: [...facts, ...onCards(added)] }];
+      const slots = slotsOf(type);
+      const facts = (slots.facts ?? []).flatMap((id) => (instead[id] ? idsOf(instead[id]) : id));
+      return [type, { ...slots, facts: [...facts, ...onCards(added)] }];
     }),
   );
 
@@ -92,7 +92,7 @@ function assetsOf(extension: Extension, declared: Declared, named: Naming, added
     types: ['asset'],
     properties,
     order: NAME,
-    places: placesFor(['asset'], { added, instead }),
+    slots: slotsFor(['asset'], { added, instead }),
     inTable: onlyInTable(properties, added),
   };
 }
@@ -114,7 +114,7 @@ function helpOf(extension: Extension, declared: Declared, named: Naming): Collec
       types: ['validation'],
       properties: ofTypes(['validation'], { order: NAME, instead }),
       order: NAME,
-      places: placesFor(['validation'], { instead }),
+      slots: slotsFor(['validation'], { instead }),
       column: 'Proves',
     },
     {
@@ -123,7 +123,7 @@ function helpOf(extension: Extension, declared: Declared, named: Naming): Collec
       types: ['tool'],
       properties: ofTypes(['tool'], { order: NAME, instead }),
       order: NAME,
-      places: placesFor(['tool'], { instead }),
+      slots: slotsFor(['tool'], { instead }),
       column: 'Use',
     },
   ];
@@ -132,16 +132,16 @@ function helpOf(extension: Extension, declared: Declared, named: Naming): Collec
 const factsIn = (all: readonly Collection[], type?: string) => [
   ...new Set(
     all
-      .flatMap(({ places }) => (type === undefined ? Object.values(places) : (places[type] ?? [])))
+      .flatMap(({ slots }) => (type === undefined ? Object.values(slots) : (slots[type] ?? [])))
       .flatMap(({ facts = [] }) => facts),
   ),
 ];
 /** What a card shows of these types, and a table besides. One that no list is about yet shows what the others do. */
 const shownOf = (types: readonly string[], all: readonly Collection[]) => ({
-  places: Object.fromEntries(
+  slots: Object.fromEntries(
     types.map((type) => {
-      const isKnown = all.some(({ places }) => type in places);
-      return [type, { ...placesOf(type), facts: factsIn(all, isKnown ? type : undefined) }];
+      const isKnown = all.some(({ slots }) => type in slots);
+      return [type, { ...slotsOf(type), facts: factsIn(all, isKnown ? type : undefined) }];
     }),
   ),
   inTable: [...new Set(all.flatMap(({ inTable = [] }) => inTable))],
@@ -179,7 +179,7 @@ function tasksOf(declared: Declared, named: Naming): Collection {
     types,
     properties: named(properties),
     order: NAME,
-    places: placesFor(types, { added }),
+    slots: slotsFor(types, { added }),
     inTable: onlyInTable(properties, added),
   };
 }
@@ -198,7 +198,7 @@ function teamOf(declared: Declared, named: Naming): Collection {
     types: ['user'],
     properties,
     order: NAME,
-    places: placesFor(['user'], { added }),
+    slots: slotsFor(['user'], { added }),
     inTable: onlyInTable(properties, added),
   };
 }

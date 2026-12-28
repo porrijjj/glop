@@ -36,10 +36,10 @@ function completed({ all, properties, ids }: Collections, defined: ReadonlyMap<s
         {
           ...one,
           properties: one.properties.map(one.happened ? ofEvent : own),
-          places: Object.fromEntries(
-            Object.entries(one.places).map(([type, { facts = [], ...places }]) => [
+          slots: Object.fromEntries(
+            Object.entries(one.slots).map(([type, { facts = [], ...slots }]) => [
               type,
-              { ...places, facts: facts.filter((id) => !inTable.has(id)) },
+              { ...slots, facts: facts.filter((id) => !inTable.has(id)) },
             ]),
           ),
           inTable: [...(one.inTable ?? []), ...one.properties.map(({ id }) => id).filter((id) => inTable.has(id))],

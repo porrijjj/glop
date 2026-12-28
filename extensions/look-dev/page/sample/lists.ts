@@ -34,7 +34,7 @@ export const keyOf = (id: string) => find.takes.shape.under.unwrap().parse(id);
 function valuesOf({ name, status, type, properties }: Row, id: string): unknown[] {
   if (id === 'name') return [name];
   if (id === 'type') return [type];
-  if (id === TYPES.find((one) => one.id === type)?.places.status) return status === undefined ? [] : [status];
+  if (id === TYPES.find((one) => one.id === type)?.slots.status) return status === undefined ? [] : [status];
   const own: unknown = new Map(Object.entries(properties)).get(id);
   return own === undefined ? [] : [own].flat();
 }

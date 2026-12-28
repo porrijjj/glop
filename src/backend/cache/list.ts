@@ -1,5 +1,5 @@
 /** One list as somebody asked for it: which items are in it, in which order, and under which headings. */
-import { definitions, onCard, placesOf, standings } from '#backend/rules/definitions.ts';
+import { definitions, onCard, slotsOf, standings } from '#backend/rules/definitions.ts';
 import { arrange, type Fold, type Heading, type Split } from './arrange.ts';
 import type { Filters, Gathered, Option } from './gathered.ts';
 import { ordered } from './order.ts';
@@ -95,7 +95,7 @@ export class List {
     const { tab, collection } = gathered;
     if (view.lines === 'days' && !collection.happened)
       throw new Refused(`${tab.name} shows records; timeline view is only available for activity`);
-    const [end = collection.order.id] = collection.types.flatMap((type) => placesOf(type).end ?? []);
+    const [end = collection.order.id] = collection.types.flatMap((type) => slotsOf(type).end ?? []);
     const usual = this.#sort(tab.sort?.by ?? end, tab.sort?.down);
     this.starts = { filters: gathered.startingFilters(), group: this.#group(), ...usual };
     // A property that is gone sorts nothing, so then it is as the tab starts
@@ -131,8 +131,8 @@ export class List {
 
   #saying(): readonly string[] {
     const { collection, column, columns } = this.#gathered;
-    const { places, inTable = [], properties } = collection;
-    const shown = new Set([...Object.values(places).flatMap(onCard), ...inTable]);
+    const { slots, inTable = [], properties } = collection;
+    const shown = new Set([...Object.values(slots).flatMap(onCard), ...inTable]);
     const own = properties.map(({ id }) => id).filter((id) => shown.has(id));
     const inOrder = [...own.filter((id) => standings.has(id)), ...own.filter((id) => !standings.has(id))];
     return inOrder.filter((id) => {

@@ -3,7 +3,7 @@ import type { Fact } from '#backend/cache/database.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { addressesOf } from '#backend/cache/link-names.ts';
 import { CATEGORY, type Property } from '#backend/cache/properties.ts';
-import { placesOf, standingOf } from '#backend/rules/definitions.ts';
+import { slotsOf, standingOf } from '#backend/rules/definitions.ts';
 import type { Given } from '#calls/call.ts';
 import type { row } from '#calls/shapes/records.ts';
 import { coverOf } from './cover.ts';
@@ -70,7 +70,7 @@ export function rowOf(now: Now, item: number, mentioned: Mentioned): Row {
     ...(works.length > 0 && {
       works: {
         records: works.map(mentioned.add),
-        more: Number(facts.get(placesOf(type).middle ?? '')?.[0] ?? 0) - works.length,
+        more: Number(facts.get(slotsOf(type).middle ?? '')?.[0] ?? 0) - works.length,
       },
     }),
     ...(problems[0] !== undefined && { problems: { first: problems[0], count: problems.length } }),

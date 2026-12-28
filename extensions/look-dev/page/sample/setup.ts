@@ -16,8 +16,8 @@ const SETUP = project.gives.parse({
     { id: 'activity', name: 'Activity', log: true },
   ],
   types: [
-    { id: 'epic', name: 'Epic', article: 'an', many: 'epics', icon: 'layers', picture: 'cover', places: WORK },
-    { id: 'task', name: 'Task', article: 'a', many: 'tasks', icon: 'task', picture: 'cover', places: WORK },
+    { id: 'epic', name: 'Epic', article: 'an', many: 'epics', icon: 'layers', picture: 'cover', slots: WORK },
+    { id: 'task', name: 'Task', article: 'a', many: 'tasks', icon: 'task', picture: 'cover', slots: WORK },
     {
       id: 'asset',
       name: 'Asset',
@@ -25,7 +25,7 @@ const SETUP = project.gives.parse({
       many: 'assets',
       icon: 'shapes',
       picture: 'cover',
-      places: {
+      slots: {
         subtype: 'asset-type',
         status: 'status',
         beside: 'stage',
@@ -41,7 +41,7 @@ const SETUP = project.gives.parse({
       many: 'users',
       icon: 'person',
       picture: 'face',
-      places: { status: 'user-status', facts: ['user-type'] },
+      slots: { status: 'user-status', facts: ['user-type'] },
     },
     {
       id: 'validation',
@@ -50,7 +50,7 @@ const SETUP = project.gives.parse({
       many: 'validations',
       icon: 'check',
       picture: 'cover',
-      places: { facts: ['needed', 'stage'] },
+      slots: { facts: ['needed', 'stage'] },
       column: 'Proves',
     },
     {
@@ -60,10 +60,10 @@ const SETUP = project.gives.parse({
       many: 'tools',
       icon: 'wrench',
       picture: 'cover',
-      places: { facts: ['stage'] },
+      slots: { facts: ['stage'] },
       column: 'Use',
     },
-    { id: 'event', name: 'Event', article: 'an', many: 'events', icon: 'clock', picture: 'cover', places: {} },
+    { id: 'event', name: 'Event', article: 'an', many: 'events', icon: 'clock', picture: 'cover', slots: {} },
   ].map((type) =>
     Object.assign(type, { comments: !['user', 'validation', 'tool'].includes(type.id), document: false }),
   ),
