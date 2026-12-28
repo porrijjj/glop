@@ -35,7 +35,8 @@ interface Found extends Shown {
 /** A tab, or a section of a record, which somebody can name like everywhere else. */
 export function tabCalled({ all, db, items }: Asking, tab: string | undefined): string | undefined {
   const [owner, id] = cutPlace(tab ?? '', all.sections);
-  if (all.pages.some((page) => page.id === owner) || !all.sections.some((one) => one.tab.id === id)) return tab;
+  const isOfRecord = owner !== '' && all.sections.some((one) => one.tab.id === id);
+  if (!isOfRecord || all.pages.some((page) => page.id === owner)) return tab;
   return `${items.record(recordNamed(db, owner)).id}/${id}`;
 }
 

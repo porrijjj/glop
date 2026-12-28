@@ -42,7 +42,8 @@ export interface Named {
   readonly id: string;
   readonly name: string;
 }
-const asOne = (name: string) => name.toLowerCase().replaceAll(' ', '-');
+/** The same for each way to write a name. */
+export const asOne = (name: string) => name.toLowerCase().replaceAll(' ', '-');
 /** What another one has in common with one of these: its ID, its name, both or nothing. An ID can look like the name of another. */
 export function takenBy(rows: readonly Named[]): (row: Named) => readonly ('ID' | 'name')[] {
   const [ids, names] = [new Set(idsOf(rows)), new Set(rows.map(({ name }) => asOne(name)))];
