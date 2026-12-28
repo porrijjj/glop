@@ -1,7 +1,7 @@
 /** Looks only where somebody said that something changed, which takes a moment in a project of any size. */
 import { type Dirent, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { inOrder, isLookedInto, isOurs, look, type Look, type Mark, NEVER_CHANGES } from './look.ts';
+import { isLookedInto, isOurs, look, type Look, type Mark, NEVER_CHANGES } from './look.ts';
 import * as places from './places.ts';
 import { asked } from './shut.ts';
 
@@ -107,7 +107,7 @@ export function withThese({ files, shut }: Look, these: Differences): Look {
   for (const [place, mark] of these)
     if (mark) now.set(place, mark);
     else now.delete(place);
-  return { files: inOrder(now), shut };
+  return { files: now, shut };
 }
 
 /** The same with every file at these places as it is now. None when somebody has to look at all of it again. */

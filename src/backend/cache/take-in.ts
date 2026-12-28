@@ -1,10 +1,10 @@
 /** Takes in what changed in the files of a project since the last time. */
 import { look } from '#backend/files/look.ts';
-import { type Differences, lookSome, type Names, withNewer, withThese } from '#backend/files/look-some.ts';
+import { type Differences, type Names, withNewer, withThese } from '#backend/files/look-some.ts';
 import { atOnce, type Database, type Steps } from './database.ts';
 import type { Installed, Seen } from './from.ts';
 import { note, versionOf } from './notes.ts';
-import { knownIn } from './some.ts';
+import { seenAt } from './in-folders.ts';
 import { takingAll } from './take-in-all.ts';
 import { takingFew } from './take-in-few.ts';
 import type { Around } from './taking.ts';
@@ -48,10 +48,10 @@ export const takingSome = (
 ): Steps<Taken | undefined> =>
   db.changing(function* some() {
     const around = { db, root, installed, contents };
-    doubt(db, root, names.keys());
-    const found = lookSome(root, names, (folders) => knownIn(db, folders));
+    const { all, found } = seenAt(db, root, names);
+    doubt(db, root, all.keys());
     const isClear = note(db, 'shut') === '[]';
-    return found && isClear ? yield* these(around, found, names) : undefined;
+    return found && isClear ? yield* these(around, found, all) : undefined;
   });
 
 function* these(around: Around, found: Differences, names: Names): Steps<Taken> {

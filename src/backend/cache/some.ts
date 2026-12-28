@@ -9,7 +9,7 @@ import { isSame } from './media.ts';
 import { marksIn } from './texts.ts';
 
 /** All that is in a folder comes between these two, since no other letter comes between them. */
-const inside = (folder: string) => [`${folder}/`, `${folder}0`] as const;
+export const inside = (folder: string) => [`${folder}/`, `${folder}0`] as const;
 const IN = 'where place >= ? and place < ?';
 
 function together(all: readonly ReadonlyMap<string, Mark>[]): Map<string, Mark> {

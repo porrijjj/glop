@@ -96,6 +96,7 @@ export class Looking implements Looker {
     for (const walk of this.#walks)
       for (const [name, isMoved] of names) walk.names.set(name, isMoved || walk.names.get(name) === true);
     return this.#inLine(async () => {
+      settleFirst(this.#folder);
       const taken = await besideLarge((contents) => this.#done(this.#project.lookSome({ names, contents })));
       if (taken) this.#tell(taken.before, taken.version);
       return taken?.version;
@@ -138,6 +139,7 @@ export class Looking implements Looker {
     try {
       const look = await lookAside(this.#folder);
       const isEach = this.#isEach(wants);
+      if (isEach && !tell) await this.#only(look); // the events take as long again, and most changes show by now
       const events = isEach ? await eventsAside(this.#folder, look.files) : undefined;
       // Half of what is there can be from before a change that came meanwhile
       if (count() !== changes) return undefined;

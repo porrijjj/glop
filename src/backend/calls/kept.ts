@@ -165,7 +165,9 @@ export class Kept {
     const { project } = open;
     const due = this.#dueOf(project.id);
     try {
-      const version = await this.#lookers.some(open, due.names());
+      const names = due.names();
+      // Nobody ever sees half of what Git or another Glopper changes
+      const version = await besideGit(open.folder, () => patiently(() => this.#lookers.some(open, names)));
       if (version === undefined) due.missed();
       else this.#measures.start(project, version);
     } catch {

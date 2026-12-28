@@ -3,6 +3,7 @@ import { type Dirent, promises, readdirSync, readFileSync, type Stats, statSync 
 import { join } from 'node:path';
 import * as formats from './formats.ts';
 import { idIn } from './ids.ts';
+import { fewAtATime } from './few.ts';
 import { type Problem, Problems } from './problems.ts';
 import * as places from './places.ts';
 import { type Answer, asked, whyShut } from './shut.ts';
@@ -21,7 +22,7 @@ export interface Mark {
  */
 export const NEVER_CHANGES: Mark = { size: 0, changed: 0 };
 
-/** What somebody saw of a project. */
+/** What somebody saw of a project, in no order. */
 export interface Look {
   readonly files: ReadonlyMap<string, Mark>;
   /**
@@ -96,31 +97,16 @@ export function isOurs(place: string): boolean {
   return place.startsWith(`${places.HOME}/`) ? !FROM_SYSTEMS.has(name) : name === places.MARKER;
 }
 
-/** Events lie in the order they happened once all files are in the order of their names. */
-export const inOrder = (marks: Iterable<readonly [string, Mark]>): ReadonlyMap<string, Mark> =>
-  new Map(Array.from(marks).toSorted(([a], [b]) => (a < b ? -1 : 1)));
-
-/** Goes through the folders of a project, all at one depth at a time. A link, another project and another checkout are left out. */
+/** Goes through the folders of a project. A link, another project and another checkout are left out. */
 class Walk {
   readonly #root: string;
-  #folders: readonly string[];
-  readonly #events: string[] = [];
-  readonly #others: string[] = [];
+  readonly #files = new Map<string, Mark>();
   readonly #shut = new Map<string, string>();
+  /** The files whose size and date tell whether they changed. */
+  readonly others: string[] = [];
 
-  constructor(root: string, folders: readonly string[] = ['']) {
+  constructor(root: string) {
     this.#root = root;
-    this.#folders = folders;
-  }
-
-  /** The folders to read next. None once it has been through all of them. */
-  get folders(): readonly string[] {
-    return this.#folders.map((folder) => join(this.#root, folder));
-  }
-
-  /** Takes what is in each of those folders. */
-  take(rows: readonly Answer<readonly Dirent[]>[]): void {
-    this.#folders = this.#folders.flatMap((folder, at) => this.#under(folder, this.#open(folder, rows[at]) ?? []));
   }
 
   /** What there is to say about a place, unless nobody may look there. */
@@ -130,63 +116,71 @@ class Walk {
     return undefined;
   }
 
-  #under(folder: string, rows: readonly Dirent[]): string[] {
+  /** Takes what is in a folder. Gives the folders in it to go on with. */
+  take(folder: string, answer: Answer<readonly Dirent[]>): string[] {
+    const rows = this.#open(folder, answer) ?? [];
     const inside = folder === '' ? '' : `${folder}/`;
     const isAtHome = inside.startsWith(`${places.HOME}/`);
     if (folder !== '' && !isAtHome && isOthers(this.#root, folder, rows)) return [];
     for (const { name } of rows.filter((row) => row.isFile())) {
       const place = inside + name;
       if (!isOurs(place)) continue;
-      (places.isEvent(place) ? this.#events : this.#others).push(place);
+      if (places.isEvent(place)) this.#files.set(place, NEVER_CHANGES);
+      else this.others.push(place);
     }
     return rows.filter((row) => row.isDirectory() && (isAtHome || !SKIP.has(row.name))).map((row) => inside + row.name);
   }
 
-  /** The files whose size and date tell whether they changed. */
-  get files(): readonly string[] {
-    return this.#others.map((place) => join(this.#root, place));
+  /** Takes what the system says about one of the others. One that was just deleted has nothing. */
+  mark(place: string, answer: Answer<Stats>): void {
+    const file = this.#open(place, answer);
+    if (file) this.#files.set(place, { size: file.size, changed: file.mtimeMs });
   }
 
-  /** All that is there, given what the system says about `files`. One that was just deleted has nothing. */
-  seen(stats: readonly Answer<Stats>[]): Look {
-    const others = this.#others.flatMap((place, at): [string, Mark][] => {
-      const file = this.#open(place, stats[at]);
-      return file ? [[place, { size: file.size, changed: file.mtimeMs }]] : [];
-    });
-    const events = this.#events.map((place): [string, Mark] => [place, NEVER_CHANGES]);
-    return { files: inOrder([...others, ...events]), shut: this.#shut };
+  get seen(): Look {
+    return { files: this.#files, shut: new Map([...this.#shut].toSorted(([a], [b]) => (a < b ? -1 : 1))) };
   }
 }
 
 /** Every file of Glopper in a project, or only in these folders of it, while everything else in this program waits. */
-export function look(root: string, from?: readonly string[]): Look {
-  const walk = new Walk(root, from);
-  for (let { folders } = walk; folders.length > 0; { folders } = walk) walk.take(folders.map(rowsIn));
-  return walk.seen(walk.files.map((file) => asked(() => statSync(file))));
+export function look(root: string, from: readonly string[] = ['']): Look {
+  const walk = new Walk(root);
+  for (let folders = from; folders.length > 0;)
+    folders = folders.flatMap((folder) => walk.take(folder, rowsIn(join(root, folder))));
+  for (const place of walk.others)
+    walk.mark(
+      place,
+      asked(() => statSync(join(root, place))),
+    );
+  return walk.seen;
 }
 
-/** The same, while everything else goes on. The system also answers many such questions at once, so it is over sooner. */
+/** The same, while everything else goes on. The system also answers several such questions at once, so it is over sooner. */
 export async function lookAside(root: string): Promise<Look> {
   const walk = new Walk(root);
-  for (let { folders } = walk; folders.length > 0; { folders } = walk)
-    walk.take(
-      await Promise.all(folders.map((folder) => promises.readdir(folder, { withFileTypes: true }).catch(whyShut))),
-    );
-  return walk.seen(await Promise.all(walk.files.map((file) => promises.stat(file).catch(whyShut))));
+  for (let folders = ['']; folders.length > 0;) {
+    const next: string[] = [];
+    await fewAtATime(folders, async (folder) => {
+      next.push(
+        ...walk.take(folder, await promises.readdir(join(root, folder), { withFileTypes: true }).catch(whyShut)),
+      );
+    });
+    folders = next;
+  }
+  await fewAtATime(walk.others, async (place) => {
+    walk.mark(place, await promises.stat(join(root, place)).catch(whyShut));
+  });
+  return walk.seen;
 }
 
 /** The real size and date of every event in what somebody saw. One that nobody can ask for it now is asked the next time. */
 export async function eventsAside(root: string, seen: ReadonlyMap<string, Mark>): Promise<ReadonlyMap<string, Mark>> {
-  const events = [...seen.keys()].filter(places.isEvent);
-  const stats = await Promise.all(
-    events.map((place) => promises.stat(join(root, place), { throwIfNoEntry: false }).catch(() => null)),
-  );
-  return new Map(
-    events.flatMap((place, at): [string, Mark][] => {
-      const file = stats[at];
-      return file ? [[place, { size: file.size, changed: file.mtimeMs }]] : [];
-    }),
-  );
+  const events = new Map<string, Mark>();
+  await fewAtATime([...seen.keys()].filter(places.isEvent), async (place) => {
+    const file = await promises.stat(join(root, place), { throwIfNoEntry: false }).catch(() => null);
+    if (file) events.set(place, { size: file.size, changed: file.mtimeMs });
+  });
+  return events;
 }
 
 export const isProject = (folder: string) =>

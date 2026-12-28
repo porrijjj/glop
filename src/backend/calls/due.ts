@@ -8,7 +8,7 @@ const REST = 2000;
 const SOON = 100;
 /** For how long nobody notices when a message is lost. It is also how long until somebody tries again where the system can't tell. */
 const LOST = 60_000;
-/** How much longer it rests than a look kept a processor busy, so that a large project takes a quarter of one at most. After something was lost it only rests for as long. */
+/** How much longer it rests than a look kept a processor busy, so that a large project takes a quarter of one at most. */
 const CALM = 3;
 /** A clock that goes on by this much more than time does means that the computer slept, and nobody heard anything then. */
 const SLEPT = 5000;
@@ -39,6 +39,8 @@ export class Due {
   #tried = -LOST;
   #looked = -LOST;
   #rest = REST;
+  /** Whether it last looked because something was lost, and as soon as it knew. */
+  #isHurried = false;
   /** When somebody last looked at what isn't in the folder of the project. */
   #asked = -LOST;
   /** How far the clock was ahead of the time this program has run. */
@@ -64,7 +66,9 @@ export class Due {
     const heap = this.#messages?.isOver === true ? undefined : this.#messages?.heap;
     if (!heap) return now >= this.#looked + Math.max(REST, this.#rest) ? 'all' : undefined;
     if (heap.hasNames && now >= (heap.since ?? now) + SOON) return 'some';
-    if (heap.isLost && now >= Math.max(this.#looked + this.#rest / CALM, (heap.since ?? now) + SOON)) return 'all';
+    // Where something is lost again and again, it rests as long as it looked
+    const rest = this.#isHurried ? this.#rest / CALM : 0;
+    if (heap.isLost && now >= Math.max(this.#looked + rest, (heap.since ?? now) + SOON)) return 'all';
     if (now >= this.#looked + LOST) return 'all';
     if (now < this.#asked + REST) return undefined;
     this.#asked = now;
@@ -76,7 +80,9 @@ export class Due {
 
   /** Somebody looks at everything now, so only what comes from here on is new. */
   begin(): Began {
-    return { at: performance.now(), busy: process.cpuUsage(), heard: this.#messages?.heap.take(true) ?? NOTHING };
+    const heard = this.#messages?.heap.take(true) ?? NOTHING;
+    this.#isHurried = heard.isLost;
+    return { at: performance.now(), busy: process.cpuUsage(), heard };
   }
 
   /** What is new is taken in only once, and that can take many times as long as any other look. */

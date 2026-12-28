@@ -3,7 +3,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { tooEarly } from '#backend/files/clock.ts';
 import { whyOther } from '#backend/files/edition.ts';
-import { type Files, inOrder, type Look, type Mark } from '#backend/files/look.ts';
+import type { Files, Look, Mark } from '#backend/files/look.ts';
 import * as places from '#backend/files/places.ts';
 import type { Problem } from '#backend/files/problems.ts';
 import type { Database, Steps } from './database.ts';
@@ -83,6 +83,10 @@ const markNow = (root: string, place: string, before: Mark | undefined, seen: Ma
 export const isAnother = (root: string, place: string, before: Mark, seen: Mark | undefined): boolean =>
   !seen || !isSame(before, markNow(root, place, before, seen));
 
+/** Events lie in the order they happened once all files are in the order of their names. */
+const inOrder = (marks: readonly (readonly [string, Mark])[]): Map<string, Mark> =>
+  new Map(marks.toSorted(([a], [b]) => (a < b ? -1 : 1)));
+
 export class Texts implements Files {
   readonly places: Map<string, Mark>;
   readonly shut: ReadonlyMap<string, string>;
@@ -103,7 +107,7 @@ export class Texts implements Files {
     const kept = [...before].filter(
       ([place]) => !files.has(place) && folders.some((folder) => places.isIn(place, folder)),
     );
-    this.places = new Map(kept.length > 0 ? inOrder([...files, ...kept]) : files);
+    this.places = inOrder([...files, ...kept]);
     for (const [place, mark] of before) {
       const now = this.places.get(place);
       if (now) this.places.set(place, markNow(root, place, mark, now));
