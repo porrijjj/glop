@@ -1,7 +1,7 @@
 import { recordNamed } from '#backend/cache/named.ts';
 import type { show as definition } from '#calls/show.ts';
 import type { Answers } from '#backend/calls/does.ts';
-import { assetOf } from './asset.ts';
+import { workflowOfRecord } from './workflow.ts';
 import { Mentioned } from './names.ts';
 import { askedOf } from './one-step.ts';
 import { ownFiles } from './own-files.ts';
@@ -18,7 +18,7 @@ export const wholeRecord: Answers<typeof definition> = (now, { name, stage, part
   const files = ownFiles(now, found);
   const own = savedStaged(now, found);
   const place = placeOf(now, found);
-  const asset = own && assetOf(now, own, found, mentioned, fresh);
+  const workflow = own && workflowOfRecord(now, own, found, mentioned, fresh);
   return {
     version: now.version,
     row: rowOf(now, item, mentioned),
@@ -27,7 +27,7 @@ export const wholeRecord: Answers<typeof definition> = (now, { name, stage, part
     sections: sectionsOf(now, found),
     problems: [...refused, ...(row.problems ?? []).map(now.say)],
     ...(files.length > 0 && { files }),
-    ...askedOf(now, { record: found, own, asset, mentioned }, { stage, part, fresh }),
+    ...askedOf(now, { record: found, own, workflow, mentioned }, { stage, part, fresh }),
     names: mentioned.all(),
   };
 };

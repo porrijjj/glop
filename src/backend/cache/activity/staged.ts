@@ -77,10 +77,10 @@ class Told {
   }
 
   /** Where that step stood, or else the record. */
-  #then(step: string | undefined, { after, history }: Moment): Pick<Happening, 'status' | 'workflow'> {
+  #then(step: string | undefined, { after, history }: Moment): Pick<Happening, 'status' | 'workflowProgress'> {
     if (step !== undefined) {
-      const workflow = after.steps.get(step);
-      return workflow === undefined ? {} : { workflow };
+      const workflowProgress = after.steps.get(step);
+      return workflowProgress === undefined ? {} : { workflowProgress };
     }
     const status = history.canceled ? 'canceled' : after.status;
     return status === undefined ? {} : { status: this.#statusId(status) };
@@ -103,7 +103,7 @@ class Told {
       says: `${this.#nameOf(step)}: ${verdict}`,
       text: finding,
       files: evidence,
-      workflow: reviewedAs(verdict),
+      workflowProgress: reviewedAs(verdict),
       results,
       beside: filesThen(this.#saved, history, [...results, event], this.#ever),
     };
@@ -113,13 +113,25 @@ class Told {
   #moved(own: Common, event: Event<'handed in' | 'validated'>, { before, after }: Moment): Happening | undefined {
     const { step } = event;
     const made = event.what === 'handed in' && madeFor(step, [...event.files, ...(event.attachments ?? [])]);
-    const workflow = after.steps.get(step);
+    const workflowProgress = after.steps.get(step);
     const name = this.#nameOf(step);
     const isFirst = after.handedIn.has(step) && !before.handedIn.has(step);
-    if (workflow !== undefined && (isFirst || workflow !== before.steps.get(step)))
-      return { ...own, kind: 'moved', says: `${name}: ${this.#reason(event) ?? saidOf(workflow)}`, workflow, ...made };
+    if (workflowProgress !== undefined && (isFirst || workflowProgress !== before.steps.get(step)))
+      return {
+        ...own,
+        kind: 'moved',
+        says: `${name}: ${this.#reason(event) ?? saidOf(workflowProgress)}`,
+        workflowProgress,
+        ...made,
+      };
     if (event.what === 'validated') return undefined;
-    return { ...own, kind: 'updated', says: `${name}: files updated`, ...(workflow && { workflow }), ...made };
+    return {
+      ...own,
+      kind: 'updated',
+      says: `${name}: files updated`,
+      ...(workflowProgress && { workflowProgress }),
+      ...made,
+    };
   }
 
   /** A reviewer can ask for changes too, so a validation that does says which one it was. */
@@ -131,17 +143,20 @@ class Told {
   /** The steps that stand somewhere else because of what happened to another one. Nobody did that, so it names nobody. */
   consequences({ event, before, after }: Moment): Happening[] {
     const own = 'step' in event ? event.step : undefined;
-    const isNews = ([step, workflow]: readonly [string, WorkflowProgress]) =>
-      step !== own && before.handedIn.has(step) && after.handedIn.has(step) && before.steps.get(step) !== workflow;
+    const isNews = ([step, workflowProgress]: readonly [string, WorkflowProgress]) =>
+      step !== own &&
+      before.handedIn.has(step) &&
+      after.handedIn.has(step) &&
+      before.steps.get(step) !== workflowProgress;
     return Array.from(after.steps)
       .filter(isNews)
-      .map(([step, workflow]) => ({
+      .map(([step, workflowProgress]) => ({
         id: `${event.id}.${step}`,
         at: event.at,
         order: event.order,
         kind: 'moved',
-        says: `${this.#nameOf(step)}: ${saidOf(workflow)}`,
-        workflow,
+        says: `${this.#nameOf(step)}: ${saidOf(workflowProgress)}`,
+        workflowProgress,
       }));
   }
 }

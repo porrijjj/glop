@@ -21,8 +21,8 @@ async function handedIn(onDisk = FILE) {
     remove(root);
   });
   const asking = new Asking(here, 'bakery');
-  const { asset } = await asking.handIn({ ...base, files: [FILE], by: 'ann' });
-  const judged = { ...base, revision: asset?.steps.find(({ id }) => id === 'base.bake')?.revision ?? '' };
+  const { workflow } = await asking.handIn({ ...base, files: [FILE], by: 'ann' });
+  const judged = { ...base, revision: workflow?.steps.find(({ id }) => id === 'base.bake')?.revision ?? '' };
   await asking.result({ ...judged, validation: 'taste', outcome: 'pass', finding: 'Sweet' });
   const approve = () =>
     asking.review({ ...judged, verdict: 'approved', finding: 'Good', by: 'Theo', userType: 'person' });

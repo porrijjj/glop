@@ -27,8 +27,8 @@ async function shownIn() {
   const rows = lines.flatMap((line) => ('row' in line ? [line.row] : []));
   const files: { readonly type: string | null }[] = [];
   for (const { id } of rows) {
-    const { asset } = await asking.show({ name: id });
-    for (const step of asset?.steps ?? []) files.push(...step.files, ...step.attachments);
+    const { workflow } = await asking.show({ name: id });
+    for (const step of workflow?.steps ?? []) files.push(...step.files, ...step.attachments);
   }
   return {
     wrong: rows.filter(({ problems }) => problems !== undefined).map(({ name }) => name),

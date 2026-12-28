@@ -8,7 +8,7 @@ import { keyOf } from '#backend/rules/plan.ts';
 import type { Standing } from './standing.ts';
 
 interface StepOf {
-  readonly workflow: string;
+  readonly workflowProgress: string;
   readonly by?: string;
 }
 
@@ -18,22 +18,22 @@ export const factsOf = ({ now }: Standing, { extension }: ExtensionHere, setup: 
 });
 
 export const stagesOf = ({ now }: Standing, extension: string, { collections: { ids } }: Setup) =>
-  now?.whole.stages.map(({ id, workflow, planned, finished }) =>
-    filled({ id: ids.choice(extension, 'stage', id), workflow, planned, finished }),
+  now?.whole.stages.map(({ id, workflowProgress, planned, finished }) =>
+    filled({ id: ids.choice(extension, 'stage', id), workflowProgress, planned, finished }),
   );
 
 /** While nobody can say where it stands, only what was approved counts as over. */
-const workflowsOf = ({ now, recorded }: Standing): [key: string, workflow: string][] =>
+const progressOf = ({ now, recorded }: Standing): [key: string, workflowProgress: string][] =>
   now
-    ? Array.from(now.steps, ([key, { workflow }]) => [key, workflow])
+    ? Array.from(now.steps, ([key, { workflowProgress }]) => [key, workflowProgress])
     : recorded.steps.map((step) => [keyOf(step), step.report?.review?.verdict === 'approved' ? 'done' : 'in progress']);
 
 /** How far each step is by its key, with the user who works on it. */
 export const stepsOf = (standing: Standing, setup: Setup): ReadonlyMap<string, StepOf> =>
   new Map(
-    workflowsOf(standing).map(([key, workflow]) => {
+    progressOf(standing).map(([key, workflowProgress]) => {
       const user = userWith(setup, standing.history.assignee(key)?.by);
-      return [key, { workflow, ...(user && { by: user.id }) }];
+      return [key, { workflowProgress, ...(user && { by: user.id }) }];
     }),
   );
 

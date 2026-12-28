@@ -1,18 +1,18 @@
 import { addressOf, handedIn } from '#backend/rules/files.ts';
 import { idsOf } from '#backend/rules/lists.ts';
 import { approvalProblems } from '#backend/rules/notes.ts';
-import { fileOutcome, fileWorkflow, reviewOutcome, validationOutcome } from '#backend/rules/outcomes.ts';
+import { fileOutcome, fileProgress, reviewOutcome, validationOutcome } from '#backend/rules/outcomes.ts';
 import type { StagedWork, StagedType } from '#backend/rules/shapes.ts';
 import type { StepWorkflow } from '#backend/rules/steps.ts';
 import { toolsFor, validationsFor } from '#backend/rules/validations.ts';
 
 /** Where one step of a record stands. */
 export function stepAnswer(type: StagedType, asset: StagedWork, found: StepWorkflow) {
-  const { step, revision, workflow, waiting, reopened, unchosen } = found;
+  const { step, revision, workflowProgress, waiting, reopened, unchosen } = found;
   const validations = validationsFor(type, asset, step);
   const files = handedIn(step).map(addressOf);
   return {
-    workflow,
+    workflowProgress,
     revision,
     waiting,
     reopened: idsOf(reopened),
@@ -23,7 +23,7 @@ export function stepAnswer(type: StagedType, asset: StagedWork, found: StepWorkf
     files: Object.fromEntries(
       files.map((file) => [
         file,
-        [fileWorkflow(validations, found, file), fileOutcome(validations, found, file) ?? 'none'],
+        [fileProgress(validations, found, file), fileOutcome(validations, found, file) ?? 'none'],
       ]),
     ),
     ...(step.report && { approvalProblems: approvalProblems(type, asset, found) }),

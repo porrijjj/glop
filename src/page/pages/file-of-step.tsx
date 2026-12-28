@@ -14,15 +14,15 @@ const turnTo = (here: Place, path: NonNullable<ReturnType<typeof mainOf>>['path'
 export function useOfStep(known: ReturnType<typeof useFile>['data']) {
   const here = usePlace();
   const { data } = useRecord(known?.of?.record);
-  const asset = data?.asset;
-  const step = asset?.steps.find(({ id }) => id === known?.of?.step);
-  const stage = asset?.stages.find(({ id }) => id === step?.stage);
+  const workflow = data?.workflow;
+  const step = workflow?.steps.find(({ id }) => id === known?.of?.step);
+  const stage = workflow?.stages.find(({ id }) => id === step?.stage);
   const path = known?.file.path;
   const isWorking = step?.live.some((file) => file.path === path) ?? false;
   // In a stage that holds one, its file is all there is of the step. An attachment only comes with it
   const isAll = isWorking || (step?.files.some((file) => file.path === path) ?? false);
-  if (!asset || !step || stage?.several === true || !isAll) return {};
-  const name = asset.parts.find(({ id }) => id === step.part)?.name;
+  if (!workflow || !step || stage?.several === true || !isAll) return {};
+  const name = workflow.parts.find(({ id }) => id === step.part)?.name;
   const turn = (toWorking: boolean) => {
     const other = mainOf(toWorking ? step.live : step.files);
     if (other) turnTo(here, other.path);
@@ -30,7 +30,7 @@ export function useOfStep(known: ReturnType<typeof useFile>['data']) {
   return {
     ...(name !== undefined && {
       name,
-      beside: <StepStatus workflow={step.workflow} />,
+      beside: <StepStatus workflowProgress={step.workflowProgress} />,
       ...(step.note !== undefined && { under: <Ahead note={step.note} /> }),
     }),
     ...(isAtTwo(step) && { tools: <Moment isWorking={isWorking} onTurn={turn} /> }),

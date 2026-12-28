@@ -1,7 +1,7 @@
 /** What was handed in for a step before the files it has now, for whoever compares them. */
 import type { Now } from '#backend/cache/now.ts';
 import type { Given } from '#calls/call.ts';
-import type { handIn as shape } from '#calls/shapes/asset.ts';
+import type { handIn as shape } from '#calls/shapes/workflow.ts';
 import { Files } from './files.ts';
 import type { Mentioned } from './names.ts';
 import type { StagedHere } from './saved.ts';

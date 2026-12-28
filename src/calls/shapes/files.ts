@@ -94,7 +94,7 @@ const shown = cover.extend({
   full: z.string().exactOptional(),
   at: moment.exactOptional(),
   /** How far the step is, as far as this file goes. */
-  workflow: workflowId.exactOptional(),
+  workflowProgress: workflowId.exactOptional(),
   /** The worst that a validation found about it. */
   outcome: z.enum(['pass', 'fail', 'open']).exactOptional(),
   /** How many open ones are about it. */

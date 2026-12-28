@@ -1,7 +1,7 @@
 /** Everything somebody can do with a step: hand in what they made, and judge what is handed in. */
 import { z } from 'zod';
 import { atStep, call, inProject, record, signed, version } from './call.ts';
-import { asset } from './shapes/asset.ts';
+import { workflow } from './shapes/workflow.ts';
 import { fileInfo, leftOut } from './shapes/files.ts';
 import { allOf, anyPath, eventId, path, stepId, words } from './shapes/ids.ts';
 import { mismatches, names, row, userType } from './shapes/records.ts';
@@ -37,7 +37,7 @@ const gives = z.object({
   /** Whether something was saved. Otherwise all of it had been said before. */
   isNew: z.boolean(),
   /** As it is afterwards. Left out while nobody can say where it stands. */
-  asset: asset.exactOptional(),
+  workflow: workflow.exactOptional(),
   names,
   mismatches,
 });

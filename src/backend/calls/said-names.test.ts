@@ -18,8 +18,8 @@ async function found(asking: ReturnType<typeof bakery>['asking'], words: string)
   return lines.flatMap((line) => ('event' in line ? [[line.event.id, line.event.says] as const] : []));
 }
 const ids = (all: Awaited<ReturnType<typeof found>>) => all.map(([id]) => id);
-const revisionIn = ({ asset }: Awaited<ReturnType<ReturnType<typeof bakery>['asking']['handIn']>>) =>
-  asset?.steps.find(({ id }) => id === 'base.bake')?.revision;
+const revisionIn = ({ workflow }: Awaited<ReturnType<ReturnType<typeof bakery>['asking']['handIn']>>) =>
+  workflow?.steps.find(({ id }) => id === 'base.bake')?.revision;
 
 test('Activity says and finds the names that things have now', async () => {
   let brings = {};

@@ -1,6 +1,6 @@
 import { recordNamed } from '#backend/cache/named.ts';
 import type { Now } from '#backend/cache/now.ts';
-import { assetOf } from '#backend/calls/shown/asset.ts';
+import { workflowOfRecord } from '#backend/calls/shown/workflow.ts';
 import { Mentioned } from '#backend/calls/shown/names.ts';
 import { rowOf } from '#backend/calls/shown/row.ts';
 import { savedStaged } from '#backend/calls/shown/saved.ts';
@@ -20,7 +20,7 @@ export const shownStaged =
     return {
       version: after.version,
       row: rowOf(after, item, mentioned),
-      ...(own && { asset: assetOf(after, own, record, mentioned) }),
+      ...(own && { workflow: workflowOfRecord(after, own, record, mentioned) }),
       names: mentioned.all(),
     };
   };

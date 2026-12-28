@@ -47,9 +47,9 @@ test('an archived user also loses steps of an asset whose extension is missing',
   expect(work).toMatchObject([{ name: LANTERN, status: 'invalid' }]);
   extensions = [installed()];
   await here.look('bakery');
-  const { asset } = await asking.show({ name: LANTERN });
-  expect(asset?.steps.length).toBeGreaterThan(0);
-  expect(JSON.stringify(asset?.steps)).not.toContain(row.id);
+  const { workflow } = await asking.show({ name: LANTERN });
+  expect(workflow?.steps.length).toBeGreaterThan(0);
+  expect(JSON.stringify(workflow?.steps)).not.toContain(row.id);
 });
 
 test('work that another branch gave to an archived user is noticed until they are archived again', async () => {

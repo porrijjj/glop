@@ -35,8 +35,8 @@ async function bake(name: string) {
   const { asking, root } = project;
   const folder = `${(await asking.show({ name })).path}/made`;
   put(root, `${folder}/list.txt`, 'Three tiers');
-  const { asset, step } = await asking.handIn({ name, stage: 'bake', files: [`${folder}/list.txt`], by: 'ann' });
-  const revision = asset?.steps.find(({ id }) => id === step)?.revision;
+  const { workflow, step } = await asking.handIn({ name, stage: 'bake', files: [`${folder}/list.txt`], by: 'ann' });
+  const revision = workflow?.steps.find(({ id }) => id === step)?.revision;
   await asking.review({
     name,
     stage: 'bake',
@@ -49,7 +49,9 @@ async function bake(name: string) {
   return folder;
 }
 const stepsOf = async (name: string) =>
-  (await project.asking.show({ name })).asset?.steps.map(({ id, workflow }) => `${id}: ${String(workflow)}`);
+  (await project.asking.show({ name })).workflow?.steps.map(
+    ({ id, workflowProgress }) => `${id}: ${String(workflowProgress)}`,
+  );
 
 test('it goes through its stages with files in its own folder, and is found by its type', async () => {
   const { asking } = project;

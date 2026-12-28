@@ -62,7 +62,9 @@ type Doing = keyof typeof CANT;
 /** What the first step that can't begin yet waits for, on the whole record or on a part. */
 function waitsFor(own: StagedHere, part: string | undefined): string[] {
   const steps = planned(own);
-  const waiting = [...steps].find(([key, step]) => step.part === part && own.stands?.get(key)?.workflow === 'waiting');
+  const waiting = [...steps].find(
+    ([key, step]) => step.part === part && own.stands?.get(key)?.workflowProgress === 'waiting',
+  );
   if (!waiting) return [];
   const [key, step] = waiting;
   const names = (own.stands?.get(key)?.waiting ?? []).flatMap((one) => steps.get(one) ?? []);
@@ -84,7 +86,8 @@ function nothing(own: StagedHere, part: string | undefined, others: readonly str
 /** The only one that something can be done on now. Without a part it is always the whole record, never a part. */
 function stepOpen(own: StagedHere, part: string | undefined, doing: Doing): Step {
   const steps = [...planned(own)].filter(([, { files }]) => doing !== 'judge' || files !== undefined);
-  const isAt = (key: string, ...those: readonly string[]) => those.includes(own.stands?.get(key)?.workflow ?? '');
+  const isAt = (key: string, ...those: readonly string[]) =>
+    those.includes(own.stands?.get(key)?.workflowProgress ?? '');
   const open = steps.filter(([key]) => !isAt(key, 'done', 'waiting'));
   const ofPart = (all: typeof steps) => all.filter(([, step]) => step.part === part);
   // Whoever names a part that is done means to change it

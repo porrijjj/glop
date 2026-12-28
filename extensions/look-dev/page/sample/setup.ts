@@ -187,7 +187,7 @@ const SETUP = project.gives.parse({
     { id: 'at', name: 'Updated', kind: 'date-time', none: 'No updated' },
     { id: 'when', name: 'When', kind: 'date-time', none: 'No when' },
   ],
-  workflow: [
+  workflowProgress: [
     { id: 'needs changes', name: 'Needs changes', tone: 'red' },
     { id: 'in review', name: 'In review', tone: 'blue', weak: true },
     { id: 'in progress', name: 'In progress', tone: 'blue' },
@@ -229,7 +229,7 @@ export const view = (id: string): Setup['views'][number] => {
   return found;
 };
 export const TYPES = SETUP.types;
-export const WORKFLOW = SETUP.workflow;
+export const WORKFLOW = SETUP.workflowProgress;
 export const propertyOf = (id: string) => SETUP.properties.find((one) => one.id === id);
 /** How a status is called and looks. */
 export const statusOf = (status: string) => {

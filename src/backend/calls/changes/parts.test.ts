@@ -6,7 +6,7 @@ const { root, asking, end } = bakery();
 afterAll(end);
 
 const CAKE = { name: 'Lantern lantern-0' };
-const stepsOf = async () => (await asking.show(CAKE)).asset?.steps.map(({ id }) => id) ?? [];
+const stepsOf = async () => (await asking.show(CAKE)).workflow?.steps.map(({ id }) => id) ?? [];
 
 test('a part is added, changed and removed, and comes back with what was handed in for it', async () => {
   const cream = { ...CAKE, part: 'Crème' };
@@ -24,9 +24,9 @@ test('a part is added, changed and removed, and comes back with what was handed 
   expect(await stepsOf()).not.toContain(`${part}.bake`);
   await asking.addPart({ ...CAKE, part: 'icing', stages: ['bake'] });
   const other = await asking.addPart({ ...CAKE, part: 'Crème', stages: ['bake'] });
-  const { asset } = await asking.show(CAKE);
-  expect(asset?.steps.find(({ id }) => id === `${part}.bake`)?.files).toHaveLength(1);
-  expect(asset?.steps.find(({ id }) => id === `${other.part}.bake`)?.files).toEqual([]);
+  const { workflow } = await asking.show(CAKE);
+  expect(workflow?.steps.find(({ id }) => id === `${part}.bake`)?.files).toHaveLength(1);
+  expect(workflow?.steps.find(({ id }) => id === `${other.part}.bake`)?.files).toEqual([]);
 });
 
 test('a part whose name has other letters than an ID gets one of its own', async () => {

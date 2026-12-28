@@ -51,7 +51,7 @@ export interface Happening {
   /** Where the record stood then, by the ID its status has in the project. */
   readonly status?: string;
   /** Where the step it is about stood then. */
-  readonly workflow?: string;
+  readonly workflowProgress?: string;
   readonly text?: string | undefined;
   readonly files?: readonly ListedFile[] | undefined;
   /** The files somebody made for a step, by their paths in the folder of the record. */

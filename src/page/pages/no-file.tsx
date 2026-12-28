@@ -2,20 +2,20 @@
 import type { Row } from '#calls/shapes/records.ts';
 import { Says } from '#page/pieces/says.tsx';
 import type { Shown } from '#page/views/facts.tsx';
-import { waitsFor, type Asset, type Stage, type Step } from '#page/views/steps.ts';
+import { waitsFor, type Workflow, type Stage, type Step } from '#page/views/steps.ts';
 import { Unchosen } from '#page/views/unchosen.tsx';
 
 interface Props {
   shown: Shown;
   record: Row;
-  asset: Asset;
+  workflow: Workflow;
   stage: Stage;
   step: Step | undefined;
 }
 
-function whyNone({ shown, record, asset, stage, step }: Props) {
+function whyNone({ shown, record, workflow, stage, step }: Props) {
   const { empty } = step ?? stage;
-  if (step && empty === 'waiting') return waitsFor(shown, asset, step);
+  if (step && empty === 'waiting') return waitsFor(shown, workflow, step);
   if (empty === 'in parts') {
     const type = shown.byId.typeOf(record)?.name.toLowerCase();
     const where = type === undefined ? 'here' : `for the whole ${type}`;

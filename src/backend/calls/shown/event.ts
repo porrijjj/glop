@@ -44,7 +44,7 @@ function setOf({ setup }: Now, { property: id, facts }: NonNullable<StoredEvent[
 export function eventOf(now: Now, item: number, mentioned: Mentioned, owner?: string): Event {
   const found = eventAt(now.db, item);
   const { id, record, name, order, row } = found;
-  const { who, set, status, workflow, text, files = [], made, results, beside = [] } = row;
+  const { who, set, status, workflowProgress, text, files = [], made, results, beside = [] } = row;
   const first = row.comment && firstOf(now, found);
   const comment = first && (record === owner || row.comment?.question) ? commentOf(now, first, mentioned) : undefined;
   const thread = record === owner ? undefined : threadOf(now, found, first);
@@ -60,7 +60,7 @@ export function eventOf(now: Now, item: number, mentioned: Mentioned, owner?: st
     says: now.all.withNames(set?.says ?? name),
     ...(set && setOf(now, set, mentioned)),
     ...(status !== undefined && { status }),
-    ...(workflow !== undefined && { workflow }),
+    ...(workflowProgress !== undefined && { workflowProgress }),
     ...(comment && { comment }),
     ...(comment && record === owner
       ? {}

@@ -6,7 +6,6 @@ import { Here } from '#backend/calls/here.ts';
 import { findExtensions, finding } from '#backend/calls/installed.ts';
 import { addLibrary, Outside } from '#backend/calls/libraries.ts';
 import { Refused } from '#backend/calls/refusal.ts';
-import { onPage } from '#backend/rules/sentence.ts';
 import { bakery, EXTENSION, INSTALLED, newProject, putProject, remove, zipOf } from '#backend/calls/sample.ts';
 
 const LIBRARY = 'https://github.com/bakers/library';
@@ -159,7 +158,7 @@ test('one that is too old sends nobody to Settings who is there already', async 
   await install();
   putProject(project.root, { extensions: [{ id: 'pies', version: '2.0.0', from }] });
   expect(await why()).toMatch(/you have 1\.2\.0\.$/u);
-  const { notices } = await here.ask('bakery', ({ notices: all }) => ({ notices: all.map(onPage) }));
+  const { notices } = await here.ask('bakery', ({ notices: all, say }) => ({ notices: all.map(say) }));
   expect(notices.join('\n')).toContain('you have 1.2.0. Open Settings > Extensions to update it.');
   const list = join(home, '.glopper/extensions.json');
   writeFileSync(list, readFileSync(list, 'utf8').replace(/"from": "[^"]+"/u, '"from": "C:/pies.zip"'));

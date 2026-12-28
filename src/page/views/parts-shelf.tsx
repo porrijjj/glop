@@ -30,7 +30,7 @@ export function PartsShelf({ place, record, parts, several }: Props) {
         <Thumb place="tile" preview={null} icon="file" absent={{ says: 'Nothing handed in yet' }} />
       </Tile>
     );
-    return { id: step.id, workflow: step.workflow, tile };
+    return { id: step.id, workflowProgress: step.workflowProgress, tile };
   });
   return <Grouped place={place} all={tiles} />;
 }

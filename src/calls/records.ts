@@ -1,7 +1,7 @@
 /** Everything somebody can do with a record itself, and how somebody joins the team. What is made for one with stages comes with its steps. */
 import { z } from 'zod';
 import { atStep, call, inProject, record, signed, version } from './call.ts';
-import { asset } from './shapes/asset.ts';
+import { workflow } from './shapes/workflow.ts';
 import { leftOut } from './shapes/files.ts';
 import { allOf, newRecordId, path, stepId, words } from './shapes/ids.ts';
 import { mismatches, names, row, userType } from './shapes/records.ts';
@@ -151,7 +151,7 @@ export const assign = call({
   gives: gives.extend({
     /** The one that this was about, with everything else as it is afterwards. */
     step: stepId.exactOptional(),
-    asset: asset.exactOptional(),
+    workflow: workflow.exactOptional(),
   }),
 });
 

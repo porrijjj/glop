@@ -41,7 +41,7 @@ export function questionsOf(saved: SavedStaged | SavedTask, { team }: Pick<Setup
 export function answerHappening(
   { id, at, order, who, option }: Answered,
   comment: string,
-  then: Pick<Happening, 'status' | 'workflow'>,
+  then: Pick<Happening, 'status' | 'workflowProgress'>,
 ): Happening {
   const says = `Answered: ${option ?? 'Other'}`;
   return { id, at, order, who, kind: 'comment-action', says, answered: comment, ...then };
@@ -65,7 +65,7 @@ interface About {
 /** `then` is where the record stood, or that step. */
 export function commentHappening(
   event: Commented,
-  then: Pick<Happening, 'status' | 'workflow'>,
+  then: Pick<Happening, 'status' | 'workflowProgress'>,
   { step, name, question }: About,
 ): Happening {
   const { id, at, order, who, text, files, answers, resolved, file, edited, deleted, reactions } = event;

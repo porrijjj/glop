@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Markdown } from '#page/pieces/markdown.tsx';
 import { Notice } from '#page/pieces/notice.tsx';
 import type { Shown } from './facts.tsx';
-import { backInReview, changedSince, waitsFor, type Asset, type Step } from './steps.ts';
+import { backInReview, changedSince, waitsFor, type Workflow, type Step } from './steps.ts';
 
 const Together = ({ children }: { children: ReactNode }) => (
   <div className="grid justify-items-start gap-2 pb-3 text-2">{children}</div>
@@ -25,18 +25,18 @@ export const Ahead = ({ note }: { note: string }) => (
 
 interface Props {
   shown: Shown;
-  asset: Asset;
+  workflow: Workflow;
   /** `of` is only there when there are several. */
   steps: readonly { step: Step; of?: string }[];
 }
 
 /** What keeps each of its steps from being reviewed, or asks for it again. */
-export function Before({ shown, asset, steps }: Props) {
+export function Before({ shown, workflow, steps }: Props) {
   const all = steps.flatMap(({ step, of }) => {
     const { waiting, reopened } = step;
-    const changed = changedSince(shown, asset, step);
+    const changed = changedSince(shown, workflow, step);
     return [
-      ...(waiting.length > 0 ? [{ tone: 'plain', says: waitsFor(shown, asset, step) }] : []),
+      ...(waiting.length > 0 ? [{ tone: 'plain', says: waitsFor(shown, workflow, step) }] : []),
       ...(reopened ? [{ tone: 'amber', says: backInReview(step, reopened) }] : []),
       ...(changed === undefined ? [] : [{ tone: 'amber', says: changed }]),
     ].map(({ tone, says }) => ({

@@ -23,7 +23,7 @@ afterEach(() => {
 function baseOf(asking: Asking, revision: string) {
   const about = { name: NAME, part: 'base', stage: 'bake', revision };
   return {
-    show: async () => (await asking.show({ name: NAME })).asset?.steps.find(({ id }) => id === 'base.bake'),
+    show: async () => (await asking.show({ name: NAME })).workflow?.steps.find(({ id }) => id === 'base.bake'),
     found: (validation: string, outcome: 'pass' | 'fail', finding = 'Tried') =>
       asking.result({ ...about, validation, outcome, finding }),
     approve: (finding: string) =>
@@ -36,8 +36,8 @@ async function approvedBefore(other: object) {
   const { root, asking, end } = bakery();
   ends.push(end);
   put(root, 'art/lantern-0/base.txt', 'Flour');
-  const { asset } = await asking.handIn({ name: NAME, part: 'base', files: ['art/lantern-0/base.txt'], by: 'ann' });
-  const revision = asset?.steps.find(({ id }) => id === 'base.bake')?.revision ?? '';
+  const { workflow } = await asking.handIn({ name: NAME, part: 'base', files: ['art/lantern-0/base.txt'], by: 'ann' });
+  const revision = workflow?.steps.find(({ id }) => id === 'base.bake')?.revision ?? '';
   const before = baseOf(asking, revision);
   await before.found('taste', 'pass');
   await before.approve('Good');
@@ -61,42 +61,45 @@ test.each([
   ['removes one', { validations: [] }],
 ])('an extension that %s opens nothing', async (_, other) => {
   const { show } = await approvedBefore(other);
-  expect(await show()).toMatchObject({ workflow: 'done', needs: [] });
+  expect(await show()).toMatchObject({ workflowProgress: 'done', needs: [] });
 });
 
 test('a validation that is required from now on has to run, and then only its result has to be reviewed', async () => {
   const { show, found, approve } = await approvedBefore({ validations: [taste, look] });
   const lacking = { why: 'no result', validations: ['look'] };
-  expect(await show()).toMatchObject({ workflow: 'in review', reopened: lacking, needs: ['Needs Look'] });
+  expect(await show()).toMatchObject({ workflowProgress: 'in review', reopened: lacking, needs: ['Needs Look'] });
   await expect(approve('Fine')).rejects.toThrow('needs Look\nRecord the missing result yourself');
 
   await found('look', 'fail', 'Flat');
-  expect((await show())?.workflow).toBe('needs changes');
+  expect((await show())?.workflowProgress).toBe('needs changes');
   await found('look', 'pass', 'Round');
   const unseen = { why: 'not seen', validations: ['look'] };
-  expect(await show()).toMatchObject({ workflow: 'in review', reopened: unseen });
+  expect(await show()).toMatchObject({ workflowProgress: 'in review', reopened: unseen });
 
   await approve('Round indeed');
   const step = await show();
-  expect(step).toMatchObject({ workflow: 'done', review: { finding: 'Round indeed' } });
+  expect(step).toMatchObject({ workflowProgress: 'done', review: { finding: 'Round indeed' } });
   expect(step?.earlier).toMatchObject([{ review: { finding: 'Good' }, results: [{ validation: 'taste' }] }]);
 });
 
 test('what was reviewed stays so when it passes again, but not after a fail', async () => {
   const { show, found, approve } = await approvedBefore({});
   await found('taste', 'pass', 'Still sweet');
-  expect((await show())?.workflow).toBe('done');
+  expect((await show())?.workflowProgress).toBe('done');
   await found('taste', 'fail', 'Stale');
-  expect((await show())?.workflow).toBe('needs changes');
+  expect((await show())?.workflowProgress).toBe('needs changes');
   await found('taste', 'pass', 'Sweet again');
-  expect(await show()).toMatchObject({ workflow: 'in review', reopened: { why: 'not seen', validations: ['taste'] } });
+  expect(await show()).toMatchObject({
+    workflowProgress: 'in review',
+    reopened: { why: 'not seen', validations: ['taste'] },
+  });
   await approve('Sweet');
-  expect((await show())?.workflow).toBe('done');
+  expect((await show())?.workflowProgress).toBe('done');
 });
 
 test('a property that is required from now on needs a value and nobody to review it', async () => {
   const { later, show } = await approvedBefore({ properties: [topping], stages: topped });
-  expect(await show()).toMatchObject({ workflow: 'in review', needs: ['Needs a choice for Topping'] });
+  expect(await show()).toMatchObject({ workflowProgress: 'in review', needs: ['Needs a choice for Topping'] });
   await later.set({ name: NAME, properties: { 'cakes/topping': 'cream' } });
-  expect((await show())?.workflow).toBe('done');
+  expect((await show())?.workflowProgress).toBe('done');
 });

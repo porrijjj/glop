@@ -28,14 +28,14 @@
       {"type": "brought", "each": "steps"}
     ]}
   ],
-  "workflow": [
-    {"id": "needs changes", "name": "Needs changes", "tone": "red", "asset": "needs changes"},
-    {"id": "changed", "name": "Changed", "tone": "blue", "weak": true, "asset": "in review"},
-    {"id": "in review", "name": "In review", "tone": "blue", "weak": true, "asset": "in review"},
-    {"id": "in progress", "name": "In progress", "tone": "blue", "asset": "in progress"},
-    {"id": "to do", "name": "To do", "tone": "plain", "asset": "to do"},
+  "workflow_progress": [
+    {"id": "needs changes", "name": "Needs changes", "tone": "red", "status": "needs changes"},
+    {"id": "changed", "name": "Changed", "tone": "blue", "weak": true, "status": "in review"},
+    {"id": "in review", "name": "In review", "tone": "blue", "weak": true, "status": "in review"},
+    {"id": "in progress", "name": "In progress", "tone": "blue", "status": "in progress"},
+    {"id": "to do", "name": "To do", "tone": "plain", "status": "to do"},
     {"id": "waiting", "name": "Waiting", "tone": "plain", "weak": true},
-    {"id": "done", "name": "Done", "tone": "green", "asset": "done"}
+    {"id": "done", "name": "Done", "tone": "green", "status": "done"}
   ],
   "properties": [
     {"id": "name", "name": "Name", "kind": "text", "types": {"epic": "field", "task": "field", "asset": "field", "brought": "field", "user": "field", "validation": "field", "tool": "field"}},
@@ -83,8 +83,8 @@
     {"id": "assignee", "name": "Assignee", "kind": "user", "several": ["asset", "brought", "event"], "before": "requested-by", "activity": true, "change": {"event": "assigned", "says": "Assigned to"}, "types": {"epic": "saved", "task": "saved", "asset": {"values": {"in": "steps", "property": "assignee", "filter": {"status-category": "open"}}}, "brought": {"values": {"in": "steps", "property": "assignee", "filter": {"status-category": "open"}}}, "event": {"values": {"through": "record", "property": "assignee"}}}},
     {"id": "progress", "name": "Progress", "kind": "share", "types": {
       "epic": {"share": {"by": "epic", "filter": {"status-category": ["open", "done", ""]}, "done": {"status-category": "done"}}},
-      "asset": {"share": {"in": "steps", "done": {"workflow": "done"}}},
-      "brought": {"share": {"in": "steps", "done": {"workflow": "done"}}}
+      "asset": {"share": {"in": "steps", "done": {"workflow-progress": "done"}}},
+      "brought": {"share": {"in": "steps", "done": {"workflow-progress": "done"}}}
     }},
     {"id": "open-work", "name": "Open work", "kind": "number", "types": {
       "user": {"count": {"by": "assignee", "filter": {"status-category": ["open", ""]}}},

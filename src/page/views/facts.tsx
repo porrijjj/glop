@@ -133,10 +133,10 @@ function chosenIn(shown: Shown, row: Said, property: Property): Drawn | null {
 }
 
 /** What a stage is called and how far it is. An optional one counts once it is planned, and has no color before. */
-export function stageIn({ byId, names }: Shown, { id, workflow, planned, finished }: Stage) {
+export function stageIn({ byId, names }: Shown, { id, workflowProgress, planned, finished }: Stage) {
   const property = byId.stages;
   const name = property ? namedIn(byId, names, property, String(id)).name : String(id);
-  const step = workflow === undefined ? undefined : byId.workflow.get(workflow);
+  const step = workflowProgress === undefined ? undefined : byId.workflowProgress.get(workflowProgress);
   if (!step) return { name, says: 'Optional · not started' };
   const { name: stands, tone, weak = false } = step;
   return { name, says: planned > 1 ? `${stands} · ${finished} of ${planned} done` : stands, tone: { tone, weak } };

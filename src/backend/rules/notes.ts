@@ -11,13 +11,13 @@ export const choicesNeeded = ({ unchosen }: Pick<StepWorkflow, 'unchosen'>): str
 function notesOn(
   type: StagedType,
   work: StagedWork,
-  { step, workflow, waiting, reopened, unchosen }: StepWorkflow,
+  { step, workflowProgress, waiting, reopened, unchosen }: StepWorkflow,
 ): string[] {
   const start = [...(waiting.length > 0 ? [`for ${joined(waiting)}`] : []), ...choicesNeeded({ unchosen })];
-  if (!step.files || workflow === 'changed') return start; // nothing recorded so far is about these files
+  if (!step.files || workflowProgress === 'changed') return start; // nothing recorded so far is about these files
   const validations = validationsFor(type, work, step);
   const lacking = withoutResult(validations, step);
-  const open = workflow === 'in review' ? unsettled(type, validations, step) : [];
+  const open = workflowProgress === 'in review' ? unsettled(type, validations, step) : [];
   const counted = resultsFor(validations, step);
   const unused = (step.report?.results ?? []).filter((result) => !counted.includes(result));
   return [
@@ -40,5 +40,7 @@ export function approvalProblems(type: StagedType, work: StagedWork, found: Step
   if (failed.length > 0)
     return failed.map((id) => `${validations.find((validation) => validation.id === id)?.name ?? id} failed`);
   const now = standing(type, work, step, revision);
-  return now.workflow === 'done' ? [] : notesOn(type, work, { ...found, ...now, workflow: 'in review', waiting: [] });
+  return now.workflowProgress === 'done'
+    ? []
+    : notesOn(type, work, { ...found, ...now, workflowProgress: 'in review', waiting: [] });
 }

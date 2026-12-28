@@ -19,10 +19,10 @@ interface Props {
 export function PartOver({ link, before, title }: Props) {
   const { name, gone } = useNamed(link);
   const { data } = useRecord(link.record);
-  const step = data?.asset?.steps.find(({ id }) => id === link.step);
+  const step = data?.workflow?.steps.find(({ id }) => id === link.step);
   return (
     <>
-      <PopupTitle id={title} before={before} beside={step && <StepStatus workflow={step.workflow} />}>
+      <PopupTitle id={title} before={before} beside={step && <StepStatus workflowProgress={step.workflowProgress} />}>
         <span className="text-4 leading-1 font-2 tracking-snug">{name}</span>
       </PopupTitle>
       {!gone && data && step ? (
@@ -36,18 +36,18 @@ export function PartOver({ link, before, title }: Props) {
 
 interface FilesProps {
   known: Known;
-  step: NonNullable<Known['asset']>['steps'][number];
+  step: NonNullable<Known['workflow']>['steps'][number];
   place: string;
 }
 
-function Files({ known: { row, asset, names }, step, place }: FilesProps) {
+function Files({ known: { row, workflow, names }, step, place }: FilesProps) {
   const shown = useShown()(names);
-  const stage = asset?.stages.find(({ id }) => id === step.stage);
+  const stage = workflow?.stages.find(({ id }) => id === step.stage);
   return (
     <Room>
       <Kept place={place} />
       {step.note !== undefined && <Ahead note={step.note} />}
-      {asset && stage && <StepHolds record={row} {...{ shown, asset, stage, step, place }} />}
+      {workflow && stage && <StepHolds record={row} {...{ shown, workflow, stage, step, place }} />}
     </Room>
   );
 }

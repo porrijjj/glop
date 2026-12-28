@@ -7,7 +7,7 @@ import type { Mentioned } from './names.ts';
 import { Reports } from './reports.ts';
 import { jsonOf } from './results.ts';
 import type { StagedHere } from './saved.ts';
-import { stagesOf, type Asset } from './stages.ts';
+import { stagesOf, type Workflow } from './stages.ts';
 import { stepOf } from './step.ts';
 
 /** Without what the maker and others say about the files. How far each step is stays. */
@@ -20,7 +20,13 @@ function withoutOpinions(own: StagedHere): StagedHere {
 }
 
 /** `isFresh` is for somebody who should look at the files before they read what others think. */
-export function assetOf(now: Now, all: StagedHere, record: StoredRecord, mentioned: Mentioned, isFresh = false): Asset {
+export function workflowOfRecord(
+  now: Now,
+  all: StagedHere,
+  record: StoredRecord,
+  mentioned: Mentioned,
+  isFresh = false,
+): Workflow {
   const own = isFresh ? withoutOpinions(all) : all;
   const { here, type, work, steps } = own;
   const { ids } = now.setup.collections;

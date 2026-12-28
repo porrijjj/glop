@@ -67,11 +67,11 @@ interface Parent {
 }
 
 /** Where a step can stand. */
-interface Workflow extends Named {
+interface HowFar extends Named {
   readonly tone: Tone;
   readonly weak?: true;
   /** The status of a record whose steps come to this. */
-  readonly asset?: string;
+  readonly status?: string;
 }
 
 /**
@@ -156,7 +156,7 @@ interface Definitions {
   readonly brought: Can;
   readonly parents: readonly Parent[];
   /** From least to most. Several steps together have the first of these that any of them has. */
-  readonly workflow: readonly Workflow[];
+  readonly workflow_progress: readonly HowFar[];
   /** In the order they stand in. */
   readonly properties: readonly OwnProperty[];
   readonly sections: readonly SectionOfRecords[];

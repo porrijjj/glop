@@ -1,7 +1,7 @@
 /** The files of the steps of a record, each with what is known about it there. */
 import type { Now } from '#backend/cache/now.ts';
 import { addressOf, asFile } from '#backend/rules/files.ts';
-import { fileOutcome, fileWorkflow } from '#backend/rules/outcomes.ts';
+import { fileOutcome, fileProgress } from '#backend/rules/outcomes.ts';
 import type { ListedFile } from '#backend/rules/shapes.ts';
 import type { StepWorkflow } from '#backend/rules/steps.ts';
 import { validationsFor } from '#backend/rules/validations.ts';
@@ -43,7 +43,7 @@ export class StagedFiles {
       const outcome = fileOutcome(validations, found, addressOf(file));
       return Object.assign(
         this.all.show(file, { facts: () => by }),
-        { workflow: fileWorkflow(validations, found, addressOf(file)), comments: comments(file) },
+        { workflowProgress: fileProgress(validations, found, addressOf(file)), comments: comments(file) },
         outcome && { outcome },
       );
     };

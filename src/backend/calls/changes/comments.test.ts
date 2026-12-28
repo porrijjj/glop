@@ -84,8 +84,8 @@ test('nothing gives the words or the files of a deleted comment any more', async
   const words = 'Marzipan pigs';
   /** The open comments of the asset, and those on each of its files. */
   const open = async () => {
-    const { asset, row } = await asking.show({ name: LANTERN });
-    const files = asset?.steps.map((step) => step.files.map(({ comments }) => comments));
+    const { workflow, row } = await asking.show({ name: LANTERN });
+    const files = workflow?.steps.map((step) => step.files.map(({ comments }) => comments));
     return [Object.entries(row.properties).filter(([id]) => id === 'comments'), files];
   };
   const before = await open();
@@ -250,7 +250,7 @@ test('a comment on an asset has a copy of a file from elsewhere, and names one o
     'art/lantern-0/base.txt',
     files[2],
   ]);
-  expect((await asking.show({ name: LANTERN })).asset).toEqual(before.asset);
+  expect((await asking.show({ name: LANTERN })).workflow).toEqual(before.workflow);
 });
 
 test('files shown together lie to each other as they did, so a document finds its pictures', async () => {

@@ -4,16 +4,16 @@ import type { WorkflowProgress, StepWorkflow } from './steps.ts';
 import type { Unchosen } from './asked.ts';
 import type { StagedWork, StagedType } from './shapes.ts';
 
-const ORDER = definitions.workflow.map((row) => row.id);
+const ORDER = definitions.workflow_progress.map((row) => row.id);
 
 /** The workflow progress of several steps together: the least of theirs. */
 const least = (steps: readonly StepWorkflow[]): WorkflowProgress | undefined =>
-  steps.map((step) => step.workflow).toSorted((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b))[0];
+  steps.map((step) => step.workflowProgress).toSorted((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b))[0];
 
 interface StageWorkflow {
   readonly id: string;
   /** None without a step, which only an optional stage can be. */
-  readonly workflow: WorkflowProgress | undefined;
+  readonly workflowProgress: WorkflowProgress | undefined;
   readonly planned: number;
   readonly finished: number;
   /** Whether there is a file in it, or it is in review because something has to be chosen. */
@@ -24,11 +24,12 @@ interface StageWorkflow {
 function stageWorkflow(id: string, steps: readonly StepWorkflow[]): StageWorkflow {
   return {
     id,
-    workflow: least(steps),
+    workflowProgress: least(steps),
     planned: steps.length,
-    finished: steps.filter((one) => one.workflow === 'done').length,
+    finished: steps.filter((one) => one.workflowProgress === 'done').length,
     started: steps.some(
-      ({ step, workflow }) => [...(step.files ?? []), ...(step.live ?? [])].length > 0 || workflow === 'in review',
+      ({ step, workflowProgress }) =>
+        [...(step.files ?? []), ...(step.live ?? [])].length > 0 || workflowProgress === 'in review',
     ),
     unchosen: steps.find((one) => one.unchosen.length > 0)?.unchosen ?? [],
   };
@@ -59,8 +60,8 @@ export function stagedStatus(
     ),
   );
   const now = least(rows);
-  const about = stages.filter((stage) => stage.workflow === now);
-  const status = definitions.workflow.find((row) => row.id === now)?.asset;
+  const about = stages.filter((stage) => stage.workflowProgress === now);
+  const status = definitions.workflow_progress.find((row) => row.id === now)?.status;
   const stage = now === 'done' ? about.at(-1) : about[0];
   if (status === undefined || !stage) throw new Error(`${work.id} has no step that stands anywhere`);
   return { status: between(status, stages), stage: stage.id, stages };

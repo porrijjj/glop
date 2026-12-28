@@ -1,4 +1,4 @@
-/** What was found about an asset and its parts at one stage, in a group for each outcome. What needs somebody comes first. */
+/** What was found about a record and its parts at one stage, in a group for each outcome. What needs somebody comes first. */
 import type { ReactNode } from 'react';
 import { Findings } from '#page/pieces/finding.tsx';
 import { Status } from '#page/pieces/status.tsx';
@@ -6,17 +6,17 @@ import { Ahead, Before } from './ahead.tsx';
 import type { Shown } from './facts.tsx';
 import { useOpened } from './folds.ts';
 import { groups, notYet, ran } from './found-rows.tsx';
-import type { Asset, Stage, stepsAt } from './steps.ts';
+import type { Workflow, Stage, stepsAt } from './steps.ts';
 import { Unchosen } from './unchosen.tsx';
 
 interface Props extends ReturnType<typeof stepsAt> {
   shown: Shown;
-  asset: Asset;
+  workflow: Workflow;
   stage: Stage;
   place: string;
 }
 
-export function Found({ shown, asset, stage, whole, parts, place }: Props) {
+export function Found({ shown, workflow, stage, whole, parts, place }: Props) {
   const opened = useOpened(place);
   const all = [...(whole ? [{ step: whole }] : []), ...parts];
   const steps = all.map((one) => {
@@ -35,7 +35,7 @@ export function Found({ shown, asset, stage, whole, parts, place }: Props) {
     <>
       {whole?.note !== undefined && <Ahead note={whole.note} />}
       <Unchosen shown={shown} stage={stage} />
-      <Before shown={shown} asset={asset} steps={steps} />
+      <Before shown={shown} workflow={workflow} steps={steps} />
       {some.map(({ id, isOpen, look, own }, i) => (
         <Findings
           key={id}

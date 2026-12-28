@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { call, inProject, version, worksAs } from './call.ts';
-import { tool, validation as provable } from './shapes/asset.ts';
+import { tool, validation as provable } from './shapes/workflow.ts';
 import { anyIcon, drawings } from './shapes/icons.ts';
 import { choiceId, fileTypeId, propertyId, typeId, words, workflowId } from './shapes/ids.ts';
 import { names, row, user } from './shapes/records.ts';
@@ -145,7 +145,7 @@ export const project = call({
     /** All there are in the project, in order. */
     properties: z.array(property),
     /** How far a step can be. */
-    workflow: z.array(z.object({ id: workflowId, name: z.string(), tone, weak: z.boolean().exactOptional() })),
+    workflowProgress: z.array(z.object({ id: workflowId, name: z.string(), tone, weak: z.boolean().exactOptional() })),
     /** All that a tab can have, in the order it offers them. */
     views: z.array(view),
     /** The drawings of each icon that its extensions bring, by its whole name, such as `flags/pennant`. */

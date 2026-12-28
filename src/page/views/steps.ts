@@ -1,11 +1,11 @@
-/** What the stages and steps of an open asset say, in words. */
+/** What the stages and steps of an open record say, in words. */
 import type { File } from '#calls/shapes/files.ts';
 import type { Known } from '#page/data/record.ts';
 import { stageIn, type Shown } from './facts.tsx';
 
-export type Asset = NonNullable<Known['asset']>;
-export type Step = Asset['steps'][number];
-export type Stage = Asset['stages'][number];
+export type Workflow = NonNullable<Known['workflow']>;
+export type Step = Workflow['steps'][number];
+export type Stage = Workflow['stages'][number];
 
 export const madeFor = ({ live, files }: Step): readonly File[] => [...live, ...files];
 
@@ -17,18 +17,18 @@ const and = (all: readonly string[]) =>
   all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all.join('');
 
 /** Each part, followed by those inside it. */
-function inOrder({ parts }: Asset): Asset['parts'] {
-  const under = (part: Asset['parts'][number]): Asset['parts'] => [
+function inOrder({ parts }: Workflow): Workflow['parts'] {
+  const under = (part: Workflow['parts'][number]): Workflow['parts'] => [
     part,
     ...parts.filter(({ id, parent }) => parent === part.id && id !== part.id).flatMap(under),
   ];
   return parts.filter(({ parent }) => !parts.some(({ id }) => id === parent)).flatMap(under);
 }
 
-/** The step of the whole asset at a stage, and those of its parts in order. */
-export function stepsAt(asset: Asset, stage: Stage) {
-  const here = asset.steps.filter((step) => step.stage === stage.id);
-  const parts = inOrder(asset).flatMap(({ id, name }) => {
+/** The step of the whole at a stage, and those of its parts in order. */
+export function stepsAt(workflow: Workflow, stage: Stage) {
+  const here = workflow.steps.filter((step) => step.stage === stage.id);
+  const parts = inOrder(workflow).flatMap(({ id, name }) => {
     const step = here.find(({ part }) => part === id);
     return step ? [{ step, name }] : [];
   });
@@ -36,7 +36,7 @@ export function stepsAt(asset: Asset, stage: Stage) {
 }
 
 /** What other steps are called beside `from`. What both share goes without saying. */
-function namesFrom(shown: Shown, { steps, stages, parts }: Asset, from: Step, ids: readonly string[]): string[] {
+function namesFrom(shown: Shown, { steps, stages, parts }: Workflow, from: Step, ids: readonly string[]): string[] {
   return ids.map((wanted) => {
     const step = steps.find(({ id }) => id === wanted);
     const at = stages.find(({ id }) => id === step?.stage);
@@ -48,12 +48,12 @@ function namesFrom(shown: Shown, { steps, stages, parts }: Asset, from: Step, id
   });
 }
 
-export const waitsFor = (shown: Shown, asset: Asset, from: Step) =>
-  `Waiting for ${and(namesFrom(shown, asset, from, from.waiting))} to finish.`;
+export const waitsFor = (shown: Shown, workflow: Workflow, from: Step) =>
+  `Waiting for ${and(namesFrom(shown, workflow, from, from.waiting))} to finish.`;
 
 /** Why what was found no longer counts: its own files, those of steps it is built on, or the plan. */
-export function changedSince(shown: Shown, asset: Asset, from: Step): string | undefined {
-  const files = from.newer.includes(from.id) ? ['Files'] : namesFrom(shown, asset, from, from.newer);
+export function changedSince(shown: Shown, workflow: Workflow, from: Step): string | undefined {
+  const files = from.newer.includes(from.id) ? ['Files'] : namesFrom(shown, workflow, from, from.newer);
   const [first, ...others] = [...files, ...(from.replanned ? [files.length > 0 ? 'the plan' : 'The plan'] : [])];
   if (first === undefined) return undefined;
   return others.length > 0

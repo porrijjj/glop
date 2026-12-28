@@ -4,7 +4,7 @@ import { file, since } from './files.ts';
 import { choiceId, eventId, mark, moment, propertyId, stepId, toolId, validationId, workflowId } from './ids.ts';
 import { stage } from './records.ts';
 
-/** What somebody has to find out about an asset. */
+/** What somebody has to find out about work with stages. */
 export const validation = z.object({
   id: validationId,
   name: z.string(),
@@ -21,7 +21,7 @@ const applied = validation.extend({
   results: z.array(result),
 });
 
-/** Something to make an asset with. */
+/** Something to make files with. */
 export const tool = z.object({
   id: toolId,
   name: z.string(),
@@ -41,7 +41,7 @@ const step = z.object({
   id: stepId,
   stage: choiceId,
   part: z.string().exactOptional(),
-  workflow: workflowId,
+  workflowProgress: workflowId,
   /** The approved steps whose approvals matter to it: of the stages before, about its part, what that is inside and what is inside it. */
   before: z.array(stepId),
   /** The steps that have to be done first. */
@@ -107,8 +107,8 @@ export const handIn = z.object({
   attachments: z.array(named),
 });
 
-/** Everything about an asset that isn't about every record. */
-export const asset = z.object({
+/** What work with stages goes through, and how far it is. */
+export const workflow = z.object({
   /** Only while it is canceled. */
   canceled: z.object({ who, at: moment, why: z.string() }).exactOptional(),
   /** The furthest stage with something to see. */
@@ -122,11 +122,11 @@ export const asset = z.object({
       started: z.boolean(),
       /** Something is said about it besides its files: a note, something to choose or a validation. */
       reviewable: z.boolean(),
-      /** Why the whole asset has no file here. Left out when it has one. */
+      /** Why the whole has no file here. Left out when it has one. */
       empty: empty.exactOptional(),
       /** It holds more than one main file. Left out when it holds only one. */
       several: z.literal(true).exactOptional(),
-      /** The properties it needs a value for before it can be approved, each with the choices that the asset has. */
+      /** The properties it needs a value for before it can be approved, each with the choices that the record has. */
       unchosen: z.array(z.object({ property: propertyId, choices: z.array(choiceId).min(1) })).exactOptional(),
     }),
   ),

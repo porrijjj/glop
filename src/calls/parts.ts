@@ -1,7 +1,7 @@
 /** Everything somebody can do with the parts of a record, and with the steps it goes through. */
 import { z } from 'zod';
 import { atStep, call, inProject, record, version } from './call.ts';
-import { asset } from './shapes/asset.ts';
+import { workflow } from './shapes/workflow.ts';
 import { allOf, stepId, words } from './shapes/ids.ts';
 import { mismatches, names, row } from './shapes/records.ts';
 
@@ -11,7 +11,7 @@ const gives = z.object({
   /** Whether something was saved. Otherwise it was like this before. */
   isNew: z.boolean(),
   /** As it is afterwards. Left out while nobody can say where it stands. */
-  asset: asset.exactOptional(),
+  workflow: workflow.exactOptional(),
   names,
   mismatches,
 });

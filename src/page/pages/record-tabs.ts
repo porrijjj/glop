@@ -14,4 +14,4 @@ export const addedTo = (shown: Shown, known: Known): Section[] =>
 
 /** Whether it has more than Details. Without that there is no row of tabs. */
 export const hasTabs = (shown: Shown, known: Known): boolean =>
-  (known.asset?.stages.length ?? 0) > 0 || addedTo(shown, known).length > 0;
+  (known.workflow?.stages.length ?? 0) > 0 || addedTo(shown, known).length > 0;

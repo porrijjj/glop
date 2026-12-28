@@ -39,7 +39,7 @@ const REVIEW = {
   who: IRIS,
   record: 'lantern',
   says: 'Paint: needs changes',
-  workflow: 'needs changes',
+  workflowProgress: 'needs changes',
   text: 'The brass is right. The hook still reads thin from the pier.',
   results: RESULTS,
 };
@@ -52,7 +52,7 @@ const EVENTS = [
     who: MAKER,
     record: 'lantern',
     says: 'Paint: in review',
-    workflow: 'in review',
+    workflowProgress: 'in review',
   },
   {
     id: 'boat',
@@ -60,7 +60,7 @@ const EVENTS = [
     who: MAKER,
     record: 'boat',
     says: 'Build: in progress',
-    workflow: 'in progress',
+    workflowProgress: 'in progress',
   },
   {
     id: 'given',
@@ -78,7 +78,7 @@ const EVENTS = [
     who: MAKER,
     record: 'lantern',
     says: 'Paint: in progress',
-    workflow: 'in progress',
+    workflowProgress: 'in progress',
   },
   { id: 'created', at: '2026-03-10T08:30:00Z', who: THEO, record: 'lantern', says: 'Created', status: 'to-do' },
 ];

@@ -40,6 +40,7 @@
   "revision": "The fingerprint of a step's files, its attachments and every upstream step they depend on.",
   "built on": "The hand-ins of earlier steps that a result or a review was about, besides the one of its own step.",
   "status": "Where something stands, shown as a colored dot and bold label: gray for to do, blue for in progress, green for done or canceled, red for something to fix. A hollow dot tells apart two statuses of one color. That of an asset follows from its workflow progress, that of a user from their work, and that of a task or epic is set by hand from statuses.json.",
+  "workflow": "The ordered stages, parts, and steps that an asset or other work with stages goes through.",
   "workflow progress": "How far a step, stage or part of an asset is, worked out from its files and reports. It shows as the line under a stage and the bar on a card, in the colors of a status. A weaker shade tells apart two of one color.",
   "status category": "What a status counts as, whatever it is called: To do, In progress, Done, or Canceled. Every work record has one: each status in statuses.json names its own, and the statuses of assets have theirs built in.",
   "open": "In the status category To do or In progress.",

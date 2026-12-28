@@ -511,7 +511,7 @@ Each of the first three requires one of these to pick which records to look at:
 
 - `by`: records that point to this one in a property. For an epic, `"by": "epic"` finds every record in that epic.
 - `through`: records that this one points to in a property. For a task, `"through": "epic"` finds its epic.
-- `in`: what the record holds itself: `"steps"` on an asset (with `workflow`, `status-category`, and `assignee`), or `"comments"` (with `resolved`).
+- `in`: what the record holds itself: `"steps"` on an asset (with `workflow-progress`, `status-category`, and `assignee`), or `"comments"` (with `resolved`).
 
 Then:
 

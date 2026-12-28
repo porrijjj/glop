@@ -37,10 +37,10 @@ const oneValue = z.union([z.string(), z.number(), z.object({ name: z.string(), l
 /** By the kind of its property: text and a date as text, and a number or a share as a number. Choices are always a list. */
 export const value = z.union([oneValue, z.array(choiceId), z.object({ several: z.array(oneValue) })]);
 
-/** A stage of an asset. One without `workflow` is optional and not planned. */
+/** A stage of an asset. One without `workflowProgress` is optional and not planned. */
 export const stage = z.object({
   id: choiceId,
-  workflow: workflowId.exactOptional(),
+  workflowProgress: workflowId.exactOptional(),
   planned: z.number(),
   finished: z.number(),
 });

@@ -1,4 +1,4 @@
-/** What to know about the steps of an asset, to go on with it. */
+/** What to know about the steps of a record, to go on with it. */
 import type { Given } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import { commandFor, few, FEW, shortOf } from './cut.ts';
@@ -6,15 +6,15 @@ import { resultLine } from './event.ts';
 import { count, dayOf, fileIn, inside, type Words } from './words.ts';
 
 type Shown = Given<(typeof calls.show)['gives']>;
-type Asset = NonNullable<Shown['asset']>;
-type Step = Asset['steps'][number];
+type Workflow = NonNullable<Shown['workflow']>;
+type Step = Workflow['steps'][number];
 type Review = NonNullable<Step['review']>;
 type Result = Step['validations'][number]['results'][number];
 
-/** What every line about an asset needs to know. `isFresh` leaves out what others think. */
+/** What every line about them needs to know. `isFresh` leaves out what others think. */
 export interface About {
   readonly id: string;
-  readonly asset: Asset;
+  readonly workflow: Workflow;
   readonly words: Words;
   readonly isFresh: boolean;
   /** Only of the one step that somebody asks for. */
@@ -22,16 +22,16 @@ export interface About {
 }
 
 /** Its stage, after the part it belongs to if it has one. */
-export const nameOf = ({ stage, part }: Step, { parts }: Asset, words: Words): string =>
+export const nameOf = ({ stage, part }: Step, { parts }: Workflow, words: Words): string =>
   [parts.find(({ id }) => id === part)?.name ?? part ?? [], words.choice('stage', stage)].flat().join(', ');
 
-type Known = Pick<About, 'asset' | 'words'>;
+type Known = Pick<About, 'workflow' | 'words'>;
 
-const namesOf = (ids: readonly string[], { asset, words }: Known) =>
+const namesOf = (ids: readonly string[], { workflow, words }: Known) =>
   ids
     .map((id) => {
-      const step = asset.steps.find((one) => one.id === id);
-      return step ? nameOf(step, asset, words) : id;
+      const step = workflow.steps.find((one) => one.id === id);
+      return step ? nameOf(step, workflow, words) : id;
     })
     .join('; ');
 
@@ -71,8 +71,8 @@ function handedIn(step: Step, about: About): string[] {
 }
 
 function openStep(step: Step, about: About): string[] {
-  const { workflow, revision, review, earlier, live, needs, note } = step;
-  const { asset, words } = about;
+  const { workflowProgress, revision, review, earlier, live, needs, note } = step;
+  const { workflow, words } = about;
   const [last] = review ? [] : earlier;
   const paths = live.map(({ path }) => path);
   const own = [
@@ -86,7 +86,10 @@ function openStep(step: Step, about: About): string[] {
       ? ['From previous hand-in', ...reviewLines(last.review, words, revision), ...badLines(last.results, words)]
       : []),
   ];
-  return [`${nameOf(step, asset, words)}: ${words.workflow(workflow)}`, ...own.flatMap((line) => inside(line))];
+  return [
+    `${nameOf(step, workflow, words)}: ${words.workflowProgress(workflowProgress)}`,
+    ...own.flatMap((line) => inside(line)),
+  ];
 }
 
 const listOf = (name: string, files: readonly Parameters<typeof fileIn>[0][]) =>
@@ -121,8 +124,8 @@ function handInLines({ earlier }: Step, { handIns = [], words }: About): string[
 
 /** All there is to know about one step. */
 function wholeStep(step: Step, about: About): string[] {
-  const { workflow, revision, maker, files, attachments, live, note, needs, review, earlier } = step;
-  const { asset, words, handIns = [] } = about;
+  const { workflowProgress, revision, maker, files, attachments, live, note, needs, review, earlier } = step;
+  const { workflow, words, handIns = [] } = about;
   const [results, by] = [resultsOf(step), words.who(maker)];
   const same = earlier.filter(({ handIn }) => handIn !== undefined && !handIns.some(({ id }) => id === handIn));
   const own = [
@@ -142,7 +145,10 @@ function wholeStep(step: Step, about: About): string[] {
     ...same.flatMap((one) => judged(one, words, revision)).map((line) => `  ${line}`),
     ...handInLines(step, about),
   ];
-  return [`${nameOf(step, asset, words)}: ${words.workflow(workflow)}`, ...own.flatMap((line) => inside(line))];
+  return [
+    `${nameOf(step, workflow, words)}: ${words.workflowProgress(workflowProgress)}`,
+    ...own.flatMap((line) => inside(line)),
+  ];
 }
 
 /** All approvals of a step with what was found then, since any of it can hold a note for whoever goes on. */
@@ -168,14 +174,14 @@ function approvalLines(step: Step, about: About, isCut: boolean): string[] {
 
 /** The approved steps that matter to these, each once, however many it matters to. */
 function stepsBefore(open: readonly Step[], about: About): string[] {
-  const { asset, words, isFresh } = about;
-  const all = asset.steps.flatMap((step) => {
-    const next = open.filter(({ before }) => before.includes(step.id)).map((one) => nameOf(one, asset, words));
+  const { workflow, words, isFresh } = about;
+  const all = workflow.steps.flatMap((step) => {
+    const next = open.filter(({ before }) => before.includes(step.id)).map((one) => nameOf(one, workflow, words));
     return next.length > 0 ? [{ step, next }] : [];
   });
   const lines = all.flatMap(({ step, next }) => {
     const said = isFresh ? [] : approvalLines(step, about, all.length > FEW);
-    return [`${nameOf(step, asset, words)} (before ${next.join('; ')})`]
+    return [`${nameOf(step, workflow, words)} (before ${next.join('; ')})`]
       .concat(
         handedIn(step, about)
           .concat(said)
@@ -187,7 +193,7 @@ function stepsBefore(open: readonly Step[], about: About): string[] {
 }
 
 /** Those it can't be approved without, once for all of its stages. */
-function toChoose(id: string, { stages }: Asset, words: Words): string[] {
+function toChoose(id: string, { stages }: Workflow, words: Words): string[] {
   const all = new Map(stages.flatMap(({ unchosen = [] }) => unchosen).map((one) => [one.property, one.choices]));
   return Array.from(all, ([property, choices]) => {
     const names = choices.map((choice) => words.choice(property, choice)).join(', ');
@@ -196,7 +202,7 @@ function toChoose(id: string, { stages }: Asset, words: Words): string[] {
 }
 
 /** What the stages of these steps are for, and when they are done. */
-function goalLines(steps: readonly Step[], { stages }: Asset, words: Words): string[] {
+function goalLines(steps: readonly Step[], { stages }: Workflow, words: Words): string[] {
   const lines = stages
     .filter(({ id }) => steps.some(({ stage }) => stage === id))
     .flatMap(({ id, goal, done }) =>
@@ -225,17 +231,17 @@ function helpLines(steps: readonly Step[]): string[] {
 }
 
 /** Where one step stands, with what it needs next. */
-export const stepLines = (id: string, step: Step, asset: Asset, words: Words): string[] => [
-  `${nameOf(step, asset, words)}: ${words.workflow(step.workflow)}`,
-  ...othersLines(step, { asset, words }).flatMap((line) => inside(line)),
+export const stepLines = (id: string, step: Step, workflow: Workflow, words: Words): string[] => [
+  `${nameOf(step, workflow, words)}: ${words.workflowProgress(step.workflowProgress)}`,
+  ...othersLines(step, { workflow, words }).flatMap((line) => inside(line)),
   ...step.needs.flatMap((line) => inside(line)),
-  ...toChoose(id, asset, words),
+  ...toChoose(id, workflow, words),
 ];
 
 /** `asked` is the only step that somebody wants to know about, if there is one. */
-export function assetBlocks(about: About, asked: string | undefined): string[][] {
-  const { id, asset, words } = about;
-  const { canceled, steps } = asset;
+export function workflowBlocks(about: About, asked: string | undefined): string[][] {
+  const { id, workflow, words } = about;
+  const { canceled, steps } = workflow;
   if (canceled && asked === undefined) {
     const { who, at, why } = canceled;
     return [[`Canceled by ${words.who(who)}, ${dayOf(at)}: ${why}`, `Resume with: glopper resume ${id}`]];
@@ -244,15 +250,15 @@ export function assetBlocks(about: About, asked: string | undefined): string[][]
   const others = Object.entries(
     Object.groupBy(
       steps.filter((step) => asked === undefined && !step.open),
-      ({ workflow }) => words.workflow(workflow),
+      ({ workflowProgress }) => words.workflowProgress(workflowProgress),
     ),
-  ).map(([name, all = []]) => `${name}: ${all.map((step) => nameOf(step, asset, words)).join('; ')}`);
+  ).map(([name, all = []]) => `${name}: ${all.map((step) => nameOf(step, workflow, words)).join('; ')}`);
   const lines = shown.flatMap((step) => (asked === undefined ? openStep(step, about) : wholeStep(step, about)));
   return [
     [...lines, ...others],
     stepsBefore(shown, about),
-    toChoose(id, asset, words),
-    goalLines(shown, asset, words),
+    toChoose(id, workflow, words),
+    goalLines(shown, workflow, words),
     helpLines(shown),
   ];
 }

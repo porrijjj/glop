@@ -1,7 +1,7 @@
 /** What of the stages of an open asset somebody looks at: one of them, and one of its subtabs. */
 import type { ComponentType } from 'react';
 import type { Inside } from '#page/data/address.ts';
-import { type Asset, type Stage, stepsAt } from '#page/views/steps.ts';
+import { type Workflow, type Stage, stepsAt } from '#page/views/steps.ts';
 import { type Holds, Main, Parts, Validations } from './stage-open.tsx';
 
 interface Subtab {
@@ -23,12 +23,12 @@ const SUBTABS: readonly Subtab[] = [
 export const saidOf = (sub: Subtab): string | undefined => (sub === FIRST ? undefined : sub.id);
 
 /** An address that says no stage somebody has started opens the furthest with something to see, or none without one. */
-export function openAt(asset: Asset, { step, sub: said }: Inside) {
-  const { stages, opens } = asset;
+export function openAt(workflow: Workflow, { step, sub: said }: Inside) {
+  const { stages, opens } = workflow;
   const stage =
     stages.find(({ id, started }) => started && String(id) === step) ?? stages.find(({ id }) => id === opens);
   if (!stage) return null;
-  const steps = stepsAt(asset, stage);
+  const steps = stepsAt(workflow, stage);
   const subs = SUBTABS.filter(({ isIn }) => isIn(stage, steps.parts));
   const sub = subs.find(({ id }) => id === said) ?? FIRST;
   return { stage, holds: { stage, ...steps }, subs, sub, at: `${String(stage.id)}/${sub.id}` };

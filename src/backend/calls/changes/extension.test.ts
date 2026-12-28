@@ -33,7 +33,7 @@ test.each([
     const { asking } = bakeryWith(other);
     const why = `Cannot change work from Cakes until this is fixed: ${wrong}`;
     expect((await asking.project()).notices.join('\n')).toContain(why);
-    expect((await asking.show({ name: CAKE })).asset?.steps.length).toBeGreaterThan(0);
+    expect((await asking.show({ name: CAKE })).workflow?.steps.length).toBeGreaterThan(0);
     await expect(asking.live({ name: CAKE, part: 'base', files: ['base.txt'] })).rejects.toThrow(why);
     await expect(asking.add(TART)).rejects.toThrow(why);
   },

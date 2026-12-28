@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { call, inProject, me, record, version } from './call.ts';
 import { comment as written } from './shapes/activity.ts';
-import { asset, handIn } from './shapes/asset.ts';
+import { workflow, handIn } from './shapes/workflow.ts';
 import { file } from './shapes/files.ts';
 import { commentId, path, stepId, words } from './shapes/ids.ts';
 import { names, row } from './shapes/records.ts';
@@ -49,7 +49,7 @@ export const show = call({
     problems: z.array(z.string()),
     files: z.array(file).exactOptional(),
     /** Only of a record with stages whose steps are known. */
-    asset: asset.exactOptional(),
+    workflow: workflow.exactOptional(),
     /** The one that was asked for. Then `asset` has only that, those it waits for and those whose approvals matter to it. */
     step: stepId.exactOptional(),
     /** What was handed in for that step before, the newest first. */

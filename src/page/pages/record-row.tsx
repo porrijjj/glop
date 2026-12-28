@@ -9,7 +9,7 @@ import { DETAILS } from './record-tabs.ts';
 interface Props {
   shown: Shown;
   added: readonly Section[];
-  stages: NonNullable<Known['asset']>['stages'];
+  stages: NonNullable<Known['workflow']>['stages'];
   /** The ID of the open one. */
   open: string;
   /** Where another one opens. */

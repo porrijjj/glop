@@ -58,7 +58,7 @@ export function* replay(
       const own = Array.from(steps);
       return {
         status: stagedStatus(type, work, steps).status,
-        steps: new Map(own.map(([key, { workflow }]) => [key, workflow])),
+        steps: new Map(own.map(([key, { workflowProgress }]) => [key, workflowProgress])),
         handedIn: new Set(own.filter(([, { step }]) => step.files).map(([key]) => key)),
       };
     } catch (error) {

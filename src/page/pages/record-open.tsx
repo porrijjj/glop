@@ -18,18 +18,18 @@ interface Props extends ComponentProps<typeof Details> {
 
 /** An address that names no tab this record has opens an asset at its furthest stage, and any other record at Details. */
 export function RecordOpen({ known, place, inside, to, toOrigin }: Props) {
-  const { asset, row, files = [] } = known;
+  const { workflow, row, files = [] } = known;
   const shown = useShown()(known.names);
   const given = { record: row, files, shown, known, toOrigin };
   const added = addedTo(shown, known);
   const tab = added.find(({ id }) => id === inside.in);
-  const stage = tab || inside.in === DETAILS.id || !asset ? null : openAt(asset, inside);
+  const stage = tab || inside.in === DETAILS.id || !workflow ? null : openAt(workflow, inside);
   const open = tab?.id ?? (stage ? String(stage.stage.id) : DETAILS.id);
   return (
     <>
-      {hasTabs(shown, known) && <RecordRow {...{ shown, added, open, to }} stages={asset?.stages ?? []} />}
+      {hasTabs(shown, known) && <RecordRow {...{ shown, added, open, to }} stages={workflow?.stages ?? []} />}
       {tab && <AddedTab key={open} {...{ tab, given }} place={`${place}/${open}`} />}
-      {asset && stage && <StageTabs {...{ given, asset, place, to }} open={stage} />}
+      {workflow && stage && <StageTabs {...{ given, workflow, place, to }} open={stage} />}
       {!tab && !stage && <Details {...{ known, place, toOrigin }} />}
     </>
   );

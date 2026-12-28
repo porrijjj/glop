@@ -34,7 +34,7 @@ const textOf = async (name: string) => {
   return { place: place ?? '', text: textsIn(root).text(place ?? '') };
 };
 const revisionOf = async (name: string, step: string) =>
-  (await asking.show({ name })).asset?.steps.find(({ id }) => id === step)?.revision ?? '';
+  (await asking.show({ name })).workflow?.steps.find(({ id }) => id === step)?.revision ?? '';
 
 /** Hands in a file, passes it and has it approved. */
 async function finish(step: { readonly part?: string }, file: string, fileInfo = {}): Promise<void> {
@@ -98,7 +98,7 @@ test('a result with a wrong address for its file keeps its outcome and its findi
   const revision = await revisionOf(CAKE, 'base.bake');
   await asking.result({ ...base, revision, validation: 'taste', outcome: 'fail', finding: 'Bitter', file: 'base.txt' });
   rewrite('"file": "base.txt"', `"file": "${WRONG}"`);
-  const { asset, problems } = await asking.show({ name: CAKE });
+  const { workflow, problems } = await asking.show({ name: CAKE });
   expect(problems.join('\n')).toContain(`file: ${why}`);
-  expect(JSON.stringify(asset?.steps.find(({ id }) => id === 'base.bake')?.validations)).toContain('Bitter');
+  expect(JSON.stringify(workflow?.steps.find(({ id }) => id === 'base.bake')?.validations)).toContain('Bitter');
 });

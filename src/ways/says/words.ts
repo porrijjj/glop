@@ -53,7 +53,8 @@ export class Words {
     return this.choice(this.slots(type).status ?? usual ?? '', id);
   }
 
-  workflow = (id: unknown): string => this.#project.workflow.find((one) => one.id === id)?.name ?? String(id);
+  workflowProgress = (id: unknown): string =>
+    this.#project.workflowProgress.find((one) => one.id === id)?.name ?? String(id);
 
   record = (id: string): string =>
     this.#names[id]?.name ?? this.#project.users.find((user) => user.id === id)?.name ?? id;

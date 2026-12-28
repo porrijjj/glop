@@ -48,8 +48,8 @@ export const OF_ASSETS: readonly Status[] = [
 ];
 
 /** What a step counts as, which is what the status counts as that its record then has. One that waits is still to do. */
-export function categoryOfStep(workflow: string): Category {
-  const status = definitions.workflow.find(({ id }) => id === workflow)?.asset;
+export function categoryOfStep(workflowProgress: string): Category {
+  const status = definitions.workflow_progress.find(({ id }) => id === workflowProgress)?.status;
   return OF_ASSETS.find(({ id }) => id === status)?.category ?? 'to-do';
 }
 
