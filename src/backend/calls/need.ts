@@ -1,22 +1,14 @@
 /** What a project says about the extensions it needs, and where everybody who works on it gets them. */
 import * as formats from '#backend/files/formats.ts';
+import { type Adding, isElsewhere, needing, type New, type Wanted } from '#backend/files/needs.ts';
 import { PROJECT } from '#backend/files/places.ts';
-import { isFromElsewhere, repoIn } from '#backend/files/repo.ts';
-import { isOlder } from '#backend/files/version.ts';
+import { changeAside } from '#backend/files/save.ts';
 import { within } from '#backend/rules/sentence.ts';
-import { address } from '#calls/shapes/address.ts';
 import type { Installing } from './extensions.ts';
 import type { Here } from './here.ts';
 import { whyNeeded } from './missing.ts';
-import { isFinal, refusalIn, Refused, typedIn } from './refusal.ts';
-
-export type Wanted = formats.Project['extensions'][number];
-
-/** Whether the project gets it from somewhere else than this repo. Nothing here ever sends everybody else to another one. */
-function isElsewhere(before: Wanted | undefined, from: string | undefined): boolean {
-  const repo = repoIn(from);
-  return repo !== undefined && isFromElsewhere(before?.from, repo);
-}
+import { patiently } from './patience.ts';
+import { isFinal, refusalIn, Refused, typedIn, Unseen } from './refusal.ts';
 
 /** Refuses one from another repo than the project has for it, before anything of it is here. */
 export function refuseMoved(needs: readonly Wanted[], id: string, place: string): void {
@@ -27,36 +19,14 @@ export function refuseMoved(needs: readonly Wanted[], id: string, place: string)
     );
 }
 
-/** What the project needs from now on, when that is something else than before. */
-function newlyNeeded(before: Wanted | undefined, { extension, from }: Installing): Wanted | undefined {
-  const { id, version } = extension;
-  if (version === undefined || (before && isOlder(version, before.version))) return undefined;
-  if (isElsewhere(before, from)) return undefined;
-  if (before && (from === undefined || from === before.from)) return undefined;
-  return { id, version, ...(from !== undefined && { from }) };
-}
-
-/** The same without an address that is none, so a right one can take its place. */
-function usable(one: Wanted | undefined): Wanted | undefined {
-  if (one?.from === undefined || address.safeParse(one.from).success) return one;
-  return { id: one.id, version: one.version };
-}
-
-/** Whether the project needs a newer one of this repo from then on. */
-export const isNeededFrom = (repo: string, one: Wanted | undefined): boolean =>
-  one !== undefined && !isFromElsewhere(usable(one)?.from, repo);
-
 /** Everybody who works on the project then needs the same. Gives whether that is new. */
-export async function need(here: Here, project: string, installing: Installing): Promise<boolean> {
+export async function need(here: Here, project: string, installing: New, adding: Adding): Promise<boolean> {
   let isNew = false;
   await here.change(project, (_, all) => {
     all.edit(formats.project, PROJECT, (now) => {
-      const at = now.extensions.findIndex(({ id }) => id === installing.extension.id);
-      const needed = newlyNeeded(usable(now.extensions[at]), installing);
-      isNew = needed !== undefined;
-      if (!needed) return now;
-      const { extensions } = now;
-      return { ...now, extensions: at < 0 ? [...extensions, needed] : extensions.with(at, needed) };
+      const then = needing(now, installing, adding);
+      isNew = then !== undefined;
+      return then ?? now;
     });
     return () => {};
   });
@@ -76,21 +46,24 @@ export async function leave(here: Here, project: string, id: string): Promise<vo
   });
 }
 
-/** Refuses when the project can't be saved, before anything is installed that it then needs. */
-export async function refuseUnsaved(here: Here, project: string): Promise<void> {
-  await here.change(project, (_, all) => {
-    all.again(formats.project, PROJECT);
-    return () => {};
-  });
-}
+/**
+ * Whether the project needs something else once this one is installed. Refuses when that couldn't be saved, before anything of it
+ * is here. It goes by the file alone, so whatever keeps Glopper from looking at the project doesn't matter.
+ */
+export const refuseUnsaved = (here: Here, project: string, installing: New, adding: Adding): Promise<boolean> =>
+  patiently(() =>
+    changeAside(here.folder(project), (all) =>
+      all.again(formats.project, PROJECT, (now) => needing(now, installing, adding) !== undefined),
+    ),
+  );
 
 /** The same as `need` for one that was only now installed. Something can still have happened to the project since it was tried. */
-export async function needNew(here: Here, project: string, installing: Installing): Promise<boolean> {
+export async function needNew(here: Here, project: string, installing: Installing, adding: Adding): Promise<boolean> {
   try {
-    return await need(here, project, installing);
+    return await need(here, project, installing, adding);
   } catch (error) {
     const [page, typed] = [refusalIn(error), typedIn(error)];
-    if (page === undefined || typed === undefined) throw error;
+    if (page === undefined || typed === undefined || error instanceof Unseen) throw error;
     const { name, version } = installing.extension;
     const saying = (why: string) =>
       `${name} ${version} is installed on this computer, but changes to this project could not be saved. ${why}`;

@@ -88,7 +88,7 @@ async function trying(home: string, extension: InstalledExtension, world: World,
 }
 
 /** Can refuse it before anything of it is written or runs. */
-type Check = (extension: InstalledExtension, folder: string) => void;
+type Check = (extension: InstalledExtension, folder: string) => Promise<void> | void;
 
 /** From now on it is used from this folder. What was prepared there stays, unless it is `anew`. */
 export async function installFrom(
@@ -98,7 +98,7 @@ export async function installFrom(
   { check, anew }: { readonly check: Check; readonly anew: boolean },
 ) {
   const extension = usable(folder, contentIn(folder), folder);
-  check(extension, folder);
+  await check(extension, folder);
   const { why, done } = await trying(home, extension, world, anew);
   count(home, { id: extension.id, folder, ...done });
   return { extension, why, folder };
@@ -130,7 +130,7 @@ export async function installZip(
     throw new NotSaved([`${name} ${version} from ${from} has problems and was not installed`, ...problems].join('\n'), {
       isFinal: true,
     });
-  check(extension, folder);
+  await check(extension, folder);
   tidy(home);
   try {
     inWords(home, () => {

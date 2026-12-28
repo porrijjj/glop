@@ -1,5 +1,5 @@
 /** Writes several files as one: all of them, or none. */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inTerminal, onPage, type Sentence } from '#backend/rules/sentence.ts';
 import type { Flushing } from './flushed.ts';
@@ -59,6 +59,9 @@ export interface Write {
   /** What is there now. None for a file that nobody has yet. */
   readonly before: Buffer | undefined;
 }
+/** One that only tries whether it could be saved says the same as before. */
+export const isOther = ({ content, before }: Write): boolean => before?.toString() !== content;
+
 export interface Copy {
   readonly place: string;
   readonly source: string;
@@ -107,13 +110,16 @@ function everything(root: string, copies: readonly Copy[], writes: readonly Writ
         copied(source, draft);
       },
     })),
-    ...writes.map(({ place, content, before }) => ({
-      place,
+    ...writes.map((write) => ({
+      place: write.place,
       sha256: undefined,
-      from: place,
-      isNew: before === undefined,
+      from: write.place,
+      isNew: write.before === undefined,
       fill: (draft: string) => {
-        writeFileSync(draft, content);
+        writeFileSync(draft, write.content);
+        if (isOther(write)) return;
+        const { atime, mtimeMs } = statSync(join(root, write.place));
+        utimesSync(draft, atime, mtimeMs / 1000); // so that nobody has to look what is different
       },
     })),
   ];
@@ -126,6 +132,7 @@ export function* writeAll(root: string, copies: readonly Copy[], writes: readonl
   if (outside) throw new NotSaved(`Nothing was saved because ${outside.place} is outside the project`);
   const saving = new Saving(root);
   const rows: Row[] = [];
+  const byPlace = new Map(writes.map((one) => [one.place, one]));
   let now = '';
   try {
     saving.start();
@@ -139,9 +146,14 @@ export function* writeAll(root: string, copies: readonly Copy[], writes: readonl
     refuseChanged(root, writes); // the disk can have taken seconds
     for (const row of rows) {
       now = row.place;
-      if (row.old === undefined && existsSync(join(root, row.place))) throw meanwhile(row.place);
-      saving.put(row);
+      const write = byPlace.get(row.place) ?? { place: row.place, content: '', before: undefined };
+      if (!saving.put(row, () => isAsBefore(root, write))) throw meanwhile(row.place);
     }
+    // Somebody who had one of them open can still have written what was there before, when Windows let us move it
+    const late = rows.find(
+      (row) => saving.replaced(row)?.equals(byPlace.get(row.place)?.before ?? Buffer.of()) === false,
+    );
+    if (late) throw meanwhile(late.place);
   } catch (error) {
     const why = whyNot(now, error);
     const left = saving.undo(rows);

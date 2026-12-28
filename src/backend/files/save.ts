@@ -11,7 +11,7 @@ import { refuseOther, refuseUnknown } from './fits.ts';
 import { aside, atOnce, type Flushing } from './flushed.ts';
 import { BRIEFLY, Lock, locked, PATIENCE } from './lock.ts';
 import { PROJECT } from './places.ts';
-import { flushingInWords, inWords, isUnfinished, settle, writeAll } from './write.ts';
+import { flushingInWords, inWords, isOther, isUnfinished, settle, writeAll } from './write.ts';
 
 /**
  * Undoes what a program left halfway when it was stopped, so that nobody ever sees half of a change. While another program is
@@ -57,6 +57,7 @@ function* saving<Of>(root: string, work: Work<Of>, patience: number, fingerprint
     if (all.copies.length + all.writes.length > 0) {
       isChanged = true;
       yield* writeAll(root, all.copies, all.writes);
+      isChanged = isSettled || all.copies.length > 0 || all.writes.some(isOther);
     }
     return result;
   } finally {

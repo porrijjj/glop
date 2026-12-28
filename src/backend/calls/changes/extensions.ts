@@ -12,7 +12,7 @@ import { installListed, update } from '#backend/calls/trusted.ts';
 async function add(here: Here, project: string, id: string): Promise<void> {
   const known = knownAs(here.home, id);
   if (!known) throw new Refused(`Extension ${id} is not installed`);
-  await need(here, project, known);
+  await need(here, project, known, { isAdded: true });
 }
 
 type Own = 'installListed' | 'updateExtension' | 'addExtension' | 'leaveExtension' | 'uninstallExtension';
