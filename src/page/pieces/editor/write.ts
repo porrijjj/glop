@@ -1,11 +1,11 @@
 /** Makes Markdown from what is in the box. What nobody touched is written exactly as it was. */
 import { Fragment, type Node } from 'prosemirror-model';
 import { bare, FEWER, fitting } from './fitting.ts';
-import { asSaved, keepAs, kindsIn, read } from './read.ts';
+import { asSaved, keepAs, kindsIn, read, seenIn } from './read.ts';
 import { asWords, isLiteral, schema } from './schema.ts';
 import { shown } from './shown.ts';
-import { SAFEST, WAYS } from './signs.ts';
-import { isBlank, ticks, wordsOf } from './words.ts';
+import { PLAIN, SAFEST, WAYS } from './signs.ts';
+import { isBlank, isCode, ticks, wordsOf } from './words.ts';
 
 const { nodes } = schema;
 
@@ -66,6 +66,31 @@ function isMeant(text: string, block: Node): boolean {
   return !kinds.has('def') && (kinds.has('table') || isAsTyped);
 }
 
+const oneSpace = (text: string) => text.replaceAll(/\s+/gu, ' ').trim();
+
+/** What `isMeant`, in which whatever somebody pasted still says exactly that. */
+function meant(block: Node): string | undefined {
+  const { children } = block;
+  const all = asWords(block);
+  const plain = wordsOf(all, PLAIN, false);
+  const pasted = children.filter(isLiteral);
+  if (pasted.length === 0) return isMeant(plain, block) ? plain : undefined;
+  if (children.every((node) => !node.isText || isLiteral(node))) return undefined;
+  // Quick to tell for most, since it doesn't depend on what is pasted
+  const others = asWords(block, () => 'x');
+  if (!isMeant(wordsOf(others, PLAIN, false), others)) return undefined;
+  const texts = WAYS.values().map(({ stops }) => {
+    const stopped = asWords(block, (node, before) =>
+      isCode(node) ? node.textContent : stops(node.textContent, before?.isText !== true),
+    );
+    return wordsOf(stopped, PLAIN, false);
+  });
+  return texts.find((text) => {
+    const seen = oneSpace(seenIn(text));
+    return isMeant(text, all) && pasted.every(({ textContent }) => seen.includes(oneSpace(textContent)));
+  });
+}
+
 /** As many lines as a long log has. */
 const MOST = 10_000;
 /** How lines without a mark were written. Somebody only changes one at a time, and pasted ones can be thousands. */
@@ -106,19 +131,18 @@ const known = new WeakMap<Node, Map<Place, string>>();
 function textIn(block: Node, place: Place): string {
   const before = known.get(block)?.get(place);
   if (before !== undefined) return before;
-  const text = wordsIn(asWords(block), place, isLiteral(block));
+  const text =
+    (place === ALONE ? meant(block) : undefined) ?? wordsIn(asWords(block), place, block.children.some(isLiteral));
   known.set(block, (known.get(block) ?? new Map<Place, string>()).set(place, text));
   return text;
 }
 function wordsIn(block: Node, place: Place, isWords: boolean): string {
-  const plain = wordsOf(block, WAYS[0] ?? SAFEST, false);
   if (isWords) {
     // Far quicker when there are many lines, and only those that need a stop get one
     const lines = lineByLine(block, place);
     if (lines !== undefined && isSame(lines, block, place, true)) return lines;
   }
   return (
-    (place === ALONE && !isWords && isMeant(plain, block) ? plain : undefined) ??
     firstWay(block, place, { isExact: true }) ??
     firstWay(block, place, { as: fitting(block, false) }) ??
     firstWay(block, place, { as: fitting(block, true), isApart: true }) ??

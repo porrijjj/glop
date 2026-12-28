@@ -110,6 +110,18 @@ const block = (token: Token) => (isKnown(token) ? blockOf<keyof Blocks>(token.ty
 /** Which kinds of blocks are in it, in the words of the lexer. */
 export const kindsIn = (text: string): ReadonlySet<string> => new Set(lexer(text).map(({ type }) => type));
 
+const isTable = (token: Token): token is Kinds['table'] => token.type === 'table';
+/** The words that a reader sees, also those in a table. */
+export const seenIn = (text: string): string =>
+  lexer(text)
+    .flatMap((token) =>
+      isTable(token)
+        ? [token.header, ...token.rows].flat().map(({ tokens }) => paragraph(tokens))
+        : [block(token) ?? asRaw(token)],
+    )
+    .map(({ textContent }) => textContent)
+    .join('\n');
+
 const LINES = /\n*$/u;
 
 const asRaw = ({ raw }: Token) => nodes.other.create(null, schema.text(raw.replace(LINES, '')));

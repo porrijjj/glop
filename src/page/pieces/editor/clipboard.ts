@@ -1,5 +1,5 @@
 /** What goes out of the box and into it. A table from a website or a spreadsheet becomes one that the box can show. */
-import { DOMParser as Parser, type Slice } from 'prosemirror-model';
+import { DOMParser as Parser, DOMSerializer as Serializer, type Slice } from 'prosemirror-model';
 import { asWhole, fromText } from './pasted.ts';
 import { schema } from './schema.ts';
 import { keepLines } from './spaced.ts';
@@ -93,10 +93,30 @@ function asText({ content, openStart }: Slice): string {
   return write(schema.nodes.doc.create(null, content));
 }
 
+/** Only what somebody copies in a box of Glopper has this. Any other editor made with ProseMirror says the rest too. */
+const OWN = 'data-own-box';
+class Copied extends Serializer {
+  override serializeFragment(...[content, options, target]: Parameters<Serializer['serializeFragment']>) {
+    const all = super.serializeFragment(content, options, target);
+    if (!target && all.firstChild instanceof Element) all.firstChild.setAttribute(OWN, '');
+    return all;
+  }
+}
+
+/** The page may use no styles that stand in HTML, so those of its elements are empty until somebody sets them. */
+function readStyles(body: HTMLElement): void {
+  for (const one of body.querySelectorAll<HTMLElement>('[style]')) one.style.cssText = one.getAttribute('style') ?? '';
+  // One around everything, which only says that this isn't bold
+  for (const one of body.querySelectorAll('b'))
+    if (one.style.fontWeight === 'normal') one.replaceWith(...one.childNodes);
+}
+
 /** The HTML that somebody pastes, where only what has a look is more than words. What comes out of the box is right already. */
 function fromHtml(html: string): string {
-  if (html.includes('data-pm-slice')) return html;
   const { body } = new DOMParser().parseFromString(html, 'text/html'); // nothing in it runs or loads
+  if (body.querySelector(`[${OWN}]`)) return html;
+  for (const one of body.querySelectorAll<HTMLElement>('[data-pm-slice]')) delete one.dataset['pmSlice']; // about blocks of another editor
+  readStyles(body);
   // Those in others come first
   for (const table of [...body.querySelectorAll('table')].toReversed()) {
     const { caption } = table;
@@ -105,7 +125,8 @@ function fromHtml(html: string): string {
     table.replaceWith(...(caption ? [title] : []), ...instead(table));
   }
   keepLines(body);
-  const words = document.createElement('span');
+  for (const one of body.querySelectorAll('[style]')) one.removeAttribute('style'); // or the browser says that it ignores them
+  const words = document.createElement('div'); // in words the blanks between two blocks would count
   words.dataset['literal'] = '';
   words.append(...body.childNodes);
   return words.outerHTML;
@@ -116,4 +137,5 @@ export const clipboard = {
   transformPastedHTML: fromHtml,
   transformPasted: asWhole,
   clipboardTextSerializer: asText,
+  clipboardSerializer: new Copied(Serializer.nodesFromSchema(schema), Serializer.marksFromSchema(schema)),
 };

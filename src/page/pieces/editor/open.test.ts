@@ -63,6 +63,12 @@ test.each([
     { html: `<table>${row('<th>A', '<th>B')}${row('<td rowspan=2>1', '<td>2')}${row('<td>3')}</table>` },
     { other: '| A | B |\n| - | - |\n| 1 | 2 |\n|  | 3 |' },
   ],
+  [
+    {
+      html: `<table data-pm-slice="1 1 []">${row('<th><p>A</p>', '<th><p>B</p>')}${row('<td><p>1</p>', '<td><p>2</p>')}</table>`,
+    }, // of another editor
+    { other: '| A | B |\n| - | - |\n| 1 | 2 |' },
+  ],
 ])('%j is pasted letter for letter', (pasted, says) => {
   const { options, editor } = box();
   editor.paste({ html: '', text: '', ...pasted });
@@ -70,4 +76,18 @@ test.each([
   const { children } = read(saved);
   const seen = children.map((one) => [one.type.name, one.textBetween(0, one.content.size, '', '\n')]);
   expect(Object.fromEntries(seen)).toEqual(says);
+});
+
+test('a table that somebody types stays one around what they paste', () => {
+  const { options, editor, press } = box();
+  editor.insert('| a | b |');
+  press('Enter', goOn);
+  editor.insert('| - | - |');
+  press('Enter', goOn);
+  editor.insert('| ');
+  editor.paste({ html: '', text: '*x*|y' });
+  editor.insert(' | 2 |');
+  expect(options.onChange).toHaveBeenLastCalledWith(String.raw`| a | b |  
+| - | - |  
+| \*x\*\|y | 2 |`);
 });
