@@ -1,6 +1,7 @@
 /** Closes the window and ends the app, but only once Glopper has what somebody wrote in it. */
 import { setTimeout as pause } from 'node:timers/promises';
-import { app, type BrowserWindow, dialog, ipcMain } from 'electron';
+import { app, type BrowserWindow, dialog, ipcMain, type MessageBoxSyncOptions } from 'electron';
+import { z } from 'zod';
 import { servingOn } from '#backend/calls/at-home.ts';
 import { tell } from '#ways/tell.ts';
 import { UNKEPT } from './bridge.ts';
@@ -35,22 +36,37 @@ interface Why {
   readonly detail: string;
 }
 const unsaved = (detail: string): Why => ({ message: 'Your comment draft could not be saved', detail });
-const adding = (file: string): Why => ({
+const adding = (file: string, going: 'close Glopper' | 'leave'): Why => ({
   message: 'A file is still being added',
-  detail: `${file} has not finished yet. If you close Glopper now, it won’t be saved.`,
+  detail: `${file} has not finished yet. If you ${going} now, it won’t be saved.`,
+});
+
+const asks = (why: Why, stay: string, go: string): MessageBoxSyncOptions => ({
+  type: 'warning',
+  ...why,
+  buttons: [stay, go],
+  defaultId: 0,
+  cancelId: 0,
+  noLink: true,
 });
 
 /** Whether somebody wants to close it although what they wrote there can't be kept. */
 async function isMeant(window: BrowserWindow, why: Why): Promise<boolean> {
-  const { response } = await dialog.showMessageBox(window, {
-    type: 'warning',
-    ...why,
-    buttons: ['Keep open', 'Close anyway'],
-    defaultId: 0,
-    cancelId: 0,
-    noLink: true,
-  });
+  const { response } = await dialog.showMessageBox(window, asks(why, 'Keep open', 'Close anyway'));
   return response === 1;
+}
+
+/** Whether the page can be loaded again or go to another project. That is decided right away, so nothing else can happen. */
+const canGo = (window: BrowserWindow, file: string | undefined): boolean =>
+  file === undefined || dialog.showMessageBoxSync(window, asks(adding(file, 'leave'), 'Stay', 'Leave anyway')) === 1;
+
+const unkept = z.object({ words: z.boolean(), why: z.string().optional(), file: z.string().optional() });
+type Unkept = z.infer<typeof unkept>;
+
+/** Why it can't close yet. None while there are words that Glopper has said nothing about, which count for more than a file. */
+function whyOf({ words, why, file }: Unkept): Why | undefined {
+  if (why !== undefined) return unsaved(why);
+  return words || file === undefined ? undefined : adding(file, 'close Glopper');
 }
 
 /** Tries until it is closed, or gives why it can't be. `said` is what the page says about that. */
@@ -80,26 +96,27 @@ async function closing(window: BrowserWindow, glopper: Keeper, said: () => Why |
 export function closeOnceKept(window: BrowserWindow, home: string, glopper: Keeper): () => Promise<boolean> {
   let isClosing = false;
   let isTrying = false;
-  let said: Why | undefined;
+  let said: Unkept | undefined;
   let stays: (() => void) | undefined;
 
   async function tryAgain(): Promise<void> {
-    const why = await closing(window, glopper, () => said);
+    const why = await closing(window, glopper, () => said && whyOf(said));
     if (why === undefined) return;
     if (await isMeant(window, why)) window.destroy(); // without asking the page
     else stays?.();
   }
 
-  ipcMain.on(UNKEPT, ({ senderFrame }, why: unknown, file: unknown) => {
-    if (!isPage(home, senderFrame)) return;
-    said = typeof why === 'string' ? unsaved(why) : typeof file === 'string' ? adding(file) : undefined;
+  ipcMain.on(UNKEPT, (event, what: unknown) => {
+    if (isPage(home, event.senderFrame)) said = unkept.safeParse(what).data;
+    event.returnValue = null; // the page waits for it
   });
   window.on('close', () => {
     isClosing = true;
   });
   window.webContents.on('will-prevent-unload', (event) => {
     if (!isClosing) {
-      if (glopper.isThere) event.preventDefault(); // it is only loaded again, and hands over what it has
+      // It is only loaded again, and hands over its words, but no file that is still on its way
+      if (glopper.isThere && canGo(window, said?.file)) event.preventDefault();
       return;
     }
     isClosing = false;
