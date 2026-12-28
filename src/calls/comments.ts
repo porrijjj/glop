@@ -178,7 +178,7 @@ export const deleteAnswer = call({
 
 export const closeQuestion = call({
   kind: 'change',
-  help: 'Close your own question once you have acted on the answers, or no longer need them. The answers stay visible',
+  help: 'Close your own question after acting on the answers or when you no longer need them. Answers stay visible',
   words: ['name', 'comment'],
   takes: z.strictObject(asked),
   gives,
