@@ -3,9 +3,10 @@
  * else can read it.
  */
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, parse } from 'node:path';
+import { flush } from './flushed.ts';
 import { type Format, read, Unreadable, written } from './json.ts';
-import { folderFor, locked, PATIENCE } from './lock.ts';
+import { alone, folderFor, locked, PATIENCE } from './lock.ts';
 import { MADE } from './places.ts';
 import { moveTo } from './saving.ts';
 
@@ -62,5 +63,21 @@ export class AtHome<Of> {
     };
     // Somebody can have a project in the same folder, and Glopper can be busy saving that one
     return locked(home, save, PATIENCE, 'home');
+  }
+
+  /**
+   * The same while everything else in this program goes on, since the disk can take seconds. Another program waits for its
+   * turn. In this one whoever asks sees to it that they come one after the other, and that nobody uses `change` as well.
+   */
+  changeAside<Now extends Of>(home: string, work: (before: Of | undefined) => Promise<Now>): Promise<Now> {
+    const save = async () => {
+      const now = await work(this.read(home));
+      const draft = join(folderFor(home), `${this.#name}.new`);
+      writeFileSync(draft, written(this.#format, now), { mode: 0o600 });
+      await flush(draft);
+      moveTo(draft, join(home, MADE, this.#name));
+      return now;
+    };
+    return alone(home, parse(this.#name).name, { work: save, waits: () => {} });
   }
 }

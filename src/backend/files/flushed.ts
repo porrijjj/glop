@@ -24,7 +24,8 @@ export function atOnce<Of>(steps: Flushing<Of>): Of {
   return step.value;
 }
 
-async function flush(file: string): Promise<void> {
+/** Waits until all of a file, given as its full path, is on the disk, while everything else goes on. */
+export async function flush(file: string): Promise<void> {
   const open = openSync(file, 'r+');
   try {
     await promisify(fsync)(open);

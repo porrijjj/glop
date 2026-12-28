@@ -1,21 +1,18 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { INSTALLED } from '#backend/cache/sample-extension.ts';
-import { RandomProject } from '#backend/cache/sample.ts';
 import { newId } from '#backend/files/ids.ts';
-import { newProject, put, remove } from '#backend/files/sample.ts';
+import { put } from '#backend/files/sample.ts';
+import { busyDisk } from '#backend/files/sample-disk.ts';
 import { calls } from '#calls/list.ts';
-import { Asking } from './ask-all.ts';
 import { drafts, keepDraft } from './drafts.ts';
-import { Here } from './here.ts';
 import { does } from './list.ts';
+import { bakery } from './sample.ts';
 
 type Turn = readonly [window: string, turn: number];
 const DRAFT = newId();
 
 /** One project, and a folder for whoever uses this computer. */
 function computer() {
-  const [{ root }, home] = [new RandomProject(1), newProject()];
-  const here = new Here([{ id: 'bakery', folder: root }], INSTALLED, home);
+  const { here, asking, end } = bakery();
   const draftsOf = async (by: string) => {
     for await (const now of drafts(here, calls.drafts.takes.parse({ project: 'bakery', by }))) return now.drafts;
     throw new Error('It ended');
@@ -37,11 +34,7 @@ function computer() {
       );
   const write = writeAt('say/eggs');
   const be = async (name: string) => (await does.you(here, { name })).you.id;
-  const end = () => {
-    here.close();
-    [root, home].forEach(remove);
-  };
-  return { here, draftsOf, write, writeAt, be, end };
+  return { here, asking, draftsOf, write, writeAt, be, end };
 }
 let its: ReturnType<typeof computer>;
 beforeEach(() => {
@@ -91,9 +84,8 @@ test('a window never writes over what it does not know, and after 90 days it is 
 });
 
 test('of two edits written apart, the one that was saved is left nowhere, and its words can still come back', async () => {
-  const { here, draftsOf, writeAt, be } = its;
+  const { asking, draftsOf, writeAt, be } = its;
   const by = await be('Mira');
-  const asking = new Asking(here, 'bakery');
   const task = { name: 'Buy eggs lantern-0', by };
   const { comment } = await asking.comment({ ...task, text: 'Six eggs' });
   const { row } = await asking.show({ name: task.name });
@@ -107,4 +99,19 @@ test('of two edits written apart, the one that was saved is left nowhere, and it
   await save('Two eggs');
   expect(await draftsOf(by)).toEqual({});
   expect(await save('Ten eggs')).toBe('Ten eggs');
+});
+
+test('while the disk is busy everything else goes on, and in the end the last words of each window are there', async () => {
+  const { here, draftsOf, write, be } = its;
+  const ann = await be('Ann');
+  await here.look('bakery');
+  const { waiting, letGo } = busyDisk();
+  const first = write(ann, ['a', 1], 'Six');
+  await expect.poll(waiting).toBe(1);
+  const others = [write(ann, ['b', 1], 'Ten'), write(ann, ['a', 2], 'Six eggs'), write(ann, ['b', 2])];
+  expect(await here.ask('bakery', ({ items }) => items.named('bakery'))).toBeUndefined();
+  expect(await draftsOf(ann)).toEqual({});
+  letGo();
+  await Promise.all([first, ...others]);
+  expect(await draftsOf(ann)).toMatchObject({ 'say/eggs': [{ text: 'Six eggs' }] });
 });
