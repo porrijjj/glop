@@ -107,8 +107,14 @@ export class History {
   #move(event: Event<'moved'>, now: StepNow): void {
     const { to, who, given, files = [], supporting = [] } = event;
     now.moves.push({ event, makers: given ? makersOf(madeOf(now), given.files) : [] });
-    if (files.length + supporting.length > 0)
-      now.prints = new Map(withoutLinks([...files, ...supporting]).map(({ path, sha256 }) => [path, sha256]));
+    const listed = [...files, ...supporting];
+    if (listed.length > 0) now.prints = new Map(withoutLinks(listed).map(({ path, sha256 }) => [path, sha256]));
+    // Their order counts too, since the first one is what somebody sees first
+    for (const address of listed.map(addressOf)) {
+      const one = now.attached.get(address);
+      now.attached.delete(address);
+      if (one) now.attached.set(address, one);
+    }
     if (to === 'in review' && who) now.assignee = whoOf(who);
     if (to === 'done') this.had = event.stages;
   }
