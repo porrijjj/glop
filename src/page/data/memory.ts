@@ -11,11 +11,8 @@ import { useProject } from './project.ts';
 const { filters, not, folds, group, sort, under } = find.takes.shape;
 const key = under.unwrap();
 
-/** What records have to have, and what they must not. Until it could be both, only the first was saved. */
-const picks = z.union([
-  z.strictObject({ filters: filters.unwrap(), not: not.unwrap() }),
-  filters.unwrap().transform((before) => ({ filters: before, not: {} })),
-]);
+/** What records have to have, and what they must not. */
+const picks = z.strictObject({ filters: filters.unwrap(), not: not.unwrap() });
 
 /** One thing to remember. What no longer has its form is as if it was never there. */
 interface Memory<T> {
