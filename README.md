@@ -22,15 +22,15 @@
   <img src="docs/images/hero-light.webp" width="100%" alt="The Glopper dashboard showing a list of assets with their statuses, a 3D mushroom model, and two comments pinned to spots on it">
 </picture>
 
-## Standardized asset pipeline &nbsp;<img src="docs/images/slime-puzzled.svg" height="44" alt="">
+## Standardized asset workflow &nbsp;<img src="docs/images/slime-puzzled.svg" height="44" alt="">
 
 Ask an AI for the same thing twice and you get two different results. Glopper takes every asset of a type through the stages and validations set for that type. You define both in an [extension](docs/guides/extending.md).
 
 <picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/pipeline-phone-dark.webp">
-  <source media="(max-width: 600px)" srcset="docs/images/pipeline-phone-light.webp">
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/pipeline-dark.webp">
-  <img src="docs/images/pipeline-light.webp" width="100%" alt="A mushroom and a boat progressing through the Sketch, Build, Carve, and Paint stages">
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/workflow-phone-dark.webp">
+  <source media="(max-width: 600px)" srcset="docs/images/workflow-phone-light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/workflow-dark.webp">
+  <img src="docs/images/workflow-light.webp" width="100%" alt="A mushroom and a boat progressing through the Sketch, Build, Carve, and Paint stages">
 </picture>
 
 ## Visual review &nbsp;<img src="docs/images/slime-points.svg" height="44" alt="">

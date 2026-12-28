@@ -23,3 +23,5 @@
 ["Taste: stage ideas is not in any of its types (biscuit), so remove ideas or add a type that uses it","Taste: choice cakes/tall in tags does not apply to its types (biscuit), so remove cakes/tall or add a matching type"]
 []
 ["Taste: unknown choice cakes/round in tags, so use cakes/nutty, cakes/tall"]
+["Stage fry is not used by any type, so add it to a type or remove it","Taste: an automatic validation needs exactly one tool, so name it in tools","Photo: an assisted validation needs at least one tool, so name it in tools or make it manual","Nut label: unknown tool fork, so use oven, dowel"]
+["Stage fry is not used by any type, so add it to a type or remove it","Taste: tool oven does not cover cake in stage ideas, cake in stage ice, cake in stage pack, biscuit in stage ice, biscuit in stage pack, so add them to the tool or remove them from the validation","Photo: tool oven covers none of its types and stages, so remove it from tools","Nut label: none of its tools covers cake in stage pack, biscuit in stage pack, so add them to one of them or remove them from the validation"]

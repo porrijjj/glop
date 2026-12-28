@@ -2,6 +2,7 @@
 import type { Given } from '#calls/call.ts';
 import type { who } from '#calls/shapes/activity.ts';
 import type { value } from '#calls/shapes/records.ts';
+import type { validation } from '#calls/shapes/workflow.ts';
 import type { Names, Project } from './around.ts';
 
 type Property = Project['properties'][number];
@@ -82,6 +83,13 @@ export class Words {
     const name = 'user' in who ? this.record(who.user) : who.name;
     return who.note === undefined ? name : `${name} (${who.note})`;
   }
+}
+
+/** How a validation is decided. The tools of a manual one only help. */
+export function decidedBy({ method, tools }: Pick<Given<typeof validation>, 'method' | 'tools'>): string {
+  if (tools.length === 0) return method;
+  const names = tools.map(({ id }) => id).join(', ');
+  return `${method} (${names}${method === 'manual' ? ' can help' : ''})`;
 }
 
 /** What to say after a file that isn't what it was. */

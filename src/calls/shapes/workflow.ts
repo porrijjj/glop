@@ -9,6 +9,10 @@ export const validation = z.object({
   id: validationId,
   name: z.string(),
   proves: z.string(),
+  /** What decides it: one tool, somebody after tools have measured, or somebody alone. */
+  method: z.enum(['automatic', 'assisted', 'manual']),
+  /** The tools for that. Those of a manual one only help. */
+  tools: z.array(z.object({ id: toolId, name: z.string() })),
   required: z.boolean(),
   /** A result counts only with a saved file. */
   evidence: z.boolean(),

@@ -52,6 +52,7 @@
       "proves": "Somebody who has not read the script says what happens in each frame.",
       "stages": ["storyboard"],
       "on": ["whole"],
+      "method": "manual",
       "required": true,
       "evidence": false
     }

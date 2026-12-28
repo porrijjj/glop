@@ -98,6 +98,7 @@
       "types": ["single", "loop"],
       "stages": ["listen", "mix", "perform"],
       "on": ["whole"],
+      "method": "manual",
       "required": true,
       "evidence": false
     },
@@ -108,6 +109,8 @@
       "types": ["single", "loop"],
       "stages": ["record", "mix"],
       "on": ["whole"],
+      "method": "automatic",
+      "tools": ["peak-meter"],
       "required": true,
       "evidence": false,
       "files": ["files/peak-good.wav"]
@@ -119,6 +122,8 @@
       "types": ["single", "loop"],
       "stages": ["mix"],
       "on": ["whole"],
+      "method": "assisted",
+      "tools": ["pitch-picture"],
       "required": false,
       "evidence": true
     },
@@ -129,6 +134,8 @@
       "types": ["loop"],
       "stages": ["mix"],
       "on": ["whole"],
+      "method": "assisted",
+      "tools": ["seam-finder"],
       "required": true,
       "evidence": true,
       "files": ["files/seam-good.png", "files/seam-bad.png"]
@@ -141,6 +148,7 @@
       "stages": ["mix"],
       "filter": { "tags": "noises/footstep" },
       "on": ["whole"],
+      "method": "manual",
       "required": true,
       "evidence": false
     }
@@ -196,6 +204,15 @@
     }
   },
   "tools": [
+    {
+      "id": "peak-meter",
+      "name": "Peak meter",
+      "use": "Finds the loudest moment of a noise and compares it with the limit.",
+      "types": ["single", "loop"],
+      "stages": ["record", "mix"],
+      "args": "NOISE",
+      "run": ["uv", "run", "--no-project", "./tools/made_up.py"]
+    },
     {
       "id": "layer-mixer",
       "name": "Layer mixer",

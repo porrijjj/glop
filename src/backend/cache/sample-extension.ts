@@ -62,6 +62,7 @@ export const EXTENSION = {
       types: ['cake'],
       stages: ['bake'],
       on: ['part'],
+      method: 'manual',
       required: true,
       evidence: false,
     },

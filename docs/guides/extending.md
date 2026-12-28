@@ -59,11 +59,13 @@ Add these lists to `extension.json` in any order:
 "validations": [{
   "id": "far-away", "name": "Clear from far away",
   "proves": "Its colors can be told apart when it is 32 pixels wide.",
-  "stages": ["cloth"], "on": ["whole", "part"], "required": true, "evidence": true
+  "stages": ["cloth"], "on": ["whole", "part"], "method": "manual", "required": true, "evidence": true
 }]
 ```
 
 - A validation says what has to be true, clearly enough that two people reach the same result. Set `evidence` to ask for a file that shows it.
+- `method` sets how the validation is decided: `automatic` means the single tool in `tools` decides; `assisted` means the tools in `tools` measure and someone decides; `manual` means someone decides, and `tools` can optionally list tools that help.
+- Split a validation that is partly automatic into two, so a pass from a tool never covers something nobody inspected.
 - `choices` adds tags to the **Tags** property. Outside `choices`, prefix each tag with your extension ID, such as `flags/torn`.
 - `filter` limits a property or choice to specific asset types. Without it, any asset can use it, including assets from other extensions.
 - By default, a validation or tool applies to every matching asset type in your extension, never to asset types from another extension. Add `"types": ["banner"]` to limit it to the ones you name.

@@ -53,3 +53,7 @@ export function firstOf(type: StagedType): Stage[] {
   const needed = neededIn(type);
   return needed.length > 0 ? needed : type.stages.slice(0, 1);
 }
+
+/** What the records of some of them are. */
+export const recordsIn = ({ id, types }: Extension, some: readonly string[]) =>
+  types.filter((type) => some.includes(type.id)).map((type) => recordOf(id, type));

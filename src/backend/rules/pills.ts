@@ -18,7 +18,9 @@ const PLAIN = 'gray';
 export const OWN = {
   stage: 'violet',
   needed: 'teal',
+  // No card has both
   'file-type': 'pink',
+  method: 'pink',
   // Both show the same types
   'asset-type': 'lime',
   'applies-to': 'lime',

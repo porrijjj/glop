@@ -36,6 +36,8 @@ interface FindingProps {
   look?: ReactNode;
   /** What it is about, and all of that when it was too much to say here. */
   of?: { says: string; all?: string };
+  /** How it is decided, always on a line of its own. */
+  how?: string;
   /** What was found, in one line until it is open. */
   says?: ReactNode;
   /** Left out when nothing is behind it, and then it is only read. */
@@ -45,11 +47,11 @@ interface FindingProps {
   children?: ReactNode;
 }
 
-export function Finding({ name, look = name, of, says, fold, instead = false, children }: FindingProps) {
+export function Finding({ name, look = name, of, how, says, fold, instead = false, children }: FindingProps) {
   const open = fold?.open === true;
   return (
     <article className={`finding rounded-2 text-3 ${fold ? 'hover:bg-sunk' : ''}`}>
-      <h4 className="flex flex-wrap items-baseline gap-x-2 font-3">
+      <h4 className="flex flex-wrap content-start items-baseline gap-x-2 font-3">
         {fold ? (
           <Fold {...fold} name={name} row>
             {look}
@@ -62,6 +64,7 @@ export function Finding({ name, look = name, of, says, fold, instead = false, ch
             {of.says}
           </span>
         )}
+        {how !== undefined && <span className="above basis-full text-1 font-1 text-soft">{how}</span>}
       </h4>
       {!(open && instead) && (
         <div className={`${open ? '' : 'text-soft'} ${fold && !open ? 'line-clamp-closed self-start' : ''}`}>

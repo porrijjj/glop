@@ -1,6 +1,6 @@
 /** The choice properties that the rules of an extension ask a record about. No rule knows which they are. */
 import { asksIn, fitsIn } from './filters.ts';
-import { idsOf } from './lists.ts';
+import { idsOf, orUse } from './lists.ts';
 import { isFor, valueProblems } from './properties.ts';
 import { hasType } from './definitions.ts';
 import type { StagedWork, StagedType, Choice, ChoiceProperty, Extension, Fitting, Stage, Whose } from './shapes.ts';
@@ -74,4 +74,8 @@ export const typesWith = (property: ChoiceProperty, types: readonly Whose[]): Wh
 export const askable = ({ properties }: Extension, id: string): ChoiceProperty | undefined =>
   properties.find((one) => one.id === id);
 
-export const askableIds = ({ properties }: Extension): string[] => idsOf(properties);
+const askableIds = ({ properties }: Extension): string[] => idsOf(properties);
+
+/** What to say of a property that nothing can ask for. */
+export const unaskable = (extension: Extension, property: string) =>
+  `${property} is not a saved choice property for the types of ${extension.name}${orUse(askableIds(extension), ', and none are defined. Remove it')}`;
