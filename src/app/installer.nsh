@@ -55,8 +55,17 @@ Var heldApp
   ${StdUtils.ExecShellAsUser} $0 "$INSTDIR\${APP_EXECUTABLE_FILENAME}" "open" "--not-updated=${WHY}"
 !macroend
 
+; The one of `updating.cs`, which would go on saying that Glopper opens again
+!macro closeSmallWindow
+  FindWindow $0 "" "Updating Glopper${U+2026}"
+  ${if} $0 != 0
+    SendMessage $0 ${WM_CLOSE} 0 0 /TIMEOUT=2000
+  ${endIf}
+!macroend
+
 ; Once no Glopper can start any more. Only a box without /SD shows in an update too, and nobody would know otherwise
 !macro sayBroken
+  !insertmacro closeSmallWindow
   MessageBox MB_OK|MB_ICONSTOP|MB_TOPMOST|MB_SETFOREGROUND "Glopper could not be updated and cannot start right now. Your projects and settings are safe. To fix this, download the installer from https://github.com/porrijjj/glopper/releases and run it."
 !macroend
 

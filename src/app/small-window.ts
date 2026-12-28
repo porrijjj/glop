@@ -1,0 +1,41 @@
+/** The small window that says that Glopper is updating. It takes the place of this one while that is closed. */
+import { copyFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { app, type BrowserWindow, screen } from 'electron';
+import { spawn } from '#backend/calls/at-home.ts';
+import { APP } from '#scripts/made.ts';
+import { INK, LINE, RAISED, SOFT } from './colors.ts';
+
+const NAME = 'updating.exe';
+
+interface Small {
+  readonly show: () => void;
+  /** For when this one stays open. */
+  readonly drop: () => void;
+}
+const quiet = () => {};
+const NONE: Small = { show: quiet, drop: quiet };
+
+/**
+ * Starts it on the same screen, where nobody sees it yet. `folder` is where a copy of it can lie, since no file of the app
+ * may be in use then. Without it an update still works, such as on a full disk.
+ */
+export function smallWindow(window: BrowserWindow, folder: string): Small {
+  if (!window.isVisible()) return NONE; // as in a test
+  const { workArea, scaleFactor } = screen.getDisplayMatching(window.getBounds());
+  const { x, y, width, height } = screen.dipToScreenRect(null, workArea);
+  const middle = [x + width / 2, y + height / 2].map(Math.round);
+  const colors = [RAISED(), LINE(), INK(), SOFT()];
+  const program = join(folder, NAME);
+  try {
+    copyFileSync(join(process.resourcesPath, NAME), program);
+  } catch {
+    return NONE;
+  }
+  const words = [app.getPath('exe'), APP, ...middle, scaleFactor, ...colors].map(String);
+  const its = spawn(program, words, { cwd: folder, detached: true, stdio: ['pipe', 'ignore', 'ignore'] });
+  its.on('error', quiet);
+  its.stdin.on('error', quiet);
+  its.unref();
+  return { show: () => its.stdin.end('\n'), drop: () => its.stdin.end() };
+}

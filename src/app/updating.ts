@@ -4,12 +4,12 @@
  */
 import { existsSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
-import { app, type BrowserWindow, ipcMain } from 'electron';
-import type { NsisUpdater } from 'electron-updater';
+import { ipcMain } from 'electron';
 import { VERSION } from '#backend/calls/at-home.ts';
 import type { Update } from '#calls/app.ts';
-import { before as shape, type Before, leaveBefore, takeBefore } from './before.ts';
+import { before as shape, type Before, takeBefore } from './before.ts';
 import { LOOK, RESTART, UNFINISHED, UPDATE } from './bridge.ts';
+import { type Closing, install } from './installing.ts';
 import { isPage } from './ours.ts';
 import { type Download, FROM, isWhole, kept, updater } from './updater.ts';
 
@@ -27,11 +27,8 @@ const UNKNOWN = 'Try again, or download it from https://github.com/porrijjj/glop
 const damaged = (version: string) =>
   `The downloaded update for Glopper ${version} is missing or corrupted, so it needs to be downloaded again.`;
 
-interface Asking {
+interface Asking extends Closing {
   readonly home: string;
-  readonly window: BrowserWindow;
-  /** Closes the window once everything in it is kept. Gives whether it did. */
-  readonly close: () => Promise<boolean>;
   /** What the installer says when it opens this one again. */
   readonly stopped: string | undefined;
 }
@@ -43,10 +40,11 @@ type Found = { readonly version: string; readonly download?: Download } | null;
 /** One that somebody wanted and didn't get. */
 type Failed = Update['stopped'];
 
+type Its = ReturnType<typeof updater>;
 const quiet = () => {};
 
 class Updates {
-  readonly #its: NsisUpdater;
+  readonly #its: Its;
   readonly #asking: Asking;
   /** The one that the installer didn't install. */
   #stopped: Failed;
@@ -57,7 +55,7 @@ class Updates {
   #looking: Promise<string | undefined> | undefined;
   #isRestarting = false;
 
-  constructor(its: NsisUpdater, asking: Asking, before: Before | undefined) {
+  constructor(its: Its, asking: Asking, before: Before | undefined) {
     this.#its = its;
     this.#asking = asking;
     if (before && before.version !== VERSION)
@@ -129,13 +127,8 @@ class Updates {
       void this.look();
       return;
     }
-    if (await this.#asking.close()) {
-      leaveBefore({ version, unfinished });
-      this.#its.once('error', () => {
-        app.relaunch(); // Windows didn't start it
-      });
-      this.#its.install(true, true); // without a window, and it waits until the app has ended, as always when its window is closed
-    } else this.#isRestarting = false;
+    await install(this.#its, this.#asking, download.file, { version, unfinished });
+    this.#isRestarting = false;
   }
 }
 

@@ -11,9 +11,9 @@ export const ICON = 'icon.ico';
 export const BESIDE = join(import.meta.dirname, '../dist/app-beside');
 
 /** With the compiler that every Windows has. */
-function compile(source: string, program: string): void {
+function compile(source: string, program: string, ...more: readonly string[]): void {
   const compiler = join(process.env['SystemRoot'] ?? '', 'Microsoft.NET/Framework64/v4.0.30319/csc.exe');
-  const words = ['-nologo', '-optimize', '-warnaserror', `-win32icon:${join(BESIDE, ICON)}`];
+  const words = ['-nologo', '-optimize', '-warnaserror', `-win32icon:${join(BESIDE, ICON)}`, ...more];
   const from = join(import.meta.dirname, '../src/app', source);
   const { status, stdout } = spawnSync(compiler, [...words, `-out:${join(BESIDE, program)}`, from], {
     encoding: 'utf8',
@@ -29,4 +29,5 @@ export async function fill(from?: string): Promise<void> {
   await putNode(BESIDE);
   compile('command.cs', 'glopper.exe');
   compile('on-path.cs', 'on-path.exe');
+  compile('updating.cs', 'updating.exe', '-target:winexe', `-resource:${join(BESIDE, ICON)},${ICON}`);
 }

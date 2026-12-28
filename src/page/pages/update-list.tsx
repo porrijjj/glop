@@ -25,6 +25,7 @@ export function List({ glopper: { ready, coming, why }, extensions }: ListProps)
   const going = useUpdates();
   const isRunning = useUpdatingAll();
   const newest = ready ?? coming;
+  const isAlone = extensions.length === (newest ? 0 : 1); // then the button says how far it is
   return (
     <Entries>
       {newest && (
@@ -32,14 +33,21 @@ export function List({ glopper: { ready, coming, why }, extensions }: ListProps)
           name="Glopper"
           version={newest.version}
           repo={GLOPPER}
-          running={coming ? DOWNLOADING : isRunning ? UPDATING : undefined}
-          failed={why}
+          running={coming ? DOWNLOADING : isRunning && !isAlone ? UPDATING : undefined}
+          failed={isRunning ? undefined : why}
         />
       )}
       {extensions.map((one) => {
         const { isUpdating, failure } = going(one);
         const running = isUpdating || (isRunning && ready) ? UPDATING : undefined;
-        return <Row key={one.id} {...one} running={running} failed={failure?.why} />;
+        return (
+          <Row
+            key={one.id}
+            {...one}
+            running={isAlone ? undefined : running}
+            failed={running ? undefined : failure?.why}
+          />
+        );
       })}
     </Entries>
   );
@@ -99,6 +107,6 @@ const Row = ({ name, version, repo, running, failed }: RowProps): ReactNode => (
   <Entry
     name={name}
     quiet={<Facts all={[`Version ${version}`, <WhatsNew key="new" repo={repo} />, running]} />}
-    notice={<Failed why={running === UPDATING ? undefined : failed} />}
+    notice={<Failed why={failed} />}
   />
 );
