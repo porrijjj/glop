@@ -29,14 +29,14 @@ const KEPT = [memory.search, memory.filters, memory.folds, memory.group, memory.
 /** What somebody chooses in a view is kept where the page keeps it for any tab, and is gone with this one. */
 function useListed(place: string, start: Has): Listed {
   const [words = ''] = useMemory(memory.search, place);
-  const [filters] = useMemory(memory.filters, place);
+  const [picks] = useMemory(memory.filters, place);
   const [folds] = useMemory(memory.folds, place);
   const [group] = useMemory(memory.group, place);
   const [order] = useMemory(memory.order, place);
   const [view = start.view] = useMemory(memory.view, place);
   const [screens] = useState<Listed['screens']>(() => new Map());
   useLayoutEffect(() => {
-    if (start.filters) memory.filters.remember(PROJECT, place, filtersOf(start.filters));
+    if (start.filters) memory.filters.remember(PROJECT, place, { filters: filtersOf(start.filters), not: {} });
     if (start.words !== undefined) memory.search.remember(PROJECT, place, start.words);
     if (start.closed) {
       const closed = start.closed.map((one) => ({ key: keyOf(one), open: false }));
@@ -48,8 +48,8 @@ function useListed(place: string, start: Has): Listed {
     };
   }, [place, start]);
   return useMemo(
-    () => listed(findIn({ ...start, view }, { words, filters, folds: folds ?? [], group, order }), screens),
-    [start, view, words, filters, folds, group, order, screens],
+    () => listed(findIn({ ...start, view }, { words, picks, folds: folds ?? [], group, order }), screens),
+    [start, view, words, picks, folds, group, order, screens],
   );
 }
 

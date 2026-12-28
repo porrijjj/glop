@@ -24,6 +24,9 @@ export type About = NonNullable<Answer['about']>;
  */
 export type Found = Answer & { asked: Asked };
 
+/** What records have to have, and what they must not, by the property. */
+export type Picks = Pick<Found['uses'], 'filters' | 'not'>;
+
 /** Lines under one heading, up to but without `to`. */
 export interface Stretch {
   under: Group['key'];

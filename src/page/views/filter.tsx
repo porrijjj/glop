@@ -1,11 +1,11 @@
 /** The menu that filters a tab, and the filters that are on. */
 import type { Offers } from '#page/data/choices.ts';
-import type { Found } from '#page/data/lines.ts';
+import type { Found, Picks } from '#page/data/lines.ts';
 import { memory, useMemory } from '#page/data/memory.ts';
 import { Chip } from '#page/pieces/chip.tsx';
 import { Resettable } from '#page/pieces/joined.tsx';
 import { Menu } from '#page/pieces/menu.tsx';
-import { filterRows, filtersOf, sameFilters, type Filter } from './filters.ts';
+import { filterRows, filtersOf, sameFilters, unticked, type Filter } from './filters.ts';
 import { roomAt } from './lay-out.ts';
 import { useSetupById } from './named.ts';
 
@@ -14,12 +14,18 @@ export function useFilters(place: string, found: Found, offers: Offers) {
   const [chosen, choose] = useMemory(memory.filters, place);
   const { asked, starts } = found;
   // An answer can let go of some that no longer fit. Until it is here, it is what was chosen
-  const wanted = chosen ?? starts.filters;
-  const uses = sameFilters(asked.filters ?? starts.filters, wanted) ? found.uses.filters : wanted;
-  const onFilter = (to: Found['uses']['filters']) => choose(sameFilters(to, starts.filters) ? undefined : to);
+  const wanted = chosen ?? starts;
+  const { filters = starts.filters, not = starts.not } = asked;
+  const now = sameFilters({ filters, not }, wanted) ? found.uses : wanted;
+  // One that is turned around stays so, also with nothing ticked
+  const uses = { filters: now.filters, not: { ...unticked(wanted.not), ...now.not } };
+  const onFilter = (to: Picks) => {
+    const isTurned = Object.values(to.not).some((choices) => choices.length === 0);
+    choose(sameFilters(to, starts) && !isTurned ? undefined : to);
+  };
   return {
     filters: filtersOf({ byId, offers, uses, onFilter }),
-    onReset: sameFilters(uses, starts.filters) ? undefined : () => choose(),
+    onReset: sameFilters(uses, starts) ? undefined : () => choose(),
   };
 }
 
@@ -58,7 +64,7 @@ export function FilterMenu({ filters, on, step, onReset }: FilterMenuProps) {
 }
 
 export function OnChip({
-  filter: { property, says, rows, onRemove },
+  filter: { property, way, says, rows, onRemove },
   onRemoved,
 }: {
   filter: Filter;
@@ -71,7 +77,7 @@ export function OnChip({
   };
   return (
     <span className="flex-none">
-      <Chip name={name} {...(icon !== undefined && { icon })} says={says} rows={rows} onRemove={remove} />
+      <Chip name={name} {...(icon !== undefined && { icon })} way={way} says={says} rows={rows} onRemove={remove} />
     </span>
   );
 }

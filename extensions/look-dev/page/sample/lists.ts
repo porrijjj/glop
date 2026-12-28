@@ -19,7 +19,8 @@ type Uses = Found['uses'];
 /** What somebody has chosen in it. */
 export interface Chosen {
   words: string;
-  filters: Uses['filters'] | undefined;
+  /** What records have to have, and what they must not. */
+  picks: Pick<Uses, 'filters' | 'not'> | undefined;
   folds: readonly { key: string; open: boolean; all?: boolean | undefined }[];
   group: string | undefined;
   order: { by: string; down: boolean } | undefined;
@@ -104,26 +105,30 @@ const widestOf = (rows: readonly Row[], columns: readonly string[]) =>
     }),
   );
 
-const matches = (row: Row, words: string, filters: Uses['filters']) =>
+const hasOneOf = (row: Row, id: string, picked: readonly unknown[]) =>
+  valuesOf(row, id).some((one) => picked.includes(one));
+
+const matches = (row: Row, words: string, { filters, not }: NonNullable<Chosen['picks']>) =>
   words
     .toLowerCase()
     .split(' ')
     .every((word) => `${row.name} ${row.about ?? ''}`.toLowerCase().includes(word)) &&
-  Object.entries(filters).every(([id, picked]) => valuesOf(row, id).some((one) => picked.some((pick) => pick === one)));
+  Object.entries(filters).every(([id, picked]) => hasOneOf(row, id, picked)) &&
+  !Object.entries(not).some(([id, picked]) => hasOneOf(row, id, picked));
 
 /** The answer to what somebody asked for in a tab. */
-export function findIn(start: Start, { words, filters, folds, group: picked, order }: Chosen): Found {
+export function findIn(start: Start, { words, picks, folds, group: picked, order }: Chosen): Found {
   const { view, types, columns = [], nests = false, always = [], records } = start;
   const all = records.map(recordOf);
-  const starts = { filters: {}, group: start.group ?? 'none', sort: 'at', down: true };
+  const starts = { filters: {}, not: {}, group: start.group ?? 'none', sort: 'at', down: true };
   const uses = {
-    filters: filters ?? {},
+    ...(picks ?? { filters: {}, not: {} }),
     group: picked ?? starts.group,
     sort: order?.by ?? starts.sort,
     down: order?.down ?? starts.down,
   };
   const rows = sorted(
-    all.filter((row) => matches(row, words, uses.filters)),
+    all.filter((row) => matches(row, words, uses)),
     uses.sort,
     uses.down,
   );
@@ -152,7 +157,7 @@ export function findIn(start: Start, { words, filters, folds, group: picked, ord
     lines: groups.flatMap(({ lines }) => lines),
     names,
   });
-  return { ...found, asked: { project: PROJECT, view, ...(filters && { filters }) } };
+  return { ...found, asked: { project: PROJECT, view, ...picks } };
 }
 
 export const listed = (found: Found, screens: Listed['screens'] = new Map()): Listed => ({
@@ -168,7 +173,7 @@ type Happened = { id: string; at: string } & Record<string, unknown>;
 /** What happened, under its days. */
 export function logOf(events: readonly Happened[]): Listed {
   const days = [...new Set(events.map(({ at }) => at.slice(0, 10)))];
-  const uses = { filters: {}, group: 'none', sort: 'when', down: true };
+  const uses = { filters: {}, not: {}, group: 'none', sort: 'when', down: true };
   const found = find.gives.parse({
     version: '1',
     count: events.length,

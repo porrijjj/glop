@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Chip, several } from '#page/for-pieces.ts';
+import { Chip, several, type Way } from '#page/for-pieces.ts';
 import { propertyOf } from '#extensions/look-dev/page/sample/setup.ts';
 import { ASSETS } from '#extensions/look-dev/page/sample/tabs.ts';
 import { type Has, Tools } from '#extensions/look-dev/page/sample/whole.tsx';
@@ -10,12 +10,13 @@ const nameOf = (id: string) => STAGES.find((one) => one.id === id)?.name ?? id;
 
 function OnFilter() {
   const [picked, setPicked] = useState<readonly string[]>(['build', 'paint']);
+  const [way, onTurn] = useState<Way>('is not');
   if (picked.length === 0) return <p className="quiet">Removed.</p>;
-  const rows = several({ options: STAGES, picked, onPick: setPicked, every: 'Any' });
+  const rows = several({ options: STAGES, picked, onPick: setPicked, every: 'Any', turn: { way, onTurn } });
   const says = picked.map(nameOf).join(', ');
   return (
     <div className="side-by-side">
-      <Chip name="Stage" icon="stage" says={says} rows={rows} onRemove={() => setPicked([])} />
+      <Chip name="Stage" icon="stage" way={way} says={says} rows={rows} onRemove={() => setPicked([])} />
     </div>
   );
 }

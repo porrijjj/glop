@@ -1,5 +1,6 @@
 /** What a menu lets you choose, and in a few words what is chosen. */
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+import type { Either } from './either.tsx';
 import type { IconName } from './icons.ts';
 import type { Tone } from './tone.ts';
 
@@ -35,6 +36,8 @@ export interface MenuRows {
   /** `one` closes when you choose, `several` stays open to tick more, `plain` has nothing to choose from, and `deeds` does something
    * and closes. */
   kind: 'plain' | 'deeds' | 'one' | 'several';
+  /** What turns the whole menu around, above everything else. */
+  turn?: ComponentProps<typeof Either>;
   /** The row for all or for none, above a line. */
   first?: MenuRow;
   rows: readonly MenuRow[];
@@ -57,16 +60,25 @@ export const one = ({ options, picked, onPick, none }: One): MenuRows => ({
   }),
 });
 
+/** The two ways of a filter, as its switch and every other place says them. */
+export type Way = 'is' | 'is not';
+const WAYS = [
+  { id: 'is', name: 'is' },
+  { id: 'is not', name: 'is not' },
+];
+
 interface Several {
   /** What it is called when nothing is ticked, which means all of them. */
   every: string;
   options: readonly Choice[];
   picked: readonly string[];
   onPick: (picked: string[]) => void;
+  /** Turns it around: then it is about having none of what is ticked. */
+  turn?: { way: Way; onTurn: (way: Way) => void };
 }
 
 /** Any of some. A heading ticks all that stand under it. */
-export function several({ every, options, picked, onPick }: Several): MenuRows {
+export function several({ every, options, picked, onPick, turn }: Several): MenuRows {
   const tick = (ids: readonly string[]) => {
     const on = ids.every((id) => picked.includes(id));
     const others = picked.filter((id) => !ids.includes(id));
@@ -79,7 +91,19 @@ export function several({ every, options, picked, onPick }: Several): MenuRows {
     const head = { id: `heading ${heading.id}`, name: heading.name, heads: true, ...tick(own) };
     return [...(options[i - 1]?.heading?.id === heading.id ? [] : [head]), { ...row, under: true }];
   });
-  return { kind: 'several', first: { id: '', name: every, on: picked.length === 0, onChoose: () => onPick([]) }, rows };
+  return {
+    kind: 'several',
+    ...(turn && {
+      turn: {
+        label: 'Is or is not',
+        options: WAYS,
+        picked: turn.way,
+        onPick: (id) => turn.onTurn(id === 'is' ? 'is' : 'is not'),
+      },
+    }),
+    first: { id: '', name: every, on: picked.length === 0, onChoose: () => onPick([]) },
+    rows,
+  };
 }
 
 /** One or two names, or the first and how many more. */

@@ -28,7 +28,15 @@ export function Toolbar({ place, keeps, found, offers, views, view, onView }: Pr
   const after = `${count === of ? '' : ` of ${of}`}${things.after(of)}`;
 
   const on = filters.filter(({ says }) => says !== '');
-  const says = [count, after, filters.length, ...on.map((one) => one.says), !onReset, group === undefined, !order];
+  const says = [
+    count,
+    after,
+    filters.length,
+    ...on.map((one) => `${one.way} ${one.says}`),
+    !onReset,
+    group === undefined,
+    !order,
+  ];
   const { ref, step } = useGivingWay(says.join('\n'));
   const all = useRef<HTMLDivElement>(null);
   const toFilter = () => all.current?.querySelector<HTMLElement>('[aria-haspopup]')?.focus();
