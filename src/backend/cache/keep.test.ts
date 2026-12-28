@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import type { Calculation } from './calculation.ts';
 import { Database } from './database.ts';
 import type { Item } from './item.ts';
 import { Keep } from './keep.ts';
@@ -6,16 +7,26 @@ import { linkFacts } from './link-names.ts';
 import { Random } from './random.ts';
 import { setupWith } from './sample-extension.ts';
 
-const { GLOPPER_SEED = '7', GLOPPER_ROUNDS = '300' } = process.env;
+const { GLOPPER_SEED = '7', GLOPPER_ROUNDS = '600' } = process.env;
 
 const random = new Random(Number(GLOPPER_SEED));
-const IDS = ['ann', 'bo', 'cy', 'eggs', 'milk', 'flour', 'lantern', 'ginger'];
-
 const WORK = ['epic', 'task', 'asset'] as const;
+const USERS = ['ann', 'bo', 'cy'];
+/** What each of the others mostly is, so that most of what they name fits. */
+const MOSTLY: Record<string, (typeof WORK)[number]> = {
+  eggs: 'epic',
+  milk: 'epic',
+  flour: 'task',
+  lantern: 'asset',
+  ginger: 'task',
+};
+const IDS = [...USERS, ...Object.keys(MOSTLY)];
 const SAVED = { epic: 'saved', task: 'saved', asset: 'saved' } as const;
-/** Glopper's own, and more of every kind that ask about those and about one another. */
-const { calculations, notices } = setupWith([
+type Definition = Parameters<typeof setupWith>[0][number];
+/** More than Glopper's own, of every kind, that ask about those and about one another. */
+const OWN: readonly Definition[] = [
   { id: 'keeps', name: 'Keeps', kind: 'record', of: ['user', 'asset'], types: SAVED, several: [...WORK] },
+  { id: 'friend', name: 'Friend', kind: 'user', others: true, types: SAVED },
   { id: 'size', name: 'Size', kind: 'number', types: SAVED },
   {
     id: 'read',
@@ -66,30 +77,71 @@ const { calculations, notices } = setupWith([
     types: { user: { values: { by: 'keepers', property: 'size' } } },
   },
   {
+    id: 'held',
+    name: 'Held',
+    kind: 'record',
+    of: ['user', 'asset'],
+    several: ['epic'],
+    types: { epic: { values: { by: 'epic', property: 'keeps' } } },
+  },
+  {
+    id: 'lead',
+    name: 'Lead',
+    kind: 'user',
+    several: ['task'],
+    types: { task: { values: { through: 'epic', property: 'assignee' } } },
+  },
+  {
+    id: 'led',
+    name: 'Led',
+    kind: 'number',
+    types: {
+      user: { count: { by: 'lead' } },
+      task: { count: { through: 'lead' } },
+      asset: { count: { through: 'friend' } },
+    },
+  },
+  {
     id: 'unanswered',
     name: 'Unanswered',
     kind: 'share',
     types: { task: { share: { in: 'comments', done: { resolved: true } } } },
   },
-]);
+];
+/** What some of them say after somebody changed that. */
+const OTHER: Record<string, Partial<Definition>> = {
+  lead: { types: { task: { values: { through: 'epic', property: 'keepers' } } } },
+  led: { types: { user: { count: { by: 'keepers' } }, task: { count: { through: 'epic' } } } },
+  sizes: { types: { user: { values: { by: 'lead', property: 'size' } } } },
+};
+const setups = [OWN, OWN.map((one) => Object.assign({}, one, OTHER[one.id]))].map((all) => setupWith(all));
 const some = (field: string, from: readonly string[]) =>
   random.below(3) === 0 ? {} : { [field]: random.one([...from, 'gone']) };
 
+/** Mostly one of those that fit. */
+const fitting = (field: string, from: readonly string[]) =>
+  random.below(5) === 0 ? some(field, IDS) : { [field]: random.one(from) };
+
 /** Anybody can name anybody, also themselves, so there are loops and names of the wrong type. */
 function anItem(id: string): Item {
-  const name = `${id} ${random.below(2)}`;
-  const isUser = random.below(8) > 0 === IDS.indexOf(id) < 3;
-  const type = isUser ? 'user' : random.one(['epic', 'task', 'asset']);
+  const name = `${random.below(3)} ${id}`; // so that another name also has another place in a list
+  const isOdd = random.below(8) === 0;
+  const isUser = isOdd !== USERS.includes(id);
+  const type = isUser ? 'user' : ((isOdd ? undefined : MOSTLY[id]) ?? random.one(WORK));
   const category = random.one(['to-do', 'in-progress', 'done', 'canceled'] as const);
   const at = `2026-01-0${1 + random.below(9)}T10:00:00.000Z`;
   const comments = [{ resolved: random.below(2) === 0 }];
-  const steps = [{ workflow: random.one(['done', 'in progress', 'waiting']), ...some('by', IDS.slice(0, 3)) }];
+  const steps = [{ workflow: random.one(['done', 'in progress', 'waiting']), ...some('by', USERS) }];
   const link = `https://example.org/${random.below(3)}`;
   const names = isUser
-    ? some('manager', IDS.slice(0, 3))
-    : { ...some('assignee', IDS), ...(type === 'asset' ? some('epics', IDS) : some('epic', IDS)) };
+    ? some('manager', USERS)
+    : { ...fitting('assignee', USERS), ...fitting(type === 'asset' ? 'epics' : 'epic', ['eggs', 'milk']) };
   const held = [random.one([...IDS, 'gone']), random.one(IDS)];
-  const refers = [{ property: 'keeps', called: 'Keeps', of: ['user', 'asset'], others: false, all: held }];
+  const refers = [
+    { property: 'keeps', called: 'Keeps', of: ['user', 'asset'], others: false, all: held },
+    // This can also be the name of somebody who isn't there, and then somebody comes who has it as their ID
+    { property: 'friend', called: 'Friend', of: ['user'], others: true, all: [random.one(IDS)] },
+  ];
   const status = isUser ? {} : { status: { id: category, category }, at, detail: { comments, steps } };
   return {
     id,
@@ -114,33 +166,42 @@ function anItem(id: string): Item {
 const all = (db: Database) => ({
   items: db.all('select id, worked from items order by id'),
   facts: db.all('select id, property, place, value from facts join items using (n) order by id, property, place'),
+  naming: db.all('select id, property, named, counts from naming join items using (n) order by id, property, named'),
+});
+
+/** What is left of a deleted one, which keeps its type. */
+const deleted = ({ facts: _facts, own: _own, ...item }: Item): Item => ({
+  ...item,
+  kind: 'deleted',
+  facts: {},
+  own: { name: item.name, row: {}, names: {}, isDeleted: true },
 });
 
 /** Puts one in, or takes one out. */
 function change(keep: Keep, items: Map<string, Item>): void {
   const id = random.one(IDS);
-  if (random.below(6) === 0) {
+  if (random.below(12) === 0) {
     items.delete(id);
     keep.only(id, new Set());
     return;
   }
-  const item = anItem(id);
+  const item = random.below(12) === 0 ? deleted(anItem(id)) : anItem(id);
   items.set(id, item);
   keep.put(item);
 }
 
-/** Somebody can add or take out a definition at any time. */
-const defined = (now: typeof calculations) =>
-  random.below(5) === 0 ? calculations.filter(() => random.below(4) > 0) : now;
+/** Somebody can add, change or take out a definition at any time. */
+const defined = (now: readonly Calculation[]) =>
+  random.below(5) === 0 ? random.one(setups).calculations.filter(() => random.below(10) > 0) : now;
 
 test('nothing is wrong with these definitions', () => {
-  expect(notices).toEqual([]);
+  expect(setups.flatMap(({ notices }) => notices)).toEqual([]);
 });
 
 test('one change comes to the same as working out everything', () => {
   const db = new Database();
   const items = new Map<string, Item>();
-  let used = calculations;
+  let used: readonly Calculation[] = [];
   for (let n = 0; n < Number(GLOPPER_ROUNDS); n += 1) {
     used = defined(used);
     const keep = new Keep(db, used);

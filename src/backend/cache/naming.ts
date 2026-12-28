@@ -70,6 +70,11 @@ export class Naming {
   takeOut(item: number, property: string): void {
     this.#db.run('delete from naming where n = ? and property = ?', item, property);
   }
+  /** Names again for a property whom each item names, and nobody whom one only named before. */
+  again(property: string): void {
+    this.#db.run('delete from naming where property = ?', property);
+    this.name([property]);
+  }
   takeOutAll(): void {
     this.#db.run('delete from naming');
   }
