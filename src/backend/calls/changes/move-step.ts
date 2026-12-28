@@ -14,8 +14,11 @@ export function moveStep(now: Before, takes: TakesOf<'move'>, all: Change): Retu
   const own = stepCalled(now, takes, 'move');
   const { saved, key, step } = own;
   const { id: to } = choose(byHand, takes.status, 'a status of a stage');
-  if (step.moved === to) return shownStep(saved.id, key, false);
-  const event = { what: 'moved', ...signedIfKnown(now, takes), step: key, to } as const;
+  // Other files need somebody to say again that it is done
+  if (step.moved === to && (to !== 'done' || step.finished)) return shownStep(saved.id, key, false);
+  const handIn = own.history.judged(key)?.names.hand_in;
+  const about = { step: key, to, ...(handIn !== undefined && { hand_in: handIn }) };
+  const event = { what: 'moved', ...signedIfKnown(now, takes), ...about } as const;
   const after = addEvent(now, own, { event, id: undefined, fresh: [] }, all);
   if (to === 'done') refuseUndone(own, after);
   return shownStep(saved.id, key, true);

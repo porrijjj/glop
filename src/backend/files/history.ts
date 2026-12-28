@@ -264,6 +264,7 @@ export class History {
       ...(handIn?.attachments && { attachments: handIn.attachments }),
       ...(report && { report }),
       ...(moved && { moved: moved.to }),
+      ...(moved?.to === 'done' && this.#works.get(moved.hand_in ?? '') === work && { finished: true as const }),
     };
   }
 

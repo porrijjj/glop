@@ -28,7 +28,7 @@ const wordsOf = (result: Saying) => {
 export const isSame = (one: Saying, other: Saying) => wordsOf(one) === wordsOf(other);
 
 /** Whether whoever gave a review may give one. */
-export type MayReview = (review: Pick<Review, 'who' | 'kind'>) => boolean;
+export type MayReview = (review: Pick<Review, 'who'>) => boolean;
 type Saw = ReadonlySet<string>;
 interface Listed extends Found {
   /** All about the same. */

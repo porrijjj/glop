@@ -49,24 +49,33 @@ const byHand = ({ moved, files, live = [] }: Step): WorkflowProgress =>
 
 /**
  * What the files and the report of a step come to when it waits for nothing. It is done while its approvals cover what is
- * required today. Nothing in the record is wrong when they don't, so it is never refused.
+ * required today, and one that was finished without an approval while nothing is required. Nothing in the record is wrong
+ * when it isn't, so it is never refused.
  */
-function judge(type: StagedType, validations: readonly Validation[], step: Step, revision: string): Judged {
-  if (isByHand(type, step.stage)) return only(byHand(step));
-  if (!step.files) return only(step.live && step.live.length > 0 ? 'in progress' : 'to do');
-  if (!step.report) return only('in review');
+function reviewed(type: StagedType, validations: readonly Validation[], step: Step, revision: string): Judged {
+  const { files, live = [], finished = false } = step;
+  if (!files && !(finished && validations.every(({ required }) => !required)))
+    return only(live.length > 0 ? 'in progress' : 'to do');
   const report = currentReport(step, revision);
-  if (!report) return only('changed');
-  const { review } = report;
+  if (step.report && !report) return only('changed');
+  const review = report?.review;
   const results = resultsFor(validations, step);
   if (review?.verdict === 'needs changes' || worst(results) === 'fail') return only('needs changes');
-  if (!review) return only('in review');
+  if (!review && !finished) return only('in review');
   const open = unsettled(type, validations, step);
   const lacking = new Set([...withoutResult(validations, step), ...open]);
   const reopened = validations.filter(
-    (validation) => validation.required && (lacking.has(validation) || !review.validations.includes(validation.id)),
+    (validation) =>
+      validation.required && (lacking.has(validation) || review?.validations.includes(validation.id) !== true),
   );
   return { workflowProgress: reopened.length > 0 || open.length > 0 ? 'in review' : 'done', reopened };
+}
+
+/** What was approved before its stage needed no approval stays done until somebody moves it. */
+function judge(type: StagedType, validations: readonly Validation[], step: Step, revision: string): Judged {
+  const found = reviewed(type, validations, step, revision);
+  const isApproved = step.moved === undefined && found.workflowProgress === 'done';
+  return isApproved || !isByHand(type, step.stage) ? found : only(byHand(step));
 }
 
 /** Nothing about these counts as finished while something has to be chosen, whether anything is handed in or not. */
