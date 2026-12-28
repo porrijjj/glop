@@ -447,9 +447,13 @@ And this as `flags/page/stripes.css`:
 
 ### Calculated properties
 
-Glopper can also calculate a property's values, for the types above as well as `user` and `event`. This example counts each user's open work in a crew:
+Glopper can also calculate a property's values, for the types above as well as `user` and `event`. This example adds a crew property to tasks and counts each user's open work across crews:
 
 ```json
+{
+  "id": "crew", "name": "Crew", "kind": "user",
+  "types": { "task": "saved" }, "several": ["task"]
+},
 {
   "id": "open-crew-work", "name": "Open crew work", "kind": "number",
   "types": { "user": { "count": { "by": "flags/crew", "filter": { "status-category": "open" } } } }

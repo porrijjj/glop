@@ -1,7 +1,9 @@
 /**
  * Works out what records say because of others: how many there are, how much of them is done, or what they say. It goes
  * through the properties one after another, each behind those it asks about. After a change it only looks again at the
- * records that something can be different for, and goes no further where a value stays the same.
+ * records that something can be different for, and goes no further where a value stays the same. Those are all that something
+ * changed says something about: whoever it names, and whoever it named at any time since the last change, also when it only
+ * names them because of others.
  */
 import { lookOf, type Value, valuesOf } from '#backend/rules/calculation.ts';
 import { asksOf, type Calculation, nameIn } from './calculation.ts';
@@ -17,14 +19,19 @@ import { sortKey } from './order.ts';
 interface Change {
   /** What it was and what it is, unless it is new or gone. */
   readonly known: readonly Known[];
+  /** Whether it is new, gone or of another type, which matters to all that look at it, whatever they ask. */
+  readonly isOther: boolean;
   readonly properties: Set<string>;
-  /** The records that it names or named, by the property. */
+  /** All records that it names, and all that it named at any time before, by the property. */
   readonly named: Map<string, Set<string>>;
 }
 type Said = ReadonlyMap<string, string>;
 const compare = (a: Value, b: Value) => (a === b ? 0 : a < b ? -1 : 1);
 const isSame = (one: readonly Value[], other: readonly Value[]) =>
   one.length === other.length && one.every((value, at) => value === other[at]);
+
+/** Whether its values come from several records, which have no order of their own. */
+const isGathered = ({ from }: Calculation) => from !== 'itself' && 'values' in from && 'by' in from.values;
 
 export class FromOthers {
   readonly #db: Database;
@@ -98,8 +105,8 @@ export class FromOthers {
   /** What nothing calculates any more. What was put in since says it itself now. */
   #takeOutOld(): void {
     const before = unpacked<Calculation[]>(note(this.#db, 'calculated') ?? '[]');
-    for (const { property, type } of before) {
-      if (this.#all.some((one) => one.property === property && one.type === type)) continue;
+    for (const { property, type, isLink } of before) {
+      if (this.#all.some((one) => one.property === property && one.type === type && one.isLink === isLink)) continue;
       const items = this.#allOf(type).difference(this.#fresh);
       for (const own of [property, addressesOf(property)])
         for (const item of this.#looking.valuesOf(own, items).keys()) {
@@ -117,6 +124,7 @@ export class FromOthers {
     for (const [item, known] of this.#looking.known(fresh))
       this.#changes.set(item, {
         known: [known],
+        isOther: false,
         properties: new Set(),
         named: named.get(item) ?? new Map<string, Set<string>>(),
       });
@@ -132,7 +140,9 @@ export class FromOthers {
     for (const property of own) {
       const [old, fresh] = [before, now].map((all) => all.filter(([one]) => one === property));
       if (JSON.stringify(old) !== JSON.stringify(fresh)) change.properties.add(property);
-      change.named.set(property, new Set([...(old ?? []), ...(fresh ?? [])].map(([, named]) => named)));
+      const named = change.named.get(property) ?? new Set();
+      for (const [, one] of [old ?? [], fresh ?? []].flat()) named.add(one);
+      change.named.set(property, named);
     }
   }
 
@@ -145,6 +155,7 @@ export class FromOthers {
       const all = new Set([...said.keys(), ...saysNow.keys()]);
       const change: Change = {
         known: [was ?? [], now ?? []].flat(),
+        isOther,
         properties: new Set([...all].filter((one) => isOther || said.get(one) !== saysNow.get(one))),
         named: new Map(),
       };
@@ -163,9 +174,11 @@ export class FromOthers {
     const asks = asksOf(one);
     const ids = new Set<string>();
     const touched = new Set(own);
-    for (const [item, { known, properties, named }] of this.#changes) {
+    for (const [item, { known, isOther, properties, named }] of this.#changes) {
       const isAsked =
-        known.some(({ type }) => type !== null && one.types.includes(type)) && asks.some((ask) => properties.has(ask));
+        isOther ||
+        (known.some(({ type }) => type !== null && one.types.includes(type)) &&
+          asks.some((ask) => properties.has(ask)));
       if ('by' in look && (isAsked || properties.has(name))) for (const id of named.get(name) ?? []) ids.add(id);
       if ('through' in look && isAsked) for (const { id } of known) ids.add(id);
       if ('through' in look && properties.has(name) && isOne(known)) touched.add(item);
@@ -180,7 +193,24 @@ export class FromOthers {
             listed(ids),
           );
     for (const [item] of found) touched.add(item);
+    for (const item of this.#sortedBy(one)) touched.add(item);
     return touched;
+  }
+
+  /** Those with a record among their values that is called something else now, and so has another place there. */
+  #sortedBy(one: Calculation): number[] {
+    if (!isGathered(one) || one.isLink) return [];
+    const called = [...this.#changes.values()].filter(({ properties }) => properties.has('name'));
+    if (called.length === 0) return [];
+    return this.#db
+      .all<[number]>(
+        `select distinct n from facts join items using (n)
+          where facts.kind in ('tasks', 'assets', 'team', 'left') and property = ? and type = ? and value in ${LISTED}`,
+        one.property,
+        one.type,
+        listed(called.flatMap(({ known }) => known.map(({ id }) => id))),
+      )
+      .flat();
   }
 
   /** Several values from several records have an order of their own: that of the list, or of their names, or by size. */
@@ -205,13 +235,12 @@ export class FromOthers {
     const { from, property, isLink } = one;
     const known = this.#looking.known(items);
     const saysFor = this.#looking.saysFor(one, known, told);
-    const isGathered = from !== 'itself' && 'values' in from && 'by' in from.values;
     const saved = isLink ? addressesOf(property) : property;
     const before = this.#looking.valuesOf(saved, items);
     const changed: number[] = [];
     for (const [item, { id }] of known) {
       const all = from === 'itself' ? [id] : valuesOf(from, saysFor(item));
-      const now = isGathered ? this.#inOrder(one, all) : all;
+      const now = isGathered(one) ? this.#inOrder(one, all) : all;
       const old = before.get(item) ?? [];
       if (isSame(now, old)) continue;
       changed.push(item);
@@ -221,7 +250,7 @@ export class FromOthers {
     for (const item of changed) this.#changed.add(item);
     const isNaming = this.#names.has(property);
     if (isAnew) {
-      if (isNaming) this.#naming.name([property]);
+      if (isNaming && changed.length > 0) this.#naming.again(property);
       return;
     }
     this.#note(changed);

@@ -1,8 +1,8 @@
-import { once } from 'node:events';
-import { readFileSync, writeFileSync } from 'node:fs';
+import fs, { readFileSync, writeFileSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { join } from 'node:path';
-import { Worker } from 'node:worker_threads';
-import { afterAll, expect, test } from 'vitest';
+import { DatabaseSync } from 'node:sqlite';
+import { afterAll, expect, onTestFinished, test } from 'vitest';
 import * as formats from './formats.ts';
 import * as places from './places.ts';
 import { addProject, addSample, newProject, remove } from './sample.ts';
@@ -31,26 +31,45 @@ test('nothing takes the place of what somebody else changed by hand at the same 
   expect(readFileSync(file, 'utf8')).toBe(mine);
 });
 
+/** Does something as soon as the system refused to move anything to this place. */
+function onceRefused(place: string, act: () => void): void {
+  const { renameSync } = fs;
+  const again = (move: typeof renameSync) => {
+    fs.renameSync = move;
+    syncBuiltinESMExports();
+  };
+  again((from, to) => {
+    try {
+      renameSync(from, to);
+    } catch (error) {
+      if (to === place) {
+        again(renameSync);
+        act();
+      }
+      throw error;
+    }
+  });
+  onTestFinished(() => {
+    again(renameSync);
+  });
+}
+
 // Elsewhere nobody has to wait for whoever has a file open
-test.runIf(process.platform === 'win32')('nor what somebody wrote while Glopper waited until it may', async () => {
+test.runIf(process.platform === 'win32')('nor what somebody wrote while Glopper waited until it may', () => {
   const file = join(root, eggs());
   const mine = readFileSync(file, 'utf8').replace('Changed by hand.', 'Changed once more.');
   // SQLite keeps everybody from moving a file that it has open, as many other programs do
-  const holding = new Worker(
-    `const { parentPort, workerData } = require('node:worker_threads');
-    const open = new (require('node:sqlite').DatabaseSync)(workerData.file);
-    parentPort.postMessage('open');
-    setTimeout(() => {
-      require('node:fs').writeFileSync(workerData.file, workerData.mine);
-      open.close();
-    }, 300);`,
-    { eval: true, workerData: { file, mine } },
-  );
-  await once(holding, 'message');
+  const open = new DatabaseSync(file);
+  open.prepare('pragma user_version'); // only now it has it open
+  onceRefused(file, () => {
+    writeFileSync(file, mine);
+    open.close();
+  });
   expect(() => {
     change(root, (all) => {
       all.edit(formats.task, eggs(), about('Ten.'));
     });
   }).toThrow('Try again');
+  expect(open.isOpen).toBe(false);
   expect(readFileSync(file, 'utf8')).toBe(mine);
 });
