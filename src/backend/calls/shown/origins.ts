@@ -21,7 +21,7 @@ export const baseOf = (path: string): string => path.slice(path.lastIndexOf('/')
 const nameOf = ({ file, path, isThere }: Named): string => file?.name ?? (isThere ? baseOf(path) : path);
 
 /** The record that lists the files, which can be made from some that it no longer has. */
-export type Past = Pick<StagedHere, 'history' | 'ever' | 'files'>;
+export type Past = Pick<StagedHere, 'ever' | 'files'>;
 
 /** A file that another one was made from or with. */
 export interface Named {

@@ -37,6 +37,6 @@ test('another asset can have the folder of a deleted one', async () => {
     all.happened(path, { what: 'deleted' });
   });
   const { row } = await asking.add(cake);
-  await asking.handIn({ name: row.id, stage: 'bake', files: ['base.txt'], by: 'ann' });
+  await asking.attach({ name: row.id, stage: 'bake', files: ['base.txt'], by: 'ann' });
   expect((await asking.show({ name: row.id })).problems).toEqual([]);
 });

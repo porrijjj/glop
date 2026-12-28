@@ -14,7 +14,7 @@ interface Wanted {
   readonly step?: string | undefined;
 }
 
-const LISTS = ['files', 'attachments', 'live'] as const;
+const LISTS = ['files', 'supporting'] as const;
 
 /** A file that a step of a record has now. */
 export class StepFile {
@@ -64,18 +64,17 @@ export class StepFile {
     });
 
   get #isBeside(): boolean {
-    return this.#list === 'attachments';
+    return this.#list === 'supporting';
   }
 
   /**
    * The one that another record has in its place, if it is there: with the same path, or for what the step is about any of the
-   * same type. What somebody still changes comes before what was handed in.
+   * same type.
    */
   #alikeIn(now: Now, other: StoredRecord, mentioned: Mentioned): File | undefined {
     const all = [...StepFile.all(now, other, this.step, mentioned)]
       .filter((one) => one.#isBeside === this.#isBeside && one.file.type === this.file.type)
-      .filter(({ file }) => file.state !== 'missing')
-      .toSorted((one, two) => Number(two.#list === 'live') - Number(one.#list === 'live'));
+      .filter(({ file }) => file.state !== 'missing');
     return (all.find(({ path }) => path === this.path) ?? (this.#isBeside ? undefined : all[0]))?.file;
   }
 }

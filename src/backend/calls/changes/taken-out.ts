@@ -4,7 +4,7 @@ import { keyOf } from '#backend/rules/plan.ts';
 import { titleOf } from './staged-here.ts';
 import type { GoingOn } from './part-text.ts';
 
-/** Those with something handed in, which stays saved. Refuses when a step that stays waits for one of them. */
+/** Those with files, which stay saved. Refuses when a step that stays waits for one of them. */
 export function takenOut({ here, current: { work } }: GoingOn, isOut: (key: string) => boolean) {
   const called = (step: Parameters<typeof keyOf>[0]) => titleOf({ here, work }, step);
   const out = work.steps.filter((step) => isOut(keyOf(step)));
@@ -12,5 +12,7 @@ export function takenOut({ here, current: { work } }: GoingOn, isOut: (key: stri
     const needed = out.find((one) => (step.after ?? []).includes(keyOf(one)));
     if (needed) throw new Refused(`${called(step)} depends on ${called(needed)}. Update its dependencies first`);
   }
-  return out.filter(({ files }) => files).map((step) => ({ id: keyOf(step), name: called(step) }));
+  return out
+    .filter(({ files, supporting }) => files ?? supporting)
+    .map((step) => ({ id: keyOf(step), name: called(step) }));
 }

@@ -34,18 +34,22 @@ function comparedIn(evidence: NonNullable<Saved['evidence']>, about: readonly Li
   }));
 }
 
-/** What a result is about, as the report calls it. */
-function fileOf(path: string, about: readonly ListedFile[], { now, files }: Around): NonNullable<Result['file']> {
+/** The file that a result is about, by the name it had then. */
+function fileOf(
+  path: string,
+  { sha256 }: Saved,
+  about: readonly ListedFile[],
+  { now, files }: Around,
+): NonNullable<Result['file']> {
   const own = files.listed(path, about);
   const place = files.placeOf(path);
   const { name } = shownSmall(now, { path: place, ...(own.name !== undefined && { name: own.name }) });
   // Nobody knows what a file was when only its path is known
-  const state =
-    'path' in own && 'sha256' in own && typeof own.sha256 === 'string' ? files.since(own.path, own.sha256) : undefined;
+  const state = sha256 === undefined ? undefined : files.since(path, sha256);
   return { path: place, name, ...(state && { state }) };
 }
 
-/** `about` are the files that the report is about. */
+/** `about` are the files that it could be about. */
 export function resultOf(saved: Saved, about: readonly ListedFile[], around: Around): Result {
   const { now, files, validations, mentioned } = around;
   const { at, validation, outcome, finding, where, file, who, evidence = [], data } = saved;
@@ -57,7 +61,7 @@ export function resultOf(saved: Saved, about: readonly ListedFile[], around: Aro
     outcome,
     finding,
     ...(where !== undefined && { where }),
-    ...(file !== undefined && { file: fileOf(file, about, around) }),
+    ...(file !== undefined && { file: fileOf(file, saved, about, around) }),
     ...(who && { who: whoIn(now, whoFrom(who), mentioned) }),
     evidence: evidence.map((one) => files.show(one, { isProof: true })),
     ...(compared.length > 0 && { compared }),

@@ -22,7 +22,7 @@ import { addPart, plan, removePart, setPart, unplan } from './parts.ts';
 import { project, tools, validation } from './project.ts';
 import { add, archiveUser, assign, fork, move, newId, restoreUser, resume, set } from './records.ts';
 import { show } from './show.ts';
-import { handIn, live, result, review } from './steps.ts';
+import { attach, detach, result } from './steps.ts';
 
 export const calls = {
   ...ofComputer,
@@ -47,10 +47,9 @@ export const calls = {
   removePart,
   plan,
   unplan,
-  live,
-  handIn,
+  attach,
+  detach,
   result,
-  review,
   comment,
   reply,
   resolve,

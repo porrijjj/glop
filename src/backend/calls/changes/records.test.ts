@@ -126,7 +126,7 @@ test('a new status can come with a note, which is never lost', async () => {
 test('an asset is only canceled with a reason, and can go on', async () => {
   const canceled = { name: LANTERN, status: 'Canceled', ...by };
   await expect(asking.move(canceled)).rejects.toThrow('Provide a reason');
-  await expect(asking.move({ ...canceled, status: 'done' })).rejects.toThrow('is computed from its files');
+  await expect(asking.move({ ...canceled, status: 'done' })).rejects.toThrow('as a whole can be moved right now');
   await asking.move({ ...canceled, note: 'Too dark' });
   expect(await labels(LANTERN)).toContain('Too dark');
   await asking.resume({ name: LANTERN, ...by });

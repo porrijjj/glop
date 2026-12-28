@@ -4,6 +4,7 @@ import { file, since } from './files.ts';
 import {
   choiceId,
   commentId,
+  eventId,
   mark,
   moment,
   path,
@@ -132,11 +133,14 @@ export const result = z.object({
   data: z.json().exactOptional(),
 });
 
+/** A status that somebody set as a reviewer. */
 export const review = z.object({
+  id: eventId,
   /** The one it was about. Left out when nobody knows. */
   revision: mark.exactOptional(),
-  verdict: z.enum(['approved', 'needs changes']),
-  finding: z.string(),
+  status: z.enum(['done', 'needs changes']),
+  /** Markdown. */
+  note: z.string().exactOptional(),
   /** Whoever reviewed it. */
   who,
   /** Also known of a reviewer who isn't on the team. */

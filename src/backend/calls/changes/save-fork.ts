@@ -6,7 +6,7 @@ import { leftOutOfFork } from '#backend/files/left-out.ts';
 import { madeOf, partAt } from '#backend/files/places.ts';
 import type { StagedHere } from './staged-here.ts';
 import { checkStaged } from './checked.ts';
-import type { filesOf } from './fixed.ts';
+import type { filesOf, fixedBefore } from './fixed.ts';
 import { signedIfKnown } from './signed.ts';
 
 type LeftOut = ReturnType<typeof leftOutOfFork>[number];
@@ -18,7 +18,7 @@ interface Forked {
   readonly folder: string | undefined;
   readonly stage: string;
   /** The steps that it has from its origin. */
-  readonly steps: readonly { readonly stage: string }[];
+  readonly steps: ReturnType<typeof fixedBefore>;
   readonly inherited: Inherited;
   readonly files: ReturnType<typeof filesOf>;
 }
@@ -31,10 +31,10 @@ export function saveFork(
   takes: TakesOf<'fork'>,
   all: Change,
 ): { id: string; leftOut: LeftOut[] } {
-  const fixed = new Set(steps.map((step) => step.stage));
+  const fixed = new Set(Array.from(steps.values(), ({ step }) => step.stage));
   const planOf = (plan: Plan): Plan =>
     plan.map(({ data, ...step }) => Object.assign(step, data !== undefined && fixed.has(step.stage) && { data }));
-  const { events, handIns, madeFrom, sets } = inherited;
+  const { events, fixed: prints, madeFrom, sets } = inherited;
   const text = {
     ...saved.text,
     name,
@@ -43,7 +43,7 @@ export function saveFork(
     fork: {
       origin: { id: saved.id, name: saved.text.name },
       stage,
-      inherited: handIns,
+      fixed: prints,
       ...(madeFrom.length > 0 && { made_from: madeFrom }),
     },
   };

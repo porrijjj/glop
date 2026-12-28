@@ -57,10 +57,9 @@ export class Asking {
   removePart = this.#asks(calls.removePart, does.removePart);
   plan = this.#asks(calls.plan, does.plan);
   unplan = this.#asks(calls.unplan, does.unplan);
-  live = this.#asks(calls.live, does.live);
-  handIn = this.#asks(calls.handIn, does.handIn);
+  attach = this.#asks(calls.attach, does.attach);
+  detach = this.#asks(calls.detach, does.detach);
   result = this.#asks(calls.result, does.result);
-  review = this.#asks(calls.review, does.review);
   comment = this.#asks(calls.comment, does.comment);
   reply = this.#asks(calls.reply, does.reply);
   resolve = this.#asks(calls.resolve, does.resolve);
@@ -88,7 +87,7 @@ export class Asking {
     for (const { path } of files) await this.file({ path, name });
     const wrong: string[] = [];
     for (const { id: step, ...own } of workflow?.steps ?? [])
-      for (const { path } of [...own.files, ...own.attachments, ...own.live]) {
+      for (const { path } of [...own.files, ...own.supporting]) {
         const { of } = await this.file({ path, name, step });
         if (of?.step !== step || of.record !== name) wrong.push(path);
       }

@@ -19,7 +19,7 @@ const ofPart = gives.extend({
   /** The ID of the part. */
   part: z.string(),
 });
-/** The steps that are no longer there. What was handed in for them stays saved, and counts again once they are back. */
+/** The steps that are no longer there. Their files and reviews stay saved, and count again once they are back. */
 const kept = { kept: z.array(z.object({ id: stepId, name: z.string() })) };
 
 const part = words.describe('Part ID or name');
@@ -34,7 +34,7 @@ export const addPart = call({
     ...inProject,
     name: record,
     part: words.describe(
-      'Part name. Reusing a removed part name restores it and its hand-ins, so use a new name for a different part',
+      'Part name. Reusing a removed part name restores it with its files and reviews, so use a new name for a different part',
     ),
     stages: stages.describe('Stages for this part (ID or name)'),
     inside: words.optional().describe(inside),
@@ -59,7 +59,7 @@ export const setPart = call({
 
 export const removePart = call({
   kind: 'change',
-  help: 'Remove a part (previous hand-ins stay saved)',
+  help: 'Remove a part (its files and reviews stay saved)',
   words: ['name', 'part'],
   takes: z.strictObject({ ...inProject, name: record, part }),
   gives: ofPart.extend(kept),
@@ -85,7 +85,7 @@ export const plan = call({
 
 export const unplan = call({
   kind: 'change',
-  help: 'Remove an optional stage from the plan. Its hand-ins stay saved',
+  help: 'Remove an optional stage from the plan. Its files and reviews stay saved',
   words: ['name', 'stage'],
   takes: z.strictObject({ ...inProject, name: record, stage: words.describe('Stage ID or name') }),
   gives: gives.extend(kept),

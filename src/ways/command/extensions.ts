@@ -123,7 +123,7 @@ export const extensions: Readonly<Record<string, Own>> = {
   tool: {
     call: call({
       kind: 'change',
-      help: 'Run a tool in the current folder, or in another project with --project FOLDER before ID. Everything after ID goes to the tool; use glopper hand-in to hand in the output',
+      help: 'Run a tool in the current folder, or in another project with --project FOLDER before ID. Everything after ID goes to the tool; use glopper attach to attach the output',
       words: ['id', 'args...'],
       takes: z.strictObject({
         id: some.describe('Tool ID (run glopper tools to list)'),

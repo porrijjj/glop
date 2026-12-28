@@ -1,24 +1,22 @@
 /** What makes each change of the parts and steps of a record. */
 import type { All, Does } from '#backend/calls/does.ts';
 import { changing } from './changing.ts';
-import { handIn } from './hand-in.ts';
+import { attach } from './attach.ts';
+import { detach } from './detach.ts';
 import { addPart, removePart, setPart } from './parts.ts';
 import { plan, unplan } from './plan.ts';
-import { live } from './live.ts';
 import { result } from './result.ts';
-import { review } from './review.ts';
 
 export const ofSteps: Pick<
   Does<'change'>,
-  'addPart' | 'setPart' | 'removePart' | 'plan' | 'unplan' | 'live' | 'handIn' | 'result' | 'review'
+  'addPart' | 'setPart' | 'removePart' | 'plan' | 'unplan' | 'attach' | 'detach' | 'result'
 > = {
   addPart: changing<All['addPart']>(addPart),
   setPart: changing<All['setPart']>(setPart),
   removePart: changing<All['removePart']>(removePart),
   plan: changing<All['plan']>(plan),
   unplan: changing<All['unplan']>(unplan),
-  live: changing<All['live']>(live),
-  handIn: changing<All['handIn']>(handIn),
+  attach: changing<All['attach']>(attach),
+  detach: changing<All['detach']>(detach),
   result: changing<All['result']>(result),
-  review: changing<All['review']>(review),
 };

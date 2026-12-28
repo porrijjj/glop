@@ -3,7 +3,7 @@ import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
 import type { StagedEvent } from '#backend/files/events.ts';
-import { handedIn, withoutLinks } from '#backend/rules/files.ts';
+import { attachedTo, withoutLinks } from '#backend/rules/files.ts';
 import type { TakesOf } from '#backend/calls/does.ts';
 import { StepFile } from '#backend/calls/shown/listed.ts';
 import { Mentioned } from '#backend/calls/shown/names.ts';
@@ -13,10 +13,10 @@ import { pathCalled } from './choose.ts';
 type Wanted = NonNullable<TakesOf<'comment'>['on']>;
 type About = NonNullable<Extract<StagedEvent, { what: 'commented' }>['file']>;
 
-/** The fingerprint a file had when somebody handed it in. */
+/** The fingerprint a file had the last time that somebody looked at it. */
 function recorded(now: Now, { record, step, path }: StepFile): string | undefined {
   const files = savedStaged(now, record)?.steps.get(step);
-  return files && withoutLinks(handedIn(files.step)).find((one) => one.path === path)?.sha256;
+  return files && withoutLinks(attachedTo(files.step)).find((one) => one.path === path)?.sha256;
 }
 
 export function commentedFile(now: Now, record: StoredRecord, { path, step, mark, spot }: Wanted): About {

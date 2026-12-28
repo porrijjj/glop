@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { atStep, call, inProject, record, signed, version } from './call.ts';
 import { workflow } from './shapes/workflow.ts';
 import { leftOut } from './shapes/files.ts';
-import { allOf, newRecordId, path, stepId, words } from './shapes/ids.ts';
+import { looked } from './shapes/looked.ts';
+import { allOf, anyPath, eventId, newRecordId, path, stepId, words } from './shapes/ids.ts';
 import { mismatches, names, row, userType } from './shapes/records.ts';
 
 /** The record as it is afterwards. */
@@ -118,20 +119,30 @@ const ofStep = gives.extend({
   workflow: workflow.exactOptional(),
 });
 
-export const move = call({
-  kind: 'change',
-  help: 'Change the status of an epic, task, or stage without approval, or cancel a record',
-  words: ['name', 'status', 'note'],
-  takes: z.strictObject({
+const moving = (file: typeof path) =>
+  z.strictObject({
     ...inProject,
     name: record,
     status: words.describe(
-      'New status. For work with stages, status is computed from files and reviews, except when canceling or moving a stage without approval',
+      'New status, or canceled for a whole record. A stage with a review has To do, In progress, In review, Needs changes and Done, and you cannot review your own work',
     ),
-    note: words.optional().describe('Note on the change, in Markdown. Required when canceling'),
+    note: words.optional().describe('Note on the change, in Markdown. Required when canceling and with Needs changes'),
     ...atStep,
+    revision: looked(file).revision.optional(),
+    evidence: looked(file).evidence,
+    userType: userType
+      .optional()
+      .describe('Whether the reviewer is a person or an agent (required for reviewers outside the team)'),
+    id: eventId.optional().describe('Optional idempotency ID so retries do not duplicate this event'),
     ...signed,
-  }),
+  });
+
+export const move = call({
+  kind: 'change',
+  help: 'Change the status of an epic, task or stage, or cancel a record',
+  words: ['name', 'status', 'note'],
+  takes: moving(path),
+  fromTerminal: moving(anyPath),
   gives: ofStep,
 });
 

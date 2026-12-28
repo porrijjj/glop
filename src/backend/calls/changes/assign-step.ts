@@ -7,7 +7,7 @@ import { signedIfKnown, someone } from './signed.ts';
 import { stepCalled } from './step-called.ts';
 import { addEvent } from './step-event.ts';
 
-/** Says who works on a step, until somebody else names live files or hands in. Who made its files stays. */
+/** Says who works on a step, until somebody else attaches files or sets it to In review. Who made its files stays. */
 export function assignStep(
   now: Before,
   takes: TakesOf<'assign'>,

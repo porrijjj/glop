@@ -80,7 +80,7 @@ export async function showText(
     files = [],
     workflow,
     step,
-    handIns,
+    earlierFiles,
     comment,
     names,
   } = shown;
@@ -100,7 +100,7 @@ export async function showText(
     problems.map((problem) => `Problem: ${problem}`),
     about?.split('\n') ?? [],
     instructions === undefined ? [] : ['Instructions', ...instructions.split('\n')],
-    ...(workflow ? workflowBlocks({ id: row.id, workflow, words, isFresh, handIns }, step) : []),
+    ...(workflow ? workflowBlocks({ id: row.id, workflow, words, isFresh, earlierFiles }, step) : []),
     listed.length > 0 ? ['Files', ...listed] : [],
     ...lists,
     hasComments(shown, around) && !isFresh ? await openComments(row.id, around, step) : [],

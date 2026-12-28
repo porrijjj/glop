@@ -3,7 +3,7 @@ import type { Given } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import type { Around } from './around.ts';
 import { leftOutText, recordText } from './changed.ts';
-import { commandFor, few, shortOf } from './cut.ts';
+import { shortOf } from './cut.ts';
 import { nameOf, stepLines } from './steps.ts';
 import { Words } from './words.ts';
 
@@ -40,23 +40,24 @@ export const moveText = (shown: Given<(typeof calls.move)['gives']>, around: Aro
   );
 };
 
-export function liveText(shown: Given<(typeof calls.live)['gives']>, around: Around): string[] {
-  const [first = '', ...others] = told(shown, around, (step) => {
-    const names = step?.live.map(({ path }) => path) ?? [];
-    return `${names.length > 0 ? `live files ${few(names, step ? commandFor(shown.row, step) : '')}` : 'no live files'}${shown.isNew ? '' : ' (unchanged)'}`;
-  });
-  return [first, ...leftOutText(shown), ...others];
-}
+/** What to do instead of changing finished work without a word. */
+const AGAIN =
+  'This stage was Done. For a new version, set it to In progress. To try something out, fork it with glopper fork instead of copying its folder';
 
-export function handInText(shown: Given<(typeof calls.handIn)['gives']>, around: Around): string[] {
-  const { isNew, left } = shown;
+export function attachText(shown: Given<(typeof calls.attach)['gives']>, around: Around): string[] {
+  const { isNew, removed } = shown;
   const [first = '', ...others] = told(shown, around, (step) => {
     const revision = step?.revision === undefined ? '' : `, revision ${shortOf(step.revision)}`;
-    return `${isNew ? 'handed in' : 'already handed in'}${revision}`;
+    return `${isNew ? 'attached' : 'already attached'}${revision}`;
   });
-  const gone = left.length > 0 ? [`No longer handed in: ${left.join(', ')}`] : [];
-  return [first, ...gone, ...leftOutText(shown), ...others];
+  const now = shown.workflow?.steps.find(({ id }) => id === shown.step)?.workflowProgress;
+  const isDone = isNew && (now === 'changed' || now === 'done');
+  const gone = removed.length > 0 ? [`No longer attached: ${removed.join(', ')}`] : [];
+  return [first, ...gone, ...leftOutText(shown), ...(isDone ? [AGAIN] : []), ...others];
 }
+
+export const detachText = (shown: Given<(typeof calls.detach)['gives']>, around: Around): string[] =>
+  told(shown, around, () => (shown.removed.length > 0 ? `detached ${shown.removed.join(', ')}` : 'already detached'));
 
 export const resultText = (
   shown: Shown,
@@ -67,6 +68,3 @@ export const resultText = (
     const name = step?.validations.find(({ id }) => id === validation)?.name ?? validation;
     return `${name}, ${outcome}${shown.isNew ? '' : ' (unchanged)'}`;
   });
-
-export const reviewText = (shown: Shown, around: Around, { verdict }: { readonly verdict: string }): string[] =>
-  told(shown, around, () => verdict);

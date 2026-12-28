@@ -66,39 +66,35 @@ test('whoever looks for something hears which folder nobody can look into', asyn
   }
 });
 
-test('a file is handed in and judged from the folder somebody is in', async () => {
+const REVISION = /revision (\w{8})/iu;
+const revisionIn = (text: string) => ['--revision', REVISION.exec(text)?.[1] ?? ''];
+const THEO = ['--by', 'Theo', '--user-type', 'person'];
+
+test('a file is attached and reviewed from the folder somebody is in', async () => {
   const base = ['lantern lantern-0', '--part', 'base'];
+  await run('move', 'lantern lantern-0', 'in-progress', '--part', 'base');
   writeFileSync(join(root, 'art/info.json'), '\uFEFF{"tools": [{"name": "Öfchen"}]}');
-  await run('hand-in', ...base, 'lantern-0/base.txt', '--file-info', 'lantern-0/base.txt=info.json');
+  await run('attach', ...base, 'lantern-0/base.txt', '--file-info', 'lantern-0/base.txt=info.json');
   expect((await run('file', 'art/lantern-0/base.txt')).text).toContain('Öfchen');
   writeFileSync(join(root, 'art/info.json'), '\uFEFF{}', 'utf16le');
-  const other = await run('hand-in', ...base, 'lantern-0/base.txt', '--file-info', 'lantern-0/base.txt=info.json');
+  const other = await run('attach', ...base, 'lantern-0/base.txt', '--file-info', 'lantern-0/base.txt=info.json');
   expect(other.text).toContain('info.json is not UTF-8 text');
   const info = 'lantern-0/base.txt={"tools": [{"name": "Oven"}]}';
-  const { text } = await run('hand-in', ...base, 'lantern-0/base.txt', '--file-info', info);
+  const { text } = await run('attach', ...base, 'lantern-0/base.txt', '--file-info', info);
   expect((await run('file', 'art/lantern-0/base.txt')).text).toContain('Oven');
   expect(text).toMatch(
-    /^Lantern lantern-0, base, bake: handed in, revision \w{8}\nbase, bake: In review\n {2}Needs Taste$/u,
+    /^Lantern lantern-0, base, bake: attached, revision \w{8}\nbase, bake: In progress\n {2}Needs Taste$/u,
+  );
+  expect((await run('move', ...base, 'in-review')).text).toBe(
+    'Lantern lantern-0, base, bake: moved to In review\nbase, bake: In review\n  Needs Taste',
   );
   expect((await run('show', 'lantern lantern-0')).text).toMatch(
     /Stages\n {2}bake: Do it\.\n {4}Done when: It is done\./u,
   );
-  const revision = ['--revision', text.replace(/^.*revision (\w+)[^]*$/u, '$1')];
   mkdirSync(elsewhere);
   writeFileSync(join(elsewhere, 'photo.png'), 'Dark');
-  const judged = await run(
-    'review',
-    ...base,
-    'needs-changes',
-    'Too dark',
-    ...revision,
-    '--by',
-    'Theo',
-    '--user-type',
-    'person',
-    '--evidence',
-    join(elsewhere, 'photo.png'),
-  );
+  const evidence = ['--evidence', join(elsewhere, 'photo.png')];
+  const judged = await run('move', ...base, 'needs-changes', 'Too dark', ...revisionIn(text), ...THEO, ...evidence);
   expect(judged.text).toContain('base, bake: Needs changes');
   const photo = 'art/lantern-0/evidence/photo.png';
   expect(readFileSync(join(root, photo), 'utf8')).toBe('Dark');
@@ -115,35 +111,35 @@ test('a file is handed in and judged from the folder somebody is in', async () =
 
 test('whoever makes or reviews a step sees the files before it and what was said about them', async () => {
   const cake = 'lantern lantern-0';
-  const base = [cake, '--part', 'base'];
-  const { text } = await run('hand-in', ...base, 'lantern-0/base.txt');
-  const revision = ['--revision', text.replace(/^.*revision (\w+)[^]*$/u, '$1')];
-  const theo = ['--by', 'Theo', '--user-type', 'person'];
+  const base = [cake, '--part', 'base', '--stage', 'bake'];
+  const step = ['show', cake, '--stage', 'bake', '--part'];
+  await run('move', ...base, 'in-review');
+  const revision = revisionIn((await run(...step, 'base')).text);
   await run('result', ...base, 'taste', 'pass', 'Sweet', '--file', 'base.txt', ...revision);
   await run('add-part', cake, 'lid', 'bake');
   for (const part of ['top', 'lid']) await run('plan', cake, 'bake', '--part', part, '--after', 'base.bake');
-  expect((await run('show', cake)).text).not.toContain('Approvals');
-  await run('review', ...base, 'approved', 'Good.\nGlaze the edge later.', ...revision, ...theo);
+  expect((await run('show', cake)).text).not.toContain('Previous completed steps');
+  await run('move', ...base, 'done', 'Good.\nGlaze the edge later.', ...revision, ...THEO);
   expect((await run('show', cake)).text).toMatch(
-    /\n\nPrevious completed steps\n {2}base, bake \(before lid, bake; top, bake\)\n {4}\w{8} by Ann: art\/lantern-0\/base\.txt\n {4}Review by .*, approved: Good\.\n {4}Glaze the edge later\.\n {6}Taste, pass \(art\/lantern-0\/base\.txt, by Ann, \w{3} \d+\): Sweet\n\n/u,
+    /\n\nPrevious completed steps\n {2}base, bake \(before lid, bake; top, bake\)\n {4}\w{8} by Ann: art\/lantern-0\/base\.txt\n {4}Review by .*, Done: Good\.\n {4}Glaze the edge later\.\n {6}Taste, pass \(art\/lantern-0\/base\.txt, by Ann, \w{3} \d+\): Sweet\n\n/u,
   );
-  const step = ['show', cake, '--stage', 'bake', '--part'];
   expect((await run(...step, 'base')).text).toMatch(/\n {2}Files\n {4}art\/lantern-0\/base\.txt\n[^]*Sweet[^]*Good\./u);
   const { text: fresh } = await run(...step, 'lid', '--fresh');
   expect(fresh).toContain('art/lantern-0/base.txt');
-  expect(fresh).not.toMatch(/Sweet|Good|Glaze|Needs/u);
-  expect((await run('hand-in', cake, 'lantern-0/base.txt')).text).toMatch(/\nbake is waiting for .*lid, bake/u);
-  writeFileSync(join(root, 'art/lantern-0/base.txt'), 'Glazed');
-  expect((await run(...step, 'base')).text).toContain('  Needs ');
-  await run('hand-in', ...base, 'lantern-0/base.txt');
-  const earlier =
-    /Previous hand-ins\n {4}Revision \w{8} by Ann, .*\n {6}Files\n {8}art\/lantern-0\/base\.txt \(changed\)\n/u;
-  expect((await run(...step, 'base')).text).toMatch(
-    new RegExp(`${earlier.source}[^]*Good[^]*base\\.txt \\(changed\\), by Ann, \\w{3} \\d+\\): Sweet`, 'u'),
+  expect(fresh).not.toMatch(/Sweet|Good|Glaze|Needs Taste/u);
+  expect((await run('attach', cake, 'lantern-0/base.txt')).text).toMatch(/\nbake is waiting for .*lid, bake/u);
+
+  writeFileSync(join(root, 'art/lantern-0/more.txt'), 'Glaze');
+  expect((await run('attach', ...base, 'lantern-0/more.txt')).text).toMatch(
+    /attached, revision .*\nThis stage was Done\..*\nbase, bake: Changed\n {2}Files changed since Done\n/u,
   );
+  const earlier = /Previous files\n {4}Revision \w{8} by Ann, .*\n {6}Files\n {8}art\/lantern-0\/base\.txt\n/u;
+  const { text: changed } = await run(...step, 'base');
+  expect(changed).toMatch(earlier);
+  expect(changed).toMatch(/Before this change\n {4}Review of .*Good\.\n[^]*base\.txt, by Ann, \w{3} \d+\): Sweet/u);
   const { text: again } = await run(...step, 'base', '--fresh');
   expect(again).toMatch(earlier);
-  expect(again).not.toMatch(/Sweet|Good|Glaze|Needs/u);
+  expect(again).not.toMatch(/Sweet|Good|Glaze the|Needs Taste/u);
 });
 
 test('what a choice is for is there before any record has it', async () => {
@@ -175,10 +171,10 @@ test('from a worktree, a path is the file there and never the one with that path
     .object({ comment: z.object({ files: z.tuple([z.object({ path: z.string() })]) }) })
     .parse(JSON.parse(shown));
   expect(readFileSync(join(root, comment.files[0].path), 'utf8')).toBe('Burnt');
-  const handIn = ['hand-in', 'lantern lantern-0', '--part', 'base'];
-  expect(await there(...handIn, 'lantern-0/base.txt')).toContain(`is outside ${main}. Move it into that folder first`);
-  expect(await there(...handIn, 'base.txt')).toContain('File not found');
-  expect(await there(...handIn, `${main}/base.txt`)).toContain('handed in');
+  const attach = ['attach', 'lantern lantern-0', '--stage', 'bake', '--part', 'top'];
+  expect(await there(...attach, 'lantern-0/base.txt')).toContain(`is outside ${main}. Move it into that folder first`);
+  expect(await there(...attach, 'base.txt')).toContain('File not found');
+  expect(await there(...attach, `${main}/base.txt`)).toContain('attached');
   expect(await there('file', 'lantern-0/base.txt')).toContain(`Use ${main}/base.txt`);
   rmSync(oven, { recursive: true, force: true });
 });
@@ -263,7 +259,7 @@ test.each([
   [['add', 'user', 'Whisk'], 'Specify whether Whisk is a person or an agent, with --user-type'],
   [['assign', 'eggs', 'Whisk'], 'or add one only for a new role with glopper add user NAME --user-type agent'],
   [['assign', 'lantern lantern-0', 'Ann'], 'Cannot assign anyone to Lantern lantern-0 as a whole right now'],
-  [['review', 'lantern lantern-0', 'approved', 'Good'], '--revision is missing'],
+  [['move', 'lantern lantern-0', 'done', '--part', 'top', '--stage', 'bake'], 'top, bake to Done:'],
   [['find', '--status', 'Lost'], 'Lost is not a value of Status. Use '],
   [['find', '--color', 'red'], 'Cannot filter by color. Use '],
   [['find', '--group', 'color'], 'Cannot group by color. Use '],

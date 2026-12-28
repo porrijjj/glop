@@ -12,5 +12,5 @@ export function moveTask(now: Before, saved: SavedTask, takes: TakesOf<'move'>, 
   if (category === 'canceled') reason(takes.note);
   if (taskNow(saved)?.status === to)
     refuseLostNote(takes, saved.events.findLast((event) => event.what === 'moved')?.note, saved.text.name, name);
-  else all.happened(saved.place, { what: 'moved', to, ...withNote(now, takes) });
+  else all.happened(saved.place, { what: 'moved', to, ...withNote(now, takes) }, takes.id);
 }

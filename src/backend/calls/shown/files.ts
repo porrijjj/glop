@@ -14,9 +14,9 @@ type Since = NonNullable<Named['state']>;
 
 /** How to show one. */
 interface How {
-  /** What else is known about it, such as who handed it in. Without it, when it was changed. */
+  /** What else is known about it, such as who attached it. Without it, when it was changed. */
   readonly facts?: (seen?: SeenFile) => readonly Fact[];
-  /** It belongs to a report, so one that is no longer the same is only named, and nothing newer passes for what somebody saw. */
+  /** It shows what somebody found, so one that is no longer the same is only named, and nothing newer passes for what somebody saw. */
   readonly isProof?: boolean;
 }
 
@@ -46,7 +46,7 @@ export class Files {
     this.#past = past;
     this.#now = now;
     this.#folder = folder;
-    // One listed twice, such as evidence that was also handed in, needs its sources only once
+    // One listed twice, such as evidence that is also attached, needs its sources only once
     for (const { path, note: _, ...said } of withoutLinks(listed))
       this.#known.set(path, { ...said, ...this.#known.get(path) });
     this.#properties = new Map(properties.map((property) => [property.id, property]));
@@ -66,9 +66,8 @@ export class Files {
   }
 
   /** A file that another one was made from or with, as it was then. */
-  #named = (origin: Origin, before: string): Named => {
+  #named = (origin: Origin, path: string): Named => {
     const past = this.#past?.();
-    const path = past?.history.names.now(before) ?? before;
     const file = past?.ever.named(origin) ?? this.#known.get(path);
     const state = this.since(path, file?.sha256);
     return { path, file, isThere: state === undefined || state === 'replaced', ...(state && { state }) };
@@ -140,7 +139,7 @@ export class Files {
     };
   }
 
-  /** Finds one by what a report calls it. */
+  /** Finds one by what a result calls it. */
   listed = (path: string, others: readonly ListedFile[]): ListedFile =>
     others.find((one) => addressOf(one) === path) ?? { path, ...this.#known.get(path) };
 }

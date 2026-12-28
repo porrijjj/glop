@@ -4,9 +4,8 @@ import { type Standing, standingOf } from '#backend/cache/made/standing.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { type ExtensionHere, userWith } from '#backend/cache/setup.ts';
 import { type StoredRecord } from '#backend/cache/stored.ts';
-import { currentStaged, earlierReviews } from '#backend/files/current.ts';
-import type { EarlierReview } from '#backend/files/history.ts';
-import { addressOf, asFile, listsOf } from '#backend/rules/files.ts';
+import { currentStaged } from '#backend/files/current.ts';
+import { addressOf, asFile, listedBy } from '#backend/rules/files.ts';
 import type { StagedType, ListedFile } from '#backend/rules/shapes.ts';
 import { goesThroughStages, readRecord, userOf, type SavedStaged, type SavedRecord } from '#backend/files/read.ts';
 
@@ -30,19 +29,16 @@ export const savedRecord = (now: Now, record: StoredRecord): SavedRecord | undef
   record.row.place === undefined || record.type === undefined ? undefined : readIn(now, record);
 
 /** A record with where it stands. */
-export interface StagedHere extends Pick<Standing, 'history' | 'ever' | 'today'> {
+export interface StagedHere extends Pick<Standing, 'history' | 'ever'> {
   /** Every file it lists now. */
   readonly files: readonly ListedFile[];
   readonly saved: SavedStaged;
   readonly here: ExtensionHere;
   readonly type: StagedType;
-  /** With its files as they were last seen, and as they were handed in. */
+  /** With its files as they were last seen. */
   readonly work: Standing['work'];
-  readonly recorded: Standing['work'];
   readonly steps: NonNullable<Standing['now']>['steps'];
   readonly stages: NonNullable<Standing['now']>['whole']['stages'];
-  /** The reviews of files that are no longer those of their step, oldest first. */
-  readonly earlier: readonly EarlierReview[];
 }
 
 /**
@@ -53,7 +49,7 @@ export function filesBesideSteps(saved: SavedRecord, isPlanned: boolean): readon
   if (!goesThroughStages(saved)) return saved.text.files.map(asFile);
   if (isPlanned) return [];
   // One file can be the evidence of several results
-  const all = listsOf(currentStaged(undefined, saved, []).work).flatMap(({ files }) => files);
+  const all = currentStaged(saved).work.steps.flatMap((step) => listedBy(step));
   return [...new Map(all.map((file) => [addressOf(file), file])).values()];
 }
 
@@ -73,18 +69,16 @@ function workIn(now: Now, record: StoredRecord): StagedHere | undefined {
   const here = now.setup.extensionOf(saved.stagedType);
   const type = here.types.get(saved.stagedType);
   if (!type) return undefined;
-  const { now: standing, problems: _, ...own } = standingOf(saved, { ...here, setup: now.setup }, now);
+  const { now: standing, problems: _, recorded: __, ...own } = standingOf(saved, { ...here, setup: now.setup }, now);
   if (!standing) return undefined;
-  const earlier = earlierReviews(type, saved, now.setup.users);
   const { steps, whole } = standing;
   return {
     ...own,
     saved,
     here,
     type,
-    files: listsOf(own.work).flatMap(({ files }) => files),
+    files: Array.from(steps.values()).flatMap(({ step, results }) => listedBy(step, results)),
     steps,
     stages: whole.stages,
-    earlier,
   };
 }

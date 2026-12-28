@@ -1,9 +1,9 @@
 /** Cuts what would be too long, and says what to type for all of it. */
 
-/** A few letters are enough to tell what was handed in from anything else. */
+/** A few letters are enough to tell files from any others. */
 const SHORT = 8;
 export const shortOf = (revision: string): string => revision.slice(0, SHORT);
-/** Files in a line, and steps whose approvals are there with all that was found. */
+/** Files in a line, and steps whose reviews are there with all that was found. */
 export const FEW = 6;
 
 interface Step {

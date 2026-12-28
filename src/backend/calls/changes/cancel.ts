@@ -25,7 +25,7 @@ export function cancel(now: Before, saved: SavedStaged, takes: TakesOf<'move'>, 
   const canceled = { what: 'canceled', who: signedBy(now, takes), why: reason(takes.note) } as const;
   const before = saved.events.findLast((event) => event.what === 'canceled')?.why;
   if (isCanceled(saved)) refuseLostNote(takes, before, saved.text.name, CANCELED.name);
-  else all.happened(saved.place, canceled);
+  else all.happened(saved.place, canceled, takes.id);
 }
 
 export const resume: Changes<typeof calls.resume> = (now, takes, all) => {
