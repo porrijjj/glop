@@ -88,3 +88,15 @@ test('a status that is taken from others is never where a record itself stands',
   expect(mine?.choices).toContainEqual(expect.objectContaining({ tone: 'blue' }));
   expect(mine).not.toHaveProperty('stands');
 });
+
+test('a number is a column of every list that has it, and on no card', () => {
+  const { collections } = inProject(count({ by: 'crew' }), { ...one('number', { task: 'saved' }), id: 'copies' });
+  const numbers = new Set(collections.properties.filter(({ kind }) => kind === 'number').map(({ id }) => id));
+  expect([...numbers].toSorted()).toEqual(expect.arrayContaining(['comments', 'copies', 'mine', 'open-work']));
+  const ofRecords = [...collections.all.values()].filter(({ happened }) => happened !== true);
+  for (const { properties, shows, inTable = [] } of ofRecords) {
+    expect(shows.filter((id) => numbers.has(id))).toEqual([]);
+    const own = properties.filter(({ id }) => numbers.has(id)).map(({ id }) => id);
+    expect(inTable).toEqual(expect.arrayContaining(own));
+  }
+});
