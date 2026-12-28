@@ -8,7 +8,7 @@ import * as formats from './formats.ts';
 import type { Format } from './json.ts';
 
 /** What the last release writes. After each release, both get the values of the new one. */
-const RELEASED = { edition: 3, says: 'd024c5f225064a84b217e2beb8f674834271eb42c22a0de23723d7663b23abd3' };
+const RELEASED = { edition: 4, says: '5f72222bb2d86574a9ffd90e5e1c56275d4187e74dfde649305b1a73706a2802' };
 
 type Kind = [name: string, format: Format<unknown>];
 /** These files also hold pieces that no file consists of. */
