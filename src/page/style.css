@@ -137,7 +137,7 @@
     var(--color-line)
   ); /* Hovered borders and emphasized dividers */
   --color-between: color-mix(in srgb, var(--color-ink) 40%, var(--color-deep)); /* Divider between compared files */
-  --color-veil: #11151866; /* Dimmed backdrop behind a popup */
+  --color-veil: #0b0d0fd9; /* Dimmed backdrop behind a popup */
   /* Text and icons: foreground colors. */
   --color-ink: light-dark(#2c2c29, #e9e9e6); /* Primary text */
   --color-soft: light-dark(#73736e, #a2a4a6); /* Secondary text, metadata, and hints */
@@ -1027,7 +1027,7 @@
   position: fixed;
   z-index: var(--z-index-over);
   left: var(--middle);
-  bottom: calc(max(var(--below), var(--covered, 0px)) + var(--spacing-3));
+  bottom: calc(max(var(--below), var(--covered, 0px) + var(--below-popup, 0px)) + var(--spacing-3));
   translate: -50%;
   white-space: nowrap;
   transition-duration: var(--transition-duration-fade);
@@ -1037,11 +1037,12 @@
   visibility: hidden;
   opacity: var(--opacity-none);
 }
-/* What the page says about all of itself. It lies over everything around it, and what is beside it can still be pressed. */
+/* What the page says about all of itself. It lies over everything around it, but not over the arrows below a popup, and what is
+   beside it can still be pressed. */
 @utility toasts {
   position: fixed;
   z-index: var(--z-index-over);
-  inset: auto var(--spacing-3) 0;
+  inset: auto var(--spacing-3) var(--below-popup, 0);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1206,12 +1207,7 @@
 /* What opens over the page, as large as what it shows needs: to read, to look at or only a text. */
 @utility over-page {
   --spacing-side: var(--spacing-5);
-  --most: min(90%, 100% - 2 * var(--window-top)); /* Never under the buttons of the system */
-  --tall: calc(var(--most) - var(--given-below, 0px));
-  --page-wide: 1240px;
-  --text-wide: calc(var(--spacing-column) + 2 * var(--spacing-side) + var(--spacing-4));
-  bottom: var(--given-below, 0);
-  width: var(--popup-wide);
+  --tall: min(90%, 100% - 2 * max(var(--window-top), var(--arrows, 0px))); /* Never under the buttons of the system */
   margin: auto;
   max-width: none;
   max-height: var(--tall);
@@ -1220,15 +1216,15 @@
   }
 }
 @utility popup {
-  --popup-wide: min(calc(var(--spacing-reading) + 2 * var(--spacing-side) + var(--spacing-4)), 96%);
+  width: min(calc(var(--spacing-reading) + 2 * var(--spacing-side) + var(--spacing-4)), 96%);
 }
 @utility popup-large {
-  --popup-wide: min(var(--page-wide), 96%, 100% - 2 * var(--at-sides, 0px));
+  width: min(1240px, 96%);
   --popup-high: var(--tall);
   height: var(--popup-high);
 }
 @utility popup-text {
-  --popup-wide: min(var(--text-wide), 96%);
+  width: min(calc(var(--spacing-column) + 2 * var(--spacing-side) + var(--spacing-4)), 96%);
 }
 /* A file with words is as high as any other, and one that is only heard needs less. */
 @utility popup-column {
@@ -1240,25 +1236,28 @@
   @apply popup-large;
   --popup-high: min(var(--tall), 460px);
 }
-/* The arrows to the files around this one are outside it, where there is room: at its sides, as long as a text still has its full
-   width between them, and otherwise below it. `--spare` is what is left then, so each clamp is all of its last value or nothing. */
+/* One with arrows to the files around this one, which stand below it. A low window keeps room for them there, and as much above it. */
 @utility popup-beside {
-  --arrow: calc(var(--spacing-title) + 2 * var(--spacing-3)); /* One with the room around it */
-  --spare: calc((100vw - 2 * var(--arrow) - var(--text-wide)) * 9999);
-  --at-sides: clamp(0px, var(--spare), var(--arrow));
-  --given-below: max(0px, var(--arrow) - var(--at-sides) - (100% - var(--most)) / 2);
+  --arrows: calc(var(--spacing-control-2) + 2 * var(--spacing-thick)); /* One with its ring */
+  --below-popup: calc((100% - var(--popup-high)) / 2);
+}
+/* In the middle of what is below it, on the dark backdrop in both themes. */
+@utility next-arrows {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  display: flex;
+  height: var(--below-popup);
+  align-items: center;
+  translate: -50%;
+  color: var(--color-over);
+  color-scheme: dark;
 }
 /* All the room around one belongs to it, so a click that just misses it doesn't close the popup. */
 @utility next-arrow {
-  --out: clamp(0px, var(--spare), var(--popup-wide) / 2);
-  position: fixed;
-  top: calc(
-    (100% - var(--given-below) + var(--popup-high)) / 2 -
-      clamp(0px, var(--spare), (var(--popup-high) + var(--arrow)) / 2)
-  );
   display: flex;
-  width: var(--arrow);
-  height: var(--arrow);
+  width: calc(var(--spacing-title) + 2 * var(--spacing-3));
+  height: min(100%, var(--spacing-title) + 2 * var(--spacing-3));
   align-items: center;
   justify-content: center;
   cursor: pointer;
@@ -1270,14 +1269,7 @@
   }
   &:focus-visible > * {
     outline: var(--spacing-thick) solid var(--color-focus);
-    outline-offset: var(--spacing-thick);
   }
-}
-@utility next-arrow-left {
-  right: calc(50% + var(--out));
-}
-@utility next-arrow-right {
-  left: calc(50% + var(--out));
 }
 /* Until it is known what the next one needs. */
 @utility popup-coming {

@@ -1,4 +1,4 @@
-/** The two arrows beside an open file, which lead to those around it. The arrow keys do the same. */
+/** The two arrows below an open file, which lead to those around it, and which one it is. The arrow keys do the same. */
 import { useEffect, useEffectEvent } from 'react';
 import type { Path } from '#calls/shapes/ids.ts';
 import { Icon } from '#page/pieces/icon.tsx';
@@ -21,13 +21,18 @@ function isTaken(event: KeyboardEvent): boolean {
   return target instanceof Element && (target.closest(WALKS) !== null || scrollsAlong(target));
 }
 
-/** Which one of several an open file is, and its arrows. Nothing for one that has no others beside it. */
-export function useNext(...of: Parameters<typeof useNextFile>) {
-  const around = useNextFile(...of);
-  return { count: around?.says, arrows: around && <NextArrows {...around} /> };
+interface Props {
+  link: Parameters<typeof useNextFile>[0];
+  known: Parameters<typeof useNextFile>[1];
 }
 
-function NextArrows({ previous, next, go }: NextFile) {
+/** Nothing for a file that has no others beside it. */
+export function NextArrows({ link, known }: Props) {
+  const around = useNextFile(link, known);
+  return around && <Arrows {...around} />;
+}
+
+function Arrows({ says, previous, next, go }: NextFile) {
   const press = useEffectEvent((event: KeyboardEvent) => {
     const isLeft = event.key === 'ArrowLeft';
     if ((!isLeft && event.key !== 'ArrowRight') || isTaken(event)) return;
@@ -40,10 +45,11 @@ function NextArrows({ previous, next, go }: NextFile) {
     return () => document.removeEventListener('keydown', hear);
   }, []);
   return (
-    <>
+    <div className="next-arrows">
       <Arrow side="left" label="Previous file" to={previous} go={go} />
+      <span className="px-2 text-2 font-2 whitespace-nowrap tabular-nums">{says}</span>
       <Arrow side="right" label="Next file" to={next} go={go} />
-    </>
+    </div>
   );
 }
 
@@ -61,10 +67,12 @@ const Arrow = ({ side, label, to, go }: ArrowProps) => (
     aria-label={label}
     aria-disabled={to === undefined}
     onClick={() => void go(to)}
-    className={`next-arrow group ${side === 'left' ? 'next-arrow-left' : 'next-arrow-right'}`}
+    className="next-arrow group"
   >
-    <span className="flex size-title items-center justify-center rounded-3 border border-line bg-raised text-ink shadow-2 group-hover:bg-sunk group-aria-disabled:bg-raised">
-      <span className="flex group-aria-disabled:opacity-off">
+    <span
+      className={`flex h-control-2 w-control-2 items-center justify-center rounded-2 ${to === undefined ? '' : 'group-hover:bg-point'}`}
+    >
+      <span className={`flex ${to === undefined ? 'opacity-off' : ''}`}>
         <Icon name={side} />
       </span>
     </span>
