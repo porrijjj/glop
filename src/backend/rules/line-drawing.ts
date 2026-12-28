@@ -36,11 +36,12 @@ function endOf(command: string, isBeside: boolean, numbers: readonly number[], [
   return [fromX + before, fromY + last];
 }
 
-/** Every point it goes to. None when it is no path. */
+/** Every point it goes to. None when it is no path, or one that only moves and so draws nothing. */
 function pointsOf(line: string): readonly Point[] | undefined {
   const [before = '', ...parts] = line.split(/(?=[a-z])/iu);
   const commands = before.trim() === '' ? parts : [before, ...parts];
   const points: Point[] = [];
+  let draws = false;
   let [now, start]: [Point, Point] = [
     [0, 0],
     [0, 0],
@@ -51,6 +52,7 @@ function pointsOf(line: string): readonly Point[] | undefined {
     const numbers = numbersIn(part.slice(1), command);
     if (takes === undefined || !numbers || (index === 0 && command !== 'm')) return undefined;
     if (takes === 0 ? numbers.length > 0 : numbers.length === 0 || numbers.length % takes !== 0) return undefined;
+    draws ||= command !== 'm' || numbers.length > takes;
     if (takes === 0) now = start;
     for (let at = 0; at < numbers.length; at += takes) {
       now = endOf(command, part.startsWith(command), numbers.slice(at, at + takes), now);
@@ -58,7 +60,7 @@ function pointsOf(line: string): readonly Point[] | undefined {
       if (command === 'm' && at === 0) start = now;
     }
   }
-  return points.length > 0 ? points : undefined;
+  return draws ? points : undefined;
 }
 
 /** What is wrong with one on a square of this size. A little more than that is only how somebody rounded. */

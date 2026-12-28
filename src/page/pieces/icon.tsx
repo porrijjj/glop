@@ -32,7 +32,8 @@ const sideOf = (drawn: IconSize) => {
 const toDrawing = (drawn: IconSize) => (svg: SVGSVGElement | null) => {
   if (!svg) return;
   const { line, air } = drawnAt[drawn];
-  svg.style.marginLeft = `calc(var(--drawn) * ${(line / 2 - air[0] - svg.getBBox().x) / sideOf(drawn)})`;
+  const left = Math.max(0, svg.getBBox().x); // a curve of an extension can leave the square, where nobody sees it
+  svg.style.marginLeft = `calc(var(--drawn) * ${(line / 2 - air[0] - left) / sideOf(drawn)})`;
 };
 /** One for each, so it only looks again when another drawing is there. */
 const flushTo = { 24: toDrawing(24), 13: toDrawing(13) } satisfies Record<IconSize, unknown>;
