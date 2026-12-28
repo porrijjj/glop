@@ -10,9 +10,11 @@ export const changing =
   <Of extends InProject>(changes: Changes<Of>) =>
   (here: Here, { project, ...takes }: Taken<Of>): Promise<Given<Of['gives']>> =>
     here.change(project, (now, all) => {
-      const you = youOn(here.home);
-      if (!you || isUpToDate(now, you)) return changes({ ...now, you }, takes, all);
-      if (!namesake(now.setup.team, you)) return withThem(you, now, all, (then) => changes(then, takes, all));
+      const { home } = here;
+      const you = youOn(home);
+      if (!you || isUpToDate(now, you)) return changes({ ...now, you, home }, takes, all);
+      if (!namesake(now.setup.team, you))
+        return withThem(you, now, all, (then) => changes({ ...then, home }, takes, all));
       if (isNamedIn(you, JSON.stringify(takes))) refuseNamesake(now, you);
-      return changes({ ...now, you }, takes, all);
+      return changes({ ...now, you, home }, takes, all);
     });

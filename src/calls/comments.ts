@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { call, inProject, record, signed, version } from './call.ts';
 import { comment as written, knownSpot, spot } from './shapes/activity.ts';
-import { anyPath, commentId, draftId, mark, path, recordId, option, stepId, words } from './shapes/ids.ts';
+import { anyPath, commentId, draftId, fileTypeId, mark, path, recordId, option, stepId, words } from './shapes/ids.ts';
 
 /** `file` is what can be named to show with it. */
 const said = (file: typeof path) => ({
@@ -11,7 +11,9 @@ const said = (file: typeof path) => ({
     .array(file)
     .min(1, 'provide at least one file or omit this option')
     .optional()
-    .describe('Project file paths or web URLs to attach to the comment'),
+    .describe(
+      'Project file paths or web URLs to attach to the comment. Files are copied into the record’s folder unless already in the asset’s folder',
+    ),
   options: z
     .array(option)
     .min(1, 'provide at least one option, or omit this flag')
@@ -28,6 +30,7 @@ const said = (file: typeof path) => ({
 
 interface Said {
   text?: string | undefined;
+  added?: readonly unknown[] | undefined;
   files?: readonly unknown[] | undefined;
   options?: readonly string[] | undefined;
   for?: readonly string[] | undefined;
@@ -35,7 +38,9 @@ interface Said {
 /** Something is said, and a question says both what somebody can answer and who should. */
 const whole = <Of extends z.ZodType<Said>>(shape: Of) =>
   shape
-    .refine((one) => (one.text ?? one.files) !== undefined, { error: 'provide comment text or at least one file' })
+    .refine((one) => (one.text ?? one.files ?? one.added) !== undefined, {
+      error: 'provide comment text or at least one file',
+    })
     .refine((one) => one.options === undefined || one.for !== undefined, {
       error: 'specify who must answer with --for when using --options',
       path: ['for'],
@@ -57,7 +62,13 @@ const once = {
 };
 /** What is saved has an ID made from this and the words, so the same ones are saved once, whichever window sends them. */
 const drafted = { draft: draftId.optional().describe('Draft these words are from') };
+/** Files that the page brought before. It never says where one is. */
+const adding = {
+  ...drafted,
+  added: z.array(draftId).min(1).optional().describe('Files that were added to the draft'),
+};
 const onlyPage = ['draft'] as const;
+const onlyPageAdds = ['draft', 'added'] as const;
 
 const answering = {
   ...inProject,
@@ -81,7 +92,7 @@ const commenting = (file: typeof path) =>
         .optional()
         .describe('Asset file path, or file name if unique'),
       ...once,
-      ...drafted,
+      ...adding,
       ...signed,
     }),
   );
@@ -90,19 +101,19 @@ export const comment = call({
   kind: 'change',
   help: 'Add a comment to an epic, task, or asset',
   words: ['name', 'text'],
-  onlyPage,
+  onlyPage: onlyPageAdds,
   takes: commenting(path),
   fromTerminal: commenting(anyPath),
   gives,
 });
 
-const replying = (file: typeof path) => whole(z.strictObject({ ...answering, ...drafted, ...said(file) }));
+const replying = (file: typeof path) => whole(z.strictObject({ ...answering, ...adding, ...said(file) }));
 
 export const reply = call({
   kind: 'change',
   help: 'Reply to a comment',
   words: ['name', 'comment', 'text'],
-  onlyPage,
+  onlyPage: onlyPageAdds,
   takes: replying(path),
   fromTerminal: replying(anyPath),
   gives,
@@ -158,10 +169,10 @@ export const answer = call({
   kind: 'change',
   help: 'Answer a question with one of its options, or change your answer',
   words: ['name', 'comment', 'option', 'text'],
-  onlyPage,
+  onlyPage: onlyPageAdds,
   takes: z.strictObject({
     ...asked,
-    ...drafted,
+    ...adding,
     option: words.describe('Option to choose, or "other"'),
     text: words.optional().describe('Your answer in Markdown, posted as a reply (only with "other")'),
   }),
@@ -208,10 +219,25 @@ export const deleteReaction = call({
   gives,
 });
 
+/** The most bytes of a file that somebody adds on the page. GitHub takes none that is larger. */
+export const LARGEST = 100_000_000;
+
+/** A file that is added to it, which Glopper has already. */
+const added = z.strictObject({
+  id: draftId,
+  name: words,
+  bytes: z.number(),
+  /** None for one that nobody can show. */
+  type: fileTypeId.nullable(),
+});
+export type Added = z.infer<typeof added>;
+
 /** What somebody writes and hasn't sent. It is on this computer only, and in no project. */
 const draft = z.strictObject({
   id: draftId,
-  text: words,
+  /** Empty when there are only files. */
+  text: z.string(),
+  files: z.array(added).min(1).exactOptional(),
   /** What in a file it is about. */
   spot: spot.exactOptional(),
 });

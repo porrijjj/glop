@@ -29,8 +29,8 @@ const placesOf = (record: RecordId, { id, replies }: Comment) => [
 
 /** What somebody writes about this comment. Once nobody can send it, a box without words is nothing to keep. */
 function useDraftOf(place: string, isLost = false) {
-  const { text, write } = useDraft(place);
-  return { text: isLost && (text ?? '').trim() === '' ? undefined : text, write };
+  const { text, files = [], write } = useDraft(place);
+  return { text: isLost && (text ?? '').trim() === '' && files.length === 0 ? undefined : text, files, write };
 }
 
 /** Whether somebody still writes a reply to one of these comments, or changes something in it. */
@@ -45,6 +45,14 @@ function useSigned(record: RecordId) {
   return { project, name: record, by: you.id };
 }
 
+/** Which draft it was, with the files that were added to it. */
+interface From {
+  draft: DraftId | undefined;
+  added?: DraftId[];
+}
+/** Only files need no words. */
+const inWords = (text: string) => (text === '' ? {} : { text });
+
 /**
  * Says what was wrong when it could not be sent. `place` is where it is written, and nothing is left there once it is sent.
  * What is sent says which draft it is, so Glopper saves it only once, also when nobody heard of it the first time.
@@ -52,19 +60,23 @@ function useSigned(record: RecordId) {
 function useSending(place: string) {
   const { refresh } = useConnection();
   const [failed, setFailed] = useState<{ why: string; id: DraftId | undefined }>();
-  const { id, ids = [id], text, gather, clear, failed: unkept } = useDraft(place);
+  const unsent = useUnsent();
+  const { id, ids = [id], failed: unkept } = useDraft(place);
   const isGoing = useRef(false); // known at once, while what is drawn hears of it a moment later
   const [sending, setSending] = useState(false);
   /** `isWriting` is whether it is what somebody wrote there. */
-  const send = async (change: (draft?: DraftId) => Promise<{ version: string }>, isWriting = true) => {
+  const send = async (change: (from: From) => Promise<{ version: string }>, isWriting = true) => {
     if (isGoing.current) return false;
     isGoing.current = true;
     setSending(true);
-    gather();
     try {
-      const { version } = await change(id);
+      if (isWriting && !(await unsent.adding.arrived(place))) return false; // the box says why
+      unsent.gather(place);
+      const sent = unsent.get(place) ?? {};
+      const added = sent.files?.map((file) => file.id) ?? [];
+      const { version } = await change({ draft: sent.id, ...(added.length > 0 && { added }) });
       setFailed(undefined);
-      if (isWriting) clear(text);
+      if (isWriting) unsent.clear(place, sent);
       refresh(version);
       return true;
     } catch (error) {
@@ -91,11 +103,12 @@ export function useNewComment(record: RecordId, place: string) {
   const { mutateAsync } = useMutation(ask.comment.mutationOptions());
   const { send, ...sent } = useSending(place);
   const add = (text: string, about?: About) =>
-    send((draft) => {
-      if (!about) return mutateAsync({ ...signed, draft, text });
+    send((from) => {
+      const said = { ...signed, ...from, ...inWords(text) };
+      if (!about) return mutateAsync(said);
       const { spot, ...at } = about;
       const on = { ...at, ...(spot && { spot: knownSpot.parse(spot) }) };
-      return mutateAsync({ ...signed, draft, text, on });
+      return mutateAsync({ ...said, on });
     });
   return { ...sent, add };
 }
@@ -129,7 +142,7 @@ export function useReply(
   const signed = useSigned(record);
   const { mutateAsync: add } = useMutation(ask.reply.mutationOptions());
   const { mutateAsync: answer } = useMutation(ask.answer.mutationOptions());
-  const { write, text } = useDraftOf(place, deleted === true || resolved);
+  const { write, text, files } = useDraftOf(place, deleted === true || resolved);
   const { other, answerWith } = useOther(place);
   // One that somebody resolved can be reopened, so what is written for it stays that
   const question = asks.find(
@@ -139,10 +152,10 @@ export function useReply(
   const answers = question !== undefined || (deleted === true && other !== undefined);
   const { send, ...sent } = useSending(place);
   const reply = (words: string) =>
-    send((draft) =>
+    send((from) =>
       question === undefined
-        ? add({ ...signed, comment, draft, text: words })
-        : answer({ ...signed, comment: question, option: 'other', draft, text: words }),
+        ? add({ ...signed, comment, ...from, ...inWords(words) })
+        : answer({ ...signed, comment: question, option: 'other', ...from, ...inWords(words) }),
     );
   /** Opens the box, to answer that question with what is in it. */
   const start = (asked?: CommentId) => {
@@ -152,7 +165,7 @@ export function useReply(
   /** Leaves what is in it as only a reply, if there is something. */
   const leave = () => {
     answerWith();
-    if (text?.trim() === '') write();
+    if (text?.trim() === '' && files.length === 0) write();
   };
   return { ...sent, text, write, start, answers, other: question, answerWith, leave, reply };
 }
@@ -243,7 +256,7 @@ export function useOwnComment(record: RecordId, { id: comment, deleted }: Reply)
     ...sent,
     text,
     write,
-    edit: (words: string) => send((draft) => edit({ ...signed, draft, text: words })),
+    edit: (words: string) => send(({ draft }) => edit({ ...signed, draft, text: words })),
     remove: () => send(() => remove(signed), false),
   };
 }

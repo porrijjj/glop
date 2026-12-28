@@ -1,6 +1,6 @@
 /** Makes an asset of its own out of the copied folder of another one. */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { type Change, saysIn } from './change.ts';
 import * as formats from './formats.ts';
 import { newId } from './ids.ts';
@@ -39,6 +39,14 @@ export function copyRecord(all: Change, { place }: SavedAsset, name: string, id:
   for (const { file, at, now } of events) {
     const event = usableText(kinds.assets.event, textOf(`${places.eventsOf(place)}/${file}`), leaves);
     if (event !== undefined) all.make(places.eventAt(own, at, now), event);
+  }
+  // Those of its comments, which each of them names from the folder of the record
+  const files = join(all.root, places.allFilesOf(place));
+  for (const file of existsSync(files) ? readdirSync(files, { recursive: true, withFileTypes: true }) : []) {
+    if (!file.isFile()) continue;
+    const from = join(file.parentPath, file.name);
+    const path = relative(join(all.root, place), from).replaceAll('\\', '/');
+    all.bring(place, own, { path, sha256: all.fingerprint(from) });
   }
   return leftOut;
 }

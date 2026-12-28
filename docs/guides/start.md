@@ -53,7 +53,7 @@ A task about anything else needs no other guide.
 - Keep comments to a few sentences: what changed, what you decided, or what you need. Leave out what `glopper show` already says.
 - When you start and before you stop, find unhandled comments and replies from others: `glopper find --tab PAGE/activity --kind comment --not by=me --not "reactions=me ✅"`. Add `--assignee me` to see only work assigned to you.
 - React with 👀 when you read one, and with ✅ once you have handled it (or confirmed no action is needed): `glopper react NAME COMMENT 👀`. Remove a reaction with `glopper delete-reaction`. A reaction never answers a question.
-- Attach a screenshot with `--files` when helpful.
+- Attach a screenshot with `--files` when helpful. Glopper copies attached files into `files/COMMENT/` inside the record's folder in `glopper/`, unless the file is already in the asset's folder.
 - Ask a question only when you need an answer to continue: `glopper comment NAME TEXT --options "👍 lgtm" --options "Needs work" --for USER` (also works on `glopper reply`). Other is always included, so do not add it as an option.
 - Find questions for you with `glopper find --tab PAGE/activity --question awaiting --for me`, and answer with `glopper answer NAME COMMENT OPTION`. A question for several users stays in that list until everyone answers; your chosen option shows your name beside it.
 - Find answered questions you asked with `glopper find --tab YOU/activity --question answered` (or `--question awaiting` for those still awaiting answers). Act on the answers first, then close each question with `glopper close-question NAME COMMENT`—until you close it, it stays open for everyone asked.

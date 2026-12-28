@@ -9,8 +9,11 @@ import type { Asset, AssetType } from '#backend/rules/shapes.ts';
 /** What is known about each file, by its path in the folder of the asset. */
 export type OnDisk = ReadonlyMap<string, Found>;
 
-/** The place of a file of an asset, from the folder of the project. */
-export const placeIn = (folder: string, path: string): string => (folder === '' ? path : `${folder}/${path}`);
+/** The place of a file of an asset, from the folder of the project. A path that starts with `/` says that itself. */
+export function placeIn(folder: string, path: string): string {
+  if (path.startsWith('/')) return path.slice(1);
+  return folder === '' ? path : `${folder}/${path}`;
+}
 
 /** Everything there is to know about the files an asset lists. */
 export function lookFor({ steps }: Asset, folder: string, media: Pick<Media, 'look'>): OnDisk {

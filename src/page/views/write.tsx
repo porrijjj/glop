@@ -3,10 +3,12 @@ import type { RecordId } from '#calls/shapes/ids.ts';
 import { useNewComment } from '#page/data/comments.ts';
 import { useDraft } from '#page/data/drafts.ts';
 import { NewComment } from '#page/pieces/comment.tsx';
+import { useAttached } from './attached.tsx';
 
 export function Write({ record }: { record: RecordId }) {
   const place = `say/${record}`;
   const { text = '', write } = useDraft(place);
+  const attached = useAttached(place);
   const { failed, sending, add } = useNewComment(record, place);
   return (
     <NewComment
@@ -14,6 +16,7 @@ export function Write({ record }: { record: RecordId }) {
       text={text}
       onChange={write}
       onSend={(words) => void add(words)}
+      attached={attached}
       sending={sending}
       {...(failed !== undefined && { failed })}
     />

@@ -13,7 +13,7 @@ type Draw = (file: Cover, how: { load: typeof load; signal: AbortSignal }) => Pr
 type Preview = { at: string } | 'damaged';
 
 interface Wanted {
-  /** Where Glopper keeps it. */
+  /** Where Glopper keeps it, or `#` and any name when it keeps none. */
   place: string;
   file: Cover;
   draw: Draw;
@@ -46,7 +46,7 @@ async function make(wanted: Wanted): Promise<Preview> {
 async function once({ place, file, draw }: Wanted, bring: typeof load): Promise<Preview> {
   const drawn = await draw(file, { load: bring, signal: never });
   if (!drawn) return file.url === undefined ? 'damaged' : { at: file.url };
-  const kept = await fetch(place, { method: 'PUT', body: drawn }).catch(() => null);
+  const kept = place.startsWith('#') ? null : await fetch(place, { method: 'PUT', body: drawn }).catch(() => null);
   return { at: kept?.ok === true ? place : URL.createObjectURL(drawn) };
 }
 

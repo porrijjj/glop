@@ -50,6 +50,24 @@ export function listedWithAsset(
   return { path, sha256: all.fingerprint(join(all.root, folderOf(saved) + path)) };
 }
 
+/** A file that lies in the folder of the asset, as it is now. None for one from anywhere else. */
+export function ownFile(
+  saved: SavedAsset,
+  place: string,
+  { root, fingerprint }: Change,
+): { path: string; sha256: string } | undefined {
+  if (saved.folder === undefined) return undefined;
+  const folder = folderOf(saved);
+  const inside = placeInside(root, place);
+  const own =
+    inside === undefined
+      ? undefined
+      : [inside, folder + place].find((one) => one.startsWith(folder) && hasFile(root, one));
+  if (own === undefined) return undefined;
+  const path = pathIn(saved, own, root);
+  return { path, sha256: fingerprint(join(root, folder + path)) };
+}
+
 /** In the folder of an asset, for what shows how something looked and came from somewhere else. */
 const EVIDENCE = 'evidence';
 
@@ -61,15 +79,8 @@ export function evidenceWith(
 ): { path: string; sha256: string; name?: string } {
   const { root } = all;
   const folder = folderOf(saved);
-  const inside = placeInside(root, place);
-  const own =
-    inside === undefined
-      ? undefined
-      : [inside, folder + place].find((one) => one.startsWith(folder) && hasFile(root, one));
-  if (own !== undefined) {
-    const path = pathIn(saved, own, root);
-    return { path, sha256: all.fingerprint(join(root, folder + path)) };
-  }
+  const own = ownFile(saved, place, all);
+  if (own) return own;
   const file = anyFileAt(root, place);
   const into = folder + EVIDENCE;
   return {

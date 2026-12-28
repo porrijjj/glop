@@ -23,6 +23,8 @@ export type Answers<Of extends AnyCall> = (now: Asking, takes: Omit<Taken<Of>, '
 /** A project as it is right before a change, and the user of this computer, once they have said who they are. */
 export interface Before extends Now {
   readonly you: You | undefined;
+  /** Their own folder. */
+  readonly home: string;
   /** What the project called them until now, when that is another name. */
   readonly formerly?: string;
 }

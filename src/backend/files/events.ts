@@ -73,8 +73,11 @@ const listing = <Shown extends z.ZodType>(shown: Shown) =>
     .exactOptional();
 /** A task has a copy of its own of each file somebody shows. */
 const commentOnTask = comment(event('commented', { ...said, files: listing(file) }));
-/** Those of an asset stay where they are, so only a fingerprint says what somebody showed. */
-const commentOnAsset = comment(event('commented', { ...said, files: listing(kept) }));
+/**
+ * One that lies in the folder of the asset stays there, and its fingerprint says what somebody showed. Of any other the
+ * comment has a copy of its own, as on a task, and that one has none.
+ */
+const commentOnAsset = comment(event('commented', { ...said, files: listing(z.union([kept, file])) }));
 
 /** Whoever wrote a comment has written it anew. The files it shows stay. */
 const commentEdited = signed('comment edited', { comment: id, text });

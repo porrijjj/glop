@@ -189,11 +189,22 @@ export function readTask(files: Files, found: Found): Read<SavedTask | undefined
   return reader.read(text && { kind: 'tasks', id: found.id, place: found.place, text, events });
 }
 
+type Shown = NonNullable<Extract<AssetEvent, { what: 'commented' }>['files']>[number];
+
+/** The copies that a comment has lie in the folder of the record, and everything else an asset lists in that of its own. */
+export const withPlace = (file: Shown, record: string): Shown =>
+  'link' in file || 'sha256' in file ? file : { ...file, path: `/${record}/${file.path}` };
+
+const withPlaces = (event: Placed<AssetEvent>, record: string): Placed<AssetEvent> =>
+  event.what === 'commented' && event.files
+    ? { ...event, files: event.files.map((file) => withPlace(file, record)) }
+    : event;
+
 export function readAsset(files: Files, found: FoundAsset): Read<SavedAsset | undefined> {
   const { id, place, folder, shut = [] } = found;
   const reader = new Reader(files);
   const text = reader.one(formats.asset, places.textOf('assets', place));
-  const events = saidNow(reader.events(assetEvent, found));
+  const events = saidNow(reader.events(assetEvent, found)).map((event) => withPlaces(event, place));
   const parts = reader.there(formats.part, inFolder(found.files, places.partsOf(place)), wordOf);
   reader.shut(found);
   return reader.read(text && { kind: 'assets', id, place, text, parts, events, folder, shut, leftOut: reader.leftOut });

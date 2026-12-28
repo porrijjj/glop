@@ -1,5 +1,6 @@
 /** The one box for whatever somebody writes: a comment, a reply or an answer. */
 import { useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
+import { AttachedFiles, isEmpty, useDropping, type Attached } from './attached.tsx';
 import { Button } from './button.tsx';
 import type { Now } from './editor/open.ts';
 import { useInUse } from './in-use.ts';
@@ -22,6 +23,8 @@ interface Props {
   onEscape?: (() => void) | undefined;
   /** For one that opens only to write in it. Any other shows its buttons only while somebody does. */
   onCancel?: (() => void) | undefined;
+  /** The files that go along. Left out where none can. */
+  attached?: Attached;
   /** What else belongs to it, such as where in a file it is. */
   children?: ReactNode;
   /** It is on its way, so nothing in it can change. */
@@ -33,37 +36,60 @@ interface Props {
   ref?: Ref<TextBoxHandle>;
 }
 
+const NONE: Attached['files'] = [];
 const isSame = (one: Now | undefined, other: Now) => JSON.stringify(one) === JSON.stringify(other);
 
+/** The files of a box, which stay as they are while it is on its way or locked. */
+function useFiles(attached: Attached | undefined, { isOff, focus }: { isOff: boolean; focus: () => void }) {
+  const add = (files: readonly File[]) => {
+    if (isOff) return;
+    attached?.onAdd(files);
+    focus();
+  };
+  const remove = (id: string) => {
+    if (isOff) return;
+    attached?.onRemove(id);
+    focus(); // since the button goes
+  };
+  const dropping = useDropping(attached && add);
+  return { ...dropping, onAdd: attached && add, onRemove: remove };
+}
+
 /** It grows with what you write. Shift with Enter starts a new line, or whatever comes next in a list. */
-export function TextBox({ does, onSend, onCancel, onEscape, children, failed, ref, ...words }: Props) {
+export function TextBox({ does, onSend, onCancel, onEscape, attached, children, failed, ref, ...words }: Props) {
   const { sending = false, locked = false, label, value, onChange } = words;
   const { place, inUse } = useInUse<HTMLDivElement>();
   const writing = useRef<Writing>(null);
   const link = useRef<HTMLSpanElement>(null);
   const [now, setNow] = useState<Now>();
-  useImperativeHandle(ref, () => ({ focus: () => writing.current?.focus() }), []);
-  const isOpen = inUse || value !== '' || onCancel !== undefined;
+  const isOff = sending || locked;
+  const focus = () => writing.current?.focus();
+  useImperativeHandle(ref, () => ({ focus }), []);
+  const { takes, isOver, onAdd, onRemove } = useFiles(attached, { isOff, focus });
+  const isOpen = inUse || !isEmpty(value, attached) || value !== '' || onCancel !== undefined;
   const send = () => {
-    if (!sending && !locked) onSend();
+    if (!isOff) onSend();
   };
   return (
     <>
-      <div ref={place} aria-busy={sending} className="writing-box w-full rounded-2 border border-line bg-raised">
-        {isOpen && !locked && <TextTools now={now} writing={writing} link={link} />}
+      <div
+        {...takes}
+        ref={place}
+        data-over={isOver || undefined}
+        aria-busy={sending}
+        className="writing-box w-full rounded-2 border border-line bg-raised"
+      >
+        {isOpen && !locked && <TextTools {...{ now, writing, link, onAdd }} />}
         <WordsField
+          {...{ label, value, onChange, onEscape }}
           ref={writing}
-          label={label}
-          value={value}
-          locked={sending || locked}
-          onChange={onChange}
+          locked={isOff}
           onSend={send}
-          onEscape={onEscape}
           onLink={() => link.current?.querySelector('button')?.click()}
           onNow={(next) => setNow((known) => (isSame(known, next) ? known : next))}
         />
         {(isOpen || children !== undefined) && (
-          <Foot beside={children} onCancel={onCancel}>
+          <Foot files={attached?.files ?? NONE} {...{ onRemove, locked, onCancel }} beside={children}>
             {isOpen && !locked && (
               <Button look="main" onClick={send}>
                 {does}
@@ -82,11 +108,20 @@ export function TextBox({ does, onSend, onCancel, onEscape, children, failed, re
 }
 
 interface FootProps extends Pick<Props, 'onCancel' | 'children'> {
+  files: Attached['files'];
+  onRemove: Attached['onRemove'];
+  locked: boolean;
   beside: ReactNode;
 }
 
-const Foot = ({ beside, onCancel, children }: FootProps) => (
-  <div className="flex items-center gap-2 px-2 pb-2">
+/** What stands beside Comment leaves too little room for files, so they are above it then. */
+const Foot = ({ files, onRemove, locked, beside, onCancel, children }: FootProps) => (
+  <div className="flex flex-wrap items-end gap-2 px-2 pb-2">
+    {files.length > 0 && (
+      <span className={beside === undefined ? 'min-w-0 flex-1' : 'w-full'}>
+        <AttachedFiles {...{ files, onRemove, locked }} />
+      </span>
+    )}
     {beside}
     <span className="ml-auto flex flex-none gap-2">
       {onCancel && (

@@ -1,5 +1,6 @@
 /** The buttons over what somebody writes. Whatever they do, the keyboard goes on in the words. */
 import { use, useId, useState, type ReactNode, type Ref, type RefObject } from 'react';
+import { AttachButton, type Attached } from './attached.tsx';
 import { Button } from './button.tsx';
 import type { MenuRow, MenuRows } from './choices.ts';
 import type { Deed, Now } from './editor/open.ts';
@@ -33,9 +34,11 @@ interface Props {
   writing: RefObject<Writing | null>;
   /** Around the button for a link. */
   link: Ref<HTMLSpanElement>;
+  /** Adds files. Left out where none can be. */
+  onAdd: Attached['onAdd'] | undefined;
 }
 
-export function TextTools({ now, writing, link }: Props) {
+export function TextTools({ now, writing, link, onAdd }: Props) {
   const picker = use(InTextContext);
   const off = now === undefined;
   const isOn = (id: Deed) => now?.list === id || (id !== 'bullets' && id !== 'numbers' && now?.[id] === true);
@@ -70,6 +73,7 @@ export function TextTools({ now, writing, link }: Props) {
       <span ref={link} className="contents">
         <LinkButton address={now?.link} off={off} onLink={(address) => writing.current?.link(address)} />
       </span>
+      {onAdd && <AttachButton onAdd={onAdd} />}
       {picker && (
         <EmojiButton
           look="bare"

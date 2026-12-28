@@ -1,4 +1,5 @@
 import { showLastTheme } from './data/theme.ts';
+import { stayWithDrops } from './no-leaving.ts';
 import { stayInOne } from './one-window.ts';
 import { openPage } from './open.tsx';
 
@@ -7,6 +8,7 @@ const setPixel = () => document.documentElement.style.setProperty('--pixel', `${
 setPixel();
 addEventListener('resize', setPixel);
 if (window.glopper) stayInOne();
+stayWithDrops();
 showLastTheme();
 
 const page = document.querySelector('#page');

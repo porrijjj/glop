@@ -241,6 +241,21 @@ const shown = async (...files: string[]) => {
   return comment.files?.map(({ path }) => path?.replace(/^.*\/files\/\w+\//u, ''));
 };
 
+test('a comment on an asset has a copy of a file from elsewhere, and names one of the asset where it is', async () => {
+  const before = await asking.show({ name: LANTERN });
+  const files = ['notes/oven.txt', 'base.txt', 'https://a.example/b'];
+  const sent = { name: LANTERN, id: newId(), files, ...byAnn };
+  const { comment } = await asking.comment(sent);
+  expect(await asking.comment(sent)).toMatchObject({ comment });
+  const inRecord = new RegExp(`^glopper/assets/.+/files/${comment.id}/`, 'u');
+  expect(comment.files?.map(({ path }) => path.replace(inRecord, 'COPY/'))).toEqual([
+    'COPY/oven.txt',
+    'art/lantern-0/base.txt',
+    files[2],
+  ]);
+  expect((await asking.show({ name: LANTERN })).asset).toEqual(before.asset);
+});
+
 test('files shown together lie to each other as they did, so a document finds its pictures', async () => {
   for (const place of ['notes/pictures/cake.png', 'art/lamp.png']) put(root, place, place);
   expect(await shown('notes/oven.txt', 'notes/pictures/cake.png')).toEqual(['oven.txt', 'pictures/cake.png']);
@@ -268,7 +283,6 @@ test.each([
   ['what Glopper makes for itself', { files: ['.glopper/cache.db'] }, 'cannot reference files inside .glopper'],
   ['the same by its short name', { files: ['GLOPPE~1/cache.db'] }, 'File not found: GLOPPE~1/cache.db'],
   ['a file behind a link', { files: ['notes/out/secret.txt'] }, 'File not found: notes/out/secret.txt'],
-  ['a file beside those of the asset', { name: LANTERN, files: ['notes/oven.txt'] }, 'is outside art/lantern-0'],
   ['a file nobody handed in', { name: LANTERN, on: { path: 'idea.txt' } }, 'has no file idea.txt'],
 ])('a comment is refused with %s, and nothing is saved', async (_, wrong, why) => {
   const before = saved();

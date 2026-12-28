@@ -1,10 +1,11 @@
 /** A comment on a record with its replies, the same in Activity and beside its file, with the same words you have started. */
 import type { Comment as Known, Reply } from '#calls/shapes/activity.ts';
 import type { RecordId } from '#calls/shapes/ids.ts';
-import { useReply, useSettling } from '#page/data/comments.ts';
+import { replyTo, useReply, useSettling } from '#page/data/comments.ts';
 import { Comment, type Answering } from '#page/pieces/comment.tsx';
 import type { Fact } from '#page/pieces/facts.tsx';
 import { saySpot } from '#page/viewer/spot-words.ts';
+import { useAttached } from './attached.tsx';
 import type { Shown } from './facts.tsx';
 import { Asked } from './question.tsx';
 import { ReplyWords, useWords } from './said-words.tsx';
@@ -27,6 +28,7 @@ export function Said({ shown, record, comment, facts }: Props) {
   const { resolved, replies } = comment;
   const asks = [comment, ...replies].map(({ question }) => question);
   const { text, write, start, answers, other, leave, failed, sending, reply } = useReply(record, comment, asks);
+  const attached = useAttached(replyTo(record, comment.id));
   const settling = useSettling(record, comment);
   const words = useWords({ shown, record, said: comment, facts });
   const asked = (question: Reply['question'], { opening, box }: Answering) =>
@@ -42,6 +44,7 @@ export function Said({ shown, record, comment, facts }: Props) {
         onChange: write,
         onStart: start,
         onSend: (written) => void reply(written),
+        attached,
         sending,
         ...(failed !== undefined && { failed }),
         settle: { onPress: () => void settling.press(), failed: settling.failed },

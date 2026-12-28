@@ -3,14 +3,14 @@ import type { Before } from '#backend/calls/does.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Change } from '#backend/files/change.ts';
 import { sentAs } from '#backend/files/drafts.ts';
-import type { TaskEvent } from '#backend/files/events.ts';
-import { commented, showsSame } from '#backend/files/listed.ts';
+import { commented, type Shows, showsSame } from '#backend/files/listed.ts';
+import { allUnsent } from '#backend/files/unsent-files.ts';
 import { hasComments } from '#backend/rules/comments.ts';
 import { changeable, type Named } from './changeable.ts';
 import { shownComment } from './shown-comment.ts';
 import { signedBy, userIn } from './signed.ts';
 
-type Commented = Extract<TaskEvent, { what: 'commented' }>;
+type Commented = Parameters<typeof commented>[1];
 type Answering = Pick<Commented, 'answers' | 'resolved'>;
 type About = Pick<Commented, 'file'>;
 
@@ -23,6 +23,8 @@ export interface Said {
   readonly id?: string | undefined;
   /** What it was written as. */
   readonly draft?: string | undefined;
+  /** The files that the page brought for that. */
+  readonly added?: readonly string[] | undefined;
   readonly by?: string | undefined;
   readonly info?: Readonly<Record<string, string>> | undefined;
 }
@@ -31,7 +33,7 @@ export interface Said {
 function sentBefore(
   { saved }: Named,
   id: string | undefined,
-  { text, files }: Said,
+  { text, files, added }: Pick<Said, 'text'> & Shows,
   { answers, resolved, question }: Answering & Pick<Commented, 'question'>,
   all: Change,
 ): string | undefined {
@@ -42,7 +44,7 @@ function sentBefore(
     before.text === text &&
     before.answers === answers &&
     before.resolved === resolved &&
-    showsSame(saved, before, { files, question }, all);
+    showsSame(saved, before, { files, added, question }, all);
   if (!isSame) throw new Refused(`ID ${id} is already in use`);
   return id;
 }
@@ -51,12 +53,14 @@ function sentBefore(
 export function say(now: Before, takes: Said, all: Change, answering: Answering, about: (one: Named) => About) {
   const one = changeable(now, takes.name, hasComments);
   const { record, saved } = one;
-  const { text, files, options, for: users = [], draft } = takes;
+  const { text, files, options, for: users = [], draft, added: ids } = takes;
   const question = options && {
     options,
     for: [...new Set(users.map((user) => userIn(now, user)))],
   };
-  const wanted = draft !== undefined && text !== undefined ? sentAs({ id: draft, text }) : takes.id;
+  const isDraft = draft !== undefined && (text !== undefined || ids !== undefined);
+  const wanted = isDraft ? sentAs({ id: draft, text: text ?? '', files: ids?.map((id) => ({ id })) }) : takes.id;
+  const added = ids && allUnsent(now.home, ids);
   const who = signedBy(now, takes);
   const save = () => {
     const said = {
@@ -67,8 +71,13 @@ export function say(now: Before, takes: Said, all: Change, answering: Answering,
       ...about(one),
       ...answering,
     } as const;
-    return commented(saved, { ...said, ...(files && { files }), ...(wanted !== undefined && { id: wanted }) }, all);
+    return commented(
+      saved,
+      { ...said, ...(files && { files }), ...(added && { added }), ...(wanted !== undefined && { id: wanted }) },
+      all,
+    );
   };
-  const id = sentBefore(one, wanted, takes, { ...answering, ...(question && { question }) }, all) ?? save();
+  const id =
+    sentBefore(one, wanted, { text, files, added }, { ...answering, ...(question && { question }) }, all) ?? save();
   return shownComment(record.id, answering.answers ?? id);
 }

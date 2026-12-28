@@ -7,6 +7,7 @@ export { anyIcon, chosenIcon, type IconName, iconName, plainIcon } from '#calls/
 export * from './pieces/copy-link.tsx';
 export * from './pieces/absent.tsx';
 export * from './pieces/again.ts';
+export * from './pieces/attached.tsx';
 export * from './pieces/button-looks.ts';
 export * from './pieces/button.tsx';
 export * from './pieces/card.tsx';

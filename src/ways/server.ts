@@ -26,6 +26,12 @@ const refuse = (response: ServerResponse, code: number, why: string) => {
   response.writeHead(code, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }).end(why);
 };
 
+function tellTaken(response: ServerResponse, taken: object | boolean): void {
+  if (taken === false) refuse(response, 400, 'No matching record for this request.');
+  else if (taken === true) response.writeHead(204).end();
+  else response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(taken));
+}
+
 /** Answers whoever may not ask, or has a key with them. Gives whether somebody else has to answer. */
 function isWelcome(
   { guard, takes }: { readonly guard: Guard; readonly takes: Takes },
@@ -64,10 +70,8 @@ export async function serve(here: Here, { page, does = {}, port: wanted = 0, sec
       const [, first = '', extension = ''] = url.pathname.split('/');
       const isWithPage = first === 'drawn' && page.draws?.(extension) === true;
       const send = isWithPage ? undefined : SENDS.get(first);
-      if (request.method === 'PUT') {
-        if (await takes.take(url, request)) response.writeHead(204).end();
-        else refuse(response, 400, 'No matching record for this request.');
-      } else if (!send) await page.send(request, response);
+      if (request.method === 'PUT') tellTaken(response, await takes.take(url, request));
+      else if (!send) await page.send(request, response);
       else if (!(await send(here, url, request, response))) refuse(response, 404, 'File not found.');
     };
     answer().catch((error: unknown) => {

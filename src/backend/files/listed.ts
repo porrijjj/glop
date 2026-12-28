@@ -2,13 +2,15 @@
 import { basename, isAbsolute } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { isAddress } from '#backend/rules/files.ts';
-import { listedWithAsset } from './asset-files.ts';
+import { ownFile } from './asset-files.ts';
 import type { Change } from './change.ts';
 import type { TaskEvent } from './events.ts';
 import { anyFileAt, placeInside } from './file-at.ts';
 import { newId } from './ids.ts';
 import { filesOf, formerly, hasRoom } from './places.ts';
-import type { SavedAsset, SavedTask } from './read.ts';
+import { type SavedAsset, type SavedTask, withPlace } from './read.ts';
+
+type Saved = SavedTask | SavedAsset;
 
 /** The folders that each of these places is in, below the last one that all of them are in. */
 function foldersOf(all: readonly string[]): Map<string, string[]> {
@@ -19,19 +21,16 @@ function foldersOf(all: readonly string[]): Map<string, string[]> {
   return new Map(all.map((place, at) => [place, folders[at]?.slice(shared) ?? []]));
 }
 
+type Listed = { link: string } | { path: string; sha256?: string; name?: string };
+
 /**
- * Files that somebody shows with a task. It gets a copy of its own of each, in the folder of the event with this ID. There
+ * Files that somebody shows with a record. It gets a copy of its own of each, in the folder of the event with this ID. There
  * they lie to each other as they did, so a document still finds the pictures it shows. Those from outside of the project
  * only do so when all of them are below one of them, since the name of any other folder could say whose computer it was.
  * A place is from the folder of the project, a full path or an address. One whose folders are too long for Git lies without
  * them, and one with a shorter name than it had says that one.
  */
-function listedWithTask(
-  { place: record }: SavedTask,
-  all: readonly string[],
-  id: string,
-  change: Change,
-): ({ link: string } | { path: string; name?: string })[] {
+function copiedTo({ place: record }: Saved, all: readonly string[], id: string, change: Change): Listed[] {
   const places = all.map((place) => (isAddress(place) ? place : (placeInside(change.root, place) ?? place)));
   const files = places.filter((place) => !isAddress(place));
   const inside = foldersOf(files.filter((place) => !isAbsolute(place)));
@@ -49,30 +48,53 @@ function listedWithTask(
 }
 
 type Said = Omit<Extract<TaskEvent, { what: 'commented' }>, 'files'>;
-type Saved = SavedTask | SavedAsset;
 
-const listedWith = (saved: Saved, all: readonly string[], id: string, change: Change) =>
-  saved.kind === 'assets'
-    ? all.map((place) => listedWithAsset(saved, place, change))
-    : listedWithTask(saved, all, id, change);
+/** One that an asset has in its own folder stays there. */
+function listedWith(saved: Saved, all: readonly string[], id: string, change: Change): Listed[] {
+  if (saved.kind === 'tasks') return copiedTo(saved, all, id, change);
+  const own = new Map(all.map((place) => [place, isAddress(place) ? undefined : ownFile(saved, place, change)]));
+  const others = all.filter((place) => !own.get(place));
+  const copies = new Map(copiedTo(saved, others, id, change).map((file, at) => [others[at], file]));
+  return all.flatMap((place) => own.get(place) ?? copies.get(place) ?? []);
+}
 
-/** Adds a comment with the files at these places, and returns its ID. */
+export interface Shows {
+  /** Their places. */
+  readonly files?: readonly string[] | undefined;
+  /** The full paths of those that the page brought, which get a copy side by side. */
+  readonly added?: readonly string[] | undefined;
+}
+
+function shownWith(saved: Saved, { files, added = [] }: Shows, id: string, change: Change): Listed[] {
+  const folder = filesOf(saved.place, id);
+  const copies = added.map((place) =>
+    Object.assign(
+      { path: change.copy(place, folder).slice(saved.place.length + 1) },
+      formerly(folder, basename(place)),
+    ),
+  );
+  return [...listedWith(saved, files ?? [], id, change), ...copies];
+}
+
+/** Adds a comment with these files, and returns its ID. */
 export function commented(
   saved: Saved,
-  { files: places, id = newId(), ...said }: Said & { readonly files?: readonly string[]; readonly id?: string },
+  { files: places, added, id = newId(), ...said }: Said & Shows & { readonly id?: string },
   all: Change,
 ): string {
-  const files = places && listedWith(saved, places, id, all);
+  const files = (places ?? added) && shownWith(saved, { files: places, added }, id, all);
   return all.happened(saved.kind, saved.place, { ...said, ...(files && { files }) }, id);
 }
 
-/** Whether a comment that is saved shows exactly the files at these places, as they are now, and asks the same. */
+/** Whether a comment that is saved shows exactly these files, as they are now, and asks the same. */
 export function showsSame(
   saved: Saved,
   { id, files = [], question }: Pick<Said, 'question'> & { readonly id: string; readonly files?: readonly unknown[] },
-  now: { readonly files?: readonly string[] | undefined; readonly question?: Said['question'] | undefined },
+  { question: asked, ...shows }: Shows & { readonly question?: Said['question'] | undefined },
   all: Change,
 ): boolean {
-  const listed = listedWith(saved, now.files ?? [], id, all);
-  return isDeepStrictEqual([files, question], [listed, now.question]);
+  const listed = shownWith(saved, shows, id, all).map((file) =>
+    saved.kind === 'assets' ? withPlace(file, saved.place) : file,
+  );
+  return isDeepStrictEqual([files, question], [listed, asked]);
 }

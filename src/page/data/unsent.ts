@@ -4,12 +4,14 @@
  */
 import type { TRPCClient } from '@trpc/client';
 import type { Draft as Kept } from '#calls/comments.ts';
-import { draftId, type DraftId, type ProjectId, type RecordId } from '#calls/shapes/ids.ts';
+import type { DraftId, ProjectId, RecordId } from '#calls/shapes/ids.ts';
+import { Adding } from './adding.ts';
+import { newDraftId as newId } from './draft-id.ts';
 import { isRefused } from './refused.ts';
 import type { Router } from './router.ts';
 
 /** An open box can be empty, or only have a spot yet. Then there is nothing to keep. */
-export type Draft = { readonly [Name in 'id' | 'text' | 'spot']?: Kept[Name] | undefined } & {
+export type Draft = { readonly [Name in 'id' | 'text' | 'files' | 'spot']?: Kept[Name] | undefined } & {
   /** Each of those that stand here as one. */
   readonly ids?: readonly DraftId[];
 };
@@ -27,7 +29,11 @@ const knownIn = (all: readonly Kept[]): Known => ({
   draft: {
     id: all[0]?.id,
     ids: all.map(({ id }) => id),
-    text: all.map(({ text }) => text).join('\n\n'),
+    text: all
+      .map(({ text }) => text)
+      .filter(Boolean)
+      .join('\n\n'),
+    files: all.flatMap(({ files = [] }) => files),
     spot: all.find(({ spot }) => spot)?.spot,
   },
   was: all.map(({ from }) => from),
@@ -52,17 +58,15 @@ const pause = (time: number) =>
     setTimeout(resolve, time);
   });
 
-const LETTERS = '23456789bcdfghjkmnpqrstvwxz';
-const newId = (): DraftId =>
-  draftId.parse(
-    Array.from(crypto.getRandomValues(new Uint32Array(10)), (one) => LETTERS[one % LETTERS.length]).join(''),
-  );
-
-const isWritten = ({ text = '' }: Draft) => text.trim() !== '';
-const isClosed = ({ text, spot }: Draft) => (text ?? spot) === undefined;
+const isWritten = ({ text = '', files = [] }: Draft) => text.trim() !== '' || files.length > 0;
+const isClosed = ({ text, spot, files = [] }: Draft) => (text ?? spot) === undefined && files.length === 0;
+/** What it says and shows, to tell whether that is the same. */
+const saidIn = ({ text, files = [] }: Draft) => JSON.stringify([text, files.map(({ id }) => id)]);
 /** What there is to keep, if there is something. */
-const keptOf = ({ id, text = '', spot }: Draft): Omit<Kept, 'from'> | null =>
-  id === undefined || text.trim() === '' ? null : { id, text, ...(spot && { spot }) };
+const keptOf = ({ id, text = '', files = [], spot }: Draft): Omit<Kept, 'from'> | null =>
+  id === undefined || !isWritten({ text, files })
+    ? null
+    : { id, text, ...(files.length > 0 && { files }), ...(spot && { spot }) };
 
 /** All that one user writes in one project. */
 export class Unsent {
@@ -75,8 +79,10 @@ export class Unsent {
   readonly #here = new Map<string, Mine>();
   readonly #going = new Set<string>();
   /** What this window has sent. */
-  readonly #sent = new Set<string | undefined>();
+  readonly #sent = new Set<string>();
   readonly #changes = new EventTarget();
+  /** The files that are on their way into a draft. */
+  readonly adding: Adding;
   #failed: string | undefined;
   #isHeard = false;
   #isLeft = false;
@@ -84,6 +90,10 @@ export class Unsent {
   constructor(client: Client, of: { readonly project: ProjectId; readonly by: RecordId }) {
     this.#client = client;
     this.#of = of;
+    this.adding = new Adding(of.project, {
+      tell: () => this.#tell(),
+      put: (place, file) => this.change(place, { files: [...(this.get(place)?.files ?? []), file] }),
+    });
     addEventListener('pagehide', this.#handOver);
     if (window.glopper) addEventListener('beforeunload', this.#stay); // a browser would ask a question of its own
   }
@@ -103,8 +113,14 @@ export class Unsent {
   };
 
   change(place: string, part: Omit<Draft, 'id' | 'ids'>): void {
-    const { id = newId(), text, spot } = this.get(place) ?? {};
-    this.#put(place, { id, text, spot, ...part });
+    const { id = newId(), text, files, spot } = this.get(place) ?? {};
+    this.#put(place, { id, text, files, spot, ...part });
+  }
+
+  /** Closes the box there, with all that is in it. */
+  close(place: string): void {
+    this.adding.leave(place);
+    this.change(place, { text: undefined, files: undefined });
   }
 
   /** Opens the box there, with what somebody has started if there is anything, and says which draft that is. */
@@ -115,13 +131,15 @@ export class Unsent {
 
   /** So Glopper has what is about to be sent as one draft. */
   gather(place: string): void {
-    this.#sent.add(this.get(place)?.text);
+    this.#sent.add(saidIn(this.get(place) ?? {}));
     if (!this.#here.has(place) && (this.#kept.get(place)?.was.length ?? 0) > 1) this.change(place, {});
   }
 
   /** Closes the box of what was sent at once, unless somebody wrote something else there meanwhile. */
-  clear(place: string, sent: string | undefined): void {
-    if (this.get(place)?.text === sent) this.#put(place, {});
+  clear(place: string, sent: Draft): void {
+    if (saidIn(this.get(place) ?? {}) !== saidIn(sent)) return;
+    this.adding.leave(place);
+    this.#put(place, {});
   }
 
   leave(): void {
@@ -206,8 +224,7 @@ export class Unsent {
     this.#kept = kept;
     mine.state = 'kept';
     // An empty box stays, and so does what only another window has sent, since somebody is still writing here
-    const { text } = mine.draft;
-    if (now.length > 0 || isClosed(mine.draft) || (isWritten(mine.draft) && this.#sent.has(text)))
+    if (now.length > 0 || isClosed(mine.draft) || (isWritten(mine.draft) && this.#sent.has(saidIn(mine.draft))))
       this.#here.delete(place);
     this.#tell();
   }
