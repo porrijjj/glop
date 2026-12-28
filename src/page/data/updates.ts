@@ -13,7 +13,7 @@ import {
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { Update } from '#calls/app.ts';
 import type { ProjectId } from '#calls/shapes/ids.ts';
-import { type Connection, useConnection } from './connection.ts';
+import { type Connection, useConnection, whyNot } from './connection.ts';
 import { failureOf, type Failure } from './failure.ts';
 import { isFinal } from './refused.ts';
 import type { Gives } from './router.ts';
@@ -32,11 +32,40 @@ export function useNewer(): readonly Newer[] {
   return data?.updates ?? NONE;
 }
 
-/** The newer Glopper that is ready. Only the app has one. */
-export function useNewGlopper(): Update | null {
-  const [update, setUpdate] = useState<Update | null>(null);
+/** The newer Glopper, once it is `ready` or while it is still `coming`. `isTold` is whether anybody knows if there is one. */
+export function useNewGlopper() {
+  const [update, setUpdate] = useState<Update | null>();
   useEffect(() => window.glopper?.onUpdate(setUpdate), []);
-  return update;
+  return {
+    ready: update?.isReady === true ? update : undefined,
+    coming: update?.isReady === false ? update : undefined,
+    isTold: update !== undefined,
+  };
+}
+
+/** Looks for all of them right now. `why` is why it couldn't, until somebody looks anew. */
+export function useLook() {
+  const { ask, client, queries } = useConnection();
+  const [why, setWhy] = useState<string>();
+  const extensions = async () => {
+    const data = await client.updates.query({ again: true });
+    await queries.cancelQueries({ queryKey: ask.updates.queryKey() }); // an answer from before
+    queries.setQueryData(ask.updates.queryKey({}), data);
+    return data.why;
+  };
+  const { mutate, isPending: isLooking } = useMutation({
+    mutationFn: () => Promise.all([window.glopper?.lookForUpdate(), extensions().catch(whyNot)]),
+    onSuccess: (all) => {
+      const [first, second] = new Set(all.filter((one) => one !== undefined)); // often the same for both
+      setWhy(second === undefined ? first : `${first} ${second}`);
+    },
+  });
+  return {
+    why,
+    isLooking,
+    look: () => isLooking || mutate(),
+    forget: () => setWhy(undefined),
+  };
 }
 
 /** Asks again for all that says something about extensions, after one of them has changed. */

@@ -17,7 +17,7 @@ const THEMES: readonly { id: Theme; name: string }[] = [
 
 export function General() {
   const { theme, version, change, failed } = useSettings();
-  const update = useNewGlopper();
+  const { ready: update } = useNewGlopper();
   return (
     <>
       <Section title="Theme" first>

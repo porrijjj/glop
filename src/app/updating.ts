@@ -1,6 +1,6 @@
 /**
  * Gets a newer Glopper as soon as there is one, and puts it in the place of this one once somebody says so. Whatever goes
- * wrong before that is tried again the next time, without a word.
+ * wrong before that is tried again the next time, without a word to anybody who didn't ask.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
@@ -10,7 +10,7 @@ import { NsisUpdater } from 'electron-updater';
 import { VERSION } from '#backend/calls/at-home.ts';
 import type { Update } from '#calls/app.ts';
 import { before as shape, type Before, leaveBefore, takeBefore } from './before.ts';
-import { RESTART, UNFINISHED, UPDATE } from './bridge.ts';
+import { LOOK, RESTART, UNFINISHED, UPDATE } from './bridge.ts';
 import { isPage } from './ours.ts';
 
 /** The app starts first. */
@@ -50,8 +50,10 @@ interface Asking {
   readonly close: () => Promise<boolean>;
 }
 
-/** The one that is downloaded. */
-type Ready = { readonly version: string; readonly file: string } | null;
+const ONLINE = 'Make sure you’re connected to the internet and try again.';
+
+/** The newest one. It has a file once it is downloaded. */
+type Found = { readonly version: string; readonly file?: string } | null;
 
 const quiet = () => {};
 
@@ -60,7 +62,9 @@ class Updates {
   readonly #asking: Asking;
   /** Why the last one isn't there. */
   readonly #failed: Pick<Update, 'why'>;
-  #ready: Ready = null;
+  #found: Found = null;
+  /** Everybody who asks meanwhile waits for the same answer. */
+  #looking: Promise<string | undefined> | undefined;
   #isRestarting = false;
 
   constructor(its: NsisUpdater, asking: Asking, before: Before | undefined) {
@@ -68,7 +72,7 @@ class Updates {
     this.#asking = asking;
     this.#failed = before && before.version !== VERSION ? { why: why(before.version) } : {};
     its.on('update-available', ({ version }) => {
-      if (version !== this.#ready?.version) this.#change(null); // the one before is deleted
+      if (version !== this.#found?.version) this.#change({ version }); // the one before is deleted
     });
     its.on('update-downloaded', ({ version, downloadedFile: file }) => {
       this.#change({ version, file });
@@ -81,25 +85,42 @@ class Updates {
   }
 
   get said(): Update | null {
-    return this.#ready && { version: this.#ready.version, ...this.#failed };
+    return this.#found && { version: this.#found.version, isReady: this.#found.file !== undefined, ...this.#failed };
   }
 
-  #change(now: Ready): void {
-    this.#ready = now;
+  #change(now: Found): void {
+    this.#found = now;
     const { window } = this.#asking;
     if (!window.isDestroyed()) window.webContents.send(UPDATE, this.said);
   }
 
-  look = (): void => {
-    this.#its.checkForUpdates().then((found) => found?.downloadPromise?.catch(quiet), quiet);
+  async #look(): Promise<string | undefined> {
+    try {
+      const found = await this.#its.checkForUpdates();
+      await found?.downloadPromise;
+      return undefined;
+    } catch {
+      if (!this.#found || this.#found.file !== undefined) return `Couldn’t reach GitHub. ${ONLINE}`;
+      const { version } = this.#found;
+      this.#change(null);
+      return `Couldn’t download Glopper ${version}. ${ONLINE}`;
+    }
+  }
+
+  /** Ends once what it finds is downloaded, and gives why that went wrong. */
+  look = (): Promise<string | undefined> => {
+    this.#looking ??= this.#look().finally(() => {
+      this.#looking = undefined;
+    });
+    return this.#looking;
   };
 
   async restart(unfinished: Before['unfinished']): Promise<void> {
-    if (!this.#ready || this.#isRestarting) return;
-    const { version, file } = this.#ready;
+    if (this.#found?.file === undefined || this.#isRestarting) return;
+    const { version, file } = this.#found;
     if (!existsSync(file)) {
       this.#change(null);
-      this.look();
+      void this.look();
       return;
     }
     this.#isRestarting = true;
@@ -118,8 +139,9 @@ export function keepUpdated(asking: Asking): Before | undefined {
   const before = takeBefore();
   const updates = existsSync(FROM) ? new Updates(updater(), asking, before) : undefined;
   ipcMain.on(UPDATE, ({ sender, senderFrame }) => {
-    if (isPage(asking.home, senderFrame)) sender.send(UPDATE, updates?.said ?? null);
+    if (updates && isPage(asking.home, senderFrame)) sender.send(UPDATE, updates.said);
   });
+  ipcMain.handle(LOOK, ({ senderFrame }) => (isPage(asking.home, senderFrame) ? updates?.look() : undefined));
   ipcMain.handle(RESTART, async ({ senderFrame }, left: unknown) => {
     if (isPage(asking.home, senderFrame)) await updates?.restart(shape.shape.unfinished.parse(left));
   });
@@ -131,8 +153,9 @@ export function keepUpdated(asking: Asking): Before | undefined {
     return now;
   });
   if (updates) {
-    setTimeout(updates.look, FIRST);
-    setInterval(updates.look, EACH);
+    const look = () => void updates.look();
+    setTimeout(look, FIRST);
+    setInterval(look, EACH);
   }
   return before;
 }

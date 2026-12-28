@@ -4,7 +4,6 @@ import { VERSION } from '#backend/files/version.ts';
 import { youOn } from '#backend/files/you.ts';
 import { chosenOn } from './at-hand.ts';
 import type { Does } from './does.ts';
-import type { Here } from './here.ts';
 import { librariesFor, newLibrary, shownLibrary } from './libraries.ts';
 import { faces, people, shownYou } from './people.ts';
 import { installed } from './shown/extensions.ts';
@@ -21,7 +20,10 @@ const projects: Asks['projects'] = (here) =>
     notices: why === undefined ? [] : [why],
   }));
 
-const updates = async (here: Here) => ({ updates: (await updatesFor(here, here.installed.extensions)).updates });
+const updates: Asks['updates'] = async (here, options) => {
+  const { updates: all, why } = await updatesFor(here, here.installed.extensions, options);
+  return { updates: all, ...(why.length > 0 && { why: [...new Set(why)].join(' ') }) };
+};
 
 const libraries: Asks['libraries'] = async (here, { retries = false }) => {
   const { why } = librariesOn(here.home);

@@ -61,6 +61,7 @@ const version = () => findExtensions(home)()[0]?.version;
 const needed = () => readFileSync(join(project.root, 'glopper/project.json'), 'utf8');
 const trusted = () => readFileSync(join(home, '.glopper/libraries.json'), 'utf8');
 const install = (more = {}) => doing('installListed')(here, { library, id: 'pies', project: 'bakery', ...more });
+const look = (how = {}) => doing('updates')(here, how);
 const update = () => doing('updateExtension')(here, { id: 'pies', project: 'bakery' });
 
 test('the page installs what a trusted library lists, and nothing else', async () => {
@@ -255,6 +256,18 @@ test('an update asks for no change of a project that says everything already, or
     expect([version(), needed()]).toEqual([next, says]);
     chmodSync(file, 0o666);
   }
+});
+
+test('whoever looks for updates gets what GitHub says right now, or why it says nothing and what was known before', async () => {
+  release('1.2.0');
+  await install();
+  expect(await look()).toEqual({ updates: [] });
+  release('1.3.0');
+  expect(await look(), 'what it knows is still new').toEqual({ updates: [] });
+  const updates = [{ id: 'pies', name: 'Pies', version: '1.3.0', repo: REPO }];
+  expect(await look({ again: true })).toEqual({ updates });
+  isOffline = true;
+  expect(await look({ again: true })).toEqual({ updates, why: 'Could not reach GitHub' });
 });
 
 test('an update is only ever newer, from where it was installed, and the old one stays when it goes wrong', async () => {
