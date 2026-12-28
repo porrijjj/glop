@@ -64,7 +64,7 @@ export function Button({
   first = false,
 }: ButtonProps) {
   const alone = children === undefined;
-  const inside = room ? tighter[room] : arrow ? ARROW : rooms[look];
+  const inside = room ? tighter[room] : arrow && !LOW.has(look) ? ARROW : rooms[look];
   const square = LOW.has(look) ? 'w-control-1' : 'w-control-2';
   const isOn = LOW.has(look) ? SMALL.on : ON;
   return (
@@ -79,7 +79,7 @@ export function Button({
       data-first={first || undefined}
       onClick={onClick}
       onKeyDown={onKeyDown}
-      className={`inline-flex max-w-full cursor-pointer items-center justify-center gap-2 font-2 disabled:pointer-events-none disabled:opacity-off ${on === true ? isOn : looks[look]} ${alone && room !== 'tightest' ? square : inside} ${opens?.open === true ? OPEN : ''}`}
+      className={`inline-flex max-w-full cursor-pointer items-center justify-center gap-2 font-2 disabled:pointer-events-none disabled:opacity-off ${on === true ? isOn : looks[look]} ${alone && !arrow && room !== 'tightest' ? square : inside} ${opens?.open === true ? OPEN : ''}`}
     >
       {icon !== undefined && <Icon name={icon} />}
       {face && <Face face={face} alone />}

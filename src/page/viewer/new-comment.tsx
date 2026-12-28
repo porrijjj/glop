@@ -1,9 +1,9 @@
 /** The box for a new comment on a file, and the button to point at a spot in it. */
-import { Suspense, use, useEffect, useRef, type RefObject } from 'react';
+import { Suspense, use, useEffect, useRef } from 'react';
 import type { FileTypeId } from '#calls/shapes/ids.ts';
 import { Button } from '#page/pieces/button.tsx';
 import { Joined } from '#page/pieces/joined.tsx';
-import { TextBox } from '#page/pieces/text-box.tsx';
+import { TextBox, type TextBoxHandle } from '#page/pieces/text-box.tsx';
 import type { Aim } from './aim.ts';
 import { saySpot } from './spot-words.ts';
 import { DRAFT, type Talk } from './talk.ts';
@@ -17,10 +17,10 @@ interface Props {
 }
 
 export function NewComment({ type, talk: { text, write, spot, hold, add, sending, failed }, aim, clips }: Props) {
-  const box = useRef<HTMLTextAreaElement>(null);
+  const box = useRef<TextBoxHandle>(null);
   const isHeld = aim.chosen === DRAFT;
   useEffect(() => {
-    if (isHeld) goTo(box);
+    if (isHeld) box.current?.focus();
   }, [isHeld]);
   const send = () => {
     const words = text.trim();
@@ -28,7 +28,7 @@ export function NewComment({ type, talk: { text, write, spot, hold, add, sending
   };
   const letGo = () => {
     hold();
-    goTo(box); // since the button goes
+    box.current?.focus(); // since the button goes
   };
   return (
     <div className="grid gap-2">
@@ -37,29 +37,19 @@ export function NewComment({ type, talk: { text, write, spot, hold, add, sending
         label={spot ? 'Comment on this spot' : 'Add a comment'}
         value={text}
         onChange={write}
+        does="Comment"
         onSend={send}
         sending={sending}
         {...(failed !== undefined && { failed })}
-      />
-      <div className="flex items-center gap-2">
+      >
         {type !== null && (
           <Suspense>
             <PointAt type={type} held={saySpot(spot, clips)} letGo={letGo} aim={aim} />
           </Suspense>
         )}
-        <span className="ml-auto flex-none">
-          <Button look="main" label="Add comment" onClick={send}>
-            Add
-          </Button>
-        </span>
-      </div>
+      </TextBox>
     </div>
   );
-}
-
-function goTo({ current }: RefObject<HTMLElement | null>) {
-  current?.focus({ preventScroll: true });
-  current?.scrollIntoView({ block: 'nearest' });
 }
 
 interface PointProps extends Pick<Props, 'aim'> {

@@ -4,6 +4,11 @@ import { does, EXAMPLE, glopperWith } from '#page/testing/glopper.ts';
 import { soon } from '#page/testing/soon.ts';
 import { openPage } from './open.tsx';
 
+// The box with looks is for a real browser
+vi.mock('#page/pieces/editor/open.ts', () => {
+  throw new Error('not here');
+});
+
 /** A window with a record in a popup, beside whatever other windows there are. Gives the box for a new comment. */
 function open(calls: string) {
   location.hash = `#/tasks/all?over=record/${EXAMPLE.lanterns}`;
@@ -23,7 +28,7 @@ const enter = (box: Box) => box()?.dispatchEvent(new KeyboardEvent('keydown', { 
 const says = (...boxes: readonly Box[]) => boxes.map((box) => box()?.value);
 
 /** What is wrong with what was sent from there. */
-const wrong = (box: Box) => box()?.parentElement?.querySelector('[role=alert]')?.textContent;
+const wrong = (box: Box) => box()?.parentElement?.parentElement?.querySelector('[role=alert]')?.textContent;
 
 /** Two windows in which the same is written, and all that is saved from there. */
 async function windows(text = 'Hang it higher.') {

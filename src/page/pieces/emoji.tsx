@@ -1,5 +1,5 @@
 /** An emoji, about as high as the line it is on, wherever it stands. */
-import { useId, type ReactNode } from 'react';
+import { createContext, useId, type ReactNode } from 'react';
 import { Button, type ButtonProps } from './button.tsx';
 import { Panel, useOpen } from './panel.tsx';
 import { start } from './walk.ts';
@@ -11,7 +11,10 @@ export const Emoji = ({ children, size = 2 }: { children: string; size?: 2 | 3 }
 /** Draws all there are, and says which one somebody chose. */
 export type DrawPicker = (onPick: (emoji: string) => void) => ReactNode;
 
-interface Props extends Pick<ButtonProps, 'look' | 'icon' | 'children' | 'label'> {
+/** Draws them for what somebody writes. Without it a box has no button for them. */
+export const InTextContext = createContext<DrawPicker | undefined>(undefined);
+
+interface Props extends Pick<ButtonProps, 'look' | 'icon' | 'children' | 'label' | 'off'> {
   picker: DrawPicker;
   onPick: (emoji: string) => void;
   /** At the right end of a row, it opens to the left. */

@@ -99,6 +99,12 @@ export const lineIcon = z.enum([
   'gear',
   'more',
   'update',
+  'bold',
+  'bullets',
+  'numbers',
+  'link',
+  'attach',
+  'emoji',
 ]);
 
 /** All of Glopper. */

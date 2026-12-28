@@ -54,7 +54,7 @@ const mayImport = {
     'react',
     'zod',
   ],
-  'src/page/pieces': ['#calls/shapes/*', 'marked', 'react'],
+  'src/page/pieces': ['#calls/shapes/*', 'marked', 'prosemirror-*', 'react'],
   'src/page/viewer': ['#calls/shapes/*', '#page/pieces/*', 'react', 'react-dom'], // it puts the buttons of a file into what is above it
   'src/page/views': [
     '#calls/shapes/*',

@@ -15,6 +15,7 @@ function Write({ failed }: { failed?: string }) {
         label="Write a comment"
         value={words}
         onChange={setWords}
+        does="Comment"
         onSend={() => setWords('')}
         {...(failed !== undefined && { failed })}
       />

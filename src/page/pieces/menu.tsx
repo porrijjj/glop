@@ -11,7 +11,7 @@ import { giveBack, openBy, start, walk } from './walk.ts';
 /** With more rows than this to choose from, a menu starts with a search field, whichever menu it is. */
 const MANY = 10;
 
-interface Props extends Pick<ButtonProps, 'look' | 'icon' | 'children' | 'label' | 'arrow' | 'room'> {
+interface Props extends Pick<ButtonProps, 'look' | 'icon' | 'children' | 'label' | 'arrow' | 'on' | 'off' | 'room'> {
   /** What the menu is about. */
   name: string;
   rows: MenuRows;
@@ -120,7 +120,7 @@ export const Finder = ({ words, onChange, children }: FinderProps) => (
   </div>
 );
 
-const roles = { plain: 'menuitem', one: 'menuitemradio', several: 'menuitemcheckbox' };
+const roles = { plain: 'menuitem', deeds: 'menuitem', one: 'menuitemradio', several: 'menuitemcheckbox' };
 
 /** A row that a search leaves out still counts for the width, so typing never changes that. */
 const OUT = 'invisible h-0 overflow-hidden';
@@ -138,7 +138,7 @@ function Row({ row, kind, hasIcons = false, isOut }: RowProps) {
   const button = useRef<HTMLButtonElement>(null);
   const { open, ...toggles } = useOpen();
   const choose = () => {
-    if (kind === 'one') button.current?.closest<HTMLElement>('[popover]')?.hidePopover();
+    if (kind === 'one' || kind === 'deeds') button.current?.closest<HTMLElement>('[popover]')?.hidePopover();
     row.onChoose?.();
   };
   const { opens } = row;
@@ -149,7 +149,7 @@ function Row({ row, kind, hasIcons = false, isOut }: RowProps) {
         type="button"
         role={roles[kind]}
         tabIndex={-1}
-        aria-checked={kind === 'plain' ? undefined : (row.on ?? false)}
+        aria-checked={kind === 'plain' || kind === 'deeds' ? undefined : (row.on ?? false)}
         {...(opens
           ? { 'aria-haspopup': 'menu', popoverTarget: id, onKeyDown: openBy('ArrowRight') }
           : { onClick: choose })}
@@ -161,7 +161,7 @@ function Row({ row, kind, hasIcons = false, isOut }: RowProps) {
         {row.icon === undefined && hasIcons && <span className="w-sign flex-none" />}
         <span className={`cut-short ${row.heads === true ? 'font-2' : ''}`}>
           {row.status && <Dot {...row.status} className="dot mr-2" />}
-          {row.name}
+          {row.drawn ?? row.name}
         </span>
         {row.says !== undefined && (
           <span className="w-chosen flex-auto truncate pl-3 text-right text-soft">{row.says}</span>
