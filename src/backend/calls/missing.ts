@@ -1,12 +1,13 @@
-/** The extensions that a project lists, and those that it is missing. */
+/** The extensions that a project lists, and those that it is missing, as Settings shows them. */
 import { missingIn } from '#backend/cache/missing.ts';
 import { repoIn } from '#backend/files/repo.ts';
+import { inSettings } from '#backend/rules/sentence.ts';
 import { wayOut } from '#backend/rules/way-out.ts';
 import type { Here } from './here.ts';
 
 export const extensionsFor = (here: Here, project: string) =>
   here.ask(project, (now) => ({
-    needed: now.setup.extensions.map((one) => ({ ...one, problems: one.problems.map(now.say) })),
+    needed: now.setup.extensions.map((one) => ({ ...one, problems: one.problems.map(inSettings) })),
     missing: missingIn(now, here.installed),
   }));
 
