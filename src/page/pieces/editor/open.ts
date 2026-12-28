@@ -114,6 +114,8 @@ function handsOf(view: EditorView) {
     };
   return {
     focus,
+    /** Has the focus from the plain box it takes the place of. Nothing scrolls, since they may have scrolled on by now. */
+    goOn: () => view.focus(),
     does: doing((deed: Deed) => DEEDS[deed](view.state, view.dispatch, view)),
     link: doing((address: string) => linkTo(address)(view.state, view.dispatch, view)),
     insert: doing((text: string) => view.dispatch(view.state.tr.insertText(text).scrollIntoView())),

@@ -53,7 +53,7 @@ function Formatted({ ref, options, open, had, pastedRef }: FieldProps & { open: 
     if (!place.current) return NONE;
     const opened = open(place.current, first.current);
     editor.current = opened;
-    if (had.current) opened.focus();
+    if (had.current) opened.goOn();
     if (pastedRef.current) opened.paste(pastedRef.current);
     pastedRef.current = null;
     return opened.close;
