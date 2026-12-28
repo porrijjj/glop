@@ -1,5 +1,5 @@
 /** Makes the items of every record whose files changed, and takes out those of records that are gone. */
-import { type Found, type FoundAsset, nested, outline } from '#backend/files/look.ts';
+import { type Found, type FoundAsset, nested, type Outline } from '#backend/files/look.ts';
 import { assetItems } from './assets.ts';
 import { hashOf } from './content.ts';
 import type { Database, Steps } from './database.ts';
@@ -11,6 +11,8 @@ import { told } from './made/unreadable.ts';
 import { taskItems } from './tasks.ts';
 
 export interface Source {
+  /** The folder of the record. A help has none. */
+  readonly place: string;
   readonly mark: string;
   /** The files it lists. */
   readonly listed: readonly string[];
@@ -18,14 +20,23 @@ export interface Source {
   readonly made: string;
 }
 
-/** What each record was made from the last time. */
-export function sourcesIn(db: Database): Map<string, Source> {
-  const listed = Map.groupBy(db.all<[string, string]>('select record, place from listed'), ([record]) => record);
-  const rows = db.all<[string, string, string]>('select record, mark, made from sources');
+/** What each record was made from the last time, or only those with these IDs. */
+export function sourcesIn(db: Database, ids?: Iterable<string>): Map<string, Source> {
+  const only = ids && JSON.stringify([...ids]);
+  const where = only === undefined ? '' : 'where record in (select value from json_each(?))';
+  const values = only === undefined ? [] : [only];
+  const listed = Map.groupBy(
+    db.all<[string, string]>(`select record, place from listed ${where}`, ...values),
+    ([record]) => record,
+  );
+  const rows = db.all<[string, string, string, string]>(
+    `select record, place, mark, made from sources ${where}`,
+    ...values,
+  );
   return new Map(
-    rows.map(([record, mark, made]) => [
+    rows.map(([record, place, mark, made]) => [
       record,
-      { mark, made, listed: (listed.get(record) ?? []).map(([, place]) => place) },
+      { place, mark, made, listed: (listed.get(record) ?? []).map(([, one]) => one) },
     ]),
   );
 }
@@ -35,7 +46,10 @@ export class Records {
   readonly #from: From;
   readonly #keep: Keep;
   readonly #before: ReadonlyMap<string, Source>;
+  /** The files that a record listed before and doesn't any more. */
+  readonly dropped: string[] = [];
 
+  /** `before` has at least those that `take` can find. */
   constructor(db: Database, from: From, before: ReadonlyMap<string, Source>) {
     this.#db = db;
     this.#from = from;
@@ -54,7 +68,7 @@ export class Records {
     const from = [...files, String(found.folder), ...(found.shut ?? [])];
     const mark = hashOf([shared, texts.markOf(from), texts.shutIn(found.place)].join('\n'));
     yield* this.#made(
-      id,
+      { id, place: found.place },
       mark,
       () => itemsOf(found, this.#from),
       () => (texts.markOf(files) === '' ? '' : mark), // read again the next time
@@ -62,7 +76,12 @@ export class Records {
   }
 
   /** `mark` says what it is made from besides the files it lists, and `known` the same once it is made. */
-  *#made(id: string, mark: string, itemsOf: () => Item[], known = () => mark): Steps<void> {
+  *#made(
+    { id, place = '' }: { id: string; place?: string },
+    mark: string,
+    itemsOf: () => Item[],
+    known = () => mark,
+  ): Steps<void> {
     const { media } = this.#from;
     const { contents } = media;
     const before = this.#before.get(id);
@@ -79,15 +98,17 @@ export class Records {
       for (const item of items) this.#keep.put(item);
       this.#keep.only(id, new Set(items.map((item) => item.id)));
     }
-    this.#db.run('insert or replace into sources values (?, ?, ?)', id, known(), made);
+    this.#db.run('insert or replace into sources values (?, ?, ?, ?)', id, place, known(), made);
     this.#list(id, before?.listed ?? [], media.asked());
   }
 
   /** Remembers which files a record lists now. */
   #list(id: string, before: readonly string[], now: readonly string[]): void {
     const [old, own] = [new Set(before), new Set(now)];
-    for (const place of old.difference(own))
+    for (const place of old.difference(own)) {
       this.#db.run('delete from listed where record = ? and place = ?', id, place);
+      this.dropped.push(place);
+    }
     for (const place of own.difference(old)) this.#db.run('insert into listed values (?, ?)', id, place);
   }
 
@@ -101,8 +122,23 @@ export class Records {
   }
 
   /** Every record there is now. Gives what is wrong between them. */
-  *take(shared: string): Steps<string[]> {
-    const { tasks, assets, problems } = outline(this.#from.texts);
+  *take(found: Outline, shared: string): Steps<string[]> {
+    const { setup } = this.#from;
+    const help = helpIn(setup);
+    yield* this.#records(found, shared);
+    for (const one of help)
+      yield* this.#made(one, hashOf(shared), () => [helpItem(one, setup.collections, this.#from)]);
+    this.#forget(found, new Set(help.map(({ id }) => id)));
+    return [...told(found.problems), ...this.#nested(found.assets)];
+  }
+
+  /** Only these, which all have nothing to do with any others. Whatever else there was `before` is gone. */
+  *takeSome(found: Outline, shared: string): Steps<void> {
+    yield* this.#records(found, shared);
+    this.#forget(found, new Set());
+  }
+
+  *#records({ tasks, assets }: Outline, shared: string): Steps<void> {
     let done = 0;
     const share = () => (done += 1) / (tasks.size + assets.size);
     for (const found of tasks.values()) {
@@ -113,17 +149,16 @@ export class Records {
       yield* this.#record(found, shared, assetItems);
       yield share();
     }
-    const help = helpIn(this.#from.setup);
-    for (const one of help)
-      yield* this.#made(one.id, hashOf(shared), () => [helpItem(one, this.#from.setup.collections, this.#from)]);
-    const others = new Set(help.map(({ id }) => id));
-    for (const id of this.#before.keys())
-      if (!tasks.has(id) && !assets.has(id) && !others.has(id)) {
-        this.#keep.only(id, new Set());
-        this.#db.run('delete from sources where record = ?', id);
-        this.#db.run('delete from listed where record = ?', id);
-      }
-    return [...told(problems), ...this.#nested(assets)];
+  }
+
+  #forget({ tasks, assets }: Outline, others: ReadonlySet<string>): void {
+    for (const [id, { listed }] of this.#before) {
+      if (tasks.has(id) || assets.has(id) || others.has(id)) continue;
+      this.#keep.only(id, new Set());
+      this.#db.run('delete from sources where record = ?', id);
+      this.#db.run('delete from listed where record = ?', id);
+      this.dropped.push(...listed);
+    }
   }
 
   /** Folders that somebody moved into the one of another asset. Those of a deleted one are nobody's. */

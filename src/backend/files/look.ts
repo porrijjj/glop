@@ -19,7 +19,7 @@ export interface Mark {
  * more than double the time a look takes. Whoever keeps one has to have read it without a problem first, since Git could have
  * been in the middle of writing it. Somebody can still correct one by hand, or Git bring another one, which `eventsAside` is for.
  */
-const NEVER_CHANGES: Mark = { size: 0, changed: 0 };
+export const NEVER_CHANGES: Mark = { size: 0, changed: 0 };
 
 /** What somebody saw of a project. */
 export interface Look {
@@ -90,6 +90,12 @@ export function isLookedInto(root: string, folder: string): boolean {
   );
 }
 
+/** Whether a file of a project is one of Glopper, by its place. */
+export function isOurs(place: string): boolean {
+  const name = place.slice(place.lastIndexOf('/') + 1);
+  return place.startsWith(`${places.HOME}/`) ? !FROM_SYSTEMS.has(name) : name === places.MARKER;
+}
+
 /** Events lie in the order they happened once all files are in the order of their names. */
 export const inOrder = (marks: Iterable<readonly [string, Mark]>): ReadonlyMap<string, Mark> =>
   new Map(Array.from(marks).toSorted(([a], [b]) => (a < b ? -1 : 1)));
@@ -97,13 +103,14 @@ export const inOrder = (marks: Iterable<readonly [string, Mark]>): ReadonlyMap<s
 /** Goes through the folders of a project, all at one depth at a time. A link, another project and another checkout are left out. */
 class Walk {
   readonly #root: string;
-  #folders: readonly string[] = [''];
+  #folders: readonly string[];
   readonly #events: string[] = [];
   readonly #others: string[] = [];
   readonly #shut = new Map<string, string>();
 
-  constructor(root: string) {
+  constructor(root: string, folders: readonly string[] = ['']) {
     this.#root = root;
+    this.#folders = folders;
   }
 
   /** The folders to read next. None once it has been through all of them. */
@@ -125,14 +132,14 @@ class Walk {
 
   #under(folder: string, rows: readonly Dirent[]): string[] {
     const inside = folder === '' ? '' : `${folder}/`;
-    const isOurs = inside.startsWith(`${places.HOME}/`);
-    if (folder !== '' && !isOurs && isOthers(this.#root, folder, rows)) return [];
+    const isAtHome = inside.startsWith(`${places.HOME}/`);
+    if (folder !== '' && !isAtHome && isOthers(this.#root, folder, rows)) return [];
     for (const { name } of rows.filter((row) => row.isFile())) {
       const place = inside + name;
-      if (isOurs ? FROM_SYSTEMS.has(name) : name !== places.MARKER) continue;
+      if (!isOurs(place)) continue;
       (places.isEvent(place) ? this.#events : this.#others).push(place);
     }
-    return rows.filter((row) => row.isDirectory() && (isOurs || !SKIP.has(row.name))).map((row) => inside + row.name);
+    return rows.filter((row) => row.isDirectory() && (isAtHome || !SKIP.has(row.name))).map((row) => inside + row.name);
   }
 
   /** The files whose size and date tell whether they changed. */
@@ -151,9 +158,9 @@ class Walk {
   }
 }
 
-/** Every file of Glopper in a project, while everything else in this program waits. */
-export function look(root: string): Look {
-  const walk = new Walk(root);
+/** Every file of Glopper in a project, or only in these folders of it, while everything else in this program waits. */
+export function look(root: string, from?: readonly string[]): Look {
+  const walk = new Walk(root, from);
   for (let { folders } = walk; folders.length > 0; { folders } = walk) walk.take(folders.map(rowsIn));
   return walk.seen(walk.files.map((file) => asked(() => statSync(file))));
 }

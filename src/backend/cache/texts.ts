@@ -3,7 +3,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { tooEarly } from '#backend/files/clock.ts';
 import { whyOther } from '#backend/files/edition.ts';
-import { type Files, inOrder, look, type Mark } from '#backend/files/look.ts';
+import { type Files, inOrder, type Look, type Mark } from '#backend/files/look.ts';
 import * as places from '#backend/files/places.ts';
 import type { Problem } from '#backend/files/problems.ts';
 import type { Database, Steps } from './database.ts';
@@ -26,7 +26,14 @@ function textAt(file: string): string | undefined {
   }
 }
 
-/** Forgets the text of each event that says something else now, given the size and date of all. Whoever takes them in next reads it again. */
+/** Forgets the text of an event that says something else now. Whoever takes it in next reads it again. */
+export function compare(db: Database, root: string, place: string): void {
+  const kept = db.one('select text from texts where place = ?', place);
+  if (typeof kept === 'string' && kept !== textAt(join(root, place)))
+    db.run('update texts set size = -1, text = null where place = ?', place); // no file is like this
+}
+
+/** The same for all of them, given the size and date of each. */
 export function* compared(db: Database, root: string, events: ReadonlyMap<string, Mark>): Steps<void> {
   const before = new Map(
     db
@@ -36,13 +43,21 @@ export function* compared(db: Database, root: string, events: ReadonlyMap<string
   for (const place of before.keys()) if (!events.has(place)) db.run('delete from compared where place = ?', place);
   for (const [place, mark] of events) {
     if (isSame(before.get(place), mark)) continue;
-    const kept = db.one('select text from texts where place = ?', place);
-    if (typeof kept === 'string' && kept !== textAt(join(root, place)))
-      db.run('update texts set size = -1, text = null where place = ?', place); // no file is like this
+    compare(db, root, place);
     db.run('insert or replace into compared values (?, ?, ?)', place, mark.size, mark.changed);
     yield 0;
   }
 }
+
+type Marks = ReadonlyMap<string, Mark>;
+
+/** What there was of each file the last time. `where` says of which. */
+export const marksIn = (db: Database, where = '', ...values: readonly string[]): Map<string, Mark> =>
+  new Map(
+    db
+      .all<[string, number, number]>(`select place, size, changed from texts ${where}`, ...values)
+      .map(([place, size, changed]) => [place, { size, changed }]),
+  );
 
 export class Texts implements Files {
   readonly places: Map<string, Mark>;
@@ -54,17 +69,13 @@ export class Texts implements Files {
   readonly #read = new Set<string>();
   readonly #failed = new Set<string>();
 
-  /** Of what nobody can look into now, everything stays as it was the last time. */
-  constructor(root: string, db: Database, { files, shut } = look(root)) {
+  /** `before` are the files there were, of all that somebody wants to know about. */
+  constructor(root: string, db: Database, before: Marks, { files, shut }: Look) {
     this.#root = root;
     this.#db = db;
     this.shut = shut;
-    const before = new Map(
-      db
-        .all<[string, number, number]>('select place, size, changed from texts')
-        .map(([place, size, changed]) => [place, { size, changed }]),
-    );
     const folders = [...shut.keys()];
+    // Of what nobody can look into now, everything stays as it was the last time
     const kept = [...before].filter(
       ([place]) => !files.has(place) && folders.some((folder) => places.isIn(place, folder)),
     );

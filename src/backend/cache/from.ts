@@ -2,6 +2,7 @@ import { entriesFor } from '#backend/files/entries.ts';
 import type { FileType } from '#backend/files/file-type.ts';
 import type { Brought } from '#backend/files/for-page.ts';
 import type { Look, Mark } from '#backend/files/look.ts';
+import type { Names } from '#backend/files/look-some.ts';
 import type { Contents } from './contents.ts';
 import type { Media } from './media.ts';
 import type { Setup } from './setup.ts';
@@ -19,6 +20,8 @@ export interface Seen extends Look {
   readonly events?: ReadonlyMap<string, Mark>;
   /** The version there was before. */
   readonly since: string;
+  /** Where somebody said that something changed since then. What was seen there can be too old. */
+  readonly names?: Names;
   /** The large files somebody has read by now. */
   readonly contents?: Contents;
 }
