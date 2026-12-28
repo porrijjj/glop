@@ -6,11 +6,8 @@ import type { SavedStaged } from '#backend/files/read.ts';
 import { isCalled } from '#backend/rules/names.ts';
 import { isByHand } from '#backend/rules/steps.ts';
 import { aRecord } from '#backend/rules/type-names.ts';
-import { isCanceled, reason } from './cancel.ts';
+import { cancel, CANCELED } from './cancel.ts';
 import { extensionFor } from './checked.ts';
-import { signedBy } from './signed.ts';
-
-const CANCELED = { id: 'canceled', name: 'Canceled' };
 
 /** How to move the stages of it that nobody approves, which somebody can mean. */
 function movable(now: Before, saved: SavedStaged): string {
@@ -28,6 +25,5 @@ export function moveStaged(now: Before, saved: SavedStaged, takes: TakesOf<'move
     throw new Refused(
       `${saved.text.name} is ${aRecord(saved.type)}; its status is computed from its files and reviews and can only be set to canceled${movable(now, saved)}`,
     );
-  const canceled = { what: 'canceled', who: signedBy(now, takes), why: reason(takes.why) } as const;
-  if (!isCanceled(saved)) all.happened(saved.place, canceled);
+  cancel(now, saved, takes, all);
 }

@@ -55,13 +55,14 @@ test('it is where somebody moved it, with or without files, and the next one wai
   put(root, `${path}/made/wish.txt`, 'Three tiers');
   await asking.handIn({ ...on('Wedding'), files: [`${path}/made/wish.txt`] });
   expect(await stepsOf('Wedding')).toEqual(['in progress', 'wish: in progress', 'bake: waiting']);
-  await asking.move({ ...on('Wedding'), status: 'Done' });
+  await asking.move({ ...on('Wedding'), status: 'Done', note: 'With roses' });
   expect(await stepsOf('Wedding')).toEqual(['in progress', 'wish: done', 'bake: to do']);
   await asking.move({ ...on('Wedding'), status: 'to do' });
   expect(await stepsOf('Wedding')).toEqual(['in progress', 'wish: to do', 'bake: waiting']);
   const { row } = await asking.show({ name: 'Wedding' });
-  const says = eventsIn(await asking.find({ tab: `${row.id}/activity` })).map((one) => one.says);
-  expect(says.slice(0, 3)).toEqual(['Wish: to do', 'Wish: done', 'Wish: in progress']);
+  const events = eventsIn(await asking.find({ tab: `${row.id}/activity` })).slice(0, 3);
+  expect(events.map(({ says }) => says)).toEqual(['Wish: to do', 'Wish: done', 'Wish: in progress']);
+  expect(events[1]?.text).toBe('With roses');
 });
 
 test('it is never in review, also while something has to be chosen, and only done once that is', async () => {

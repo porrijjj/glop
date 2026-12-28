@@ -46,7 +46,7 @@ A task about anything else needs no other guide.
 ## Tasks
 
 - Find your work with `glopper find --assignee me`.
-- Assign yourself with `glopper assign` when you start, update the status with `glopper move`, and unassign yourself when you stop.
+- Assign yourself with `glopper assign` when you start, update the status with `glopper move NAME STATUS` (adding a short note when helpful), and unassign yourself when you stop.
 - Keep a task's description about what is wanted. Do not turn it into a report. Put what you did or found in a comment.
 - Use `glopper add task` to track follow-up work, and specify who requested it.
 

@@ -119,7 +119,8 @@ export const taskEvent = saved(
   EVENT,
   z.discriminatedUnion('what', [
     event('created', { to: word }),
-    event('moved', { to: word }),
+    /** With what they had to say about it. */
+    event('moved', { to: word, note: text.exactOptional() }),
     /** Who works on it, or nobody any more. */
     event('assigned', { to: somebody.nullable() }),
     commentOnTask,
@@ -187,7 +188,14 @@ export const stagedEvent = saved(
      * Somebody moved a step of a stage without approval by hand, with the files of this hand-in. None while it had no files.
      * Done also says what it was built on, as a review does.
      */
-    event('moved', { step, to: z.enum(MOVES), hand_in: id.exactOptional(), built_on: judged.built_on, ...judgedBy }),
+    event('moved', {
+      step,
+      to: z.enum(MOVES),
+      note: text.exactOptional(),
+      hand_in: id.exactOptional(),
+      built_on: judged.built_on,
+      ...judgedBy,
+    }),
     /** The files someone is still changing. They take the place of those named before. */
     event('live', { step, follows, files: z.array(z.union([link, file])).readonly() }),
     /** The files of a step, in place of all it had. */

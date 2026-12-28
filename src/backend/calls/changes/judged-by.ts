@@ -6,8 +6,8 @@ import { todayIn } from '#backend/files/today.ts';
 import { valuesOf } from '#backend/files/values.ts';
 import { idsOf } from '#backend/rules/lists.ts';
 import { areDone, countedStages } from '#backend/rules/staged.ts';
-import { signedIfKnown } from './signed.ts';
 import type { StepHere } from './step-called.ts';
+import { withNote } from './with-note.ts';
 
 type Moved = Extract<StagedEvent, { what: 'moved' }>;
 
@@ -39,7 +39,7 @@ export function movedTo(now: Before, takes: TakesOf<'move'>, own: StepHere, to: 
   const handIn = own.history.judged(key)?.names.hand_in;
   return {
     what: 'moved',
-    ...signedIfKnown(now, takes),
+    ...withNote(now, takes),
     step: key,
     to,
     ...(handIn !== undefined && { hand_in: handIn }),

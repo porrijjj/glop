@@ -113,10 +113,16 @@ class Told {
   }
 
   /** A step that waits, or whose stage needs an approval now, stands somewhere else than it was moved to. */
-  #byHand(own: Common, { step, to }: Event<'moved'>, { after }: Moment): Happening {
+  #byHand(own: Common, { step, to, note }: Event<'moved'>, { after }: Moment): Happening {
     const workflowProgress = after.steps.get(step);
     const says = `${this.#nameOf(step)}: ${to}`;
-    return { ...own, kind: 'moved', says, ...(workflowProgress !== undefined && { workflowProgress }) };
+    return {
+      ...own,
+      kind: 'moved',
+      says,
+      ...(note !== undefined && { text: note }),
+      ...(workflowProgress !== undefined && { workflowProgress }),
+    };
   }
 
   /** The first files of a step are news wherever it stands, also while it waits. */

@@ -121,14 +121,14 @@ const ofStep = gives.extend({
 export const move = call({
   kind: 'change',
   help: 'Change the status of an epic, task, or stage without approval, or cancel a record',
-  words: ['name', 'status', 'why'],
+  words: ['name', 'status', 'note'],
   takes: z.strictObject({
     ...inProject,
     name: record,
     status: words.describe(
       'New status. For work with stages, status is computed from files and reviews, except when canceling or moving a stage without approval',
     ),
-    why: words.optional().describe('Reason for canceling'),
+    note: words.optional().describe('Note on the change, in Markdown. Required when canceling'),
     ...atStep,
     ...signed,
   }),

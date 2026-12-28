@@ -23,7 +23,7 @@
   "author": "The person or organization outside the project who created a source or tool. Different from a maker, who works on the asset inside Glopper.",
   "license": "The terms under which a source or tool may be used. Glopper records licenses for reference and never judges them.",
   "credit": "An attribution line required by a source's or tool's license.",
-  "note": "A short sentence explaining why a file is there, what a reviewer needs to know about a step, or how a source or tool was used.",
+  "note": "A short sentence explaining why a file is there, what a reviewer needs to know about a step, what someone says with a new status, or how a source or tool was used.",
   "tool": "A script, program or generator that helps make a file or step. The tools of an extension are suggested for the types, stages and choices they cover.",
   "validation": "A standard a step must meet, such as matching its reference, applied to the types, stages, choices and kind of step (whole, parts, or both) it covers.",
   "method": "How a validation is decided: Automatic when one tool decides the outcome; Assisted when tools measure and someone decides; Manual when someone decides by looking, listening, or reading. Tools listed on a manual validation only assist.",
