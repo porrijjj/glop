@@ -14,7 +14,7 @@ export function todayIn(type: StagedType, work: StagedWork, team: readonly User[
     return {
       revisions: revisionsOf(plan),
       below: belowOf(plan),
-      mayReview: (made, review) => mayReview(type, team, made, review),
+      mayReview: (made, review) => mayReview(team, made, review),
     };
   } catch (error) {
     if (error instanceof Invalid) return undefined;

@@ -168,8 +168,8 @@ export const stagedEvent = saved(
     event('resumed', {}),
     /** Who works on a step, or nobody any more. Whoever hands in its files is their maker. */
     event('assigned', { step, to: somebody.nullable() }),
-    /** Somebody moved a step of a stage without approval by hand. */
-    event('moved', { step, to: z.enum(MOVES) }),
+    /** Somebody moved a step of a stage without approval by hand, with the files of this hand-in. None while it had no files. */
+    event('moved', { step, to: z.enum(MOVES), hand_in: id.exactOptional() }),
     /** The files someone is still changing. They take the place of those named before. */
     event('live', { step, follows, files: z.array(z.union([link, file])).readonly() }),
     /** The files of a step, in place of all it had. */

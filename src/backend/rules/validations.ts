@@ -40,9 +40,16 @@ export function withoutResult(validations: readonly Validation[], step: Step): V
   });
 }
 
-/** The validations with an open result, for a type where one keeps a step from being approved. */
+/**
+ * The validations with an open result that nobody approved, for a type where one keeps a step from being approved. One that
+ * was approved when the type still allowed it stays so.
+ */
 export const unsettled = ({ approval }: StagedType, validations: readonly Validation[], step: Step): Validation[] => {
   if (approval.open_results !== 'block') return [];
   const results = resultsFor(validations, step);
-  return validations.filter((validation) => outcomeOf(validation, results) === 'open');
+  const review = step.report?.review;
+  const approved = review?.verdict === 'approved' ? review.validations : [];
+  return validations.filter(
+    (validation) => outcomeOf(validation, results) === 'open' && !approved.includes(validation.id),
+  );
 };

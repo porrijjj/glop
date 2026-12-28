@@ -1,7 +1,7 @@
 /** What somebody has to correct in the report of a step. A changed type, tag or validation is never the reason. */
 import { addressOf, handedIn } from './files.ts';
 import { keyOf } from './plan.ts';
-import type { StagedType, Report, Review, Step } from './shapes.ts';
+import type { Report, Review, Step } from './shapes.ts';
 import { isSame, unclear, type User } from './team.ts';
 
 function resultProblems(step: Step, report: Report, key: string, reach: ReadonlySet<string>): string[] {
@@ -29,21 +29,18 @@ const isMaker = (
   name: string,
 ): boolean => [maker, ...others].some((one) => one !== undefined && isSame(team, name, one.by));
 
-/** Whether this review counts: anybody the type allows may give one, except whoever made the files. */
+/**
+ * Whether this review counts: anybody's does, except that of whoever made the files. Who else may give one is up to the type
+ * and only asked when somebody gives it, so a review stays right when the type changes.
+ */
 export const mayReview = (
-  { approval }: Pick<StagedType, 'approval'>,
   team: readonly User[],
   made: Pick<Step, 'maker' | 'other_makers'>,
-  { who, kind }: Pick<Review, 'who' | 'kind'>,
-): boolean => approval.by.includes(kind) && !isMaker(team, made, who.by);
+  { who }: Pick<Review, 'who'>,
+): boolean => !isMaker(team, made, who.by);
 
-/**
- * Who may review: anyone the type allows, except whoever made the files. The review says whether it was a person or an
- * agent, whatever the team says now.
- */
-function reviewProblems(type: StagedType, step: Step, { review, results }: Report, key: string, team: readonly User[]) {
+function reviewProblems(step: Step, { review, results }: Report, key: string, team: readonly User[]) {
   if (!review) return [];
-  const allowed = type.approval.by;
   const { maker, other_makers: others = [] } = step;
   const all = [review.who, ...(maker ? [maker] : []), ...others];
   const [problem] = all.flatMap(({ by }) => unclear(team, by));
@@ -51,7 +48,6 @@ function reviewProblems(type: StagedType, step: Step, { review, results }: Repor
   return [
     ...(problem === undefined ? [] : [`${key}: ${problem}`]),
     ...(problem === undefined && isOwn ? [`${key}: maker cannot review their own work`] : []),
-    ...(allowed.includes(review.kind) ? [] : [`${key}: review must be by ${allowed.join(' or ')}`]),
     ...review.validations
       .filter((id) => !results.some((result) => result.validation === id))
       .map((id) => `${key}: the review lists ${id}, which has no result here, so remove it from the review`),
@@ -59,14 +55,9 @@ function reviewProblems(type: StagedType, step: Step, { review, results }: Repor
 }
 
 /** `reach` has the files the step can be compared with. */
-export function reportProblems(
-  type: StagedType,
-  step: Step,
-  reach: ReadonlySet<string>,
-  team: readonly User[],
-): string[] {
+export function reportProblems(step: Step, reach: ReadonlySet<string>, team: readonly User[]): string[] {
   const { report } = step;
   if (!report) return [];
   const key = keyOf(step);
-  return [...resultProblems(step, report, key, reach), ...reviewProblems(type, step, report, key, team)];
+  return [...resultProblems(step, report, key, reach), ...reviewProblems(step, report, key, team)];
 }

@@ -1,6 +1,7 @@
+import { Refused } from '#backend/cache/refused.ts';
 import type { Changes } from '#backend/calls/does.ts';
 import type { calls } from '#calls/list.ts';
-import { refuseUnearned } from './approvable.ts';
+import { refuseUnearned, signedOff } from './approvable.ts';
 import { judgedStep, shownBy } from './judged.ts';
 import { shownStep } from './shown-step.ts';
 import { signedBy, userTypeOf } from './signed.ts';
@@ -12,8 +13,11 @@ export const review: Changes<typeof calls.review> = (now, takes, all) => {
   if (before) return before;
 
   const own = judgedStep(now, takes);
-  const { saved, key, names, results, reviews, unsigned } = own;
+  const { saved, key, names, results, reviews, type } = own;
   const { verdict, finding } = takes;
+  const userType = userTypeOf(now, who, takes.userType);
+  const { by } = type.approval;
+  if (!by.includes(userType)) throw new Refused(`${key}: review must be by ${by.join(' or ')}`);
   const isApproval = verdict === 'approved';
   const evidence = shownBy(own, takes, all);
   const event = {
@@ -23,9 +27,8 @@ export const review: Changes<typeof calls.review> = (now, takes, all) => {
     ...(reviews.length > 0 && { follows: reviews }),
     verdict,
     finding,
-    user_type: userTypeOf(now, who, takes.userType),
-    // What is signed off for these files already stays so
-    results: isApproval && unsigned.length > 0 ? unsigned : results.map(({ id }) => id),
+    user_type: userType,
+    results: isApproval ? signedOff(own) : results.map(({ id }) => id),
     ...(evidence.length > 0 && { evidence }),
   } as const;
   const after = addEvent(now, own, { event, id: takes.id, fresh: evidence }, all);

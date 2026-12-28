@@ -241,6 +241,8 @@ export interface Step {
   readonly report?: Report;
   /** Where somebody moved it last. It only counts in a stage without approval. */
   readonly moved?: Moved;
+  /** Somebody moved it to done with the files it has now. That still counts when its stage needs an approval later. */
+  readonly finished?: true;
   readonly data?: Data;
 }
 

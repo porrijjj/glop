@@ -1,11 +1,13 @@
 import { joined } from './lists.ts';
-import type { StagedWork, StagedType } from './shapes.ts';
+import type { StagedWork, StagedType, Validation } from './shapes.ts';
 import { standing, type StepWorkflow } from './steps.ts';
 import { resultsFor, unsettled, validationsFor, withoutResult } from './validations.ts';
 
 /** What still has to be chosen, which nobody has to have looked at its files for. */
 export const choicesNeeded = ({ unchosen }: Pick<StepWorkflow, 'unchosen'>): string[] =>
   unchosen.map(({ property }) => `needs a choice for ${property.name}`);
+
+export const stillOpen = ({ name }: Validation): string => `${name} is still open`;
 
 /** What a maker or reviewer should know about a step besides its workflow progress. */
 function notesOn(
@@ -26,7 +28,7 @@ function notesOn(
     ...reopened
       .filter((validation) => !lacking.includes(validation) && !open.includes(validation))
       .map(({ name }) => `needs review of only the new result for ${name}`),
-    ...open.map(({ name }) => `${name} is still open`),
+    ...open.map(stillOpen),
     ...[...new Set(unused.map((result) => result.validation))].map((id) => `ignores ${id} (does not apply here)`),
   ];
 }

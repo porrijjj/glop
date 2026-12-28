@@ -25,7 +25,7 @@ Make a folder `flags` outside any project, and put this in `flags/extension.json
 - `about` tells agents when to use this extension. It is all they read before deciding.
 - `needs` names the oldest Glopper version that can use it. Run `glopper --version` to see yours. For a beta such as `0.1.0-beta.1`, write `0.1.0` (which also works with betas of `0.1.0`).
 - `"of": "asset"` makes it an asset type. Leave it out to add a [custom work type](#custom-work-types).
-- `approval` sets who can approve steps for this type. With `block`, nobody can approve while a result is open.
+- `approval` sets who can review steps for this type. With `block`, nobody can approve while a result is open.
 
 ## Try it
 
@@ -75,6 +75,7 @@ Add these lists to `extension.json` in any order:
 - `requires` and `filter` can only reference `tags` and your extension's own saved choice properties. If an asset has a choice in one of these that doesn't apply to its asset type, it is marked Invalid until fixed. With `"optional": ["sketch"]` in an asset type, assets only include that stage when planned.
 - Keep each `id` once a record uses it. You can change a `name` anytime.
 - When an update adds a required validation, each approved step it applies to returns to In review until a result is recorded and approved. No other change to a validation reopens a step. If existing steps must be validated again, add a validation with a new `id`.
+- When an update changes `approval` on a type or stage, steps that are Done stay Done. The new rules apply from then on.
 
 ## Custom work types
 

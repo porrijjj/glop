@@ -213,11 +213,11 @@ test('two people who find the same are answered by one result, whoever was first
   expect(outcomes(salty, better(1), { ...salty, follows: ['2'] })).toEqual(['fail']); // found by somebody who knew of both
 });
 
-type MayReview = [Pick<Step, 'maker' | 'other_makers'>, Pick<Review, 'who' | 'kind'>];
+type MayReview = [Pick<Step, 'maker' | 'other_makers'>, Pick<Review, 'who'>];
 const today = {
   revisions: new Map(),
   below: new Map([['bake', []]]),
-  mayReview: (...of: MayReview) => mayReview({ approval: { by: ['person'], open_results: 'block' } }, [], ...of),
+  mayReview: (...of: MayReview) => mayReview([], ...of),
 };
 
 /** The review that counts after these events. */

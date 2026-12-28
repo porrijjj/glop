@@ -53,7 +53,7 @@ export function stagedProblems(
   return [
     ...ownDataProblems(type, now),
     ...filesProblems(type, now, earlier),
-    ...now.steps.flatMap((step) => reportProblems(type, step, reach.get(keyOf(step)) ?? new Set(), team)),
+    ...now.steps.flatMap((step) => reportProblems(step, reach.get(keyOf(step)) ?? new Set(), team)),
     ...forkProblems(type, work, plan.steps),
   ];
 }

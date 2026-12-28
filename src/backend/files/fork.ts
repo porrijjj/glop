@@ -68,8 +68,9 @@ export class Inherited {
     else if (moved) this.handIns[key] = null;
     else throw new Error(`${key} is not finished`);
     if (!moved) return;
-    const { at, happened_at: _late, ...said } = this.#said('moved', [moved.id]);
-    this.#tell(at, said);
+    const { at, happened_at: _late, hand_in: _first, ...said } = this.#said('moved', [moved.id]);
+    const handIn = (step.finished && this.handIns[key]) ?? undefined;
+    this.#tell(at, { ...said, ...(handIn !== undefined && { hand_in: handIn }) });
   }
 
   #made(key: string, maker: NonNullable<Step['maker']>, judged: Judged): void {
