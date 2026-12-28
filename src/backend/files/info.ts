@@ -1,7 +1,7 @@
 /** What somebody says about a file, the way it is saved. */
 import type { z } from 'zod';
 import { licenseCopies } from '#backend/rules/info.ts';
-import { listedWithStaged, pathIn } from './asset-files.ts';
+import { listedWithStaged, pathIn } from './staged-files.ts';
 import type { Change } from './change.ts';
 import type { CurrentStaged } from './current.ts';
 import type { Made } from './hand-in.ts';

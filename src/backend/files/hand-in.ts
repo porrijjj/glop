@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { addressOf, asFile, handedIn, isAddress, withoutLinks } from '#backend/rules/files.ts';
 import type { ListedFile, Step } from '#backend/rules/shapes.ts';
 import type { StagedEvent } from './events.ts';
-import { listedWithStaged, pathIn } from './asset-files.ts';
+import { listedWithStaged, pathIn } from './staged-files.ts';
 import type { Change } from './change.ts';
 import type { SavedStaged } from './read.ts';
 import { renamedIn } from './renamed.ts';

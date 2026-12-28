@@ -3,7 +3,7 @@ import { isSameName } from '#backend/rules/names.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Part } from '#backend/files/formats.ts';
-import type { stagedGoingOn } from './asset-here.ts';
+import type { stagedGoingOn } from './staged-here.ts';
 import { choose } from './choose.ts';
 import { stageCalled } from './step-called.ts';
 

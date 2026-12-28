@@ -2,7 +2,7 @@
 import { familyOf } from '#backend/cache/family.ts';
 import type { Now } from '#backend/cache/now.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
-import { StagedFiles, type StepFiles } from './asset-files.ts';
+import { StagedFiles, type StepFiles } from './staged-files.ts';
 import type { File } from './facts.ts';
 import type { Mentioned } from './names.ts';
 import { savedStaged } from './saved.ts';

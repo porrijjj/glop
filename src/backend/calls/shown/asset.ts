@@ -2,7 +2,7 @@
 import type { Now } from '#backend/cache/now.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
 import { approvedBefore } from '#backend/rules/before.ts';
-import { StagedFiles } from './asset-files.ts';
+import { StagedFiles } from './staged-files.ts';
 import type { Mentioned } from './names.ts';
 import { Reports } from './reports.ts';
 import { jsonOf } from './results.ts';

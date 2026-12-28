@@ -1,6 +1,6 @@
 /** What the rules say about a record and what comes with it. */
-import { stagedTypesOf } from '#backend/rules/asset-type.ts';
-import { stagedStatus } from '#backend/rules/asset.ts';
+import { stagedTypesOf } from '#backend/rules/staged-type.ts';
+import { stagedStatus } from '#backend/rules/staged.ts';
 import { fileProblems, type Found } from '#backend/rules/disk.ts';
 import { keyOf } from '#backend/rules/plan.ts';
 import type { StagedWork, Extension } from '#backend/rules/shapes.ts';

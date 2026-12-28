@@ -1,7 +1,7 @@
 /** What makes each change. */
 import type { All, Does } from '#backend/calls/does.ts';
 import { add } from './add.ts';
-import { ofStaged } from './assets.ts';
+import { ofStaged } from './staged.ts';
 import { changing } from './changing.ts';
 import { ofComputer } from './computer.ts';
 import { ofComments } from './of-comments.ts';

@@ -8,7 +8,7 @@ import { idsOf } from '#backend/rules/lists.ts';
 import { keyOf } from '#backend/rules/plan.ts';
 import type { ListedFile, Step } from '#backend/rules/shapes.ts';
 import { notFit } from './checked.ts';
-import { type StagedHere, planned, titleOf } from './asset-here.ts';
+import { type StagedHere, planned, titleOf } from './staged-here.ts';
 
 /** Its steps before a stage, which stay as they are. Each has to be done, with everything it was built on. */
 export function fixedBefore(own: StagedHere, stage: string): Step[] {

@@ -1,10 +1,10 @@
 /** What the cache keeps of work that goes through stages. */
 import type { Read, SavedStaged } from '#backend/files/read.ts';
-import { stagedEvents } from './activity/asset.ts';
+import { stagedEvents } from './activity/staged.ts';
 import { liveEvents } from './activity/live.ts';
 import type { From } from './from.ts';
 import type { Item } from './item.ts';
-import { stagedItem } from './made/asset.ts';
+import { stagedItem } from './made/staged.ts';
 import { shownIn } from './made/shown.ts';
 import { standingOf } from './made/standing.ts';
 

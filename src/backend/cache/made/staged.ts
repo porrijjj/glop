@@ -3,7 +3,7 @@ import type { Item } from '#backend/cache/item.ts';
 import type { ExtensionHere, Setup } from '#backend/cache/setup.ts';
 import type { Read, SavedStaged } from '#backend/files/read.ts';
 import { statusOfStaged } from '#backend/rules/statuses.ts';
-import { factsOf, stagesOf, stepsOf, workersIn } from './asset-facts.ts';
+import { factsOf, stagesOf, stepsOf, workersIn } from './staged-facts.ts';
 import { type Choosing, coverOfStaged } from './cover.ts';
 import { recordItem } from './record.ts';
 import type { Standing } from './standing.ts';

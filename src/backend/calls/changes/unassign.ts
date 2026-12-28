@@ -5,7 +5,7 @@ import { goesThroughStages } from '#backend/files/read.ts';
 import { isOver } from '#backend/rules/category.ts';
 import { fitsIn } from '#backend/rules/filters.ts';
 import { categoryOfStep } from '#backend/rules/statuses.ts';
-import { stagedHere, planned, titleOf } from './asset-here.ts';
+import { stagedHere, planned, titleOf } from './staged-here.ts';
 import { changeable } from './changeable.ts';
 import { signedIfKnown } from './signed.ts';
 import { addEvent } from './step-event.ts';

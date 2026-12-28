@@ -5,7 +5,7 @@ import { EXTENSION, SETUP } from '#backend/cache/sample-extension.ts';
 import { currentStaged } from '#backend/files/current.ts';
 import type { StagedEvent } from '#backend/files/events.ts';
 import type { SavedStaged } from '#backend/files/read.ts';
-import { stagedEvents } from './asset.ts';
+import { stagedEvents } from './staged.ts';
 
 const part = (name: string) => ({ name, parent: null, steps: [{ stage: 'bake' }], deleted: false });
 const text = {

@@ -3,7 +3,7 @@ import type { ExtensionHere, Setup } from '#backend/cache/setup.ts';
 import { stagedAfter, type CurrentStaged } from '#backend/files/current.ts';
 import { History } from '#backend/files/history.ts';
 import type { SavedStaged } from '#backend/files/read.ts';
-import { stagedStatus } from '#backend/rules/asset.ts';
+import { stagedStatus } from '#backend/rules/staged.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
 import { workflowThen, type WorkflowProgress } from '#backend/rules/steps.ts';
 

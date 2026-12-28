@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { stagedTypesOf } from './asset-type.ts';
+import { stagedTypesOf } from './staged-type.ts';
 import { beforeOf } from './before.ts';
 import type { Extension } from './shapes.ts';
 

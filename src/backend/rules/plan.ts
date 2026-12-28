@@ -3,7 +3,7 @@ import { type Graph, leadsBack, turns, walk } from './graph.ts';
 import { refuse } from './invalid.ts';
 import { asFile } from './files.ts';
 import { byCharacter, duplicates, idsOf } from './lists.ts';
-import { neededIn } from './asset-type.ts';
+import { neededIn } from './staged-type.ts';
 import type { StagedWork, StagedType, Stage, Step } from './shapes.ts';
 
 /** What a step is called everywhere: its stage alone for the whole record, part.stage for a part. */

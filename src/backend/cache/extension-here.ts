@@ -1,6 +1,6 @@
 /** The extension of a record as it is on this computer, also while nobody here can use it. */
-import type { ForWork } from '#backend/files/for-assets.ts';
-import { type TypesById, stagedTypesOf } from '#backend/rules/asset-type.ts';
+import type { ForWork } from '#backend/files/for-work.ts';
+import { type TypesById, stagedTypesOf } from '#backend/rules/staged-type.ts';
 import { typesOf } from '#backend/rules/extension.ts';
 import { type Sentence, within } from '#backend/rules/sentence.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';

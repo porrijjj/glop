@@ -1,5 +1,5 @@
 /** Where a record with stages can stand. The project says it for its tasks, and everything else about a status is the same for both. */
-import type { StagedStatus } from './asset.ts';
+import type { StagedStatus } from './staged.ts';
 import { categories, type Category } from './category.ts';
 import { definitions } from './definitions.ts';
 import type { StagedWork } from './shapes.ts';

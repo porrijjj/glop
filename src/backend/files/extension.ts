@@ -5,7 +5,7 @@
 import { z } from 'zod';
 import { address } from '#calls/shapes/address.ts';
 import { extensionProblems, rowProblems, typesOf } from '#backend/rules/extension.ts';
-import { broughtForWork, forWork, type ForWork } from './for-assets.ts';
+import { broughtForWork, forWork, type ForWork } from './for-work.ts';
 import { broughtForPage, type ForPage, forPage, NOTHING_FOR_PAGE, pageProblems, strangeIcons } from './for-page.ts';
 import { parsed, saved, Unreadable, withoutNumber } from './json.ts';
 import { hash, path, text, version, word } from './pieces.ts';

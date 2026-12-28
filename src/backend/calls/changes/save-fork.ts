@@ -4,7 +4,7 @@ import * as formats from '#backend/files/formats.ts';
 import type { Inherited } from '#backend/files/fork.ts';
 import { leftOutOfFork } from '#backend/files/left-out.ts';
 import { partAt } from '#backend/files/places.ts';
-import type { StagedHere } from './asset-here.ts';
+import type { StagedHere } from './staged-here.ts';
 import { checkStaged } from './checked.ts';
 import type { filesOf } from './fixed.ts';
 import { signedIfKnown } from './signed.ts';

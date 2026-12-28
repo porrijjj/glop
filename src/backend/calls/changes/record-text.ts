@@ -4,7 +4,7 @@ import type { Change } from '#backend/files/change.ts';
 import * as formats from '#backend/files/formats.ts';
 import { textOf } from '#backend/files/places.ts';
 import { goesThroughStages, type SavedStaged, type SavedRecord, type SavedTask } from '#backend/files/read.ts';
-import { stagedWith } from './asset-text.ts';
+import { stagedWith } from './staged-text.ts';
 import { checkStaged, extensionFor } from './checked.ts';
 import type { Said } from './said.ts';
 import { signedIfKnown } from './signed.ts';

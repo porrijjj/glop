@@ -4,7 +4,7 @@ import { lookFor } from '#backend/cache/made/on-disk.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { TakesOf } from '#backend/calls/does.ts';
 import type { Change } from '#backend/files/change.ts';
-import { evidenceWith, pathIn } from '#backend/files/asset-files.ts';
+import { evidenceWith, pathIn } from '#backend/files/staged-files.ts';
 import { fileProblems } from '#backend/rules/disk.ts';
 import { keyOf } from '#backend/rules/plan.ts';
 import { withoutOldReports } from '#backend/rules/revision.ts';

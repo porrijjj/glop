@@ -4,7 +4,7 @@ import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { ExtensionHere } from '#backend/cache/setup.ts';
 import type { StagedWork } from '#backend/files/formats.ts';
-import { neededIn } from '#backend/rules/asset-type.ts';
+import { neededIn } from '#backend/rules/staged-type.ts';
 import { idsOf, toUse } from '#backend/rules/lists.ts';
 import type { StagedType } from '#backend/rules/shapes.ts';
 import { allBrought } from '#backend/rules/whole-ids.ts';

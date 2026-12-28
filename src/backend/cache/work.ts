@@ -1,7 +1,7 @@
 /** Makes everything the cache keeps of a record from its files. */
 import type { Found } from '#backend/files/look.ts';
 import { goesThroughStages, isDeleted, readRecord } from '#backend/files/read.ts';
-import { stagedItems } from './assets.ts';
+import { stagedItems } from './staged.ts';
 import type { From } from './from.ts';
 import type { Item } from './item.ts';
 import { deletedItem, told, unreadable } from './made/unreadable.ts';
