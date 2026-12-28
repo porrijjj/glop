@@ -20,14 +20,20 @@ afterAll(() => {
 
 /** What it saves here doesn't have to outlast a power failure. */
 const NODE_OPTIONS = `--import ${import.meta.resolve('#backend/files/no-disk-waits.ts')}`;
-async function glopper(...argv: string[]) {
+/** What a command answers. One that doesn't end well says why. */
+async function glopper(...argv: string[]): Promise<string> {
   const child = spawn(process.execPath, [join(outDir, 'glopper.mjs'), ...argv], {
     cwd: project,
     env: { ...process.env, NODE_OPTIONS, HOME: other, USERPROFILE: other, GLOPPER_HOME: home },
-    stdio: ['ignore', 'pipe', 'ignore'],
+    stdio: ['ignore', 'pipe', 'pipe'],
   });
-  const [parts] = await Promise.all([child.stdout.setEncoding('utf8').toArray(), once(child, 'close')]);
-  return { stdout: parts.join(''), status: child.exitCode };
+  const [parts, why] = await Promise.all([
+    child.stdout.setEncoding('utf8').toArray(),
+    child.stderr.setEncoding('utf8').toArray(),
+    once(child, 'close'),
+  ]);
+  expect(child.exitCode, `glopper ${argv.join(' ')} said: ${why.join('')}`).toBe(0);
+  return parts.join('');
 }
 
 test('the built command works by itself, with its guides and the types of files', async () => {
@@ -41,30 +47,28 @@ test('the built command works by itself, with its guides and the types of files'
   await glopper('add', 'task', 'Bake bread', '--requested-by', 'Ann');
   await glopper('comment', 'bake bread', 'This one rose.', '--files', 'dough.md', '--by', 'Ann');
   const activity = ['find', '--tab', 'bake bread/activity', '--json'];
-  const [found, guide, shown, ...others] = await Promise.all([
+  const [found, guide, shown] = await Promise.all([
     glopper(...activity),
     glopper('guide', 'making'),
     glopper('show', 'bake bread'),
     ...['--help', '--version', 'choices'].map((shows) => glopper(shows)),
   ]);
-  expect(found.stdout).toContain('This one rose.');
-  expect(found.stdout).toContain('"type": "markdown"');
-  expect(guide.stdout).toContain('# Making work with stages');
-  expect(shown.stdout).toContain('Bake bread');
-  expect(others.map(({ status }) => status)).toEqual([0, 0, 0]);
+  expect(found).toContain('This one rose.');
+  expect(found).toContain('"type": "markdown"');
+  expect(guide).toContain('# Making work with stages');
+  expect(shown).toContain('Bake bread');
   expect(readdirSync(outDir).toSorted()).toEqual(['glopper.mjs', ...readdirSync(guides)].toSorted());
   expect(readdirSync(home)).toEqual(['.glopper']); // it knows the project, and nobody has set Glopper up
-  expect((await glopper('you', 'Ann')).stdout).toContain(`Installed agent skill glopper in ${home}`);
+  expect(await glopper('you', 'Ann')).toContain(`Installed agent skill glopper in ${home}`);
   expect(readdirSync(home).toSorted()).toEqual(['.agents', '.claude', '.glopper']);
   expect(readdirSync(other)).toEqual([]);
   await glopper('install', join(import.meta.dirname, '../example/extensions/flags'));
   writeFileSync(join(project, 'pier.flag.json'), '{ "stripes": ["navy"] }');
   await glopper('comment', 'bake bread', 'And a flag.', '--files', 'pier.flag.json', '--by', 'Ann');
   const [flag, extensions] = await Promise.all([glopper(...activity), glopper('extensions')]);
-  expect(flag.stdout).toContain('"type": "flags/flag"');
-  expect(extensions.status).toBe(0);
-  expect(extensions.stdout).not.toMatch(/File type|cannot be loaded/u); // it runs the code of each
+  expect(flag).toContain('"type": "flags/flag"');
+  expect(extensions).not.toMatch(/File type|cannot be loaded/u); // it runs the code of each
   remove(join(folder, 'extensions'));
   const without = await glopper(...activity);
-  expect(without.stdout).toContain('"type": null'); // the page says that it can't show such a file
+  expect(without).toContain('"type": null'); // the page says that it can't show such a file
 }, 60_000);
