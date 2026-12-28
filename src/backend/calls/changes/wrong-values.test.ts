@@ -81,14 +81,16 @@ test('a wrong value stays as it is while something else changes, and only a chan
   const { place, text } = await textOf(EGGS);
   const wrong = text
     .replace('"branch": null', '"branch": "eggs"')
-    .replace('"pull_request": null', `"pull_request": "${WRONG}"`)
+    .replace('"pull-request": null', `"pull-request": "${WRONG}"`)
     .replace('"files": []', `"files": [\n    {\n      "link": "${WRONG}"\n    }\n  ]`);
   put(root, place, wrong);
   await here.look('bakery');
   await asking.set({ name: EGGS, rename: 'Buy ten eggs' });
   expect(textsIn(root).text(place)).toBe(wrong.replace(EGGS, 'Buy ten eggs'));
-  await expect(asking.set({ name: 'Buy ten eggs', branch: null })).rejects.toThrow('also requires a branch');
-  await asking.set({ name: 'Buy ten eggs', pullRequest: 'https://a.example/pull/3' });
+  await expect(asking.set({ name: 'Buy ten eggs', properties: { branch: null } })).rejects.toThrow(
+    'also requires a branch',
+  );
+  await asking.set({ name: 'Buy ten eggs', properties: { 'pull-request': 'https://a.example/pull/3' } });
   expect((await asking.show({ name: 'Buy ten eggs' })).problems).toEqual([
     expect.stringContaining(`files.0.link: ${why}`),
   ]);

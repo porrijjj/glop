@@ -7,16 +7,6 @@
 
   "about": "Mount a lantern on **every second post** so the pier reads clearly at dusk.\n\n- Light up one by one as the player advances\n- Allow the player to pick up the final lantern\n\nWaiting on lantern glass detail.",
 
-  "requested_by": {
-    "user": "mnq2whrbbs"
-  },
-
-  "epic": "kgwv82q2q8",
-
-  "branch": "pier-lanterns",
-
-  "pull_request": null,
-
   "mentions": [
     "s8ppdvd837",
     "svgks88tt6"
@@ -51,6 +41,14 @@
 
     "priority": "must",
 
-    "size": null
+    "size": null,
+
+    "epic": "kgwv82q2q8",
+
+    "requested-by": "mnq2whrbbs",
+
+    "branch": "pier-lanterns",
+
+    "pull-request": null
   }
 }

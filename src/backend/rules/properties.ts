@@ -24,6 +24,8 @@ export interface RecordProperty extends Omit<Property, 'kind' | 'choices'> {
   readonly of?: readonly string[];
   /** Whether it can also have the name of somebody who isn't on the team. */
   readonly others?: true;
+  /** Nobody can add a record without a value for it. */
+  readonly required?: true;
   /** Each change of a value is saved as something that happened, and Activity shows it. */
   readonly history?: true;
   /** Those of them for which its values are calculated, so nobody can say one. */

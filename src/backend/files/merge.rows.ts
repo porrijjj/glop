@@ -189,9 +189,9 @@ export const ROWS: readonly Row[] = [
   },
   {
     name: 'a branch, and an epic',
-    one: say({ branch: 'eggs' }),
-    other: say({ epic: samples.ANN }),
-    after: (sample) => [taskOf(sample)?.branch, taskOf(sample)?.epic],
+    one: give({ branch: 'eggs' }),
+    other: give({ epic: samples.ANN }),
+    after: (sample) => [taskOf(sample)?.properties?.['branch'], taskOf(sample)?.properties?.['epic']],
     is: ['eggs', samples.ANN],
   },
   {
@@ -202,12 +202,12 @@ export const ROWS: readonly Row[] = [
   {
     name: 'a task is deleted and another one added, and somebody changes the first',
     one: both(deleteEggs, newTask),
-    other: say({ branch: 'eggs' }),
+    other: give({ branch: 'eggs' }),
     after: (sample) => {
       const { tasks } = sample.merged.found;
       const all = [...tasks.values()].flatMap((found) => readTask(sample.merged.files, found).value ?? []);
       const own = all.filter(({ place, text }) => place.includes(sample.name) && !text.name.startsWith('Buy milk'));
-      return own.map((one) => [one.text.name.split(' ').at(1), one.text.branch, isDeleted(one)]);
+      return own.map((one) => [one.text.name.split(' ').at(1), one.text.properties['branch'], isDeleted(one)]);
     },
     is: [
       ['eggs', 'eggs', true],

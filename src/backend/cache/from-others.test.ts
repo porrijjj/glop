@@ -36,13 +36,7 @@ const ITEMS = [
   work('party', 'epic', 'in-progress', {}, { comments: [{ resolved: false }, { resolved: true }] }),
   work('eggs', 'task', 'done', { epic: 'party' }),
   work('milk', 'task', 'canceled', { epic: 'party', assignee: 'idle' }),
-  work(
-    'lantern',
-    'asset',
-    'in-progress',
-    { epics: ['party'], assignee: ['maker', 'next', 'before'] },
-    { steps: STEPS },
-  ),
+  work('lantern', 'asset', 'in-progress', { epic: ['party'], assignee: ['maker', 'next', 'before'] }, { steps: STEPS }),
   work('boat', 'asset', 'canceled', { assignee: ['idle'] }, { steps: [{ workflow: 'in progress', by: 'idle' }] }),
 ];
 

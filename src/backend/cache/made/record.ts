@@ -22,8 +22,6 @@ interface Said extends Pick<Item, 'row'>, Pick<Own, 'origin'> {
   readonly choice: string;
   /** Besides what its properties say. */
   readonly facts: Facts;
-  /** The same for what somebody could look for. */
-  readonly words?: readonly string[];
   /** How far each step is, with the user who works on it. */
   readonly steps?: readonly { readonly workflow: string; readonly by?: string }[];
   readonly problems: readonly Sentence[];
@@ -32,7 +30,7 @@ interface Said extends Pick<Item, 'row'>, Pick<Own, 'origin'> {
 export function recordItem(saved: SavedTask | SavedAsset, said: Said, setup: Setup): Item {
   const { id, kind, events } = saved;
   const { name, about } = saved.text;
-  const { type, status, choice, facts, words = [], row, names, origin, steps, problems } = said;
+  const { type, status, choice, facts, row, names, origin, steps, problems } = said;
   const [created, at] = [events.at(0), events.at(-1)].map((event) => event?.at.getTime());
   const comments = commentsOf(saved);
   const values = valuesOf(saved);
@@ -45,7 +43,7 @@ export function recordItem(saved: SavedTask | SavedAsset, said: Said, setup: Set
     record: id,
     name,
     order: sortKey(name),
-    words: [name, about ?? '', ...addedWords(values, type, setup), ...words],
+    words: [name, about ?? '', ...addedWords(values, type, setup)],
     facts: { ...addedFacts(values, type, setup), ...facts, ...filled({ created, at }), status: choice },
     row: {
       place: saved.place,

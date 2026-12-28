@@ -7,16 +7,6 @@
 
   "about": "Group in stacks of two and three with several resting on their sides.",
 
-  "requested_by": {
-    "user": "mnq2whrbbs"
-  },
-
-  "epic": "kgwv82q2q8",
-
-  "branch": null,
-
-  "pull_request": null,
-
   "mentions": [
     "twmgwr69kt"
   ],
@@ -40,6 +30,14 @@
 
     "priority": "nice",
 
-    "size": null
+    "size": null,
+
+    "epic": "kgwv82q2q8",
+
+    "requested-by": "mnq2whrbbs",
+
+    "branch": null,
+
+    "pull-request": null
   }
 }

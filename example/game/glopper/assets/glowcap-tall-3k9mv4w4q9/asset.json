@@ -7,8 +7,6 @@
 
   "about": "Chest-high stem scaled to light an entire path.",
 
-  "epics": [],
-
   "tags": [
     "glows",
     "mid-range"
@@ -22,7 +20,9 @@
   "properties": {
     "flags/colors": null,
 
-    "hull": null
+    "hull": null,
+
+    "epic": null
   },
 
   "steps": [

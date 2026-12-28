@@ -68,7 +68,7 @@ test('a property that is added to an asset or a task takes only what fits, on th
   const wrong = (name: string, properties: object) => asking.set({ name, properties });
   await expect(wrong(LANTERN, { 'flags/winds': 'many' })).rejects.toThrow('Winds requires a number');
   await expect(wrong(EGGS, { winds: 3 })).rejects.toThrow(
-    'winds is not a property of a task. Use Assignee, Priority, Colors',
+    'winds is not a property of a task. Use Epic, Requested by, Branch, Pull request, Assignee, Priority, Colors',
   );
   await expect(wrong(LANTERN, { priority: 3 })).rejects.toThrow('priority is not a property of an asset. Use Tags');
 });

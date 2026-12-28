@@ -7,8 +7,6 @@
 
   "about": "Grows on wet stones under the pier and lights the path at night.",
 
-  "epics": [],
-
   "tags": [
     "glows",
     "mid-range"
@@ -22,7 +20,9 @@
   "properties": {
     "flags/colors": null,
 
-    "hull": null
+    "hull": null,
+
+    "epic": null
   },
 
   "steps": [

@@ -12,7 +12,6 @@ const text = {
   type: 'cakes/cake',
   name: 'Layer cake',
   about: null,
-  epics: [],
   tags: [],
   project_tags: [],
   properties: {},

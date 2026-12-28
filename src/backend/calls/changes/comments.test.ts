@@ -216,7 +216,7 @@ test('a file with a very long name gets one that Git takes, and is still called 
   const { row } = await asking.add({
     type: 'task',
     name: 'Bake a very long loaf of bread for everyone',
-    requestedBy: 'ann',
+    properties: { 'requested-by': 'ann' },
     by: 'ann',
   });
   const [long, other] = ['a', 'b'].map((end) => `${'The oven at night '.repeat(8)}${end}.png`);

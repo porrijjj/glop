@@ -7,16 +7,6 @@
 
   "about": "Measure pier scene performance with the 7,256-triangle octopus visible.",
 
-  "requested_by": {
-    "user": "8mnn4v2jsp"
-  },
-
-  "epic": null,
-
-  "branch": null,
-
-  "pull_request": null,
-
   "mentions": [
     "bqtwk4f53g"
   ],
@@ -40,6 +30,14 @@
 
     "priority": null,
 
-    "size": "day"
+    "size": "day",
+
+    "epic": null,
+
+    "requested-by": "8mnn4v2jsp",
+
+    "branch": null,
+
+    "pull-request": null
   }
 }

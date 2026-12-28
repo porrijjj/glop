@@ -7,10 +7,6 @@
 
   "about": "Rings when the tide turns to signal that the shore path is dry. Weathered, wet and distant, with one firm strike and two fading rings.",
 
-  "epics": [
-    "8vp2wkcqdn"
-  ],
-
   "tags": [
     "signal"
   ],
@@ -24,7 +20,11 @@
   "properties": {
     "flags/colors": null,
 
-    "hull": null
+    "hull": null,
+
+    "epic": [
+      "8vp2wkcqdn"
+    ]
   },
 
   "steps": [

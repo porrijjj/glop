@@ -7,8 +7,6 @@
 
   "about": "Match strike, flame breath and warm chord paired with the harbor lantern.",
 
-  "epics": [],
-
   "tags": [
     "signal"
   ],
@@ -18,7 +16,9 @@
   "properties": {
     "flags/colors": null,
 
-    "hull": null
+    "hull": null,
+
+    "epic": null
   },
 
   "steps": [

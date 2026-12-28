@@ -7,16 +7,6 @@
 
   "about": "Mark six loose planks to trigger a wood creak when stepped on.",
 
-  "requested_by": {
-    "user": "mnq2whrbbs"
-  },
-
-  "epic": "8vp2wkcqdn",
-
-  "branch": "loose-planks",
-
-  "pull_request": "https://example.com/saltport/pull/11",
-
   "mentions": [],
 
   "files": [],
@@ -38,6 +28,14 @@
 
     "priority": "must",
 
-    "size": null
+    "size": null,
+
+    "epic": "8vp2wkcqdn",
+
+    "requested-by": "mnq2whrbbs",
+
+    "branch": "loose-planks",
+
+    "pull-request": "https://example.com/saltport/pull/11"
   }
 }

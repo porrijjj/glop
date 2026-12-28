@@ -7,10 +7,6 @@
 
   "about": "Stackable wooden barrel for the harbor market.",
 
-  "epics": [
-    "kgwv82q2q8"
-  ],
-
   "tags": [
     "mid-range"
   ],
@@ -20,7 +16,11 @@
   "properties": {
     "flags/colors": null,
 
-    "hull": null
+    "hull": null,
+
+    "epic": [
+      "kgwv82q2q8"
+    ]
   },
 
   "steps": [

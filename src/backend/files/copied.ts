@@ -34,7 +34,10 @@ export function copyRecord(all: Change, { place }: SavedAsset, name: string, id:
   const text = places.textOf('assets', place);
   const before = textOf(text);
   const said = saysIn(formats.asset, text, usableText(formats.asset, before, leaves) ?? before);
-  all.make(places.textOf('assets', own), writtenAfter(formats.asset, said, { ...said, name, epics: [] }));
+  all.make(
+    places.textOf('assets', own),
+    writtenAfter(formats.asset, said, { ...said, name, properties: { ...said.properties, epic: null } }),
+  );
   for (const file of filesIn(places.partsOf(place)))
     all.make(`${places.partsOf(own)}/${file}`, textOf(`${places.partsOf(place)}/${file}`));
   for (const { file, at, now } of events) {

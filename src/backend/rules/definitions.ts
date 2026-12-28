@@ -32,10 +32,9 @@ interface RecordType extends Named {
 interface Parent {
   readonly id: string;
   readonly parent: string;
-  /** What can sit there, and the field of its file that names the parent. With `each`, everything in that list of it names one. */
+  /** What can sit there, and names the parent in the property with that ID. With `each`, everything in that list of it names one. */
   readonly children: readonly {
     readonly type: string;
-    readonly as: string;
     readonly each?: string;
   }[];
 }
@@ -99,6 +98,8 @@ export interface OwnProperty extends Named {
   readonly of?: Ids;
   /** It can also have the name of somebody who isn't on the team. */
   readonly others?: true;
+  /** Nobody can add a record without a value for it. */
+  readonly required?: true;
   /** Each change of a value is saved as something that happened, and Activity shows it. */
   readonly history?: true;
   /** What Activity says before the new value, and which kind of event that is there, when it isn't what it says of any other. */

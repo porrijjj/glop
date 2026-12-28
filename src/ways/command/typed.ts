@@ -99,7 +99,7 @@ class Reading {
     const all = [...named, ...words];
     const option =
       all.find(({ field }) => nameOf(field) === name) ??
-      // Each time it is typed it is one of several, so `--epic` is as good as `--epics`
+      // Each time it is typed it is one of several, so `--mention` is as good as `--mentions`
       all.find(({ field, isMany }) => isMany && nameOf(field) === `${name}s`);
     if (option) this.#given(option, option.isFlag ? '' : value(), name);
     else if (others?.pairs) this.#add({ field: others.field, under: name.slice(2), form: others.pairs }, value(), name);

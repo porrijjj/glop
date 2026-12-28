@@ -7,8 +7,6 @@
 
   "about": "Circles over the harbor and steals food from the market.",
 
-  "epics": [],
-
   "tags": [],
 
   "project_tags": [
@@ -19,7 +17,9 @@
   "properties": {
     "flags/colors": null,
 
-    "hull": null
+    "hull": null,
+
+    "epic": null
   },
 
   "steps": [

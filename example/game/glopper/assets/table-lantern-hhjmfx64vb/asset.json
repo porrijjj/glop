@@ -7,8 +7,6 @@
 
   "about": "Lights the tables at the market.",
 
-  "epics": [],
-
   "tags": [],
 
   "project_tags": [],
@@ -16,7 +14,9 @@
   "properties": {
     "flags/colors": null,
 
-    "hull": null
+    "hull": null,
+
+    "epic": null
   },
 
   "steps": [

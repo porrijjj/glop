@@ -7,16 +7,6 @@
 
   "about": "Draft three summary sentences and select five screenshots.",
 
-  "requested_by": {
-    "user": "n2jvrdrb7r"
-  },
-
-  "epic": "vtxshzpgkt",
-
-  "branch": null,
-
-  "pull_request": null,
-
   "mentions": [],
 
   "files": [],
@@ -38,6 +28,14 @@
 
     "priority": null,
 
-    "size": "day"
+    "size": "day",
+
+    "epic": "vtxshzpgkt",
+
+    "requested-by": "n2jvrdrb7r",
+
+    "branch": null,
+
+    "pull-request": null
   }
 }

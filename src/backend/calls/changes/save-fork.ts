@@ -37,7 +37,7 @@ export function saveFork(
   const text = {
     ...saved.text,
     name,
-    epics: [],
+    properties: { ...saved.text.properties, epic: null },
     steps: planOf(saved.text.steps),
     fork: {
       origin: { id: saved.id, name: saved.text.name },

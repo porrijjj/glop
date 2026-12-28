@@ -7,16 +7,6 @@
 
   "about": "Load a save from last month and walk the full pier.",
 
-  "requested_by": {
-    "user": "n2jvrdrb7r"
-  },
-
-  "epic": null,
-
-  "branch": null,
-
-  "pull_request": null,
-
   "mentions": [],
 
   "files": [],
@@ -38,6 +28,14 @@
 
     "priority": null,
 
-    "size": "day"
+    "size": "day",
+
+    "epic": null,
+
+    "requested-by": "n2jvrdrb7r",
+
+    "branch": null,
+
+    "pull-request": null
   }
 }

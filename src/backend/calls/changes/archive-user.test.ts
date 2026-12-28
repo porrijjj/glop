@@ -24,7 +24,7 @@ test('an archived user loses only what is left to do, and all they did keeps the
   const { asking, bo } = its;
   await asking.assign({ name: EGGS, user: 'Bo', by: 'Ann' });
   await asking.assign({ name: LANTERN, stage: 'pack', user: 'Bo', by: 'Ann' });
-  const sweep = { type: 'task', name: 'Sweep', requestedBy: 'Bo', properties: { assignee: 'Bo' }, status: 'Done' };
+  const sweep = { type: 'task', name: 'Sweep', properties: { 'requested-by': 'Bo', assignee: 'Bo' }, status: 'Done' };
   await asking.add({ ...sweep, by: 'Bo' });
   const { row, work } = await asking.archiveUser({ name: 'bo', by: 'Ann' });
   expect(row).toMatchObject({ id: bo, properties: { 'user-status': ['archived'] } });

@@ -1,14 +1,21 @@
 /** What the cache keeps of an epic or a task. */
 import type { Item } from '#backend/cache/item.ts';
 import { taskNow } from '#backend/files/now.ts';
-import type { Found } from '#backend/files/look.ts';
 import type { Read, SavedTask } from '#backend/files/read.ts';
+import type { Setup } from '#backend/cache/setup.ts';
 import { filesProblems } from './comment-files.ts';
+import { type Choosing, coverOfTask } from './cover.ts';
 import { valuesProblems } from './property-problems.ts';
 import { recordItem } from './record.ts';
-import { type AroundTask, factsOf, shownOf, wordsOf } from './task-facts.ts';
 import { taskProblems } from '#backend/rules/tasks.ts';
 import { isLost, told, unreadable } from './unreadable.ts';
+
+type Found = Parameters<typeof unreadable>[0];
+
+/** What it needs to know besides the task. */
+export interface AroundTask extends Choosing {
+  readonly setup: Setup;
+}
 
 export function taskItem(
   found: Found,
@@ -23,7 +30,7 @@ export function taskItem(
     return unreadable(found, { name: saved?.text.name, kind: 'tasks', problems: [...told(problems), ...wrong] });
 
   const { text } = saved;
-  const { epic } = text;
+  const cover = coverOfTask(saved, around);
   const category = statuses.find((one) => one.id === task.status)?.category ?? 'to-do';
   return recordItem(
     saved,
@@ -31,10 +38,9 @@ export function taskItem(
       type: text.type,
       status: { id: task.status, category },
       choice: collections.ids.choice('', 'status', task.status),
-      facts: factsOf(saved),
-      words: wordsOf(saved),
-      row: shownOf(saved, around),
-      names: epic === null ? {} : { epic },
+      facts: { mentions: text.mentions },
+      row: cover ? { cover } : {},
+      names: {},
       problems: [...told(problems), ...valuesProblems(saved, text.type, properties), ...filesProblems(saved)],
     },
     setup,

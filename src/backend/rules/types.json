@@ -13,16 +13,16 @@
   ],
   "parents": [
     {"id": "epic", "parent": "epic", "children": [
-      {"type": "task", "as": "epic"},
-      {"type": "asset", "as": "epics"}
+      {"type": "task"},
+      {"type": "asset"}
     ]},
     {"id": "manager", "parent": "user", "children": [
-      {"type": "user", "as": "manager"}
+      {"type": "user"}
     ]},
     {"id": "assignee", "parent": "user", "children": [
-      {"type": "epic", "as": "assignee"},
-      {"type": "task", "as": "assignee"},
-      {"type": "asset", "as": "assignee", "each": "steps"}
+      {"type": "epic"},
+      {"type": "task"},
+      {"type": "asset", "each": "steps"}
     ]}
   ],
   "workflow": [
@@ -49,7 +49,7 @@
       {"id": "done", "name": "Done", "tone": "green"},
       {"id": "canceled", "name": "Canceled", "tone": "green", "hollow": true}
     ], "groups": [{"id": "open", "name": "Open", "choices": ["to-do", "in-progress"]}]},
-    {"id": "epic", "name": "Epic", "kind": "record", "of": ["epic"], "several": ["asset"], "types": {"epic": "itself", "task": "field", "asset": "field"}},
+    {"id": "epic", "name": "Epic", "kind": "record", "of": ["epic"], "several": ["asset"], "types": {"epic": "itself", "task": "saved", "asset": "saved"}},
     {"id": "asset-type", "name": "Asset type", "kind": "choice", "icon": "type", "choices": "added", "several": ["validation", "tool"], "types": {"asset": "field", "validation": "field", "tool": "field", "event": "code"}},
     {"id": "tags", "name": "Tags", "kind": "choice", "icon": "tag", "choices": "added", "several": ["asset", "validation", "tool"], "types": {"asset": "field", "validation": "field", "tool": "field"}},
     {"id": "stage", "name": "Stage", "kind": "choice", "icon": "stage", "choices": "added", "several": ["validation", "tool"], "types": {"asset": "code", "validation": "field", "tool": "field"}},
@@ -73,9 +73,9 @@
       {"id": "comment", "name": "Comment"},
       {"id": "comment-action", "name": "Comment action"}
     ]},
-    {"id": "requested-by", "name": "Requested by", "kind": "user", "others": true, "none": "No requester", "types": {"epic": "field", "task": "field"}},
-    {"id": "branch", "name": "Branch", "kind": "choice", "choices": "any", "types": {"epic": "field", "task": "field"}},
-    {"id": "pull-request", "name": "Pull request", "kind": "link", "types": {"epic": "field", "task": "field"}},
+    {"id": "requested-by", "name": "Requested by", "kind": "user", "others": true, "none": "No requester", "required": true, "types": {"epic": "saved", "task": "saved"}},
+    {"id": "branch", "name": "Branch", "kind": "choice", "choices": "any", "types": {"epic": "saved", "task": "saved"}},
+    {"id": "pull-request", "name": "Pull request", "kind": "link", "types": {"epic": "saved", "task": "saved"}},
     {"id": "assignee", "name": "Assignee", "kind": "user", "several": ["asset", "event"], "before": "requested-by", "history": true, "change": {"kind": "assigned", "says": "Assigned to"}, "types": {"epic": "saved", "task": "saved", "asset": {"values": {"in": "steps", "property": "assignee", "filter": {"status-category": "open"}}}, "event": {"values": {"through": "record", "property": "assignee"}}}},
     {"id": "progress", "name": "Progress", "kind": "share", "types": {
       "epic": {"share": {"by": "epic", "filter": {"status-category": ["open", "done", ""]}, "done": {"status-category": "done"}}},

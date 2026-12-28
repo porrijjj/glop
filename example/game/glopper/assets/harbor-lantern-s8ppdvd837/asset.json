@@ -7,8 +7,6 @@
 
   "about": "Hangs along the pier and lights up at dusk. The player carries one, so the handle ring must fit a gloved hand.",
 
-  "epics": [],
-
   "tags": [
     "glows",
     "handheld",
@@ -25,7 +23,9 @@
   "properties": {
     "flags/colors": "gold crimson",
 
-    "hull": null
+    "hull": null,
+
+    "epic": null
   },
 
   "steps": [

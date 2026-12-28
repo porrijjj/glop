@@ -61,17 +61,13 @@ export function assetNow({ id, text, parts, events }: SavedAsset, history = new 
 export function taskNow({ text, events }: SavedTask): Task | undefined {
   const status = events.findLast((event) => event.what === 'moved' || event.what === 'created')?.to;
   if (status === undefined) return undefined;
-  const { type, name, about, requested_by, epic, branch, pull_request, mentions, files } = text;
+  const { type, name, about, mentions, files } = text;
   return {
     type,
     name,
     ...(about !== null && { about }),
     status,
-    requested_by: calledOf(requested_by),
-    ...(branch !== null && { branch }),
-    ...(pull_request !== null && { pull_request }),
     properties: valuesOf({ text, events }),
-    ...(epic !== null && { epic }),
     mentions,
     files,
   };

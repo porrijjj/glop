@@ -17,11 +17,7 @@ export interface Task {
   readonly name: string;
   readonly about?: string;
   readonly status: string;
-  readonly requested_by: string;
-  readonly branch?: string;
-  readonly pull_request?: string;
   readonly properties?: Readonly<Record<string, unknown>>;
-  readonly epic?: string;
   readonly mentions?: readonly string[];
   readonly files?: Files;
 }

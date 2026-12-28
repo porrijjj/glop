@@ -25,7 +25,7 @@ test('a filter that somebody picked stays when nothing matches it any more, and 
   const { asking } = withPies();
   const asked = { text: 'Sweet?', options: ['Yes', 'No'], for: ['Ann'], by: 'Ann' };
   const { comment } = await asking.comment({ name: EGGS, ...asked });
-  await asking.set({ name: EGGS, branch: 'oven' });
+  await asking.set({ name: EGGS, properties: { branch: 'oven' } });
   const cake = { 'asset-type': ['cakes/cake'] };
   const picked: [string, string, string, () => Promise<unknown>, object?][] = [
     [
@@ -34,7 +34,7 @@ test('a filter that somebody picked stays when nothing matches it any more, and 
       'awaiting',
       () => asking.answer({ name: EGGS, comment: comment.id, option: 'Yes', by: 'Ann' }),
     ],
-    ['open', 'branch', 'oven', () => asking.set({ name: EGGS, branch: 'yard' })],
+    ['open', 'branch', 'oven', () => asking.set({ name: EGGS, properties: { branch: 'yard' } })],
     ['open', 'tags', 'small', () => asking.set({ name: LANTERN, properties: { tags: null } }), cake],
   ];
   for (const [at, property, choice, change, beside] of picked) {
@@ -97,7 +97,12 @@ test('me is whoever asks, in a tab and in every filter for a user', async () => 
   const log = async (...assignee: string[]) => (await asking.find({ tab: 'mine/log', filters: { assignee } })).count;
   const before = await log('me');
   expect([await log(bo), await log('me', bo)]).toEqual([before, before]);
-  await asking.add({ type: 'task', name: 'Buy flour', requestedBy: 'Ann', properties: { assignee: 'Bo' }, by: 'Ann' });
+  await asking.add({
+    type: 'task',
+    name: 'Buy flour',
+    properties: { 'requested-by': 'Ann', assignee: 'Bo' },
+    by: 'Ann',
+  });
   expect(await log('me')).toBeGreaterThan(before);
   const { choices } = await asking.choices({ tab: 'mine/log', properties: ['assignee', 'for', 'kind'] });
   expect(Object.values(choices).map(([first]) => String(first))).toEqual(['me', 'me', 'moved']);

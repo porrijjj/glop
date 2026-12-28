@@ -1,4 +1,4 @@
-/** What sits under what. types.json alone says what can, and which field of which file says so. */
+/** What sits under what. types.json alone says what can, and in which property they say so. */
 import { definitions } from './definitions.ts';
 import { leadsBack, turns, walk } from './graph.ts';
 
@@ -21,10 +21,10 @@ const typeOf = (id: string) => {
   return type;
 };
 
-/** Every field that names a parent, with the ways and children it is about. */
+/** Every property that names a parent, with the ways and children it is about. */
 const fields = Map.groupBy(
   definitions.parents.flatMap((way) => way.children.map((child) => ({ way, child }))),
-  ({ child }) => child.as,
+  ({ way }) => way.id,
 );
 
 const nameOf = (type: string) => typeOf(type).name.toLowerCase();
@@ -64,7 +64,7 @@ export function whyNotHeld(
   return `${name}: ${found.name} is ${aRecord(found.type)}. Choose ${of.map(aRecord).join(' or ')} instead, or remove it.`;
 }
 
-/** What one name in one field comes to: a link, or what is wrong with it. */
+/** What one name in one property comes to: a link, or what is wrong with it. */
 function read(
   at: string,
   own: Known,
@@ -86,7 +86,7 @@ function read(
 }
 
 /**
- * `known` has every record there is, by its ID, and `files` what the file of each one says. `refused` has what is wrong
+ * `known` has every record there is, by its ID, and `files` what each one says. `refused` has what is wrong
  * in a file, by the ID of its record.
  */
 export function nest(

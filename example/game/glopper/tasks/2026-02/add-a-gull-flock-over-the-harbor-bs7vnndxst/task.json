@@ -7,16 +7,6 @@
 
   "about": "Place seven gulls with offset wing cycles and one landing near the player.",
 
-  "requested_by": {
-    "user": "mnq2whrbbs"
-  },
-
-  "epic": "kgwv82q2q8",
-
-  "branch": "gull-flock",
-
-  "pull_request": null,
-
   "mentions": [
     "tz3wzwvs5p"
   ],
@@ -40,6 +30,14 @@
 
     "priority": "nice",
 
-    "size": null
+    "size": null,
+
+    "epic": "kgwv82q2q8",
+
+    "requested-by": "mnq2whrbbs",
+
+    "branch": "gull-flock",
+
+    "pull-request": null
   }
 }

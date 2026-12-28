@@ -7,8 +7,6 @@
 
   "about": "A boot on a loose pier plank.",
 
-  "epics": [],
-
   "tags": [
     "footstep"
   ],
@@ -18,7 +16,9 @@
   "properties": {
     "flags/colors": null,
 
-    "hull": null
+    "hull": null,
+
+    "epic": null
   },
 
   "steps": [

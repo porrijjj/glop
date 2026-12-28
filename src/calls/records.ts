@@ -18,10 +18,7 @@ const said = {
     .nullable()
     .optional()
     .describe('Description in Markdown (what is wanted, what the asset is for, or what a user does)'),
-  epics: allOf(record).optional().describe('Epics this record belongs to (a task can belong to only one)'),
   mentions: allOf(record).optional().describe('Assets referenced by a task or epic'),
-  branch: words.nullable().optional().describe('Git branch for a task or epic'),
-  pullRequest: words.nullable().optional().describe('Pull request URL for a task or epic'),
   properties: z
     .record(words, z.union([value, z.array(value), z.null()]))
     .optional()
@@ -50,7 +47,6 @@ export const add = call({
     type: newUser.type,
     name: newUser.name,
     ...said,
-    requestedBy: someone.optional().describe('Who requested the task or epic (required for tasks and epics)'),
     status: words.optional().describe('Initial status for a task or epic (defaults to the first status)'),
     assets: z.array(record).optional().describe('Assets belonging to an epic'),
     assetType: words.optional().describe('Asset type (required for assets)'),
@@ -110,7 +106,6 @@ export const set = call({
     rename: words.optional().describe('New record name'),
     ...said,
     instructions: words.nullable().optional().describe(instructions),
-    requestedBy: someone.optional().describe('Who requested the task or epic'),
     ...signed,
   }),
   gives,

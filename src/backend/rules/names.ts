@@ -29,3 +29,23 @@ export function allCalled<Of extends Named>(all: readonly Of[], text: string): O
   const named = like.filter(({ name }) => isSameName(text, name));
   return named.length > 0 ? named : like;
 }
+
+/** How many letters are different: added, gone, or another one. */
+function between(one: string, other: string): number {
+  let row = Array.from({ length: other.length + 1 }, (_, at) => at);
+  for (const [line, letter] of Array.from(one).entries()) {
+    const next = [line + 1];
+    for (const [at, own] of Array.from(other).entries())
+      next.push(Math.min((next[at] ?? 0) + 1, (row[at + 1] ?? 0) + 1, (row[at] ?? 0) + (own === letter ? 0 : 1)));
+    row = next;
+  }
+  return row.at(-1) ?? 0;
+}
+
+/** The one that somebody most likely means who spelled it wrong. None when nothing is close. */
+export function nearest<Of extends Named>(all: readonly Of[], text: string): Of | undefined {
+  const said = plain(text);
+  const most = Math.max(1, Math.floor(said.length / 4));
+  const ways = all.flatMap((one) => [one.id, one.name].map((called) => ({ one, far: between(said, plain(called)) })));
+  return ways.filter(({ far }) => far <= most).toSorted((a, b) => a.far - b.far)[0]?.one;
+}

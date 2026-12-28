@@ -7,10 +7,6 @@
 
   "about": "Moored at the end of the pier. The player sails it in the final chapter.",
 
-  "epics": [
-    "kgwv82q2q8"
-  ],
-
   "tags": [
     "hero",
     "mid-range"
@@ -25,7 +21,11 @@
   "properties": {
     "flags/colors": null,
 
-    "hull": "white teal"
+    "hull": "white teal",
+
+    "epic": [
+      "kgwv82q2q8"
+    ]
   },
 
   "steps": [

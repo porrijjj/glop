@@ -4,6 +4,7 @@ import type { AddedProperties } from '#backend/cache/record-properties.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { calledIn } from '#backend/calls/meant.ts';
 import { toUse } from '#backend/rules/lists.ts';
+import { nearest } from '#backend/rules/names.ts';
 import { aRecord } from '#backend/rules/nesting.ts';
 import { within } from '#backend/rules/sentence.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
@@ -26,14 +27,23 @@ export function propertyCalled(
 ): Added {
   const known = all.filter(({ types }) => types.includes(type));
   const found = calledIn(known, called);
+  if (found?.from[type] === 'itself')
+    throw new Refused(`${found.name} of ${aRecord(type)} is always the ${type} itself and cannot be set`);
   if (found && isCalculated(found, type)) throw new Refused(`${found.name} is calculated and cannot be set`);
   const why = found ? found.fixed : whyWithout(extensionOf(called));
   if (why !== undefined)
     throw new Refused(within(why, (one) => `Cannot change ${found?.name ?? called} until this is fixed: ${one}`));
   if (found) return found;
   const settable = known.filter((one) => !isCalculated(one, type));
+  const near = nearest(settable, called);
   const instead = toUse([...others, ...settable.map((one) => one.name)]) || ' (none defined)';
-  throw new Refused(`${called} is not a property of ${aRecord(type)}${instead}`, 'properties');
+  throw new Refused(
+    within(near ? { page: near.name, typed: `--${near.id}` } : '', (one) => {
+      const more = one === '' ? instead : `. Did you mean ${one}?`;
+      return `${called} is not a property of ${aRecord(type)}${more}`;
+    }),
+    'properties',
+  );
 }
 
 /** A value that the record can't have here, so that somebody can only remove it. */

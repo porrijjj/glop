@@ -7,16 +7,6 @@
 
   "about": "Rig the boat to rock with the swell and pull lightly against its mooring line.",
 
-  "requested_by": {
-    "user": "n2jvrdrb7r"
-  },
-
-  "epic": "kgwv82q2q8",
-
-  "branch": "moored-boat",
-
-  "pull_request": "https://example.com/saltport/pull/14",
-
   "mentions": [
     "mp9hv2g74n"
   ],
@@ -43,6 +33,14 @@
 
     "priority": "must",
 
-    "size": null
+    "size": null,
+
+    "epic": "kgwv82q2q8",
+
+    "requested-by": "n2jvrdrb7r",
+
+    "branch": "moored-boat",
+
+    "pull-request": "https://example.com/saltport/pull/14"
   }
 }

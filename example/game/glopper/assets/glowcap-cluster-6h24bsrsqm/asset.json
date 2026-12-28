@@ -7,8 +7,6 @@
 
   "about": "Cluster of small caps spaced so the player can step between them.",
 
-  "epics": [],
-
   "tags": [
     "glows",
     "mid-range"
@@ -22,7 +20,9 @@
   "properties": {
     "flags/colors": null,
 
-    "hull": null
+    "hull": null,
+
+    "epic": null
   },
 
   "steps": [

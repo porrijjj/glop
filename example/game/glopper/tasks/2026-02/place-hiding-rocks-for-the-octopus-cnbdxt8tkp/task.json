@@ -7,16 +7,6 @@
 
   "about": "Provide at least three crevices large enough for the octopus to retreat into.",
 
-  "requested_by": {
-    "user": "b2vvq95zqz"
-  },
-
-  "epic": null,
-
-  "branch": null,
-
-  "pull_request": null,
-
   "mentions": [
     "bqtwk4f53g"
   ],
@@ -40,6 +30,14 @@
 
     "priority": "nice",
 
-    "size": null
+    "size": null,
+
+    "epic": null,
+
+    "requested-by": "b2vvq95zqz",
+
+    "branch": null,
+
+    "pull-request": null
   }
 }

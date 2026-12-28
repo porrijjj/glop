@@ -7,8 +7,6 @@
 
   "about": "Watches the player from the tide rocks and retreats when approached.",
 
-  "epics": [],
-
   "tags": [
     "hero"
   ],
@@ -21,7 +19,9 @@
   "properties": {
     "flags/colors": null,
 
-    "hull": null
+    "hull": null,
+
+    "epic": null
   },
 
   "steps": [

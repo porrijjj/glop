@@ -7,16 +7,6 @@
 
   "about": "Play through the pier level end to end and log any sound that sits too high.\n\n| Sound | Current mix |\n|---|---|\n| Bell | Balanced |\n| Water | Slightly loud |\n| Crate | Pending remix |",
 
-  "requested_by": {
-    "user": "8mnn4v2jsp"
-  },
-
-  "epic": "8vp2wkcqdn",
-
-  "branch": null,
-
-  "pull_request": null,
-
   "mentions": [
     "qgmqktzkkz",
     "4dfswqkzk7",
@@ -42,6 +32,14 @@
 
     "priority": null,
 
-    "size": "day"
+    "size": "day",
+
+    "epic": "8vp2wkcqdn",
+
+    "requested-by": "8mnn4v2jsp",
+
+    "branch": null,
+
+    "pull-request": null
   }
 }

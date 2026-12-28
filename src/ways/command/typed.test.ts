@@ -19,8 +19,8 @@ test.each([
   ['a number is one, and a flag needs no value', typed('find', '--take', '5', '--down'), { take: 5, down: true }],
   [
     'none takes away what there is',
-    typed('set', 'eggs', '--branch', 'none', '--epics', 'none', '--size', 'none'),
-    { name: 'eggs', branch: null, epics: [], properties: { size: null } },
+    typed('set', 'eggs', '--branch', 'none', '--mentions', 'none', '--size', 'none'),
+    { name: 'eggs', mentions: [], properties: { branch: null, size: null } },
   ],
   ['a text can come in', typed('comment', 'eggs', '-'), { name: 'eggs', text: 'What came in' }],
   [
@@ -91,7 +91,7 @@ test.each([
   ],
   [() => typed('show', 'eggs', '--all'), 'Unknown option: --all'],
   [() => typed('set', 'eggs', '--branch', '--size'), '--branch requires a value'],
-  [() => typed('set', 'eggs', '--branch', 'a', '--branch', 'b'), '--branch accepts only one value'],
+  [() => typed('set', 'eggs', '--rename', 'a', '--rename', 'b'), '--rename accepts only one value'],
 ])('a mistake says what to do', (type, why) => {
   expect(type).toThrow(why);
 });

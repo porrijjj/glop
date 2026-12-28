@@ -30,15 +30,19 @@ const labels = async (name: string) => {
 };
 
 test('an epic is added with its assets, and a task in it with all it says', async () => {
-  const epic = await asking.add({ type: 'epic', name: 'Party', requestedBy: 'Theo', assets: [LANTERN], ...by });
+  const epic = await asking.add({
+    type: 'epic',
+    name: 'Party',
+    properties: { 'requested-by': 'Theo' },
+    assets: [LANTERN],
+    ...by,
+  });
   const task = await asking.add({
     type: 'task',
     name: 'Bake',
     description: 'All of them.',
-    epics: ['party'],
     mentions: [LANTERN],
-    properties: { priority: 'HIGH', Eggs: '6', assignee: 'Ann' },
-    requestedBy: 'ann',
+    properties: { priority: 'HIGH', Eggs: '6', assignee: 'Ann', epic: 'party', 'requested-by': 'ann' },
     status: 'doing',
     ...by,
   });
@@ -73,14 +77,14 @@ test('an agent joins the team, and can work on a task from then on', async () =>
 });
 
 test('what is sent twice is added once, and nobody can use its ID for something else', async () => {
-  const sent = { type: 'task', name: 'Wash up', requestedBy: 'Theo', id: newId() };
+  const sent = { type: 'task', name: 'Wash up', properties: { 'requested-by': 'Theo' }, id: newId() };
   const first = await asking.add(sent);
   expect(await asking.add(sent)).toEqual(first);
   await expect(asking.add({ ...sent, name: 'Dry up' })).rejects.toThrow('already has the ID');
 });
 
 test('a record is changed where something is said, and keeps the rest', async () => {
-  await asking.set({ name: MILK, properties: { Priority: 'low', eggs: 2 }, branch: 'milk' });
+  await asking.set({ name: MILK, properties: { Priority: 'low', eggs: 2, branch: 'milk' } });
   const { row } = await asking.set({ name: MILK, rename: 'Buy cream', properties: { Priority: null } });
   const shown = await labels(row.id);
   expect(row.name).toBe('Buy cream');
@@ -117,17 +121,21 @@ test('an asset is only canceled with a reason, and can go on', async () => {
   await expect(asking.resume({ name: LANTERN })).rejects.toThrow('is not canceled');
 });
 
-const task = { type: 'task', name: 'New', requestedBy: 'Theo' };
+const task = { type: 'task', name: 'New', properties: { 'requested-by': 'Theo' } };
 const user = { type: 'user', name: 'New', userType: 'agent' };
 const cake = { type: 'asset', name: 'New', assetType: 'cake', folder: 'art/new' };
 test.each([
-  ['a task nobody asked for', { ...task, requestedBy: undefined }, 'Specify who requested New'],
+  ['a task nobody asked for', { ...task, properties: {} }, 'Specify Requested by for New'],
   ['a task with a folder', { ...task, folder: 'art/new' }, 'Only assets can have'],
   ['a status that is not there', { ...task, status: 'gone' }, 'Use To do, Doing, Done'],
   ['a value that is not there', { ...task, properties: { priority: 'odd' } }, 'Use High, Low'],
   ['a text for a number', { ...task, properties: { eggs: 'some' } }, 'Eggs requires a number'],
-  ['a pull request without its branch', { ...task, pullRequest: 'https://a.example/1' }, 'also requires a branch'],
-  ['an epic that is an asset', { ...task, epics: [LANTERN] }, 'is not an epic'],
+  [
+    'a pull request without its branch',
+    { ...task, properties: { ...task.properties, 'pull-request': 'https://a.example/1' } },
+    'also requires a branch',
+  ],
+  ['an epic that is an asset', { ...task, properties: { epic: LANTERN } }, 'is not an epic'],
   ['an asset without a type', { ...cake, assetType: undefined }, 'Choose an asset type'],
   ['a type that is not there', { ...cake, assetType: 'pie' }, 'Use Cake'],
   ['an asset without a folder', { ...cake, folder: undefined }, 'Specify a folder'],

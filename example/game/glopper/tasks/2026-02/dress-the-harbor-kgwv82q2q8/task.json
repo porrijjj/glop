@@ -7,16 +7,6 @@
 
   "about": "Fill the pier and the market so the harbor looks lived in from the first step ashore.",
 
-  "requested_by": {
-    "user": "n2jvrdrb7r"
-  },
-
-  "epic": null,
-
-  "branch": null,
-
-  "pull_request": null,
-
   "mentions": [],
 
   "files": [],
@@ -36,6 +26,12 @@
 
     "priority": "must",
 
-    "size": null
+    "size": null,
+
+    "requested-by": "n2jvrdrb7r",
+
+    "branch": null,
+
+    "pull-request": null
   }
 }
