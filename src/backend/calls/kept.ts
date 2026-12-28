@@ -209,11 +209,19 @@ export class Kept {
 
   /**
    * Takes in what anybody changed until now, for whoever wants to change something. That takes a moment where the system says
-   * what it was. Otherwise it looks at everything.
+   * what it was. Otherwise it waits for the look at everything that goes on right now, which can be all that was missing, or
+   * looks itself.
    */
   upToDate = (id: string): Promise<void> =>
     this.#uses.during(id, async () => {
-      if (!(await this.#named(id))) await this.#lookOnce(id);
+      if (await this.#named(id)) return;
+      const going = this.#looks.get(id);
+      if (going) {
+        await going.catch(() => {}); // whoever wanted it hears why
+        if (await this.#named(id)) return;
+      }
+      // One that somebody began since then has seen all of it too
+      await (this.#looks.get(id) ?? this.#lookOnce(id));
     });
 
   /** Whether what the system named was enough. When something is wrong, a look at everything says what. */
