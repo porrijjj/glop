@@ -4,13 +4,13 @@ import { readPlace, toAddress, withInside, withLink, type Link, type Place } fro
 
 const [lamp, boat] = [recordId.parse('a&b?c'), recordId.parse('boat')];
 const links: Link[] = [
-  { kind: 'record', record: lamp, step: 'shape', sub: 'main' },
+  { kind: 'record', record: lamp, in: 'flags/hull', step: 'shape', sub: 'main' },
   { kind: 'part', record: lamp, step: stepId.parse('shape.top') },
   { kind: 'file', path: path.parse('tasks/50% & more?.png'), record: boat, step: undefined },
 ];
 
 test('an address keeps what is open, whatever is in the names', () => {
-  const place = { page: 'my page', tab: 'a/b?c', on: lamp, step: 'shape', sub: 'main', over: links };
+  const place = { page: 'my page', tab: 'a/b?c', on: lamp, in: 'details', step: 'shape', sub: 'main', over: links };
   expect(readPlace(toAddress(place))).toEqual(place);
 });
 

@@ -6,7 +6,8 @@ import { memory, useMemory } from '#page/data/memory.ts';
 import { useRecord } from '#page/data/record.ts';
 import type { FileType } from '#page/pieces/file-type.ts';
 import { useLook } from '#page/viewer/types.ts';
-import { useSetupById } from '#page/views/named.ts';
+import { useShown } from '#page/views/record.tsx';
+import { hasTabs } from './record-tabs.ts';
 
 type FileLink = Extract<Link, { kind: 'file' }>;
 
@@ -25,8 +26,8 @@ export function sizeSoFar({ kind }: Link, before: string | null, isSlow: boolean
 export const HereContext = createContext<(() => void) | null>(null);
 
 /**
- * How large the popup is for what it shows. An asset and a part have all the room there is, and what is only something
- * to read is as wide as a text. Null until that is known, unless Glopper isn't running. `here` is the place of what
+ * How large the popup is for what it shows. A part, an asset and any other record with tabs have all the room there is, and what is only
+ * something to read is as wide as a text. Null until that is known, unless Glopper isn't running. `here` is the place of what
  * last said it is there.
  */
 export function useSize(link: Link, here: string | undefined): string | null {
@@ -39,13 +40,14 @@ export function useSize(link: Link, here: string | undefined): string | null {
 
 function useRecordSize(link: Extract<Link, { kind: 'record' }> | undefined, here: string | undefined) {
   const { data, error, isPlaceholderData: isOther } = useRecord(link?.record);
-  const { typeOf } = useSetupById();
+  const shownWith = useShown();
   const lost = useLost();
   if (error || ((!data || isOther) && lost)) return 'popup';
   if (!data || isOther) return null;
-  if (data.asset) return LARGE;
+  const shown = shownWith(data.names);
+  if (data.asset || hasTabs(shown, data)) return LARGE;
   if (link && here !== placeOver(link) && !lost) return null;
-  return typeOf(data.row)?.document === true ? 'popup-text' : 'popup';
+  return shown.byId.typeOf(data.row)?.document === true ? 'popup-text' : 'popup';
 }
 
 /** Its type says what it needs. Beside another one it needs all there is. */

@@ -1,6 +1,6 @@
 # Writing an extension
 
-An extension is a folder with an `extension.json` file. It can add asset types with their stages, tags, validations, and tools. It can also add file types, views, sections, properties and a guide, with or without asset types. Here a made-up `flags` extension grows step by step.
+An extension is a folder with an `extension.json` file. It can add asset types with their stages, tags, validations, and tools. It can also add file types, views, sections, tabs, properties and a guide, with or without asset types. Here a made-up `flags` extension grows step by step.
 
 ## Minimal extension
 
@@ -333,6 +333,53 @@ export default function Signals({ record }) {
 - A section can also list records without any code. Leave out `page`, `style` and `properties`, and say what it lists as in a tab of `glopper/pages.json`. `by` names the properties that lead to the record: `"data": "work", "by": ["requested-by"], "types": ["user"]` lists everything that a user asked for.
 - If a project does not have the section's `data` or `properties`, the section is left out without a warning. `glopper extensions` warns only about names that can't work here, not about properties a project might define itself.
 - If something goes wrong, only this section fails.
+
+## Tabs
+
+A record opens at Details. An extension can add tabs beside it, for what needs more room than a section has. This example shows the colors of a flag, which come from the [property](#properties) below. Add this to `extension.json`:
+
+```json
+"tabs": [{
+  "id": "flag", "name": "Flag",
+  "types": ["task"], "properties": ["flags/colors"],
+  "page": "page/hoist.js", "style": "page/hoist.css"
+}]
+```
+
+`page` draws everything under the row of tabs. It says itself how that scrolls, for which there is `Room`. Save it as `flags/page/hoist.js`:
+
+```js
+import { createElement as draw } from 'react';
+import { Room } from 'glopper/page';
+
+/** The colors of a record as one large flag. */
+export default function Hoist({ record }) {
+  const colors = String(record.properties['flags/colors']).split(' ');
+  const stripes = colors.map((color) => draw('span', { key: color, style: { background: color } }));
+  return draw(Room, null, draw('div', { className: 'hoist' }, ...stripes));
+}
+```
+
+Save this as `flags/page/hoist.css`:
+
+```css
+.hoist {
+  display: flex;
+  aspect-ratio: 3 / 2;
+  max-width: 720px;
+  border: 1px solid var(--color-line-strong);
+}
+.hoist span {
+  flex: 1;
+}
+```
+
+- A tab takes the same fields as a section and is on the same records as a section with those fields would be. Its code receives the same too.
+- A tab can also list records without any code: `{ "id": "board", "name": "Board", "types": ["epic"], "data": "tasks", "by": ["epic"], "views": ["board", "table"] }` shows the tasks of an epic on a board.
+- **Use either a section or a tab for something, not both.** The same `id` in both is an error.
+- Tabs stand after Details and before the stages of an asset. `after` or `before` names another added tab, such as `flags/flag`.
+- An asset still opens at its furthest stage, and every other record at Details.
+- If something goes wrong, only this tab fails.
 
 ## Properties
 

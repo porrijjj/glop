@@ -1,5 +1,5 @@
 /**
- * What Glopper promises to extensions that draw a type of file, a view, a section or a value. Their code gets it as
+ * What Glopper promises to extensions that draw a type of file, a view, a section, a tab of a record or a value. Their code gets it as
  * `glopper/page`, and React as `react` and `react/jsx-runtime`, which are the very ones of the page. An extension on
  * somebody's computer breaks when any of this changes, so change nothing here by accident.
  *
@@ -9,8 +9,8 @@
  * - what the `page` of a view gives as its default, which is a component, and what that gets, which is `GivenView`, or
  *   only `GivenAlone` when it shows no records. What is in its `list`, `group` and `shown` is only for the pieces below. Of a
  *   record, its `id`, its `name` and its `about` count
- * - what the `page` of a section gives as its default, which is a component, and what that gets, which is `GivenSection`
- *   without `known` and `toOrigin`. Of its `record`, the `id`, the `name` and the `properties` count
+ * - what the `page` of a section or of a tab of a record gives as its default, which is a component, and what that gets, which
+ *   is `GivenSection` without `known` and `toOrigin`. Of its `record`, the `id`, the `name` and the `properties` count
  * - what the `page` of a kind of property gives as its default, which is a component, and what that gets, which is `GivenValue`
  * - the pieces below, with what they take
  * - the version of React in `package.json`

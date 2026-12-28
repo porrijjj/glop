@@ -1,6 +1,6 @@
 /** A tab: its toolbar, and its records in the view it is in. */
 import type { ComponentProps, ReactNode } from 'react';
-import { readPlace, toAddress, usePlace } from '#page/data/address.ts';
+import { NOTHING_INSIDE, readPlace, toAddress, usePlace } from '#page/data/address.ts';
 import { memory, useMemory } from '#page/data/memory.ts';
 import { useViews, type View as Known } from '#page/data/views.ts';
 import { Beside } from './beside.tsx';
@@ -40,7 +40,7 @@ export function ViewAlone({
 /** From how wide on there is room for a record beside a view. */
 const WIDE = 821;
 
-const withoutOpen = () => toAddress({ ...readPlace(location.hash), on: undefined, step: undefined, sub: undefined });
+const withoutOpen = () => toAddress({ ...readPlace(location.hash), on: undefined, ...NOTHING_INSIDE });
 
 export function View({ place, keeps, tab, list, offers, beside }: Props) {
   const { found } = list;

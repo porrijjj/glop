@@ -40,8 +40,8 @@ export interface Tab {
   /** Whether its records stand under each other there. */
   readonly nests: boolean;
   readonly sort?: { readonly by: string; readonly down: boolean };
-  /** It is a section of a record. Where that is open already, no view opens another one beside itself. */
-  readonly isSection?: true;
+  /** It is in an open record, as a section or a tab. Where one is open already, no view opens another beside itself. */
+  readonly isInRecord?: true;
   /** The columns its board always has while it is grouped by `group`. */
   readonly columns: 'all' | 'used' | readonly string[];
 }

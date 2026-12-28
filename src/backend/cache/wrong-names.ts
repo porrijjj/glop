@@ -1,6 +1,6 @@
 /** What the author of an extension can't see in its own file: names in it that nothing has, and those that others have too. */
 import type { OwnProperty } from '#backend/files/property.ts';
-import { idsOf, joined } from '#backend/rules/lists.ts';
+import { idsOf, joined, toUse } from '#backend/rules/lists.ts';
 import { inTerminal } from '#backend/rules/sentence.ts';
 import { extensionOf, isWhole, wholeId } from '#backend/rules/whole-ids.ts';
 import { withoutRules } from './extension-here.ts';
@@ -47,19 +47,20 @@ function sayIn(installed: Installed) {
 }
 
 /**
- * What is wrong with the names in the sections of each extension, one sentence each. A name of an extension that isn't here
+ * What is wrong with the names in the sections and the tabs of each extension, one sentence each. A name of an extension that isn't here
  * can be right. Any other property that nobody knows can be one of a project, so nothing says that it is wrong.
  */
 export function wrongInSections(installed: Installed): readonly Wrong[] {
   const { all: lists, ids, properties } = everythingOf(installed, []).collections;
-  const own = installed.sections.filter(({ id }) => !isWhole(id));
   const names = [...lists.keys()].filter((name) => !name.includes('.'));
 
   const say = sayIn(installed);
-  const ofSection = (named: string | undefined): string[] =>
-    named === undefined || installed.sections.some(({ id }) => id === named)
-      ? []
-      : say(named, extensionOf(named), `references unknown section ${named}. Use ${joined(idsOf(own))}`);
+  /** What it wants to stand beside, which has to be one of the same. */
+  const ofOther = (what: string, all: Installed['sections'], named: string | undefined): string[] => {
+    if (named === undefined || all.some(({ id }) => id === named)) return [];
+    const own = idsOf(all).filter((id) => !isWhole(id));
+    return say(named, extensionOf(named), `references unknown ${what} ${named}${toUse(own)}`);
+  };
   const ofData = (named: string): string[] => {
     if (lists.has(named)) return [];
     const [owner = '', list] = named.split('.');
@@ -72,15 +73,17 @@ export function wrongInSections(installed: Installed): readonly Wrong[] {
     return say(named, owner, `references ${named}, which does not exist in extension ${owner}`);
   };
 
-  return installed.sections
-    .filter(({ id }) => isWhole(id))
-    .flatMap(({ extension, name, after, before, data, by = [], properties: has = [] }) =>
-      [
-        ...ofSection(after ?? before),
-        ...(data === undefined ? [] : ofData(data)),
-        ...[...by, ...has].flatMap(ofProperty),
-      ].map((one) => [extension, `Section ${name} ${one}`] as const),
-    );
+  const inAll = (what: 'section' | 'tab', all: Installed['sections']) =>
+    all
+      .filter(({ id }) => isWhole(id))
+      .flatMap(({ extension, name, after, before, data, by = [], properties: has = [] }) =>
+        [
+          ...ofOther(what, all, after ?? before),
+          ...(data === undefined ? [] : ofData(data)),
+          ...[...by, ...has].flatMap(ofProperty),
+        ].map((one) => [extension, `${what === 'tab' ? 'Tab' : 'Section'} ${name} ${one}`] as const),
+      );
+  return [...inAll('section', installed.sections), ...inAll('tab', installed.recordTabs)];
 }
 
 /** What is wrong with the kinds of the properties that extensions bring, one sentence each. */

@@ -1,6 +1,7 @@
-/** A section that lists nothing, as whoever brings it draws it. */
-import { Suspense } from 'react';
+/** A section or a tab of an open record that lists nothing, as whoever brings it draws it. */
+import { Suspense, type ReactNode } from 'react';
 import { Guarded } from '#page/pieces/guarded.ts';
+import { SaysInMiddle } from '#page/pieces/middle.tsx';
 import { Says } from '#page/pieces/says.tsx';
 import { Brought } from '#page/viewer/brought.tsx';
 import { tellFailure } from '#page/viewer/failures.ts';
@@ -9,7 +10,10 @@ import { OWN_SECTIONS } from './own-sections.tsx';
 import type { GivenSection, Section } from './section-code.ts';
 
 /** Whether a record has it. The code of an extension isn't asked, or Glopper would have to load it for that. */
-export function hasDrawn({ id, types, properties = [] }: Section, { known, record, shown }: GivenSection): boolean {
+export function hasDrawn(
+  { id, types, properties = [] }: Section,
+  { known, record, shown }: Pick<GivenSection, 'known' | 'record' | 'shown'>,
+): boolean {
   const own = OWN_SECTIONS[id];
   if (own) return own.has(known);
   if (types && !types.some((type) => type === record.type)) return false;
@@ -19,27 +23,41 @@ export function hasDrawn({ id, types, properties = [] }: Section, { known, recor
   });
 }
 
-const failed = <Says>Could not display this section.</Says>;
+interface Props {
+  section: Section;
+  given: GivenSection;
+}
 
-export function DrawnSection({ section, ...given }: GivenSection & { section: Section }) {
+export const DrawnSection = (props: Props) => (
+  <div className="in-section">
+    <Watched {...props} what="section" failed={<Says>Could not display this section.</Says>} />
+  </div>
+);
+
+/** It has all the room there is, and says itself how that scrolls. */
+export const DrawnTab = (props: Props) => (
+  <div className="flex min-h-0 flex-1 flex-col">
+    <Watched {...props} what="tab" failed={<SaysInMiddle says="Could not display this tab." />} />
+  </div>
+);
+
+function Watched({ section, given, what, failed }: Props & { what: 'section' | 'tab'; failed: ReactNode }) {
   const { id, name, drawn } = section;
   const { [id]: own } = OWN_SECTIONS;
   return (
-    <div className="in-section">
-      <Guarded
-        key={drawn?.code}
-        of={given.known}
-        instead={failed}
-        onFail={(error) => drawn && tellFailure(`section ${name}`, drawn, error, true)}
-      >
-        {own && <own.Code {...given} />}
-        {drawn && (
-          <Suspense fallback={null}>
-            <Brought drawn={drawn} given={given} />
-          </Suspense>
-        )}
-        {!own && !drawn && failed}
-      </Guarded>
-    </div>
+    <Guarded
+      key={drawn?.code}
+      of={given.known}
+      instead={failed}
+      onFail={(error) => drawn && tellFailure(`${what} ${name}`, drawn, error, true)}
+    >
+      {own && <own.Code {...given} />}
+      {drawn && (
+        <Suspense fallback={null}>
+          <Brought drawn={drawn} given={given} />
+        </Suspense>
+      )}
+      {!own && !drawn && failed}
+    </Guarded>
   );
 }

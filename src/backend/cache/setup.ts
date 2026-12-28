@@ -2,7 +2,7 @@
 import { readShared, type Shared, whyNoStatus } from '#backend/files/read.ts';
 import { type ExtensionHere, extensionIn, neededBy, wantedBy } from './extension-here.ts';
 import type { Database } from './database.ts';
-import { type InstalledHere, kindsFor, lacking, sectionsFor, viewsFor } from './for-page.ts';
+import { forPageOf, type InstalledHere } from './for-page.ts';
 import { type DrawnPage, iconsFor, iconsIn } from './icons.ts';
 import { Kept } from './kept.ts';
 import { listProblems } from './list-problems.ts';
@@ -54,6 +54,8 @@ export interface WholeSetup extends Setup {
   readonly views: InstalledHere['views'];
   /** Those that a record can have, in the order they stand in. */
   readonly sections: InstalledHere['sections'];
+  /** The same for its tabs, which stand between Details and the stages of an asset. */
+  readonly recordTabs: InstalledHere['recordTabs'];
   /** What somebody has to correct, one sentence each. */
   readonly notices: ReturnType<typeof listProblems>;
 }
@@ -79,7 +81,7 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
     groups,
     lost: shared.lost,
   });
-  const sections = sectionsFor(installed, uses);
+  const { notices: ofPage, ...forPage } = forPageOf(installed, uses);
   const lists = listsOf({ statuses, ...tags, extensions: all }, properties);
   return {
     name: shared.project?.name ?? '',
@@ -99,8 +101,7 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
     pages,
     defaultPage: shared.pages?.default_page,
     icons,
-    views: viewsFor(installed, uses),
-    sections,
+    ...forPage,
     notices: [
       ...listProblems(
         { statuses, properties: own, tags },
@@ -108,8 +109,7 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
       ),
       ...ofIcons,
       ...extensions.flatMap(({ problems }) => problems),
-      ...lacking('section', sections),
-      ...lacking('property kind', kindsFor(installed, uses)),
+      ...ofPage,
     ],
   };
 }

@@ -24,11 +24,11 @@ export const recordViews = ({ views }: Known): readonly RecordView[] => views.fi
  * nobody here has is left out. Records of several types that start in different ones start in the grid.
  */
 export function viewsOf(
-  { views = [], filter, isSection }: Tab,
+  { views = [], filter, isInRecord }: Tab,
   { types, happened }: Collection,
   all: Known,
 ): { readonly all: readonly RecordView[]; readonly first: RecordView } {
-  const known = recordViews(all).filter(({ opens }) => isSection !== true || opens !== 'beside');
+  const known = recordViews(all).filter(({ opens }) => isInRecord !== true || opens !== 'beside');
   const [named] = views.flatMap((id) => known.find((one) => one.id === id) ?? []);
   if (named) return { all: known.filter(({ id }) => views.includes(id)), first: named };
   const own = known.filter(({ id, lines }) => !isWhole(id) && (lines === 'days') === (happened === true));

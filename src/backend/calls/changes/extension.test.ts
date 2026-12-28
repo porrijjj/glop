@@ -176,23 +176,23 @@ test.each([[{}], [{ needs: [{ id: 'glopper', version: '900.0.0' }] }]])(
   },
 );
 
-test('a section of an extension lists what belongs to a record of its types', async () => {
-  const asked = {
-    id: 'asked',
-    name: 'Asked for',
-    data: 'work',
-    by: ['requested-by'],
-    types: ['user'],
-    before: 'activity',
-  };
-  const { asking } = bakeryWith({ sections: [asked, { ...asked, id: 'pies', data: 'pies.assets' }] });
-  const all = (await asking.project()).sections.map(({ id }) => id);
-  expect(all.slice(-3)).toEqual(['properties', 'cakes/asked', 'activity']);
-  const of = async (name: string) => (await asking.show({ name })).sections.find(({ id }) => id === 'cakes/asked');
+test('a section or a tab of an extension lists what belongs to a record of its types', async () => {
+  const asked = { id: 'asked', name: 'Asked for', data: 'work', by: ['requested-by'], types: ['user'] };
+  const sections = [
+    { ...asked, before: 'activity' },
+    { ...asked, id: 'pies', data: 'pies.assets' },
+  ]; // pies aren't here
+  const { asking } = bakeryWith({ sections, tabs: [{ ...asked, id: 'board' }] });
+  const setup = await asking.project();
+  expect(setup.sections.map(({ id }) => id).slice(-3)).toEqual(['properties', 'cakes/asked', 'activity']);
+  expect(setup.recordTabs).toMatchObject([{ id: 'cakes/board', tab: { first: 'grid' } }]);
+  const of = async (name: string) =>
+    (await asking.show({ name })).sections.filter(({ id }) => id.startsWith('cakes/')).map(({ count }) => count);
   const { count } = await asking.find({ tab: 'Ann/cakes/asked' });
   expect(count).toBeGreaterThan(0);
-  expect(await of('Ann')).toMatchObject({ name: 'Asked for', count });
-  expect(await of(CAKE)).toBeUndefined();
+  expect((await asking.find({ tab: 'Ann/cakes/board' })).count).toBe(count);
+  expect(await of('Ann')).toEqual([count, count]);
+  expect(await of(CAKE)).toEqual([]);
 });
 
 test('a view without records has a tab for itself, and a tab that mixes this up is named', async () => {

@@ -1,13 +1,12 @@
 /** The open record beside its list. */
 import { useState } from 'react';
 import type { RecordId } from '#calls/shapes/ids.ts';
-import { toAddress, usePlace, withInside, type Place } from '#page/data/address.ts';
+import { NOTHING_INSIDE, toAddress, usePlace, withInside, type Inside, type Place } from '#page/data/address.ts';
 import type { Known } from '#page/data/record.ts';
 import { Icon } from '#page/pieces/icon.tsx';
 import { RecordTitle } from '#page/views/record-title.tsx';
-import { AssetOpen } from './asset.tsx';
-import { Details } from './details.tsx';
 import { NoAnswer, TitleComing } from './no-answer.tsx';
+import { RecordOpen } from './record-open.tsx';
 import { useRecordSoFar } from './record-so-far.ts';
 
 interface Props {
@@ -41,22 +40,21 @@ export function RecordBeside({ record, back }: Props) {
   );
 }
 
-const withoutBeside = (place: Place): Place => ({ ...place, on: undefined, step: undefined, sub: undefined });
+const withoutBeside = (place: Place): Place => ({ ...place, on: undefined, ...NOTHING_INSIDE });
 
 function Beside({ known }: { known: Known }) {
   const here = usePlace();
-  const { asset, row } = known;
+  const { id } = known.row;
   // What is chosen inside is only about the record of the address, and stays as it was until that one is here
-  const { on, step, sub } = here;
-  const [inside, setInside] = useState<Pick<Place, 'step' | 'sub'>>({});
-  if (on === row.id && (step !== inside.step || sub !== inside.sub)) setInside({ step, sub });
-  const props = {
-    known,
-    place: `beside/${row.id}`,
-    toOrigin: (to: RecordId) => toAddress({ ...here, on: to, step: undefined, sub: undefined }),
-  };
-  if (!asset) return <Details {...props} />;
-  const to = (change: Pick<Place, 'step' | 'sub'>) =>
-    toAddress(withInside({ ...here, ...inside, on: row.id }, null, change));
-  return <AssetOpen {...props} {...{ asset, inside, to }} />;
+  const { on, in: tab, step, sub } = here;
+  const [inside, setInside] = useState<Inside>(NOTHING_INSIDE);
+  if (on === id && (tab !== inside.in || step !== inside.step || sub !== inside.sub)) setInside({ in: tab, step, sub });
+  return (
+    <RecordOpen
+      {...{ known, inside }}
+      place={`beside/${id}`}
+      to={(change) => toAddress(withInside({ ...here, ...inside, on: id }, null, change))}
+      toOrigin={(to: RecordId) => toAddress({ ...here, on: to, ...NOTHING_INSIDE })}
+    />
+  );
 }

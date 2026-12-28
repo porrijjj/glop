@@ -1,17 +1,20 @@
-/** The address says what is open: `?project=ID#/PAGE/TAB?on=RECORD&step=…&sub=…&over=LINK&over=LINK`. */
+/** The address says what is open: `?project=ID#/PAGE/TAB?on=RECORD&in=…&step=…&sub=…&over=LINK&over=LINK`. */
 import { useMemo, useSyncExternalStore } from 'react';
 import { path, recordId, stepId, type Path, type RecordId, type StepId } from '#calls/shapes/ids.ts';
 import { useProject, type Setup } from './project.ts';
 
-/** What is chosen inside an open record: its stage, and what is shown of it. */
-interface Inside {
+/** What is chosen inside an open record: one of its tabs, or a stage of an asset and what is shown of it. */
+export interface Inside {
+  in?: string | undefined;
   step?: string | undefined;
   sub?: string | undefined;
 }
+/** It opens where such a record always does. */
+export const NOTHING_INSIDE = { in: undefined, step: undefined, sub: undefined } satisfies Inside;
 
 /**
- * What a popup shows. In the address it is `record/ID?step=…&sub=…`, `part/ID/STEP`, `file/PATH` or `settings/TAB`. A file has a record
- * and a step only when nothing else tells it apart from the same file elsewhere.
+ * What a popup shows. In the address it is `record/ID?in=…&step=…&sub=…`, `part/ID/STEP`, `file/PATH` or `settings/TAB`. A file has a
+ * record and a step only when nothing else tells it apart from the same file elsewhere.
  */
 export type Link =
   | ({ kind: 'record'; record: RecordId } & Inside)
@@ -22,7 +25,7 @@ export type Link =
 export interface Place extends Inside {
   page?: string | undefined;
   tab?: string | undefined;
-  /** The record beside its list. `step` and `sub` are about it. */
+  /** The record beside its list. `in`, `step` and `sub` are about it. */
   on?: RecordId | undefined;
   /** What is open over the page, from the bottom up. Only the last one shows. */
   over?: readonly Link[] | undefined;
@@ -47,7 +50,9 @@ function writeLink(link: Link) {
     return joined(`file/${file}`, ask({ record: link.record, step: link.step }));
   }
   const name = `${link.kind}/${encodeURIComponent(link.record)}`;
-  return link.kind === 'part' ? `${name}/${link.step}` : joined(name, ask({ step: link.step, sub: link.sub }));
+  return link.kind === 'part'
+    ? `${name}/${link.step}`
+    : joined(name, ask({ in: link.in, step: link.step, sub: link.sub }));
 }
 
 /** None when it says nothing that could be opened. */
@@ -65,7 +70,7 @@ function readLink(text: string): Link | null {
   if (kind === 'settings') return { kind, tab: id };
   const [first, step] = cut(id, '/');
   const record = recordId.parse(decodeURIComponent(first));
-  if (kind === 'record') return { kind, record, step: of('step'), sub: of('sub') };
+  if (kind === 'record') return { kind, record, in: of('in'), step: of('step'), sub: of('sub') };
   return kind === 'part' ? { kind, record, step: stepId.parse(step) } : null;
 }
 
@@ -87,23 +92,22 @@ export function readPlace(hash: string): Place {
     page,
     tab,
     on: recordId.optional().parse(of('on')),
+    in: of('in'),
     step: of('step'),
     sub: of('sub'),
     over: asked.getAll('over').flatMap((link) => attempt(() => readLink(link), null) ?? []),
   };
 }
 
-export function toAddress({ page = '', tab = '', on, step, sub, over = [] }: Place) {
-  const asked = ask({ on, step, sub });
+export function toAddress({ page = '', tab = '', on, step, sub, over = [], ...inside }: Place) {
+  const asked = ask({ on, in: inside.in, step, sub });
   for (const link of over) asked.append('over', writeLink(link));
   return joined(`#/${encodeURIComponent(page)}/${encodeURIComponent(tab)}`, asked);
 }
 
 /** The name of what a link opens, whatever is chosen inside. */
 export const nameLink = (link: Link) =>
-  link.kind === 'settings'
-    ? 'settings'
-    : writeLink(link.kind === 'record' ? { ...link, step: undefined, sub: undefined } : link);
+  link.kind === 'settings' ? 'settings' : writeLink(link.kind === 'record' ? { ...link, ...NOTHING_INSIDE } : link);
 
 /** Where the page remembers things about it, for as long as it is open. */
 export const placeOver = (link: Link) => `over/${nameLink(link)}`;

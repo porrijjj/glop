@@ -19,13 +19,16 @@ interface Props {
 
 export function Details({ known, place, toOrigin }: Props) {
   const shown = useShown()(known.names);
-  const { row, sections, files = [] } = known;
-  const { areHere, onHere } = useAllHere(sections.flatMap(({ id, count }) => (count > 0 ? id : [])));
+  const { row, files = [] } = known;
+  const { sections } = shown.byId.setup;
+  // What belongs to it can also be in one of its tabs, which isn't here
+  const full = known.sections.filter(({ id, count }) => count > 0 && sections.some((one) => one.id === id));
+  const { areHere, onHere } = useAllHere(full.map(({ id }) => id));
   const given = { record: row, files, shown, known, toOrigin };
   // One with nothing in it isn't there
-  const all = shown.byId.setup.sections.flatMap((section) => {
+  const all = sections.flatMap((section) => {
     const { id, name: title, tab } = section;
-    if (!tab) return hasDrawn(section, given) ? { id, title, holds: <DrawnSection {...{ section, ...given }} /> } : [];
+    if (!tab) return hasDrawn(section, given) ? { id, title, holds: <DrawnSection {...{ section, given }} /> } : [];
     if (!hasList(shown, known, section)) return [];
     return drawList(listIn(shown, known, { ...section, tab }), { shown, row, place, isDrawn: areHere, onHere });
   });

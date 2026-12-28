@@ -38,9 +38,9 @@ const lostWith =
     );
 
 type FileType = InstalledExtension['fileTypes'][number];
-type Drawn = InstalledExtension['views' | 'sections' | 'propertyKinds'][number];
+type Drawn = InstalledExtension['views' | 'sections' | 'recordTabs' | 'propertyKinds'][number];
 /** What it calls whatever draws something other than a file. */
-export type Draws = 'View' | 'Section' | 'Property kind';
+export type Draws = 'View' | 'Section' | 'Tab' | 'Property kind';
 
 const lostOf = (look: Look, what: string, all: readonly (string | undefined)[]): string[] =>
   lostWith(look)(
@@ -52,7 +52,7 @@ const lostOfType = (look: Look, { id, backend, page, style }: FileType) =>
 const lostOfDrawn = (look: Look, what: Draws, { id, page, style }: Drawn) =>
   lostOf(look, `${what} ${id}`, [page, style]);
 
-/** The files of one type of file, and those of a view, a section or a kind of property. */
+/** The files of one type of file, and those of a view, a section, a tab or a kind of property. */
 export const missingOf = (folder: string, type: FileType): string[] => lostOfType(onDisk(folder), type);
 export const missingOfDrawn = (folder: string, what: Draws, one: Drawn): string[] =>
   lostOfDrawn(onDisk(folder), what, one);
@@ -64,7 +64,7 @@ export const missingOfDrawn = (folder: string, what: Draws, one: Drawn): string[
 function allLost(
   look: Look,
   isReady: boolean,
-  { guide, prepare, forAssets, fileTypes, views, sections, propertyKinds }: InstalledExtension,
+  { guide, prepare, forAssets, fileTypes, views, sections, recordTabs, propertyKinds }: InstalledExtension,
 ): string[] {
   const { validations = [], tools = [] } = forAssets ?? {};
   const lost = lostWith(look);
@@ -80,6 +80,7 @@ function allLost(
     ...fileTypes.flatMap((one) => lostOfType(look, one)),
     ...views.flatMap((one) => lostOfDrawn(look, 'View', one)),
     ...sections.flatMap((one) => lostOfDrawn(look, 'Section', one)),
+    ...recordTabs.flatMap((one) => lostOfDrawn(look, 'Tab', one)),
     ...propertyKinds.flatMap((one) => lostOfDrawn(look, 'Property kind', one)),
   ];
 }

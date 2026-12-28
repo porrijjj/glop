@@ -12,7 +12,7 @@ function Stages() {
     <div className="framed tall-file">
       <Title of="boat" />
       <Tabs
-        label="Details and stages"
+        label="Record tabs"
         look="stages"
         open="build"
         tabs={[
@@ -40,7 +40,7 @@ export default function OpenRecord() {
   return (
     <Topic
       name="Record detail"
-      about="Shown beside a list or in a popup when you open a record. Staged assets add one tab per stage after Details."
+      about="Shown beside a list or in a popup when you open a record. After Details come the tabs that extensions add, then one for each stage of a staged asset."
     >
       <Example
         name="Details"

@@ -27,7 +27,7 @@ export const show = call({
     about: z.string().exactOptional(),
     /** Where it is saved. Left out for what an extension brings. */
     path: path.exactOptional(),
-    /** Its lists, such as Work and Activity, in order. `find` has what is in them. One with nothing in it isn't there. */
+    /** Its lists, such as Work and Activity, in order, those of its sections and then those of its tabs. `find` has what is in them. One with nothing in it isn't there. */
     sections: z.array(
       z.object({
         id: z.string(),

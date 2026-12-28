@@ -31,7 +31,7 @@ export class Everything {
   readonly setup: WholeSetup;
   readonly pages: readonly Page[];
   readonly opens: Opens;
-  /** The sections of a record that list something. */
+  /** The sections and the tabs of a record that list something. */
   readonly sections: readonly Section[];
   /** What somebody has to correct in the pages and the sections. */
   readonly notices: readonly string[];
@@ -40,7 +40,7 @@ export class Everything {
   constructor(columns: Columns, setup: WholeSetup) {
     this.columns = columns;
     this.setup = setup;
-    this.sections = listsOf(setup.sections, setup.collections);
+    this.sections = listsOf([...setup.sections, ...setup.recordTabs], setup.collections);
     const { pages, opens, notices } = pagesOf(setup);
     this.pages = pages;
     this.opens = opens;
@@ -57,7 +57,7 @@ export class Everything {
     return new Gathered(this.columns, this.#collection(tab), tab, { belongs, me });
   }
 
-  /** What belongs to a record in a section of Details. */
+  /** What belongs to a record in a section of Details, or in a tab beside it. */
   section(record: string, section: Section, me: string | undefined): Gathered {
     return this.#gathered.get(JSON.stringify([`${record}/${section.tab.id}`, me]), () => {
       const collection = this.#collection(section.tab);
