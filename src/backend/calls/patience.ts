@@ -100,6 +100,10 @@ const LARGE = 1_000_000;
 /** Which files a change needs can depend on what is in others. */
 const TRIES = 5;
 
+/** For whoever tried a few times, and never got a file that stayed the same. */
+export const stillWritten = (): NotSaved =>
+  new NotSaved('Nothing was saved because a file is still being written. Wait for it to finish and try again');
+
 /** Reads the large files of a change before anybody has to wait for it. `save` saves nothing as long as it throws `Unread`. */
 export async function onceRead<Of>(save: (fingerprints: Fingerprints) => Promise<Of>): Promise<Of> {
   const fingerprints = new Fingerprints(LARGE);
@@ -110,7 +114,7 @@ export async function onceRead<Of>(save: (fingerprints: Fingerprints) => Promise
       if (!(error instanceof Unread)) throw error;
       await fingerprints.read();
     }
-  throw new NotSaved('Nothing was saved because a file is still being written. Wait for it to finish and try again');
+  throw stillWritten();
 }
 
 /** Looks at a project, and first reads the large files that records list. Until then everybody gets answers from what was known. */

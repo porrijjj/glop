@@ -2,7 +2,7 @@
 import { type Found, type FoundAsset, nested, type Outline } from '#backend/files/look.ts';
 import { assetItems } from './assets.ts';
 import { hashOf } from './content.ts';
-import type { Database, Steps } from './database.ts';
+import { type Database, folded, type Steps } from './database.ts';
 import type { From } from './from.ts';
 import type { Item } from './item.ts';
 import { Keep } from './keep.ts';
@@ -109,7 +109,8 @@ export class Records {
       this.#db.run('delete from listed where record = ? and place = ?', id, place);
       this.dropped.push(place);
     }
-    for (const place of own.difference(old)) this.#db.run('insert into listed values (?, ?)', id, place);
+    for (const place of own.difference(old))
+      this.#db.run('insert into listed values (?, ?, ?)', id, place, folded(place));
   }
 
   /** Everyone on the team, when the shared files changed. */

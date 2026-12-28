@@ -1,6 +1,8 @@
 /**
  * Finds out when the system has named everything that changed in a folder until now. It names one thing after the other, in
- * the order they happened. So once it names a new file, nothing from before that is still on its way.
+ * the order they happened. So once it names a new file, nothing from before that is still on its way. What a program writes
+ * into a file that it still holds open isn't named before it closes it, so a change looks at the files it is about itself,
+ * see `latest.ts`.
  */
 import { randomUUID } from 'node:crypto';
 import { closeSync, constants, openSync, realpathSync } from 'node:fs';

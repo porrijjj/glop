@@ -3,7 +3,7 @@ import { leftAt, type Names } from '#backend/files/look-some.ts';
 import { atOnce, type Steps } from '#backend/cache/database.ts';
 import type { Project } from '#backend/cache/project.ts';
 import { changesOf } from '#backend/files/lock.ts';
-import { eventsAside, lookAside } from '#backend/files/look.ts';
+import { eventsAside, look as lookNow, lookAside } from '#backend/files/look.ts';
 import { settleFirst } from '#backend/files/save.ts';
 import { besideLarge, inTurns } from './patience.ts';
 
@@ -120,7 +120,10 @@ export class Looking implements Looker {
     }
     return this.#inLine(() => {
       const before = this.#project.version();
-      this.#project.look();
+      const seen = lookNow(this.#folder);
+      // Another Glopper can have taken in something newer just now
+      if (this.#project.look({ ...seen, since: before }) === undefined) this.#project.look();
+      this.#left = new Set(seen.left);
       const version = this.#project.version();
       this.#tell(before, version);
       return { version, changes: -1 }; // nobody counted, so the next change looks again
@@ -149,18 +152,18 @@ export class Looking implements Looker {
       return begun;
     });
     try {
-      const look = await lookAside(this.#folder);
+      const seen = await lookAside(this.#folder);
       const isEach = this.#isEach(wants);
-      if (isEach && !tell) await this.#only(look); // the events take as long again, and most changes show by now
-      const events = isEach ? await eventsAside(this.#folder, look.files) : undefined;
+      if (isEach && !tell) await this.#only(seen); // the events take as long again, and most changes show by now
+      const events = isEach ? await eventsAside(this.#folder, seen.files) : undefined;
       // Half of what is there can be from before a change that came meanwhile
       if (count() !== changes) return undefined;
-      const seen = { ...look, ...(events && { events }) };
-      const version = tell ? undefined : await this.#only(seen);
+      const all = { ...seen, ...(events && { events }) };
+      const version = tell ? undefined : await this.#only(all);
       const looked =
-        version === undefined ? await this.#inLine(() => this.#take(walk, seen, changes, tell)) : { version, changes };
+        version === undefined ? await this.#inLine(() => this.#take(walk, all, changes, tell)) : { version, changes };
       if (looked && events) this.#compared = began;
-      if (looked) this.#left = new Set([...look.left, ...leftAt(this.#folder, walk.names)]);
+      if (looked) this.#left = new Set([...seen.left, ...leftAt(this.#folder, walk.names)]);
       return looked;
     } finally {
       this.#walks.delete(walk);

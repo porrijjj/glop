@@ -3,7 +3,7 @@ import { Folders } from '#backend/files/folders.ts';
 import type { Names } from '#backend/files/look-some.ts';
 import { SKIP } from '#backend/files/look.ts';
 import { isAddress } from '#backend/rules/files.ts';
-import type { Database } from './database.ts';
+import { type Database, folded } from './database.ts';
 import type { Installed } from './from.ts';
 import { isAnother, isAnyBroughtChanged, type Row } from './media.ts';
 import { note } from './notes.ts';
@@ -23,7 +23,7 @@ export const isMore = (db: Database, root: string, installed: Installed): boolea
 const LISTED = 'select distinct listed.place, size, changed from listed left join media using (place)';
 /** In the folders of other tools, where so much changes that nobody listens. */
 const IN_SKIPPED = Array.from(SKIP)
-  .map((name) => `instr('/' || listed.place || '/', '/${name}/') > 0`)
+  .map((name) => `instr('/' || folded || '/', '/${folded(name)}/') > 0`)
   .join(' or ');
 
 /** Listed files that nobody hears of. `left` are the places that a look leaves out. */
@@ -33,10 +33,19 @@ function* listedIn(db: Database, left: Iterable<string>): Iterable<Row> {
   yield* db.all<Row>('select place, size, changed from media where size = -1');
   for (const place of left)
     yield* db.all<Row>(
-      `${LISTED} where listed.place = ? or (listed.place >= ? and listed.place < ?)`,
-      place,
-      ...inside(place),
+      `${LISTED} where folded = ? or (folded >= ? and folded < ?)`,
+      folded(place),
+      ...inside(folded(place)),
     );
+}
+
+/**
+ * Whether a file that a record lists is another one than what was taken in. One that nobody could open doesn't count, since
+ * `unsaid` always says it.
+ */
+export function isOther({ db, folders }: { readonly db: Database; readonly folders: Folders }, place: string): boolean {
+  const [row] = db.all<Row>('select place, size, changed from media where place = ? and size is not -1', place);
+  return row !== undefined && isAnother(folders, row);
 }
 
 /** The places of these. None when only a look at everything can tell. */

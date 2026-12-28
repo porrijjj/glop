@@ -1,5 +1,16 @@
 /** Small records for tests. Everything of one sample has its name in its place, so many can be in one project. */
-import { cpSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+  writeSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { Change } from './change.ts';
@@ -59,6 +70,14 @@ export const put = (root: string, place: string, text: string | Buffer): void =>
   mkdirSync(dirname(join(root, place)), { recursive: true });
   writeFileSync(join(root, place), text);
 };
+/** Writes into a file like a program that isn't done with it yet. Gives what closes it. */
+export function holdOpen(root: string, place: string, text: string): () => void {
+  const file = openSync(join(root, place), 'r+');
+  writeSync(file, text);
+  return () => {
+    closeSync(file);
+  };
+}
 /** Leaves a change as a program does that is stopped after the first of its two files. */
 export const putHalf = (root: string, place: string, text: string): void => {
   put(root, place, text);

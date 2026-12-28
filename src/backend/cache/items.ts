@@ -3,8 +3,9 @@
  * whoever needs several asks for all of them first.
  */
 import type { Database, Fact } from './database.ts';
+import type { Found } from '#backend/rules/disk.ts';
 import type { Kind } from './item.ts';
-import { RECORD_COLUMNS, recordFrom, type RecordRow, type StoredRecord } from './stored.ts';
+import { fileAt, RECORD_COLUMNS, recordFrom, type RecordRow, type StoredRecord } from './stored.ts';
 
 /** More than any answer needs. */
 const MOST = 20_000;
@@ -44,6 +45,9 @@ export class Items {
       else all?.set(property, [value]);
     }
   }
+
+  /** What is in a file that one of them lists. None when it isn't there. */
+  look = (place: string): Found | undefined => fileAt(this.#db, place)?.found;
 
   /** One that a list has, by its number. */
   record(item: number): StoredRecord {
