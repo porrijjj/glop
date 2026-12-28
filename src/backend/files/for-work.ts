@@ -55,11 +55,16 @@ const stage = z.strictObject({
   holds: z.enum(['one', 'several']),
   requires: some(anyWord).exactOptional(),
 });
+const METHODS = ['automatic', 'assisted', 'manual'] as const;
 const validation = z.strictObject({
   ...named,
   ...fits,
   proves: text,
   on: some(z.enum(['whole', 'part'])),
+  method: z.enum(METHODS, {
+    error: ({ input }) => (input === undefined ? 'missing; add automatic, assisted, or manual' : undefined),
+  }),
+  tools: owns.exactOptional(),
   required: z.boolean(),
   evidence: z.boolean(),
 });

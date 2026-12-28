@@ -133,6 +133,7 @@
       "types": ["still", "moving"],
       "stages": ["sketch"],
       "on": ["whole"],
+      "method": "manual",
       "required": false,
       "evidence": false
     },
@@ -143,6 +144,8 @@
       "types": ["still", "moving"],
       "stages": ["build", "carve"],
       "on": ["whole", "part"],
+      "method": "assisted",
+      "tools": ["outline-compare"],
       "required": true,
       "evidence": true,
       "files": ["files/outline.md", "files/outline-good.png", "files/outline-bad.png", "files/outline-compare.png"]
@@ -154,6 +157,7 @@
       "types": ["still", "moving"],
       "stages": ["build", "carve", "paint"],
       "on": ["whole", "part"],
+      "method": "manual",
       "required": false,
       "evidence": true
     },
@@ -164,6 +168,8 @@
       "types": ["still", "moving"],
       "stages": ["carve"],
       "on": ["whole", "part"],
+      "method": "automatic",
+      "tools": ["triangle-report"],
       "required": true,
       "evidence": false,
       "files": ["files/budget-good.glb"]
@@ -175,6 +181,7 @@
       "types": ["still"],
       "stages": ["carve"],
       "on": ["part"],
+      "method": "manual",
       "required": false,
       "evidence": true
     },
@@ -186,6 +193,7 @@
       "stages": ["build"],
       "filter": { "tags": "props/handheld" },
       "on": ["whole"],
+      "method": "manual",
       "required": false,
       "evidence": false
     },
@@ -196,6 +204,8 @@
       "types": ["still", "moving"],
       "stages": ["paint"],
       "on": ["whole"],
+      "method": "manual",
+      "tools": ["light-sheet"],
       "required": true,
       "evidence": true
     },
@@ -206,6 +216,8 @@
       "types": ["moving"],
       "stages": ["rehearse"],
       "on": ["whole"],
+      "method": "manual",
+      "tools": ["moment-strip"],
       "required": true,
       "evidence": true,
       "files": ["files/loop-good.gif"]
@@ -218,6 +230,8 @@
       "stages": ["paint"],
       "filter": { "tags": "props/glows" },
       "on": ["whole"],
+      "method": "manual",
+      "tools": ["light-sheet"],
       "required": true,
       "evidence": true
     }

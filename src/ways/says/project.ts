@@ -1,7 +1,7 @@
 import type { Given, Taken } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import type { Around, Project } from './around.ts';
-import { Words } from './words.ts';
+import { decidedBy, Words } from './words.ts';
 
 type Choices = Given<(typeof calls.choices)['gives']>;
 
@@ -110,8 +110,8 @@ export function validationText(
   { name: asked }: Asked,
 ): string[] {
   if (validations.length === 0) return ['No validations in this project'];
-  const needs = ({ required, evidence }: Validations['validations'][number]) =>
-    `${required ? 'required' : 'optional'}${evidence ? ', with evidence' : ''}`;
+  const needs = (one: Validations['validations'][number]) =>
+    `${one.required ? 'required' : 'optional'}, ${decidedBy(one)}${one.evidence ? ', with evidence' : ''}`;
   if (asked === undefined) return validations.map((one) => `${one.id}, ${needs(one)}: ${one.proves}`);
   return validations.flatMap((one) => [
     `${one.id}: ${one.name}`,

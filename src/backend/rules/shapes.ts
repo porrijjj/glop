@@ -137,6 +137,10 @@ export interface Fitting extends Named {
 export interface Validation extends Fitting {
   readonly proves: string;
   readonly on: readonly ('whole' | 'part')[];
+  /** What decides it: its one tool, somebody after its tools have measured, or somebody alone, with tools that only help. */
+  readonly method: 'automatic' | 'assisted' | 'manual';
+  /** The IDs of those tools. */
+  readonly tools?: Ids;
   /** Whether a step can't be approved without its result. */
   readonly required: boolean;
   /** Whether its result only counts with a file. */

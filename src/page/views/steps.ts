@@ -70,6 +70,13 @@ export function backInReview({ validations }: Step, { why, validations: again }:
   return `Back in review: only the new ${isSeveral ? 'results' : 'result'} for ${and(names)} ${isSeveral ? 'need' : 'needs'} review.`;
 }
 
+/** How a validation is decided. The tools of a manual one only help, so they go without saying. */
+export function decidedBy({ method, tools }: Pick<Step['validations'][number], 'method' | 'tools'>): string {
+  const names = and(tools.map(({ name }) => name));
+  if (method === 'manual') return 'Manual';
+  return method === 'automatic' ? `Automatic with ${names}` : `Assisted by ${names}`;
+}
+
 /** Everything one row still waits for, the whole last. A long list is cut short, and `all` has the rest. */
 export function waitedFor(parts: readonly string[], withWhole: boolean) {
   const names = withWhole ? [...parts, 'Whole'] : parts;

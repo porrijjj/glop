@@ -7,7 +7,7 @@ import type { Shown } from './facts.tsx';
 import { Files } from './files.tsx';
 import type { Opened } from './folds.ts';
 import { Behind, outcomes } from './results.tsx';
-import { waitedFor, madeFor, type Step } from './steps.ts';
+import { decidedBy, waitedFor, madeFor, type Step } from './steps.ts';
 import { ByReviewer } from './who.tsx';
 
 /** A step, and what it is called where there are several. */
@@ -61,18 +61,20 @@ export const ran = (shown: Shown, steps: readonly Named[], opened: Opened, place
   steps.flatMap(({ step, of }) => {
     const about = of === undefined ? {} : { of: { says: of } };
     const foldAt = (group: string, id: string) => opened(`${group}/${step.id}/${id}`, openBehind.has(group));
-    const found = step.validations.flatMap(({ id, name, outcome, results }) => {
+    const found = step.validations.flatMap((one) => {
+      const { id, name, outcome, results } = one;
       if (outcome === undefined) return [];
       const isSeveral = results.length > 1;
-      const worst = results.find((one) => one.outcome === outcome);
-      const behind = results.map((one, i) =>
-        resultOf(shown, one, { step }, isSeveral, `${place}/${step.id}/${id}/${i}`),
+      const worst = results.find((result) => result.outcome === outcome);
+      const behind = results.map((result, i) =>
+        resultOf(shown, result, { step }, isSeveral, `${place}/${step.id}/${id}/${i}`),
       );
       const row = (
         <Finding
           key={`${step.id} ${id}`}
           name={name}
           {...about}
+          how={decidedBy(one)}
           says={worst && says(worst.finding)}
           instead={isSeveral}
           {...(behind.length > 0 && { fold: foldAt(outcome, id) })}
@@ -105,9 +107,17 @@ const verdicts = {
   'needs changes': { name: 'Needs changes', tone: 'red' },
 } as const;
 
+/** What nobody has looked at yet. */
+interface Waiting {
+  id: string;
+  name: string;
+  proves?: string;
+  how?: string;
+}
+
 /** One row for everything that a validation, or the review, still has to look at. */
 export function notYet(shown: Shown, steps: readonly Named[], opened: Opened, place: string): Row[] {
-  const rowOf = (id: string, name: string, own: readonly Named[], behind: readonly ReactNode[], proves?: string) => {
+  const rowOf = ({ id, name, proves, how }: Waiting, own: readonly Named[], behind: readonly ReactNode[]) => {
     if (own.length === 0) return [];
     const parts = own.flatMap(({ step, of }) => (step.part === undefined || of === undefined ? [] : [of]));
     const isSeveral = steps.length > 1;
@@ -116,6 +126,7 @@ export function notYet(shown: Shown, steps: readonly Named[], opened: Opened, pl
         key={id}
         name={name}
         {...(isSeveral && { of: waitedFor(parts, parts.length < own.length) })}
+        {...(how !== undefined && { how })}
         says={proves !== undefined && says(proves)}
         instead
         {...(behind.length > 0 && { fold: opened(`not-yet/${id}`) })}
@@ -126,16 +137,17 @@ export function notYet(shown: Shown, steps: readonly Named[], opened: Opened, pl
     return [{ group: 'not-yet', row }];
   };
   const each = new Map(steps.flatMap(({ step }) => step.validations.map((one) => [one.id, one] as const)));
-  const validations = [...each.values()].flatMap(({ id, name, proves }) => {
+  const validations = [...each.values()].flatMap((validation) => {
+    const { id, name, proves } = validation;
     const own = steps.filter(({ step }) => step.validations.some((one) => one.id === id && one.outcome === undefined));
     const behind = own.flatMap((one) =>
       one.step.validations
-        .filter((validation) => validation.id === id)
+        .filter((same) => same.id === id)
         .flatMap(({ results }) =>
           results.map((r, i) => resultOf(shown, r, one, true, `${place}/${one.step.id}/${id}/${i}`)),
         ),
     );
-    return rowOf(id, name, own, behind, proves);
+    return rowOf({ id, name, proves, how: decidedBy(validation) }, own, behind);
   });
   const unseen = steps.filter(
     ({ step }) => step.outcome === undefined && (step.validations.length > 0 || step.review !== undefined),
@@ -143,8 +155,7 @@ export function notYet(shown: Shown, steps: readonly Named[], opened: Opened, pl
   return [
     ...validations,
     ...rowOf(
-      'review',
-      'Review',
+      { id: 'review', name: 'Review' },
       unseen,
       unseen.flatMap((one) => outdated(shown, one)),
     ),

@@ -28,6 +28,7 @@ export const chosenIcon = z.enum([
   'type',
   'stage',
   'requirement',
+  'method',
   'scope',
   'tag',
   'file-type',

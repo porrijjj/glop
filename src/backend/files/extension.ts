@@ -4,7 +4,7 @@
  */
 import { z } from 'zod';
 import { address } from '#calls/shapes/address.ts';
-import { extensionProblems, rowProblems, typesOf } from '#backend/rules/extension.ts';
+import { extensionProblems, typesOf } from '#backend/rules/extension.ts';
 import { broughtForWork, forWork, type ForWork } from './for-work.ts';
 import { broughtForPage, type ForPage, forPage, NOTHING_FOR_PAGE, pageProblems, strangeIcons } from './for-page.ts';
 import { parsed, saved, Unreadable, withoutNumber } from './json.ts';
@@ -196,12 +196,4 @@ export function extensionIn(id: string, folder: string, content: string): Instal
       ...extensionProblems(brings),
     ],
   };
-}
-
-/** Why a tool can't run. Somebody who works on an extension can use the rest of it while one of its tools is wrong. */
-export function toolProblems({ forWork: own, prepare }: InstalledExtension, tool: ForWork['tools'][number]): string[] {
-  const runs = [...prepare, tool].flatMap(({ run }) =>
-    (command.safeParse(run).error?.issues ?? []).map(({ message }) => `${run.join(' ')}: ${message}`),
-  );
-  return own ? runs.concat(rowProblems(own, tool)) : runs;
 }

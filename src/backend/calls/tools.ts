@@ -1,6 +1,7 @@
 /** What the extensions of a project bring to make its records with and to check them. */
 import type { Now } from '#backend/cache/now.ts';
 
+import { methodOf } from '#backend/rules/rows.ts';
 import { wholeId } from '#backend/rules/whole-ids.ts';
 import type { calls } from '#calls/list.ts';
 import { choose } from './changes/choose.ts';
@@ -62,15 +63,19 @@ export const tools: Answers<typeof calls.tools> = (now, takes) => {
 export const validation: Answers<typeof calls.validation> = (now, takes) => {
   const mentioned = new Mentioned(now);
   const all = called(
-    everyOne(now, (extension) => extension.validations),
+    everyOne(now, ({ validations, tools: ofExtension }) =>
+      validations.map((own) => Object.assign({}, own, methodOf(own, ofExtension))),
+    ),
     takes.name,
     'a validation',
   );
   return {
     version: now.version,
-    validations: all.map(({ id, name, extension, own: { id: own, proves, required, evidence, files } }) => {
+    validations: all.map(({ id, name, extension, own: { id: own, files, ...its } }) => {
+      const { proves, method, tools: named, required, evidence } = its;
       const properties = fits(now, `${extension}.validations/${own}`, mentioned);
-      return { id, name, extension, proves, required, evidence, properties, files: whereIn(now, extension, files) };
+      const said = { proves, method, tools: named, required, evidence };
+      return Object.assign({ id, name, extension, properties, files: whereIn(now, extension, files) }, said);
     }),
     names: mentioned.all(),
   };

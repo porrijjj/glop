@@ -1,5 +1,6 @@
 import { handedIn } from '#backend/rules/files.ts';
 import { reviewOutcome, validationOutcome } from '#backend/rules/outcomes.ts';
+import { methodOf } from '#backend/rules/rows.ts';
 import { keyOf } from '#backend/rules/plan.ts';
 import type { StepWorkflow } from '#backend/rules/steps.ts';
 import { resultsFor, validationsFor } from '#backend/rules/validations.ts';
@@ -8,14 +9,15 @@ import type { StagedHere } from './saved.ts';
 import type { Step } from './stages.ts';
 
 /** The validations that apply to a step, each with what it found. */
-function validationsOf({ type, work }: StagedHere, found: StepWorkflow, reports: Reports) {
+function validationsOf({ here, type, work }: StagedHere, found: StepWorkflow, reports: Reports) {
   const { step, revision } = found;
   const report = step.report ?? { revision, results: [] };
   return validationsFor(type, work, step).map((validation) => {
     const { id, name, proves, required, evidence } = validation;
     const outcome = validationOutcome(validation, found);
     const results = reports.results(report, resultsFor([validation], step), handedIn(step));
-    return Object.assign({ id, name, proves, required, evidence, results }, outcome && { outcome });
+    const decided = methodOf(validation, here.extension.tools);
+    return Object.assign({ id, name, proves, required, evidence, results }, decided, outcome && { outcome });
   });
 }
 

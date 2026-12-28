@@ -7,7 +7,7 @@
       {"id": "person", "name": "Person", "shape": "circle"},
       {"id": "agent", "name": "Agent", "shape": "square"}
     ]},
-    {"id": "validation", "name": "Validation", "many": "validations", "icon": "check", "picture": "cover", "document": true, "slots": {"subtype": "applies-to", "facts": ["needed", "on", "applies-to", "stage", "tags"]}},
+    {"id": "validation", "name": "Validation", "many": "validations", "icon": "check", "picture": "cover", "document": true, "slots": {"subtype": "applies-to", "facts": ["needed", "method", "on", "applies-to", "stage", "tags"]}},
     {"id": "tool", "name": "Tool", "many": "tools", "icon": "wrench", "picture": "cover", "document": true, "slots": {"subtype": "applies-to", "facts": ["applies-to", "stage", "tags"]}},
     {"id": "event", "name": "Event", "many": "events", "icon": "clock", "picture": "cover", "happened": true}
   ],
@@ -61,6 +61,12 @@
       {"id": "yes", "name": "Required"},
       {"id": "no", "name": "Optional"}
     ]},
+    {"id": "method", "name": "Method", "kind": "choice", "icon": "method", "types": {"validation": "field"}, "choices": [
+      {"id": "automatic", "name": "Automatic"},
+      {"id": "assisted", "name": "Assisted"},
+      {"id": "manual", "name": "Manual"}
+    ]},
+    {"id": "tools", "name": "Tools", "kind": "record", "of": ["tool"], "several": ["validation"], "types": {"validation": "field"}},
     {"id": "on", "name": "Runs on", "kind": "choice", "icon": "scope", "several": ["validation"], "types": {"validation": "field"}, "choices": [
       {"id": "whole", "name": "Whole"},
       {"id": "part", "name": "Parts"}

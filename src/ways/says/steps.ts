@@ -3,7 +3,7 @@ import type { Given } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import { commandFor, few, FEW, shortOf } from './cut.ts';
 import { resultLine } from './event.ts';
-import { count, dayOf, fileIn, inside, type Words } from './words.ts';
+import { count, dayOf, decidedBy, fileIn, inside, type Words } from './words.ts';
 
 type Shown = Given<(typeof calls.show)['gives']>;
 type Workflow = NonNullable<Shown['workflow']>;
@@ -223,7 +223,9 @@ function helpLines(steps: readonly Step[]): string[] {
     ...(needed && needed.length > 0
       ? [
           'Validations',
-          ...needed.map(({ id, evidence, proves }) => `  ${id}${evidence ? ', with evidence' : ''}: ${proves}`),
+          ...needed.map(
+            (one) => `  ${one.id}, ${decidedBy(one)}${one.evidence ? ', with evidence' : ''}: ${one.proves}`,
+          ),
         ]
       : []),
     ...(others && others.length > 0 ? [`Optional validations: ${others.map(({ id }) => id).join(', ')}`] : []),
