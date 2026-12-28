@@ -15,9 +15,24 @@ const WISH = {
   approval: null,
 };
 const stages = ['wish', 'bake', 'pack'];
+const order = { ...cake, of: undefined, id: 'order', name: 'Order', many: 'Orders', icon: 'text', stages };
+const GIFT = { ...WISH, id: 'gift', name: 'Gift', requires: ['cakes/ribbon'] };
 const more = {
-  stages: [WISH, ...EXTENSION.stages],
-  types: [cake, { ...cake, of: undefined, id: 'order', name: 'Order', many: 'Orders', icon: 'text', stages }],
+  properties: [
+    {
+      id: 'ribbon',
+      name: 'Ribbon',
+      kind: 'choice',
+      types: { 'cakes/box': 'saved' },
+      choices: [{ id: 'red', name: 'Red', about: 'For birthdays.' }],
+    },
+  ],
+  stages: [WISH, GIFT, ...EXTENSION.stages],
+  types: [
+    cake,
+    order,
+    { ...order, id: 'box', name: 'Box', many: 'Boxes', stages: ['gift', 'wish'], optional: undefined },
+  ],
 };
 const { root, asking, end } = bakery(() => {
   const all = [installed(more)];
@@ -47,6 +62,23 @@ test('it is where somebody moved it, with or without files, and the next one wai
   const { row } = await asking.show({ name: 'Wedding' });
   const says = eventsIn(await asking.find({ tab: `${row.id}/activity` })).map((one) => one.says);
   expect(says.slice(0, 3)).toEqual(['Wish: to do', 'Wish: done', 'Wish: in progress']);
+});
+
+test('it is never in review, also while something has to be chosen, and only done once that is', async () => {
+  const box = { type: 'box', name: 'Parcel', properties: { 'requested-by': 'Ann' }, by: 'ann' };
+  const { workflow } = await asking.add(box).then(() => asking.show({ name: 'Parcel' }));
+  expect(workflow?.steps[0]?.needs).toEqual(['Needs a choice for Ribbon']);
+  expect(workflow?.stages[0]?.started).toBe(true); // or nobody could open it to read that
+  expect(await stepsOf('Parcel')).toEqual(['to-do', 'gift: to do', 'wish: waiting']);
+  await asking.move({ ...on('Parcel', 'gift'), status: 'in progress' });
+  expect(await stepsOf('Parcel')).toEqual(['in progress', 'gift: in progress', 'wish: waiting']);
+  const done = { ...on('Parcel', 'gift'), status: 'done' };
+  await expect(asking.move(done)).rejects.toThrow('needs a choice for Ribbon');
+  await asking.set({ name: 'Parcel', properties: { ribbon: 'Red' }, by: 'ann' });
+  await asking.move(done);
+  expect(await stepsOf('Parcel')).toEqual(['in progress', 'gift: done', 'wish: to do']);
+  await asking.set({ name: 'Parcel', properties: { ribbon: null }, by: 'ann' });
+  expect(await stepsOf('Parcel')).toEqual(['in progress', 'gift: in progress', 'wish: waiting']);
 });
 
 test('a fork has it as it was, also without files', async () => {

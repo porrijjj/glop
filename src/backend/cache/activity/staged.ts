@@ -2,7 +2,7 @@
 import type { Item } from '#backend/cache/item.ts';
 import type { ExtensionHere, Setup } from '#backend/cache/setup.ts';
 import type { SavedStaged } from '#backend/files/read.ts';
-import { isByHand, reviewedAs, saidOf, type WorkflowProgress } from '#backend/rules/steps.ts';
+import { reviewedAs, type WorkflowProgress } from '#backend/rules/steps.ts';
 import { filesThen } from './beside.ts';
 import { answerHappening, commentHappening, type Commented, fileNames, questionsOf } from './comments.ts';
 import { eventItem, type Happening, madeFor } from './event.ts';
@@ -99,13 +99,14 @@ class Told {
   #review(own: Common, event: Event<'reviewed'>, { history }: Moment): Happening {
     const { step, verdict, finding, evidence } = event;
     const results = history.seenBy(event);
+    const workflowProgress = reviewedAs(verdict);
     return {
       ...own,
       kind: 'review',
-      says: `${this.#nameOf(step)}: ${verdict}`,
+      says: `${this.#nameOf(step)}: ${workflowProgress}`,
       text: finding,
       files: evidence,
-      workflowProgress: reviewedAs(verdict),
+      workflowProgress,
       results,
       beside: filesThen(this.#saved, history, [...results, event], this.#ever),
     };
@@ -116,12 +117,6 @@ class Told {
     const workflowProgress = after.steps.get(step);
     const says = `${this.#nameOf(step)}: ${to}`;
     return { ...own, kind: 'moved', says, ...(workflowProgress !== undefined && { workflowProgress }) };
-  }
-
-  /** What is said about a step that got this far. */
-  #saidOf(step: string, workflowProgress: WorkflowProgress): string {
-    const stage = step.slice(step.lastIndexOf('.') + 1);
-    return saidOf(workflowProgress, isByHand(this.#here.extension, stage));
   }
 
   /** The first files of a step are news wherever it stands, also while it waits. */
@@ -135,7 +130,7 @@ class Told {
       return {
         ...own,
         kind: 'moved',
-        says: `${name}: ${this.#reason(event) ?? this.#saidOf(step, workflowProgress)}`,
+        says: `${name}: ${this.#reason(event) ?? workflowProgress}`,
         workflowProgress,
         ...made,
       };
@@ -170,7 +165,7 @@ class Told {
         at: event.at,
         order: event.order,
         kind: 'moved',
-        says: `${this.#nameOf(step)}: ${this.#saidOf(step, workflowProgress)}`,
+        says: `${this.#nameOf(step)}: ${workflowProgress}`,
         workflowProgress,
       }));
   }

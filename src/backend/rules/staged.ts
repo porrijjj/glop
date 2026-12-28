@@ -22,10 +22,12 @@ interface StageWorkflow {
   readonly workflowProgress: WorkflowProgress | undefined;
   readonly planned: number;
   readonly finished: number;
-  /** Whether there is a file in it, or it is in review because something has to be chosen. */
+  /** Whether there is something to see in it: a file, or what has to be chosen now. */
   readonly started: boolean;
   readonly unchosen: readonly Unchosen[];
 }
+
+const hasFile = ({ step: { files = [], live = [] } }: StepWorkflow) => files.length + live.length > 0;
 
 function stageWorkflow(id: string, steps: readonly StepWorkflow[]): StageWorkflow {
   return {
@@ -33,10 +35,7 @@ function stageWorkflow(id: string, steps: readonly StepWorkflow[]): StageWorkflo
     workflowProgress: least(steps),
     planned: steps.length,
     finished: steps.filter((one) => one.workflowProgress === 'done').length,
-    started: steps.some(
-      ({ step, workflowProgress }) =>
-        [...(step.files ?? []), ...(step.live ?? [])].length > 0 || workflowProgress === 'in review',
-    ),
+    started: steps.some((one) => hasFile(one) || (one.workflowProgress !== 'waiting' && one.unchosen.length > 0)),
     unchosen: steps.find((one) => one.unchosen.length > 0)?.unchosen ?? [],
   };
 }
@@ -49,8 +48,8 @@ export interface StagedStatus {
 }
 
 /** A record nobody works on right now, between two steps, isn't one that nobody has started on. */
-const between = (status: string, stages: readonly StageWorkflow[]) =>
-  status === 'to do' && stages.some(({ started, finished }) => started || finished > 0) ? 'in progress' : status;
+const between = (status: string, steps: readonly StepWorkflow[]) =>
+  status === 'to do' && steps.some((one) => hasFile(one) || one.workflowProgress === 'done') ? 'in progress' : status;
 
 /** Where a record stands. Only somebody can say that one is canceled, so that isn't worked out here. */
 export function stagedStatus(
@@ -70,5 +69,5 @@ export function stagedStatus(
   const status = definitions.workflow_progress.find((row) => row.id === now)?.status;
   const stage = now === 'done' ? about.at(-1) : about[0];
   if (status === undefined || !stage) throw new Error(`${work.id} has no step that stands anywhere`);
-  return { status: between(status, stages), stage: stage.id, stages };
+  return { status: between(status, rows), stage: stage.id, stages };
 }
