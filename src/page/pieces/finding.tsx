@@ -36,7 +36,7 @@ interface FindingProps {
   look?: ReactNode;
   /** What it is about, and all of that when it was too much to say here. */
   of?: { says: string; all?: string };
-  /** How it is decided. */
+  /** How it is decided, always on a line of its own. */
   how?: string;
   /** What was found, in one line until it is open. */
   says?: ReactNode;
@@ -64,7 +64,7 @@ export function Finding({ name, look = name, of, how, says, fold, instead = fals
             {of.says}
           </span>
         )}
-        {how !== undefined && <span className="above text-1 font-1 text-soft">{how}</span>}
+        {how !== undefined && <span className="above basis-full text-1 font-1 text-soft">{how}</span>}
       </h4>
       {!(open && instead) && (
         <div className={`${open ? '' : 'text-soft'} ${fold && !open ? 'line-clamp-closed self-start' : ''}`}>
