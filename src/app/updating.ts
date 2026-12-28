@@ -40,14 +40,21 @@ function updater(): NsisUpdater {
   return its;
 }
 
-const why = (version: string) =>
-  `Could not update Glopper to ${version}. Try again, or download it from https://github.com/porrijjj/glopper/releases`;
+/** Why the installer has changed nothing, by what it calls that. Each goes on after the version. */
+const STOPPED: Readonly<Record<string, string>> = {
+  room: '. There isn’t enough free disk space. Free up some space and try again.',
+  use: ' because it was still in use. Close any other programs or terminals using Glopper and try again.',
+};
+const why = (version: string, stopped = '') =>
+  `Couldn’t update Glopper to ${version}${STOPPED[stopped] ?? '. Try again, or download it from https://github.com/porrijjj/glopper/releases'}`;
 
 interface Asking {
   readonly home: string;
   readonly window: BrowserWindow;
   /** Closes the window once everything in it is kept. Gives whether it did. */
   readonly close: () => Promise<boolean>;
+  /** What the installer says when it opens this one again. */
+  readonly stopped: string | undefined;
 }
 
 const ONLINE = 'Make sure you’re connected to the internet and try again.';
@@ -70,7 +77,7 @@ class Updates {
   constructor(its: NsisUpdater, asking: Asking, before: Before | undefined) {
     this.#its = its;
     this.#asking = asking;
-    this.#failed = before && before.version !== VERSION ? { why: why(before.version) } : {};
+    this.#failed = before && before.version !== VERSION ? { why: why(before.version, asking.stopped) } : {};
     its.on('update-available', ({ version }) => {
       if (version !== this.#found?.version) this.#change({ version }); // the one before is deleted
     });
@@ -129,7 +136,7 @@ class Updates {
       this.#its.once('error', () => {
         app.relaunch(); // Windows didn't start it
       });
-      this.#its.install(false, true); // which waits until the app has ended, as always when its window is closed
+      this.#its.install(true, true); // without a window, and it waits until the app has ended, as always when its window is closed
     } else this.#isRestarting = false;
   }
 }

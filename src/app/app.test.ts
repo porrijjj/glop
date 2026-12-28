@@ -242,22 +242,22 @@ test('an update is only installed after a click, keeps what somebody writes and 
     );
     expect(await ended()).toBe(0);
     await expect.poll(() => existsSync(join(home, 'installed.txt'))).toBe(true);
-    expect(readFileSync(join(home, 'installed.txt'), 'utf8')).toBe('--updated --force-run');
+    expect(readFileSync(join(home, 'installed.txt'), 'utf8')).toBe('--updated /S --force-run');
     expect(readFileSync(join(home, '.glopper/drafts.json'), 'utf8')).toContain('Rye next.');
     expect(readFileSync(join(home, '.glopper/app/update.json'), 'utf8')).toContain('"unfinished":["flags"]');
   } finally {
     await end();
   }
 
-  // That installer changed nothing, so it is still the old one
-  const after = await start(home, other);
+  // That installer changed nothing, so it is still the old one, as if the disk was full
+  const after = await start(home, other, '--not-updated=room');
   const there = (code: string) => after.run(`inPage(${JSON.stringify(code)})`);
   try {
     await after.run(github.instead);
     await expect.poll(() => there('location.hash')).toBe(hash);
     await expect.poll(() => there(`${editor}?.textContent`)).toContain('Rye next.');
     expect(await there(`${told}.then(({ version, why }) => version + ': ' + why)`)).toContain(
-      `${version}: Could not update Glopper`,
+      `${version}: Couldn’t update Glopper to ${version}. There isn’t enough free disk space.`,
     );
   } finally {
     rmSync(updates);
