@@ -65,6 +65,8 @@ const section = z.object({
   name: z.string(),
   /** What it lists. Left out for one that draws something else. */
   tab: tab.exactOptional(),
+  /** What it lists are those that a record names in this property. */
+  from: propertyId.exactOptional(),
   /** It is the log of the record: where that stands is beside its name, and people write comments in it. */
   log: z.boolean().exactOptional(),
   /** Of one with code of its own, the only types of records that can have it, and one of these properties they need for it. */

@@ -1,7 +1,8 @@
-/** What the cache keeps of the validations and tools that extensions bring. */
+/** What the cache keeps of the validations, tools and guides that extensions bring. */
 import type { Item, Kind } from '#backend/cache/item.ts';
 import type { Setup } from '#backend/cache/setup.ts';
 import { placeOfExtension } from '#backend/files/folders.ts';
+import type { Guide } from '#backend/files/guide.ts';
 import { partsOf } from '#backend/rules/filters.ts';
 import type { Extension, Tool, Validation } from '#backend/rules/shapes.ts';
 import { wholeId } from '#backend/rules/whole-ids.ts';
@@ -31,6 +32,19 @@ export const helpIn = ({ withTypes }: Setup): Help[] =>
       extension[kind].map((one) => ({ id: idOf(extension.id, kind, one.id), kind, extension, one })),
     ),
   ).flat();
+
+/** Its text is that of its file, so all that is kept is when to read it. */
+export function guideItem({ id, extension, name, about, file }: Guide, { media }: Choosing): Item {
+  const folder = placeOfExtension(extension);
+  media.know(shownIn(folder, [], [file]));
+  return Object.assign(itemOf(id, name, about), {
+    kind: 'guides' as const,
+    type: 'guide',
+    facts: {},
+    row: { about, folder, files: [file] },
+    own: { name, row: {}, names: {} }, // since users name it
+  });
+}
 
 export function helpItem({ id, kind, extension, one }: Help, { ids }: Setup['collections'], by: Choosing): Item {
   const choices = (property: string, own: readonly string[]) =>

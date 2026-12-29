@@ -5,7 +5,7 @@ import { type Database, folded, type Steps } from './database.ts';
 import type { From } from './from.ts';
 import type { Item } from './item.ts';
 import { Keep } from './keep.ts';
-import { helpIn, helpItem, userItems } from './made/others.ts';
+import { guideItem, helpIn, helpItem, userItems } from './made/others.ts';
 import { told } from './made/unreadable.ts';
 import { workItems } from './work.ts';
 
@@ -124,7 +124,8 @@ export class Records {
     yield* this.#records(found, shared);
     for (const one of help)
       yield* this.#made(one, hashOf(shared), () => [helpItem(one, setup.collections, this.#from)]);
-    this.#forget(found, new Set(help.map(({ id }) => id)));
+    for (const one of setup.guides) yield* this.#made(one, hashOf(shared), () => [guideItem(one, this.#from)]);
+    this.#forget(found, new Set([...help, ...setup.guides].map(({ id }) => id)));
     return [...told(found.problems), ...this.#nested(found.records)];
   }
 

@@ -248,6 +248,16 @@ function teamOf(declared: Declared): Collection {
   };
 }
 
+const guides: Collection = {
+  name: 'guides',
+  kinds: ['guides'],
+  types: ['guide'],
+  properties: ofTypes(['guide'], { order: NAME }),
+  order: NAME,
+  slots: slotsFor(['guide'], {}),
+  column: 'When to read',
+};
+
 /** Each choice of these is a label from a fixed list. A status is not, and neither is a name. */
 const isPills = (one: Property) => one.kind === 'choice' && !isStatus(one) && one.names !== true;
 
@@ -290,6 +300,7 @@ export function collectionsOf(declared: Declared): Collections {
     ...every(assets),
     ...every(ofKind('validations')),
     ...every(ofKind('tools')),
+    guides,
     { ...activity, properties: together([...types, activity.properties]) },
   ];
   return {

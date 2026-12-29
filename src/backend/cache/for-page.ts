@@ -42,6 +42,7 @@ export function forPageOf(installed: InstalledHere, uses: ReadonlySet<string>) {
     views: viewsFor(installed, uses),
     sections,
     recordTabs,
+    guides: entriesFor(installed.guides, uses),
     notices: [
       ...lacking('section', sections),
       ...lacking('tab', recordTabs),

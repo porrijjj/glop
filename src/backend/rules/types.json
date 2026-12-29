@@ -3,12 +3,13 @@
     {"id": "epic", "name": "Epic", "many": "epics", "icon": "layers", "picture": "cover", "comments": true, "slots": {"status": "status", "who": "assignee", "strip": "progress", "end": "at"}},
     {"id": "task", "name": "Task", "many": "tasks", "icon": "task", "picture": "cover", "comments": true, "slots": {"status": "status", "who": "assignee", "facts": ["epic"], "end": "at"}},
     {"id": "asset", "name": "Asset", "many": "assets", "icon": "shapes", "picture": "cover", "view": "list", "comments": true, "stages": true, "slots": {"subtype": "asset-type", "status": "status", "beside": "stage", "who": "assignee", "facts": ["epic"], "strip": "progress", "end": "at"}},
-    {"id": "user", "name": "User", "many": "users", "icon": "person", "picture": "face", "slots": {"status": "user-status", "middle": "open-work", "facts": ["user-type", "manager"]}, "types": [
+    {"id": "user", "name": "User", "many": "users", "icon": "person", "picture": "face", "slots": {"status": "user-status", "middle": "open-work", "facts": ["user-type", "manager", "guides"]}, "types": [
       {"id": "person", "name": "Person", "shape": "circle"},
       {"id": "agent", "name": "Agent", "shape": "square"}
     ]},
     {"id": "validation", "name": "Validation", "many": "validations", "icon": "check", "picture": "cover", "document": true, "slots": {"subtype": "applies-to", "facts": ["needed", "method", "on", "applies-to", "stage", "tags"]}},
     {"id": "tool", "name": "Tool", "many": "tools", "icon": "wrench", "picture": "cover", "document": true, "slots": {"subtype": "applies-to", "facts": ["applies-to", "stage", "tags"]}},
+    {"id": "guide", "name": "Guide", "many": "guides", "icon": "book", "picture": "cover", "document": true},
     {"id": "event", "name": "Event", "many": "events", "icon": "clock", "picture": "cover", "happened": true}
   ],
   "brought": {"picture": "cover", "view": "list", "comments": true, "stages": true, "slots": {"status": "status", "beside": "stage", "who": "assignee", "facts": ["epic"], "strip": "progress", "end": "at"}},
@@ -38,8 +39,8 @@
     {"id": "done", "name": "Done", "tone": "green", "status": "done"}
   ],
   "properties": [
-    {"id": "name", "name": "Name", "kind": "text", "types": {"epic": "field", "task": "field", "asset": "field", "brought": "field", "user": "field", "validation": "field", "tool": "field"}},
-    {"id": "type", "name": "Type", "kind": "choice", "plain": true, "choices": "types", "types": {"epic": "code", "task": "code", "asset": "code", "brought": "code", "user": "code", "validation": "code", "tool": "code", "event": "code"}},
+    {"id": "name", "name": "Name", "kind": "text", "types": {"epic": "field", "task": "field", "asset": "field", "brought": "field", "user": "field", "validation": "field", "tool": "field", "guide": "field"}},
+    {"id": "type", "name": "Type", "kind": "choice", "plain": true, "choices": "types", "types": {"epic": "code", "task": "code", "asset": "code", "brought": "code", "user": "code", "validation": "code", "tool": "code", "guide": "code", "event": "code"}},
     {"id": "status", "name": "Status", "kind": "choice", "choices": "added", "types": {"epic": "field", "task": "field", "asset": "code", "brought": "code"}},
     {"id": "user-status", "name": "Status", "kind": "choice", "types": {"user": "code"}, "choices": [
       {"id": "working", "name": "Working", "tone": "blue"},
@@ -73,6 +74,7 @@
     ]},
     {"id": "user-type", "name": "User type", "kind": "choice", "icon": "type", "choices": "user-types", "types": {"user": "field"}},
     {"id": "manager", "name": "Manager", "kind": "user", "types": {"user": "saved"}},
+    {"id": "guides", "name": "Guides", "kind": "record", "of": ["guide"], "several": ["user"], "types": {"user": "saved"}},
     {"id": "kind", "name": "Event", "kind": "choice", "plain": true, "types": {"event": "field"}, "choices": [
       {"id": "moved", "name": "Status change"},
       {"id": "assigned", "name": "Assignee change"},
@@ -118,6 +120,7 @@
     {"id": "when", "name": "When", "kind": "date-time", "types": {"event": "field"}}
   ],
   "sections": [
+    {"id": "guides", "name": "Guides", "data": "guides", "from": "guides", "views": ["table", "grid"], "sort": "name"},
     {"id": "open-work", "name": "Open work", "data": "work", "by": ["assignee"], "filter": {"status-category": "open"}, "group": "status-category", "nest": ["records"], "views": ["table", "grid"], "sort": "-at"},
     {"id": "direct-reports", "name": "Direct reports", "data": "team", "by": ["manager"], "filter": {"not": {"user-status": ["archived"]}}, "nest": ["records"], "views": ["grid", "table"], "sort": "name"},
     {"id": "mentions", "name": "Mentions", "data": "work", "from": "mentions", "views": ["grid", "table"], "sort": "-at"},

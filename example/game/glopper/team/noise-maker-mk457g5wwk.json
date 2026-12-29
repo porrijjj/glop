@@ -8,7 +8,8 @@
   "about": "Makes and mixes the noises.",
 
   "properties": {
-    "manager": "mnq2whrbbs"
+    "manager": "mnq2whrbbs",
+    "guides": ["noises/making"]
   },
 
   "color": "pink",

@@ -1,6 +1,6 @@
 import type { Given } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
-import type { Around } from './around.ts';
+import type { Around, Project } from './around.ts';
 import { commentLines } from './comment.ts';
 import { listLines } from './find.ts';
 import { lacking } from './project.ts';
@@ -17,9 +17,11 @@ const SOME = 10;
 /** As many as one question gives. */
 const MOST = 200;
 
-/** Everything it says about itself. Its type and status are in the line above. */
-const facts = ({ row }: Shown, words: Words) =>
-  Object.entries(row.properties).map(([id, value]) => `${words.property(id)?.name ?? id}: ${words.value(id, value)}`);
+/** Everything it says about itself. Its type and status are in the line above, and what a section lists is there. */
+const facts = ({ row }: Shown, words: Words, { sections }: Project) =>
+  Object.entries(row.properties)
+    .filter(([id]) => !sections.some(({ from }) => from === id))
+    .map(([id, value]) => `${words.property(id)?.name ?? id}: ${words.value(id, value)}`);
 
 /** The section with what happened to a record and what people wrote. */
 const logIn = ({ project }: Around): string => project.sections.find(({ log }) => log === true)?.id ?? '';
@@ -97,7 +99,7 @@ export async function showText(
   );
   const blocks = [
     lacking(around.project),
-    [rowLine(own, words), ...facts(shown, words), ...(path === undefined ? [] : [`Saved in: ${path}`])],
+    [rowLine(own, words), ...facts(shown, words, around.project), ...(path === undefined ? [] : [`Saved in: ${path}`])],
     unnamed === undefined ? [] : [unnamed],
     problems.map((problem) => `Problem: ${problem}`),
     about?.split('\n') ?? [],

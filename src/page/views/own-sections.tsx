@@ -4,9 +4,9 @@
  */
 import type { ComponentType } from 'react';
 import type { Known } from '#page/data/record.ts';
+import { Markdown } from '#page/pieces/markdown.tsx';
 import { Problems } from '#page/pieces/notice.tsx';
 import { Description, isDescribed } from './description.tsx';
-import { Instructions } from './instructions.tsx';
 import { Properties } from './properties.tsx';
 import type { GivenSection } from './section-code.ts';
 
@@ -27,6 +27,13 @@ export const OWN_SECTIONS: Readonly<Partial<Record<string, OwnSection>>> = {
     ),
   },
   description: { has: isDescribed, Code: Description },
+  instructions: {
+    has: ({ instructions }) => instructions !== undefined,
+    Code: ({ known: { instructions = '' } }) => (
+      <div className="text-4 leading-2">
+        <Markdown text={instructions} />
+      </div>
+    ),
+  },
   properties: { has: () => true, Code: Properties },
-  instructions: { has: ({ instructions }) => instructions !== undefined, Code: Instructions },
 };

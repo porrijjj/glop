@@ -151,7 +151,7 @@ export interface SectionOfRecords extends Named {
   /** It gathers the records that have this one as any of these properties. */
   readonly by?: Ids;
   /** It gathers the records this one lists in that field. */
-  readonly from?: 'mentions';
+  readonly from?: string;
   readonly filter?: Filter;
   readonly group?: string;
   readonly nest?: Ids;
