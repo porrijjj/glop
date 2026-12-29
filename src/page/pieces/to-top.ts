@@ -48,8 +48,30 @@ const keyed = ({ key, target }: KeyboardEvent) => {
   moves();
 };
 
-/** Hears what somebody scrolls themselves, wherever it is in the page. Gives back how to stop. */
-export function whileScrolled(tell: (scroller: HTMLElement) => void): () => void {
+/**
+ * All that was scrolled, wherever it is in the page. What somebody scrolls themselves goes to the end, and what only the page
+ * scrolled, such as after Back, to the start.
+ */
+let places: readonly HTMLElement[] = [];
+
+function keep(place: HTMLElement, isByHand: boolean): void {
+  if (isByHand ? places.at(-1) === place : places.includes(place)) return;
+  const others = places.filter((one) => one !== place && one.isConnected);
+  places = isByHand ? [...others, place] : [place, ...others];
+}
+
+/** What the button is for: what was scrolled last of all that is still scrolled down, and not behind the popup it stands in. */
+export const placeFor = (button: HTMLElement): HTMLElement | undefined =>
+  places.findLast(
+    (one) =>
+      one.isConnected &&
+      one.clientHeight > 0 && // or it isn't shown
+      one.scrollTop > 0 &&
+      one.closest('dialog') === button.closest('dialog'),
+  );
+
+/** Hears of all that scrolls. Gives back how to stop. */
+export function whileScrolled(tell: () => void): () => void {
   const stop = new AbortController();
   const everywhere = { capture: true, passive: true, signal: stop.signal };
   document.addEventListener('wheel', moves, everywhere);
@@ -62,18 +84,18 @@ export function whileScrolled(tell: (scroller: HTMLElement) => void): () => void
     ({ target }) => {
       if (!(target instanceof HTMLElement) || target.closest(WITHOUT) !== null) return;
       const now = performance.now();
-      if (target !== held && now > until) return;
-      until = now + BECAUSE; // it goes on by itself for a while
-      tell(target);
+      const isByHand = target === held || now <= until;
+      if (isByHand) until = now + BECAUSE; // it goes on by itself for a while
+      keep(target, isByHand);
+      tell();
     },
     everywhere,
   );
   return () => stop.abort();
 }
 
-/** None at its top, and where the button would cover an open file. */
-export function spotFor(scroller: HTMLElement, button: HTMLElement): Spot | null {
-  if (!scroller.isConnected || scroller.scrollTop <= 0) return null;
+/** None where the button would cover an open file. */
+export function spotIn(scroller: HTMLElement, button: HTMLElement): Spot | null {
   const { left, bottom } = scroller.getBoundingClientRect();
   const from = Math.max(left, 0);
   const to = Math.min(left + scroller.clientWidth, innerWidth);
