@@ -4,7 +4,8 @@ import type { TRPCOptionsProxy } from '@trpc/tanstack-react-query';
 import type { Gives, Router } from './router.ts';
 
 /** What says something about a project comes from one version of it. Updates and libraries don't, and would ask websites. */
-const isOfVersion = (data: unknown) => typeof data === 'object' && data !== null && 'version' in data;
+export const isOfVersion = (data: unknown): data is { readonly version: unknown } =>
+  typeof data === 'object' && data !== null && 'version' in data;
 
 /**
  * Who you are is part of no project, so what Glopper says of a project is still of the same version. This asks again for

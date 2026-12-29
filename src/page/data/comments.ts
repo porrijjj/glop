@@ -1,6 +1,6 @@
 /** Sends what somebody writes about a record. */
 import { useMutation } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { knownSpot, type Comment, type Question, type Reply, type Spot } from '#calls/shapes/activity.ts';
 import type { CommentId, DraftId, RecordId } from '#calls/shapes/ids.ts';
 import { useConnection, whyNot } from './connection.ts';
@@ -56,28 +56,18 @@ function useSending(place: string) {
   const [failed, setFailed] = useState<{ why: string; id: DraftId | undefined }>();
   const unsent = useUnsent();
   const { id, ids = [id], failed: unkept } = useDraft(place);
-  const isGoing = useRef(false); // known at once, while what is drawn hears of it a moment later
-  const [sending, setSending] = useState(false);
+  const sending = useSyncExternalStore(unsent.listen, () => unsent.isSending(place));
   const send = async (change: (from: From) => Promise<{ version: string }>) => {
-    if (isGoing.current) return false;
-    isGoing.current = true;
-    setSending(true);
     try {
-      if (!(await unsent.adding.arrived(place))) return false; // the box says why
-      unsent.gather(place);
-      const sent = unsent.get(place) ?? {};
-      const added = sent.files?.map((file) => file.id) ?? [];
-      const { version } = await change({ draft: sent.id, ...(added.length > 0 && { added }) });
-      setFailed(undefined);
-      await refresh(version); // so the words stay here until they are in the log
-      unsent.clear(place, sent);
-      return true;
+      return await unsent.send(place, async ({ id: draft, files = [] }) => {
+        const added = files.map((file) => file.id);
+        const { version } = await change({ draft, ...(added.length > 0 && { added }) });
+        setFailed(undefined);
+        await refresh(version);
+      });
     } catch (error) {
       setFailed({ why: error instanceof Error ? whyNot(error) : String(error), id });
       return false;
-    } finally {
-      isGoing.current = false;
-      setSending(false);
     }
   };
   // When its draft is gone, it was sent after all

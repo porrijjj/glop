@@ -1,10 +1,10 @@
 /** The one connection to Glopper, and what is held of its answers. */
-import { QueryClient, type Query } from '@tanstack/react-query';
+import { notifyManager, QueryClient, type Query } from '@tanstack/react-query';
 import { createTRPCClient, createWSClient, routerType, TRPCClientError, wsLink } from '@trpc/client';
 import { createTRPCOptionsProxy } from '@trpc/tanstack-react-query';
 import { createContext, use, useSyncExternalStore } from 'react';
 import type { ProjectId, RecordId } from '#calls/shapes/ids.ts';
-import { askAsAnother } from './as-another.ts';
+import { askAsAnother, isOfVersion } from './as-another.ts';
 import { isRefused } from './refused.ts';
 import type { Router } from './router.ts';
 import { Unsent } from './unsent.ts';
@@ -69,9 +69,12 @@ export function connect(address: string) {
 export type Connection = ReturnType<typeof connect>;
 export type Client = Connection['client'];
 
+const shows = (query: Query) => query.isActive() && isOfVersion(query.state.data);
+
 /**
  * Asks again for whatever is on screen and isn't from this version, or doesn't say from which it is. What isn't on screen
- * follows when it is shown. It is done once all of that is here.
+ * follows when it is shown. It is done once nothing of the project on screen is from before. All else, such as what a website is
+ * asked for, can take long and shows nothing of the change.
  */
 function refresher(queries: QueryClient) {
   const cache = queries.getQueryCache();
@@ -80,9 +83,7 @@ function refresher(queries: QueryClient) {
 
   const old = ({ state: { data, status, fetchStatus } }: Query) => {
     if (fetchStatus !== 'idle' || (data === undefined && status !== 'error')) return false;
-    return (
-      status === 'error' || typeof data !== 'object' || data === null || !('version' in data) || data.version !== now
-    );
+    return status === 'error' || !isOfVersion(data) || data.version !== now;
   };
   // All in one go, because each goes through everything that is held
   const again = (which: (query: Query) => boolean) => queries.invalidateQueries({ predicate: which });
@@ -104,16 +105,22 @@ function refresher(queries: QueryClient) {
   return async (version: string) => {
     now = version;
     const going = cache.getAll().filter(({ state }) => state.fetchStatus !== 'idle');
-    const arrived = going.map(({ queryHash }) => {
+    const arrived = going.map((query) => {
+      const { queryHash } = query;
       const { promise, resolve } = Promise.withResolvers<void>();
       const before = missed.get(queryHash);
       missed.set(queryHash, () => {
         before?.();
         resolve();
       });
-      return promise;
+      return shows(query) && promise;
     });
-    await Promise.all([again(old), ...arrived]);
+    const shown = again((query) => shows(query) && old(query));
+    void again(old);
+    await Promise.all([shown, ...arrived]);
+    const { promise: isDrawn, resolve } = Promise.withResolvers<void>();
+    notifyManager.schedule(resolve); // right after the page has heard of the answers
+    await isDrawn;
   };
 }
 
