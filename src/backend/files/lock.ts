@@ -6,7 +6,7 @@ import { MADE } from './places.ts';
 import { isBusy, isDamaged } from './sqlite.ts';
 import { NotSaved } from './write.ts';
 
-export const PATIENCE = 30_000; // no change takes longer than a moment, so somebody else is stuck
+const PATIENCE = 30_000; // no change takes longer than a moment, so somebody else is stuck
 /** For whoever can do something else meanwhile and then tries again. */
 export const BRIEFLY = 10;
 

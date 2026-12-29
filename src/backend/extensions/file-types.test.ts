@@ -32,7 +32,10 @@ const bring = (id: string, backend: string, other: object = {}) => {
   };
   put(folder, `some/${id}/extension.json`, JSON.stringify({ ...says, file_types: [{ ...type, ...other }] }));
   put(folder, `some/${id}/level.mjs`, backend);
-  list.change(folder, (all) => [...all.filter((one) => one.id !== id), { id, folder: join(folder, 'some', id) }]);
+  return list.change(folder, (all) => [
+    ...all.filter((one) => one.id !== id),
+    { id, folder: join(folder, 'some', id) },
+  ]);
 };
 const typesNow = () => finding(folder, extensionsIn(OWN))().types;
 
@@ -48,8 +51,8 @@ function measured(file: string, text: string) {
   return code && measureWith(code, contentOf(text));
 }
 
-test('an extension brings a type of file, which decides nothing', () => {
-  bring('level', 'export default { measure: (file) => JSON.parse(file.read(0, file.size).toString()) };');
+test('an extension brings a type of file, which decides nothing', async () => {
+  await bring('level', 'export default { measure: (file) => JSON.parse(file.read(0, file.size).toString()) };');
   const types = typesNow();
   expect(typeOf(types, 'maps/harbor.json')?.id).toBe('json');
   expect(typeOf(types, 'maps/notes.xyz')).toBeUndefined();
@@ -59,10 +62,10 @@ test('an extension brings a type of file, which decides nothing', () => {
   expect(() => measured('harbor.level.json', '{ "status": "done" }')).toThrow('status');
 });
 
-test('what is wrong with a type of file is said, and leaves out only that', () => {
-  bring('halves', 'export default {', { endings: { '.half': {} } });
-  bring('levels', 'export default {};', { page: 'page/level.js' });
-  bring('maps', 'export default {};');
+test('what is wrong with a type of file is said, and leaves out only that', async () => {
+  await bring('halves', 'export default {', { endings: { '.half': {} } });
+  await bring('levels', 'export default {};', { page: 'page/level.js' });
+  await bring('maps', 'export default {};');
   const types = typesNow();
   expect(typeOf(types, 'harbor.half')?.code()).toHaveProperty('broken');
   expect(typeOf(types, 'harbor.level.json')?.id).toBe('levels/levels'); // the first one keeps it
@@ -75,9 +78,9 @@ test('what is wrong with a type of file is said, and leaves out only that', () =
   ]);
 });
 
-test('a folder where an extension names a file stops nothing, and is said like a missing one', () => {
+test('a folder where an extension names a file stops nothing, and is said like a missing one', async () => {
   const says = { backend: 'maps', page: 'page/maps', style: 'page/looks' };
-  bring('maps', '', says);
+  await bring('maps', '', says);
   for (const place of Object.values(says)) put(folder, `some/maps/${place}/inside.txt`, 'A file');
   expect(typesNow().map(({ id }) => id)).toContain('image');
   const lost = Object.values(says).map((place) => `File type maps: missing ${place}`);
@@ -89,16 +92,16 @@ test('a folder where an extension names a file stops nothing, and is said like a
 /** The type that such a file has in a project that uses these extensions. */
 const typeWith = (...uses: string[]) => typeOf(entriesFor(typesNow(), new Set(uses)), 'harbor.level.json')?.id;
 
-test('a project has the same types of files on every computer: only those of extensions it uses, whenever they were installed', () => {
-  bring('maps', 'export default {};', { id: 'level' });
-  bring('levels', 'export default {};', { id: 'level' });
+test('a project has the same types of files on every computer: only those of extensions it uses, whenever they were installed', async () => {
+  await bring('maps', 'export default {};', { id: 'level' });
+  await bring('levels', 'export default {};', { id: 'level' });
   expect([typeWith(), typeWith('maps'), typeWith('maps', 'levels')]).toEqual(['json', 'maps/level', 'levels/level']);
 });
 
 test('a type of file is another one as soon as its code is, without a new start', async () => {
-  bring('level', 'export default { measure: () => ({ seconds: 1 }) };');
+  await bring('level', 'export default { measure: () => ({ seconds: 1 }) };');
   expect(measured('a.level.json', '1')).toEqual({ seconds: 1 });
-  bring('level', 'export default { measure: () => ({ seconds: 20 }) };');
+  await bring('level', 'export default { measure: () => ({ seconds: 20 }) };');
   await expect.poll(() => measured('a.level.json', '1')).toEqual({ seconds: 20 });
 });
 

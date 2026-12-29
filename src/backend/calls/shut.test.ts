@@ -5,8 +5,8 @@ import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import type { Change } from '#backend/files/change.ts';
 import { shut } from '#backend/files/sample-shut.ts';
+import { changeAlone } from '#backend/files/sample-change.ts';
 import { fill, remove, taskNamed } from '#backend/files/sample.ts';
-import { change } from '#backend/files/save.ts';
 import { looksOf } from './sample-looks.ts';
 
 const { root } = new RandomProject(1);
@@ -25,7 +25,7 @@ const lookAt = async (project: Project, folder = root) => {
 test('what is in a folder that nobody may look into stays as it was, and nothing is saved there', async () => {
   const project = new Project('bakery', root, INSTALLED);
   const looks = looksOf();
-  change(root, add('Butter'));
+  await changeAlone(root, add('Butter'));
   await looks.all({ project, folder: root });
   const open = shut(root, 'glopper/work');
   try {
@@ -44,7 +44,7 @@ test('what is in a folder that nobody may look into stays as it was, and nothing
 
 test('nobody is told to delete a record because its events were never seen', async () => {
   const project = new Project('bakery', root, INSTALLED);
-  const { place } = change(root, add('Rye'));
+  const { place } = await changeAlone(root, add('Rye'));
   const open = shut(root, `${place}/activity`);
   try {
     const now = await lookAt(project);

@@ -6,8 +6,9 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { projectAround } from './around.ts';
 import { fingerprint } from './ids.ts';
 import { MADE, PROJECT } from './places.ts';
+import { changeAlone } from './sample-change.ts';
 import { addProject, addUser, linkOut, newProject, put, remove } from './sample.ts';
-import { change, settleFirst } from './save.ts';
+import { settleFirst } from './save.ts';
 
 let root: string;
 let outside: string;
@@ -82,15 +83,14 @@ test.each([
   expect(readdirSync(outside)).toEqual(['secret.txt']);
 });
 
-test('nothing is saved through a link that leads out of it', () => {
+test('nothing is saved through a link that leads out of it', async () => {
   rmSync(join(root, 'glopper/team'), { recursive: true, force: true });
   const behind = linkOut(root, 'glopper/team');
-  const save = () => {
-    change(root, (all) => {
+  const save = () =>
+    changeAlone(root, (all) => {
       addUser(all, 'Bo');
     });
-  };
-  expect(save).toThrow('is outside the project');
+  await expect(save).rejects.toThrow('is outside the project');
   expect(readdirSync(behind)).toEqual(['secret.txt']);
   remove(behind);
 });

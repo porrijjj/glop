@@ -50,7 +50,7 @@ function addressIn(said: string): string {
 /** Only one that can be read. */
 export async function addLibrary({ home, outside }: Around, said: string) {
   const library = await outside.library(addressIn(said));
-  return { library, isNew: trust(home, library.address) };
+  return { library, isNew: await trust(home, library.address) };
 }
 
 /** What a repo lists, before anybody trusts it. `seen` stands for all of it. */
@@ -72,20 +72,20 @@ export const shownLibrary = ({ library: { id, name, extensions }, seen }: Awaite
 /** Adds it only when it still says what somebody has seen. */
 export async function addSeen(around: Around, said: string, seen: string) {
   const now = await newLibrary(around, said);
-  return { ...now, isAdded: now.seen === seen && trust(around.home, now.library.address) };
+  return { ...now, isAdded: now.seen === seen && (await trust(around.home, now.library.address)) };
 }
 
 /** Takes one off by its ID. */
-export function removeKnown(home: string, library: string): void {
+export async function removeKnown(home: string, library: string): Promise<void> {
   const address = librariesOn(home).all.find((one) => nameOf(one) === library);
   if (address === undefined) throw new Refused(`${library} is not in your libraries`);
-  removeLibrary(home, address);
+  await removeLibrary(home, address);
 }
 
 /** Gives its address. */
-export function removeLibrary(home: string, said: string): string {
+export async function removeLibrary(home: string, said: string): Promise<string> {
   const address = addressIn(said);
   if (isBuiltIn(address)) throw new Refused(`${OURS} is a built-in library and cannot be removed`);
-  if (!distrust(home, address)) throw new Refused(`${address} is not in your libraries`);
+  if (!(await distrust(home, address))) throw new Refused(`${address} is not in your libraries`);
   return address;
 }

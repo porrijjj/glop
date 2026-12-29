@@ -1,5 +1,7 @@
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { textsIn } from '#backend/files/look.ts';
+import { busyDisk } from '#backend/files/sample-disk.ts';
+import { setTheme, themeOn } from '#backend/files/settings.ts';
 import { Asking } from './ask-all.ts';
 import { know, knownOn, servingOn } from './at-home.ts';
 import { Here } from './here.ts';
@@ -34,7 +36,7 @@ test.each([
   save('projects', says);
   save('serve', says);
   expect(knownOn(home).why).toMatch(why);
-  expect(() => servingOn(home)).toThrow(why);
+  await expect(servingOn(home)).rejects.toThrow(why);
   await know(home, cafe);
   expect([saved('projects'), saved('serve')]).toEqual([says, says]);
 });
@@ -65,6 +67,26 @@ test('without the lists of the home folder everything goes on that does not need
     expect([now.projects.map((one) => one.name), now.notices]).toEqual([['Bakery', 'Cafe'], []]);
     await asking.set({ name: 'Lantern lantern-0', description: 'Red' });
   } finally {
+    here.close();
+  }
+});
+
+test('of two saves right after each other the last one stays, and everything else goes on until the disk is done', async () => {
+  const here = new Here([{ id: 'bakery', folder: project.root }], finding(home, []), home);
+  const asking = new Asking(here, 'bakery');
+  const disk = busyDisk();
+  try {
+    const both = [setTheme(home, 'dark'), setTheme(home, 'light')];
+    await vi.waitFor(() => {
+      expect(disk.waiting()).toBe(1);
+    });
+    expect((await asking.projects()).notices).toEqual([]);
+    expect(await themeOn(home)).toBe('system');
+    disk.letGo();
+    await Promise.all(both);
+    expect(await themeOn(home)).toBe('light');
+  } finally {
+    disk.letGo();
     here.close();
   }
 });

@@ -97,14 +97,14 @@ export const extensions: Readonly<Record<string, Own>> = {
       takes: uninstalling,
       gives: z.null(),
     }),
-    does: (typed) => {
+    does: async (typed) => {
       const { terminal, takes } = typed;
       const { id, fromProject = false } = uninstalling.parse(takes);
       if (fromProject) return leaving(typed, id);
-      const { extension, kept } = remove(terminal.home, terminal.own, id);
+      const { extension, kept } = await remove(terminal.home, terminal.own, id);
       const rest = kept === undefined ? '' : `. ${kept} was not modified`;
       const lines = [`Uninstalled ${called(extension)}${rest}`, ...takeSkill(terminal.home, extension.id)];
-      return Promise.resolve(lines.join('\n'));
+      return lines.join('\n');
     },
   },
   guide: {

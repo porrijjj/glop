@@ -52,25 +52,25 @@ const all = samples.fill(root, (made) => {
 let conflicts: string[] = [];
 let merged: samples.Project;
 
-beforeAll(() => {
+beforeAll(async () => {
   const main = filesNow();
   const texts = textsOf([...main.keys()]);
-  const work = (branch: 'one' | 'other') => {
+  const work = async (branch: 'one' | 'other') => {
     vi.setSystemTime(CLOCKS[branch]);
-    for (const { row, sample } of all) row[branch](sample);
+    for (const { row, sample } of all) await row[branch](sample);
     const now = filesNow();
     const changed = [...now.keys()].filter((place) => now.get(place) !== main.get(place));
     const gone = [...main.keys()].filter((place) => !now.has(place));
     const begin = `from refs/heads/main\n${gone.map((place) => `D ${place}\n`).join('')}`;
     return { changed, gone, commit: commit(branch, textsOf(changed), begin) };
   };
-  const one = work('one');
+  const one = await work('one');
   for (const place of one.changed) rmSync(join(root, place));
   for (const place of [...one.changed, ...one.gone].filter((each) => main.has(each))) {
     samples.put(root, place, texts.get(place) ?? '');
     main.set(place, dateOf(place));
   }
-  const commits = [commit('main', texts), one.commit, work('other').commit];
+  const commits = [commit('main', texts), one.commit, (await work('other')).commit];
   git(['init', '-q', '-b', 'other']);
   git(['fast-import', '--quiet', '--date-format=now'], commits.join(''));
   git(['reset', '-q']);

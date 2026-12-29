@@ -15,7 +15,7 @@ const [first = '', second = ''] = glopper.ids;
 const { find, watch } = does;
 afterAll(glopper.close);
 beforeEach(async () => {
-  glopper.beTheo();
+  await glopper.beTheo();
   // What Glopper answers can then be held or refused
   for (const name of ['find', 'watch'] as const) vi.spyOn(does, name);
   const server = await glopper.start();
@@ -101,7 +101,7 @@ test('a user who was set up in another window is that one here too', async () =>
   glopper.beNobody();
   open(`#/tasks/all?over=record/${first}`);
   await soon(() => expect(people()).toHaveLength(2));
-  glopper.beTheo();
+  await glopper.beTheo();
   await later(() => expect(layer()?.querySelector('h2')?.textContent).toBe('Task 1'));
 });
 

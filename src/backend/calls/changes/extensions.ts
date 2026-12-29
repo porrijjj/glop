@@ -29,11 +29,9 @@ export const ofExtensions: Pick<Does<'change'>, Own> = {
     return {};
   },
   uninstallExtension: (here, { id }) =>
-    here.outside.inLine(() =>
-      Promise.try(() => {
-        remove(here.home, ownIn(here), id);
-        takeSkill(here.home, id);
-        return {};
-      }),
-    ),
+    here.outside.inLine(async () => {
+      await remove(here.home, ownIn(here), id);
+      takeSkill(here.home, id);
+      return {};
+    }),
 };

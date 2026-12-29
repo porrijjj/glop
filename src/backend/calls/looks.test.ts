@@ -4,9 +4,9 @@ import { Project } from '#backend/cache/project.ts';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import type { Change } from '#backend/files/change.ts';
+import { changeAlone } from '#backend/files/sample-change.ts';
 import { put, putHalf, remove, taskNamed } from '#backend/files/sample.ts';
 import { look } from '#backend/files/look.ts';
-import { change } from '#backend/files/save.ts';
 import { looksOf } from './sample-looks.ts';
 
 const { root } = new RandomProject(1);
@@ -37,7 +37,7 @@ test('a change knows what another program saved right before it, and what it sav
   const again = () => looks.all({ project, folder: root });
   try {
     await looks.all({ project, folder: root });
-    change(root, add('Whisk'));
+    await changeAlone(root, add('Whisk'));
     expect((await looks.save({ project, folder: root }, names, { again })).answer).toContain('Whisk');
     await looks.all({ project, folder: root });
     const saved = await looks.save({ project, folder: root }, (_, all) => add('Flour')(all), { again });
@@ -57,10 +57,10 @@ test('a command believes another Glopper only about the very cache it has itself
   try {
     await looksOf().all({ project, folder: root });
     const [made, version] = project.version().split('.');
-    change(root, add('Yeast'));
+    await changeAlone(root, add('Yeast'));
     expect(await told(`${made}.${version}`)).not.toContain('Yeast');
     expect(await told(`${made}.${Number(version) + 1}`)).toContain('Yeast');
-    change(root, add('Rye'));
+    await changeAlone(root, add('Rye'));
     expect(await told(`other.${version}`)).toContain('Rye');
   } finally {
     project.close();
@@ -85,7 +85,7 @@ test('an event corrected by hand is found by the first look of the Glopper that 
   const project = new Project('bakery', root, INSTALLED);
   const first = (looks: ReturnType<typeof looksOf>) => looks.all({ project, folder: root }, { tell: () => {} });
   try {
-    const id = change(root, (all) => {
+    const id = await changeAlone(root, (all) => {
       const { place } = add('Sugar')(all);
       return all.happened(place, { what: 'commented', text: 'Salty' });
     });

@@ -24,8 +24,8 @@ function usable(folder: string, content: string | undefined, from: string): Inst
 const isOwn = ({ from }: Known) => from !== undefined;
 
 /** From now on this one counts. Until then the one before did, so there is never half of one. */
-function count(home: string, now: Known): void {
-  list.change(home, (all) => {
+async function count(home: string, now: Known): Promise<void> {
+  await list.change(home, (all) => {
     const before = all.find(({ id }) => id === now.id);
     if (before && isOwn(before) && before.folder !== now.folder) leave(before.folder);
     // It keeps its place, since the first one that brings a file ending has it
@@ -100,7 +100,7 @@ export async function installFrom(
   const extension = usable(folder, contentIn(folder), folder);
   await check(extension, folder);
   const { why, done } = await trying(home, extension, world, anew);
-  count(home, { id: extension.id, folder, ...done });
+  await count(home, { id: extension.id, folder, ...done });
   return { extension, why, folder };
 }
 
@@ -139,7 +139,7 @@ export async function installZip(
     const { why, done } = await trying(home, extension, world);
     if (why !== undefined && list.read(home).some((one) => one.id === id))
       throw new NotSaved(`${why}\nThe previous version was kept`);
-    count(home, { id, folder, from, ...done });
+    await count(home, { id, folder, from, ...done });
     return { extension, why };
   } catch (error) {
     drop(folder);
@@ -148,10 +148,10 @@ export async function installZip(
 }
 
 /** Gives where it was, or nothing when it wasn't there. A folder that somebody works in stays as it is. */
-export function uninstall(home: string, id: string): { readonly kept: string | undefined } | undefined {
+export async function uninstall(home: string, id: string): Promise<{ readonly kept: string | undefined } | undefined> {
   const found = list.read(home).find((one) => one.id === id);
   if (!found) return undefined;
-  list.change(home, (all) => all.filter((one) => one.id !== id));
+  await list.change(home, (all) => all.filter((one) => one.id !== id));
   if (!isOwn(found)) return { kept: found.folder };
   drop(found.folder); // another version can just be on its way
   tidy(home);

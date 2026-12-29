@@ -9,7 +9,7 @@ import { call } from '#calls/call.ts';
 import { fromLibraries } from './available.ts';
 import type { Own, Typed } from './own.ts';
 
-type Extension = ReturnType<typeof remove>['extension'];
+type Extension = Awaited<ReturnType<typeof remove>>['extension'];
 export const called = ({ id: own, name, version }: Extension) =>
   version === undefined ? own : `${name} ${version} (${own})`;
 /** What somebody has to correct in it. */

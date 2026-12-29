@@ -15,11 +15,10 @@ export class Line {
     this.#root = root;
   }
 
-  /** `patience` is for both, to come next and to have the project. */
-  take(patience: number): Lock {
-    const end = performance.now() + patience;
-    this.#next ??= new Lock(this.#root, patience, 'next');
-    const lock = new Lock(this.#root, Math.max(0, Math.round(end - performance.now())));
+  /** Refuses at once when it isn't the next one, or somebody still has the project. */
+  take(): Lock {
+    this.#next ??= new Lock(this.#root, 0, 'next');
+    const lock = new Lock(this.#root, 0);
     this.leave();
     return lock;
   }

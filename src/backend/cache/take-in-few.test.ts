@@ -24,10 +24,10 @@ afterAll(() => {
 const taken = (db: Database, names: Names | undefined) =>
   (names && atOnce(takingSome(db, project.root, INSTALLED(), { names }))) ?? takeIn(db, project.root, INSTALLED());
 
-test('taking in only what the system names, or what a look finds, gives the same as a cache made from nothing', () => {
+test('taking in only what the system names, or what a look finds, gives the same as a cache made from nothing', async () => {
   for (const db of [told, looked]) takeIn(db, project.root, INSTALLED());
   for (let n = 1; n <= 3 * Number(GLOPPER_ROUNDS); n += 1) {
-    const names = noticed(project.root, () => {
+    const names = await noticed(project.root, () => {
       project.change();
     });
     taken(told, names);

@@ -3,8 +3,9 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { Fingerprints } from './fingerprints.ts';
 import { fingerprint } from './ids.ts';
+import { changeAlone } from './sample-change.ts';
 import { addProject, newProject, put, remove } from './sample.ts';
-import { change, Unread } from './save.ts';
+import { Unread } from './save.ts';
 
 const root = newProject();
 const cream = join(root, 'elsewhere/cream.txt');
@@ -20,7 +21,7 @@ test('nothing is saved, and nothing refused, before the large files of a change 
   const fingerprints = new Fingerprints(0);
   const marks: string[] = [];
   const copy = () =>
-    change(
+    changeAlone(
       root,
       (all) => {
         marks.push(all.fingerprint(cream));
@@ -28,19 +29,19 @@ test('nothing is saved, and nothing refused, before the large files of a change 
       },
       fingerprints,
     );
-  expect(copy).toThrow(Unread);
+  await expect(copy).rejects.toThrow(Unread);
   const refuse = () =>
-    change(
+    changeAlone(
       root,
       (all) => {
         throw new Error(`Not ${all.fingerprint(cream)}`);
       },
       fingerprints,
     );
-  expect(refuse).toThrow(Unread);
+  await expect(refuse).rejects.toThrow(Unread);
   expect(existsSync(join(root, 'art/lantern'))).toBe(false);
   await fingerprints.read();
-  expect(copy()).toBe('art/lantern/cream.txt');
+  expect(await copy()).toBe('art/lantern/cream.txt');
   expect(marks).toEqual(['', fingerprint(cream)]);
-  expect(refuse).toThrow(`Not ${fingerprint(cream)}`);
+  await expect(refuse).rejects.toThrow(`Not ${fingerprint(cream)}`);
 });

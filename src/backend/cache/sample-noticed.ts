@@ -13,9 +13,9 @@ const there = (root: string) =>
     }),
   );
 
-export function noticed(root: string, work: () => void): Names {
+export async function noticed(root: string, work: () => void | Promise<void>): Promise<Names> {
   const before = there(root);
-  work();
+  await work();
   const now = there(root);
   const others = [...new Set([...before.keys(), ...now.keys()])].filter(
     (place) => before.get(place)?.ino !== now.get(place)?.ino || before.get(place)?.says !== now.get(place)?.says,

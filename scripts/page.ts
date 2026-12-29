@@ -19,8 +19,8 @@ const COPIED = ['cnbdxt8tkp', 'pv6jdpgpn2'];
 const HOUR = 3_600_000;
 
 const count = Number(process.argv[2] ?? 0);
-const { root, home, finds, remove } = copyExample();
-beOn(home, () => ({ id: 'mnq2whrbbs', name: 'Theo', color: 'teal' }));
+const { root, home, finds, remove } = await copyExample();
+await beOn(home, () => ({ id: 'mnq2whrbbs', name: 'Theo', color: 'teal' }));
 const here = new Here([{ id: PROJECT, folder: root }], finds, home);
 await here.look(PROJECT);
 

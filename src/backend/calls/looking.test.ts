@@ -5,8 +5,8 @@ import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { noticed } from '#backend/cache/sample-noticed.ts';
 import { everything, RandomProject } from '#backend/cache/sample.ts';
 import { takeIn } from '#backend/cache/take-in.ts';
+import { changeAlone } from '#backend/files/sample-change.ts';
 import { fill, put, remove, taskNamed } from '#backend/files/sample.ts';
-import { change } from '#backend/files/save.ts';
 import { Looking } from './looking.ts';
 
 /** The same as in the test of `takeIn`. */
@@ -26,8 +26,8 @@ async function changeDuring(looking: Looking, look: Promise<unknown>): Promise<v
   const heard: Promise<unknown>[] = [ends];
   for (let n = 0; n < 40 && going.size > 0; n += 1) {
     await turns(n % 4);
-    const names = noticed(root, () => {
-      change(root, (all) => all.record(taskNamed(`Rye ${n}`), { what: 'created', to: 'to-do' }));
+    const names = await noticed(root, async () => {
+      await changeAlone(root, (all) => all.record(taskNamed(`Rye ${n}`), { what: 'created', to: 'to-do' }));
       made.change();
     });
     const tell = async () => {

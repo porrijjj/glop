@@ -22,14 +22,11 @@ export class ListAtHome<Of> {
 
   changed = (home: string): number => this.#file.changed(home);
 
-  change(home: string, work: (before: readonly Of[]) => readonly Of[]): readonly Of[] {
-    const now = this.#file.change(home, (all) => ({ [this.#called]: work(all?.[this.#called] ?? []) }));
-    return now[this.#called] ?? [];
-  }
-
-  /** The same while everything else goes on. */
-  async changeAside(home: string, work: (before: readonly Of[]) => Promise<readonly Of[]>): Promise<readonly Of[]> {
-    const now = await this.#file.changeAside(home, async (all) => ({
+  async change(
+    home: string,
+    work: (before: readonly Of[]) => readonly Of[] | Promise<readonly Of[]>,
+  ): Promise<readonly Of[]> {
+    const now = await this.#file.change(home, async (all) => ({
       [this.#called]: await work(all?.[this.#called] ?? []),
     }));
     return now[this.#called] ?? [];

@@ -49,6 +49,6 @@ export const libraries: Readonly<Record<string, Own>> = {
       gives: z.null(),
     }),
     does: ({ terminal, takes }) =>
-      Promise.try(() => `Removed ${removeLibrary(terminal.home, address.parse(takes).address)}`),
+      removeLibrary(terminal.home, address.parse(takes).address).then((one) => `Removed ${one}`),
   },
 };

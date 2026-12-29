@@ -87,12 +87,12 @@ test('me is whoever asks, in a tab and in every filter for a user', async () => 
       [eggs, lantern].map(async ({ id }) => (await asking.find({ tab: 'mine/own', records: [id], ...asked })).count),
     );
   const be = (id: string, name: string) => beOn(root, () => ({ id, name, color: 'teal' }));
-  be(ANN, 'Ann');
+  await be(ANN, 'Ann');
   expect([await own(), await own({ me: 'Bo' })]).toEqual([
     [1, 1],
     [0, 1],
   ]);
-  be(bo, 'Bo');
+  await be(bo, 'Bo');
   expect(await own()).toEqual([0, 1]);
 
   const log = async (...assignee: string[]) => (await asking.find({ tab: 'mine/log', filters: { assignee } })).count;
@@ -116,7 +116,7 @@ test('a tab can start with filters that leave records out, until somebody filter
   const tabs = Object.entries({ open, twice }).map(([id, picked]) => ({ id, name: id, data: 'work', picked }));
   put(root, 'glopper/pages.json', JSON.stringify({ format: 1, pages: [{ id: 'mine', name: 'Mine', tabs }] }));
   await here.look('bakery');
-  beOn(root, () => ({ id: ANN, name: 'Ann', color: 'teal' }));
+  await beOn(root, () => ({ id: ANN, name: 'Ann', color: 'teal' }));
   const bo = (await asking.add({ type: 'user', name: 'Bo', userType: 'person' })).row.id;
   const task = async (name: string, assignee: string | null, status: string) =>
     (await asking.add({ type: 'task', name, status, properties: { 'requested-by': 'Ann', assignee } })).row.id;

@@ -94,10 +94,10 @@ export function prepared(
     work: async () => {
       const mark = markOf(extension);
       if (isDone()) return mark;
-      forget(home, folder); // since half of it could be done
+      await forget(home, folder); // since half of it could be done
       if (mark === undefined) return mark;
       await runSteps(home, extension, world);
-      remember(home, folder, mark);
+      await remember(home, folder, mark);
       return mark;
     },
   });

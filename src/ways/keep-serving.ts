@@ -52,13 +52,13 @@ function abandoned(isWatched: () => boolean, rest: number): Promise<void> {
  * Starts it where a page would look for it, or somewhere else when another program is there. None when a Glopper is.
  */
 async function started(here: Here, home: string, options: Omit<Parameters<typeof serve>[1], keyof Serving>) {
-  for (let at = servingOn(home); ;)
+  for (let at = await servingOn(home); ;)
     try {
       return await serve(here, { ...options, ...at });
     } catch (error) {
       if (!isTaken(error)) throw error;
       if (await tell(at, 'open')) return null;
-      at = servingElsewhere(home, at);
+      at = await servingElsewhere(home, at);
     }
 }
 

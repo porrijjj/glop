@@ -33,8 +33,8 @@ export function triedYou(home: string): { readonly you?: You | undefined; readon
 export const knownOn = (home: string): readonly You[] => everybody(you.read(home));
 
 /** Remembers what `work` makes of whoever it was before. */
-export function beOn(home: string, work: (before: You | undefined) => You): You {
-  const { others: _, ...now } = you.change(home, (before) => {
+export async function beOn(home: string, work: (before: You | undefined) => You): Promise<You> {
+  const { others: _, ...now } = await you.change(home, (before) => {
     const known = everybody(before);
     const next = work(known[0]);
     return { ...next, others: known.filter((one) => one.id !== next.id) };
