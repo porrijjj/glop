@@ -1,6 +1,6 @@
 /** Every view of records stands on this. It draws only the rows near the screen, and keeps the place when they change. */
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { use, useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { use, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   AT_ONCE,
   movedBetween,
@@ -17,7 +17,7 @@ import {
 import { untilLeft } from '#page/data/memory.ts';
 import { RoomContext } from '#page/pieces/room.tsx';
 import type { Shown } from './facts.tsx';
-import { useGoTo, type Spot, type Virtual } from './go-to.ts';
+import { topOf, useGoTo, type Spot, type Virtual } from './go-to.ts';
 import { useShown } from './record.tsx';
 import { follow, isSplit, layRows, nameRows, stretches, type Row, type Rows } from './rows.ts';
 
@@ -68,7 +68,7 @@ export function Lines({ list, under, across = 1, heading, row: draw, heights, sp
   const { lineAt, names, about } = useLines(list.found, near);
   const shown = useShown()(names);
   const { virtual, above } = useRows({ list, under, rows, count, across, heights, lineAt, box });
-  const isHere = useCallback((index: number) => !linesOf(rows.row(index), lineAt).includes(undefined), [rows, lineAt]);
+  const isHere = (index: number) => !linesOf(rows.row(index), lineAt).includes(undefined);
   useGoTo({ spot, rows, virtual, isHere, box });
 
   const drawn = virtual.getVirtualItems();
@@ -254,9 +254,6 @@ function useNames(rows: Rows, top: Screen['top'], found: Found | undefined) {
   setNamed({ rows, found, names });
   return names.nameOf;
 }
-
-const topOf = (room: HTMLElement, box: HTMLElement) =>
-  box.getBoundingClientRect().top - room.getBoundingClientRect().top + room.scrollTop;
 
 /** How much there is between the top of what scrolls and this box. It changes with the size of anything around it. */
 function useAbove(room: HTMLElement | null, box: Laid['box']) {

@@ -1,6 +1,6 @@
 /** Brings what somebody has to see in a list onto the screen. */
 import type { Virtualizer } from '@tanstack/react-virtual';
-import { use, useLayoutEffect, useRef, useState } from 'react';
+import { use, useEffect, useLayoutEffect, useRef } from 'react';
 import { RoomContext } from '#page/pieces/room.tsx';
 import type { Rows } from './rows.ts';
 
@@ -21,37 +21,53 @@ interface Going {
   box: { readonly current: HTMLElement | null };
 }
 
-/** Brings its row to the middle of the screen, unless it is there already, and then what is marked in it. Once for each. */
+/** Whatever somebody does with the page. */
+const ACTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+
+/**
+ * Brings what is marked in its row to the middle of the screen, unless it is there already. How high all above it is only
+ * shows once that is drawn, and it can come later, so this stays with it until somebody does something.
+ */
 export function useGoTo({ spot, rows, virtual, isHere, box }: Going) {
   const room = use(RoomContext);
-  const seen = useRef<Spot>(null);
-  const [reached, setReached] = useState<Spot>();
-  const ended = useRef<Spot>(null);
+  const next = useRef<Spot>(null);
   useLayoutEffect(() => {
-    if (!spot) seen.current = null; // so it can be asked for again
-    const index = room && spot && spot !== seen.current ? rows.indexOf(spot.under, spot.at) : null;
-    if (index === null || !spot) return;
-    seen.current = spot;
-    const { start, end } = virtual.measurementsCache[index] ?? { start: 0, end: 0 };
-    const top = virtual.scrollOffset ?? 0;
-    const middle = (start + end) / 2;
-    const onSettled = (isThere: boolean) => {
-      if (isThere) setReached(spot);
+    next.current = spot ?? next.current;
+  }, [spot]);
+  useEffect(() => {
+    const leave = () => {
+      next.current = null;
     };
-    if (middle < top || middle > top + (virtual.scrollRect?.height ?? 0)) {
-      virtual.scrollToIndex(index, { align: 'center', onSettled });
-    } else onSettled(true);
-  }, [room, spot, rows, virtual]);
-
-  // What it holds comes a moment later, and can be higher than the screen, such as a comment with many replies
+    for (const act of ACTS) addEventListener(act, leave, { capture: true, passive: true });
+    return () => {
+      for (const act of ACTS) removeEventListener(act, leave, { capture: true });
+    };
+  }, []);
+  // Each time something is drawn, since anything above it can have got another height
   useLayoutEffect(() => {
-    const index = room && reached && reached !== ended.current ? rows.indexOf(reached.under, reached.at) : null;
-    if (index === null || !room || !reached || !isHere(index)) return;
-    ended.current = reached;
-    const marked = box.current?.querySelector(`[data-index="${index}"] [aria-current]`);
-    if (marked) bringIn(marked, room);
-  }, [room, reached, rows, isHere, box]);
+    const { current: to } = next;
+    const { current: list } = box;
+    const index = to && rows.indexOf(to.under, to.at);
+    if (index === null || !room || !list) return;
+    const row = list.querySelector(`[data-index="${index}"]`);
+    if (!row) {
+      const start = (at: number) => virtual.measurementsCache[at]?.start ?? 0;
+      room.scrollTo({ top: topOf(room, list) + start(index) - start(0) - room.clientHeight / 2 });
+    } else if (isHere(index)) {
+      bringIn(row.querySelector('[aria-current]') ?? row, room);
+    } else return;
+    tell(virtual, room);
+  });
 }
+
+/** The browser says it only later, and until then a row that gets another height would move everything back. */
+function tell(virtual: Virtual, room: HTMLElement) {
+  virtual.scrollOffset = room.scrollTop;
+}
+
+/** How far down something is in what scrolls around it. */
+export const topOf = (room: HTMLElement, box: HTMLElement) =>
+  box.getBoundingClientRect().top - room.getBoundingClientRect().top + room.scrollTop;
 
 /** Only when it isn't on the screen, and always with the start of what is higher than that. */
 function bringIn(marked: Element, room: HTMLElement) {
