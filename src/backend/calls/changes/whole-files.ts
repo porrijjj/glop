@@ -6,6 +6,7 @@ import { lacking } from '#backend/files/needed.ts';
 import { lostEvidence } from '#backend/rules/disk.ts';
 import { attachedTo, evidenceIn, withoutLinks } from '#backend/rules/files.ts';
 import type { StepWorkflow } from '#backend/rules/step.ts';
+import { resultsFor, validationsFor } from '#backend/rules/validations.ts';
 import type { StepHere } from './step-called.ts';
 
 /** Whatever a file needs to show all that is in it has to be attached too. */
@@ -15,8 +16,10 @@ export function refuseWithoutOthers(now: Now, { step, saved: { folder = '' } }: 
   if (lacks.length > 0) throw new Refused(lacks.join('\n'));
 }
 
-/** Whoever finishes a step counts on what its results show, so that has to be what somebody recorded. */
-export function refuseLost({ work, saved: { folder = '' }, look }: StepHere, { step, results }: StepWorkflow): void {
+/** Whoever finishes a step counts on what the results that apply today show, so that has to be what somebody recorded. */
+export function refuseLost({ type, work, saved: { folder = '' }, look }: StepHere, found: StepWorkflow): void {
+  const { step } = found;
+  const results = resultsFor(validationsFor(type, work, step), found.results);
   if (evidenceIn(results).length === 0) return;
   const lost = lostEvidence(results, lookFor({ ...work, steps: [{ ...step, results }] }, folder, { look }));
   if (lost.length > 0)

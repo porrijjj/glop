@@ -27,5 +27,5 @@ export function files(one: { extension: Extension; asset: StagedWork; disk: Read
   const type = stagedTypesOf(one.extension).get(one.asset.type);
   if (!type) throw new Error(`No case may have an asset type that isn't there, such as ${one.asset.type}`);
   const found = Object.entries(one.disk).flatMap(([path, file]) => (file ? [[path, file] as const] : []));
-  return fileProblems(workflowOf(type, one.asset, []), new Map(found));
+  return fileProblems({ type, work: one.asset }, workflowOf(type, one.asset, []), new Map(found));
 }
