@@ -1,7 +1,8 @@
 /** Makes what the app has beside Glopper itself: its icon, the programs of its command and what its installer needs. */
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { colorIn, OF_SMALL_WINDOW } from './named-colors.ts';
 import { versionOf } from '#ways/command/itself.ts';
 import { icon } from './icon.ts';
 import { putNode } from './node.ts';
@@ -25,7 +26,19 @@ function compile(source: string, program: string, ...more: readonly string[]): v
 export async function fill(from?: string): Promise<void> {
   mkdirSync(BESIDE);
   writeFileSync(join(BESIDE, ICON), await icon());
-  writeFileSync(join(BESIDE, 'says.nsh'), `!define GLOPPER_SAYS "${versionOf(from)}"\n`);
+  const css = readFileSync(join(import.meta.dirname, '../src/page/style.css'), 'utf8');
+  const colors = OF_SMALL_WINDOW.map((name) => colorIn(css, name));
+  const says = {
+    GLOPPER_SAYS: versionOf(from),
+    GLOPPER_LIGHT: colors.map(([light]) => light).join(' '),
+    GLOPPER_DARK: colors.map(([, dark]) => dark).join(' '),
+  };
+  writeFileSync(
+    join(BESIDE, 'says.nsh'),
+    Object.entries(says)
+      .map(([name, value]) => `!define ${name} "${value}"\n`)
+      .join(''),
+  );
   await putNode(BESIDE);
   compile('command.cs', 'glopper.exe');
   compile('on-path.cs', 'on-path.exe');

@@ -1,10 +1,13 @@
 // The small window that says that Glopper is updating, while Glopper itself is closed and its files are replaced. The app
 // starts it from a copy, so nothing holds the files of the app:
 //
-//     updating.exe GLOPPER ID X Y SCALE GROUND LINE INK SOFT
+//     updating.exe GLOPPER ID GROUND LINE INK SOFT X Y SCALE
+//     updating.exe GLOPPER ID GROUND LINE INK SOFT INSTALLER
 //
 // GLOPPER is the program that opens again, ID the name by which Windows knows the app, and X and Y the middle of the window.
-// It shows once it reads a line, so it can be there at the very moment the app closes, and never does when there is none.
+// It shows once it reads a line with the process of the installer, so it can be there at the very moment the app closes, and
+// never does when there is none. The installer starts it the second way when Glopper is closed already, and then it shows
+// right away in the middle of the main screen.
 using System;
 using System.Diagnostics;
 using System.Drawing;
@@ -23,7 +26,7 @@ class Updating : Form {
   const string Title = "Updating Glopper\u2026"; // by which the installer finds it
   const string Says = "It will reopen automatically.";
   const int Often = 100;
-  const int Longest = 120000; // when nothing opens at all
+  const int Longest = 120000; // after the end of the installer, when nothing opens at all
   const int Largest = 256; // of the pictures in the icon
   const int Shadow = 0x20000; // CS_DROPSHADOW
   const TextFormatFlags Plain = TextFormatFlags.NoPadding;
@@ -101,17 +104,42 @@ class Updating : Form {
     });
   }
 
+  static Point MiddleOfMainScreen() {
+    Rectangle all = Screen.PrimaryScreen.WorkingArea;
+    return new Point(all.X + all.Width / 2, all.Y + all.Height / 2);
+  }
+
+  static float ScaleOfMainScreen() {
+    using (Graphics screen = Graphics.FromHwnd(IntPtr.Zero)) return screen.DpiX / 96;
+  }
+
+  // None when it has ended already, or nobody knows it
+  static Process Running(string id) {
+    try {
+      return Process.GetProcessById(int.Parse(id));
+    } catch (Exception) {
+      return null;
+    }
+  }
+
   static void Main(string[] words) {
+    Environment.CurrentDirectory = AppDomain.CurrentDomain.BaseDirectory; // or nobody could remove the one it was started in
     SetProcessDpiAwarenessContext(EachScreen);
     SetCurrentProcessExplicitAppUserModelID(words[1]); // so it stands where Glopper was in the taskbar
-    var middle = new Point(int.Parse(words[2]), int.Parse(words[3]));
-    float scale = float.Parse(words[4], CultureInfo.InvariantCulture);
-    var window = new Updating(middle, scale, words.Skip(5).Select(ColorTranslator.FromHtml).ToArray());
-    if (Console.ReadLine() == null) return;
-    var began = Stopwatch.StartNew();
+    Color[] colors = words.Skip(2).Take(4).Select(ColorTranslator.FromHtml).ToArray();
+    string[] rest = words.Skip(6).ToArray();
+    bool isByInstaller = rest.Length == 1;
+    Point middle = isByInstaller ? MiddleOfMainScreen() : new Point(int.Parse(rest[0]), int.Parse(rest[1]));
+    float scale = isByInstaller ? ScaleOfMainScreen() : float.Parse(rest[2], CultureInfo.InvariantCulture);
+    var window = new Updating(middle, scale, colors);
+    string id = isByInstaller ? rest[0] : Console.ReadLine();
+    if (id == null) return;
+    Process installer = Running(id);
+    var idle = Stopwatch.StartNew();
     var timer = new Timer { Interval = Often };
     timer.Tick += (_, __) => {
-      if (began.ElapsedMilliseconds > Longest || HasWindow(words[0])) window.Close();
+      if (installer != null && !installer.HasExited) idle.Restart();
+      if (idle.ElapsedMilliseconds > Longest || HasWindow(words[0])) window.Close();
     };
     timer.Start();
     Application.Run(window);

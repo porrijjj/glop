@@ -96,6 +96,7 @@ const mayImport = {
     '#page/style.css?raw',
     '#scripts/home.ts',
     '#scripts/made.ts',
+    '#scripts/named-colors.ts',
     '#ways/**',
     'electron',
     'electron-updater',

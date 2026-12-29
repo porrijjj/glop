@@ -11,6 +11,8 @@ export interface Update {
   readonly why?: string;
   /** The last one that somebody wanted, when it could not be installed, and why. */
   readonly stopped?: { readonly version: string; readonly why: string };
+  /** Whether it is being installed right now, also when this page is newer than the click that began it. */
+  readonly isGoingOn?: boolean;
 }
 
 /** What would be lost if the page went now. */
