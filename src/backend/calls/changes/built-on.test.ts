@@ -174,3 +174,15 @@ test('nobody can find anything out about an earlier file that is gone, unless th
   );
   expect((await asking.result({ ...found, revision, validation: 'closed' })).isNew).toBe(true);
 });
+
+test('a review that waits for an earlier step says that it comes back, and does', async () => {
+  const { name, root, asking, working, progress, make } = await newFox();
+  await make('sketch', 'Fox');
+  put(root, 'art/fox/shape.txt', 'Clay');
+  const shape = { name, stage: 'shape' };
+  const revision = await working.send(shape, ['art/fox/shape.txt']);
+  await asking.move({ name, stage: 'sketch', status: 'in progress', note: 'No tail', by: 'Theo' });
+  await expect(working.review(shape, revision, 'needs changes')).rejects.toThrow(/waiting for sketch\. .*In review/u);
+  await make('sketch', 'Fox with a tail');
+  expect(await progress()).toMatchObject({ shape: 'in review' });
+});

@@ -11,13 +11,20 @@ import { type StepHere, waitingFor } from './step-called.ts';
 
 const nameOf = (progress: string) => definitions.workflow_progress.find(({ id }) => id === progress)?.name ?? progress;
 
+const comesBack = (waiting: readonly string[]) =>
+  `. It returns to In review once ${waiting.length > 1 ? 'those steps are' : 'that step is'} Done, and can be reviewed then`;
+
 /** `looked` is the revision that a reviewer looked at. */
 export function refuseUnset(own: StepHere, setting: Setting, setter: OwnSetter, looked: string | undefined): void {
   const { found, to, name, isReview, overridden = {} } = setting;
   const { type, work, title, step } = own;
   const asked: Asked = { type, work, found, gone: goneOf(own), overridden: Object.keys(overridden) };
   const words: Partial<Record<Obstacle, () => string[]>> = {
-    'is waiting': () => [waitingFor(own, step, found.waiting)],
+    // Somebody who reopens an earlier step during a review would otherwise think that the review is lost
+    'is waiting': () => [
+      waitingFor(own, step, found.waiting) +
+        (isReview && step.status?.to === 'in review' ? comesBack(found.waiting) : ''),
+    ],
     'is not in review': () => [
       `It is ${nameOf(found.workflowProgress)}. ${
         found.workflowProgress === 'done' ? 'Set it to In progress with a note instead' : 'Set it to In review first'
