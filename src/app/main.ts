@@ -40,9 +40,9 @@ function begin(): void {
   letAsk(home, window);
   const glopper = new Keeper(home);
   const close = closeOnceKept(window, home, glopper);
-  leaveAtEnd(glopper);
   const before = keepUpdated({ home, window, close, stopped: typeof stopped === 'string' ? stopped : undefined });
-  const show = shownBy(window, home, glopper);
+  const { show, keep } = shownBy(window, home, glopper);
+  leaveAtEnd(glopper, keep);
   app.on('window-all-closed', () => {
     app.quit();
   });
