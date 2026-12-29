@@ -1,6 +1,5 @@
-/** What somebody chose for the page on this computer: how it looks, and the emoji they have at hand. */
+/** The emoji that somebody has at hand on this computer. */
 import { changeEmoji, emojiOn, type UsedEmoji } from '#backend/files/emoji.ts';
-import { themeOn } from '#backend/files/settings.ts';
 import { QUICK } from '#calls/projects.ts';
 import type { All, Does } from './does.ts';
 import type { Given } from '#calls/call.ts';
@@ -17,10 +16,7 @@ function shown({ quick = [...QUICK], used = [], tone }: UsedEmoji): AtHand {
   return { quick, often: often.map(([one]) => one), tone: tone ?? null };
 }
 
-export const chosenOn = (home: string): { theme: ReturnType<typeof themeOn>; emoji: AtHand } => ({
-  theme: themeOn(home),
-  emoji: shown(emojiOn(home)),
-});
+export const atHand = (home: string): AtHand => shown(emojiOn(home));
 
 export const emoji: Does<'change'>['emoji'] = ({ home }, { quick, used, tone }) =>
   Promise.try(() => {

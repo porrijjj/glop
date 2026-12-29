@@ -26,9 +26,8 @@ contextBridge.exposeInMainWorld('glopper', {
     if (navigator.userActivation.isActive) await ipcRenderer.invoke(RESTART, first === undefined ? [] : await first);
   },
   unfinished: () => ipcRenderer.invoke(UNFINISHED),
-  // It waits, since the window decides right after this whether the page can go
   unkept: (what) => {
-    ipcRenderer.sendSync(UNKEPT, what);
+    ipcRenderer.send(UNKEPT, what);
   },
 } satisfies App);
 addEventListener('resize', () => {

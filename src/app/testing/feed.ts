@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage } from 'node:http';
 import { join } from 'node:path';
-import { spawn } from '#backend/calls/at-home.ts';
+import { spawn } from '#ways/for-app.ts';
 
 const { env } = process;
 

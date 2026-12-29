@@ -3,8 +3,8 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, test } from 'vitest';
-import { endAll, start, updates } from './driven.ts';
-import { feed, FROM } from './feed.ts';
+import { endAll, start, updates } from './testing/driven.ts';
+import { feed, FROM } from './testing/feed.ts';
 
 const home = mkdtempSync(join(tmpdir(), 'glopper-'));
 afterEach(endAll);

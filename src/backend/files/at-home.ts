@@ -2,7 +2,7 @@
  * What Glopper remembers for somebody on this computer, whatever the project. It is in their own folder, and nobody
  * else can read it.
  */
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, promises, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, parse } from 'node:path';
 import { flush } from './flushed.ts';
 import { type Format, read, Unreadable, written } from './json.ts';
@@ -33,10 +33,25 @@ export class AtHome<Of> {
     try {
       return read(this.#format, readFileSync(file, 'utf8'), () => {});
     } catch (error) {
-      const why = error instanceof Unreadable ? error.message.replaceAll('\n', ', ') : String(error);
-      const isBroken = error instanceof Unreadable && error.format === undefined;
-      throw new Unreadable(`Could not read ${file}: ${why}${isBroken ? `. ${this.#advice}` : ''}`, { cause: error });
+      throw this.#unreadable(file, error);
     }
+  }
+
+  /** The same while everything else goes on. */
+  async readAside(home: string): Promise<Of | undefined> {
+    const file = join(home, MADE, this.#name);
+    try {
+      return read(this.#format, await promises.readFile(file, 'utf8'), () => {});
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined;
+      throw this.#unreadable(file, error);
+    }
+  }
+
+  #unreadable(file: string, error: unknown): Unreadable {
+    const why = error instanceof Unreadable ? error.message.replaceAll('\n', ', ') : String(error);
+    const isBroken = error instanceof Unreadable && error.format === undefined;
+    return new Unreadable(`Could not read ${file}: ${why}${isBroken ? `. ${this.#advice}` : ''}`, { cause: error });
   }
 
   /** The same for what can go on without it. `why` is set when nobody can read it. */

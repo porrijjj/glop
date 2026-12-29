@@ -1,33 +1,25 @@
 /** Remembers where somebody is in the app, so that it opens there the next time. */
 import type { BrowserWindow } from 'electron';
-import { isProject, keepPlace, knownOn, lastPlaceOn } from '#backend/calls/at-home.ts';
-import { isOurs } from './ours.ts';
+import { z } from 'zod';
+import type { Keeper } from './keeping.ts';
+import { ownFile, saveOwn } from './own-files.ts';
 
 /** Somebody can go through a list with a key held down, so it is saved only this often. */
 const OFTEN = 500;
 
-/** A project, and the place in it as the address says that. */
-interface Place {
-  readonly folder?: string | undefined;
-  readonly at?: string | undefined;
-}
-
-/** In a project that is gone nobody can go on, so then it is only the one before. */
-function placeOf(home: string, address = '/'): Place {
-  const { search, hash } = new URL(address, 'http://localhost');
-  const id = new URLSearchParams(search).get('project');
-  const all = knownOn(home).saved.filter(({ folder }) => isProject(folder));
-  const last = all.find((one) => one.id === id);
-  return last ? { folder: last.folder, at: hash } : { folder: all[0]?.folder };
-}
+const NAME = 'last-place.json';
+const FORMAT = 1;
+/** The address of the page after its port, so what a new version puts into that is here too. */
+const place = z.object({ format: z.literal(FORMAT), address: z.string() });
 
 interface LastPlace {
-  readonly now: () => Place;
+  /** None before the first time. */
+  readonly now: () => Promise<string | undefined>;
   /** Saves it unless it is already, while the window goes on. */
   readonly save: () => Promise<void>;
 }
 
-export function rememberPlace({ webContents: page }: BrowserWindow, home: string): LastPlace {
+export function rememberPlace({ webContents: page }: BrowserWindow, glopper: Keeper): LastPlace {
   let now: string | undefined;
   let kept: string | undefined;
   let waiting: NodeJS.Timeout | undefined;
@@ -35,7 +27,7 @@ export function rememberPlace({ webContents: page }: BrowserWindow, home: string
   const keep = async () => {
     if (now === undefined || now === kept) return;
     const address = now;
-    await keepPlace(home, address);
+    await saveOwn(NAME, { format: FORMAT, address });
     kept = address;
   };
   /** One after the other, so that the last one stays. */
@@ -45,7 +37,7 @@ export function rememberPlace({ webContents: page }: BrowserWindow, home: string
   };
   const go = (address: string) => {
     const { pathname, search, hash } = new URL(address);
-    if (!isOurs(home, address) || pathname !== '/') return;
+    if (!glopper.wasAt(address) || pathname !== '/') return;
     now = search + hash;
     waiting ??= setTimeout(() => {
       waiting = undefined;
@@ -58,5 +50,5 @@ export function rememberPlace({ webContents: page }: BrowserWindow, home: string
   page.on('did-navigate-in-page', (_, address, isWhole) => {
     if (isWhole) go(address);
   });
-  return { now: () => placeOf(home, now ?? lastPlaceOn(home)), save };
+  return { now: async () => now ?? (await ownFile(NAME, place))?.address, save };
 }

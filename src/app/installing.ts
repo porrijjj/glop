@@ -1,11 +1,11 @@
 /** Runs the installer of an update, and closes Glopper once that needs it. */
-import { existsSync } from 'node:fs';
 import { mkdir, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 import type { BrowserWindow } from 'electron';
-import { spawn } from '#backend/calls/at-home.ts';
+import { spawn } from '#ways/for-app.ts';
 import { type Before, leaveBefore } from './before.ts';
+import { isThere } from './own-files.ts';
 import { smallWindow } from './small-window.ts';
 
 export interface Closing {
@@ -49,7 +49,7 @@ function run(file: string) {
 export async function install({ window, close }: Closing, file: string, before: Before) {
   const folder = dirname(file);
   const [ready, stays] = [join(folder, READY), join(folder, STAYS)];
-  let small: ReturnType<typeof smallWindow> | undefined;
+  let small: Awaited<ReturnType<typeof smallWindow>> | undefined;
   let installer: ReturnType<typeof run> | undefined;
   // Also when somebody closes it before the installer is ready, which then goes on
   const closed = () => {
@@ -60,10 +60,11 @@ export async function install({ window, close }: Closing, file: string, before: 
   window.once('closed', closed);
   try {
     await Promise.all([ready, stays].map(take));
-    small = smallWindow(window, folder);
+    small = await smallWindow(window, folder);
+    if (window.isDestroyed()) return null; // somebody closed it, so nothing has begun yet
     installer = run(file);
     const { ended } = installer;
-    while (ended() === undefined && !existsSync(ready) && !window.isDestroyed()) await pause(PAUSE);
+    while (ended() === undefined && !(await isThere(ready)) && !window.isDestroyed()) await pause(PAUSE);
     if (window.isDestroyed()) return null;
     const code = ended();
     if (code !== undefined) return code === NO_ROOM ? 'room' : 'unknown';

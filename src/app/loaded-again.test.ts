@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, test } from 'vitest';
-import { command, endAll, start } from './driven.ts';
+import { command, endAll, start } from './testing/driven.ts';
 
 const home = mkdtempSync(join(tmpdir(), 'glopper-'));
 const project = join(home, 'Bakery');

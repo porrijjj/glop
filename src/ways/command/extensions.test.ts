@@ -31,7 +31,7 @@ const get = (address: string) => {
   return file ? Promise.resolve(file) : Promise.reject(new Error(`Nobody expected ${address}`));
 };
 const finds = () => ({ ...INSTALLED(), extensions: findExtensions(home)(), types: [] });
-const programs = { page: '', start: () => {}, browse: () => Promise.resolve(false) };
+const programs = { page: '', start: () => Promise.resolve(), browse: () => Promise.resolve(false) };
 /** What happens while a program runs. */
 let begin: () => Promise<unknown> = () => Promise.resolve();
 const starts = async (program: string) => {

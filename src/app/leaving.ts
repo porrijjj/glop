@@ -2,11 +2,9 @@
 import { setTimeout as pause } from 'node:timers/promises';
 import { app, type BrowserWindow, dialog, ipcMain, type MessageBoxSyncOptions } from 'electron';
 import { z } from 'zod';
-import { servingOn } from '#backend/calls/at-home.ts';
-import { tell } from '#ways/tell.ts';
+import { servedOn, tell } from '#ways/for-app.ts';
 import { UNKEPT } from './bridge.ts';
 import type { Keeper } from './keeping.ts';
-import { isPage } from './ours.ts';
 
 /** For how long it waits until Glopper has heard it. */
 const PATIENCE = 1000;
@@ -15,7 +13,7 @@ const PATIENCE = 1000;
  * Tells Glopper, which would go on for a while, and nobody could move, delete or replace the folder of the app. It also waits
  * for `keep`, so that everything of its own is on the disk.
  */
-export function leaveAtEnd(glopper: Keeper, keep: () => Promise<void>): void {
+export function leaveAtEnd(glopper: Keeper, keep: () => Promise<unknown>): void {
   let isLeaving = false;
   let isOver = false;
   const leave = async () => {
@@ -100,7 +98,7 @@ async function closing(window: BrowserWindow, glopper: Keeper, said: () => Why |
  * The page doesn't want to go while Glopper doesn't have what somebody wrote there. Gives what closes the window and says
  * whether that worked, since somebody can still keep it open.
  */
-export function closeOnceKept(window: BrowserWindow, home: string, glopper: Keeper): () => Promise<boolean> {
+export function closeOnceKept(window: BrowserWindow, glopper: Keeper): () => Promise<boolean> {
   let isClosing = false;
   let isTrying = false;
   let said: Unkept | undefined;
@@ -113,9 +111,10 @@ export function closeOnceKept(window: BrowserWindow, home: string, glopper: Keep
     else stays?.();
   }
 
-  ipcMain.on(UNKEPT, (event, what: unknown) => {
-    if (isPage(home, event.senderFrame)) said = unkept.safeParse(what).data;
-    event.returnValue = null; // the page waits for it
+  // The window decides right after this whether the page can go, so nothing here may wait. It arrives before that, since a
+  // page has one line for all that it says
+  ipcMain.on(UNKEPT, ({ senderFrame: frame }, what: unknown) => {
+    if (frame !== null && frame.parent === null && glopper.wasAt(frame.origin)) said = unkept.safeParse(what).data;
   });
   window.on('close', () => {
     isClosing = true;
@@ -167,7 +166,8 @@ export async function quitOthers(home: string): Promise<number> {
     await pause(PAUSE);
   }
   try {
-    await tell(servingOn(home), 'end');
+    const serving = await servedOn(home);
+    if (serving) await tell(serving, 'end');
   } catch {
     // Nobody can read where it is. Without the app it ends by itself after a while
   }

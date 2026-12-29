@@ -1,8 +1,8 @@
 /** Opens the page of a project, and starts a Glopper that answers it when there is none. */
-import { closeSync, openSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdir, open } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
-import { isNewerThan, servingOn, spawn } from '#backend/calls/at-home.ts';
+import { isNewerThan, servedOn, spawn } from '#backend/calls/at-home.ts';
 import { Refused } from '#backend/calls/refusal.ts';
 import { type Answered, type Asked, tell } from './tell.ts';
 
@@ -17,7 +17,8 @@ type Asks = Parameters<typeof tell> extends [unknown, ...infer Rest] ? Rest : ne
 export async function onceStarted(home: string, ...asks: Asks): Promise<Answered | undefined> {
   const end = performance.now() + PATIENCE;
   while (performance.now() < end) {
-    const answer = await tell(servingOn(home), ...asks);
+    const serving = await servedOn(home); // none before it has started for the first time
+    const answer = serving && (await tell(serving, ...asks));
     if (answer) return answer;
     await pause(PAUSE);
   }
@@ -25,15 +26,15 @@ export async function onceStarted(home: string, ...asks: Asks): Promise<Answered
 }
 
 /**
- * An address that lets one browser in, once. `asks` says where it leads. Without a folder it is that of no project.
+ * An address that lets one browser in, once. `asks` says where it leads. Without a folder it is the place where somebody was last.
  * `start` starts a Glopper that goes on by itself.
  */
-export async function addressFor(home: string, asks: Asked, start: () => void): Promise<string> {
-  const serving = servingOn(home);
-  const known = await tell(serving, 'open', asks);
+export async function addressFor(home: string, asks: Asked, start: () => Promise<void>): Promise<string> {
+  const serving = await servedOn(home);
+  const known = serving && (await tell(serving, 'open', asks));
   const isOld = known !== undefined && isNewerThan(known.version);
-  if (isOld) await tell(serving, 'end');
-  if (!known || isOld) start();
+  if (serving && isOld) await tell(serving, 'end');
+  if (!known || isOld) await start();
   const answer = known && !isOld ? known : await onceStarted(home, 'open', asks);
   if (!answer)
     throw new Refused(
@@ -51,17 +52,22 @@ const itself = () => [process.execPath, ...process.execArgv, process.argv[1] ?? 
  * Starts `glopper serve` apart from this one. What goes wrong there is in a file, from its last start on. `glopper`
  * starts the command.
  */
-export function startServing(home: string, glopper: readonly [program: string, ...words: string[]] = itself()): void {
+export async function startServing(
+  home: string,
+  glopper: readonly [program: string, ...words: string[]] = itself(),
+): Promise<void> {
   const [program, ...words] = glopper;
-  const log = openSync(join(home, LOG), 'w');
+  const file = join(home, LOG);
+  await mkdir(dirname(file), { recursive: true }); // it isn't there before the first start
+  const log = await open(file, 'w');
   // From the home folder, or nobody could move or delete the one somebody is in
   spawn(program, [...words, 'serve'], {
     cwd: home,
     detached: true,
-    stdio: ['ignore', log, log],
+    stdio: ['ignore', log.fd, log.fd],
     windowsHide: true,
   }).unref();
-  closeSync(log);
+  await log.close();
 }
 
 /** What opens an address in the browser somebody uses, on each system. */

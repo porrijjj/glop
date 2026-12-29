@@ -1,8 +1,8 @@
 import { once } from 'node:events';
 import { afterAll, afterEach, expect, test, vi } from 'vitest';
 import { WebSocket } from 'ws';
-import { servingOn } from '#backend/calls/at-home.ts';
-import { bakery, INSTALLED } from '#backend/calls/sample.ts';
+import { knownOn, servingOn } from '#backend/calls/at-home.ts';
+import { bakery, INSTALLED, newProject, putProject, remove } from '#backend/calls/sample.ts';
 import { keepServing } from './keep-serving.ts';
 import { askAt, cookieFrom } from './sample.ts';
 import { tell } from './tell.ts';
@@ -36,6 +36,13 @@ const start = () =>
 const say = (what: 'open' | 'choose' | 'wait' | 'leave' | 'end', folder?: string) =>
   tell(servingOn(home), what, folder === undefined ? {} : { folder });
 
+/** Where the browser is sent that is let in for whoever was `at` this address. */
+async function placeAt(at: string): Promise<string | undefined> {
+  const opened = await tell(servingOn(home), 'open', { at });
+  const { text } = await askAt(servingOn(home).port, String(opened?.address).replace(/^http:\/\/[^/]*/u, ''));
+  return /;url=http:\/\/[^/]*(?<to>[^"]*)"/u.exec(text)?.groups?.['to'];
+}
+
 test('one Glopper opens the page for every command, and a browser is still let in after a new start', async () => {
   const glopper = await start();
   expect(await start()).toBeNull();
@@ -51,6 +58,26 @@ test('one Glopper opens the page for every command, and a browser is still let i
   expect(await askAt(port, '/', { headers: { cookie } })).toMatchObject({ code: 200, text: 'The page' });
   await say('end');
   await next?.over;
+});
+
+test('the app opens where it was, but only in a project that somebody opened here before', async () => {
+  const glopper = await start();
+  const folders = [newProject(), newProject(), newProject()] as const;
+  const [pier, cafe, never] = folders;
+  for (const folder of folders) putProject(folder, {});
+  try {
+    for (const folder of [pier, cafe]) await say('open', folder);
+    const [last, first] = knownOn(home).saved.map(({ id }) => `/?project=${id}`);
+    expect(await placeAt('')).toBe(last);
+    expect(await placeAt(`/?project=${encodeURIComponent(never)}#/tasks`)).toBe(last);
+    expect(await placeAt(`${first}#/tasks`)).toBe(`${first}#/tasks`);
+    remove(pier);
+    expect(await placeAt(`${first}#/tasks`), 'once it is gone').toBe(last);
+  } finally {
+    folders.forEach(remove);
+    await say('end');
+    await glopper?.over;
+  }
 });
 
 test('whoever waits for its end hears of it only when somebody ended it', async () => {

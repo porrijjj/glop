@@ -1,9 +1,9 @@
 /** The small window that says that Glopper is updating. It takes the place of this one while that is closed. */
-import { copyFileSync } from 'node:fs';
+import { copyFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { app, type BrowserWindow, screen } from 'electron';
-import { spawn } from '#backend/calls/at-home.ts';
 import { APP } from '#scripts/made.ts';
+import { spawn } from '#ways/for-app.ts';
 import { smallWindowColors } from './colors.ts';
 
 const NAME = 'updating.exe';
@@ -21,7 +21,7 @@ const NONE: Small = { show: quiet, drop: quiet };
  * Starts it on the same screen, where nobody sees it yet. `folder` is where a copy of it can lie, since no file of the app
  * may be in use then. An update also works without it, such as on a full disk or when Windows refuses to start it.
  */
-export function smallWindow(window: BrowserWindow, folder: string): Small {
+export async function smallWindow(window: BrowserWindow, folder: string): Promise<Small> {
   if (!window.isVisible()) return NONE; // as in a test
   const { workArea, scaleFactor } = screen.getDisplayMatching(window.getBounds());
   const { x, y, width, height } = screen.dipToScreenRect(null, workArea);
@@ -29,7 +29,7 @@ export function smallWindow(window: BrowserWindow, folder: string): Small {
   const program = join(folder, NAME);
   const words = [app.getPath('exe'), APP, ...smallWindowColors(), ...middle, scaleFactor].map(String);
   try {
-    copyFileSync(join(process.resourcesPath, NAME), program);
+    await copyFile(join(process.resourcesPath, NAME), program);
     const its = spawn(program, words, { cwd: folder, detached: true, stdio: ['pipe', 'ignore', 'ignore'] });
     its.on('error', quiet);
     its.stdin.on('error', quiet);

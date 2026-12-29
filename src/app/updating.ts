@@ -2,16 +2,15 @@
  * Gets a newer Glopper as soon as there is one, and puts it in the place of this one once somebody says so. Whatever goes
  * wrong before that is tried again the next time, without a word to anybody who didn't ask.
  */
-import { existsSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { ipcMain } from 'electron';
-import { VERSION } from '#backend/calls/at-home.ts';
+import { VERSION } from '#ways/for-app.ts';
 import type { Update } from '#calls/app.ts';
-import { before as shape, type Before, takeBefore } from './before.ts';
+import { before as shape, type Before } from './before.ts';
 import { LOOK, RESTART, UNFINISHED, UPDATE } from './bridge.ts';
 import { type Closing, install } from './installing.ts';
 import { isPage } from './ours.ts';
-import { type Download, FROM, isWhole, kept, updater } from './updater.ts';
+import { type Download, dropKept, isWhole, updater } from './updater.ts';
 
 /** The app starts first. */
 const FIRST = 5000;
@@ -33,6 +32,10 @@ interface Asking extends Closing {
   readonly home: string;
   /** What the installer says when it opens this one again. */
   readonly stopped: string | undefined;
+  /** What the app before this one left. */
+  readonly before: Before | undefined;
+  /** Whether it can be updated. */
+  readonly isInstalled: boolean;
 }
 
 const ONLINE = 'Make sure you’re connected to the internet and try again.';
@@ -57,9 +60,10 @@ class Updates {
   #looking: Promise<string | undefined> | undefined;
   #isRestarting = false;
 
-  constructor(its: Its, asking: Asking, before: Before | undefined) {
+  constructor(its: Its, asking: Asking) {
     this.#its = its;
     this.#asking = asking;
+    const { before } = asking;
     if (before && before.version !== VERSION) this.#stopped = { version: before.version, why: whyOf(asking.stopped) };
     its.on('update-available', ({ version }) => {
       if (version !== this.#found?.version) this.#change({ version }); // the one before is deleted
@@ -73,8 +77,7 @@ class Updates {
       this.#stopped = undefined;
       this.#damaged = undefined;
       this.#change(null);
-      const folder = kept();
-      if (folder !== undefined) rm(folder, { recursive: true, force: true }).catch(quiet);
+      void dropKept().catch(quiet);
     });
   }
 
@@ -137,20 +140,24 @@ class Updates {
   }
 }
 
-/** Gives what the app before this one left. */
-export function keepUpdated(asking: Asking): Before | undefined {
-  const before = takeBefore();
-  const updates = existsSync(FROM) ? new Updates(updater(), asking, before) : undefined;
+export function keepUpdated(asking: Asking): void {
+  const updates = asking.isInstalled ? new Updates(updater(), asking) : undefined;
   ipcMain.on(UPDATE, ({ sender, senderFrame }) => {
-    if (updates && isPage(asking.home, senderFrame)) sender.send(UPDATE, updates.said);
+    const tell = async () => {
+      if (updates && (await isPage(asking.home, senderFrame)) && !sender.isDestroyed())
+        sender.send(UPDATE, updates.said);
+    };
+    void tell();
   });
-  ipcMain.handle(LOOK, ({ senderFrame }) => (isPage(asking.home, senderFrame) ? updates?.look() : undefined));
+  ipcMain.handle(LOOK, async ({ senderFrame }) =>
+    (await isPage(asking.home, senderFrame)) ? updates?.look() : undefined,
+  );
   ipcMain.handle(RESTART, async ({ senderFrame }, left: unknown) => {
-    if (isPage(asking.home, senderFrame)) await updates?.restart(shape.shape.unfinished.parse(left));
+    if (await isPage(asking.home, senderFrame)) await updates?.restart(shape.shape.unfinished.parse(left));
   });
-  let unfinished = before?.unfinished ?? [];
-  ipcMain.handle(UNFINISHED, ({ senderFrame }) => {
-    if (!isPage(asking.home, senderFrame)) return [];
+  let unfinished = asking.before?.unfinished ?? [];
+  ipcMain.handle(UNFINISHED, async ({ senderFrame }) => {
+    if (!(await isPage(asking.home, senderFrame))) return [];
     const now = unfinished;
     unfinished = [];
     return now;
@@ -160,5 +167,4 @@ export function keepUpdated(asking: Asking): Before | undefined {
     setTimeout(look, FIRST);
     setInterval(look, EACH);
   }
-  return before;
 }

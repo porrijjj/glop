@@ -1,18 +1,21 @@
 /** Downloads newer versions of Glopper from its releases on GitHub. */
 import { createHash } from 'node:crypto';
-import { createReadStream, readFileSync } from 'node:fs';
+import { open, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { NsisUpdater } from 'electron-updater';
+import { isThere } from './own-files.ts';
 
 /** Where it looks. The build puts this file only into an app that gets installed, so no other one updates itself. */
-export const FROM = join(process.resourcesPath, 'app-update.yml');
+const FROM = join(process.resourcesPath, 'app-update.yml');
+export const isInstalled = (): Promise<boolean> => isThere(FROM);
 
-/** Where it keeps what it downloads, in the folder that the same file names. */
-export function kept(): string | undefined {
-  const folder = /^updaterCacheDirName: ([\w-]+)$/mu.exec(readFileSync(FROM, 'utf8'))?.[1];
+/** Deletes what it has downloaded, in the folder that the same file names. */
+export async function dropKept(): Promise<void> {
+  const folder = /^updaterCacheDirName: ([\w-]+)$/mu.exec(await readFile(FROM, 'utf8'))?.[1];
   const local = process.env['LOCALAPPDATA'];
-  return folder === undefined || local === undefined ? undefined : join(local, folder, 'pending');
+  if (folder !== undefined && local !== undefined)
+    await rm(join(local, folder, 'pending'), { recursive: true, force: true });
 }
 
 /** Otherwise it would make an ID for this computer and tell it with every question. */
@@ -38,7 +41,7 @@ export interface Download {
 export async function isWhole({ file, sha512 }: Download): Promise<boolean> {
   const hash = createHash('sha512');
   try {
-    await pipeline(createReadStream(file), hash);
+    await pipeline((await open(file)).createReadStream(), hash);
   } catch {
     return false;
   }

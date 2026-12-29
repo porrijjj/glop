@@ -8,9 +8,10 @@ export type Theme = z.infer<typeof theme>;
 const settings = new AtHome('settings.json', saved(1, z.strictObject({ theme })));
 
 /** What the system says until somebody chooses one. Nobody has to correct the file to go on. */
-export const themeOn = (home: string): Theme => settings.tried(home).saved?.theme ?? 'system';
+export const themeOn = (home: string): Promise<Theme> =>
+  settings.readAside(home).then(
+    (all) => all?.theme ?? 'system',
+    () => 'system',
+  );
 
 export const setTheme = (home: string, now: Theme): Theme => settings.change(home, () => ({ theme: now })).theme;
-
-/** Another time after each change. */
-export const settingsChanged = (home: string): number => settings.changed(home);

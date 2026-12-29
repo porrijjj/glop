@@ -1,7 +1,6 @@
 /** Shows Glopper in the window, and says why when that doesn't work. */
 import { type BrowserWindow, dialog } from 'electron';
-import { refusalIn } from '#backend/calls/refusal.ts';
-import { addressFor } from '#ways/open.ts';
+import { addressFor, refusalIn } from '#ways/for-app.ts';
 import type { Keeper } from './keeping.ts';
 import { rememberPlace } from './last-place.ts';
 
@@ -13,10 +12,12 @@ const NOBODY = -102;
  * is saved. `glopper` starts one when there is none, and keeps it running.
  */
 export function shownBy(window: BrowserWindow, home: string, glopper: Keeper) {
-  const last = rememberPlace(window, home);
+  const last = rememberPlace(window, glopper);
   const show = async (named?: string): Promise<void> => {
     try {
-      const address = await addressFor(home, named === undefined ? last.now() : { folder: named }, glopper.start);
+      const asks = named === undefined ? { at: await last.now() } : { folder: named };
+      const address = await addressFor(home, asks, glopper.start);
+      glopper.answers(address);
       void glopper.watch();
       // It sends the window on at once, which counts as a failure of the first address
       await window.loadURL(address).catch(() => {});

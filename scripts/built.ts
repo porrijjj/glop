@@ -16,7 +16,5 @@ if (isMainThread)
     page: join(import.meta.dirname, '../page'),
     guides: import.meta.dirname,
     own: join(import.meta.dirname, '../extensions'),
-    start: () => {
-      startServing(home);
-    },
+    start: () => startServing(home),
   });

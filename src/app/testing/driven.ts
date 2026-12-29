@@ -2,12 +2,11 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
-import { servingOn, spawn } from '#backend/calls/at-home.ts';
-import { tell } from '#ways/tell.ts';
+import { servedOn, spawn, tell } from '#ways/for-app.ts';
 import { watch } from './watched.ts';
 
 const { platform, env } = process;
-const packed = join(import.meta.dirname, '../../dist/app/win-unpacked');
+const packed = join(import.meta.dirname, '../../../dist/app/win-unpacked');
 export const program = join(packed, 'glopper.exe');
 export const node = join(packed, 'resources/node.exe');
 /** Says where updates are. Only an installed app has one, so a test takes it away again. */
@@ -52,7 +51,7 @@ export async function command(home: string, folder: string, ...argv: string[]): 
 
 /** Ends the Glopper behind the app as if it had crashed. */
 export async function crash(home: string): Promise<void> {
-  const at = `127.0.0.1:${servingOn(home).port} `;
+  const at = `127.0.0.1:${(await servedOn(home))?.port} `;
   const { stdout } = spawn('netstat', ['-ano', '-p', 'tcp'], { stdio: ['ignore', 'pipe', 'ignore'] });
   const all = (await text(stdout)).split('\n');
   const own = all.find((line) => line.includes(at) && line.includes('LISTENING'));
@@ -71,9 +70,10 @@ export async function endAll(): Promise<void> {
   await Promise.all([...running].map((end) => end()));
   for (const home of homes)
     try {
-      await tell(servingOn(home), 'end');
+      const serving = await servedOn(home); // none when it never started one
+      if (serving) await tell(serving, 'end');
     } catch {
-      // It never started one, or that has ended
+      // Nobody can read where it is
     }
   homes.clear();
 }

@@ -7,7 +7,7 @@ import { command } from '#ways/command.ts';
 
 const { root, end } = bakery();
 afterAll(end);
-const programs = { page: '', start: () => {}, browse: () => Promise.resolve(false) };
+const programs = { page: '', start: () => Promise.resolve(), browse: () => Promise.resolve(false) };
 const terminal = {
   home: root,
   env: { GLOPPER_BY: 'Ann' },

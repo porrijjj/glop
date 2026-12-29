@@ -17,7 +17,7 @@ interface Glopper {
   /** The folder of the extensions that come with it. */
   readonly own: string;
   /** Starts a Glopper that answers the page and goes on by itself. */
-  readonly start: () => void;
+  readonly start: () => Promise<void>;
 }
 
 /** Whoever reads an answer can have enough before its end, as `head` does. Windows has a name of its own for that. */

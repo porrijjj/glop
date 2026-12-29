@@ -7,7 +7,7 @@ interface Programs {
   /** The folder with the built page. */
   readonly page: string;
   /** Starts a Glopper that answers the page and goes on by itself. */
-  readonly start: () => void;
+  readonly start: () => Promise<void>;
   /** Opens an address in the browser somebody uses. Gives whether there was one. */
   readonly browse: (address: string) => Promise<boolean>;
 }

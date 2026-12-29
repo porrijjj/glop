@@ -11,12 +11,8 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { app } from 'electron';
 import { home } from '#scripts/home.ts';
-import { letAsk } from './asks.ts';
-import { Keeper } from './keeping.ts';
-import { closeOnceKept, type Given, leaveAtEnd, quitOthers } from './leaving.ts';
-import { shownBy } from './shown.ts';
-import { keepUpdated } from './updating.ts';
-import { makeWindow } from './window.ts';
+import { type Again, begin } from './begin.ts';
+import { type Given, quitOthers } from './leaving.ts';
 
 const {
   project,
@@ -35,36 +31,21 @@ const {
 }).values;
 const named = typeof project === 'string' ? resolve(project) : undefined;
 
-function begin(): void {
-  const window = makeWindow(home);
-  letAsk(home, window);
-  const glopper = new Keeper(home);
-  const close = closeOnceKept(window, home, glopper);
-  const before = keepUpdated({ home, window, close, stopped: typeof stopped === 'string' ? stopped : undefined });
-  const { show, keep } = shownBy(window, home, glopper);
-  leaveAtEnd(glopper, keep);
-  app.on('window-all-closed', () => {
-    app.quit();
-  });
-  let quitting: number | undefined;
-  // Somebody started it again. What that one was given comes with it
-  app.on('second-instance', (_, _argv, _folder, given) => {
-    const { named: other, quits } = (given ?? {}) as Given;
-    if (quits !== undefined) {
-      if (quits !== quitting) app.quit(); // once for each, so whoever keeps it open isn't asked again
-      quitting = quits;
-      return;
-    }
-    if (other !== undefined) void show(other);
-    if (window.isMinimized()) window.restore();
-    if (hidden !== true) window.focus();
-  });
-  if (hidden !== true) window.show();
-  void show(before ? undefined : named); // after an update it goes on where it was
-}
-
 app.setName('Glopper'); // the title of every box
 app.setPath('userData', join(home, '.glopper/app'));
 if (quit === true) app.exit(await quitOthers(home));
-else if (app.requestSingleInstanceLock({ named } satisfies Given)) app.once('ready', begin); // which is only once this file has run
-else app.quit();
+else if (app.requestSingleInstanceLock({ named } satisfies Given)) {
+  const { promise: begun, resolve: hasBegun } = Promise.withResolvers<Again>();
+  // Only once this file has run
+  app.once('ready', () => {
+    const why = typeof stopped === 'string' ? stopped : undefined;
+    void begin({ home, named, isHidden: hidden === true, stopped: why }).then(hasBegun);
+  });
+  // Also while this one still starts
+  app.on('second-instance', (_, _argv, _folder, given) => {
+    const hear = async () => {
+      (await begun)(given ?? {});
+    };
+    void hear();
+  });
+} else app.quit();

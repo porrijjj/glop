@@ -16,7 +16,7 @@ afterAll(() => {
   rmSync(elsewhere, { recursive: true, force: true });
 });
 
-const programs = { page: '', start: () => {}, browse: () => Promise.resolve(false) };
+const programs = { page: '', start: () => Promise.resolve(), browse: () => Promise.resolve(false) };
 const typed = {
   home: root,
   env: { GLOPPER_BY: 'Ann' },

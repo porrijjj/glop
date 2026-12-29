@@ -64,7 +64,7 @@ const terminal = {
   },
   guides: '',
   own: [],
-  programs: { page: '', start: () => {}, browse: () => Promise.resolve(false) },
+  programs: { page: '', start: () => Promise.resolve(), browse: () => Promise.resolve(false) },
 };
 const run = (...argv: string[]) => command(argv, { ...terminal, folder: project.root, home }, INSTALLED);
 const commands = () => started.splice(0).map(({ words }) => words[1]);
