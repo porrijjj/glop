@@ -46,7 +46,7 @@ export interface Unsettled {
   /** The required ones that need a result. One can be about the whole step, or each main file has its own. */
   readonly lacking: readonly Validation[];
   readonly failed: readonly Validation[];
-  /** Also those that aren't required, for a type where nobody approves a step with one. */
+  /** The required ones, and also the others for a type where nobody approves a step with one. */
   readonly open: readonly Validation[];
 }
 
@@ -65,6 +65,8 @@ export function unsettledIn(
   return {
     lacking: required.filter(isWithout),
     failed: required.filter((one) => outcomeOf(one, results) === 'fail'),
-    open: validations.filter((one) => approval.open_results === 'block' && outcomeOf(one, results) === 'open'),
+    open: validations.filter(
+      (one) => (one.required || approval.open_results === 'block') && outcomeOf(one, results) === 'open',
+    ),
   };
 }

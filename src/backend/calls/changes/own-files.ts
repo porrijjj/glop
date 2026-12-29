@@ -6,9 +6,13 @@ import { toUse } from '#backend/rules/lists.ts';
 import { ownPathCalled } from './choose.ts';
 import type { StepHere } from './step-called.ts';
 
-/** Somebody reviews these files now, so they have to stay what they are. */
-export function refuseLocked({ step, title }: StepHere): void {
-  if (step.status?.to === 'in review')
+/**
+ * Somebody reviews these files now, so they have to stay what they are. That goes by how far the step is, since its stage can
+ * need no review any more.
+ */
+export function refuseLocked({ key, step, stands, title }: StepHere): void {
+  const progress = stands ? stands.get(key)?.workflowProgress : step.status?.to;
+  if (progress === 'in review')
     throw new Refused(`${title} is In review, so its files can't change. Set another status first`);
 }
 

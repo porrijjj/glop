@@ -36,7 +36,7 @@ export interface Setting {
   /** Whether whoever sets it made the files. */
   readonly isOwnWork: boolean;
   readonly mayReview: boolean;
-  /** What the validations of today come to that are required. An open result only counts where the type says that it blocks. */
+  /** What the validations of today come to that are required. An open one that isn't only counts where the type says that it blocks. */
   readonly validations: { readonly isLacking: boolean; readonly isFailed: boolean; readonly isOpen: boolean };
 }
 
