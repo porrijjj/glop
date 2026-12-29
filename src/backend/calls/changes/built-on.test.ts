@@ -32,6 +32,15 @@ const saying = (says: object) => {
   return () => ({ ...INSTALLED(), ...broughtBy(extensions, []), extensions });
 };
 
+/** The same project after an update of its extension. */
+function updatedTo(root: string, says: object): Asking {
+  const here = new Here([{ id: 'bakery', folder: root }], saying({ ...SAYS, ...says }), root);
+  ends.push(() => {
+    here.close();
+  });
+  return new Asking(here, 'bakery');
+}
+
 /** A fox without any files, and what can be done with it. */
 async function newFox() {
   const { root, asking, end } = bakery(saying(SAYS));
@@ -94,15 +103,7 @@ test('what only looks at its own files stays when an earlier step but the one ri
   expect(await progress()).toEqual({ sketch: 'done', shape: 'done', smooth: 'done' });
 
   // An update never opens anything, also when it brings a validation that looks at all of them
-  const here = new Here(
-    [{ id: 'bakery', folder: root }],
-    saying({ ...SAYS, validations: [{ ...alike, stages: STAGES }] }),
-    root,
-  );
-  ends.push(() => {
-    here.close();
-  });
-  const updated = new Working(new Asking(here, 'bakery'));
+  const updated = new Working(updatedTo(root, { validations: [{ ...alike, stages: STAGES }] }));
   expect(await updated.progress(name)).toEqual(['done', 'shape: done', 'sketch: done', 'smooth: done']);
 
   await make('sketch', 'Small ears');
@@ -113,4 +114,25 @@ test('what only looks at its own files stays when an earlier step but the one ri
   });
   const { workflow } = await asking.show({ name, stage: 'smooth' });
   expect(workflow?.steps.map(({ id }) => id).toSorted()).toEqual(['shape', 'sketch', 'smooth']); // whose names it says
+});
+
+test('a result says how far it looked, so the same one is saved again once that is further', async () => {
+  const { name, root, working, make } = await newFox();
+  await make('sketch', 'The first one');
+  await make('shape', 'The first one');
+  const revision = await working.revision(name, 'shape');
+  const passed = {
+    name,
+    stage: 'shape',
+    revision,
+    validation: 'closed',
+    outcome: 'pass',
+    finding: 'Tried',
+    by: 'Cy',
+  } as const;
+  const updated = updatedTo(root, { validations: [alike, { ...closed, looks_at: 'below' }] });
+  expect((await updated.result(passed)).isNew).toBe(true);
+  expect((await updated.result(passed)).isNew).toBe(false);
+  await make('sketch', 'Bigger ears');
+  expect((await working.step(name, 'shape'))?.needs).toEqual(['Needs Alike', 'Needs Closed']);
 });

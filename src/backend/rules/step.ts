@@ -68,9 +68,26 @@ function ofLastRun(results: readonly Result[]): Result[] {
   });
 }
 
+/**
+ * One that is only about the files of its own step counts until somebody says something else about them. If they looked further,
+ * what they said can end when an earlier step changes, and the one before it doesn't count again then.
+ */
+const isLast = (one: Result, i: number, all: readonly Result[]) =>
+  one.looks_at !== 'step' ||
+  !all
+    .slice(i + 1)
+    .some(
+      (later) =>
+        later.about.files === one.about.files &&
+        (later.tool
+          ? later.validation === one.validation && later.tool.run !== one.tool?.run
+          : placeOf(later) === placeOf(one)),
+    );
+
 /** The last one about each, of those who looked at this. */
 export function resultsAbout(step: Omit<Step, 'stage'>, given: GivenFor): Result[] {
-  const about = ofLastRun((step.results ?? []).filter((one) => isAbout(one, given))).map((one) => named(step, one));
+  const all = (step.results ?? []).map((one) => named(step, one));
+  const about = ofLastRun(all.filter(isLast).filter((one) => isAbout(one, given)));
   return [...new Map(about.map((one) => [placeOf(one), one])).values()];
 }
 

@@ -11,12 +11,16 @@ import type { StepHere } from './step-called.ts';
 import { reachOf } from './validation-called.ts';
 
 type Takes = Parameters<Changes<typeof decide>>[1];
-type Said = Pick<Result, 'file' | 'outcome' | 'finding' | 'evidence'> & { readonly tool?: { readonly id: string } };
+type Said = Pick<Result, 'file' | 'outcome' | 'finding' | 'evidence' | 'looks_at'> & {
+  readonly tool?: { readonly id: string };
+};
 
-/** A tool says the same whoever runs it, and whatever version its extension has. */
+/** A tool says the same whoever runs it, and whatever version its extension has. About more or fewer files it isn't the same. */
 const inWords = (all: readonly Said[]) =>
   all
-    .map(({ file, outcome, finding, evidence, tool }) => JSON.stringify([file, outcome, finding, evidence, tool?.id]))
+    .map(({ file, outcome, finding, evidence, looks_at, tool }) =>
+      JSON.stringify([file, outcome, finding, evidence, looks_at, tool?.id]),
+    )
     .toSorted()
     .join('\n');
 

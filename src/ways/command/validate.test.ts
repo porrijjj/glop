@@ -126,3 +126,42 @@ test('a tool that somebody fixed takes back all that it said before', async () =
   await run('validate', 'Pie', 'colour');
   expect(await outcomes()).toEqual(['pass', undefined]);
 });
+
+/** The same tool for the stage after baking. */
+const packing = (looks_at: string) =>
+  findsWith(folder, {
+    tools: [{ ...oven, stages: ['bake', 'pack'] }],
+    validations: [{ ...byTool, id: 'colour', name: 'Colour', stages: ['pack'], looks_at }],
+  });
+
+test('a tool that has to look at more from now on is no longer believed for what it said before', async () => {
+  project.end();
+  finds = packing('step');
+  project = bakery(finds);
+  await newPie('golden');
+  await project.asking.move({ name: 'Pie', stage: 'bake', status: 'in review', by: 'ann' });
+  const colour = async () => {
+    const { workflow } = await project.asking.show({ name: 'Pie' });
+    return workflow?.steps.find(({ id }) => id === 'pack')?.validations[0]?.results.map(({ outcome }) => outcome);
+  };
+  const revision = await revisionNow();
+  await project.asking.move({
+    name: 'Pie',
+    stage: 'bake',
+    revision,
+    status: 'done',
+    note: 'Good',
+    by: 'Theo',
+    userType: 'person',
+  });
+  for (const name of ['box', 'lid']) put(project.root, `art/pie/${name}.txt`, 'burnt');
+  await project.asking.attach({ name: 'Pie', stage: 'pack', files: ['art/pie/box.txt', 'art/pie/lid.txt'], by: 'ann' });
+  await run('validate', 'Pie', 'colour', '--stage', 'pack');
+  expect(await colour()).toEqual(['fail', 'fail']);
+  finds = packing('below');
+  await run('validate', 'Pie', 'colour', '--stage', 'pack');
+  expect(await colour()).toEqual(['fail', 'fail']);
+  put(project.root, 'art/pie/pie.txt', 'golden too');
+  await project.asking.attach({ name: 'Pie', stage: 'bake', files: ['art/pie/pie.txt'], by: 'ann' });
+  expect(await colour()).toEqual([]);
+});
