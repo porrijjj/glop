@@ -59,14 +59,17 @@ function Stack() {
   );
 }
 
+/** How much of the page they cover. There is always one place for them, so the next one goes on from here. */
+let covered = 0;
+
 /** What scrolls can go on by as much as they cover, so nothing is ever only under them. */
 function makeRoom(stack: HTMLElement | null) {
   if (!stack) return () => {};
-  const page = document.documentElement.style;
-  const sizes = new ResizeObserver(() => page.setProperty('--covered', `${stack.offsetHeight}px`));
+  const sizes = new ResizeObserver(() => {
+    if (stack.offsetHeight === covered) return; // since a new value makes the browser work out how all of the page looks
+    covered = stack.offsetHeight;
+    document.documentElement.style.setProperty('--covered', `${covered}px`);
+  });
   sizes.observe(stack);
-  return () => {
-    sizes.disconnect();
-    page.removeProperty('--covered');
-  };
+  return () => sizes.disconnect();
 }
