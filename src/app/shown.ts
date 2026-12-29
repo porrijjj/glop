@@ -9,14 +9,14 @@ import { rememberPlace } from './last-place.ts';
 const NOBODY = -102;
 
 /**
- * Gives what opens the project in a folder, or without it the place where somebody was last. `glopper` starts one when
- * there is none, and keeps it running.
+ * `show` opens the project in a folder, or without it the place where somebody was last, and `keep` sees to it that this place
+ * is saved. `glopper` starts one when there is none, and keeps it running.
  */
 export function shownBy(window: BrowserWindow, home: string, glopper: Keeper) {
   const last = rememberPlace(window, home);
   const show = async (named?: string): Promise<void> => {
     try {
-      const address = await addressFor(home, named === undefined ? last() : { folder: named }, glopper.start);
+      const address = await addressFor(home, named === undefined ? last.now() : { folder: named }, glopper.start);
       void glopper.watch();
       // It sends the window on at once, which counts as a failure of the first address
       await window.loadURL(address).catch(() => {});
@@ -33,5 +33,5 @@ export function shownBy(window: BrowserWindow, home: string, glopper: Keeper) {
   window.webContents.on('did-fail-load', (_, code, _why, _address, isWhole) => {
     if (isWhole && code === NOBODY) void show();
   });
-  return show;
+  return { show, keep: last.save };
 }

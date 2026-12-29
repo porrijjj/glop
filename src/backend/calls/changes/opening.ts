@@ -6,18 +6,18 @@ import type { Does } from '#backend/calls/does.ts';
 import type { Here } from '#backend/calls/here.ts';
 import { Refused } from '#backend/calls/refusal.ts';
 
-function opened(here: Here, project: string) {
+async function opened(here: Here, project: string) {
   const folder = here.chosen(project) ?? here.folder(project);
-  if (isProject(folder)) return { project: here.remember(folder) };
+  if (isProject(folder)) return { project: await here.remember(folder) };
   const why = whyNoProject(folder);
   if (why !== undefined) throw new Refused(why);
   return { project: null };
 }
 
 /** An agent often can't write anywhere but in the project. That is there all the same, and gets on the list once somebody opens it. */
-function listed(here: Here, project: string): string {
+async function listed(here: Here, project: string): Promise<string> {
   try {
-    return here.remember(here.folder(project));
+    return await here.remember(here.folder(project));
   } catch {
     return project;
   }
@@ -25,11 +25,11 @@ function listed(here: Here, project: string): string {
 
 type Changes = Does<'change'>;
 
-export const open: Changes['open'] = (here, { project }) => Promise.try(opened, here, project);
+export const open: Changes['open'] = (here, { project }) => opened(here, project);
 
-export const init: Changes['init'] = (here, { project, name }) => {
+export const init: Changes['init'] = async (here, { project, name }) => {
   const chosen = here.chosen(project);
   begin(chosen ?? here.folder(project), name);
-  const id = chosen === undefined ? listed(here, project) : here.remember(chosen);
+  const id = await (chosen === undefined ? listed(here, project) : here.remember(chosen));
   return here.ask(id, ({ version, setup }) => ({ version, project: id, name: setup.name }));
 };

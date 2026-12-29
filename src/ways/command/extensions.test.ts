@@ -165,7 +165,7 @@ test('a new version takes the place of the old one only when it is whole', async
 
 test('one from somewhere else, or an older one, takes the place of another only when somebody says so', async () => {
   const other = bakery();
-  know(home, other.root);
+  await know(home, other.root);
   putProject(other.root, { name: 'Other', extensions: [{ id: 'pies', version: '1.2.0' }] });
   const at = join(folder, 'pies.zip');
   const zip = (version: string) => {

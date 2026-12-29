@@ -30,6 +30,10 @@ class Versions {
     return asking;
   }
 
+  /** Resolves with the first read of any of these that goes on. None once there is something to know about each. */
+  coming = (ids: readonly string[]): Promise<void>[] =>
+    ids.flatMap((id) => (this.#known.has(id) ? [] : (this.#asking.get(id) ?? [])));
+
   /** Without a version while nobody can look at it, such as when it is gone. It may come back. */
   async #find(id: string): Promise<void> {
     try {
@@ -70,6 +74,6 @@ export async function* watch(
       told.set(project, said);
       yield now;
     }
-    await pause(PAUSE);
+    await Promise.race([pause(PAUSE), ...versions.coming(ids)]); // a page shows nothing until it hears that
   }
 }

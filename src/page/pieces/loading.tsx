@@ -4,7 +4,7 @@ import { FADE } from './fade.ts';
 import { Icon } from './icon.tsx';
 import type { IconName } from './icons.ts';
 
-/** `quiet` until it has taken a moment, then `seen`, so what comes at once shows no ring. `long` once that has shown enough to be no blink. */
+/** `quiet` until it has taken a moment, then `seen`, so what comes before that shows no ring and has nothing to fade from. `long` once that has shown enough to be no blink. */
 type Phase = 'quiet' | 'seen' | 'long' | 'leaving' | 'gone';
 export const MOMENT = 250;
 const SHOWN = 500;
@@ -16,6 +16,7 @@ interface Next {
 type Steps = Readonly<Partial<Record<Phase, Next>>>;
 
 const GONE: Next = { to: 'gone', after: FADE };
+const AT_ONCE: Next = { to: 'gone', after: 0 };
 const LEAVES: Next = { to: 'leaving', after: 0 };
 const LONG: Next = { to: 'long', after: SHOWN };
 const COMING: Steps = {
@@ -24,7 +25,7 @@ const COMING: Steps = {
   leaving: GONE,
   gone: { to: 'quiet', after: 0 },
 };
-const HERE: Steps = { quiet: LEAVES, seen: LONG, long: LEAVES, leaving: GONE };
+const HERE: Steps = { quiet: AT_ONCE, seen: LONG, long: LEAVES, leaving: GONE };
 /** An icon alone is no blink, so it leaves at once. */
 const HERE_SMALL: Steps = { ...HERE, seen: LEAVES };
 
@@ -75,7 +76,7 @@ interface Props {
   children?: ReactNode;
 }
 
-/** It lies over the place of what is coming, in the color of that place, and fades away from it. */
+/** It lies over the place of what is coming, in the color of that place, and once its ring was seen it fades away from it. */
 export function Loading({ loading, icon, small = false, size = 3, clear = false, share, children }: Props) {
   const phase = usePhase(loading, small);
   if (phase === 'gone') return null;

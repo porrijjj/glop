@@ -11,16 +11,23 @@ import { isPage } from './ours.ts';
 /** For how long it waits until Glopper has heard it. */
 const PATIENCE = 1000;
 
-const quit = () => {
-  app.quit();
-};
-
-/** Tells Glopper. That one would go on for a while, and nobody could move, delete or replace the folder of the app. */
-export function leaveAtEnd(glopper: Keeper): void {
-  app.once('will-quit', (event) => {
-    event.preventDefault();
-    setTimeout(quit, PATIENCE);
-    void glopper.leave().finally(quit);
+/**
+ * Tells Glopper, which would go on for a while, and nobody could move, delete or replace the folder of the app. It also waits
+ * for `keep`, so that everything of its own is on the disk.
+ */
+export function leaveAtEnd(glopper: Keeper, keep: () => Promise<void>): void {
+  let isLeaving = false;
+  let isOver = false;
+  const leave = async () => {
+    isLeaving = true;
+    await Promise.allSettled([Promise.race([glopper.leave(), pause(PATIENCE)]), keep()]);
+    isOver = true;
+    app.quit();
+  };
+  // Several can ask it to quit
+  app.on('will-quit', (event) => {
+    if (!isOver) event.preventDefault();
+    if (!isLeaving) void leave();
   });
 }
 

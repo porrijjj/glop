@@ -90,11 +90,11 @@ export async function keepServing({ home, finds, page, outside = website, rest =
   const waiters = new Waiters();
   let leaving: NodeJS.Timeout | undefined;
   const does: Does = {
-    open: ({ folder, at = '' }, glopper) => {
+    open: async ({ folder, at = '' }, glopper) => {
       clearTimeout(leaving);
       if (folder === undefined) return { address: glopper.open() };
       if (!isProject(folder)) return { refused: `No Glopper project found in ${folder}` };
-      return { address: glopper.open(`/?project=${encodeURIComponent(here.remember(folder))}${at}`) };
+      return { address: glopper.open(`/?project=${encodeURIComponent(await here.remember(folder))}${at}`) };
     },
     find: async ({ at = '' }) => ({ file: await fileFor(here, at) }),
     known: async ({ folder = '' }) => ({ known: await here.known(folder) }),

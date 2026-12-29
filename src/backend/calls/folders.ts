@@ -1,6 +1,6 @@
 /** Which projects there are on this computer, and where. */
 import { nameIn, whyOtherIn } from '#backend/files/in-any.ts';
-import { know, knownOn } from '#backend/files/known.ts';
+import { know, knownOn, listedOn } from '#backend/files/known.ts';
 import { isProject } from '#backend/files/look.ts';
 import { realPath } from '#backend/files/real-path.ts';
 import { toUse } from '#backend/rules/lists.ts';
@@ -21,6 +21,8 @@ export class Folders {
   #all: ReadonlyMap<string, string>;
   /** Those that somebody chose in the app, by an ID that nobody can guess. */
   readonly #chosen = new Map<string, string>();
+  /** Each is saved after the one before, so that the last one comes first. */
+  #saving: Promise<unknown> = Promise.resolve();
   /** Those that somebody opened before are not all here, since nobody could read which ones those are. */
   #isLost = false;
 
@@ -28,9 +30,15 @@ export class Folders {
     this.#all = new Map(all.map(({ id, folder }) => [id, folder]));
   }
 
-  /** Takes one in that somebody opens while others are open already, and remembers it as the last one. Gives its ID. */
-  remember(home: string, folder: string): string {
-    const known = know(home, folder, this.#known);
+  /**
+   * Takes one in that somebody opens while others are open already, and remembers it as the last one. Gives its ID. For one
+   * that is on the list, nobody waits until the disk has that, which can take seconds, and it doesn't matter when it can't be
+   * saved. This program doesn't end before it is.
+   */
+  async remember(home: string, folder: string): Promise<string> {
+    const saving = this.#saving.then(() => know(home, folder, this.#known));
+    this.#saving = saving.catch(() => {});
+    const known = listedOn(home, folder) ?? (await saving);
     this.#all = new Map([[known.id, known.folder], ...this.#all]);
     return known.id;
   }

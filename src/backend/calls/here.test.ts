@@ -77,17 +77,18 @@ test('what is saved is never said to have failed, whatever goes wrong after that
   expect(await here.ask('bakery', names)).toContain('Salt');
 });
 
+const MINUTE = 60_000;
 test('the folder of a project that nobody uses any more can be renamed, and somebody can use it again', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   onTestFinished(() => {
     vi.useRealTimers();
   });
   const before = await here.look('bakery');
-  vi.advanceTimersByTime(4000);
+  vi.advanceTimersByTime(9 * MINUTE);
   expect(await here.version('bakery')).toBe(before);
-  vi.advanceTimersByTime(4000);
+  vi.advanceTimersByTime(9 * MINUTE);
   expect(here.open).toEqual(['bakery']);
-  vi.advanceTimersByTime(1000);
+  vi.advanceTimersByTime(2 * MINUTE);
   rename('', root, `${root}-renamed`);
   rename('', `${root}-renamed`, root);
   expect(await here.ask('bakery', names)).toContain('Salt');
