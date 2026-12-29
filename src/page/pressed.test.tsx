@@ -21,8 +21,8 @@ async function asked() {
   onTestFinished(() => void close());
   const by = recordId.parse(THEO);
   const name = recordId.parse(EXAMPLE.lanterns);
-  const said = { project, by, name, text: 'Higher?', options: ['Yes', 'No'], for: [by] };
-  const { comment } = await client.comment.mutate(said);
+  const question = { project, by, name, text: 'Higher?', options: ['Yes', 'No'], for: [by] };
+  const { comment } = await client.comment.mutate(question);
   // This browser lays nothing out, so everything has the same size
   for (const size of ['offsetHeight', 'clientHeight'] as const)
     vi.spyOn(HTMLElement.prototype, size, 'get').mockReturnValue(1000);
@@ -33,11 +33,14 @@ async function asked() {
   onTestFinished(openPage(page, calls));
   const options = () => [...page.querySelectorAll<HTMLButtonElement>('[aria-label="Answer options"] button')];
   await soon(() => expect(options().map((one) => one.textContent)).toEqual(['Yes', 'No', 'Other…']));
+  const toasts = () => [...page.querySelectorAll('.toast')].map(({ textContent }) => textContent);
   const shown = [''];
+  const said: string[] = [];
   const watching = new MutationObserver(() => {
     const now = options().filter((one) => one.getAttribute('aria-pressed') === 'true');
     const all = now.map(({ textContent }) => textContent).join();
     shown.push(...[all].filter((one) => one !== shown.at(-1)));
+    said.push(...toasts().filter((one) => !said.includes(one)));
   });
   watching.observe(page, { attributes: true, subtree: true, childList: true });
   onTestFinished(() => watching.disconnect());
@@ -48,7 +51,10 @@ async function asked() {
       options()
         .find((one) => one.textContent.startsWith(text))
         ?.click(),
-    toasts: () => [...page.querySelectorAll('.toast')].map(({ textContent }) => textContent),
+    toasts,
+    /** What any toast has said until now. */
+    said,
+    awaits: () => page.textContent.includes('Awaiting'),
     /** Where the record leads that a toast is about. */
     leads: () => [...page.querySelectorAll<HTMLAnchorElement>('.toast a')].map(({ hash }) => readPlace(hash).over),
   };
@@ -56,6 +62,7 @@ async function asked() {
 
 /** With the picture of Theo. */
 const [YES, NO] = ['YesTH', 'NoTH'];
+const NOT_SAVED = 'Your answer could not be updatedPlace lanterns along the pierThe disk is full.';
 
 test('what you press shows at once, the last one stays, and it goes back when it cannot be saved', async () => {
   const { answer } = does;
@@ -85,9 +92,31 @@ test('what you press shows at once, the last one stays, and it goes back when it
   press('Yes');
   await soon(() => expect(shown).toEqual(['', YES, NO, YES]));
   goesOn.resolve();
-  await soon(() =>
-    expect(toasts()).toEqual([`Your answer could not be updatedPlace lanterns along the pierThe disk is full.`]),
-  );
+  await soon(() => expect(toasts()).toEqual([NOT_SAVED]));
   expect(leads()).toMatchObject([[{ kind: 'record', record: EXAMPLE.lanterns, at: comment }]]);
   expect(shown).toEqual(['', YES, NO, YES, NO]);
+});
+
+test.each([
+  { fails: 'first', at: 0, ends: NO, says: [] },
+  { fails: 'second', at: 1, ends: YES, says: [NOT_SAVED] },
+])('when only the $fails of two quick presses fails, it ends at what is saved', async ({ at, ends, says }) => {
+  const { answer } = does;
+  const goesOn = Promise.withResolvers<void>();
+  const answering = vi.spyOn(does, 'answer');
+  for (const one of [answer, answer].with(at, () => Promise.reject(new Refused('The disk is full.'))))
+    answering.mockImplementationOnce(async (here, takes) => {
+      await goesOn.promise;
+      return one(here, takes);
+    });
+  const { shown, press, said, awaits } = await asked();
+
+  press('Yes');
+  press('No');
+  await soon(() => expect(shown.at(-1)).toBe(NO));
+  await soon(() => expect(answering).toHaveBeenCalledTimes(2));
+  goesOn.resolve();
+  // It awaits an answer until the one that is saved is read again
+  await soon(() => expect(awaits()).toBe(false));
+  await soon(() => expect([shown.at(-1), said]).toEqual([ends, says]));
 });

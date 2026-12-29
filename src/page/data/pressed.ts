@@ -54,7 +54,10 @@ export function usePressed<Of>({ what, form, save, lost, about, replaces = () =>
       forget('all'); // the page can hear of this one first
       all.remove(mutation);
     } catch {
-      forget('failed'); // `useNotSaved` has this one
+      forget('failed');
+      // `useNotSaved` has it, unless one after it is still on its way in its place
+      const later = all.findAll(going).filter(({ mutationId }) => mutationId > mutation.mutationId);
+      if (later.some(({ state }) => replaces(form.parse(state.variables), pressed))) all.remove(mutation);
     }
   };
   return {
