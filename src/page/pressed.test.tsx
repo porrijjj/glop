@@ -1,0 +1,85 @@
+// @vitest-environment happy-dom
+import { expect, onTestFinished, test, vi } from 'vitest';
+import { recordId } from '#calls/shapes/ids.ts';
+import { does, EXAMPLE, glopperWith, project, Refused } from '#page/testing/glopper.ts';
+import { soon } from '#page/testing/soon.ts';
+import { THEO } from '#page/testing/you.ts';
+import { connect } from './data/connection.ts';
+import { openPage } from './open.tsx';
+
+// The box with looks is for a real browser
+vi.mock('#page/pieces/editor/open.ts', () => Promise.reject(new Error('not here')));
+
+/** A page with a question for whoever uses it, and all that its options have shown, one after the other. */
+async function asked() {
+  const glopper = await glopperWith();
+  onTestFinished(glopper.close);
+  const { calls, end } = await glopper.start();
+  onTestFinished(end);
+  const { client, close } = connect(calls);
+  onTestFinished(() => void close());
+  const by = recordId.parse(THEO);
+  const name = recordId.parse(EXAMPLE.lanterns);
+  await client.comment.mutate({ project, by, name, text: 'Higher?', options: ['Yes', 'No'], for: [by] });
+  // This browser lays nothing out, so everything has the same size
+  for (const size of ['offsetHeight', 'clientHeight'] as const)
+    vi.spyOn(HTMLElement.prototype, size, 'get').mockReturnValue(1000);
+  onTestFinished(() => void vi.restoreAllMocks());
+  location.hash = `#/tasks/all?over=record/${name}`;
+  const page = document.createElement('div');
+  document.body.replaceChildren(page);
+  onTestFinished(openPage(page, calls));
+  const options = () => [...page.querySelectorAll<HTMLButtonElement>('[aria-label="Answer options"] button')];
+  await soon(() => expect(options().map((one) => one.textContent)).toEqual(['Yes', 'No', 'Other…']));
+  const shown = [''];
+  const watching = new MutationObserver(() => {
+    const now = options().filter((one) => one.getAttribute('aria-pressed') === 'true');
+    const all = now.map(({ textContent }) => textContent).join();
+    shown.push(...[all].filter((one) => one !== shown.at(-1)));
+  });
+  watching.observe(page, { attributes: true, subtree: true, childList: true });
+  onTestFinished(() => watching.disconnect());
+  return {
+    shown,
+    press: (text: string) =>
+      options()
+        .find((one) => one.textContent.startsWith(text))
+        ?.click(),
+    toasts: () => [...page.querySelectorAll('.toast')].map(({ textContent }) => textContent),
+  };
+}
+
+/** With the picture of Theo. */
+const [YES, NO] = ['YesTH', 'NoTH'];
+
+test('what you press shows at once, the last one stays, and it goes back when it cannot be saved', async () => {
+  const { answer } = does;
+  const saved: string[] = [];
+  let goesOn = Promise.withResolvers<void>();
+  const answering = vi.spyOn(does, 'answer').mockImplementation(async (here, takes) => {
+    await goesOn.promise;
+    const given = await answer(here, takes);
+    saved.push(takes.option);
+    return given;
+  });
+  const { shown, press, toasts } = await asked();
+
+  press('Yes');
+  await soon(() => expect(shown).toEqual(['', YES]));
+  press('No');
+  await soon(() => expect(shown).toEqual(['', YES, NO]));
+  expect(saved).toEqual([]);
+  goesOn.resolve();
+  await soon(() => expect(saved).toEqual(['Yes', 'No']));
+
+  goesOn = Promise.withResolvers();
+  answering.mockImplementationOnce(async () => {
+    await goesOn.promise;
+    throw new Refused('The disk is full.');
+  });
+  press('Yes');
+  await soon(() => expect(shown).toEqual(['', YES, NO, YES]));
+  goesOn.resolve();
+  await soon(() => expect(toasts()).toEqual(['Your answer could not be updatedThe disk is full.']));
+  expect(shown).toEqual(['', YES, NO, YES, NO]);
+});

@@ -18,7 +18,7 @@ interface Own {
   text: string | undefined;
   onChange: (text?: string) => void;
   onSave: Does<[string]>;
-  onDelete: Does;
+  onDelete: () => void;
   /** It is on its way, so nothing else can be sent. */
   sending?: boolean;
   /** Why it could not be sent. */
@@ -46,15 +46,14 @@ export interface CommentWordsProps extends Pick<BarProps, 'reactions' | 'link'> 
   replying?: boolean;
   /** It is the one that somebody came for. */
   chosen?: boolean | undefined;
-  /** Resolves a comment, or reopens it, and why the last try failed. */
+  /** Resolves a comment, or reopens it. */
   settle?: Settling;
 }
 
-/** Resolves a comment, or reopens it, and why the last try failed. */
+/** Resolves a comment, or reopens it. */
 export interface Settling {
   resolved: boolean;
-  onPress: Does;
-  failed: string | undefined;
+  onPress: () => void;
 }
 
 export function CommentWords({
@@ -99,7 +98,7 @@ export function CommentWords({
             <EventLine {...line} />
           </div>
         )}
-        {!deleted && <Under question={question} {...does} failed={isOpen ? undefined : own?.failed} />}
+        {!deleted && <Under question={question} {...does} />}
       </div>
     </div>
   );
@@ -112,25 +111,11 @@ const Title = ({ who, did }: { who: ReactNode; did: string | undefined }) => (
   </strong>
 );
 
-interface UnderProps extends Pick<CommentWordsProps, 'question' | 'reactions' | 'settle'> {
-  /** Why it could not be deleted. */
-  failed?: string | undefined;
-}
-
-/** What others chose for it, and what of all that could not be saved. */
-export const Under = ({ question, reactions, settle, failed }: UnderProps) => (
+/** What others chose for it. */
+export const Under = ({ question, reactions }: Pick<CommentWordsProps, 'question' | 'reactions'>) => (
   <>
     {question !== undefined && <div className="mt-2">{question}</div>}
     {reactions && <Reactions {...reactions} />}
-    {[failed, settle?.failed, reactions?.failed].map(
-      (why, i) =>
-        why !== undefined && (
-          // oxlint-disable-next-line react/no-array-index-key -- each has its own place
-          <p key={i} role="alert" className="mt-1 text-2 text-red">
-            {why}
-          </p>
-        ),
-    )}
   </>
 );
 

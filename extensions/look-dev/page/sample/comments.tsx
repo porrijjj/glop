@@ -81,7 +81,7 @@ function useAnswers(isResolved: boolean) {
     add({ text: words });
     onChange();
   };
-  const settle = { onPress: () => add({ did: resolved ? 'reopen' : 'resolve' }), failed: undefined };
+  const settle = { onPress: () => add({ did: resolved ? 'reopen' : 'resolve' }) };
   return {
     replies,
     question: { chosen, choose, open: !resolved, onOther: () => write(true) },

@@ -2,7 +2,6 @@
 import { SMALL } from './button-looks.ts';
 import { Emoji, EmojiButton, type DrawPicker } from './emoji.tsx';
 import { listOf, saying, type Somebody } from './names.tsx';
-import { Press, type Does } from './press.tsx';
 
 interface Reaction {
   emoji: string;
@@ -15,18 +14,17 @@ interface Reaction {
 export interface ReactionsProps {
   all: readonly Reaction[];
   /** Adds yours, or takes it back when it is there. */
-  onPress: Does<[string]>;
+  onPress: (emoji: string) => void;
   picker: DrawPicker;
-  /** Why the last one could not be saved. */
-  failed?: string | undefined;
 }
 
 export const Reactions = ({ all, onPress, picker }: ReactionsProps) =>
   all.length > 0 && (
     <fieldset aria-label="Reactions" className="mt-2 flex flex-wrap items-center gap-1">
       {all.map(({ emoji, by, on }) => (
-        <Press
+        <button
           key={emoji}
+          type="button"
           aria-pressed={on}
           aria-label={saying(emoji, ', chosen by ', by)}
           onClick={() => onPress(emoji)}
@@ -35,7 +33,7 @@ export const Reactions = ({ all, onPress, picker }: ReactionsProps) =>
         >
           <Emoji>{emoji}</Emoji>
           {by.length}
-        </Press>
+        </button>
       ))}
       <EmojiButton look="small" icon="react" label="Add reaction" picker={picker} onPick={onPress} />
     </fieldset>

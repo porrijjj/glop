@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useSubscription } from '@trpc/tanstack-react-query';
 import { createContext, use, useEffect, useState } from 'react';
-import type { ProjectId } from '#calls/shapes/ids.ts';
+import { typeId, type ProjectId, type RecordId } from '#calls/shapes/ids.ts';
 import type { User } from '#calls/shapes/records.ts';
 import { useConnection } from './connection.ts';
 import type { Gives } from './router.ts';
@@ -22,6 +22,20 @@ export function useProject() {
   const project = use(ProjectContext);
   if (!project) throw new Error('Nothing here is inside a ProjectContext');
   return project;
+}
+
+const USER = typeId.parse('user');
+
+/** You, as an answer names a user. */
+export function useYouAmong() {
+  const { id, name, face } = useProject().you;
+  return { [id]: { type: USER, name, face } };
+}
+
+/** Everything that is said is signed. */
+export function useSigned(record: RecordId) {
+  const { id: project, you } = useProject();
+  return { project, name: record, by: you.id };
 }
 
 /** How long until a watch that ended is started again. */

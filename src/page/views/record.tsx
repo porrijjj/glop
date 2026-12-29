@@ -1,6 +1,7 @@
 /** A record of an answer, as a card and by its name. */
 import type { Row } from '#calls/shapes/records.ts';
 import type { Names } from '#page/data/lines.ts';
+import { useYouAmong } from '#page/data/project.ts';
 import { Card, Works } from '#page/pieces/card.tsx';
 import { useSeen } from '#page/pieces/looks.ts';
 import { RecordName } from '#page/pieces/record-name.tsx';
@@ -9,11 +10,12 @@ import { footOf, nameOf, progressOf, statusOf, type Shown } from './facts.tsx';
 import { CardComing } from './line-coming.tsx';
 import { marksOf, signOf, useLinks, useSetupById } from './named.ts';
 
-/** What every view needs to draw the records of an answer. */
+/** What every view needs to draw the records of an answer. You are among them, for what you press before any answer names you. */
 export function useShown(): (names: Names) => Shown {
   const byId = useSetupById();
   const links = useLinks();
-  return (names) => ({ byId, names, ...links });
+  const you = useYouAmong();
+  return (names) => ({ byId, names: { ...you, ...names }, ...links });
 }
 
 /** One that isn't here yet has the shape of a card. */

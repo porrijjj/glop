@@ -1,7 +1,7 @@
 /** The emoji on a comment or a reply, and all there are to choose from. */
-import type { Reaction } from '#calls/shapes/activity.ts';
-import type { CommentId, RecordId } from '#calls/shapes/ids.ts';
-import { useReacting } from '#page/data/comments.ts';
+import type { Reaction, Reply } from '#calls/shapes/activity.ts';
+import type { RecordId } from '#calls/shapes/ids.ts';
+import { useReacting } from '#page/data/clicks.ts';
 import { useEmoji, useEveryEmoji } from '#page/data/emoji.ts';
 import { useProject } from '#page/data/project.ts';
 import type { BarProps } from '#page/pieces/comment-bar.tsx';
@@ -18,7 +18,7 @@ function Picker({ onPick }: { onPick: (emoji: string) => void }) {
       failed={failed}
       often={atHand?.often ?? []}
       tone={atHand?.tone ?? null}
-      onTone={(tone) => void change({ tone })}
+      onTone={(tone) => change({ tone })}
       onPick={onPick}
     />
   );
@@ -31,7 +31,7 @@ function InText({ onPick }: { onPick: (emoji: string) => void }) {
   return (
     <Picker
       onPick={(emoji) => {
-        void change({ used: emoji });
+        change({ used: emoji });
         onPick(emoji);
       }}
     />
@@ -45,12 +45,11 @@ export const drawInText: DrawPicker = (onPick) => <InText onPick={onPick} />;
 export function useReactions(
   shown: Shown,
   record: RecordId,
-  id: CommentId,
-  reactions: readonly Reaction[] = [],
+  said: Pick<Reply, 'id' | 'reactions'>,
 ): NonNullable<BarProps['reactions']> {
   const { you } = useProject();
   const { atHand, change } = useEmoji();
-  const { press, failed } = useReacting(record, id);
+  const { reactions, press } = useReacting(record, said, (used) => change({ used }));
   const isYours = ({ by }: Reaction) => by.some((user) => String(user) === you.id);
   return {
     all: reactions.map((one) => ({
@@ -59,12 +58,7 @@ export function useReactions(
       on: isYours(one),
     })),
     quick: atHand?.quick ?? [],
-    onPress: (emoji) => {
-      const isThere = reactions.some((one) => one.emoji === emoji && isYours(one));
-      if (!isThere) void change({ used: emoji });
-      return press(emoji, isThere);
-    },
+    onPress: press,
     picker: drawPicker,
-    failed,
   };
 }
