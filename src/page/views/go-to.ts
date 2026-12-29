@@ -54,10 +54,11 @@ export function useGoTo({ spot, rows, virtual, isHere, box }: Going) {
       if (was && room.scrollHeight === was.height && Math.abs(room.scrollTop - was.top) > 1) leave();
     };
     for (const act of ACTS) addEventListener(act, leave, { capture: true, passive: true });
-    room?.addEventListener('scroll', scrolled, { passive: true });
+    // Before the list hears of it, which draws at once and would be brought back by that
+    room?.addEventListener('scroll', scrolled, { capture: true, passive: true });
     return () => {
       for (const act of ACTS) removeEventListener(act, leave, { capture: true });
-      room?.removeEventListener('scroll', scrolled);
+      room?.removeEventListener('scroll', scrolled, { capture: true });
     };
   }, [room]);
   // Each time something is drawn, since anything above it can have got another height
