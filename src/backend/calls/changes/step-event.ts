@@ -23,11 +23,13 @@ function withStages(event: StagedEvent, own: StepHere, { now: after }: Standing)
   return areDone(stages, after.steps) ? { ...event, stages } : event;
 }
 
-export function addEvent(now: Now, own: StepHere, { event, id = newId(), fresh }: Adding, all: Change): void {
+/** Gives where the record then stands. */
+export function addEvent(now: Now, own: StepHere, { event, id = newId(), fresh }: Adding, all: Change): Standing {
   const { saved, here } = own;
   const text = begun(own, all);
   const at = new Date();
   const events = [...saved.events, { ...event, id, at, order: at }];
   const stands = checkStaged(now, here, { ...saved, text, events }, saved, fresh);
   all.happened(saved.place, withStages(event, own, stands), id);
+  return stands;
 }

@@ -1,6 +1,6 @@
 /** Everything somebody can do with a record itself, and how somebody joins the team. What is made for one with stages comes with its steps. */
 import { z } from 'zod';
-import { atStep, call, inProject, record, signed, version } from './call.ts';
+import { atStep, call, inProject, nextIs, record, signed, version } from './call.ts';
 import { workflow } from './shapes/workflow.ts';
 import { leftOut } from './shapes/files.ts';
 import { looked } from './shapes/looked.ts';
@@ -129,6 +129,7 @@ const moving = (file: typeof path) =>
     note: words
       .optional()
       .describe('Note on the change, in Markdown. Required when canceling or setting Needs changes'),
+    ...nextIs,
     ...atStep,
     revision: looked(file).revision.optional(),
     evidence: looked(file).evidence,
@@ -158,7 +159,7 @@ export const resume = call({
 
 export const assign = call({
   kind: 'change',
-  help: 'Assign work or one of its steps to someone',
+  help: 'Set who acts next on work or one of its steps',
   words: ['name', 'user'],
   takes: z.strictObject({
     ...inProject,
@@ -174,11 +175,11 @@ export const assign = call({
 
 export const archiveUser = call({
   kind: 'change',
-  help: 'Remove a user from the team and unassign their open work (past activity keeps their name)',
+  help: 'Remove a user from the team and pass on their open work (past activity keeps their name)',
   words: ['name'],
   takes: z.strictObject({ ...inProject, name: record.describe('User ID or name'), ...signed }),
   gives: gives.extend({
-    /** What nobody is assigned to any more. */
+    /** Where they had the next move, as it is now that somebody else has it, or nobody. */
     work: z.array(row),
     /** The users they managed, who now have their manager. */
     reports: z.array(row),

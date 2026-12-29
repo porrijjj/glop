@@ -10,6 +10,24 @@ export const WITHOUT_REVIEW: readonly StatusOfStep[] = ['to do', 'in progress', 
 /** How far a step, a part or a stage is. types.json has their names and order under `workflow_progress`. */
 export type WorkflowProgress = StatusOfStep | 'waiting' | 'changed';
 
+/** What a step needs next: that somebody goes on with it, or reviews it. */
+export type Turn = 'make' | 'review';
+
+interface HowFar {
+  readonly workflowProgress: WorkflowProgress;
+  /** Whether it has the files that were last set to In review. */
+  readonly isLocked: boolean;
+}
+
+/**
+ * None while it waits, and once nothing is left to do. Whoever reviews can also say that it is still right after an earlier step
+ * changed, but nobody can review other files before somebody sets it to In review with them.
+ */
+export function turnOf({ workflowProgress, isLocked }: HowFar): Turn | undefined {
+  if (workflowProgress === 'waiting' || workflowProgress === 'done') return undefined;
+  return isLocked && ['in review', 'changed'].includes(workflowProgress) ? 'review' : 'make';
+}
+
 export interface Standing {
   /** The last one that somebody set. */
   readonly status: StatusOfStep;

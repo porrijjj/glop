@@ -12,6 +12,16 @@ import { refuseLostNote } from './with-note.ts';
 /** The status of any record with stages that somebody canceled. */
 export const CANCELED = { id: 'canceled', name: 'Canceled' };
 
+/** Nobody can be named together with a status that leaves nothing to do. */
+export function refuseNext({ assignee }: Pick<TakesOf<'move'>, 'assignee'>): void {
+  if (assignee !== undefined)
+    throw new Refused('Done and canceled work cannot have an assignee. Omit --assignee', 'assignee');
+}
+
+/** The same for whoever only names somebody. `name` is that of a task or a step. */
+export const isOverFor = (name: string, status: string): Refused =>
+  new Refused(`${name} is ${status} and cannot have an assignee`);
+
 const isCanceled = ({ events }: SavedStaged) =>
   events.findLast(({ what }) => what === 'canceled' || what === 'resumed')?.what === 'canceled';
 
@@ -22,6 +32,7 @@ export function reason(why: string | undefined): string {
 }
 
 export function cancel(now: Before, saved: SavedStaged, takes: TakesOf<'move'>, all: Change): void {
+  refuseNext(takes);
   const canceled = { what: 'canceled', who: signedBy(now, takes), why: reason(takes.note) } as const;
   const before = saved.events.findLast((event) => event.what === 'canceled')?.why;
   if (isCanceled(saved)) refuseLostNote(takes, before, saved.text.name, CANCELED.name);

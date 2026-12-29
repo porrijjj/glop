@@ -36,6 +36,8 @@ export const show = call({
     instructions: z.string().exactOptional(),
     /** Where it is saved. Left out for what an extension brings. */
     path: path.exactOptional(),
+    /** Why somebody has to be named for the next move, and how. A step says its own. */
+    unnamed: z.string().exactOptional(),
     /** Its lists, such as Work and Activity, in order, those of its sections and then those of its tabs. `find` has what is in them. One with nothing in it isn't there. */
     sections: z.array(
       z.object({

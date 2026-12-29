@@ -42,9 +42,7 @@ export class Working {
   /** Attaches files and asks for a review of them, also when it is In review with others. Gives their revision. */
   async send(at: At, files: string[], { note, fileInfo }: With = {}): Promise<string> {
     const own = { ...at, by: 'ann' };
-    const { step: id } = await this.#asking.assign({ ...at, user: 'ann' });
-    const before = await this.step(at.name, id ?? '');
-    if (String(before?.workflowProgress) === 'in review') await this.#asking.move({ ...own, status: 'in progress' });
+    const { step: id } = await this.#asking.move({ ...own, status: 'in progress' });
     await this.#asking.attach({ ...own, files, ...(fileInfo && { fileInfo }) });
     await this.#asking.move({ ...own, status: 'in review', ...(note !== undefined && { note }) });
     return this.revision(at.name, id ?? '');

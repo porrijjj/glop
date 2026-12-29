@@ -67,6 +67,11 @@ export const worksAs = words.optional().describe('User to act as: ID or name');
 /** Whom `me` stands for in a filter, by their ID or name. Without it, that is the user of this computer. */
 export const me = words.optional().describe('User that me stands for: ID or name');
 
+/** Together with a move, for the next one. */
+export const nextIs = {
+  assignee: words.optional().describe('Who acts next after this (user ID or name)'),
+};
+
 /** Every change says who makes it. */
 export const signed = {
   by: words.optional().describe('Author of this change: a user ID or name, or any name outside the team'),

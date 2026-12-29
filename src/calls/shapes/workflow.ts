@@ -95,8 +95,10 @@ const step = z.object({
   revision: mark.exactOptional(),
   /** Whoever attached the files it has. They can't review them, and neither can whoever set it to In review. */
   makers: z.array(who),
-  /** Whoever works on it now: the last one who got it, attached files or set it to In review. */
+  /** Whoever has the next move, or was named for it ahead while it waits. Left out when somebody has to be named, and once nothing is left. */
   assignee: who.exactOptional(),
+  /** Why somebody has to be named for the next move, and how. */
+  unnamed: z.string().exactOptional(),
   /** Those that fit it, in order. */
   tools: z.array(tool),
   validations: z.array(applied),

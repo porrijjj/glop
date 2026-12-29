@@ -96,7 +96,7 @@ test('a record is changed where something is said, and keeps the rest', async ()
 
 test('a task is moved and assigned, and nothing happens when it is there already', async () => {
   const [moved, assigned] = [
-    { name: EGGS, status: 'done', ...by },
+    { name: EGGS, status: 'doing', ...by },
     { name: EGGS, user: 'ann', ...by },
   ];
   await asking.move(moved);
@@ -108,6 +108,7 @@ test('a task is moved and assigned, and nothing happens when it is there already
   expect(await labels(EGGS)).toContain(ANN);
   await asking.assign({ name: EGGS, user: null });
   expect(await labels(EGGS)).not.toContain('"assignee"');
+  await asking.move({ ...moved, status: 'done' });
 });
 
 test('a new status can come with a note, which is never lost', async () => {
@@ -160,11 +161,6 @@ test.each([
   ['a user who is on the team already', { ...user, name: 'ann' }, 'Ann is already on the team in Bakery'],
   ['a user with a status', { ...user, status: 'done' }, 'Users only accept'],
   ['a task that is an agent', { ...task, userType: 'agent' }, 'Only users have a user type'],
-  [
-    'an asset with an assignee',
-    { ...cake, properties: { assignee: 'ann' } },
-    'Assignee is calculated and cannot be set',
-  ],
 ])('%s is refused, and nothing is saved', async (_, wrong, why) => {
   const before = saved();
   await expect(asking.add(wrong)).rejects.toThrow(why);

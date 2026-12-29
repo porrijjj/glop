@@ -120,7 +120,7 @@ export const taskEvent = saved(
     event('created', { to: word }),
     /** With what they had to say about it. */
     event('moved', { to: word, note: text.exactOptional() }),
-    /** Who works on it, or nobody any more. */
+    /** Who has the next move on it, or that nobody is named any more. */
     event('assigned', { to: somebody.nullable() }),
     commentOnTask,
     commentEdited,
@@ -174,7 +174,7 @@ export const stagedEvent = saved(
     event('created', {}),
     signed('canceled', { why: text }),
     event('resumed', {}),
-    /** Who works on a step, or nobody any more. */
+    /** Who has the next move of a step, or that nobody is named for it any more. It counts until somebody sets a status. */
     event('assigned', { step, to: somebody.nullable() }),
     /**
      * Somebody added files to a step, or said something else about those it has. It keeps all others, besides those that are

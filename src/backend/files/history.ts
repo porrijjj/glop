@@ -1,10 +1,11 @@
 /** Goes through what happened to the steps of a record, for what each of them has now. */
 import { addressOf, attachedTo, contentOf, isAddress, withoutLinks } from '#backend/rules/files.ts';
 import { type Made, makersOf } from '#backend/rules/makers.ts';
+import type { Turn } from '#backend/rules/progress.ts';
 import type { FileOfStep, GivenStatus, Result, Step, Who } from '#backend/rules/shapes.ts';
 import type { StagedEvent } from './events.ts';
 import type { Happened } from './read.ts';
-import { givenTo, whoOf } from './who.ts';
+import { calledOf, givenTo, whoOf } from './who.ts';
 
 export type Event<What extends StagedEvent['what']> = Happened<Extract<StagedEvent, { what: What }>>;
 type Listed = NonNullable<Event<'attached'>['files' | 'supporting']>[number];
@@ -29,8 +30,10 @@ interface StepNow {
   readonly results: Result[];
   /** What was in each file when somebody last saved that. */
   prints: ReadonlyMap<string, string>;
-  /** Whoever took it over last. */
-  assignee: Who | undefined;
+  /** Whoever was named for the next move. That counts until somebody sets a status. */
+  named: Who | undefined;
+  /** Whoever last went on with it, and whoever last reviewed it. */
+  readonly last: Partial<Record<Turn, Who>>;
 }
 
 const begun = (): StepNow => ({
@@ -40,7 +43,8 @@ const begun = (): StepNow => ({
   moves: [],
   results: [],
   prints: new Map(),
-  assignee: undefined,
+  named: undefined,
+  last: {},
 });
 
 /** Says what is in a file that is attached. Whoever made that and whoever attached the file are makers of both from then on. */
@@ -99,6 +103,8 @@ function madeOf({ attached, asked, moves }: StepNow): Made {
 export class History {
   readonly #steps = new Map<string, StepNow>();
   canceled: Event<'canceled'> | undefined;
+  /** The ID or the name of whoever added the record. */
+  addedBy: string | undefined;
   /** The stages the record had when the last step that was done finished it. */
   had: readonly string[] | undefined;
 
@@ -108,14 +114,15 @@ export class History {
 
   /** Goes on with what happened next. Only this order counts, since a clock can be wrong. */
   add(event: Happened<StagedEvent>): void {
-    if (event.what === 'canceled') this.canceled = event;
+    if (event.what === 'created') this.addedBy = event.who && calledOf(event.who);
+    else if (event.what === 'canceled') this.canceled = event;
     else if (event.what === 'resumed') this.canceled = undefined;
     else if (event.what === 'attached') this.#attach(event, this.#step(event.step));
     else if (event.what === 'moved') this.#move(event, this.#step(event.step));
     else if (event.what === 'validated') this.#step(event.step).results.push(resultFrom(event));
     else if (event.what === 'assigned') {
       const user = givenTo(event);
-      this.#step(event.step).assignee = user && whoOf(user);
+      this.#step(event.step).named = user && whoOf(user);
     }
   }
 
@@ -140,7 +147,7 @@ export class History {
     for (const file of supporting) add(file, true);
     for (const one of added) filled(now, one, inside(one));
     now.prints = new Map([...now.prints, ...Object.entries(contents)]);
-    now.assignee = whoOf(who);
+    now.last.make = whoOf(who);
   }
 
   #move(event: Event<'moved'>, now: StepNow): void {
@@ -158,11 +165,18 @@ export class History {
       now.attached.delete(address);
       if (one) now.attached.set(address, one);
     }
-    if (to === 'in review' && who) now.assignee = whoOf(who);
+    if (who) {
+      now.named = undefined;
+      if (event.user_type) now.last.review = whoOf(who);
+      else if (to !== 'to do') now.last.make = whoOf(who);
+    }
     if (to === 'done') this.had = event.stages;
   }
 
-  assignee = (key: string): Who | undefined => this.#steps.get(key)?.assignee;
+  named = (key: string): Who | undefined => this.#steps.get(key)?.named;
+
+  /** Whoever made this move last in a step. */
+  last = (key: string, turn: Turn): Who | undefined => this.#steps.get(key)?.last[turn];
 
   /** Every status that somebody set for a step, oldest first. */
   statuses = (key: string): GivenStatus[] => (this.#steps.get(key)?.moves ?? []).map(statusFrom);

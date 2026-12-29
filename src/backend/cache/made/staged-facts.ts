@@ -6,6 +6,7 @@ import type { Category } from '#backend/rules/category.ts';
 import { ownProperty } from '#backend/rules/definitions.ts';
 import { keyOf } from '#backend/rules/plan.ts';
 import type { Standing } from './standing.ts';
+import { turnAt } from './turn.ts';
 
 interface StepOf {
   readonly workflowProgress: string;
@@ -23,25 +24,26 @@ export const stagesOf = ({ now }: Standing, extension: string, { collections: { 
   );
 
 /** Of the stages that count. While nobody can say where it stands, only what somebody set to done counts as over. */
-const progressOf = ({ now, recorded }: Standing): [key: string, workflowProgress: string][] =>
+const progressOf = ({ now, recorded }: Standing): [key: string, Parameters<typeof turnAt>[3]][] =>
   now
-    ? Array.from(now.steps)
-        .filter(([, { step }]) => now.whole.counted.includes(step.stage))
-        .map(([key, { workflowProgress }]) => [key, workflowProgress])
-    : recorded.steps.map((step) => [keyOf(step), step.status?.to === 'done' ? 'done' : 'in progress']);
+    ? Array.from(now.steps).filter(([, { step }]) => now.whole.counted.includes(step.stage))
+    : recorded.steps.map((step) => [
+        keyOf(step),
+        { step, workflowProgress: step.status?.to ?? 'to do', isLocked: true },
+      ]);
 
-/** How far each step is by its key, with the user who works on it. */
+/** How far each step is by its key, with the user who has the next move. */
 export const stepsOf = (standing: Standing, setup: Setup): ReadonlyMap<string, StepOf> =>
   new Map(
-    progressOf(standing).map(([key, workflowProgress]) => {
-      const user = userWith(setup, standing.history.assignee(key)?.by);
-      return [key, { workflowProgress, ...(user && { by: user.id }) }];
+    progressOf(standing).map(([key, found]) => {
+      const user = userWith(setup, turnAt(setup, standing.history, key, found));
+      return [key, { workflowProgress: found.workflowProgress, ...(user && { by: user.id }) }];
     }),
   );
 
 const { asset: workers } = ownProperty('assignee').types;
 
-/** Those who still have something to do in the steps of a record with this status category. */
+/** Those who have the next move in the steps of a record with this status category. */
 export const workersIn = (steps: ReturnType<typeof stepsOf>, category: Category): string[] =>
   isOfOthers(workers)
     ? valuesOf(

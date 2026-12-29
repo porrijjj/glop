@@ -4,6 +4,7 @@ import type { Change } from '#backend/files/change.ts';
 import { madeOf } from '#backend/files/places.ts';
 import { firstOf } from '#backend/rules/staged-type.ts';
 import { checkStaged } from './checked.ts';
+import { namedFirst } from './named-first.ts';
 import { refuseWithout, withoutValues } from './lines-of-values.ts';
 import { signedIfKnown } from './signed.ts';
 import { stagedWith } from './staged-text.ts';
@@ -29,13 +30,15 @@ export function addWith(now: Before, { here, type }: Found, { takes, folder }: N
     data: null,
     fork: null,
   };
-  const { text, sets } = stagedWith(now, { ...record, text: empty, events: [] }, takes);
+  const { others, nameFirst } = namedFirst(now, takes);
+  const { text, sets } = stagedWith(now, { ...record, text: empty, events: [] }, others);
   refuseWithout(now.setup.properties, { ...record, name }, { text, events: sets });
   const who = signedIfKnown(now, takes);
   const made = all.record(text, { what: 'created', ...who }, takes.id);
   const { place } = made;
   for (const set of sets) all.happened(place, { ...set, ...who });
   const whole = { ...record, ...made, stagedType: type.id, text, parts: new Map(), events: [] };
-  checkStaged(now, here, { ...whole, folder: folder ?? madeOf(place) });
+  const left = checkStaged(now, here, { ...whole, folder: folder ?? madeOf(place) });
+  nameFirst({ place, type }, left, all);
   return made;
 }

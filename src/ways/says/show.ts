@@ -75,6 +75,7 @@ export async function showText(
     about,
     instructions,
     path,
+    unnamed,
     sections,
     problems,
     files = [],
@@ -97,6 +98,7 @@ export async function showText(
   const blocks = [
     lacking(around.project),
     [rowLine(own, words), ...facts(shown, words), ...(path === undefined ? [] : [`Saved in: ${path}`])],
+    unnamed === undefined ? [] : [unnamed],
     problems.map((problem) => `Problem: ${problem}`),
     about?.split('\n') ?? [],
     instructions === undefined ? [] : ['Instructions', ...instructions.split('\n')],

@@ -68,11 +68,16 @@ const badLines = (results: readonly Result[], words: Words) =>
 
 /** Whoever made its files, so they can't review them. */
 const byMakers = ({ makers }: Step, words: Words) => makers.map((who) => words.who(who)).join(', ');
-const givenTo = ({ assignee }: Step, words: Words) => (assignee ? [`Assigned to ${words.who(assignee)}`] : []);
+
+/** Who has the next move, or that somebody has to be named for it. */
+const nextLines = ({ assignee, unnamed }: Step, { words, isFresh }: About): string[] => [
+  ...(assignee ? [`Assigned to ${words.who(assignee)}`] : []),
+  ...(unnamed === undefined || isFresh ? [] : [unnamed]),
+];
 
 function filesOf(step: Step, about: About): string[] {
   const { revision, files, supporting } = step;
-  if (revision === undefined) return givenTo(step, about.words);
+  if (revision === undefined) return [];
   const names = [...files, ...supporting].map(({ path }) => path);
   return [`${shortOf(revision)} by ${byMakers(step, about.words)}: ${few(names, commandFor(about, step))}`];
 }
@@ -82,6 +87,7 @@ function openStep(step: Step, about: About): string[] {
   const { workflow, words } = about;
   const [last] = review ? [] : earlier;
   const own = [
+    ...nextLines(step, about),
     ...filesOf(step, about),
     ...(note === undefined ? [] : [`Note: ${note}`]),
     ...othersLines(step, about),
@@ -144,7 +150,8 @@ function wholeStep(step: Step, about: About): string[] {
   const results = resultsOf(step);
   const same = earlier.filter((one) => revision !== undefined && one.review.revision === revision);
   const own = [
-    ...(revision === undefined ? givenTo(step, words) : [`Revision ${shortOf(revision)} by ${byMakers(step, words)}`]),
+    ...nextLines(step, about),
+    ...(revision === undefined ? [] : [`Revision ${shortOf(revision)} by ${byMakers(step, words)}`]),
     ...othersLines(step, about),
     ...listOf('Files', files),
     ...listOf('Supporting files', supporting),
@@ -250,7 +257,7 @@ function helpLines(steps: readonly Step[]): string[] {
 export const stepLines = (id: string, step: Step, workflow: Workflow, words: Words): string[] => [
   `${nameOf(step, workflow, words)}: ${words.workflowProgress(step.workflowProgress)}`,
   ...othersLines(step, { workflow, words }).flatMap((line) => inside(line)),
-  ...step.needs.flatMap((line) => inside(line)),
+  ...[...step.needs, ...(step.unnamed === undefined ? [] : [step.unnamed])].flatMap((line) => inside(line)),
   ...toChoose(id, workflow, words),
 ];
 

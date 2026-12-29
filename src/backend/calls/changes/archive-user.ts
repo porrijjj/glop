@@ -7,7 +7,6 @@ import { archive, manage } from '#backend/files/team.ts';
 import { namesake, type User, userNamed } from '#backend/rules/team.ts';
 import { archivedCalled } from './archived.ts';
 import { shownRecord, shownRows } from './shown.ts';
-import { unassign } from './unassign.ts';
 
 /** The ID of the user that somebody means. One who is archived already can have got work since then, from another branch. */
 function whoIs({ db, items, setup }: Now, called: string): string {
@@ -35,7 +34,7 @@ export const archiveUser: Changes<All['archiveUser']> = (now, takes, all) => {
   // Those who are archived too, or they would come back to somebody who isn't there
   for (const one of users) if (managerOf(one) === id) manage(all, one.id, manager);
   const reports = team.filter((one) => managerOf(one) === id).map((one) => one.id);
-  const work = unassign(now, id, takes, all);
+  const work = now.items.assignedTo(id).map((item) => now.items.record(item).id);
   archive(all, id, true);
   return (after) => {
     const { rows, names } = shownRows(after, [...work, ...reports]);

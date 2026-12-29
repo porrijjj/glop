@@ -34,15 +34,14 @@ const run = (...argv: string[]) => command(argv, { ...typed, folder: join(root, 
 test('somebody works on a task from its first day to its last', async () => {
   const added = await run('add', 'task', 'Bake bread', '--requested-by', 'Ann', '--description', 'With seeds.');
   const [id = ''] = added.text.split(' ');
-  expect(added).toEqual({ isFine: true, code: 0, text: `${id} Bake bread (Task, To do)` });
-  await run('assign', 'bake bread', 'ann');
+  expect(added).toEqual({ isFine: true, code: 0, text: `${id} Bake bread (Task, To do, Ann)` });
   const [comment = ''] = (await run('comment', id, 'Which seeds?')).text.split(' ');
   await run('reply', id, comment, 'Poppy.');
   const { text } = await run('show', 'bake bread');
   expect(text).toContain(`${id} Bake bread (Task, To do, Ann)`);
   expect(text).toMatch(/With seeds\.[^]*Which seeds\?\n {4}\w+ Ann: Poppy\./u);
   await run('move', id, 'done');
-  expect((await run('find', 'bake', '--status', 'Done')).text).toBe(`${id} Bake bread (Task, Done, Ann)`);
+  expect((await run('find', 'bake', '--status', 'Done')).text).toBe(`${id} Bake bread (Task, Done)`);
   expect((await run('find', '--tab', 'bake bread/activity')).text).toContain('Poppy.');
 });
 
@@ -86,8 +85,8 @@ test('a file is attached and reviewed from the folder somebody is in', async () 
   expect(text).toMatch(
     /^Lantern lantern-0, base, bake: attached, revision \w{8}\nbase, bake: In progress\n {2}Needs Taste$/u,
   );
-  expect((await run('move', ...base, 'in-review')).text).toBe(
-    'Lantern lantern-0, base, bake: moved to In review\nbase, bake: In review\n  Needs Taste',
+  expect((await run('move', ...base, 'in-review')).text).toMatch(
+    /^Lantern lantern-0, base, bake: moved to In review\nbase, bake: In review\n {2}Needs Taste\n {2}Needs a reviewer\. /u,
   );
   expect((await run('show', 'lantern lantern-0')).text).toMatch(
     /Stages\n {2}bake: Do it\.\n {4}Done when: It is done\./u,

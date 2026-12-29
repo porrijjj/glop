@@ -32,6 +32,10 @@ export class Reviews {
     this.#all = own.work.steps.flatMap(attachedTo);
   }
 
+  get setup() {
+    return this.#around.now.setup;
+  }
+
   who = (saved: Parameters<typeof whoFrom>[0]): Review['who'] =>
     whoIn(this.#around.now, whoFrom(saved), this.#around.mentioned);
 

@@ -147,7 +147,7 @@ test('a result counts for the same files, whatever they are called, and names th
   expect(standsBy(TYPE, ...start, ...other, inReview(ANN, left, right))?.results).toHaveLength(1);
 });
 
-test('whoever took over a step last works on it', () => {
+test('a name for the next move counts until somebody sets a status, and then whoever made that move last', () => {
   const given: StagedEvent = { what: 'assigned', who: CY, step: 'bake', to: BO };
   const [added, asked] = [attached(ANN, 'cake.txt'), inReview(CY, OTHER)];
   const all = [
@@ -157,7 +157,10 @@ test('whoever took over a step last works on it', () => {
     [asked, given],
     [asked, given, reviewed(ANN, OTHER)],
   ];
-  expect(all.map((events) => after(...events).assignee('bake')?.by)).toEqual(['Bo', 'Ann', 'Cy', 'Bo', 'Bo']);
+  const now = all.map((events) => after(...events));
+  expect(now.map((one) => one.named('bake')?.by)).toEqual(['Bo', 'Bo', undefined, 'Bo', undefined]);
+  expect(now.map((one) => one.last('bake', 'make')?.by)).toEqual(['Ann', 'Ann', 'Cy', 'Cy', 'Cy']);
+  expect(now.at(-1)?.last('bake', 'review')?.by).toBe('Ann');
 });
 
 const allowed = (path: string) => stagedEvent.says.safeParse(attached(ANN, path)).success;
