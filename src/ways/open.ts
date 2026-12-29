@@ -1,4 +1,5 @@
 /** Opens the page of a project, and starts a Glopper that answers it when there is none. */
+import { once } from 'node:events';
 import { mkdir, open } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
@@ -12,6 +13,9 @@ const PATIENCE = 15_000;
 const PAUSE = 100;
 
 type Asks = Parameters<typeof tell> extends [unknown, ...infer Rest] ? Rest : never;
+
+const failed = (home: string) =>
+  new Refused(`Could not open the dashboard because Glopper failed to start. See ${join(home, LOG)} for details`);
 
 /** Asks again until it has started. It can have gone to another port. None when it takes too long. */
 export async function onceStarted(home: string, ...asks: Asks): Promise<Answered | undefined> {
@@ -36,10 +40,7 @@ export async function addressFor(home: string, asks: Asked, start: () => Promise
   if (serving && isOld) await tell(serving, 'end');
   if (!known || isOld) await start();
   const answer = known && !isOld ? known : await onceStarted(home, 'open', asks);
-  if (!answer)
-    throw new Refused(
-      `Could not open the dashboard because Glopper failed to start. See ${join(home, LOG)} for details`,
-    );
+  if (!answer) throw failed(home);
   const { address, refused } = answer;
   if (address === undefined) throw new Refused(refused ?? 'Could not open the dashboard');
   return address;
@@ -61,13 +62,21 @@ export async function startServing(
   await mkdir(dirname(file), { recursive: true }); // it isn't there before the first start
   const log = await open(file, 'w');
   // From the home folder, or nobody could move or delete the one somebody is in
-  spawn(program, [...words, 'serve'], {
+  const started = spawn(program, [...words, 'serve'], {
     cwd: home,
     detached: true,
     stdio: ['ignore', log.fd, log.fd],
     windowsHide: true,
-  }).unref();
-  await log.close();
+  });
+  try {
+    await once(started, 'spawn');
+    started.unref();
+  } catch (error) {
+    await log.write(String(error)); // such as when a virus scanner took the program away
+    throw failed(home);
+  } finally {
+    await log.close();
+  }
 }
 
 /** What opens an address in the browser somebody uses, on each system. */

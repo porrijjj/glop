@@ -6,7 +6,7 @@ import { existsSync, promises, readFileSync, statSync, writeFileSync } from 'nod
 import { join, parse } from 'node:path';
 import { flush } from './flushed.ts';
 import { type Format, read, Unreadable, written } from './json.ts';
-import { alone, folderFor } from './lock.ts';
+import { alone, folderFor, PATIENCE } from './lock.ts';
 import { MADE } from './places.ts';
 import { moveTo } from './saving.ts';
 
@@ -71,7 +71,8 @@ export class AtHome<Of> {
 
   /**
    * Remembers what `work` makes of what was there before, while everything else in this program goes on, since the disk can
-   * take seconds. Those of one program come one after the other, so the last one stays, and another program waits for its turn.
+   * take seconds. Those of one program come one after the other, so the last one stays. While another program is at it, it waits
+   * for its turn, but not for one that is stuck.
    */
   change<Now extends Of>(home: string, work: (before: Of | undefined) => Now | Promise<Now>): Promise<Now> {
     const save = async () => {
@@ -82,7 +83,8 @@ export class AtHome<Of> {
       moveTo(draft, join(home, MADE, this.#name));
       return now;
     };
-    const mine = this.#last.then(() => alone(home, parse(this.#name).name, { work: save, waits: () => {} }));
+    const until = performance.now() + PATIENCE;
+    const mine = this.#last.then(() => alone(home, parse(this.#name).name, { work: save, until }));
     this.#last = mine.catch(() => {});
     return mine;
   }

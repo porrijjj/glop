@@ -6,7 +6,7 @@ import { MADE } from './places.ts';
 import { isBusy, isDamaged } from './sqlite.ts';
 import { NotSaved } from './write.ts';
 
-const PATIENCE = 30_000; // no change takes longer than a moment, so somebody else is stuck
+export const PATIENCE = 30_000; // no change takes longer than a moment, so somebody else is stuck
 /** For whoever can do something else meanwhile and then tries again. */
 export const BRIEFLY = 10;
 
@@ -113,8 +113,8 @@ export class Lock {
 }
 
 /** Does something while nobody else can change the project, without a stop. */
-export function locked<Of>(root: string, work: () => Of, patience = PATIENCE, name?: string): Of {
-  const lock = new Lock(root, patience, name);
+export function locked<Of>(root: string, work: () => Of, patience: number): Of {
+  const lock = new Lock(root, patience);
   try {
     return work();
   } finally {
@@ -135,22 +135,31 @@ function begins(database: DatabaseSync): boolean {
 /** How long it waits before it asks again. */
 const PAUSE = 200;
 
-/** The same for something that takes long, which has a lock of its own called `name`. `waits` hears that somebody else has it. */
-export async function alone<Of>(
-  root: string,
-  name: string,
-  { work, waits }: { readonly work: () => Promise<Of>; readonly waits: () => void },
-): Promise<Of> {
+interface Alone<Of> {
+  readonly work: () => Promise<Of>;
+  /** Hears that somebody else has it. */
+  readonly waits?: () => void;
+  /** When it gives up, as `performance.now()` counts. Without it, it waits for as long as somebody else takes. */
+  readonly until?: number;
+}
+
+/** The same for something that takes long, which has a lock of its own called `name`. */
+export async function alone<Of>(root: string, name: string, { work, waits, until = Infinity }: Alone<Of>): Promise<Of> {
   const place = join(folderFor(root), `${name}.db`);
   const database = new DatabaseSync(place, { timeout: BRIEFLY });
   try {
     refuseDamaged(database, place);
     if (!begins(database)) {
-      waits();
-      while (!begins(database))
+      waits?.();
+      while (!begins(database)) {
+        if (performance.now() > until)
+          throw new NotSaved(
+            `Nothing was saved because another program is using ${place}. Close that program and try again`,
+          );
         await new Promise((resolve) => {
           setTimeout(resolve, PAUSE);
         });
+      }
     }
     return await work();
   } finally {
