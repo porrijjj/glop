@@ -15,7 +15,7 @@ export interface StepWorkflow {
   readonly workflowProgress: WorkflowProgress;
   /** What somebody would set a status for now. */
   readonly given: GivenFor;
-  /** The steps right before it that have files. */
+  /** The steps right before it that have files, and what comes before those that nobody reviews. */
   readonly direct: readonly string[];
   /** One fingerprint for its files and those of all it is built on. */
   readonly revision: string;

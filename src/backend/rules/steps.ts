@@ -6,7 +6,7 @@ import type { GivenFor } from './given.ts';
 import { refuse } from './invalid.ts';
 import { contentProblems, type Plan, planOf, withMissing } from './plan.ts';
 import type { StagedType, StagedWork } from './shapes.ts';
-import { hasAny, standing, type StepWorkflow } from './step.ts';
+import { hasAny, hasReview, standing, type StepWorkflow } from './step.ts';
 import type { User } from './team.ts';
 
 /** A record with a plan that can be followed. */
@@ -52,16 +52,19 @@ const valuesFor = ({ askable }: StagedType, { properties = {} }: StagedWork): No
   Object.fromEntries(askable.map((id) => [id, properties[id] ?? null]));
 
 /**
- * What each step has now, with all that it is built on. One without files is nothing that something could be built on, so
- * right before a step is then what comes before that one.
+ * What each step has now, with all that it is built on. Right before one without files, or one that nobody reviews, is what
+ * comes before that one too: nobody there would see that it changed.
  */
 function givensIn({ type, work }: Planned, own: Plan, whole: Plan, hasBegun: (key: string) => boolean) {
   const prints = new Map(
     Array.from(whole.steps).flatMap(([key, step]) => (hasAny(step) ? [[key, fingerprintOf(step)] as const] : [])),
   );
   const values = valuesFor(type, work);
+  const isJudged = (key: string) => prints.has(key) && hasReview(type, whole.steps.get(key)?.stage ?? '');
   const rightBefore = (plan: Plan, key: string): string[] =>
-    (plan.waits.get(key) ?? []).flatMap((other) => (prints.has(other) ? other : rightBefore(plan, other)));
+    (plan.waits.get(key) ?? []).flatMap((other) =>
+      isJudged(other) ? other : rightBefore(plan, other).concat(prints.has(other) ? other : []),
+    );
   return (key: string) => {
     const plan = hasBegun(key) ? own : whole;
     const built = (plan.below.get(key) ?? []).flatMap((other) => {

@@ -42,8 +42,8 @@ function updatedTo(root: string, says: object): Asking {
 }
 
 /** A fox without any files, and what can be done with it. */
-async function newFox() {
-  const { root, asking, end } = bakery(saying(SAYS));
+async function newFox(says: object = SAYS) {
+  const { root, asking, end } = bakery(saying(says));
   ends.push(end);
   const { row } = await asking.add({ type: 'asset', assetType: 'cake', name: 'Fox', folder: 'art/fox', by: 'ann' });
   const name = row.id;
@@ -114,6 +114,30 @@ test('what only looks at its own files stays when an earlier step but the one ri
   });
   const { workflow } = await asking.show({ name, stage: 'smooth' });
   expect(workflow?.steps.map(({ id }) => id).toSorted()).toEqual(['shape', 'sketch', 'smooth']); // whose names it says
+});
+
+test('nobody reviews a shape, so whoever reviewed what is built on it hears when the sketch changed', async () => {
+  const [sketch, shape, smooth] = SAYS.stages;
+  const says = {
+    ...SAYS,
+    stages: [sketch, { ...shape, approval: null }, smooth],
+    validations: [{ ...closed, stages: ['smooth'] }],
+  };
+  const { name, root, asking, progress, approve, make } = await newFox(says);
+  const shaped = async () => {
+    put(root, 'art/fox/shape.txt', 'Round');
+    await asking.attach({ name, stage: 'shape', files: ['art/fox/shape.txt'], by: 'ann' });
+    await asking.move({ name, stage: 'shape', status: 'done', by: 'ann' });
+  };
+  await asking.plan({ name, stage: 'smooth' });
+  await make('sketch', 'The first one');
+  await shaped();
+  await make('smooth', 'The first one');
+  expect(await progress()).toEqual({ sketch: 'done', shape: 'done', smooth: 'done' });
+  await make('sketch', 'Bigger ears');
+  expect(await progress()).toEqual({ sketch: 'done', shape: 'done', smooth: 'changed' });
+  await approve('smooth');
+  expect(await progress()).toMatchObject({ smooth: 'done' });
 });
 
 test('a result says how far it looked, so the same one is saved again once that is further', async () => {
