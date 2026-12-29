@@ -2,9 +2,11 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { Unreadable } from '#backend/files/json.ts';
 import { realPath } from '#backend/files/real-path.ts';
 import { isOlder } from '#backend/files/version.ts';
 import { NotSaved } from '#backend/files/write.ts';
+import { wayOut } from '#backend/rules/way-out.ts';
 
 /** What an installation needs from outside. */
 export interface World {
@@ -25,6 +27,8 @@ export interface Got {
   readonly zip: Buffer;
   readonly from: string;
   readonly isElsewhere: boolean;
+  /** What to say as well when its format is too old, for one from a repo. */
+  readonly ifOlder?: string;
 }
 
 /** The most that is downloaded for one extension, or for one program. */
@@ -110,7 +114,9 @@ async function fromElsewhere(address: string, world: World): Promise<Got> {
     const repo = `https://github.com/${owner}/${name}`;
     const from = `${repo}/tree/${await commitOf(repo, named, world)}`;
     tell(`Downloading ${from}`);
-    return { zip: await zipFrom(`${from.replace('/tree/', '/archive/')}.zip`, world), from, isElsewhere: true };
+    const zip = await zipFrom(`${from.replace('/tree/', '/archive/')}.zip`, world);
+    const ifOlder = named === undefined ? 'There is no newer version yet.' : wayOut.newest(repo);
+    return { zip, from, isElsewhere: true, ifOlder };
   }
   const [, sha256] = url.hash.split('#sha256=');
   url.hash = '';
@@ -121,6 +127,13 @@ async function fromElsewhere(address: string, world: World): Promise<Got> {
   const zip = await zipFrom(file, world);
   if (sha256 !== undefined) refuseOther(zip, sha256, `${file} returned a different file than expected`);
   return { zip, from: `${file}#sha256=${hashOf(zip)}`, isElsewhere: true };
+}
+
+/** Why it can't be used. One that is too old also says whether there can be a newer one than it. */
+export function whyUnusable(error: unknown, { ifOlder }: Pick<Got, 'ifOlder'>): unknown {
+  const isTooOld = error instanceof Error && error.cause instanceof Unreadable && error.cause.format === 'older';
+  if (!isTooOld || ifOlder === undefined) return error;
+  return new NotSaved(`${error.message}. ${ifOlder}`, { cause: error, isFinal: true });
 }
 
 /** What somebody named, from the folder they are in. A folder is used where it really is, so it has nothing to get. */

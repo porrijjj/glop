@@ -7,7 +7,7 @@ import { inWords, NotSaved } from '#backend/files/write.ts';
 import { allIn, contentIn, homeOf, type Known, list } from './installed.ts';
 import { missingAmong } from './missing.ts';
 import { prepared } from './preparing.ts';
-import type { Got, World } from './source.ts';
+import { type Got, whyUnusable, type World } from './source.ts';
 import { extensionFiles, unpack } from './unpacked.ts';
 
 /** An extension by the ID it gives itself. Refuses one that nobody could use. */
@@ -19,6 +19,15 @@ function usable(folder: string, content: string | undefined, from: string): Inst
   const extension = extensionIn(id, folder, content);
   if (extension.why !== undefined) throw new NotSaved(extension.why, { isFinal: true });
   return extension;
+}
+
+/** The same for one that somebody got. */
+function usableFrom(got: Pick<Got, 'from' | 'ifOlder'>, content: string | undefined): InstalledExtension {
+  try {
+    return usable(got.from, content, got.from);
+  } catch (error) {
+    throw whyUnusable(error, got);
+  }
 }
 
 const isOwn = ({ from }: Known) => from !== undefined;
@@ -111,16 +120,17 @@ export async function installFrom(
  */
 export async function installZip(
   home: string,
-  { zip, from }: Pick<Got, 'zip' | 'from'>,
+  got: Pick<Got, 'zip' | 'from' | 'ifOlder'>,
   world: World,
   check: Check,
 ): Promise<Installing> {
+  const { zip, from } = got;
   const files = extensionFiles(zip, from);
   const content = files
     .find(({ path }) => path === EXTENSION)
     ?.read()
     .toString();
-  const { id } = usable(from, content, from);
+  const { id } = usableFrom(got, content);
   const folder = join(homeOf(home, id), newId());
   const extension = usable(folder, content, from);
   const { name, version = '' } = extension;

@@ -23,6 +23,14 @@ export const wayOut = {
     page: `Ask whoever gave you ${name} for a newer version.`,
     typed: UPDATE,
   }),
+  /** What to type when the version that the project names is no newer, since only an address gets another one. */
+  newest: (repo: string, replaces = false) =>
+    `Run glopper install ${repo}${replaces ? ' --replace' : ''} to get the newest version.`,
+  /** For one that nobody can get from a repo. */
+  askForAnother: (name: string): Sentence => ({
+    page: `Ask whoever gave you ${name} for a newer version.`,
+    typed: `Ask whoever gave you ${name} for a newer version, then install it with glopper install.`,
+  }),
   /** For the one that the project gets from another repo. */
   takeOther: (id: string): Sentence => ({
     page: 'To switch, uninstall yours and install the project’s extension in Settings > Extensions.',
