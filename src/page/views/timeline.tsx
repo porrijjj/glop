@@ -5,6 +5,7 @@ import { DayHeading } from '#page/pieces/timeline.tsx';
 import { RecordEvent } from './event.tsx';
 import { useOpened } from './folds.ts';
 import type { Spot } from './go-to.ts';
+import { RowComing } from './line-coming.tsx';
 import { Lines, type Side } from './lines.tsx';
 import { useOnce } from './next-spot.ts';
 import { OwnEvent } from './own-event.tsx';
@@ -28,7 +29,7 @@ export function Timeline({ list, place, ofOne = false, chosen, spot = null }: Pr
   const opened = useOpened(`${place}/results`);
   const row = ({ lines: [line], isLast: last, shown, about }: Side) => {
     const event = eventOf(line);
-    if (!line || !event) return null;
+    if (!line || !event) return <RowComing />;
     const props = { shown, event, last, fold: opened(line.key) };
     const own = line.key === spot?.key ? chosen : undefined;
     return ofOne ? (

@@ -27,9 +27,9 @@ export function RecordTable({ list, place, keeps, name }: GivenView) {
           list={list}
           heights={heights}
           heading={(group, at, shown) => <LinesHeading {...{ shown, found, facts, group, at, onFold }} />}
-          row={({ group, lines: [line], shown, at }) =>
-            line && <RecordLine {...{ shown, found, facts, group, line, at, onFold }} />
-          }
+          row={({ group, lines: [line], shown, at }) => (
+            <RecordLine {...{ shown, found, facts, group, line, at, onFold }} />
+          )}
         />
       </Table>
     </Room>
