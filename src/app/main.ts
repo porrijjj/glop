@@ -42,9 +42,9 @@ else if (app.requestSingleInstanceLock({ named } satisfies Given)) {
     void begin({ home, named, isHidden: hidden === true, stopped: why }).then(hasBegun);
   });
   // Also while this one still starts
-  app.on('second-instance', (_, _argv, _folder, given) => {
+  app.on('second-instance', (_, [, ...words], _folder, given) => {
     const hear = async () => {
-      (await begun)(given ?? {});
+      (await begun)(given ?? {}, words);
     };
     void hear();
   });
