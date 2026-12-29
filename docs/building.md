@@ -16,5 +16,5 @@ Requires Git and [Node](https://nodejs.org) 24.15 or newer. Run `npm ci` once, t
 | `src/` | Source code for the CLI, server, dashboard, and desktop app. |
 | `extensions/` | Built-in extensions (file types and Look dev). |
 | `docs/` | Documentation pages, including `docs/guides/` shown by `glopper guide`. |
-| `example/` | Sample project with four extensions: `flags`, `noises`, `props`, and `stories`. |
+| `example/` | Sample project with five extensions: `bugs`, `flags`, `noises`, `props`, and `stories`. |
 | `scripts/` | Build and verification scripts. |

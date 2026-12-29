@@ -1,0 +1,27 @@
+{
+  "format": 4,
+  "id": "bugs",
+  "name": "Bugs",
+  "version": "0.0.0",
+  "about": "Keep track of what is broken in the game.",
+  "needs": [
+    {
+      "id": "glopper",
+      "version": "0.0.0"
+    }
+  ],
+  "icons": {
+    "beetle": {
+      "24": "M8.750 9.250a3.250 3.250 0 0 1 6.500 0M7.250 9.250h9.500v5a4.750 4.750 0 0 1-9.500 0zM12 9.250v9.750M7.250 12.250H3.750M16.750 12.250h3.500M7.250 9.250 4.750 6.750M16.750 9.250l2.500-2.500M8 16.750l-2.750 2.500M16 16.750l2.750 2.500"
+    }
+  },
+  "types": [
+    {
+      "id": "bug",
+      "name": "Bug",
+      "many": "Bugs",
+      "icon": "bugs/beetle",
+      "about": "Something in the game that does not work as it should."
+    }
+  ]
+}

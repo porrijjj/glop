@@ -1,0 +1,16 @@
+{
+  "format": 3,
+  "type": "bugs/bug",
+  "name": "The boat sinks into the pier at high tide",
+  "about": "At high tide the hull goes through the last two posts. To see it, wait at the end of the pier until the bell rings.",
+  "mentions": [
+    "mp9hv2g74n"
+  ],
+  "files": [],
+  "properties": {
+    "epic": "kgwv82q2q8",
+    "requested-by": "n2jvrdrb7r",
+    "branch": "boat-tide",
+    "pull-request": null
+  }
+}
