@@ -127,10 +127,10 @@ export function deleteCache(place: string): void {
 }
 
 /**
- * A change that can rest between two steps, so that whoever waits for it can do something else meanwhile. After each it says
- * how much of it is done, from 0 to 1.
+ * A change that can rest between two steps, so that whoever waits for it can do something else meanwhile. A rest says nothing.
+ * How much is done is up to `Done`.
  */
-export type Steps<Of> = Generator<number, Of>;
+export type Steps<Of> = Generator<void, Of>;
 
 /** Does all of it without a rest. */
 export function atOnce<Of>(steps: Steps<Of>): Of {

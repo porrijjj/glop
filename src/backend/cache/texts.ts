@@ -61,7 +61,7 @@ export function* compared(db: Database, root: string, events: ReadonlyMap<string
     if (isSame(before.get(place), mark)) continue;
     compare(db, root, place);
     setCompared(db, place, mark);
-    yield 0;
+    yield;
   }
 }
 

@@ -17,13 +17,11 @@ const add = (name: string) => (all: Change) => all.record(taskNamed(name), { wha
 const says = ({ db }: Now) => db.all<[string]>("select said from items where kind = 'activity'").join();
 const names = ({ db }: Now) => db.all<[string]>("select name from items where kind <> 'activity'").flat();
 
-test('a first look says how far it is, and one that is stopped halfway leaves nothing behind', () => {
+test('a first look that is stopped halfway leaves nothing behind', () => {
   const project = new Project('bakery', root, INSTALLED);
   try {
     const steps = project.lookInSteps({ ...look(root), since: project.version() });
-    const [first, second] = [steps.next().value, steps.next().value];
-    expect(first).toBeGreaterThan(0);
-    expect(second).toBeLessThan(1);
+    expect(steps.next().done).toBe(false);
     expect(() => steps.throw(new Error('Stop'))).toThrow('Stop');
     expect(project.ask(names)).toEqual([]);
     project.look();

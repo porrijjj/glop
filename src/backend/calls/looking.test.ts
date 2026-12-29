@@ -5,7 +5,7 @@ import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { noticed } from '#backend/cache/sample-noticed.ts';
 import { everything, RandomProject } from '#backend/cache/sample.ts';
 import { takeIn } from '#backend/cache/take-in.ts';
-import { remove, taskNamed } from '#backend/files/sample.ts';
+import { fill, put, remove, taskNamed } from '#backend/files/sample.ts';
 import { change } from '#backend/files/save.ts';
 import { Looking } from './looking.ts';
 
@@ -58,3 +58,22 @@ test('nothing is lost that somebody changes while a look at everything goes on',
     fresh.close();
   }
 }, 120_000);
+
+test('how far a first look is only grows, also while it reads large files, and is never all of it before the end', async () => {
+  const files = ['a', 'b', 'c'].map((name) => ({ path: `files/${name}.bin` }));
+  const other = new RandomProject(1).root;
+  const { place } = fill(other, (all) =>
+    all.record({ ...taskNamed('Whisk'), files }, { what: 'created', to: 'to-do' }),
+  );
+  for (const { path } of files) put(other, `${place}/${path}`, Buffer.alloc(20 << 20));
+  const project = new Project('bakery', other, INSTALLED);
+  onTestFinished(() => {
+    project.close();
+    remove(other);
+  });
+  const told: number[] = [];
+  await new Looking(project, other, { isThorough: true, isAlone: true }).all({ tell: (share) => told.push(share) });
+  expect(told).toEqual(told.toSorted((a, b) => a - b));
+  expect(told.at(-1)).toBeLessThan(1);
+  expect(told.length).toBeGreaterThan(40); // one for nearly each MB
+});

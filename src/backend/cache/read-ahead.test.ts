@@ -19,6 +19,6 @@ test('what is read ahead for the first look is what it then reads as text, and n
   for (const one of [...others, PAGES, PROPERTIES]) put(root, one, '{}');
   takeIn(db, root, INSTALLED());
   const read = db.all<[string]>('select place from texts where text is not null').flat();
-  const ahead = await textsAside(root, lookAt(root).files.places, () => {});
+  const ahead = await textsAside(root, lookAt(root).files.places);
   expect([...ahead.keys()].toSorted()).toEqual(read.toSorted());
 });

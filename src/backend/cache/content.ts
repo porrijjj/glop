@@ -35,8 +35,8 @@ class Lines {
   }
 }
 
-/** Reads a file piece by piece, since a video can be bigger than what fits into memory. It can rest after each. */
-export function* reading(file: string): Steps<Found> {
+/** Reads a file piece by piece, since a video can be bigger than what fits into memory. It can rest after each, and says how many bytes it had. */
+export function* reading(file: string, onPiece?: (bytes: number) => void): Steps<Found> {
   const from = openSync(file, 'r');
   try {
     const hash = createHash('sha256');
@@ -50,11 +50,12 @@ export function* reading(file: string): Steps<Found> {
       if (first && own.subarray(0, START).includes(0)) lines = undefined;
       lines?.add(own);
       hash.update(own);
-      yield 0;
+      onPiece?.(own.length);
+      yield;
     }
     return { sha256: hash.digest('hex'), lineEndings: lines?.end() ?? [] };
   } finally {
     closeSync(from);
   }
 }
-export const contentOf = (file: string): Found => atOnce(reading(file));
+export const contentOf = (...from: Parameters<typeof reading>): Found => atOnce(reading(...from));

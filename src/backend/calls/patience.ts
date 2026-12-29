@@ -58,7 +58,7 @@ export function oneAtATime() {
 const SLICE = 20;
 
 /** Goes on with something for a moment. */
-function oneTurn<Of>(steps: Steps<Of>): IteratorResult<number, Of> {
+function oneTurn<Of>(steps: Steps<Of>): IteratorResult<void, Of> {
   const end = performance.now() + SLICE;
   let step = steps.next();
   while (step.done !== true && performance.now() < end) step = steps.next();
@@ -66,22 +66,15 @@ function oneTurn<Of>(steps: Steps<Of>): IteratorResult<number, Of> {
 }
 
 interface Turns {
-  /** Hears how much of it is done, and can stop it. */
-  readonly tell?: ((share: number) => void) | undefined;
   /** Says when it can go on each time. Without it, that is once everything else had a turn. */
   readonly inLine?: <Of>(work: () => Of) => Promise<Of>;
 }
 
 /** Goes on with something until it is done, while everything else goes on too. */
-export async function inTurns<Of>(steps: Steps<Of>, { tell, inLine }: Turns = {}): Promise<Of> {
+export async function inTurns<Of>(steps: Steps<Of>, { inLine }: Turns = {}): Promise<Of> {
   while (true) {
     const step = await (inLine ? inLine(() => oneTurn(steps)) : oneTurn(steps));
     if (step.done === true) return step.value;
-    try {
-      tell?.(step.value);
-    } catch (error) {
-      steps.throw(error); // so that it takes back what it did
-    }
     await turn();
   }
 }

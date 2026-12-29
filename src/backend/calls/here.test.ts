@@ -16,8 +16,8 @@ const names = ({ db }: Now) => db.all<[string]>("select name from items where ki
 function busy(): () => void {
   const db = new Database(`${root}/.glopper/cache.db`);
   const steps = db.changing(function* rest() {
-    yield 0;
-    yield 1;
+    yield;
+    yield;
   });
   steps.next();
   return () => {

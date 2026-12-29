@@ -135,11 +135,10 @@ export class Records {
   }
 
   *#records({ records }: Outline, shared: string): Steps<void> {
-    let done = 0;
     for (const found of records.values()) {
       yield* this.#record(found, shared);
-      done += 1;
-      yield done / records.size;
+      this.#from.media.contents.done?.did('record');
+      yield;
     }
   }
 
