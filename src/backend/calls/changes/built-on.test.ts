@@ -168,6 +168,20 @@ test('a stage that an update puts before a finished one opens that only once som
   expect(await after.progress(name)).toEqual(['in review', 'shape: changed', 'sketch: done', 'smooth: done']);
 });
 
+test.each<[string, string[], string[], string]>([
+  ['is begun', ['sketch', 'shape'], ['sketch', 'smooth', 'shape'], 'smooth'],
+  ['has other files than when it was done', STAGES, ['sketch', 'smooth', 'shape'], 'smooth'],
+  ['comes after it from then on', STAGES, ['shape', 'sketch', 'smooth'], 'sketch'],
+])('a finished shape stays done when an update moves a stage that %s', async (_, finished, stages, other) => {
+  const { name, root, asking, make } = await newFox();
+  await asking.plan({ name, stage: 'smooth' });
+  for (const id of finished) await make(id, 'The first one');
+  put(root, `art/fox/${other}.txt`, 'Another one');
+  const updated = updatedTo(root, { types: [{ ...SAYS.types[0], stages }] });
+  await updated.attach({ name, stage: other, files: [`art/fox/${other}.txt`], by: 'ann' });
+  expect(await new Working(updated).progress(name)).toContain('shape: done');
+});
+
 test('nobody reviews a shape, so whoever reviewed what is built on it hears when the sketch changed', async () => {
   const { name, root, asking, progress, approve, make } = await newFox({ ...SAYS, ...UNREVIEWED });
   const shaped = async () => {

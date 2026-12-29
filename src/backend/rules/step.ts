@@ -1,14 +1,14 @@
 /** Where one step stands. */
 import { type Unchosen, unchosenFor } from './asked.ts';
 import { attachedTo, withoutLinks } from './files.ts';
-import { type GivenFor, isAbout } from './given.ts';
+import { type GivenFor, isAbout, isSame } from './given.ts';
 import { countingProblems } from './counting.ts';
 import { makersOf } from './makers.ts';
 import { progressOf, type WorkflowProgress } from './progress.ts';
 import { revisionOf } from './revision.ts';
 import type { Result, StagedType, Step, Who } from './shapes.ts';
 import type { User } from './team.ts';
-import { type Printed, type Since, sinceDone, UNCHANGED } from './since.ts';
+import { type Printed, seenFrom, type Since, sinceDone, UNCHANGED } from './since.ts';
 
 export interface StepWorkflow {
   readonly step: Step;
@@ -17,6 +17,8 @@ export interface StepWorkflow {
   readonly given: GivenFor;
   /** The steps right before it that have files, and what comes before those that nobody reviews. */
   readonly direct: readonly string[];
+  /** All steps that it is built on. */
+  readonly below: readonly string[];
   /** One fingerprint for its files and those of all it is built on. */
   readonly revision: string;
   /** The steps that have to be done first. */
@@ -96,14 +98,21 @@ interface About extends Printed {
   readonly team: readonly User[];
 }
 
-/** Where a step stands that waits for these. */
-export function standing(about: About, own: Pick<StepWorkflow, 'step' | 'given' | 'direct' | 'waiting'>): StepWorkflow {
+type Own = Pick<StepWorkflow, 'step' | 'given' | 'direct' | 'below'>;
+/** Which steps aren't done yet right before it. In place of one that doesn't count, it gives those before that one. */
+type OpenBefore = (counts: (key: string) => boolean) => readonly string[];
+
+/** Where a step stands. */
+export function standing(about: About, own: Own, openBefore: OpenBefore): StepWorkflow {
   const { type, work, team } = about;
-  const { step, given, waiting } = own;
+  const { step, given } = own;
   const { status, made } = step;
   const stage = type.stages.find(({ id }) => id === step.stage);
   const since = sinceDone(about, own);
   const isReviewed = hasReview(type, step.stage);
+  const seen = seenFrom(work.steps, own);
+  // Once anything opens it again, it waits for all that comes before it today
+  const waiting = openBefore((key) => status?.to !== 'done' || !isSame(since) || seen(key).counts);
   const wrong = isReviewed
     ? countingProblems(team, step, (id) => type.validations.find((one) => one.id === id)?.name ?? id)
     : [];
@@ -117,6 +126,7 @@ export function standing(about: About, own: Pick<StepWorkflow, 'step' | 'given' 
   const isOpen = workflowProgress !== 'waiting' && workflowProgress !== 'done';
   return {
     ...own,
+    waiting,
     prints: about.prints,
     workflowProgress,
     revision: revisionOf(given),
