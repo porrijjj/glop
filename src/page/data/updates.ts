@@ -51,6 +51,7 @@ export function useNewGlopper() {
     stopped,
     why: update?.why ?? (stopped && `${notUpdatedTo(stopped.version)}. ${stopped.why}`),
     isTold: update !== undefined,
+    isGoingOn: update?.isGoingOn === true,
   };
 }
 
@@ -114,8 +115,11 @@ function start(connection: Connection, { id, version }: One, project: ProjectId 
     .execute({ id, project });
 }
 
-/** Whether somebody updates all there is, right now. */
-export const useUpdatingAll = () => useIsMutating(ALL) > 0;
+/** Whether somebody updates all there is, right now. A page that was loaded since then only knows it of Glopper. */
+export function useUpdatingAll(): boolean {
+  const { isGoingOn } = useNewGlopper();
+  return useIsMutating(ALL) > 0 || isGoingOn;
+}
 
 interface Going {
   readonly isUpdating: boolean;

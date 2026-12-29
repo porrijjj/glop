@@ -27,46 +27,57 @@ const PAUSE = 100;
 
 const take = (folder: string) => rm(folder, { recursive: true, force: true });
 
-/** Starts it, and gives how it has ended so far. */
+/** Starts it. `ended` gives how it has ended so far. */
 function run(file: string) {
   const its = spawn(file, WORDS, { cwd: dirname(file), detached: true, stdio: 'ignore' });
-  let ended: number | null | undefined;
+  let code: number | null | undefined;
   its.once('error', () => {
-    ended = null; // Windows didn't start it
+    code = null; // Windows didn't start it
   });
-  its.once('exit', (code) => {
-    ended = code;
+  its.once('exit', (now) => {
+    code = now;
   });
   its.unref();
-  return () => ended;
+  return { process: its, ended: () => code };
 }
 
 /**
  * Glopper stays open for as long as the installer can work beside it. When this ends, either Glopper is closed or nothing was
- * changed, and then it gives why. Somebody who keeps it open knows that.
+ * changed, and then it gives why. Somebody who keeps it open knows that. Whatever goes wrong here gives why too, such as when
+ * a virus scanner lets nobody start the installer, which Windows can also say by throwing.
  */
 export async function install({ window, close }: Closing, file: string, before: Before) {
   const folder = dirname(file);
   const [ready, stays] = [join(folder, READY), join(folder, STAYS)];
-  await Promise.all([ready, stays].map(take));
-  const small = smallWindow(window, folder);
-  // Also when somebody closes it before that. The installer goes on
+  let small: ReturnType<typeof smallWindow> | undefined;
+  let installer: ReturnType<typeof run> | undefined;
+  // Also when somebody closes it before the installer is ready, which then goes on
   const closed = () => {
-    small.show();
+    if (!installer) return;
+    small?.show(installer.process.pid);
     leaveBefore(before);
   };
   window.once('closed', closed);
-  const ended = run(file);
-  while (ended() === undefined && !existsSync(ready)) await pause(PAUSE);
-  const code = ended();
-  if (code === undefined) {
+  try {
+    await Promise.all([ready, stays].map(take));
+    small = smallWindow(window, folder);
+    installer = run(file);
+    const { ended } = installer;
+    while (ended() === undefined && !existsSync(ready) && !window.isDestroyed()) await pause(PAUSE);
+    if (window.isDestroyed()) return null;
+    const code = ended();
+    if (code !== undefined) return code === NO_ROOM ? 'room' : 'unknown';
     await take(ready);
     if (await close()) return null;
     await mkdir(stays);
     while (ended() === undefined) await pause(PAUSE);
+    return null;
+  } catch {
+    if (window.isDestroyed()) return null;
+    installer?.process.kill(); // it would wait until Glopper is closed, and has changed nothing yet
+    return 'unknown';
+  } finally {
+    window.off('closed', closed);
+    small?.drop();
   }
-  window.off('closed', closed);
-  small.drop();
-  if (code === undefined) return null;
-  return code === NO_ROOM ? 'room' : 'unknown';
 }

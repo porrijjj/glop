@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterEach, expect, test } from 'vitest';
 import { command, crash, endAll, node, program, sayVersion, start, updates } from './driven.ts';
-import { feed, LAST, OFFLINE, tryFull } from './feed.ts';
+import { feed, FROM, LAST, OFFLINE, tryFull } from './feed.ts';
 
 const home = mkdtempSync(join(tmpdir(), 'glopper-'));
 /** What the page is asked for: the link to a task, and where somebody writes a comment. */
@@ -177,9 +177,6 @@ test('a link of Glopper opens in the window however somebody presses it, and a p
     await end();
   }
 });
-
-/** So that it looks for updates like an installed one. */
-const FROM = 'provider: github\nowner: porrijjj\nrepo: glopper\nupdaterCacheDirName: updates\n';
 
 test.each([
   {

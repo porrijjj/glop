@@ -86,7 +86,7 @@ class Updates {
     };
     if (!this.#found) return last ? { version: last.version, is: 'failed', ...wrong } : null;
     const { version, download } = this.#found;
-    return { version, is: download ? 'ready' : 'coming', ...wrong };
+    return { version, is: download ? 'ready' : 'coming', ...wrong, ...(this.#isRestarting && { isGoingOn: true }) };
   }
 
   #change(now: Found): void {
@@ -132,8 +132,7 @@ class Updates {
     this.#change(this.#found); // or a second failure would look like the first
     const stopped = await install(this.#asking, download.file, { version, unfinished });
     this.#isRestarting = false;
-    if (stopped === null) return;
-    this.#stopped = { version, why: whyOf(stopped) };
+    if (stopped !== null) this.#stopped = { version, why: whyOf(stopped) };
     this.#change(this.#found);
   }
 }

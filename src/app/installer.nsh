@@ -3,7 +3,8 @@
 ; damaged download changes nothing. What takes longest comes first, while Glopper can still be open: the new one is
 ; unpacked and checked. Then Glopper is closed, and the new one only has to be moved.
 
-; GLOPPER_SAYS, which is what this Glopper answers to `glopper --version`
+; GLOPPER_SAYS, which is what this Glopper answers to `glopper --version`, and GLOPPER_LIGHT and GLOPPER_DARK, the colors of
+; the small window
 !include says.nsh
 ; GLOPPER_NEEDS, the room it needs on a disk while it is installed, and `compareAll`, which compares each of its files in a
 ; folder
@@ -49,6 +50,42 @@ Var heldApp
   !insertmacro letGo $heldNode
   !insertmacro letGo $heldCommand
   !insertmacro letGo $heldApp
+!macroend
+
+; electron-builder puts this where functions can stand, once it has said the names of all programs
+!macro customHeader
+  !ifndef BUILD_UNINSTALLER
+    ; In an update, and called again and again while the new Glopper is unpacked. As soon as the old one is closed, this holds
+    ; it, or somebody could open it again although it is about to go, and shows the small window unless the app has. One before
+    ; 0.1.0-beta.4 is closed from the start
+    Function holdOnceClosed
+      ${if} $heldApp != ""
+        Return
+      ${endIf}
+      !insertmacro hold $heldApp "${APP_EXECUTABLE_FILENAME}"
+      ${if} $heldApp == ""
+        Return
+      ${endIf}
+      FindWindow $0 "" "Updating Glopper${U+2026}"
+      ${if} $0 == 0
+        StrCpy $1 "${GLOPPER_DARK}"
+        ReadRegDWORD $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Themes\Personalize" "AppsUseLightTheme"
+        ${if} $0 != 0
+          StrCpy $1 "${GLOPPER_LIGHT}"
+        ${endIf}
+        System::Call 'kernel32::GetCurrentProcessId() i .r0'
+        Exec `"$EXEDIR\updating.exe" "$INSTDIR\${APP_EXECUTABLE_FILENAME}" "${APP_ID}" $1 $0`
+      ${endIf}
+      ClearErrors
+    FunctionEnd
+
+    ; The plug-in for 7z hands over how much it has unpacked and how much there is
+    Function whileUnpacking
+      Pop $0
+      Pop $0
+      Call holdOnceClosed
+    FunctionEnd
+  !endif
 !macroend
 
 ; An update has no window, so where nothing has changed it opens the old Glopper again, which says WHY in its own words.
@@ -143,7 +180,12 @@ Var heldApp
   File "/oname=$PLUGINSDIR\app.7z" "${APP_64}"
   SetCompress "${COMPRESS}"
   SetOutPath "$PLUGINSDIR\new"
-  Nsis7z::Extract "$PLUGINSDIR\app.7z"
+  ${if} ${isUpdated}
+    GetFunctionAddress $0 whileUnpacking
+    Nsis7z::ExtractWithCallback "$PLUGINSDIR\app.7z" $0
+  ${else}
+    Nsis7z::Extract "$PLUGINSDIR\app.7z"
+  ${endIf}
   SetOutPath $INSTDIR
   Delete "$PLUGINSDIR\app.7z"
   !insertmacro check "$PLUGINSDIR\new"
@@ -221,6 +263,12 @@ Var heldApp
   !ifndef BUILD_UNINSTALLER
     !insertmacro needRoom $TEMP
     !insertmacro needRoom $INSTDIR
+    ${if} ${isUpdated}
+      SetOverwrite try ; the app has one there that runs, if it is still open
+      File "/oname=$EXEDIR\updating.exe" "${BUILD_RESOURCES_DIR}\updating.exe"
+      SetOverwrite on
+      Call holdOnceClosed
+    ${endIf}
     !insertmacro unpack
     ${if} ${isUpdated}
       !insertmacro waitUntilClosed

@@ -8,6 +8,9 @@ import { spawn } from '#backend/calls/at-home.ts';
 
 const { env } = process;
 
+/** So that it looks for updates like an installed one. */
+export const FROM = 'provider: github\nowner: porrijjj\nrepo: glopper\nupdaterCacheDirName: updates\n';
+
 /**
  * Writes what it was started with into a file in the home folder, and then waits for the app as the real one does. It has no
  * window. With a file named `full` there, it ends as if the disk was that.
@@ -65,10 +68,10 @@ export const OFFLINE = `electron.app.whenReady().then(() => {
 
 /**
  * `versions` begin with the newest. GitHub calls the newest one that is no beta the latest. `asked` is every question, with
- * what came along. `instead` is what the app has to run.
+ * what came along. `instead` is what the app has to run. The installer is made in a folder, unless this gives one.
  */
-export async function feed(folder: string, ...versions: readonly string[]) {
-  const installer = await installerIn(folder);
+export async function feed(from: string | Buffer, ...versions: readonly string[]) {
+  const installer = typeof from === 'string' ? await installerIn(from) : from;
   const releases = '/porrijjj/glopper/releases';
   const answers: Readonly<Record<string, string | Buffer>> = {
     [`${releases}.atom`]: `<?xml version="1.0"?><feed>${versions.map((one) => `<entry><title>${one}</title><link href="https://github.com${releases}/tag/v${one}"/><content>Hi</content></entry>`).join('')}</feed>`,
