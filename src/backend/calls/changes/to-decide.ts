@@ -5,6 +5,7 @@ import type { Tool, Validation } from '#backend/rules/shapes.ts';
 import type { StepWorkflow } from '#backend/rules/step.ts';
 import { deciding, lacksResult, validationsFor } from '#backend/rules/validations.ts';
 import { choose } from './choose.ts';
+import { goneBelow, missing } from './looked-at.ts';
 import { addressesOf, questionFor } from './question-for.ts';
 import type { StepHere } from './step-called.ts';
 import { stepValidated } from './step-validated.ts';
@@ -59,6 +60,8 @@ export function toDecide(now: Now, takes: Takes) {
       validation,
       tool: tool.id,
       question: questionFor(own, found, validation),
+      /** Why nobody can answer it, or nothing. */
+      unanswerable: missing(goneBelow(own, found, [validation])),
     })),
   };
 }

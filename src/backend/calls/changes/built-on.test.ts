@@ -6,7 +6,7 @@ import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
 import { bakery } from '#backend/calls/sample.ts';
 import { THEO, Working } from '#backend/calls/sample-steps.ts';
-import { put } from '#backend/files/sample.ts';
+import { put, remove } from '#backend/files/sample.ts';
 
 const [bake] = EXTENSION.stages;
 const [taste] = EXTENSION.validations;
@@ -159,4 +159,18 @@ test('a result says how far it looked, so the same one is saved again once that 
   expect((await updated.result(passed)).isNew).toBe(false);
   await make('sketch', 'Bigger ears');
   expect((await working.step(name, 'shape'))?.needs).toEqual(['Needs Alike', 'Needs Closed']);
+});
+
+test('nobody can find anything out about an earlier file that is gone, unless they never look at it', async () => {
+  const { name, root, asking, working, make } = await newFox();
+  await make('sketch', 'The first one');
+  put(root, 'art/fox/shape.txt', 'Round');
+  await working.send({ name, stage: 'shape' }, ['art/fox/shape.txt']);
+  remove(`${root}/art/fox/sketch.txt`);
+  const found = { name, stage: 'shape', outcome: 'pass', finding: 'Tried', by: 'Cy' } as const;
+  const revision = await working.revision(name, 'shape');
+  await expect(asking.result({ ...found, revision, validation: 'alike' })).rejects.toThrow(
+    'Missing file art/fox/sketch.txt',
+  );
+  expect((await asking.result({ ...found, revision, validation: 'closed' })).isNew).toBe(true);
 });

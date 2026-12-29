@@ -4,6 +4,7 @@ import type { Changes } from '#backend/calls/does.ts';
 import type { decide } from '#calls/steps.ts';
 import { foundByTool, isSameFound } from './found-by-tool.ts';
 import { aboutNow } from './given-now.ts';
+import { refuseGone } from './looked-at.ts';
 import { shownStep } from './shown-step.ts';
 import { signedIfKnown } from './signed.ts';
 import { addEvent } from './step-event.ts';
@@ -15,6 +16,7 @@ export const decided: Changes<typeof decide> = (now, takes, all) => {
   const { saved, key } = own;
   if (found.revision !== takes.revision)
     throw new Refused('The files changed while it ran. Run glopper validate again');
+  refuseGone(own, found, takes.validation);
 
   const said = foundByTool(own, takes, all);
   const before = found.results.filter((one) => one.validation === takes.validation);

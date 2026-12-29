@@ -33,13 +33,14 @@ export async function validate(
   const root = here.folder(project);
   const extension = here.installed.extensions.find(({ id }) => id === asked.extension);
   const ran: Ran[] = [];
-  for (const { validation, tool: id, question } of asked.all) {
+  for (const { validation, tool: id, question, unanswerable } of asked.all) {
     const { name } = validation;
     const tool = extension?.forWork?.tools.find((one) => one.id === id);
     const version = extension?.version;
     if (!extension || !tool || version === undefined)
       throw new Refused(`${asked.extension} is not installed on this computer`);
     try {
+      if (unanswerable !== '') throw new Refused(unanswerable);
       const asking = { extension, tool, validation, question, root };
       const results = await answerOf(here.home, asking, world, (found) =>
         save(here, {
