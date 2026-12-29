@@ -8,12 +8,18 @@
   "to": "done",
   "note": "Sounds weathered and distant. Fits the harbor buoy.",
   "given": {
-    "files": "db3eb54adf15ec52ad48ad7e7f22945291479150a9d0f7e939a1fa0997ce0d5d"
+    "files": "db3eb54adf15ec52ad48ad7e7f22945291479150a9d0f7e939a1fa0997ce0d5d",
+    "values": {}
   },
   "required": {
     "review": true,
     "validations": [
       "loudest"
+    ],
+    "properties": {},
+    "later": [
+      "mix",
+      "perform"
     ]
   },
   "user_type": "person",

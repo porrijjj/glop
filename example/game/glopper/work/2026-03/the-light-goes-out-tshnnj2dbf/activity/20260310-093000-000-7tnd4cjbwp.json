@@ -11,11 +11,16 @@
     "files": "d30495a24b10f52424e4847be5009e1a833771cd04010c50d0f4fe77f4b961a2",
     "earlier": {
       "references": "f3319530d3af4e69667add0feaf11aa9211b95a941f5751ec97968c0d27a810a"
-    }
+    },
+    "values": {}
   },
   "required": {
     "review": true,
-    "validations": []
+    "validations": [],
+    "properties": {},
+    "later": [
+      "storyboard"
+    ]
   },
   "user_type": "person"
 }

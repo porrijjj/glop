@@ -7,7 +7,8 @@
   "step": "references",
   "to": "done",
   "given": {
-    "files": "f3319530d3af4e69667add0feaf11aa9211b95a941f5751ec97968c0d27a810a"
+    "files": "f3319530d3af4e69667add0feaf11aa9211b95a941f5751ec97968c0d27a810a",
+    "values": {}
   },
   "files": [
     {
@@ -33,6 +34,11 @@
   ],
   "required": {
     "review": false,
-    "validations": []
+    "validations": [],
+    "properties": {},
+    "later": [
+      "script",
+      "storyboard"
+    ]
   }
 }

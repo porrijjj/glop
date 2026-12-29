@@ -12,7 +12,8 @@
     "earlier": {
       "build": "76cbefd027064d65e55b5db586f32305dcf1b625bc41a14b5ccbfd2fe3ca17e2",
       "sketch": "c7d204440c99f50b02fbd3a0b16a5ed58b8471a12d91ca6519eb7d7f6159bab3"
-    }
+    },
+    "values": {}
   },
   "required": {
     "review": true,
@@ -20,6 +21,10 @@
       "outline",
       "turn",
       "budget"
+    ],
+    "properties": {},
+    "later": [
+      "paint"
     ]
   },
   "user_type": "person",

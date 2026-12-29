@@ -22,6 +22,13 @@ const SAYS = {
   validations: [alike, closed],
 };
 
+const [first, second, third] = SAYS.stages;
+/** Nobody reviews the shape. */
+const UNREVIEWED = {
+  stages: [first, { ...second, approval: null }, third],
+  validations: [{ ...closed, stages: ['smooth'] }],
+};
+
 const ends: (() => void)[] = [];
 afterEach(() => {
   for (const end of ends.splice(0).toReversed()) end();
@@ -116,14 +123,31 @@ test('what only looks at its own files stays when an earlier step but the one ri
   expect(workflow?.steps.map(({ id }) => id).toSorted()).toEqual(['shape', 'sketch', 'smooth']); // whose names it says
 });
 
+test.each<[string, object]>([
+  ['asks for a tag that only came later', { validations: [alike, { ...closed, filter: { tags: ['cakes/small'] } }] }],
+  ['needs no review of the shape', UNREVIEWED],
+  ['begins with the shape', { types: [{ ...SAYS.types[0], stages: ['shape', 'sketch', 'smooth'] }] }],
+])('nothing opens again when its extension %s, until the work changes', async (_, says) => {
+  const { name, root, asking, working, approve, make } = await newFox();
+  await asking.addPart({ name, part: 'head', stages: ['sketch', 'shape'] });
+  await asking.plan({ name, stage: 'smooth' });
+  for (const id of ['head.sketch', 'sketch', 'head.shape', 'shape', 'smooth']) await make(id, 'The first one');
+  await make('sketch', 'Bigger ears');
+  await approve('shape');
+  await asking.set({ name, properties: { tags: ['small'] } });
+  const done = ['done', 'head.shape: done', 'head.sketch: done', 'shape: done', 'sketch: done', 'smooth: done'];
+  expect(await working.progress(name)).toEqual(done);
+
+  const updated = updatedTo(root, says);
+  const after = new Working(updated);
+  expect(await after.progress(name)).toEqual(done);
+  put(root, 'art/fox/paws.txt', 'Four');
+  await updated.attach({ name, stage: 'smooth', files: ['art/fox/paws.txt'], by: 'ann' });
+  expect(await after.progress(name)).toContain('smooth: changed');
+});
+
 test('nobody reviews a shape, so whoever reviewed what is built on it hears when the sketch changed', async () => {
-  const [sketch, shape, smooth] = SAYS.stages;
-  const says = {
-    ...SAYS,
-    stages: [sketch, { ...shape, approval: null }, smooth],
-    validations: [{ ...closed, stages: ['smooth'] }],
-  };
-  const { name, root, asking, progress, approve, make } = await newFox(says);
+  const { name, root, asking, progress, approve, make } = await newFox({ ...SAYS, ...UNREVIEWED });
   const shaped = async () => {
     put(root, 'art/fox/shape.txt', 'Round');
     await asking.attach({ name, stage: 'shape', files: ['art/fox/shape.txt'], by: 'ann' });

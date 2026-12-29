@@ -8,12 +8,19 @@
   "to": "done",
   "note": "Clear structure.",
   "given": {
-    "files": "d0cc458c1ba68344fd1510317baefa0455448bce694a80f2ddc197b986f822e6"
+    "files": "d0cc458c1ba68344fd1510317baefa0455448bce694a80f2ddc197b986f822e6",
+    "values": {}
   },
   "required": {
     "review": true,
     "validations": [
       "listening"
+    ],
+    "properties": {},
+    "later": [
+      "record",
+      "mix",
+      "perform"
     ]
   },
   "user_type": "person",

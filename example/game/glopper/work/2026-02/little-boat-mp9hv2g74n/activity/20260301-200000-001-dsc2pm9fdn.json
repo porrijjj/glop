@@ -15,12 +15,29 @@
     "files": "5c57c533ab53f47d01ca370f561dce582b1aee7b0879ab7064f9d0e3035b4d40",
     "earlier": {
       "sketch": "5bfcf6d1bb2ad6093206a0735c3b5b6f9f1fd0e78fdd3a56f4d03298e5916734"
+    },
+    "values": {
+      "tags": [
+        "props/hero",
+        "reusable"
+      ],
+      "props/camera-distance": "mid-range"
     }
   },
   "required": {
     "review": true,
     "validations": [
       "outline"
+    ],
+    "properties": {
+      "tags": [
+        "props/handheld"
+      ],
+      "props/camera-distance": null
+    },
+    "later": [
+      "carve",
+      "paint"
     ]
   },
   "user_type": "agent",

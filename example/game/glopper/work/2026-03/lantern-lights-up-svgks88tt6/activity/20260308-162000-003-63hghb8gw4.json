@@ -12,6 +12,11 @@
     "earlier": {
       "record": "adfa7365f395b2177fe47bca88f803ddd4809ebea0d6c2a072a52d3ae7e94398",
       "listen": "38f4c2490c1958d5046cccd8d42dd2bdba4b9ec64a8d8043640df0c384efb117"
+    },
+    "values": {
+      "tags": [
+        "noises/signal"
+      ]
     }
   },
   "required": {
@@ -20,6 +25,14 @@
       "listening",
       "loudest",
       "pitches"
+    ],
+    "properties": {
+      "tags": [
+        "noises/footstep"
+      ]
+    },
+    "later": [
+      "perform"
     ]
   },
   "user_type": "person",

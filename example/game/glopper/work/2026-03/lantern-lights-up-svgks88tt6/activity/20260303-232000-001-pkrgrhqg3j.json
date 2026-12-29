@@ -8,12 +8,19 @@
   "to": "done",
   "note": "Clear progression from strike to warm chord.",
   "given": {
-    "files": "38f4c2490c1958d5046cccd8d42dd2bdba4b9ec64a8d8043640df0c384efb117"
+    "files": "38f4c2490c1958d5046cccd8d42dd2bdba4b9ec64a8d8043640df0c384efb117",
+    "values": {}
   },
   "required": {
     "review": true,
     "validations": [
       "listening"
+    ],
+    "properties": {},
+    "later": [
+      "record",
+      "mix",
+      "perform"
     ]
   },
   "user_type": "person",

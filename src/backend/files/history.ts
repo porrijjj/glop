@@ -73,7 +73,7 @@ const resultFrom = ({ id, at, ...event }: Event<'validated'>): Result => {
 };
 
 function statusFrom({ event, makers }: StepNow['moves'][number]): GivenStatus {
-  const { id, at, to, who, note, given, required, looks_at, user_type: kind } = event;
+  const { id, at, to, who, note, given, required, user_type: kind } = event;
   const { results, overridden, evidence, data } = event;
   return {
     id,
@@ -85,7 +85,6 @@ function statusFrom({ event, makers }: StepNow['moves'][number]): GivenStatus {
     ...(kind && { kind }),
     ...(given && { given }),
     ...(required && { required }),
-    ...(looks_at && { looks_at }),
     ...(results && { results }),
     ...(overridden && { overridden }),
     ...(evidence && { evidence }),

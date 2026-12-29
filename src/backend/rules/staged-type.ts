@@ -1,7 +1,6 @@
 /** Gathers what a type is made of, so that no rule has to look for what fits it. */
 import { askedIn } from './asked.ts';
 import { Invalid } from './invalid.ts';
-import { idsOf } from './lists.ts';
 import type { StagedType, Extension, Stage, TypeOfExtension, TypeWithStages, Whose } from './shapes.ts';
 import { recordsOf } from './type-names.ts';
 import { wholeId } from './whole-ids.ts';
@@ -30,7 +29,6 @@ function gathered(extension: Extension, type: TypeWithStages): StagedType {
     extension: { id: extension.id, name: extension.name },
     stages: stages.flatMap((stage) => extension.stages.find((one) => one.id === stage) ?? []),
     optional,
-    askable: idsOf(extension.properties),
     asked: askedIn(extension),
     validations: extension.validations.filter(fits),
     tools: extension.tools.filter(fits),

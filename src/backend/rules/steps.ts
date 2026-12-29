@@ -47,19 +47,12 @@ export function workflowThen(
   return standingIn({ type, work, plan: planOf(type, work), team });
 }
 
-/** What the record says for each property that a rule could ask about, or that it says nothing. */
-const valuesFor = ({ askable }: StagedType, { properties = {} }: StagedWork): NonNullable<GivenFor['values']> =>
-  Object.fromEntries(askable.map((id) => [id, properties[id] ?? null]));
-
 /**
  * What each step has now, with all that it is built on. Right before one without files, or one that nobody reviews, is what
  * comes before that one too: nobody there would see that it changed.
  */
-function givensIn({ type, work }: Planned, own: Plan, whole: Plan, hasBegun: (key: string) => boolean) {
-  const prints = new Map(
-    Array.from(whole.steps).flatMap(([key, step]) => (hasAny(step) ? [[key, fingerprintOf(step)] as const] : [])),
-  );
-  const values = valuesFor(type, work);
+type Prints = StepWorkflow['prints'];
+function givensIn(type: StagedType, own: Plan, whole: Plan, prints: Prints, hasBegun: (key: string) => boolean) {
   const isJudged = (key: string) => prints.has(key) && hasReview(type, whole.steps.get(key)?.stage ?? '');
   const rightBefore = (plan: Plan, key: string): string[] =>
     (plan.waits.get(key) ?? []).flatMap((other) =>
@@ -74,7 +67,6 @@ function givensIn({ type, work }: Planned, own: Plan, whole: Plan, hasBegun: (ke
     const given: GivenFor = {
       files: prints.get(key) ?? fingerprintOf({}),
       earlier: Object.fromEntries(built),
-      values,
     };
     return { given, direct: rightBefore(plan, key) };
   };
@@ -88,14 +80,17 @@ function standingIn(planned: Planned): ReadonlyMap<string, StepWorkflow> {
     const step = plan.steps.get(key);
     return step !== undefined && (hasAny(step) || step.status !== undefined);
   };
-  const givenIn = givensIn(planned, plan, whole, hasBegun);
+  const prints = new Map(
+    Array.from(whole.steps).flatMap(([key, step]) => (hasAny(step) ? [[key, fingerprintOf(step)] as const] : [])),
+  );
+  const givenIn = givensIn(type, plan, whole, prints, hasBegun);
   const found = new Map<string, StepWorkflow>();
   for (const key of whole.order) {
     const step = whole.steps.get(key);
     if (!step) continue;
     const waits = (hasBegun(key) ? plan : whole).waits.get(key) ?? [];
     const waiting = waits.filter((other) => found.get(other)?.workflowProgress !== 'done');
-    found.set(key, standing(planned, { step, ...givenIn(key), waiting }));
+    found.set(key, standing({ ...planned, prints }, { step, ...givenIn(key), waiting }));
   }
   return new Map(
     [...whole.steps.keys()].flatMap((key) => {
@@ -112,7 +107,10 @@ export const standingAlone = (
   team: readonly User[],
   step: StagedWork['steps'][number],
 ): StepWorkflow =>
-  standing({ type, work, team }, { step, given: { files: fingerprintOf(step) }, direct: [], waiting: [] });
+  standing(
+    { type, work, team, prints: new Map() },
+    { step, given: { files: fingerprintOf(step) }, direct: [], waiting: [] },
+  );
 
 /** Why the status that somebody set for a step doesn't count. */
 export const wrongStatuses = (steps: ReadonlyMap<string, StepWorkflow>): string[] =>
