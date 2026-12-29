@@ -4,7 +4,7 @@ import type { View } from '#page/data/views.ts';
 import { Room } from '#page/pieces/room.tsx';
 import { SkeletonBox, Skeleton } from '#page/pieces/skeleton.tsx';
 import { columnsIn, useWidth } from './lay-out.ts';
-import { CardShape, RowShape } from './line-coming.tsx';
+import { CardShape, LineShape, RowShape } from './line-coming.tsx';
 import { ListSide } from './list-side.tsx';
 
 interface Props {
@@ -58,7 +58,15 @@ function Shape({ view, width }: { view: View | undefined; width: number }) {
         </ListSide>
       </div>
     );
-  if (view?.id === 'table' || view?.lines === 'days') return <Rows />;
+  if (view?.id === 'table')
+    return (
+      <div className="grid">
+        {some.map((one) => (
+          <LineShape key={one} />
+        ))}
+      </div>
+    );
+  if (view?.lines === 'days') return <Rows />;
   return (
     <Room kind="cards">
       <div className={`grid items-start gap-y-4 pt-4 ${look}`}>

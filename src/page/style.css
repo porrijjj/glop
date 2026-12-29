@@ -1564,14 +1564,13 @@
   margin-inline: calc(-1 * var(--spacing-4));
   padding-inline: var(--spacing-4);
 }
-/* What somebody pressed looks so until it is done, whatever look it has, and is quiet once that takes a moment. */
-@layer utilities {
-  :is(button, a)[aria-busy='true'] {
-    background-color: var(--color-deep);
-  }
-  [data-slow] {
-    opacity: var(--opacity-off);
-  }
+/* What somebody pressed looks so until it is done, over any look it has and also while you point at it. Once that takes a
+   moment, it is quiet. */
+:is(button, a)[aria-busy='true'] {
+  background-color: var(--color-deep);
+}
+[data-slow] {
+  opacity: var(--opacity-off);
 }
 /* What only shows has nothing to press, and nothing looks as if it could be. */
 @layer utilities {

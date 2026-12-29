@@ -11,6 +11,18 @@ export const RowShape = () => (
   </div>
 );
 
+/** A row of a table, from edge to edge also inside the columns of one. */
+export const LineShape = () => (
+  <span className="col-span-full flex min-h-row items-center border-b border-line px-side text-2">
+    {(['long', 'usual', 'usual', 'short'] as const).map((length, i) => (
+      // oxlint-disable-next-line react/no-array-index-key -- each stands for a column
+      <span key={i} className="flex-1">
+        <SkeletonLine length={length} />
+      </span>
+    ))}
+  </span>
+);
+
 export const CardShape = () => (
   <div className="rounded-3 border border-line p-3 text-2">
     <span className="text-4 leading-1">
@@ -33,12 +45,9 @@ export const RowComing = () => (
   </Skeleton>
 );
 
-/** A row of only one line, as in a table. */
 export const LineComing = () => (
   <Skeleton silent>
-    <div className="px-side py-2">
-      <SkeletonLine />
-    </div>
+    <LineShape />
   </Skeleton>
 );
 
