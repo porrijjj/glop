@@ -23,7 +23,7 @@ export const Retry = ({ isRetrying, onRetry }: RetryProps) => (
 
 interface LibraryProps {
   /** What went wrong besides, which stands in its place. */
-  failed: string | undefined;
+  failed?: string | undefined;
   why: string | undefined;
   canRetry: boolean;
 }

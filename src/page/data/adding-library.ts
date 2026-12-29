@@ -1,7 +1,9 @@
 /** Adds a library in two steps, so nobody trusts what they haven't seen, and takes one off. */
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
+import { z } from 'zod';
 import { useConnection, whyNot } from './connection.ts';
+import { usePressed } from './pressed.ts';
 import { isFinal } from './refused.ts';
 
 /** So long nobody types before it is read, in ms. */
@@ -62,13 +64,23 @@ export function useAddingLibrary(onAdded: (library: string) => void) {
   };
 }
 
-export function useRemovingLibrary(onRemoved: () => void) {
-  const { ask, queries } = useConnection();
-  const { mutate, error, isPending } = useMutation(
-    ask.removeLibrary.mutationOptions({
-      onSuccess: onRemoved,
-      onSettled: () => queries.invalidateQueries({ queryKey: ask.libraries.queryKey() }),
-    }),
-  );
-  return { remove: mutate, isRemoving: isPending, failed: error ? whyNot(error) : undefined };
+const removing = z.object({ id: z.string(), name: z.string() });
+
+/** `isRemoved` is whether somebody has just taken that one off. */
+export function useRemovingLibrary() {
+  const { ask, client, queries } = useConnection();
+  const { ahead, press } = usePressed({
+    what: ['remove library'],
+    form: removing,
+    lost: ({ name }) => `Library ${name} could not be removed`,
+    save: async ({ id }) => {
+      await client.removeLibrary.mutate({ library: id });
+      await queries.invalidateQueries({ queryKey: ask.libraries.queryKey() });
+    },
+    replaces: (one, other) => one.id === other.id,
+  });
+  return {
+    isRemoved: (library: string) => ahead.some(({ id }) => id === library),
+    remove: (one: z.infer<typeof removing>) => press(() => one),
+  };
 }
