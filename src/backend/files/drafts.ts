@@ -135,7 +135,7 @@ export async function keepDraft(home: string, its: Place, written: Write, asks: 
     return [...others, ...here];
   };
   try {
-    const all = await drafts.changeAside(home, (before) => asks((isSaved) => next(before, isSaved)));
+    const all = await drafts.change(home, (before) => asks((isSaved) => next(before, isSaved)));
     forgetUnsent(home, filesIn(all));
   } catch (error) {
     throw inWords(home, error);

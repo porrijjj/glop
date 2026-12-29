@@ -18,16 +18,15 @@ function shown({ quick = [...QUICK], used = [], tone }: UsedEmoji): AtHand {
 
 export const atHand = (home: string): AtHand => shown(emojiOn(home));
 
-export const emoji: Does<'change'>['emoji'] = ({ home }, { quick, used, tone }) =>
-  Promise.try(() => {
-    const now = changeEmoji(home, ({ tone: last, ...before }) => {
-      const next = tone === undefined ? last : tone;
-      return {
-        ...before,
-        ...(quick && { quick }),
-        ...(used !== undefined && { used: [...(before.used ?? []), used].slice(-KEPT) }),
-        ...(typeof next === 'number' && { tone: next }),
-      };
-    });
-    return { emoji: shown(now) };
+export const emoji: Does<'change'>['emoji'] = async ({ home }, { quick, used, tone }) => {
+  const now = await changeEmoji(home, ({ tone: last, ...before }) => {
+    const next = tone === undefined ? last : tone;
+    return {
+      ...before,
+      ...(quick && { quick }),
+      ...(used !== undefined && { used: [...(before.used ?? []), used].slice(-KEPT) }),
+      ...(typeof next === 'number' && { tone: next }),
+    };
   });
+  return { emoji: shown(now) };
+};

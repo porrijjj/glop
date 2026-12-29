@@ -46,8 +46,8 @@ export function guide(home: string, folder: string, name: string | undefined, { 
 }
 
 /** The projects that need it go on needing it, since it is still installed on the computers of others. */
-export function remove(home: string, own: readonly InstalledExtension[], id: string) {
+export async function remove(home: string, own: readonly InstalledExtension[], id: string) {
   refuseOwn(own, id);
   const extension = calledOn(home, id);
-  return { extension, kept: uninstall(home, id)?.kept };
+  return { extension, kept: (await uninstall(home, id))?.kept };
 }

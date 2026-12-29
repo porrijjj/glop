@@ -3,7 +3,7 @@ import type { Now } from '#backend/cache/now.ts';
 import type { Change } from '#backend/files/change.ts';
 import type { Fingerprints } from '#backend/files/fingerprints.ts';
 import type { Line } from '#backend/files/line.ts';
-import { changeAside } from '#backend/files/save.ts';
+import { change } from '#backend/files/save.ts';
 import type { Open, Lookers } from './lookers.ts';
 import type { Looked, Wants } from './looking.ts';
 import type { Due } from './due.ts';
@@ -119,7 +119,7 @@ export class Looks {
     const { project, folder } = open;
     const last = this.#seen.get(project.id);
     const isOld = (changes: number | undefined) => last === undefined || last.changes !== changes;
-    return changeAside(
+    return change(
       folder,
       (all, changes) => {
         if (isOld(changes) && !isLast) return null;

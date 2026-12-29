@@ -6,14 +6,14 @@ import * as formats from './formats.ts';
 import { onDisk, outline } from './look.ts';
 import * as places from './places.ts';
 import { readRecord, readShared } from './read.ts';
+import { changeAlone } from './sample-change.ts';
 import { ANN, addProject, addSample, addUser, newProject, put, read, remove, type Sample } from './sample.ts';
-import { change } from './save.ts';
 
 const root = newProject();
 let sample: Sample;
-beforeAll(() => {
+beforeAll(async () => {
   addProject(root);
-  sample = change(root, (all) => {
+  sample = await changeAlone(root, (all) => {
     addUser(all, 'Ann', ANN);
     return addSample(root, all, 'lantern');
   });
@@ -38,10 +38,10 @@ const about = (words: string) => (now: formats.Task) => ({ ...now, about: words 
 
 test.each([Number.NaN, Number.POSITIVE_INFINITY])(
   'what refuses a change, such as %d, leaves every file as it was',
-  (value) => {
+  async (value) => {
     const before = everything();
-    const save = () => {
-      change(root, (all) => {
+    const save = () =>
+      changeAlone(root, (all) => {
         all.edit(formats.task, eggs(), about('Ten.'));
         const judged = { step: 'base.bake', hand_in: sample.handIn, finding: 'Good.', data: { value } };
         all.happened(sample.lantern.place, {
@@ -51,27 +51,26 @@ test.each([Number.NaN, Number.POSITIVE_INFINITY])(
           outcome: 'pass',
         });
       });
-    };
-    expect(save).toThrow('data');
+    await expect(save).rejects.toThrow('data');
     expect(everything()).toEqual(before);
   },
 );
 
-test('nothing is changed in a project that another Glopper saved, or while nobody can read what it says', () => {
+test('nothing is changed in a project that another Glopper saved, or while nobody can read what it says', async () => {
   const says = readFileSync(join(root, places.PROJECT), 'utf8');
   const before = everything();
   const saving = (project: string) => () => {
     put(root, places.PROJECT, project);
-    change(root, (all) => {
+    return changeAlone(root, (all) => {
       all.edit(formats.task, eggs(), about('Ten.'));
     });
   };
   const newer = JSON.stringify({ format: 9, edition: 9, new: true });
-  expect(saving(newer)).toThrow('This project requires a newer version of Glopper');
-  expect(saving(`<<<<<<< one\n${newer}\n=======\n${says}\n>>>>>>> other\n`)).toThrow(
+  await expect(saving(newer)).rejects.toThrow('This project requires a newer version of Glopper');
+  await expect(saving(`<<<<<<< one\n${newer}\n=======\n${says}\n>>>>>>> other\n`)).rejects.toThrow(
     'contains Git merge conflict markers',
   );
-  expect(saving(says.replace('"format": 1', '"format": 2'))).toThrow(
+  await expect(saving(says.replace('"format": 1', '"format": 2'))).rejects.toThrow(
     'project.json: requires a newer version of Glopper',
   );
   put(root, places.PROJECT, says);
@@ -93,25 +92,24 @@ test.each([
   expect([...problems, ...wrong]).toEqual([{ place, why, isLost: true }]);
 });
 
-test('a change that fails halfway is undone', () => {
+test('a change that fails halfway is undone', async () => {
   put(root, 'glopper/blocked', 'a file where a folder has to be');
   const before = everything();
-  const save = () => {
-    change(root, (all) => {
+  const save = () =>
+    changeAlone(root, (all) => {
       all.edit(formats.task, eggs(), about('Ten.'));
       addUser(all, 'Bo');
       all.add(formats.marker, 'glopper/blocked/glopper.json', { work: sample.lantern.id });
     });
-  };
-  expect(save).toThrow('Nothing was saved');
+  await expect(save).rejects.toThrow('Nothing was saved');
   expect(everything()).toEqual(before);
   rmSync(join(root, 'glopper/blocked'));
 });
 
-test('a file with a name that is taken gets a number, and the same file is not copied again', () => {
+test('a file with a name that is taken gets a number, and the same file is not copied again', async () => {
   put(root, 'elsewhere/base.txt', 'another base');
-  const copy = () => change(root, (all) => all.copy(join(root, 'elsewhere/base.txt'), 'art/lantern'));
-  expect([copy(), copy()]).toEqual(['art/lantern/base-2.txt', 'art/lantern/base-2.txt']);
+  const copy = () => changeAlone(root, (all) => all.copy(join(root, 'elsewhere/base.txt'), 'art/lantern'));
+  expect([await copy(), await copy()]).toEqual(['art/lantern/base-2.txt', 'art/lantern/base-2.txt']);
 });
 
 /** Puts a move into the project as if another computer had saved it this much later than now. */
@@ -126,21 +124,21 @@ const milk = () => {
   if (!found) throw new Error('The sample is gone');
   return readRecord(files, found);
 };
-const moveMilk = () => change(root, (all) => all.happened(sample.milk.place, { what: 'moved', to: 'to-do' }));
+const moveMilk = () => changeAlone(root, (all) => all.happened(sample.milk.place, { what: 'moved', to: 'to-do' }));
 
-test('an event comes after the last one, but nothing comes after one from the future', () => {
+test('an event comes after the last one, but nothing comes after one from the future', async () => {
   movedLater(1, 'wwwwwwwwww');
-  const id = moveMilk();
+  const id = await moveMilk();
   const events = milk().value?.events;
   expect(events?.map((one) => one.id)).toEqual([expect.any(String), sample.said, 'wwwwwwwwww', id]);
   expect(Date.now() - Number(events?.at(-1)?.at)).toBeLessThan(60_000); // it still says when it really happened
   const late = movedLater(24 * 365, 'xxxxxxxxxx');
-  expect(moveMilk).toThrow(/^Nothing was saved because of .* timestamp is in the future/u);
+  await expect(moveMilk).rejects.toThrow(/^Nothing was saved because of .* timestamp is in the future/u);
   expect(milk().problems.map((one) => one.place)).toEqual([late]);
   rmSync(join(root, late));
 });
 
-test('two changes that Git put together can break a rule, which stops no other change and can be corrected', () => {
+test('two changes that Git put together can break a rule, which stops no other change and can be corrected', async () => {
   const place = places.textOf(sample.milk.place);
   const before = readFileSync(join(root, place), 'utf8');
   put(root, place, before.replace('"pull-request": null', '"pull-request": "https://example.org/pull/3"'));
@@ -149,18 +147,19 @@ test('two changes that Git put together can break a rule, which stops no other c
     'Buy milk lantern',
     ['a pull request also requires a branch'],
   ]);
-  const edit = (words: Partial<formats.Task>) => () => {
-    change(root, (all) => {
+  const edit = (words: Partial<formats.Task>) => () =>
+    changeAlone(root, (all) => {
       all.edit(formats.task, place, (now) => ({ ...now, ...words }));
     });
-  };
   const propertiesWith = (pull: string | null) => ({ ...value?.text.properties, 'pull-request': pull });
   const broken = readFileSync(join(root, place), 'utf8');
-  edit({ name: 'Buy oat milk' })();
+  await edit({ name: 'Buy oat milk' })();
   expect(readFileSync(join(root, place), 'utf8')).toBe(broken.replace('Buy milk lantern', 'Buy oat milk'));
-  edit({ name: 'Buy milk lantern', properties: propertiesWith(null) })();
+  await edit({ name: 'Buy milk lantern', properties: propertiesWith(null) })();
   expect(readFileSync(join(root, place), 'utf8')).toBe(before);
-  expect(edit({ properties: propertiesWith('https://example.org/pull/3') })).toThrow('also requires a branch');
+  await expect(edit({ properties: propertiesWith('https://example.org/pull/3') })).rejects.toThrow(
+    'also requires a branch',
+  );
 });
 
 test('what a stopped program left halfway is undone by the next change', async () => {
@@ -176,15 +175,15 @@ test('what a stopped program left halfway is undone by the next change', async (
     };
     syncBuiltinESMExports();
     const formats = await import('#backend/files/formats.ts');
-    const { change } = await import('#backend/files/save.ts');
-    change(process.argv[1], (all) => {
+    const { changeAlone } = await import('#backend/files/sample-change.ts');
+    await changeAlone(process.argv[1], (all) => {
       all.copy(process.argv[1] + '/glopper/project.json', 'art/empty/new/deep');
       all.edit(formats.task, process.argv[2], (now) => ({ ...now, about: 'Ten.' }));
       all.happened(process.argv[3], { what: 'moved', to: 'done' });
     });`;
   await running(program, eggs(), sample.eggs.place);
   expect(everything()).not.toEqual(before);
-  change(root, () => {});
+  await changeAlone(root, () => {});
   expect(everything()).toEqual(before);
 });
 
@@ -201,8 +200,8 @@ test('a new file is never half written, also where one file cannot have two name
       process.kill(process.pid, 'SIGKILL');
     };
     syncBuiltinESMExports();
-    const { change } = await import('#backend/files/save.ts');
-    change(process.argv[1], (all) => all.happened(process.argv[2], { what: 'moved', to: 'done' }));`;
+    const { changeAlone } = await import('#backend/files/sample-change.ts');
+    await changeAlone(process.argv[1], (all) => all.happened(process.argv[2], { what: 'moved', to: 'done' }));`;
   expect(await running(program, sample.eggs.place)).toBe(0);
   const added = everything().filter(([name]) => !before.some(([known]) => known === name));
   expect(added.map(([, text]) => text?.trim())).toEqual([expect.stringMatching(/^\{.*"done".*\}$/su)]);
@@ -235,8 +234,8 @@ test('a file that another program has open for a moment keeps nothing from being
       throw Object.assign(new Error('Somebody has it open'), { code: 'EBUSY' });
     };
     syncBuiltinESMExports();
-    const { change } = await import('#backend/files/save.ts');
-    change(process.argv[1], (all) => {
+    const { changeAlone } = await import('#backend/files/sample-change.ts');
+    await changeAlone(process.argv[1], (all) => {
       all.make('art/one.txt', 'One.');
       all.make('art/two.txt', 'Two.');
     });`;
@@ -252,13 +251,14 @@ test('a file that another program has open for a moment keeps nothing from being
 test('programs that save at the same moment lose nothing', async () => {
   const program = `
     import * as formats from '#backend/files/formats.ts';
+    import { lineUp } from '#backend/calls/patience.ts';
     import { change } from '#backend/files/save.ts';
     for (let n = 0; n < 10; n += 1)
-      change(process.argv[1], (all) => {
+      await lineUp(process.argv[1], (line) => change(process.argv[1], (all) => {
         all.edit(formats.properties, 'glopper/properties.json', ({ properties }) => ({
           properties: [...properties, { id: 'p' + properties.length, name: 'P', types: { task: 'saved' }, kind: 'text' }],
         }));
-      });`;
+      }, line));`;
   put(root, places.PROPERTIES, '{ "format": 2, "properties": [] }');
   const run = () => running(program);
   expect(await Promise.all([run(), run(), run(), run()])).toEqual([0, 0, 0, 0]);

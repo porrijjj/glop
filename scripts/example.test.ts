@@ -10,7 +10,7 @@ import { copyExample, EXAMPLE } from './example.ts';
 import { own } from './own.ts';
 
 const folder = EXAMPLE;
-const { root, home, extensions, finds, remove } = copyExample();
+const { root, home, extensions, finds, remove } = await copyExample();
 const here = new Here([{ id: 'game', folder: root }], finds, home);
 const asking = new Asking(here, 'game');
 beforeAll(async () => {

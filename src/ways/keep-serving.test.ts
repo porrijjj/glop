@@ -19,7 +19,8 @@ const HOUR = 3_600_000;
 
 /** Opens a page of the project, as a browser does. */
 async function openPage(address: string): Promise<WebSocket> {
-  const origin = `http://127.0.0.1:${servingOn(home).port}`;
+  const { port } = await servingOn(home);
+  const origin = `http://127.0.0.1:${port}`;
   const socket = new WebSocket(`${origin}/calls`, { headers: { origin, cookie: await cookieFrom(address) } });
   await once(socket, 'open');
   return socket;
@@ -33,13 +34,14 @@ const start = () =>
   });
 
 /** Asks whoever answers now, as a command does. */
-const say = (what: 'open' | 'choose' | 'wait' | 'leave' | 'end', folder?: string) =>
-  tell(servingOn(home), what, folder === undefined ? {} : { folder });
+const say = async (what: 'open' | 'choose' | 'wait' | 'leave' | 'end', folder?: string) =>
+  tell(await servingOn(home), what, folder === undefined ? {} : { folder });
 
 /** Where the browser is sent that is let in for whoever was `at` this address. */
 async function placeAt(at: string): Promise<string | undefined> {
-  const opened = await tell(servingOn(home), 'open', { at });
-  const { text } = await askAt(servingOn(home).port, String(opened?.address).replace(/^http:\/\/[^/]*/u, ''));
+  const serving = await servingOn(home);
+  const opened = await tell(serving, 'open', { at });
+  const { text } = await askAt(serving.port, String(opened?.address).replace(/^http:\/\/[^/]*/u, ''));
   return /;url=http:\/\/[^/]*(?<to>[^"]*)"/u.exec(text)?.groups?.['to'];
 }
 
@@ -49,7 +51,7 @@ test('one Glopper opens the page for every command, and a browser is still let i
   const opened = await say('open', home);
   expect(await say('open', elsewhere)).toMatchObject({ refused: `No Glopper project found in ${elsewhere}` });
   expect((await say('choose', elsewhere))?.id).toHaveLength(43);
-  const { port } = servingOn(home);
+  const { port } = await servingOn(home);
   const cookie = await cookieFrom(String(opened?.address));
   expect(await askAt(port, '/', { headers: { cookie } })).toMatchObject({ code: 200, text: 'The page' });
   await say('end');

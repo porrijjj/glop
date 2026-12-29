@@ -13,11 +13,11 @@ const drawsNothing = ({ fileTypes, views, sections, propertyKinds }: Extension) 
   [fileTypes, views, sections, propertyKinds].every(({ length }) => length === 0);
 
 /** Without `isDrawn`, it has no extension that draws something, which takes a real browser. */
-export function copyExample({ isDrawn = true } = {}) {
+export async function copyExample({ isDrawn = true } = {}) {
   const [root, home] = [newProject(), newProject()];
   cpSync(join(EXAMPLE, 'game'), root, { recursive: true });
   const extensions = extensionsIn(join(EXAMPLE, 'extensions')).filter((one) => isDrawn || drawsNothing(one));
-  list.change(home, () => extensions.map(({ id, folder }) => ({ id, folder })));
+  await list.change(home, () => extensions.map(({ id, folder }) => ({ id, folder })));
   return {
     root,
     home,

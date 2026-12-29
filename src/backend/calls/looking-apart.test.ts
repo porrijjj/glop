@@ -3,8 +3,8 @@ import type { Now } from '#backend/cache/now.ts';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import type { Change } from '#backend/files/change.ts';
+import { changeAlone } from '#backend/files/sample-change.ts';
 import { fill, put, remove, taskNamed } from '#backend/files/sample.ts';
-import { change } from '#backend/files/save.ts';
 import { Here } from './here.ts';
 import { THREAD } from './looking-program.ts';
 import { pause } from './patience.ts';
@@ -50,7 +50,7 @@ test('what others change shows while a page is open, and what somebody changes h
   const { root, here } = opened();
   await here.look('bakery');
   await here.version('bakery');
-  change(root, add('Rye'));
+  await changeAlone(root, add('Rye'));
   await until(here, 'Rye');
   await here.change('bakery', (_, all) => {
     add('Oats')(all);
@@ -70,7 +70,7 @@ test('another thread takes over from one that ended, and one that never works is
     );
   });
   await here.look('bakery');
-  change(root, add('Rye'));
+  await changeAlone(root, add('Rye'));
   await until(here, 'Rye');
   const { here: other } = opened((folder) => program(folder, 'process.exit(1);'));
   await expect(other.look('bakery')).rejects.toThrow('ended');
@@ -82,7 +82,7 @@ test('a cache that is damaged while a thread looks at the project is made again'
   await here.look('bakery');
   const before = await here.ask('bakery', names);
   damage(root);
-  change(root, add('Rye'));
+  await changeAlone(root, add('Rye'));
   await until(here, 'Rye');
   expect(await here.ask('bakery', names)).toEqual(expect.arrayContaining(before));
 });
@@ -102,7 +102,7 @@ test('a cache that turns out to be damaged during a look is made again too', asy
   const looks = [here.look('bakery'), here.look('bakery')];
   await pause(100);
   damage(root);
-  change(root, add('Rye'));
+  await changeAlone(root, add('Rye'));
   await until(here, 'Rye');
   await expect(Promise.all(looks)).resolves.toHaveLength(2);
 });

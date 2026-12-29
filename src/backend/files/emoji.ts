@@ -17,5 +17,5 @@ const emoji = new AtHome('emoji.json', saved(1, format));
 /** Nothing when nobody can read it, so somebody can still react. */
 export const emojiOn = (home: string): UsedEmoji => emoji.tried(home).saved ?? {};
 
-export const changeEmoji = (home: string, work: (before: UsedEmoji) => UsedEmoji): UsedEmoji =>
+export const changeEmoji = (home: string, work: (before: UsedEmoji) => UsedEmoji): Promise<UsedEmoji> =>
   emoji.change(home, (before = {}) => work(before));

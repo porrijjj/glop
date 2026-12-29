@@ -8,10 +8,10 @@ test('whoever waits for a project has it before a program that saves again at on
     remove(root);
   });
   const [mine, others] = [new Line(root), new Line(root)];
-  const saving = others.take(0);
-  expect(() => mine.take(0)).toThrow('locked');
+  const saving = others.take();
+  expect(() => mine.take()).toThrow('locked');
   saving.letGo();
-  expect(() => others.take(0)).toThrow('locked');
-  mine.take(0).letGo();
-  others.take(0).letGo();
+  expect(() => others.take()).toThrow('locked');
+  mine.take().letGo();
+  others.take().letGo();
 });

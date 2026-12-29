@@ -3,8 +3,8 @@ import { Database } from '#backend/cache/database.ts';
 import type { Now } from '#backend/cache/now.ts';
 import type { Change } from '#backend/files/change.ts';
 import { busyDisk } from '#backend/files/sample-disk.ts';
+import { changeAlone } from '#backend/files/sample-change.ts';
 import { rename, taskNamed } from '#backend/files/sample.ts';
-import { change } from '#backend/files/save.ts';
 import { bakery } from './sample.ts';
 
 const { root, here, end } = bakery();
@@ -27,7 +27,7 @@ function busy(): () => void {
 
 test('a change waits for another program before it is saved, and is never saved twice after that', async () => {
   await here.look('bakery');
-  change(root, add('Milk'));
+  await changeAlone(root, add('Milk'));
   setTimeout(busy(), 300);
   const tried: string[] = [];
   const after = await here.change('bakery', (now, all) => {

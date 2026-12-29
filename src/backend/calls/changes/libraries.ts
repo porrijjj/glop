@@ -8,9 +8,8 @@ export const ofLibraries: Pick<Does<'change'>, 'addLibrary' | 'removeLibrary'> =
       const { isAdded, ...found } = await addSeen(here, address, seen);
       return { ...shownLibrary(found), isAdded };
     }),
-  removeLibrary: (here, { library }) =>
-    Promise.try(() => {
-      removeKnown(here.home, library);
-      return {};
-    }),
+  removeLibrary: async (here, { library }) => {
+    await removeKnown(here.home, library);
+    return {};
+  },
 };

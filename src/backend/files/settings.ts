@@ -14,4 +14,5 @@ export const themeOn = (home: string): Promise<Theme> =>
     () => 'system',
   );
 
-export const setTheme = (home: string, now: Theme): Theme => settings.change(home, () => ({ theme: now })).theme;
+export const setTheme = async (home: string, now: Theme): Promise<Theme> =>
+  (await settings.change(home, () => ({ theme: now }))).theme;

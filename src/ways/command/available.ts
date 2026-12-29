@@ -5,7 +5,7 @@ import { updatesFor } from '#backend/calls/updates.ts';
 import { outsideOf } from './libraries.ts';
 import type { Terminal } from './terminal.ts';
 
-type Extension = ReturnType<typeof remove>['extension'];
+type Extension = Awaited<ReturnType<typeof remove>>['extension'];
 type Library = Awaited<ReturnType<typeof librariesFor>>[number];
 
 /** What one library lists, or why nobody can tell. */

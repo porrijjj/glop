@@ -1,14 +1,14 @@
 /** Makes a project out of a folder. */
 import { basename, resolve } from 'node:path';
 import { Change } from './change.ts';
-import { atOnce } from './flushed.ts';
+import { aside, type Flushing } from './flushed.ts';
 import { WORK } from './first-page.ts';
 import * as formats from './formats.ts';
 import { EDITION } from './edition.ts';
-import { locked } from './lock.ts';
+import type { Line } from './line.ts';
 import * as places from './places.ts';
 import { whyNoProject } from './why-no-project.ts';
-import { inWords, NotSaved, settle, writeAll } from './write.ts';
+import { flushingInWords, isUnfinished, NotSaved, settle, writeAll } from './write.ts';
 
 /** Where agents look first, whoever made them. */
 const AGENTS = 'AGENTS.md';
@@ -23,25 +23,33 @@ const STATUSES: formats.Statuses['statuses'] = [
   { id: 'canceled', name: 'Canceled', category: 'canceled' },
 ];
 
-/** Without a name it is called like its folder. Nothing that is there is changed, except that AGENTS.md gets one more line. */
-export function begin(folder: string, name = basename(resolve(folder))): void {
-  const refuse = () => {
-    const why = whyNoProject(folder);
-    if (why !== undefined) throw new NotSaved(why);
-  };
-  refuse(); // before anything is written for the lock
-  inWords(folder, () =>
-    locked(folder, () => {
-      settle(folder);
-      refuse();
-      const all = new Change(folder);
-      all.add(formats.project, places.PROJECT, { edition: EDITION, name, extensions: [] });
-      all.add(formats.statuses, places.STATUSES, { statuses: STATUSES });
-      all.add(formats.properties, places.PROPERTIES, { properties: [] });
-      all.add(formats.pages, places.PAGES, { pages: [WORK] });
-      all.keep(places.HOME, 'the project');
-      all.addLine(AGENTS, LINE);
-      atOnce(writeAll(folder, all.copies, all.writes));
-    }),
-  );
+function refuse(folder: string): void {
+  const why = whyNoProject(folder);
+  if (why !== undefined) throw new NotSaved(why);
 }
+
+function* beginning(folder: string, name: string, line: Line): Flushing<void> {
+  if (!isUnfinished(folder)) refuse(folder); // before anything is written for the lock
+  const lock = line.take();
+  try {
+    settle(folder);
+    refuse(folder);
+    const all = new Change(folder);
+    all.add(formats.project, places.PROJECT, { edition: EDITION, name, extensions: [] });
+    all.add(formats.statuses, places.STATUSES, { statuses: STATUSES });
+    all.add(formats.properties, places.PROPERTIES, { properties: [] });
+    all.add(formats.pages, places.PAGES, { pages: [WORK] });
+    all.keep(places.HOME, 'the project');
+    all.addLine(AGENTS, LINE);
+    yield* writeAll(folder, all.copies, all.writes);
+  } finally {
+    lock.letGo();
+  }
+}
+
+/**
+ * Without a name it is called like its folder. Nothing that is there is changed, except that AGENTS.md gets one more line.
+ * Everything else goes on meanwhile. While somebody else does the same it is refused as busy, as in `change`.
+ */
+export const begin = (folder: string, line: Line, name = basename(resolve(folder))): Promise<void> =>
+  aside(flushingInWords(folder, beginning(folder, name, line)));

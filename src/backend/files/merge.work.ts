@@ -7,25 +7,24 @@ import { History } from './history.ts';
 import { newId } from './ids.ts';
 import { partIdFor, putPart } from './parts.ts';
 import * as places from './places.ts';
+import { changeAlone } from './sample-change.ts';
 import * as samples from './sample.ts';
-import { change } from './save.ts';
 
 type Sample = samples.Sample;
-export type Work = (sample: Sample) => void;
+export type Work = (sample: Sample) => void | Promise<void>;
 
 export const who = { user: samples.ANN };
 
 export const saving =
   (work: (all: Change, sample: Sample) => void): Work =>
-  (sample) => {
-    change(sample.root, (all) => {
+  (sample) =>
+    changeAlone(sample.root, (all) => {
       work(all, sample);
     });
-  };
 export const both =
   (...all: readonly Work[]): Work =>
-  (sample) => {
-    for (const work of all) work(sample);
+  async (sample) => {
+    for (const work of all) await work(sample);
   };
 
 /** What a hand-in of a step follows. The sample has one for its first part. */

@@ -6,7 +6,7 @@ import { existsSync, promises, readFileSync, statSync, writeFileSync } from 'nod
 import { join, parse } from 'node:path';
 import { flush } from './flushed.ts';
 import { type Format, read, Unreadable, written } from './json.ts';
-import { alone, folderFor, locked, PATIENCE } from './lock.ts';
+import { alone, folderFor } from './lock.ts';
 import { MADE } from './places.ts';
 import { moveTo } from './saving.ts';
 
@@ -18,6 +18,8 @@ export class AtHome<Of> {
   readonly #name: string;
   readonly #format: Format<Of>;
   readonly #advice: string;
+  /** The change that somebody here asked for last. */
+  #last: Promise<unknown> = Promise.resolve();
 
   /** `advice` says what to do about one that is broken. */
   constructor(name: string, format: Format<Of>, advice = 'Fix it or delete it to start fresh') {
@@ -67,24 +69,11 @@ export class AtHome<Of> {
   /** Another time after each change, also when it says the same again. */
   changed = (home: string): number => statSync(join(home, MADE, this.#name), { throwIfNoEntry: false })?.mtimeMs ?? 0;
 
-  /** Remembers what `work` makes of what was there before. */
-  change<Now extends Of>(home: string, work: (before: Of | undefined) => Now): Now {
-    const save = () => {
-      const now = work(this.read(home));
-      const draft = join(folderFor(home), `${this.#name}.new`);
-      writeFileSync(draft, written(this.#format, now), { flush: true, mode: 0o600 });
-      moveTo(draft, join(home, MADE, this.#name));
-      return now;
-    };
-    // Somebody can have a project in the same folder, and Glopper can be busy saving that one
-    return locked(home, save, PATIENCE, 'home');
-  }
-
   /**
-   * The same while everything else in this program goes on, since the disk can take seconds. Another program waits for its
-   * turn. In this one whoever asks sees to it that they come one after the other, and that nobody uses `change` as well.
+   * Remembers what `work` makes of what was there before, while everything else in this program goes on, since the disk can
+   * take seconds. Those of one program come one after the other, so the last one stays, and another program waits for its turn.
    */
-  changeAside<Now extends Of>(home: string, work: (before: Of | undefined) => Promise<Now>): Promise<Now> {
+  change<Now extends Of>(home: string, work: (before: Of | undefined) => Now | Promise<Now>): Promise<Now> {
     const save = async () => {
       const now = await work(this.read(home));
       const draft = join(folderFor(home), `${this.#name}.new`);
@@ -93,6 +82,8 @@ export class AtHome<Of> {
       moveTo(draft, join(home, MADE, this.#name));
       return now;
     };
-    return alone(home, parse(this.#name).name, { work: save, waits: () => {} });
+    const mine = this.#last.then(() => alone(home, parse(this.#name).name, { work: save, waits: () => {} }));
+    this.#last = mine.catch(() => {});
+    return mine;
   }
 }

@@ -2,7 +2,7 @@
 import * as formats from '#backend/files/formats.ts';
 import { type Adding, isElsewhere, needing, type New, type Wanted } from '#backend/files/needs.ts';
 import { PROJECT } from '#backend/files/places.ts';
-import { changeAside } from '#backend/files/save.ts';
+import { change } from '#backend/files/save.ts';
 import { within } from '#backend/rules/sentence.ts';
 import type { Installing } from './extensions.ts';
 import type { Here } from './here.ts';
@@ -52,7 +52,7 @@ export async function leave(here: Here, project: string, id: string): Promise<vo
  */
 export const refuseUnsaved = (here: Here, project: string, installing: New, adding: Adding): Promise<boolean> =>
   lineUp(here.folder(project), (line) =>
-    changeAside(
+    change(
       here.folder(project),
       (all) => all.again(formats.project, PROJECT, (now) => needing(now, installing, adding) !== undefined),
       line,

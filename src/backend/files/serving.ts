@@ -24,9 +24,9 @@ const fresh = (): Serving => ({ port: randomInt(...PORTS), secret: randomBytes(3
 export const servedOn = (home: string): Promise<Serving | undefined> => serving.readAside(home);
 
 /** Where the one that starts has to be. Only that one decides it, so whoever looks for it waits until it has. */
-export const servingOn = (home: string): Serving =>
-  serving.read(home) ?? serving.change(home, (before) => before ?? fresh());
+export const servingOn = async (home: string): Promise<Serving> =>
+  (await servedOn(home)) ?? (await serving.change(home, (before) => before ?? fresh()));
 
 /** Another one, unless somebody chose that already. The secret is a new one too, since the program at the old port may have heard it. */
-export const servingElsewhere = (home: string, { port }: Serving): Serving =>
+export const servingElsewhere = (home: string, { port }: Serving): Promise<Serving> =>
   serving.change(home, (now) => (now && now.port !== port ? now : fresh()));

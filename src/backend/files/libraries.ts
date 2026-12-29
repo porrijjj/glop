@@ -18,16 +18,16 @@ export function librariesOn(home: string): { readonly all: readonly string[]; re
 export const isBuiltIn = (address: string): boolean => isSameRepo(address, OURS);
 
 /** Gives whether that is new. */
-export function trust(home: string, address: string): boolean {
+export async function trust(home: string, address: string): Promise<boolean> {
   if (librariesOn(home).all.some((one) => isSameRepo(one, address))) return false;
-  list.change(home, (all) => [...all, { address }]);
+  await list.change(home, (all) => [...all, { address }]);
   return true;
 }
 
 /** Gives whether it was there. */
-export function distrust(home: string, address: string): boolean {
+export async function distrust(home: string, address: string): Promise<boolean> {
   const isIt = (one: { readonly address: string }) => isSameRepo(one.address, address);
   if (!list.read(home).some(isIt)) return false;
-  list.change(home, (all) => all.filter((one) => !isIt(one)));
+  await list.change(home, (all) => all.filter((one) => !isIt(one)));
   return true;
 }

@@ -18,7 +18,7 @@ export async function you(here: Here, takes: Taken<typeof definition>): Promise<
   // First, because it can be refused, and then nothing is saved
   if (project !== undefined && (name ?? color) !== undefined) await tell(here, project, next(youOn(here.home)));
   let skills: string[] = [];
-  const now = beOn(here.home, (before) => {
+  const now = await beOn(here.home, (before) => {
     const said = next(before);
     if (before === undefined) skills = writeSkills(here.home);
     return said;

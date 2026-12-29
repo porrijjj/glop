@@ -46,9 +46,9 @@ export async function know(home: string, folder: string, others: readonly Known[
   } = knownOn(home);
   if (why !== undefined) return others.find(isIt) ?? { id: idFor(own, others), folder: own };
   if (last && isIt(last)) return last;
-  const [now] = await projects.changeAside(home, (all) => {
+  const [now] = await projects.change(home, (all) => {
     const found = all.find(isIt) ?? { id: idFor(own, all), folder: own };
-    return Promise.resolve([found, ...all.filter((one) => !isIt(one))]);
+    return [found, ...all.filter((one) => !isIt(one))];
   });
   return now ?? { id: idFor(own, []), folder: own };
 }
