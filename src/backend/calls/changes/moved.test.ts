@@ -54,12 +54,13 @@ test('it is where somebody moved it, with or without files, and the next one wai
   const { path } = await asking.show({ name: 'Wedding' });
   put(root, `${path}/made/wish.txt`, 'Three tiers');
   await asking.attach({ ...on('Wedding'), files: [`${path}/made/wish.txt`] });
+  expect(await stepsOf('Wedding')).toEqual(['to-do', 'wish: to do', 'bake: waiting']);
   await asking.move({ ...on('Wedding'), status: 'in progress' });
   expect(await stepsOf('Wedding')).toEqual(['in progress', 'wish: in progress', 'bake: waiting']);
   await asking.move({ ...on('Wedding'), status: 'Done', note: 'With roses' });
   expect(await stepsOf('Wedding')).toEqual(['in progress', 'wish: done', 'bake: to do']);
   await asking.move({ ...on('Wedding'), status: 'to do' });
-  expect(await stepsOf('Wedding')).toEqual(['in progress', 'wish: to do', 'bake: waiting']);
+  expect(await stepsOf('Wedding')).toEqual(['to-do', 'wish: to do', 'bake: waiting']);
   const { row } = await asking.show({ name: 'Wedding' });
   const events = eventsIn(await asking.find({ tab: `${row.id}/activity` })).slice(0, 3);
   expect(events.map(({ says }) => says)).toEqual(['Wish: to do', 'Wish: done', 'Wish: in progress']);

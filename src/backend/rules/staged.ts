@@ -50,11 +50,12 @@ export interface StagedStatus {
   readonly counted: readonly string[];
 }
 
+/** Whether somebody has started on it. Files alone don't say that. */
+const isStarted = ({ step }: StepWorkflow) => step.status !== undefined && step.status.to !== 'to do';
+
 /** A record nobody works on right now, between two steps, isn't one that nobody has started on. */
 const between = (status: string, steps: readonly StepWorkflow[]) =>
-  status === 'to do' && steps.some((one) => hasFiles(one.step) || one.workflowProgress === 'done')
-    ? 'in progress'
-    : status;
+  status === 'to do' && steps.some(isStarted) ? 'in progress' : status;
 
 /**
  * The stages that count for where a record stands. Once it was finished, one that its type got since changes nothing about
