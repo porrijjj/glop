@@ -37,7 +37,7 @@ export class Here {
   }
 
   /** Takes in the project in a folder, which somebody opens while others are open already. Gives its ID. */
-  remember(folder: string): string {
+  remember(folder: string): Promise<string> {
     return this.#folders.remember(this.home, folder);
   }
 

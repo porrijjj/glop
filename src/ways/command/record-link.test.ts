@@ -31,7 +31,7 @@ const run = async (...argv: string[]) => {
 };
 
 test('a record link leads from any folder to the one comment it names, and nowhere else', async () => {
-  const host = hostFor(know(root, root).id);
+  const host = hostFor((await know(root, root)).id);
   const [id] = (await run('add', 'task', 'Slice loaf', '--requested-by', 'Ann', '--project', root)).split(' ');
   const task = `glopper://${host}/an-old-name-${id}`;
   const [first] = (await run('comment', task, 'How thick?')).split(' ');

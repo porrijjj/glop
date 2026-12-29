@@ -24,23 +24,31 @@ function idFor(folder: string, others: readonly Known[]): string {
   }
 }
 
+/** The one in a folder, however somebody wrote that. */
+function isIn(folder: string): (one: Known) => boolean {
+  const own = realPath(folder);
+  return (one) => one.folder === own;
+}
+
+/** The project in a folder when it is on the list already. Then its ID stays the same, whatever else happens. */
+export const listedOn = (home: string, folder: string): Known | undefined => knownOn(home).saved.find(isIn(folder));
+
 /**
- * Remembers the project in a folder. While nobody can read those that were remembered, that is only until Glopper ends,
- * and its ID is one that none of the `others` has.
+ * Remembers the project in a folder as the last one, while everything else goes on. While nobody can read those that were
+ * remembered, that is only until Glopper ends, and its ID is one that none of the `others` has.
  */
-export function know(home: string, folder: string, others: readonly Known[] = []): Known {
-  const own = realPath(folder); // however somebody wrote it
-  const isIt = (one: Known) => one.folder === own;
+export async function know(home: string, folder: string, others: readonly Known[] = []): Promise<Known> {
+  const own = realPath(folder);
+  const isIt = isIn(folder);
   const {
     saved: [last],
     why,
   } = knownOn(home);
   if (why !== undefined) return others.find(isIt) ?? { id: idFor(own, others), folder: own };
   if (last && isIt(last)) return last;
-  let found: Known | undefined;
-  projects.change(home, (all) => {
-    found = all.find(isIt) ?? { id: idFor(own, all), folder: own };
-    return [found, ...all.filter((one) => !isIt(one))];
+  const [now] = await projects.changeAside(home, (all) => {
+    const found = all.find(isIt) ?? { id: idFor(own, all), folder: own };
+    return Promise.resolve([found, ...all.filter((one) => !isIt(one))]);
   });
-  return found ?? { id: idFor(own, []), folder: own };
+  return now ?? { id: idFor(own, []), folder: own };
 }

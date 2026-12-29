@@ -30,24 +30,24 @@ test.each([
   ['{"format": 0, "old": true}', /uses an older format that this version of Glopper cannot read$/u],
   ['[]', /missing format; expected format 1$/u],
   ['{"format": 1, ', /not valid JSON\. Fix it or delete it to start fresh$/u],
-])('a file of the home folder that says %s stays as it is, and only a broken one may be deleted', (says, why) => {
+])('a file of the home folder that says %s stays as it is, and only a broken one may be deleted', async (says, why) => {
   save('projects', says);
   save('serve', says);
   expect(knownOn(home).why).toMatch(why);
   expect(() => servingOn(home)).toThrow(why);
-  know(home, cafe);
+  await know(home, cafe);
   expect([saved('projects'), saved('serve')]).toEqual([says, says]);
 });
 
 test('without the lists of the home folder everything goes on that does not need them', async () => {
   put(home, 'cakes/extension.json', JSON.stringify(EXTENSION));
   save('extensions', JSON.stringify({ format: 1, extensions: [{ id: 'cakes', folder: `${home}/cakes` }] }));
-  know(home, cafe);
+  await know(home, cafe);
   const before = [saved('projects'), saved('extensions')] as const;
   save('projects', NEWER);
   save('extensions', NEWER);
   const here = new Here(knownOn(home).saved, finding(home, []), home);
-  const id = here.remember(project.root);
+  const id = await here.remember(project.root);
   const asking = new Asking(here, id);
   try {
     await asking.you({ name: 'Theo', project: undefined });
