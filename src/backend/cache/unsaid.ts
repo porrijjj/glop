@@ -1,11 +1,11 @@
 /** Finds what is another one now without the system ever naming it. There is little of that, so it takes a moment. */
 import { Folders } from '#backend/files/folders.ts';
 import type { Names } from '#backend/files/look-some.ts';
-import { SKIP } from '#backend/files/look.ts';
+import { type Mark, SKIP } from '#backend/files/look.ts';
 import { isAddress } from '#backend/rules/files.ts';
 import { type Database, folded } from './database.ts';
 import type { Installed } from './from.ts';
-import { isAnother, isAnyBroughtChanged, type Row } from './media.ts';
+import { isAnother, isAnyBroughtChanged, isSame, type Row } from './media.ts';
 import { note } from './notes.ts';
 import { inside, sharedIn } from './some.ts';
 import { hashOfInstalled } from './taking.ts';
@@ -56,4 +56,17 @@ export function unsaid(db: Database, root: string, installed: Installed, left: I
   const shared = Array.from(sharedIn(db), ([place, { size, changed }]): Row => [place, size, changed]);
   const all = [...listedIn(db, left), ...shared].filter(([place]) => !isAddress(place));
   return new Map(all.filter((row) => isAnother(folders, row)).map(([place]) => [place, true]));
+}
+
+/** How many bytes nobody has read yet of files that now have these sizes and dates. */
+export function unreadBytes(db: Database, files: ReadonlyMap<string, Mark>): number {
+  const read = new Map(
+    db
+      .all<[string, number, number]>('select place, size, changed from media where found is not null')
+      .map(([place, size, changed]) => [place, { size, changed }]),
+  );
+  return Array.from(files, ([place, mark]) => (isSame(read.get(place), mark) ? 0 : mark.size)).reduce(
+    (sum, size) => sum + size,
+    0,
+  );
 }

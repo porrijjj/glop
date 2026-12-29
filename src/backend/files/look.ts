@@ -165,8 +165,11 @@ export function look(root: string, from: readonly string[] = ['']): Whole {
   return walk.seen;
 }
 
-/** The same, while everything else goes on. The system also answers several such questions at once, so it is over sooner. */
-export async function lookAside(root: string): Promise<Whole> {
+/**
+ * The same, while everything else goes on. The system also answers several such questions at once, so it is over sooner.
+ * `onFound` hears of each folder and file.
+ */
+export async function lookAside(root: string, onFound = () => {}): Promise<Whole> {
   const walk = new Walk(root);
   for (let folders = ['']; folders.length > 0;) {
     const next: string[] = [];
@@ -174,21 +177,28 @@ export async function lookAside(root: string): Promise<Whole> {
       next.push(
         ...walk.take(folder, await promises.readdir(join(root, folder), { withFileTypes: true }).catch(whyShut)),
       );
+      onFound();
     });
     folders = next;
   }
   await fewAtATime(walk.others, async (place) => {
     walk.mark(place, await promises.stat(join(root, place)).catch(whyShut));
+    onFound();
   });
   return walk.seen;
 }
 
 /** The real size and date of every event in what somebody saw. One that nobody can ask for it now is asked the next time. */
-export async function eventsAside(root: string, seen: ReadonlyMap<string, Mark>): Promise<ReadonlyMap<string, Mark>> {
+export async function eventsAside(
+  root: string,
+  seen: ReadonlyMap<string, Mark>,
+  onAsked = () => {},
+): Promise<ReadonlyMap<string, Mark>> {
   const events = new Map<string, Mark>();
   await fewAtATime([...seen.keys()].filter(places.isEvent), async (place) => {
     const file = await promises.stat(join(root, place), { throwIfNoEntry: false }).catch(() => null);
     if (file) events.set(place, { size: file.size, changed: file.mtimeMs });
+    onAsked();
   });
   return events;
 }

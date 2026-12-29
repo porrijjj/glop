@@ -1,6 +1,7 @@
 /** Opens the cache of a project, and makes it again. */
+import { type Carried, carriedFrom } from './carried.ts';
 import { Columns } from './columns.ts';
-import { cacheOf, Database, deleteCache, isOfNoUse } from './database.ts';
+import { cacheOf, Database, deleteCache, isDamaged, isOfNoUse } from './database.ts';
 import { Refused } from './refused.ts';
 
 export interface Cache {
@@ -8,8 +9,8 @@ export interface Cache {
   readonly columns: Columns;
 }
 
-function opened(place: string): Cache {
-  const db = new Database(place);
+function opened(place: string, carried?: Carried): Cache {
+  const db = new Database(place, carried);
   try {
     return { db, columns: new Columns(db) };
   } catch (error) {
@@ -35,8 +36,9 @@ export function openCache(root: string): Cache {
     return opened(cacheOf(root));
   } catch (error) {
     if (!isOfNoUse(error)) throw error;
+    const carried = isDamaged(error) ? undefined : carriedFrom(cacheOf(root));
     renew(root);
-    return opened(cacheOf(root));
+    return opened(cacheOf(root), carried);
   }
 }
 

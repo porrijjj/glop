@@ -50,13 +50,13 @@ function* unlike(
       if (isOther) names.set(place, true);
     }
     if (names.size > MOST) return;
-    yield 0;
+    yield;
   }
   if (known === seen.size) return;
   for (const place of seen.keys()) {
     if (db.one(`select 1 from ${table} where place = ?`, place) === undefined) names.set(place, true);
     if (names.size > MOST) return;
-    yield 0;
+    yield;
   }
 }
 
@@ -67,7 +67,7 @@ function* listed({ db, root, names }: Around, { extensions }: Installed): Steps<
     left join media using (place) order by place`;
   for (const page of pages((after) => db.all<Row>(sql, after, PAGE))) {
     for (const row of page) if (!isAddress(row[0]) && isAnotherListed(folders, row)) names.set(row[0], true);
-    yield 0;
+    yield;
   }
 }
 

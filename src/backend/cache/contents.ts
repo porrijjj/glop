@@ -1,5 +1,6 @@
 /** Reads the files that records list, without keeping everybody else waiting for the large ones. */
 import { statSync } from 'node:fs';
+import type { Done } from '#backend/files/done.ts';
 import type { Mark } from '#backend/files/look.ts';
 import type { Found } from '#backend/rules/disk.ts';
 import { contentOf, reading } from './content.ts';
@@ -14,13 +15,18 @@ type Read = { readonly mark: Mark; readonly found: Found } | { readonly error: u
 export class Contents {
   /** Whether somebody reads the large ones while nothing is taken in, and then starts again. */
   readonly isAside: boolean;
+  /** Hears what is done of a first look. */
+  readonly done: Done | undefined;
   readonly #read = new Map<string, Read>();
   readonly #unread = new Set<string>();
   #left = MOMENT;
 
-  constructor({ isAside = false } = {}) {
+  constructor({ isAside = false, done }: { readonly isAside?: boolean; readonly done?: Done | undefined } = {}) {
     this.isAside = isAside;
+    this.done = done;
   }
+
+  readonly #onPiece = (bytes: number): void => this.done?.did('byte', bytes);
 
   /** What is in a file, or none while it has to be read first. Then `isUnread` says so. */
   of(file: string, mark: Mark): Read | undefined {
@@ -28,7 +34,7 @@ export class Contents {
     if (known) return known;
     if (mark.size <= this.#left) {
       this.#left -= mark.size;
-      return { mark, found: contentOf(file) };
+      return { mark, found: contentOf(file, this.#onPiece) };
     }
     this.#unread.add(file);
     return undefined;
@@ -48,7 +54,7 @@ export class Contents {
     for (const file of this.#unread)
       try {
         const { size, mtimeMs: changed } = statSync(file);
-        this.#read.set(file, { mark: { size, changed }, found: yield* reading(file) });
+        this.#read.set(file, { mark: { size, changed }, found: yield* reading(file, this.#onPiece) });
       } catch (error) {
         this.#read.set(file, { error });
       }

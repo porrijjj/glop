@@ -3,10 +3,11 @@ import { leftAt, type Names } from '#backend/files/look-some.ts';
 import { atOnce, type Steps } from '#backend/cache/database.ts';
 import type { Seen } from '#backend/cache/from.ts';
 import type { Project } from '#backend/cache/project.ts';
+import { Done } from '#backend/files/done.ts';
 import { changesOf } from '#backend/files/lock.ts';
 import { eventsAside, look as lookNow, lookAside } from '#backend/files/look.ts';
 import { settleFirst } from '#backend/files/save.ts';
-import { textsAside } from '#backend/files/texts-aside.ts';
+import { expectAll, takenFirst, textsOf } from './first-look.ts';
 import { besideLarge, inTurns } from './patience.ts';
 
 /** How often it looks again because somebody took in something newer meanwhile. */
@@ -17,9 +18,6 @@ const TRIES = 3;
  * the system lost something, and otherwise this often, for those that somebody corrected without anybody hearing of it.
  */
 const RARELY = 10 * 60_000;
-
-/** The first look reads all files before it takes them in, which is about this share of its time. */
-const READING = 0.2;
 
 /** What somebody knows after a look at everything. */
 export interface Looked {
@@ -119,8 +117,9 @@ export class Looking implements Looker {
 
   async all({ names, tell, ...how }: Wants = {}): Promise<Looked> {
     if (names && names.size > 0 && !tell) await this.some(names);
+    const done = tell && new Done(tell); // one for all tries, so that it never falls
     for (let tries = 0; tries < TRIES; tries += 1) {
-      const looked = await this.#once({ tell, ...how }, tries === TRIES - 1);
+      const looked = await this.#once(how, { done, isLast: tries === TRIES - 1 });
       if (looked) return looked;
     }
     return this.#inLine(() => {
@@ -136,14 +135,18 @@ export class Looking implements Looker {
   }
 
   /** Whether this look also has to find events that are others now. */
-  #isEach({ tell, isLost = false, isLocked = false }: Wants): boolean {
-    if (tell && this.#project.isNew()) return true;
+  #isEach({ isLost = false, isLocked = false }: Wants, isFirst: boolean): boolean {
+    if (isFirst && this.#project.isNew()) return true;
     const isLate = performance.now() - this.#compared >= RARELY;
     return this.#options.isThorough && !isLocked && (isLost || isLate);
   }
 
-  async #once(wants: Wants, isLast: boolean): Promise<Looked | undefined> {
-    const { tell, isLocked = false } = wants;
+  /** `done` is only there for a first look. */
+  async #once(
+    wants: Wants,
+    { done, isLast }: { readonly done: Done | undefined; readonly isLast: boolean },
+  ): Promise<Looked | undefined> {
+    const { isLocked = false } = wants;
     const count = () => {
       if (isLocked) return -1;
       settleFirst(this.#folder);
@@ -157,24 +160,21 @@ export class Looking implements Looker {
       return begun;
     });
     try {
-      const seen = await lookAside(this.#folder);
-      const isEach = this.#isEach(wants);
-      if (isEach && !tell) await this.#only(seen); // the events take as long again, and most changes show by now
-      const events = isEach ? await eventsAside(this.#folder, seen.files) : undefined;
+      const seen = await lookAside(this.#folder, done?.searched);
+      const isEach = this.#isEach(wants, done !== undefined);
+      const first = done && { project: this.#project, folder: this.#folder, files: seen.files, done };
+      if (first) await expectAll(first, isEach);
+      if (isEach && !done) await this.#only(seen); // the events take as long again, and most changes show by now
+      const events = isEach ? await eventsAside(this.#folder, seen.files, () => done?.did('asked')) : undefined;
       const isOld = count() !== changes;
       const all = { ...seen, ...(events && { events }) };
-      const version = tell ? undefined : await this.#only(all); // looks again at each place, so it can be old
+      const version = done ? undefined : await this.#only(all); // looks again at each place, so it can be old
       // Otherwise half of what is there can be from before that change. Whoever counts knows, also after the last time
       if (version === undefined && isOld && !isLast) return undefined;
-      const texts =
-        tell && this.#project.isNew()
-          ? await textsAside(this.#folder, seen.files, (share) => {
-              tell(share * READING);
-            })
-          : undefined;
+      const texts = first && (await textsOf(first));
       const read = { ...all, ...(texts && { texts }) };
       const looked =
-        version === undefined ? await this.#inLine(() => this.#take(walk, read, changes, tell)) : { version, changes };
+        version === undefined ? await this.#inLine(() => this.#take(walk, read, changes, done)) : { version, changes };
       if (looked && events) this.#compared = began;
       if (looked) this.#left = new Set([...seen.left, ...leftAt(this.#folder, walk.names)]);
       return looked;
@@ -193,18 +193,13 @@ export class Looking implements Looker {
     walk: Walk,
     look: Omit<Seen, 'since' | 'names'>,
     changes: number,
-    tell: Wants['tell'],
+    done: Done | undefined,
   ): Promise<Looked | undefined> {
     if (walk.newer) return walk.newer;
     const { since, names } = walk;
     const seen = { ...look, since, names };
-    // Nobody asks anything before the first look is over
-    const version = tell
-      ? await inTurns(this.#project.lookInSteps(seen), {
-          tell: (share) => {
-            tell(READING + share * (1 - READING));
-          },
-        })
+    const version = done
+      ? await takenFirst(this.#project, seen, done)
       : await besideLarge((contents) => this.#done(this.#project.lookInSteps({ ...seen, contents })));
     if (version === undefined) return undefined;
     const looked = { version, changes };

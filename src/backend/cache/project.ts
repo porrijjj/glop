@@ -8,7 +8,7 @@ import { isEmpty, isSince, versionOf } from './notes.ts';
 import { type Now, nowOf } from './now.ts';
 import { type Cache, openCache, renew, renewed } from './opening.ts';
 import { type Named, takeIn, type Taken, takingIn, takingSome } from './take-in.ts';
-import { isOtherInstalled, unsaid } from './unsaid.ts';
+import { isOtherInstalled, unreadBytes, unsaid } from './unsaid.ts';
 
 interface ProjectOptions {
   readonly say?: Now['say'];
@@ -117,6 +117,10 @@ export class Project {
 
   /** Whether nobody has looked at its files yet, since its cache was made. */
   isNew = (): boolean => this.#sound(() => isEmpty(this.#cache.db));
+
+  /** How many bytes nobody has read yet of files that now have these sizes and dates. */
+  unreadBytes = (files: Parameters<typeof unreadBytes>[1]): number =>
+    this.#sound(() => unreadBytes(this.#cache.db, files));
 
   /** Measures the files that nobody has measured yet, one with each step, and says at the end whether that was all of them. */
   *measure(): Generator<void, boolean> {

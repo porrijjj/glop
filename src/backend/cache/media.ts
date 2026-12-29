@@ -47,6 +47,10 @@ export function isAnyBroughtChanged(db: Database, root: string, { extensions }: 
   return rows.some((row) => isAnother(folders, row));
 }
 
+/** Forgets what an earlier cache knew about files that no record lists any more. */
+export const forgetUnlisted = (db: Database): void =>
+  db.run('delete from media where place not in (select place from listed)');
+
 export class Media {
   readonly #folders: Folders;
   readonly contents: Contents;
