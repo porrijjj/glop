@@ -22,8 +22,9 @@ interface Pressed<Of> {
 const PRESSED = 'pressed';
 
 /**
- * Every press is saved, one after the other, also when what was pressed is gone from the page. `ahead` are those on their way,
- * the last one last, for whoever draws it. One that can't be saved is no longer among them, and `useNotSaved` has it.
+ * Every press is sent at once, so none is lost when somebody leaves the page right after it, and Glopper saves them in the
+ * order they came. `ahead` are those on their way, the last one last, for whoever draws it. One that can't be saved is no longer
+ * among them, and `useNotSaved` has it.
  */
 export function usePressed<Of>({ what, form, save, lost, replaces = () => true }: Pressed<Of>) {
   const { queries } = useConnection();
@@ -31,21 +32,22 @@ export function usePressed<Of>({ what, form, save, lost, replaces = () => true }
   const its = { mutationKey, exact: true } as const;
   const going = { ...its, status: 'pending' } as const;
   const all = queries.getMutationCache();
-  const forget = (pressed: Of) => {
-    for (const one of all.findAll({ ...its, status: 'error' }))
-      if (replaces(pressed, form.parse(one.state.variables))) all.remove(one);
-  };
   const start = async (pressed: Of) => {
-    forget(pressed);
-    const scope = { id: JSON.stringify(mutationKey) };
-    const one = { mutationKey, mutationFn: save, scope, gcTime: Infinity, meta: { lost: lost(pressed) } };
+    const one = { mutationKey, mutationFn: save, gcTime: Infinity, meta: { lost: lost(pressed) } };
     const mutation = all.build<unknown, Error, Of, unknown>(queries, one);
+    /** Those before it that no longer count. */
+    const forget = (which: 'failed' | 'all') => {
+      for (const last of all.findAll(which === 'failed' ? { ...its, status: 'error' } : its))
+        if (last.mutationId < mutation.mutationId && replaces(pressed, form.parse(last.state.variables)))
+          all.remove(last);
+    };
+    forget('failed');
     try {
       await mutation.execute(pressed);
-      forget(pressed); // the one before can have failed since
+      forget('all'); // the page can hear of this one first
       all.remove(mutation);
     } catch {
-      // `useNotSaved` has it
+      forget('failed'); // `useNotSaved` has this one
     }
   };
   return {
