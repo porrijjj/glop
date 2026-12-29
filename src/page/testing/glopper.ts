@@ -29,6 +29,7 @@ export const EXAMPLE = {
   untagged: 'hhjmfx64vb',
   rocks: 'cnbdxt8tkp',
   iris: 'n2jvrdrb7r',
+  bell: 'qgmqktzkkz',
 };
 export const project = projectId.parse('saltport');
 

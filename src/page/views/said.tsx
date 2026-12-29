@@ -22,10 +22,13 @@ interface Props {
   comment: Known;
   /** What it is about, before when it was written. */
   facts: readonly Fact[];
+  /** What of it is marked: the comment, a reply, or an answer, which stands in the comment. */
+  chosen?: string | undefined;
 }
 
-export function Said({ shown, record, comment, facts }: Props) {
+export function Said({ shown, record, comment, facts, chosen }: Props) {
   const { resolved, replies } = comment;
+  const isReply = replies.some(({ id }) => id === chosen);
   const asks = [comment, ...replies].map(({ question }) => question);
   const { text, write, start, answers, other, leave, failed, sending, reply } = useReply(record, comment, asks);
   const attached = useAttached(replyTo(record, comment.id));
@@ -36,6 +39,7 @@ export function Said({ shown, record, comment, facts }: Props) {
   return (
     <Comment
       {...words}
+      chosen={chosen !== undefined && !isReply}
       question={(answering) => asked(comment.question, answering)}
       writes={{
         resolved,
@@ -57,6 +61,7 @@ export function Said({ shown, record, comment, facts }: Props) {
             shown={shown}
             record={record}
             said={one}
+            chosen={one.id === chosen}
             question={asked(one.question, answering)}
             onReply={answering.onReply}
           />

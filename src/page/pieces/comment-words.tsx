@@ -1,6 +1,7 @@
 /** What somebody wrote, in a comment or in a reply. Whoever did can change it there, or delete it. */
 import { useState, type ComponentProps, type ReactNode, type Ref } from 'react';
 import { CommentBar, hasBar, type BarProps } from './comment-bar.tsx';
+import { chosenIf } from './chosen.ts';
 import { withoutEnds } from './ends.ts';
 import { EventLine, type EventLineProps } from './event-line.tsx';
 import { Reactions } from './reactions.tsx';
@@ -42,6 +43,8 @@ export interface CommentWordsProps extends Pick<BarProps, 'reactions' | 'link'> 
   onReply?: (() => void) | undefined;
   /** Somebody writes a reply to it now. */
   replying?: boolean;
+  /** It is the one that somebody came for. */
+  chosen?: boolean | undefined;
   /** Resolves a comment, or reopens it, and why the last try failed. */
   settle?: Settling;
 }
@@ -64,6 +67,7 @@ export function CommentWords({
   question,
   own,
   replying = false,
+  chosen,
   ...does
 }: CommentWordsProps) {
   const isOpen = own?.text !== undefined;
@@ -80,7 +84,7 @@ export function CommentWords({
   const isReady = !deleted && !isOpen && hasBar(can);
   return (
     <div className={kind === 'reply' ? 'beside-line mt-2' : ''}>
-      <div ref={around} tabIndex={-1} className={isReady ? 'has-bar' : ''}>
+      <div ref={around} tabIndex={-1} {...chosenIf(chosen, isReady ? 'has-bar' : '')}>
         {isReady && <CommentBar ref={more} {...can} />}
         {isGone ? <p className="text-soft">This {kind} was deleted</p> : <Title who={who} did={did} />}
         {own && isOpen ? (

@@ -15,9 +15,11 @@ interface Props {
   place: string;
   /** Where the record it was forked from opens. */
   toOrigin: (record: RecordId) => string;
+  /** The line of its own Activity that has to be seen. */
+  at: string | undefined;
 }
 
-export function Details({ known, place, toOrigin }: Props) {
+export function Details({ known, place, toOrigin, at }: Props) {
   const shown = useShown()(known.names);
   const { row, files = [] } = known;
   const { sections } = shown.byId.setup;
@@ -33,7 +35,7 @@ export function Details({ known, place, toOrigin }: Props) {
         ? { id, title, holds: <DrawnSection {...{ section, given }} place={`${place}/${id}`} /> }
         : [];
     if (!hasList(shown, known, section)) return [];
-    return drawList(listIn(shown, known, { ...section, tab }), { shown, row, place, isDrawn: areHere, onHere });
+    return drawList(listIn(shown, known, { ...section, tab }), { shown, row, place, at, isDrawn: areHere, onHere });
   });
   return (
     <Room kind="sections">

@@ -1,5 +1,6 @@
 /** What happened, newest first, under a heading for each day. */
 import type { ComponentProps, ReactNode } from 'react';
+import { chosenIf } from './chosen.ts';
 import { EventLine, type EventLineProps } from './event-line.tsx';
 import { RowPicture } from './row.tsx';
 import { fillOf, type Tone } from './tone.ts';
@@ -37,7 +38,11 @@ export function EventPlace({ dot: { name, ...tone }, last, children }: PlaceProp
 
 interface Props extends Omit<PlaceProps, 'children'>, Omit<EventLineProps, 'how'> {
   /** In a log of many, the record it is about. */
-  about?: { name: string; record?: { id: string; href: string }; picture: ComponentProps<typeof RowPicture> };
+  about?: {
+    name: string;
+    record?: { id: string; href: string; onClick: () => void };
+    picture: ComponentProps<typeof RowPicture>;
+  };
   /** Who wrote it, in the log of one record. */
   title?: ReactNode;
   /** What happened, when more follows. */
@@ -46,16 +51,21 @@ interface Props extends Omit<PlaceProps, 'children'>, Omit<EventLineProps, 'how'
   children?: ReactNode;
   /** What can be done with what was written. */
   bar?: ReactNode;
+  /** It is the one that somebody came for. */
+  chosen?: boolean;
   /** What it asks, what others chose for it, and what somebody replies to it. */
   under?: ReactNode;
 }
 
-export function Event({ dot, last, about, title, says, children, bar, under, ...line }: Props) {
+export function Event({ dot, last, about, title, says, children, bar, chosen, under, ...line }: Props) {
   const canDo = Boolean(bar);
   const hasMore = says !== undefined || children !== undefined;
   return (
     <EventPlace dot={dot} last={last}>
-      <div {...(canDo && { tabIndex: -1 })} className={`${about ? 'event-about' : ''} ${canDo ? 'has-bar' : ''}`}>
+      <div
+        {...(canDo && { tabIndex: -1 })}
+        {...chosenIf(chosen, `${about ? 'event-about' : ''} ${canDo ? 'has-bar' : ''}`)}
+      >
         {bar}
         {about ? <About {...about} /> : title !== undefined && <strong className="block text-3 font-3">{title}</strong>}
         {says !== undefined && <p className="text-soft">{says}</p>}
@@ -86,7 +96,7 @@ const About = ({ name, record, picture }: NonNullable<Props['about']>) => {
       {record === undefined ? (
         inside
       ) : (
-        <a href={record.href} data-glance={record.id} className="hover:underline">
+        <a href={record.href} onClick={record.onClick} data-glance={record.id} className="hover:underline">
           {inside}
         </a>
       )}

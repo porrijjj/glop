@@ -5,7 +5,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { z } from 'zod';
 import { find } from '#calls/find.ts';
-import { commentId, draftId, recordId } from '#calls/shapes/ids.ts';
+import { commentId, draftId } from '#calls/shapes/ids.ts';
 import { useProject } from './project.ts';
 
 const { filters, not, folds, group, sort, under } = find.takes.shape;
@@ -104,8 +104,8 @@ export const memory = {
   row: visit('row', z.object({ under: key, line: z.object({ key, at: z.number() }).optional(), above: z.number() })),
   /** How high each row of a list was that somebody has seen, by its name, so it is as long as before when they come back. */
   heights: visit('heights', z.record(z.string(), z.number())),
-  /** The open record that a list was scrolled to last, so it goes to each only once. */
-  shown: visit('shown', recordId),
+  /** The open record that a list was scrolled to last, or the line of an activity, so it goes to each only once. */
+  shown: visit('shown', z.string()),
   /** Which side bar of a file is open. */
   side: visit('side', z.string()),
   /** How much room it has there, beside the file or below it. */
@@ -133,6 +133,11 @@ export const memory = {
   /** Whether files of a type repeat. */
   repeat: good('repeat', z.record(z.string(), z.boolean())),
 };
+
+/** What was open there starts anew when it is opened again. */
+export function startAnew(project: string, place: string) {
+  for (const { leave } of [memory.scroll, memory.row, memory.heights, memory.shown]) leave(project, place);
+}
 
 export type Held<Kind> = Kind extends Memory<infer T> ? T : never;
 

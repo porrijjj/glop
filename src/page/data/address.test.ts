@@ -4,13 +4,22 @@ import { readPlace, toAddress, withInside, withLink, type Link, type Place } fro
 
 const [lamp, boat] = [recordId.parse('a&b?c'), recordId.parse('boat')];
 const links: Link[] = [
-  { kind: 'record', record: lamp, in: 'flags/hull', step: 'shape', sub: 'main' },
+  { kind: 'record', record: lamp, in: 'flags/hull', step: 'shape', sub: 'main', at: 'x' },
   { kind: 'part', record: lamp, step: stepId.parse('shape.top') },
   { kind: 'file', path: path.parse('tasks/50% & more?.png'), record: boat, step: undefined },
 ];
 
 test('an address keeps what is open, whatever is in the names', () => {
-  const place = { page: 'my page', tab: 'a/b?c', on: lamp, in: 'details', step: 'shape', sub: 'main', over: links };
+  const place = {
+    page: 'my page',
+    tab: 'a/b?c',
+    on: lamp,
+    in: 'details',
+    step: 'shape',
+    sub: 'main',
+    at: 'x.live',
+    over: links,
+  };
   expect(readPlace(toAddress(place))).toEqual(place);
 });
 
@@ -24,6 +33,13 @@ test('nothing is open twice', () => {
   const place: Place = { on: boat, over: links };
   expect(withLink(place, { kind: 'record', record: lamp }).over).toEqual(links.slice(0, 1)); // as it was left
   expect(withLink(place, { kind: 'record', record: boat }).over).toEqual([]); // it is beside the list
+});
+
+test('a line of a record that is open already is where it goes, and not the stage it was left at', () => {
+  const place: Place = { on: boat, step: 'color', over: links };
+  const line = { kind: 'record', at: 'x' } as const;
+  expect(withLink(place, { ...line, record: lamp }).over).toEqual([{ ...line, record: lamp }]);
+  expect(withLink(place, { ...line, record: boat })).toMatchObject({ on: boat, step: undefined, at: 'x', over: [] });
 });
 
 test('a stage is chosen in the record it is of', () => {

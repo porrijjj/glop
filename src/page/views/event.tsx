@@ -5,7 +5,7 @@ import type { About, Names } from '#page/data/lines.ts';
 import { Event } from '#page/pieces/timeline.tsx';
 import { dotOf, isWritten, What, Written } from './event-words.tsx';
 import { usePicture, type Shown } from './facts.tsx';
-import { namedIn } from './named.ts';
+import { namedIn, useLineLink } from './named.ts';
 import { AnsweredEvent } from './reply.tsx';
 import { ByWhom, moreAbout } from './who.tsx';
 
@@ -22,7 +22,8 @@ interface Props {
 }
 
 export function RecordEvent({ shown, place, event, beside, last, fold }: Props) {
-  const { names, linkTo } = shown;
+  const { names } = shown;
+  const link = useLineLink(event);
   const { at, who, record: id, edited, deleted, thread } = event;
   const record = names[id];
   const own = usePicture(shown, { ...record, ...(beside?.cover && { cover: beside.cover }) });
@@ -35,7 +36,7 @@ export function RecordEvent({ shown, place, event, beside, last, fold }: Props) 
       last={last}
       about={{
         name: record?.name ?? id,
-        ...(record && { record: { id, href: linkTo(id) } }),
+        ...(record && { record: link }),
         picture: {
           widest: 'cover',
           ...(record && own),

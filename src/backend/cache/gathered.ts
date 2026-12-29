@@ -84,6 +84,13 @@ export class Gathered {
   /** Everything in the collection. */
   #all = (): readonly number[] => this.columns.inOrder(this.collection.kinds);
 
+  /** The ID of what an item stands in here, such as the comment of a reply. Without one it is the item itself. */
+  holding(id: string): string {
+    const item = this.columns.item(id);
+    const within = [...(this.#more.within ?? [])].find(([, inside]) => item !== undefined && inside.includes(item));
+    return within ? this.columns.id(within[0]) : id;
+  }
+
   column = (property: string, columns = this.columns): ReturnType<Columns['column']> => {
     const { ofRecord } = this.property(property) ?? {};
     return ofRecord === undefined ? columns.column(property, this.collection.kinds) : columns.ofRecords(ofRecord);

@@ -5,7 +5,7 @@
 import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAskAhead } from '#page/data/ahead.ts';
 import { nameLink, placeOver, type Link } from '#page/data/address.ts';
-import { memory } from '#page/data/memory.ts';
+import { startAnew } from '#page/data/memory.ts';
 import { useProject } from '#page/data/project.ts';
 import { useMoment } from '#page/pieces/skeleton.tsx';
 import { Opened } from './opened.tsx';
@@ -19,11 +19,7 @@ export function Popup({ links }: { links: readonly Link[] }) {
   const open = useRef<string[]>([]);
   useEffect(() => {
     const now = links.map(placeOver);
-    for (const place of open.current.filter((one) => !now.includes(one))) {
-      memory.scroll.leave(id, place);
-      memory.row.leave(id, place);
-      memory.heights.leave(id, place);
-    }
+    for (const place of open.current.filter((one) => !now.includes(one))) startAnew(id, place);
     open.current = now;
   }, [id, links]);
   const last = links.at(-1);
