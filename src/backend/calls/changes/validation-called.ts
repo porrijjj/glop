@@ -6,6 +6,7 @@ import type { Validation } from '#backend/rules/shapes.ts';
 import { deciding, looksAtStep, validationsFor } from '#backend/rules/validations.ts';
 import { choose } from './choose.ts';
 import type { StepHere } from './step-called.ts';
+import { validateWith } from './validate-with.ts';
 
 /** What a result for these is about besides the files of its own step, the way it is saved. */
 export const reachOf = (validations: readonly Validation[]): Pick<Looked, 'looks_at'> =>
@@ -16,7 +17,7 @@ export function validationCalled(own: StepHere, { validation, evidence }: TakesO
   const { type, work, step, title, saved } = own;
   const found = choose(validationsFor(type, work, step), validation, `a validation for ${title} of ${saved.text.name}`);
   const tool = deciding(found, type.tools);
-  if (tool) throw new Refused(`${found.name} is decided by ${tool.name}. Run glopper validate ${saved.id} ${found.id}`);
+  if (tool) throw new Refused(`${found.name} is decided by ${tool.name}. Run ${validateWith(own, found.id)}`);
   if (found.evidence && !evidence)
     throw new Refused(`${found.name} requires an evidence file. Pass one with --evidence`);
   return { validation: found.id, ...reachOf([found]) };
