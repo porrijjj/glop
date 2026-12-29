@@ -6,7 +6,7 @@ import { Markdown } from '#page/pieces/markdown.tsx';
 import type { Shown } from './facts.tsx';
 import { Files } from './files.tsx';
 import type { Opened } from './folds.ts';
-import { Behind, outcomes } from './results.tsx';
+import { Behind, outcomes, OVERRIDDEN, Overrides } from './results.tsx';
 import { decidedBy, waitedFor, type Stage, type Step } from './steps.ts';
 import { ByReviewer } from './who.tsx';
 
@@ -27,6 +27,7 @@ export const groups = [
   { id: 'fail', isOpen: true, isOpenBehind: true, look: outcomes.fail },
   { id: 'open', isOpen: true, isOpenBehind: false, look: outcomes.open },
   { id: 'not-yet', isOpen: true, isOpenBehind: false, look: { name: 'Not run', tone: 'plain' } },
+  { id: 'overridden', isOpen: true, isOpenBehind: false, look: OVERRIDDEN },
   { id: 'pass', isOpen: false, isOpenBehind: false, look: outcomes.pass },
 ] as const;
 const openBehind = new Set<string>(groups.flatMap(({ id, isOpenBehind }) => (isOpenBehind ? [id] : [])));
@@ -57,34 +58,42 @@ function resultOf(shown: Shown, result: Seen, named: Named, isOneOfSeveral: bool
   );
 }
 
+type Validation = Step['validations'][number];
+
+/** One that has a result, or that a reviewer overrode. What a tool said stays there under the reason why it doesn't matter. */
+function foundRow(shown: Shown, { step, of }: Named, one: Validation, opened: Opened, place: string): Row[] {
+  const { id, name, outcome, overridden, results } = one;
+  const isOverridden = overridden !== undefined;
+  const group = isOverridden ? 'overridden' : outcome;
+  if (group === undefined) return [];
+  const isSeveral = results.length > 1;
+  const said = overridden ?? results.find((result) => result.outcome === outcome)?.finding;
+  const behind = results.map((result, i) =>
+    resultOf(shown, result, { step }, isSeveral || isOverridden, `${place}/${step.id}/${id}/${i}`),
+  );
+  const row = (
+    <Finding
+      key={`${step.id} ${id}`}
+      name={name}
+      {...(of !== undefined && { of: { says: of } })}
+      how={decidedBy(one)}
+      says={said !== undefined && says(said)}
+      instead={isSeveral && !isOverridden}
+      fold={opened(`${group}/${step.id}/${id}`, openBehind.has(group))}
+    >
+      {isOverridden && step.review && <ByReviewer shown={shown} {...step.review} />}
+      {behind}
+    </Finding>
+  );
+  return [{ group, row }];
+}
+
 /** What was found about the files as they are. */
 export const ran = (shown: Shown, steps: readonly Named[], opened: Opened, place: string): Row[] =>
   steps.flatMap(({ step, of }) => {
-    const about = of === undefined ? {} : { of: { says: of } };
-    const foldAt = (group: string, id: string) => opened(`${group}/${step.id}/${id}`, openBehind.has(group));
-    const found = step.validations.flatMap((one) => {
-      const { id, name, outcome, results } = one;
-      if (outcome === undefined) return [];
-      const isSeveral = results.length > 1;
-      const worst = results.find((result) => result.outcome === outcome);
-      const behind = results.map((result, i) =>
-        resultOf(shown, result, { step }, isSeveral, `${place}/${step.id}/${id}/${i}`),
-      );
-      const row = (
-        <Finding
-          key={`${step.id} ${id}`}
-          name={name}
-          {...about}
-          how={decidedBy(one)}
-          says={worst && says(worst.finding)}
-          instead={isSeveral}
-          {...(behind.length > 0 && { fold: foldAt(outcome, id) })}
-        >
-          {behind}
-        </Finding>
-      );
-      return [{ group: outcome, row }];
-    });
+    const found = step.validations.flatMap((one) =>
+      foundRow(shown, { step, ...(of !== undefined && { of }) }, one, opened, place),
+    );
     const { outcome: group } = step;
     if (!group || !step.review) return found;
     const { note, evidence, ...by } = step.review;
@@ -92,9 +101,9 @@ export const ran = (shown: Shown, steps: readonly Named[], opened: Opened, place
       <Finding
         key={`${step.id} review`}
         name="Review"
-        {...about}
+        {...(of !== undefined && { of: { says: of } })}
         says={note !== undefined && says(note)}
-        fold={foldAt(group, 'review')}
+        fold={opened(`${group}/${step.id}/review`, openBehind.has(group))}
       >
         <div className="grid gap-3">
           {evidence.length > 0 && (
@@ -146,7 +155,9 @@ export function notYet(shown: Shown, stage: Stage, steps: readonly Named[], open
   const each = new Map(steps.flatMap(({ step }) => step.validations.map((one) => [one.id, one] as const)));
   const validations = [...each.values()].flatMap((validation) => {
     const { id, name, proves } = validation;
-    const own = steps.filter(({ step }) => step.validations.some((one) => one.id === id && one.outcome === undefined));
+    const own = steps.filter(({ step }) =>
+      step.validations.some((one) => one.id === id && one.outcome === undefined && one.overridden === undefined),
+    );
     const behind = own.flatMap((one) =>
       ((one.step.since ?? one.step.edited)?.results ?? [])
         .filter((result) => result.validation === id)
@@ -180,6 +191,7 @@ const outdated = (shown: Shown, { step: { id, review }, of }: Named) =>
           {...(of !== undefined && { about: of })}
           says={review.note !== undefined && saysBehind(review.note)}
         >
+          {review.overridden && <Overrides all={review.overridden} />}
           {review.evidence.length > 0 && <Files files={review.evidence} />}
           <ByReviewer shown={shown} {...review} />
         </Result>,
