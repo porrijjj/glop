@@ -123,6 +123,17 @@ function useFull(given: Given): Full {
   };
 }
 
+/** The browser has it decoded for as long as somebody holds it. */
+async function ahead({ url }: File, { signal }: Bringing): Promise<void> {
+  if (url === undefined) return;
+  const image = new Image();
+  image.src = url;
+  signal.addEventListener('abort', () => {
+    image.src = '';
+  });
+  await image.decode();
+}
+
 type Bringing = Parameters<NonNullable<FileType['draw']>>[1];
 
 /** Another thread draws it, and gives back all the memory a large picture took. */
@@ -155,5 +166,6 @@ export default {
   compares: true,
   fullScreen: true,
   hint: 'Click a point or drag to select a region.',
+  ahead,
   draw,
 } satisfies FileType;

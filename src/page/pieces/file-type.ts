@@ -166,6 +166,11 @@ export interface FileType {
   readonly missed?: string;
   /** What plays starts over at its end, until somebody chooses otherwise. */
   readonly repeats?: boolean;
+  /**
+   * Gets one ready before it is drawn, such as the one next to the open one, so that it is there as soon as somebody goes
+   * to it. It lets go of all it holds once `signal` says so.
+   */
+  readonly ahead?: (file: File, how: { load: Load; signal: AbortSignal }) => Promise<void>;
   /** Draws its small picture, or nothing when the file is small enough to be its own. */
   readonly draw?: (file: Cover, how: { load: Load; signal: AbortSignal }) => Promise<Blob | undefined>;
 }
