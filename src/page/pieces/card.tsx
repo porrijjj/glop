@@ -1,7 +1,7 @@
 /** A record as a card, by how much it matters: its name, words, its middle, then the small facts. */
 import type { ComponentProps, ReactNode } from 'react';
 import { Absent } from './absent.tsx';
-import { Foot, type FootProps } from './facts.tsx';
+import { Foot, type FootProps, hasFacts } from './facts.tsx';
 import { Marks, RecordName, TypeIcon, type Sign } from './record-name.tsx';
 import { Status } from './status.tsx';
 import { wholeLink } from './whole-link.ts';
@@ -50,7 +50,7 @@ export function Card({ name, href, sign, fork, about, problem, middle, progress,
         </div>
       )}
       {more !== undefined && <div className="lets-through mt-3">{more}</div>}
-      {foot && (
+      {foot && hasFacts(foot) && (
         <div className={`lets-through mt-3 ${hasMiddle ? '' : '-mx-3 border-t border-line px-3 pt-3'}`}>
           <Foot {...foot} />
         </div>

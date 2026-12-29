@@ -120,6 +120,10 @@ export interface FootProps extends LineProps {
   pills?: readonly ComponentProps<typeof Pill>[];
 }
 
+/** Whether there is anything to say. A guide has no facts. */
+export const hasFacts = ({ status, about, pills = [], facts, at }: FootProps): boolean =>
+  [status, about, at].some((one) => one !== undefined) || pills.length + facts.length > 0;
+
 export function Foot({ status, about, pills, ...line }: FootProps) {
   return (
     <div className="grid gap-2 text-1">
