@@ -58,6 +58,15 @@ export const printed = <Of extends { readonly path: string }>(
 ): (Of & { readonly sha256: string })[] =>
   files.map((file) => ({ ...file, sha256: fingerprint(join(root, folderOf(saved) + file.path)) }));
 
+/** What is in these files right now, by the path of each. Nobody knows it of one that is gone, and of a link. */
+export const contentsOf = (saved: SavedStaged, places: readonly string[], all: Change): Record<string, string> => {
+  if (saved.folder === undefined) return {};
+  const files = places.flatMap((path) =>
+    isAddress(path) || !hasFile(all.root, folderOf(saved) + path) ? [] : { path },
+  );
+  return Object.fromEntries(printed(saved, files, all).map(({ path, sha256 }) => [path, sha256]));
+};
+
 /** A file that lies in the folder of the record, as it is now. None for one from anywhere else. */
 export function ownFile(
   saved: SavedStaged,

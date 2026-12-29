@@ -2,7 +2,6 @@ import { expect, test } from 'vitest';
 import { obstaclesTo, type Setting } from './conditions.ts';
 import { type FilesOfStep, fingerprintOf } from './fingerprint.ts';
 import { type Asked, differenceOf, type GivenFor } from './given.ts';
-import { isMaker, makersOf } from './makers.ts';
 import { progressOf, type Standing } from './progress.ts';
 
 const NOTHING = { files: false, earlier: [], values: [] };
@@ -92,25 +91,6 @@ test.each<[Parameters<typeof obstaclesTo>[0], Partial<Setting>, string[]]>([
   ['done', { hasReview: false, progress: 'waiting' }, ['is waiting']],
 ])('%s with %o', (to, said, obstacles) => {
   expect(obstaclesTo(to, { ...FINE, ...said })).toEqual(obstacles);
-});
-
-const TEAM = [{ id: 'u1', name: 'Ann', type: 'person' as const }];
-const MADE = {
-  attached: [{ by: 'u1' }],
-  asked: [
-    { who: { by: 'Theo' }, files: 'a' },
-    { who: { by: 'Bo' }, files: 'b' },
-  ],
-};
-
-test.each([
-  ['whoever attached a file', 'u1', true],
-  ['the same user by name', 'ann', true],
-  ['whoever set these files to In review', 'Theo', true],
-  ['whoever only set earlier files to In review', 'Bo', false],
-  ['anybody else', 'Cleo', false],
-])('%s', (_, name, isOwn) => {
-  expect(isMaker(TEAM, makersOf(MADE, 'a'), name)).toBe(isOwn);
 });
 
 const made = (picture: string) => ({

@@ -174,12 +174,17 @@ export const stagedEvent = saved(
     event('assigned', { step, to: somebody.nullable() }),
     /**
      * Somebody added files to a step, or said something else about those it has. It keeps all others, besides those that are
-     * taken away here. Nobody knows what is in a file that somebody still works on, so these have no fingerprint.
+     * taken away here. Somebody can still work on such a file, so no fingerprint stands with it.
      */
-    signed('attached', { step, ...files(file), removed: z.array(about).min(1).readonly().exactOptional() }).refine(
-      (one) => (one.files ?? one.supporting ?? one.removed) !== undefined,
-      { error: 'attached must include files, supporting or removed' },
-    ),
+    signed('attached', {
+      step,
+      ...files(file),
+      removed: z.array(about).min(1).readonly().exactOptional(),
+      /** What was in each of these at that moment, by its path. It only says who made that, wherever it lies later. */
+      contents: z.record(path, hash).exactOptional(),
+    }).refine((one) => (one.files ?? one.supporting ?? one.removed) !== undefined, {
+      error: 'attached must include files, supporting or removed',
+    }),
     /** Somebody set the status of a step. */
     event('moved', {
       step,

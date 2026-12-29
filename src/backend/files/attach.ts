@@ -52,8 +52,18 @@ function newTo(all: readonly FileOfStep[] = []) {
   return (file: FileOfStep) => !isDeepStrictEqual(known.get(addressOf(file)), file);
 }
 
-/** Those that a step doesn't have like this already. */
-export function newIn({ files = [], supporting = [] }: Files, before: Step): Files {
-  const [main, others] = [files.filter(newTo(before.files)), supporting.filter(newTo(before.supporting))];
+/** Those that a step doesn't have like this already, or whose contents nobody has saved yet. */
+export function newIn(
+  { files = [], supporting = [] }: Files,
+  before: Step,
+  contents: Readonly<Record<string, string>>,
+): Files {
+  const known = new Map(withoutLinks(attachedTo(before)).map(({ path, sha256 }) => [path, sha256]));
+  const isOther = (file: FileOfStep) => 'path' in file && contents[file.path] !== known.get(file.path);
+  const newOf = (all: readonly FileOfStep[] | undefined) => {
+    const isNew = newTo(all);
+    return (file: FileOfStep) => isNew(file) || isOther(file);
+  };
+  const [main, others] = [files.filter(newOf(before.files)), supporting.filter(newOf(before.supporting))];
   return { ...(main.length > 0 && { files: main }), ...(others.length > 0 && { supporting: others }) };
 }

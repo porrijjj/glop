@@ -12,7 +12,7 @@ type Listed = NonNullable<Event<'attached'>['files' | 'supporting']>[number];
 interface Attached {
   readonly file: Listed;
   readonly isSupporting: boolean;
-  /** Everyone who attached it since it was last taken away. */
+  /** Everyone who attached it since it was last taken away, and whoever made what is in it before. */
   readonly by: readonly Who[];
 }
 
@@ -20,16 +20,34 @@ interface Attached {
 interface StepNow {
   /** By the path or address of each, in the order they came. */
   readonly attached: Map<string, Attached>;
+  /** Everyone who made what was once in a file, by its fingerprint. They stay its makers wherever it lies and whoever attaches it. */
+  readonly madeBy: Map<string, readonly Who[]>;
   /** Everything somebody set, each with whoever had made the files by then. */
   readonly moves: { readonly event: Event<'moved'>; readonly makers: readonly Who[] }[];
   readonly results: Result[];
-  /** What was in each file when its files were last saved with their fingerprints. */
+  /** What was in each file when somebody last saved that. */
   prints: ReadonlyMap<string, string>;
   /** Whoever took it over last. */
   assignee: Who | undefined;
 }
 
-const begun = (): StepNow => ({ attached: new Map(), moves: [], results: [], prints: new Map(), assignee: undefined });
+const begun = (): StepNow => ({
+  attached: new Map(),
+  madeBy: new Map(),
+  moves: [],
+  results: [],
+  prints: new Map(),
+  assignee: undefined,
+});
+
+/** Says what is in a file that is attached. Whoever made that and whoever attached the file are makers of both from then on. */
+function filled({ attached, madeBy }: StepNow, address: string, sha256: string | undefined): void {
+  const one = attached.get(address);
+  if (!one || sha256 === undefined) return;
+  const by = [...new Map([...one.by, ...(madeBy.get(sha256) ?? [])].map((who) => [who.by, who])).values()];
+  attached.set(address, { ...one, by });
+  madeBy.set(sha256, by);
+}
 
 const resultFrom = ({ id, at, ...event }: Event<'validated'>): Result => {
   const { what: _, step: _step, happened_at: _late, who, ...said } = event;
@@ -93,21 +111,28 @@ export class History {
     return now;
   }
 
-  #attach({ who, files = [], supporting = [], removed = [] }: Event<'attached'>, now: StepNow): void {
-    for (const one of removed) now.attached.delete(one);
+  #attach({ who, files = [], supporting = [], removed = [], contents = {} }: Event<'attached'>, now: StepNow): void {
+    const added = new Set([...files, ...supporting].map(addressOf));
+    for (const one of removed) {
+      if (!added.has(one)) filled(now, one, contents[one]);
+      now.attached.delete(one);
+    }
     const add = (file: Listed, isSupporting: boolean) => {
       const by = now.attached.get(addressOf(file))?.by ?? [];
       now.attached.set(addressOf(file), { file, isSupporting, by: [...by, whoOf(who)] });
     };
     for (const file of files) add(file, false);
     for (const file of supporting) add(file, true);
+    for (const one of added) filled(now, one, contents[one]);
+    now.prints = new Map([...now.prints, ...Object.entries(contents)]);
     now.assignee = whoOf(who);
   }
 
   #move(event: Event<'moved'>, now: StepNow): void {
     const { to, who, given, files = [], supporting = [] } = event;
-    now.moves.push({ event, makers: given ? makersOf(madeOf(now), given.files) : [] });
     const listed = [...files, ...supporting];
+    for (const { path, sha256 } of withoutLinks(listed)) filled(now, path, sha256);
+    now.moves.push({ event, makers: given ? makersOf(madeOf(now), given.files) : [] });
     if (listed.length > 0) now.prints = new Map(withoutLinks(listed).map(({ path, sha256 }) => [path, sha256]));
     // Their order counts too, since the first one is what somebody sees first
     for (const address of listed.map(addressOf)) {
