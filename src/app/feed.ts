@@ -1,19 +1,42 @@
 /** Releases on GitHub as the updater of the app sees them, and an installer that only says that it ran. For the test of the app. */
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage } from 'node:http';
 import { join } from 'node:path';
 import { spawn } from '#backend/calls/at-home.ts';
 
 const { env } = process;
 
-/** Writes what it was started with into a file in the home folder. It has no window. */
-const INSTALLER = `class Installer {
-  static void Main(string[] words) {
-    System.IO.File.WriteAllText(System.Environment.GetEnvironmentVariable("HOME") + "/installed.txt", string.Join(" ", words));
+/**
+ * Writes what it was started with into a file in the home folder, and then waits for the app as the real one does. It has no
+ * window. With a file named `full` there, it ends as if the disk was that.
+ */
+const INSTALLER = `using System;
+using System.IO;
+class Installer {
+  static int Main(string[] words) {
+    string home = Environment.GetEnvironmentVariable("HOME") + "/";
+    if (File.Exists(home + "full")) return 3;
+    File.WriteAllText(home + "installed.txt", string.Join(" ", words));
+    string ready = AppDomain.CurrentDomain.BaseDirectory + "ready";
+    Directory.CreateDirectory(ready);
+    while (Directory.Exists(ready)) System.Threading.Thread.Sleep(50);
+    return 0;
   }
 }`;
+
+/** Runs in the page. It gives the update there is. */
+export const LAST = `new Promise((done) => glopper.onUpdate((one) => one && done(one)))`;
+
+/** Updates as if the disk was full, and gives what the app then says. `page` runs code in the page after a click. */
+export async function tryFull(home: string, page: (code: string) => Promise<unknown>): Promise<unknown> {
+  const full = join(home, 'full');
+  writeFileSync(full, '');
+  await page('glopper.restartToUpdate()');
+  rmSync(full);
+  return page(LAST);
+}
 
 /** With the compiler that every Windows has. */
 async function installerIn(folder: string): Promise<Buffer> {

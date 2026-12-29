@@ -9,3 +9,6 @@ const named = (name: string) => {
 
 export const PAGE = named('page');
 export const SOFT = named('soft');
+export const RAISED = named('raised');
+export const LINE = named('line');
+export const INK = named('ink');

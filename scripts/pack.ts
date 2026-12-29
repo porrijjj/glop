@@ -55,7 +55,7 @@ const configFor = (output: string) => ({
       { from: join(BESIDE, 'LICENSE'), to: 'LICENSE.node.txt' },
     ],
     // Not in `bin`, which is on the PATH, or it would take the place of a Node that somebody has
-    extraResources: ['node.exe', 'on-path.exe'].map((one) => ({ from: join(BESIDE, one), to: one })),
+    extraResources: ['node.exe', 'on-path.exe', 'updating.exe'].map((one) => ({ from: join(BESIDE, one), to: one })),
   },
   nsis: {
     artifactName: 'install-glopper.exe',
@@ -66,6 +66,7 @@ const configFor = (output: string) => ({
     installerLanguages: ['en_US'],
     packElevateHelper: false, // it never needs more rights
     differentialPackage: false, // an update is downloaded whole
+    preCompressedFileExtensions: [], // or it would bring videos beside the archive, and `installer.nsh` only unpacks that
   },
 });
 

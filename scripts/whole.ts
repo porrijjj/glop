@@ -1,4 +1,4 @@
-/** Says what the installer checks: that there is room for the app before anything changes, and all of it at the end. */
+/** Says what the installer checks: that there is room for the app, and that all of it is there. */
 import { globSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { BESIDE } from './beside.ts';
@@ -17,8 +17,8 @@ export default function list({ file }: { readonly file: string }): void {
   const size = all.reduce((sum, one) => sum + one.size, 0);
   const lines = [
     `!define GLOPPER_NEEDS ${Math.ceil((size * TIMES) / MEGABYTE)} ; megabytes`,
-    '!macro compareAll',
-    ...all.map((one) => `  !insertmacro compare "${one.path.replaceAll('$', '$$$$')}" ${one.size}`),
+    '!macro compareAll FOLDER',
+    ...all.map((one) => `  !insertmacro compare "\${FOLDER}\\${one.path.replaceAll('$', '$$$$')}" ${one.size}`),
     '!macroend',
   ];
   writeFileSync(join(BESIDE, 'whole.nsh'), `${lines.join('\n')}\n`);

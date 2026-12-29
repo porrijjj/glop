@@ -19,7 +19,7 @@ export function Updates({ project }: { project: ProjectId | undefined }) {
   const [glopper, extensions] = [useNewGlopper(), useNewer()];
   const { why: unseen, isLooking, look, forget } = useLook();
   useUnfinished(useUpdateAll(project));
-  useFailedUpdate(glopper.stopped);
+  useFailedUpdate(glopper, panel.open);
   const isDone = !glopper.ready && extensions.length === 0;
   const isEmpty = isDone && !glopper.coming;
   const all = [glopper.failed && glopper.why, unseen].filter((one) => one !== undefined);
