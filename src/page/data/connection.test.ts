@@ -31,7 +31,7 @@ const recordOf = (line?: Line) => (line && 'row' in line ? line.row.name : undef
 function open(port: number) {
   const connection = connect(`ws://127.0.0.1:${port}/calls`);
   const { client, queries, ask, refresh } = connection;
-  client.watch.subscribe({ project }, { onData: ({ version }) => version !== null && refresh(version) });
+  client.watch.subscribe({ project }, { onData: ({ version }) => void (version !== null && refresh(version)) });
   const shown = new QueryObserver(queries, ask.find.queryOptions(question));
   ends.push(
     shown.subscribe(() => {}),
@@ -116,7 +116,7 @@ test('a change is quick also with thousands of answers held', () => {
   );
   for (let i = 0; i < 5000; i += 1) queries.setQueryData(['held', i], { version: '1' });
   const before = performance.now();
-  refresh('2');
+  void refresh('2');
   expect(performance.now() - before).toBeLessThan(5000); // one by one it takes a minute
   expect(queries.getQueryState(['held', 4999])?.isInvalidated).toBe(true);
 });

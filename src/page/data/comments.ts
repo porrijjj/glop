@@ -76,8 +76,8 @@ function useSending(place: string) {
       const added = sent.files?.map((file) => file.id) ?? [];
       const { version } = await change({ draft: sent.id, ...(added.length > 0 && { added }) });
       setFailed(undefined);
+      await refresh(version); // so the words stay here until they are in the log
       if (isWriting) unsent.clear(place, sent);
-      refresh(version);
       return true;
     } catch (error) {
       setFailed({ why: error instanceof Error ? whyNot(error) : String(error), id });
@@ -190,7 +190,7 @@ export function useSettling(record: RecordId, { id: comment, resolved }: Pick<Co
     setGoing(true);
     try {
       const { version } = await (resolved ? reopen : resolve)(signed);
-      refresh(version);
+      void refresh(version);
     } catch (error) {
       setGoing(false);
       setFailed(error instanceof Error ? whyNot(error) : String(error));
@@ -210,7 +210,7 @@ function useClicking() {
     try {
       const { version } = await change();
       setFailed(undefined);
-      refresh(version);
+      void refresh(version);
     } catch (error) {
       setFailed(error instanceof Error ? whyNot(error) : String(error));
     } finally {

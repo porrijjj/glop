@@ -39,7 +39,7 @@ export function useSetup(project: ProjectId) {
     {
       onData: ({ version, why }) => {
         setStopped(why === undefined ? null : { why });
-        if (version !== null) refresh(version);
+        if (version !== null) void refresh(version);
       },
       onError: ({ message }) => setStopped({ why: message }),
       onComplete: () => setStopped({}),

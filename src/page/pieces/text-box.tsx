@@ -5,6 +5,7 @@ import { isEmpty } from './ends.ts';
 import { Button } from './button.tsx';
 import type { Now } from './editor/open.ts';
 import { useInUse } from './in-use.ts';
+import { useMoment } from './skeleton.tsx';
 import { TextTools } from './text-tools.tsx';
 import { WordsField, type Writing } from './words-field.tsx';
 
@@ -64,6 +65,7 @@ export function TextBox({ does, onSend, onCancel, onEscape, attached, children, 
   const link = useRef<HTMLSpanElement>(null);
   const [now, setNow] = useState<Now>();
   const isOff = sending || locked;
+  const isSlow = useMoment(sending);
   const focus = () => writing.current?.focus();
   useImperativeHandle(ref, () => ({ focus }), []);
   const { takes, isOver, onAdd, onRemove } = useFiles(attached, { isOff, focus });
@@ -78,7 +80,7 @@ export function TextBox({ does, onSend, onCancel, onEscape, attached, children, 
         ref={place}
         data-over={isOver || undefined}
         aria-busy={sending}
-        className="writing-box w-full rounded-2 border border-line bg-raised"
+        className={`writing-box w-full rounded-2 border border-line bg-raised ${isSlow ? 'pale' : ''}`}
       >
         {isOpen && !locked && <TextTools {...{ now, writing, link, onAdd }} />}
         <WordsField
@@ -91,11 +93,7 @@ export function TextBox({ does, onSend, onCancel, onEscape, attached, children, 
         />
         {(isOpen || children !== undefined) && (
           <Foot files={attached?.files ?? NONE} {...{ onRemove, locked, onCancel }} beside={children}>
-            {isOpen && !locked && (
-              <Button look="main" onClick={send}>
-                {does}
-              </Button>
-            )}
+            {isOpen && !locked && <Send {...{ does, isSlow }} onSend={send} />}
           </Foot>
         )}
       </div>
@@ -107,6 +105,15 @@ export function TextBox({ does, onSend, onCancel, onEscape, attached, children, 
     </>
   );
 }
+
+/** While what is in the box is on its way for long, this is as quiet as its words. */
+const Send = ({ does, isSlow, onSend }: Pick<Props, 'does' | 'onSend'> & { isSlow: boolean }) => (
+  <span className={isSlow ? 'opacity-off' : ''}>
+    <Button look="main" onClick={onSend}>
+      {does}
+    </Button>
+  </span>
+);
 
 interface FootProps extends Pick<Props, 'onCancel' | 'children'> {
   files: Attached['files'];
