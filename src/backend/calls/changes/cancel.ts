@@ -14,8 +14,7 @@ export const CANCELED = { id: 'canceled', name: 'Canceled' };
 
 /** Nobody can be named together with a status that leaves nothing to do. */
 export function refuseNext({ assignee }: Pick<TakesOf<'move'>, 'assignee'>): void {
-  if (assignee !== undefined)
-    throw new Refused('Done and canceled work cannot have an assignee. Omit --assignee', 'assignee');
+  if (assignee !== undefined) throw new Refused('Done and canceled work cannot have an assignee. Omit --assignee');
 }
 
 /** The same for whoever only names somebody. `name` is that of a task or a step. */

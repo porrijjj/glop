@@ -8,11 +8,19 @@
   "to": "done",
   "note": "The flight loop sells the silhouette.",
   "given": {
-    "files": "d210219c62e20a03825c00f374341e12d46bf5476cb92df348d88dcb25a21ac2"
+    "files": "d210219c62e20a03825c00f374341e12d46bf5476cb92df348d88dcb25a21ac2",
+    "values": {}
   },
   "required": {
     "review": true,
-    "validations": []
+    "validations": [],
+    "properties": {},
+    "later": [
+      "build",
+      "carve",
+      "paint",
+      "rehearse"
+    ]
   },
   "user_type": "person"
 }

@@ -74,7 +74,7 @@ test('whoever sets a status can name who is next, also on the step that follows'
   await expect(its.asking.assign({ ...bake, user: 'Bo' })).rejects.toThrow('is Done and cannot have an assignee');
   expect(await nextOn('Fox', 'pack')).toEqual(['Bo']);
   await expect(its.asking.move({ ...FOX, status: 'canceled', note: 'Too dark', assignee: 'Bo' })).rejects.toThrow(
-    'Omit --assignee',
+    /^Done and canceled work cannot have an assignee\. Omit --assignee$/u,
   );
 });
 

@@ -13,6 +13,7 @@
       "sketch": "da73104274d2fdeae231054c61aae78b4fee1d0c67c6bde10ded735f2cca3e77"
     },
     "values": {
+      "tags": null,
       "props/camera-distance": "close-up"
     }
   },
@@ -20,6 +21,16 @@
     "review": true,
     "validations": [
       "outline"
+    ],
+    "properties": {
+      "tags": [
+        "props/handheld"
+      ],
+      "props/camera-distance": null
+    },
+    "later": [
+      "carve",
+      "paint"
     ]
   },
   "user_type": "person",

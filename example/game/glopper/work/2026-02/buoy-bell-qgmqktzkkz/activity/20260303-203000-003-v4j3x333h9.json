@@ -11,6 +11,12 @@
     "files": "15dbabeaed0ca261702b2ffed1d5ae44fc666568d0dedb711fdd64e6303b62f8",
     "earlier": {
       "record": "db3eb54adf15ec52ad48ad7e7f22945291479150a9d0f7e939a1fa0997ce0d5d"
+    },
+    "values": {
+      "tags": [
+        "noises/signal",
+        "trailer"
+      ]
     }
   },
   "required": {
@@ -19,6 +25,14 @@
       "listening",
       "loudest",
       "pitches"
+    ],
+    "properties": {
+      "tags": [
+        "noises/footstep"
+      ]
+    },
+    "later": [
+      "perform"
     ]
   },
   "user_type": "person",

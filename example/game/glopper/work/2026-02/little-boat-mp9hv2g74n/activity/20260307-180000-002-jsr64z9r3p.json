@@ -15,6 +15,12 @@
       "hull.carve": "ed6410e2e895b80c0f85b15b2f5e2647ad3b523bd75bc0ea7240e6c866a58b0f",
       "sails.carve": "86f2f5d8d31f04cb09784be01823393050f05733dd4f25323de1c0a46b705b5a",
       "sketch": "5bfcf6d1bb2ad6093206a0735c3b5b6f9f1fd0e78fdd3a56f4d03298e5916734"
+    },
+    "values": {
+      "tags": [
+        "props/hero",
+        "reusable"
+      ]
     }
   },
   "required": {
@@ -22,7 +28,13 @@
     "validations": [
       "light",
       "turn"
-    ]
+    ],
+    "properties": {
+      "tags": [
+        "props/glows"
+      ]
+    },
+    "later": []
   },
   "user_type": "person",
   "results": [

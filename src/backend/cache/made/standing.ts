@@ -54,7 +54,7 @@ export function standingOf(
     const type = typeWith(here, work.type);
     const steps = workflowOf(type, work, setup.users, known.ever.paths);
     const whole = stagedStatus(type, work, steps);
-    const lost = found ? fileProblems(steps, found) : lostProblems(work, saved.shut);
+    const lost = found ? fileProblems({ type, work }, steps, found) : lostProblems(work, saved.shut);
     return {
       ...known,
       work,

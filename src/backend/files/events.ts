@@ -147,11 +147,25 @@ const looksAt = z.literal('step').exactOptional();
 /** What a status was given for. */
 const given = z.strictObject({
   ...looked,
-  /**
-   * What the record said for each property that a rule could ask about, or `null` for nothing. Only Done has it, and of a
-   * property that isn't here nobody knows it.
-   */
+  /** What the record said for each property that the rules asked about, or `null` for nothing. Only Done has it. */
   values: z.record(anyWord, valueThen).exactOptional(),
+});
+
+/**
+ * What the rules asked for when somebody set Done. They can be others later, so without this nobody can say whether it was
+ * right, or whether anything is different since that mattered to them.
+ */
+const required = z.strictObject({
+  /** Whether its stage needed a review. */
+  review: z.boolean(),
+  /** Every one that was required. */
+  validations: z.array(word).readonly(),
+  /** The choices of each property that made a difference to them, or `null` when any did. */
+  properties: z.record(anyWord, z.array(z.string()).readonly().nullable()),
+  /** The stages that came after its own. Other rules can put one of them before it, and then none of its steps is new. */
+  later: z.array(word).readonly(),
+  /** The earlier steps that mattered, when every validation was only about the files of its own step. Without it all did. */
+  steps: z.array(step).readonly().exactOptional(),
 });
 
 /** Main files, and those that support them. */
@@ -197,13 +211,7 @@ export const stagedEvent = saved(
       given: given.exactOptional(),
       /** The files as they were then. Only In review has them, and Done of a stage without a review. */
       ...files(kept),
-      /**
-       * What the rules asked for when somebody set it to Done: whether its stage needed a review, and every validation that was
-       * required. They can be others later, so without this nobody can say whether it was right.
-       */
-      required: z.strictObject({ review: z.boolean(), validations: z.array(word).readonly() }).exactOptional(),
-      /** Only Done has it. Then no more than the earlier steps right before it count. */
-      looks_at: looksAt,
+      required: required.exactOptional(),
       /** What a reviewer was then. None when the stage needed no review. */
       user_type: z.enum(['person', 'agent']).exactOptional(),
       /** The results that the reviewer saw. */

@@ -4,7 +4,7 @@
  */
 import type { IconName } from '#calls/shapes/icons.ts';
 import type { Filter } from './definitions.ts';
-import type { GivenFor, Looked, RuledBy } from './given.ts';
+import type { GivenDone, Looked, Required } from './given.ts';
 import type { Named } from './lists.ts';
 import type { Made } from './makers.ts';
 import type { Origin } from './origin.ts';
@@ -207,7 +207,7 @@ export interface Result extends Looked {
   readonly data?: Data;
 }
 /** What somebody set, and all that they said with it. */
-export interface GivenStatus extends RuledBy {
+export interface GivenStatus {
   /** The ID of the event. */
   readonly id: string;
   readonly at: string;
@@ -217,7 +217,9 @@ export interface GivenStatus extends RuledBy {
   /** What a reviewer is. None when it was no review, as in a stage that needed none then. */
   readonly kind?: 'person' | 'agent';
   /** None for one that is about no files, such as To do. */
-  readonly given?: GivenFor;
+  readonly given?: GivenDone;
+  /** What the rules asked for when somebody set Done. */
+  readonly required?: Required;
   /** Whoever had made the files by then. */
   readonly makers: readonly Who[];
   /** The IDs of the results that a reviewer saw. */
@@ -285,8 +287,6 @@ export interface StagedType {
   readonly stages: readonly Stage[];
   /** The IDs of the stages it can do without. */
   readonly optional: readonly string[];
-  /** The properties that a rule of its extension could ask about. */
-  readonly askable: Ids;
   /** Those that a stage, a validation or a tool names, also for other types. */
   readonly asked: readonly ChoiceProperty[];
   readonly validations: readonly Validation[];

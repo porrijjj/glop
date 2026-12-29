@@ -8,11 +8,18 @@
   "to": "done",
   "note": "Leave the lid off so the water shows.",
   "given": {
-    "files": "0a473cd3181139ae21f73be61cc712d0e8e21f26fe53e9fbd0a9ebf41ec345dd"
+    "files": "0a473cd3181139ae21f73be61cc712d0e8e21f26fe53e9fbd0a9ebf41ec345dd",
+    "values": {}
   },
   "required": {
     "review": true,
-    "validations": []
+    "validations": [],
+    "properties": {},
+    "later": [
+      "build",
+      "carve",
+      "paint"
+    ]
   },
   "user_type": "person"
 }

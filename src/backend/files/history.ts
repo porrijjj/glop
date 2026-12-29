@@ -73,7 +73,7 @@ const resultFrom = ({ id, at, ...event }: Event<'validated'>): Result => {
 };
 
 function statusFrom({ event, makers }: StepNow['moves'][number]): GivenStatus {
-  const { id, at, to, who, note, given, required, looks_at, user_type: kind } = event;
+  const { id, at, to, who, note, given, required, user_type: kind } = event;
   const { results, overridden, evidence, data } = event;
   return {
     id,
@@ -85,7 +85,6 @@ function statusFrom({ event, makers }: StepNow['moves'][number]): GivenStatus {
     ...(kind && { kind }),
     ...(given && { given }),
     ...(required && { required }),
-    ...(looks_at && { looks_at }),
     ...(results && { results }),
     ...(overridden && { overridden }),
     ...(evidence && { evidence }),
@@ -100,6 +99,12 @@ function madeOf({ attached, asked, moves }: StepNow): Made {
     asked: Array.from(asked, ([content, who]) => ({ who, content })),
     ...(last && { locked: last.files }),
   };
+}
+
+/** Whoever last set it to In review, if anybody ever did. */
+function askedLast({ moves }: StepNow): Who | undefined {
+  const who = moves.findLast(({ event }) => event.to === 'in review')?.event.who;
+  return who && whoOf(who);
 }
 
 export class History {
@@ -170,6 +175,8 @@ export class History {
     if (who) {
       now.named = undefined;
       if (event.user_type) now.last.review = whoOf(who);
+      // Whoever reopens it doesn't take it from whoever asked for a review of it, just as when it needs changes
+      else if (to === 'in progress') now.last.make = askedLast(now) ?? whoOf(who);
       else if (to !== 'to do') now.last.make = whoOf(who);
     }
     if (to === 'done') this.had = event.stages;

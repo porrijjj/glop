@@ -1,8 +1,9 @@
 /** Whether the files a record lists are there. */
 import { attachedTo, evidenceIn, withoutLinks } from './files.ts';
 import { licenseCopies } from './info.ts';
-import type { Result } from './shapes.ts';
+import type { Result, StagedType, StagedWork } from './shapes.ts';
 import type { StepWorkflow } from './step.ts';
+import { resultsFor, validationsFor } from './validations.ts';
 
 /** What is known about a file that is there. */
 export interface Found {
@@ -30,10 +31,17 @@ export const lostEvidence = (results: readonly Pick<Result, 'evidence'>[], found
   ),
 ];
 
-/** The files that are gone, and evidence that is something else now. A file that somebody changed is still one of its step. */
-export const fileProblems = (steps: ReadonlyMap<string, StepWorkflow>, found: Here): string[] =>
+/**
+ * The files that are gone, and evidence that is something else now. A file that somebody changed is still one of its step, and
+ * nobody can record a new result for a validation that no longer applies, so what showed that one doesn't have to be there.
+ */
+export const fileProblems = (
+  { type, work }: { readonly type: StagedType; readonly work: StagedWork },
+  steps: ReadonlyMap<string, StepWorkflow>,
+  found: Here,
+): string[] =>
   [...steps].flatMap(([key, { step, results }]) => {
-    const shown = [...results, ...(step.status ? [step.status] : [])];
+    const shown = [...resultsFor(validationsFor(type, work, step), results), ...(step.status ? [step.status] : [])];
     const attached = attachedTo(step);
     const needed = [
       ...withoutLinks(attached).map(({ path }) => path),

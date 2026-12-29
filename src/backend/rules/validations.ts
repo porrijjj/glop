@@ -12,15 +12,18 @@ const suits = (one: Validation | Tool, work: StagedWork, step: Step) =>
 const validationsAt = ({ validations }: StagedType, { stage, part }: Step): Validation[] =>
   validations.filter((one) => one.stages.includes(stage) && one.on.includes(part === undefined ? 'whole' : 'part'));
 
-/** What the rules of today ask the record for a step: what its stage requires, and what decides which validations apply. */
-export const askedAt = (type: StagedType, step: Step): Asked[] => [
-  ...type.stages.flatMap(({ id, requires = [] }) =>
-    id === step.stage ? requires.map((property) => ({ property })) : [],
-  ),
-  ...validationsAt(type, step)
-    .flatMap(({ filter }) => asksIn(filter))
-    .map(([property, choices]) => ({ property, choices: meant(property, choices) })),
-];
+/** What the rules of today ask the record for a step: what its stage requires, and for a review what decides which validations apply. */
+export function askedAt(type: StagedType, step: Step, isReview: boolean): Asked {
+  const required = type.stages.flatMap(({ id, requires = [] }) => (id === step.stage ? requires : []));
+  const filters = isReview ? validationsAt(type, step).flatMap(({ filter }) => asksIn(filter)) : [];
+  const all = Map.groupBy(filters, ([property]) => property);
+  const choices = Array.from(all, ([property, those]): [string, string[] | null] => [
+    property,
+    [...new Set(those.flatMap(([, one]) => meant(property, one)))].toSorted(),
+  ]);
+  const any = required.map((property): [string, null] => [property, null]);
+  return Object.fromEntries([...choices, ...any]);
+}
 
 export const validationsFor = (type: StagedType, work: StagedWork, step: Step): Validation[] =>
   validationsAt(type, step).filter((one) => suits(one, work, step));

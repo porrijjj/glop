@@ -1,14 +1,13 @@
 import { expect, test } from 'vitest';
 import { obstaclesTo, type Setting } from './conditions.ts';
 import { type FilesOfStep, fingerprintOf } from './fingerprint.ts';
-import { type Asked, differenceOf, type GivenFor } from './given.ts';
+import { type Asked, otherValues } from './given.ts';
 import { progressOf, type Standing } from './progress.ts';
 import type { GivenStatus, Result } from './shapes.ts';
 import type { User } from './team.ts';
 import { countingProblems } from './counting.ts';
 
 const NOTHING = { files: false, earlier: [], values: [] };
-const VALUES = { ...NOTHING, values: ['tags'] };
 const DONE: Standing = { status: 'done', hasReview: true, isWaiting: false, isWrong: false, since: NOTHING };
 
 test.each<[string, Partial<Standing>, string]>([
@@ -36,7 +35,7 @@ const REVIEWED: GivenStatus = {
   who: { by: 'Theo' },
   kind: 'person',
   given: { ...LOOKED, values: {} },
-  required: { review: true, validations: ['taste'] },
+  required: { review: true, validations: ['taste'], properties: {}, later: [] },
   makers: [{ by: 'nn22222222' }],
   results: ['t'],
 };
@@ -62,13 +61,13 @@ test.each<[string, GivenStatus, Partial<Result>, boolean]>([
   ['with such a one that is only about its own step', REVIEWED, { about: OLDER, looks_at: 'step' }, true],
   [
     'with one that failed, when it was not required',
-    { ...REVIEWED, required: { review: true, validations: [] } },
+    { ...REVIEWED, required: { review: true, validations: [], properties: {}, later: [] } },
     { outcome: 'fail' },
     true,
   ],
   [
     'by its maker, when its stage needed no review',
-    { ...withoutType, who: { by: 'Ann' }, required: { review: false, validations: [] } },
+    { ...withoutType, who: { by: 'Ann' }, required: { review: false, validations: [], properties: {}, later: [] } },
     {},
     true,
   ],
@@ -77,25 +76,19 @@ test.each<[string, GivenStatus, Partial<Result>, boolean]>([
   expect(problems.length === 0).toBe(counts);
 });
 
-const THEN: GivenFor = { files: 'a', earlier: { mix: 'm' }, values: { tags: ['x', 'y'], size: null } };
+const SAID = { tags: ['x', 'y'], size: null };
+const ANY = { tags: null, size: null };
 
-const TAGS = { property: 'tags' };
-const SIZE = { property: 'size' };
-
-test.each<[string, Partial<GivenFor>, Asked[], object]>([
-  ['nothing', {}, [TAGS, SIZE], NOTHING],
-  ['the order of several choices', { values: { tags: ['y', 'x'] } }, [TAGS, SIZE], NOTHING],
-  ['the files', { files: 'b' }, [], { ...NOTHING, files: true }],
-  ['an earlier step', { earlier: { mix: 'n' } }, [], { ...NOTHING, earlier: ['mix'] }],
-  ['the plan', { earlier: { mix: 'm', bake: 'b' } }, [], { ...NOTHING, earlier: ['bake'] }],
-  ['two values', { values: { tags: ['x'], size: 'big' } }, [TAGS, SIZE], { ...NOTHING, values: ['tags', 'size'] }],
-  ['a choice that a rule asks for', { values: { tags: ['x'] } }, [{ ...TAGS, choices: ['y'] }], VALUES],
-  ['a choice that none asks for', { values: { tags: ['x', 'y', 'z'] } }, [{ ...TAGS, choices: ['y'] }], NOTHING],
-  ['that there is none any more', { values: {} }, [{ ...TAGS, choices: [''] }], VALUES],
-  ['a property that none asks about here', { values: { tags: ['x'] } }, [SIZE], NOTHING],
-  ['only a rule, about something nobody saved', { values: { shape: 'round' } }, [{ property: 'shape' }], NOTHING],
-])('what is different: %s', (_, said, asked, difference) => {
-  expect(differenceOf(THEN, { ...THEN, ...said }, asked)).toEqual(difference);
+test.each<[string, Asked, Parameters<typeof otherValues>[2], string[]]>([
+  ['nothing', ANY, SAID, []],
+  ['the order of several choices', ANY, { tags: ['y', 'x'] }, []],
+  ['two values', ANY, { tags: ['x'], size: 'big' }, ['tags', 'size']],
+  ['a choice that a rule asked for', { tags: ['y'] }, { tags: ['x'] }, ['tags']],
+  ['a choice that none asked for', { tags: ['y'] }, { tags: ['x', 'y', 'z'] }, []],
+  ['that there is none any more', { tags: [''] }, {}, ['tags']],
+  ['a property that none asked about', { size: null }, { tags: ['x'] }, []],
+])('other values since Done: %s', (_, asked, now, others) => {
+  expect(otherValues(asked, SAID, now)).toEqual(others);
 });
 
 const FINE: Setting = {
