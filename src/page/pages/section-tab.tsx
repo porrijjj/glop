@@ -66,7 +66,7 @@ export function OwnLog(props: Props) {
   if (!found) return <Coming why={error?.message} />;
   return (
     <InSectionContext value>
-      <Timeline ofOne list={{ ...list, found }} place={place} chosen={at} spot={spot} />
+      <Timeline ofOne list={{ ...list, found }} place={place} chosen={at} {...{ spot, isComing }} />
     </InSectionContext>
   );
 }

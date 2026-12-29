@@ -6,9 +6,10 @@ import { HereContext } from './popup-size.ts';
 
 /**
  * Whether each of these has been here once, so all of them are drawn together the first time. The popup hears of it. When that
- * takes longer than a moment, each is drawn as soon as it is here.
+ * takes longer than a moment, each is drawn as soon as it is here, unless somebody `comesFor` something in one of them. That one
+ * comes at the place it was asked for, and nothing before it shows and then jumps there.
  */
-export function useAllHere(ids: readonly string[]) {
+export function useAllHere(ids: readonly string[], comesFor: boolean) {
   const [here, setHere] = useState<readonly string[]>([]);
   const [were, setWere] = useState(false);
   const areHere = were || ids.every((id) => here.includes(id));
@@ -19,7 +20,7 @@ export function useAllHere(ids: readonly string[]) {
     if (areHere) tell?.();
   }, [areHere, tell]);
   const isSlow = useMoment(!areHere);
-  return { areHere, isDrawn: areHere || isSlow, onHere };
+  return { areHere, isDrawn: areHere || (isSlow && !comesFor), onHere };
 }
 
 interface Props {

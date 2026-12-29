@@ -25,7 +25,10 @@ export function Details({ known, place, toOrigin, at }: Props) {
   const { sections } = shown.byId.setup;
   // What belongs to it can also be in one of its tabs, which isn't here
   const full = known.sections.filter(({ id, count }) => count > 0 && sections.some((one) => one.id === id));
-  const { areHere, isDrawn, onHere } = useAllHere(full.map(({ id }) => id));
+  const { areHere, isDrawn, onHere } = useAllHere(
+    full.map(({ id }) => id),
+    at !== undefined,
+  );
   const given = { record: row, files, shown, known, toOrigin };
   // One with nothing in it isn't there
   const all = sections.flatMap((section) => {
