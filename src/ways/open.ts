@@ -14,6 +14,9 @@ const PAUSE = 100;
 
 type Asks = Parameters<typeof tell> extends [unknown, ...infer Rest] ? Rest : never;
 
+const failed = (home: string) =>
+  new Refused(`Could not open the dashboard because Glopper failed to start. See ${join(home, LOG)} for details`);
+
 /** Asks again until it has started. It can have gone to another port. None when it takes too long. */
 export async function onceStarted(home: string, ...asks: Asks): Promise<Answered | undefined> {
   const end = performance.now() + PATIENCE;
@@ -37,10 +40,7 @@ export async function addressFor(home: string, asks: Asked, start: () => Promise
   if (serving && isOld) await tell(serving, 'end');
   if (!known || isOld) await start();
   const answer = known && !isOld ? known : await onceStarted(home, 'open', asks);
-  if (!answer)
-    throw new Refused(
-      `Could not open the dashboard because Glopper failed to start. See ${join(home, LOG)} for details`,
-    );
+  if (!answer) throw failed(home);
   const { address, refused } = answer;
   if (address === undefined) throw new Refused(refused ?? 'Could not open the dashboard');
   return address;
@@ -69,8 +69,11 @@ export async function startServing(
     windowsHide: true,
   });
   try {
-    await once(started, 'spawn'); // or it says why the system can't start it
+    await once(started, 'spawn');
     started.unref();
+  } catch (error) {
+    await log.write(String(error)); // such as when a virus scanner took the program away
+    throw failed(home);
   } finally {
     await log.close();
   }
