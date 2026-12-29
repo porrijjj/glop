@@ -99,8 +99,10 @@ glopper add legend "The torn banner"
 ```
 
 - `many` is the plural name (such as `Legends`), and `icon` is a Glopper icon or one of [your own](#icons).
-- It has stages, parts, validations, tools, reviews and comments like an asset. It belongs to one epic, and has no asset type, tags, branch or pull request.
+- It has stages, parts, validations, tools, reviews, and comments like an asset. It belongs to one epic, and has no asset type or tags.
 - Its files are stored in `made/` inside the record's folder, so it needs no `--folder`.
+- Leave out `stages`, `optional`, and `approval` for work that needs no stages, such as a bug. It then works like a task: it uses the project's statuses, has one assignee, and people move it by hand. Validations and tools cannot list it in `types`. See `example/extensions/bugs`.
+- Work keeps what it started with. If an update adds stages to a type, only new work goes through them. If an update removes stages from a type, existing work with steps is Invalid until a version with those stages is installed.
 - To limit a property to it, use `"types": { "flags/legend": "saved" }`. To limit a validation or tool to it, use `"types": ["legend"]`.
 - A type cannot reuse a name already used by Glopper (such as `Task`). If two extensions add a type with the same name, Glopper shows the extension name beside each.
 
@@ -522,7 +524,7 @@ And this as `flags/page/stripes.css`:
 - `types` maps each type that can have the property to how its value is produced. Use `"saved"` when people and agents set it (allowed only on `epic`, `task`, `asset`, and `user`). For calculated values, see **Calculated properties** below.
 - `several` lists which of those `types` can hold more than one value, such as `"several": ["task"]`. Repeat the option to set multiple values: `--crew Iris --crew Theo`.
 - Add `"required": true` to require a saved value on every new record. Existing records do not need one.
-- Add `"activity": true` to log every change of a saved value in Activity (epics, tasks, and assets only).
+- Add `"activity": true` to log every change of a saved value in Activity (work only, not users).
 - `as` sets how Glopper saves, sorts, and searches values of a property kind: as `text`, `number`, or `date`. Your code receives the property's `value` and `name`.
 - `about` says what the property is for.
 - `after` or `before` names the property yours stands next to. Without either, yours comes after the others.

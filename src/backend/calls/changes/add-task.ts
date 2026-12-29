@@ -26,21 +26,22 @@ export function addTask(now: Before, type: string, takes: TakesOf<'add'>, all: C
   const { name, status, assets } = takes;
   if ((takes.assetType ?? takes.folder) !== undefined)
     throw new Refused('Only assets can have an asset type or folder');
-  if (assets && type === 'task') throw new Refused('Only epics can hold assets. Use --mentions on a task instead');
+  if (assets && type !== 'epic') throw new Refused('Only epics can hold assets. Use --mentions instead');
   const { statuses } = now.setup;
   const first = status === undefined ? statuses[0] : choose(statuses, status, 'a status');
   if (!first) throw new Refused('This project has no statuses yet');
+  const whose = { type, withoutSteps: true } as const;
   const empty: formats.Task = {
     type,
     name,
     about: null,
     mentions: [],
     files: [],
-    properties: withoutValues(now.setup.properties, { type }),
+    properties: withoutValues(now.setup.properties, whose),
   };
   const who = signedIfKnown(now, takes);
   const { text, sets } = taskWith(now, { text: empty, events: [] }, takes);
-  refuseWithout(now.setup.properties, { type, name }, { text, events: sets });
+  refuseWithout(now.setup.properties, { ...whose, name }, { text, events: sets });
   const { id, place } = all.record(text, { what: 'created', to: first.id, ...who }, takes.id);
   for (const set of sets) all.happened(place, { ...set, ...who });
   gather(now, assets ?? [], id, all);

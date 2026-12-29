@@ -269,7 +269,9 @@ export class FromOthers {
     const before = this.#looking.valuesOf(saved, items);
     const changed: number[] = [];
     for (const [item, { id }] of known) {
-      const all = from === 'itself' ? [id] : valuesOf(from, saysFor(item));
+      const says = saysFor(item);
+      if (!says) continue;
+      const all = from === 'itself' ? [id] : valuesOf(from, says);
       const now = isGathered(one) ? this.#inOrder(one, all) : all;
       const old = before.get(item) ?? [];
       if (isSame(now, old)) continue;

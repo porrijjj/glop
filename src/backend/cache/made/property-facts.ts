@@ -36,10 +36,9 @@ function suits(property: Added, value: Value, { subtype }: Whose, { whyWithout }
 const valuesIn = (values: Values, whose: Whose, added: AddedProperties): [Added, Value[]][] =>
   added.withOwn.flatMap((property): [Added, Value[]][] => {
     const { id, kind, fixed } = property;
-    const { type } = whose;
     const said = [values[id] ?? []].flat();
-    if (said.length === 0 || !isOf(property, whose) || isCalculated(property, type)) return [];
-    if (said.length > 1 && !isSeveral(property, type)) return [];
+    if (said.length === 0 || !isOf(property, whose) || isCalculated(property, whose)) return [];
+    if (said.length > 1 && !isSeveral(property, whose)) return [];
     if (fixed !== undefined) return said.length > 0 ? [[property, said.map(String)]] : [];
     const fitting = [...new Set(said)].filter((value) => suits(property, value, whose, added));
     // There is nothing to show of a number that is 0

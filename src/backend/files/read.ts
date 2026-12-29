@@ -1,5 +1,5 @@
 /** Reads what the saved files of a project say. */
-import { hasFolder, hasStages } from '#backend/rules/work.ts';
+import { hasFolder } from '#backend/rules/work.ts';
 import { tooEarly } from './clock.ts';
 import { stagedEvent, taskEvent, type StagedEvent, type TaskEvent } from './events.ts';
 import * as formats from './formats.ts';
@@ -30,7 +30,10 @@ interface Saved<Text, Event> {
 /** Whether somebody deleted it. Then it counts as gone everywhere, and only its files stay. */
 export const isDeleted = ({ events }: SavedRecord): boolean => events.some(({ what }) => what === 'deleted');
 
-export type SavedTask = Saved<formats.Task, TaskEvent>;
+/** Work that somebody moves by hand: an epic, a task, or what an extension brings without stages. */
+export interface SavedTask extends Saved<formats.Task, TaskEvent> {
+  readonly withoutSteps: true;
+}
 export interface SavedStaged extends Saved<formats.StagedWork, StagedEvent> {
   /** The type of an extension that says which stages it has: its finer type, or its own when that is from one. */
   readonly stagedType: string;
@@ -46,8 +49,8 @@ export interface SavedStaged extends Saved<formats.StagedWork, StagedEvent> {
 }
 export type SavedRecord = SavedTask | SavedStaged;
 
-/** Whether the rules about steps are for it. Its type says so, and never the folder it is in. */
-export const goesThroughStages = (saved: SavedRecord): saved is SavedStaged => hasStages(saved.type);
+/** Whether the rules about steps are for it. Its own file says so, and never the folder it is in. */
+export const goesThroughStages = (saved: SavedRecord): saved is SavedStaged => !('withoutSteps' in saved);
 
 /** What is read, with what is wrong in its files. The value is missing when nothing can be said without the wrong one. */
 export interface Read<Of> {
@@ -187,7 +190,7 @@ export function readShared(files: Files): Read<Shared> {
 /** Its files are in its own folder, so no other one is ever looked into for it. */
 function readTask(reader: Reader, found: Found, text: formats.Task): SavedTask {
   const { id, place } = found;
-  return { id, type: text.type, place, text, events: saidNow(reader.events(taskEvent, found)) };
+  return { id, type: text.type, withoutSteps: true, place, text, events: saidNow(reader.events(taskEvent, found)) };
 }
 
 type Shown = NonNullable<Extract<StagedEvent, { what: 'commented' }>['files']>[number];
@@ -225,20 +228,17 @@ function readStaged(reader: Reader, found: Found, text: formats.StagedWork): Sav
   };
 }
 
-const isStaged = (text: formats.Work): text is formats.StagedWork => hasStages(text.type);
-
 /** What the files of a record say. Only its own text knows what it is, and without that nobody can read what happened to it. */
 export function readRecord(files: Files, found: Found): Read<SavedRecord | undefined> {
   const reader = new Reader(files);
   const place = places.textOf(found.place);
-  const type = new Problems().read(formats.typed, files, place)?.type ?? '';
-  const text = reader.one(formats.work(type), place);
+  const text = reader.one(formats.work(new Problems().read(formats.typed, files, place)), place);
   if (text && !hasFolder(text.type) && found.folder !== undefined)
     reader.problems.add(
       places.markerIn(found.folder),
       `${found.id} is not an asset, so it has no folder; delete this file`,
     );
-  const saved = text && (isStaged(text) ? readStaged(reader, found, text) : readTask(reader, found, text));
+  const saved = text && (formats.isStaged(text) ? readStaged(reader, found, text) : readTask(reader, found, text));
   reader.shut(found);
   return reader.read(saved);
 }

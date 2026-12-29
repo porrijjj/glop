@@ -43,7 +43,7 @@ export function standingOf(
   { setup, ...here }: ExtensionHere & { readonly setup: Pick<Setup, 'users' | 'properties'> },
   media: Pick<Media, 'look'>,
 ): Standing {
-  const { types, unknown } = here;
+  const { unknown } = here;
   const { work: recorded, ...known } = currentStaged(saved);
   const wrong = saidProblems(saved, here, setup);
   const { found, closed = [] } = unknown === undefined ? filesOf(recorded, saved.folder, media) : {};
@@ -51,7 +51,7 @@ export function standingOf(
   if (unknown !== undefined || closed.length > 0) return { ...nowhere, problems: [...wrong, ...closed] };
   const work = found ? asOnDisk(recorded, found) : recorded;
   try {
-    const type = typeWith(types, work.type);
+    const type = typeWith(here, work.type);
     const steps = workflowOf(type, work, setup.users, known.ever.paths);
     const whole = stagedStatus(type, work, steps);
     const lost = found ? fileProblems(steps, found) : lostProblems(work, saved.shut);

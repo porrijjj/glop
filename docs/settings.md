@@ -6,7 +6,7 @@ You can edit these files in `glopper/` directly. Run `glopper project` afterward
 |---|---|
 | `project.json` | The project's name. |
 | `pages.json` | Pages, their tabs, and which page opens first. |
-| `statuses.json` | Statuses for epics and tasks. |
+| `statuses.json` | Statuses for epics, tasks, and other work without stages. |
 | `properties.json` | Custom properties, saved or calculated, and custom tags. |
 
 ## Pages and tabs

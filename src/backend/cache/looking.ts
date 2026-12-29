@@ -88,10 +88,14 @@ export class Looking {
   }
 
   /**
-   * What each of some items has to go by: what the records say that it looks at, or what it holds itself. In a loop nobody
-   * says what is only being worked out there.
+   * What each of some items has to go by: what the records say that it looks at, or what it holds itself. None where it has no
+   * such list, so there it says the value itself. In a loop nobody says what is only being worked out there.
    */
-  saysFor(one: Calculation, items: ReadonlyMap<number, Known>, { inLoop }: Looped): (item: number) => Says[] {
+  saysFor(
+    one: Calculation,
+    items: ReadonlyMap<number, Known>,
+    { inLoop }: Looped,
+  ): (item: number) => Says[] | undefined {
     if (one.from === 'itself') return () => [];
     const look = lookOf(one.from);
     if ('in' in look) {
@@ -103,7 +107,7 @@ export class Looking {
       );
       return (item) => {
         const { row } = unpacked<Own>(read.get(item) ?? '{"row":{}}');
-        return (row.detail?.[look.in] ?? []).map((held) => heldSays(look.in, held, row.status?.category));
+        return row.detail?.[look.in]?.map((held) => heldSays(look.in, held, row.status?.category));
       };
     }
     const seen = this.#seenBy(one, items);

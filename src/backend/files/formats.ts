@@ -141,7 +141,7 @@ export const user = saved(
 );
 
 /** What these two can be, which is less than any text or link. */
-const OF_TASK = {
+const OF_WORK = {
   branch: z.string().regex(/^(?![/~.-])(?!.*\.\.)[^\s\\:]+$/u, 'use a valid Git branch name'),
   'pull-request': pullRequest,
 };
@@ -152,30 +152,35 @@ const files = z.array(z.union([link, file]));
 /** Nothing shows them for work with stages yet, so a file that has some is refused. */
 const NONE = { error: 'must be empty for this type' };
 
-const valuesOfTask = valuesOfRecord.check(({ value, issues }) => {
-  for (const [called, says] of Object.entries(OF_TASK)) {
+const valuesOfWork = valuesOfRecord.check(({ value, issues }) => {
+  for (const [called, says] of Object.entries(OF_WORK)) {
     const said = value[called];
     const [wrong] = typeof said === 'string' ? (says.safeParse(said).error?.issues ?? []) : [];
     if (wrong)
       issues.push({ code: 'custom', input: said, path: [called], message: wrong.message, continue: true, ...alone });
   }
+  if (typeof value['pull-request'] === 'string' && typeof value['branch'] !== 'string')
+    issues.push({ code: 'custom', input: value, message: 'a pull request also requires a branch', continue: true });
 });
 
-export const task = saved(
-  3,
-  z
-    .strictObject({
-      type: z.enum(movedTypes),
+/** Work that somebody moves by hand. */
+const byHand = <Type extends z.ZodType<string>>(type: Type) =>
+  saved(
+    3,
+    z.strictObject({
+      type,
       name: text,
       about: text.nullable(),
       mentions,
       files: files.readonly(),
-      properties: valuesOfTask,
-    })
-    .refine(({ properties: all }) => typeof all['pull-request'] !== 'string' || typeof all['branch'] === 'string', {
-      error: 'a pull request also requires a branch',
+      properties: valuesOfWork,
     }),
-);
+  );
+export const task = byHand(z.enum(movedTypes));
+/** Of a type that an extension brings without stages. */
+const broughtByHand = byHand(whole);
+/** How work of this type is saved that somebody moves by hand. */
+export const moved = (type: string): Format<Task> => (isWhole(type) ? broughtByHand : task);
 
 /** What is planned: which stages, and what has to be done first beyond what its extension says. */
 const plan = z.array(
@@ -188,7 +193,7 @@ const throughStages = {
   about: text.nullable(),
   mentions: mentions.max(0, NONE),
   files: files.max(0, NONE).readonly(),
-  properties: valuesOfRecord,
+  properties: valuesOfWork,
   steps: plan,
   data: anything.nullable(),
   fork: z
@@ -224,14 +229,23 @@ export type Work = Task | StagedWork;
 /** How a record of this type with stages is saved. */
 export const staged = (type: string): Format<StagedWork> => (isWhole(type) ? brought : asset);
 
-/** How a record is saved whose type isn't known yet. */
-export const typed: Format<{ type: string }> = { says: z.looseObject({ type: z.string() }) };
+/** What tells how a record is saved: its type, and whether it has steps. */
+export interface Typed {
+  readonly type: string;
+  readonly steps?: unknown;
+}
+/** How a record is saved while nobody knows yet what it is. */
+export const typed: Format<Typed> = { says: z.looseObject({ type: z.string(), steps: z.unknown().optional() }) };
+/** Whether it goes through stages. Its extension can be missing, or have added or taken away stages since. */
+export const isStaged = <Of extends Typed>(says: Of): says is Extract<Of, { readonly steps: unknown }> =>
+  says.steps !== undefined;
 /** For a type that nobody knows, so it only says which there are. */
 const own: Format<Work> = { says: z.discriminatedUnion('type', [task.says, asset.says]) };
 const isOf = (types: readonly string[], type: string) => types.includes(type);
-/** Whatever its type says it is. One of an extension that nobody can know is refused as if Glopper brought it. */
-export function work(type: string): Format<Work> {
-  if (isWhole(type)) return brought;
+/** Whatever it says it is. One of an extension that nobody can know is refused as if Glopper brought it. */
+export function work(says: Typed | undefined): Format<Work> {
+  const type = says?.type ?? '';
+  if (says && isWhole(type)) return isStaged(says) ? brought : broughtByHand;
   if (isOf(movedTypes, type)) return task;
   return isOf(stagedTypes, type) ? asset : own;
 }

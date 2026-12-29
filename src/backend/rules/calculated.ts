@@ -89,7 +89,7 @@ export const IN_PARTS = definitions.parents.flatMap(({ id: way, children }) =>
 
 /**
  * What a record counts as for one it sits under. Where each of its steps says who that is, only theirs count, and as one:
- * somebody can have several steps of a record.
+ * somebody can have several steps of a record. One without steps counts as it is.
  */
 export function categoryUnder(
   way: string,
@@ -100,7 +100,9 @@ export function categoryUnder(
   const called = calledHere(type ?? '');
   const each = IN_PARTS.find((one) => one.way === way && one.type === called)?.each;
   if (each === undefined || isDone(category)) return category;
-  const own = (detail?.[each] ?? []).filter(({ by }) => by === parent).map((one) => categoryIn(one, category));
+  const parts = detail?.[each];
+  if (!parts) return category; // somebody moves it by hand, as a whole
+  const own = parts.filter(({ by }) => by === parent).map((one) => categoryIn(one, category));
   return own.find((one) => one === 'in-progress') ?? own.find((one) => !isOver(one)) ?? own[0];
 }
 

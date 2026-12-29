@@ -30,12 +30,14 @@ export const isFor = ({ subtypes }: Pick<RecordProperty, 'subtypes'>, subtype: s
 type Having = Pick<RecordProperty, 'types' | 'subtypes'>;
 /** Whether a record of this type can have a property. */
 export const isOf = (one: Having, { type, subtype }: Whose): boolean => hasType(one.types, type) && isFor(one, subtype);
+const isWithoutSteps = ({ savedWithoutSteps = [] }: Pick<RecordProperty, 'savedWithoutSteps'>, whose: Whose) =>
+  whose.withoutSteps === true && hasType(savedWithoutSteps, whose.type);
 /** Whether nobody can say a value for it, since it is calculated there. */
-export const isCalculated = ({ calculated = [] }: Pick<RecordProperty, 'calculated'>, type: string): boolean =>
-  hasType(calculated, type);
+export const isCalculated = (one: Pick<RecordProperty, 'calculated' | 'savedWithoutSteps'>, whose: Whose): boolean =>
+  hasType(one.calculated ?? [], whose.type) && !isWithoutSteps(one, whose);
 /** Whether it can have several values there. */
-export const isSeveral = ({ several = [] }: Pick<RecordProperty, 'several'>, type: string): boolean =>
-  hasType(several, type);
+export const isSeveral = (one: Pick<RecordProperty, 'several' | 'savedWithoutSteps'>, whose: Whose): boolean =>
+  hasType(one.several ?? [], whose.type) && !isWithoutSteps(one, whose);
 
 type Holds = Pick<RecordProperty, 'kind' | 'choices'>;
 const FITS: Readonly<Record<Holds['kind'], (value: unknown, property: Holds) => boolean>> = {
@@ -146,14 +148,14 @@ export const valueProblems = (values: Readonly<Record<string, unknown>>, known: 
         ? `properties.json has no property with ID ${id}`
         : `Extension ${extension} has no property with ID ${ownId(id)}`;
     }
-    const { name, types, calculated = [], several = [], fixed, grows } = property;
+    const { name, types, fixed, grows } = property;
     if (!hasType(types, type)) return `Property ${name} does not apply to ${recordsOf(type)}. Remove it`;
     if (!isFor(property, known.subtype))
       return `Property ${name} is not available for this ${subtypeOf(type)}. Remove it`;
-    if (hasType(calculated, type)) return `${name} is calculated and cannot be set in a file. Remove it`;
+    if (isCalculated(property, known)) return `${name} is calculated and cannot be set in a file. Remove it`;
     if (fixed !== undefined) return [];
     const all: unknown[] = [value].flat();
-    if (all.length > 1 && !hasType(several, type))
+    if (all.length > 1 && !isSeveral(property, known))
       return `${name} can only have one value, but has ${all.length}. Keep one and remove the rest.`;
     // Nobody can say anything about a choice of an extension that isn't here either
     const here = grows ? all.filter((one) => isHere(extensionOf(String(one)))) : all;

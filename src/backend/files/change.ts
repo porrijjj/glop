@@ -42,7 +42,7 @@ export class Change {
   /** The last moment of each record that has one. */
   readonly #last = new Map<string, number>();
   /** The type of each record that something happened to. */
-  readonly #types = new Map<string, string>();
+  readonly #kinds = new Map<string, formats.Typed>();
 
   constructor(root: string, fingerprintOf = fingerprint) {
     this.root = root;
@@ -70,7 +70,7 @@ export class Change {
   /** Makes a record with its first event, and returns its ID and folder. */
   record<Text extends formats.Work>(text: Text, first: EventOf<Text>, id = newId()): { id: string; place: string } {
     const place = places.newRecord(text.name, id);
-    this.add<formats.Work>(formats.work(text.type), places.textOf(place), text);
+    this.add<formats.Work>(formats.work(text), places.textOf(place), text);
     this.happened(place, first);
     return { id, place };
   }
@@ -150,14 +150,15 @@ export class Change {
     return last;
   }
 
-  /** The type of a record, which says what can happen to it. */
-  #typeOf(record: string): string {
-    const known = this.#types.get(record);
+  /** What a record is, which says what can happen to it. */
+  #kindOf(record: string): formats.Typed {
+    const known = this.#kinds.get(record);
     if (known !== undefined) return known;
     const place = places.textOf(record);
-    const { type } = saysIn(formats.typed, place, (this.#writes.get(place) ?? this.#saved(place)).content);
-    this.#types.set(record, type);
-    return type;
+    const { type, steps } = saysIn(formats.typed, place, (this.#writes.get(place) ?? this.#saved(place)).content);
+    const kind = { type, ...(steps !== undefined && { steps }) };
+    this.#kinds.set(record, kind);
+    return kind;
   }
 
   /**
@@ -169,7 +170,7 @@ export class Change {
     const at = Math.max(now, (this.#last.get(record) ?? this.#lastOf(record)) + 1);
     this.#last.set(record, at);
     const said = at - now < NOTICED ? event : { happened_at: new Date(now).toISOString(), ...event };
-    this.make(places.eventAt(record, new Date(at), id), written(eventOf(this.#typeOf(record)), said));
+    this.make(places.eventAt(record, new Date(at), id), written(eventOf(this.#kindOf(record)), said));
     return id;
   }
 

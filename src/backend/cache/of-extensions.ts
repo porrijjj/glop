@@ -3,6 +3,7 @@ import { askedIn } from '#backend/rules/asked.ts';
 import { idsOf } from '#backend/rules/lists.ts';
 import type { Extension, RecordProperty } from '#backend/rules/shapes.ts';
 import { extensionOf, wholeId } from '#backend/rules/whole-ids.ts';
+import { withStages } from '#backend/rules/staged-type.ts';
 import { stagedTypes } from '#backend/rules/work.ts';
 import type { Added } from './added.ts';
 import { addedTo, type Declared, grown, own } from './of-types.ts';
@@ -20,9 +21,12 @@ function choicesOf({ id: extension, name: owner }: Extension, types: Extension['
 }
 
 const isFiner = ({ of }: Extension['types'][number]) => of !== undefined;
-/** The types that an extension brings and that are no finer ones of one of Glopper. */
-export const typesOf = ({ id, types }: Extension): string[] =>
-  types.filter((one) => !isFiner(one)).map((one) => wholeId(id, one.id));
+/** The types that an extension brings and that are no finer ones of one of Glopper: those with stages, and those without. */
+export function typesOf({ id, types }: Extension): Record<'staged' | 'moved', string[]> {
+  const of = (hasStages: boolean) =>
+    types.filter((one) => !isFiner(one) && (one.stages !== undefined) === hasStages).map((one) => wholeId(id, one.id));
+  return { staged: of(true), moved: of(false) };
+}
 /** Whether it has any finer types of one of Glopper, or can have some while nobody can use it. */
 export const hasFiner = ({ types }: Extension): boolean => types.length === 0 || types.some(isFiner);
 
@@ -45,13 +49,13 @@ export const typeOf = (extension: Extension, declared: Declared): Property => ({
 /** Which of its types its validations and tools are for. */
 export const appliesTo = (extension: Extension, declared: Declared): Property => ({
   ...own('applies-to'),
-  choices: choicesOf(extension, extension.types, declared),
+  choices: choicesOf(extension, withStages(extension.types), declared),
 });
 
 export const stageOf = ({ stages }: Extension, types: Extension['types']): Property => ({
   ...own('stage'),
   choices: stages.flatMap(({ id, name }) => {
-    const having = types.filter((type) => type.stages.includes(id)).map((type) => type.id);
+    const having = types.filter((type) => type.stages?.includes(id) === true).map((type) => type.id);
     return having.length === 0 ? [] : [{ id, name, types: having }];
   }),
 });
@@ -76,7 +80,7 @@ export function askedBy(extension: Extension, declared: Declared): Readonly<Reco
   const others = addedTo(
     { ...declared, properties: declared.properties.filter(({ id }) => asked.has(id)) },
     ...stagedTypes,
-    ...typesOf(extension),
+    ...typesOf(extension).staged,
   );
   return Object.fromEntries(
     Object.entries(grown(declared)).map(([id, all], at) => {

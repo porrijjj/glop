@@ -24,11 +24,15 @@ export const OF_GLOPPER: readonly Added[] = definitions.properties.flatMap(({ ty
   const from = Object.fromEntries(Object.entries(all).filter(([, its]) => its !== 'field'));
   const types = Object.keys(from);
   const calculated = types.filter((type) => from[type] !== 'saved');
+  const savedWithoutSteps = types.filter((type) => {
+    const its = from[type];
+    return typeof its === 'object' && 'without' in its;
+  });
   if (types.length === calculated.length || kind === 'reaction') return []; // which only events have
   return [
     Object.assign(
       one,
-      { kind, types, calculated, from },
+      { kind, types, calculated, savedWithoutSteps, from },
       choices === 'any' && { choices },
       choices === 'added' && { grows: true as const },
     ),

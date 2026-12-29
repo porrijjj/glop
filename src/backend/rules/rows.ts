@@ -3,7 +3,7 @@ import { askable, choicesFor, unaskable } from './asked.ts';
 import { asksIn } from './filters.ts';
 import { byCharacter, idsOf, joined, orUse } from './lists.ts';
 import type { Extension, Tool, Validation } from './shapes.ts';
-import { recordsIn } from './staged-type.ts';
+import { recordsIn, withStages } from './staged-type.ts';
 import { deciding } from './validations.ts';
 
 /** What a filter asks for to find what has no choice at all. */
@@ -39,15 +39,19 @@ function unusableIn(extension: Extension, { name, types, stages, filter }: Valid
   // One that names no types is for all with one of its stages
   if (types.length === 0) return [`${name}: no type uses ${joined(stages)}, so add a matching stage to a type`];
   const own = extension.types.filter((type) => types.includes(type.id));
+  const staged = withStages(own);
   return [
     ...own
+      .filter((type) => type.stages === undefined)
+      .map(({ id }) => `${name}: type ${id} has no stages, so remove ${id} from its types`),
+    ...staged
       .filter((type) => !type.stages.some((stage) => stages.includes(stage)))
       .map(
         ({ id }) =>
           `${name}: type ${id} has none of stages ${joined(stages)}, so remove ${id} or add one of its stages`,
       ),
     ...stages
-      .filter((stage) => idsOf(extension.stages).includes(stage) && !own.some((type) => type.stages.includes(stage)))
+      .filter((stage) => idsOf(extension.stages).includes(stage) && !staged.some((type) => type.stages.includes(stage)))
       .map(
         (stage) =>
           `${name}: stage ${stage} is not in any of its types (${joined(types)}), so remove ${stage} or add a type that uses it`,
@@ -76,7 +80,7 @@ export const methodOf = (validation: Validation, tools: readonly Tool[]) => ({
 
 /** Every stage of every type that it is for. */
 const placesOf = ({ types }: Extension, { types: own, stages: at }: Validation) =>
-  types
+  withStages(types)
     .filter(({ id }) => own.includes(id))
     .flatMap(({ id: type, stages }) =>
       stages.filter((stage) => at.includes(stage)).map((stage) => ({ type, stage, says: `${type} in stage ${stage}` })),
