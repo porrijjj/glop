@@ -18,6 +18,9 @@ import { beNobody, beTheo } from './you.ts';
 export { does } from '#backend/calls/list.ts';
 export { Refused } from '#backend/calls/refusal.ts';
 
+/** This browser draws nothing, so there is nothing at any point, and it can't say so itself. */
+Object.assign(document, { elementsFromPoint: () => [] });
+
 /** Records of the example. */
 export const EXAMPLE = {
   harbor: 'kgwv82q2q8',
