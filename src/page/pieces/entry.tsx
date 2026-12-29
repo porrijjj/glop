@@ -1,7 +1,6 @@
 import { useId, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { Button, type ButtonProps } from './button.tsx';
 import { Panel, useOpen } from './panel.tsx';
-import { useGoing, type Does } from './press.tsx';
 import { start, walk } from './walk.ts';
 
 interface Props {
@@ -50,7 +49,7 @@ interface Deed {
   name: string;
   /** A website that it opens beside Glopper. */
   href?: string;
-  onChoose?: Does;
+  onChoose?: () => void;
   /** What it asks before it does that. */
   asks?: ReactNode;
 }
@@ -63,6 +62,8 @@ interface MoreProps {
   /** Those that take something away, so they stand under a line. */
   last?: readonly Deed[];
   off?: boolean;
+  /** What somebody chose there is on its way. */
+  going?: boolean;
   look?: ButtonProps['look'];
 }
 
@@ -72,11 +73,10 @@ const ROW =
   'flex min-h-control-2 w-full cursor-pointer items-center rounded-2 px-2 text-left whitespace-nowrap outline-none hover:bg-sunk focus-visible:bg-sunk';
 
 /** What else can be done with it, behind three dots at the end of its row. */
-export function More({ name, deeds, last = NONE, off = false, look = 'plain' }: MoreProps) {
+export function More({ name, deeds, last = NONE, off = false, going = false, look = 'plain' }: MoreProps) {
   const id = useId();
   const { open, onToggle, onBeforeToggle } = useOpen();
   const [asking, setAsking] = useState<Deed>();
-  const { isGoing, follow } = useGoing();
   if (deeds.length === 0 && last.length === 0) return null;
   return (
     <>
@@ -84,8 +84,8 @@ export function More({ name, deeds, last = NONE, off = false, look = 'plain' }: 
         look={look}
         icon="more"
         label="More actions"
-        off={off}
-        going={isGoing}
+        off={off && !going}
+        going={going}
         opens={{ id, kind: 'menu', open }}
       />
       <Panel
@@ -103,15 +103,15 @@ export function More({ name, deeds, last = NONE, off = false, look = 'plain' }: 
         {...(!asking && { onKeyDown: walk })}
       >
         {asking ? (
-          <Question deed={asking} follow={follow} />
+          <Question deed={asking} />
         ) : (
           <>
             {deeds.map((deed) => (
-              <Row key={deed.name} deed={deed} ask={setAsking} follow={follow} />
+              <Row key={deed.name} deed={deed} ask={setAsking} />
             ))}
             {deeds.length > 0 && last.length > 0 && <hr className="my-1 border-line" />}
             {last.map((deed) => (
-              <Row key={deed.name} deed={deed} ask={setAsking} follow={follow} />
+              <Row key={deed.name} deed={deed} ask={setAsking} />
             ))}
           </>
         )}
@@ -120,31 +120,25 @@ export function More({ name, deeds, last = NONE, off = false, look = 'plain' }: 
   );
 }
 
-type Follow = ReturnType<typeof useGoing>['follow'];
-
-const closeThen = (then: Does | undefined, follow: Follow) => (event: MouseEvent<HTMLElement>) => {
+const closeThen = (then: (() => void) | undefined) => (event: MouseEvent<HTMLElement>) => {
   event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover();
-  follow(then?.());
+  then?.();
 };
 
-function Row({ deed, ask, follow }: { deed: Deed; ask: (deed: Deed) => void; follow: Follow }) {
+function Row({ deed, ask }: { deed: Deed; ask: (deed: Deed) => void }) {
   const { name, href, onChoose, asks } = deed;
   const same = { role: 'menuitem', tabIndex: -1, className: ROW, children: name };
   if (href !== undefined)
-    return (
-      <a href={href} target="_blank" rel="noreferrer" title={href} onClick={closeThen(onChoose, follow)} {...same} />
-    );
-  return (
-    <button type="button" onClick={asks === undefined ? closeThen(onChoose, follow) : () => ask(deed)} {...same} />
-  );
+    return <a href={href} target="_blank" rel="noreferrer" title={href} onClick={closeThen(onChoose)} {...same} />;
+  return <button type="button" onClick={asks === undefined ? closeThen(onChoose) : () => ask(deed)} {...same} />;
 }
 
 const focus = (box: HTMLElement | null) => box?.focus();
 
 /** The focus goes to its words and not to its button, or holding Enter would answer it too. */
-const Question = ({ deed: { name, asks, onChoose }, follow }: { deed: Deed; follow: Follow }) => (
+const Question = ({ deed: { name, asks, onChoose } }: { deed: Deed }) => (
   <div ref={focus} tabIndex={-1} className="grid justify-items-start gap-2 p-2 whitespace-normal outline-none">
     {asks}
-    <Button onClick={closeThen(onChoose, follow)}>{name}</Button>
+    <Button onClick={closeThen(onChoose)}>{name}</Button>
   </div>
 );

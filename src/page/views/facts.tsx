@@ -27,6 +27,9 @@ export function nameOf({ byId, names, linkTo }: Shown, id: string) {
   return { name: known.name, record: { id, href: linkTo(recordId.parse(id)), sign: signOf(byId, known) } };
 }
 
+/** The same without where it leads, for what is saved behind the page. */
+export const calledIn = ({ names }: Shown, record: RecordId) => ({ record, name: names[record]?.name ?? record });
+
 /** What a record says about itself. */
 export type Said = Pick<Row, 'properties'> & Partial<Pick<Row, 'type' | 'status'>>;
 

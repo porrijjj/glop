@@ -16,7 +16,7 @@ const THEMES: readonly { id: Theme; name: string }[] = [
 ];
 
 export function General() {
-  const { theme, version, change, failed } = useSettings();
+  const { theme, version, pick } = useSettings();
   const { ready: update, why } = useNewGlopper();
   return (
     <>
@@ -26,9 +26,10 @@ export function General() {
             label="Theme"
             options={THEMES}
             picked={theme ?? ''}
-            onPick={(id) => (isTheme(id) ? change({ theme: id }) : undefined)}
+            onPick={(id) => {
+              if (isTheme(id)) pick(id);
+            }}
           />
-          <Failed why={failed} />
         </div>
       </Section>
       <Section title="Quick reactions" first={false}>

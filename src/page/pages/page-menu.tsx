@@ -2,8 +2,8 @@
 import { toAddress } from '#page/data/address.ts';
 import type { Setup } from '#page/data/project.ts';
 import { Icon } from '#page/pieces/icon.tsx';
+import { PlaceRow } from '#page/pieces/place-row.tsx';
 import { HeaderMenu } from './header-menu.tsx';
-import { PlaceRow } from './place-row.tsx';
 
 export type Page = Setup['pages'][number];
 

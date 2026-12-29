@@ -3,7 +3,6 @@ import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import { looks, ON } from './button-looks.ts';
 import { Face } from './face.tsx';
 import { listOf, saying, type Somebody } from './names.tsx';
-import { Press, type Does } from './press.tsx';
 import { useRefocus } from './refocus.ts';
 
 interface Option {
@@ -12,7 +11,7 @@ interface Option {
   by: readonly Somebody[];
   /** Whether you did, or are about to. */
   on: boolean;
-  onPress: Does;
+  onPress: () => void;
 }
 
 export interface QuestionProps {
@@ -25,11 +24,9 @@ export interface QuestionProps {
   open: boolean;
   /** Those who have not answered, under what that is called now. None once everyone has. */
   others?: { name: string; who: readonly Somebody[] };
-  /** Why the last answer could not be sent. */
-  failed?: string | undefined;
 }
 
-export function Question({ options, other, box, open, others, failed }: QuestionProps) {
+export function Question({ options, other, box, open, others }: QuestionProps) {
   const isWriting = Boolean(box);
   const opener = useRefocus<HTMLButtonElement>(isWriting);
   /** Out of a box with words, which stay. Without any it has closed by itself. */
@@ -59,11 +56,6 @@ export function Question({ options, other, box, open, others, failed }: Question
             </Inside>
           </span>
         )}
-        {failed !== undefined && (
-          <p role="alert" className="w-full text-2 text-red">
-            {failed}
-          </p>
-        )}
       </fieldset>
       {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape leaves the box in it */}
       {isWriting && <div onKeyDown={escape}>{box}</div>}
@@ -77,8 +69,9 @@ interface ChoiceProps extends Option {
 }
 
 const Choice = ({ ref, text, by, on, onPress, open }: ChoiceProps) => (
-  <Press
+  <button
     ref={ref}
+    type="button"
     aria-pressed={on}
     aria-disabled={!open}
     aria-label={saying(text, ', chosen by ', by)}
@@ -89,7 +82,7 @@ const Choice = ({ ref, text, by, on, onPress, open }: ChoiceProps) => (
     <Inside look={on ? ON : looks.usual} off={!open} by={by}>
       {text}
     </Inside>
-  </Press>
+  </button>
 );
 
 const BOX = 'relative inline-flex min-h-control-2 max-w-full items-center gap-2 rounded-2 px-3 py-1 text-2 font-2';

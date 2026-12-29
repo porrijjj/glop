@@ -1,6 +1,6 @@
 /**
- * Every button stands on this. One that has to wait looks pressed at once, and when that takes a moment it is quiet until it
- * is done.
+ * Every button stands on this. One that has to wait looks pressed at once, and when that takes a moment a ring turns in the
+ * place of what it says until it is done. Its words are still there for a screen reader, and `aria-busy` says that it waits.
  */
 import { useRef, useState, type ComponentProps, type MouseEvent } from 'react';
 import { useMoment } from './skeleton.tsx';
@@ -32,7 +32,7 @@ export function usePress<Given extends unknown[]>(does: Does<Given> | undefined,
   const isBusy = going || isGoing;
   const isSlow = useMoment(isBusy);
   const press = (...given: Given) => {
-    if (!isGoing) follow(does?.(...given));
+    if (!isBusy) follow(does?.(...given));
   };
   return { press, looks: { 'aria-busy': isBusy || undefined, 'data-slow': isSlow || undefined } };
 }

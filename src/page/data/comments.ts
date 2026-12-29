@@ -6,7 +6,7 @@ import type { CommentId, DraftId, RecordId } from '#calls/shapes/ids.ts';
 import { useConnection, whyNot } from './connection.ts';
 import { useDraft, useUnsent, useWritten } from './drafts.ts';
 import { memory, useMemory } from './memory.ts';
-import { useProject } from './project.ts';
+import { useProject, useSigned } from './project.ts';
 import { useRecordLink } from './record-link.ts';
 import type { Takes } from './router.ts';
 
@@ -39,12 +39,6 @@ export function useHasDraft(record: RecordId, comments: readonly Comment[]) {
   return (comment: Comment) => placesOf(record, comment).some((place) => written.has(place));
 }
 
-/** Everything that is said is signed. */
-function useSigned(record: RecordId) {
-  const { id: project, you } = useProject();
-  return { project, name: record, by: you.id };
-}
-
 /** Which draft it was, with the files that were added to it. */
 interface From {
   draft: DraftId | undefined;
@@ -64,20 +58,19 @@ function useSending(place: string) {
   const { id, ids = [id], failed: unkept } = useDraft(place);
   const isGoing = useRef(false); // known at once, while what is drawn hears of it a moment later
   const [sending, setSending] = useState(false);
-  /** `isWriting` is whether it is what somebody wrote there. */
-  const send = async (change: (from: From) => Promise<{ version: string }>, isWriting = true) => {
+  const send = async (change: (from: From) => Promise<{ version: string }>) => {
     if (isGoing.current) return false;
     isGoing.current = true;
     setSending(true);
     try {
-      if (isWriting && !(await unsent.adding.arrived(place))) return false; // the box says why
+      if (!(await unsent.adding.arrived(place))) return false; // the box says why
       unsent.gather(place);
       const sent = unsent.get(place) ?? {};
       const added = sent.files?.map((file) => file.id) ?? [];
       const { version } = await change({ draft: sent.id, ...(added.length > 0 && { added }) });
       setFailed(undefined);
       await refresh(version); // so the words stay here until they are in the log
-      if (isWriting) unsent.clear(place, sent);
+      unsent.clear(place, sent);
       return true;
     } catch (error) {
       setFailed({ why: error instanceof Error ? whyNot(error) : String(error), id });
@@ -170,85 +163,11 @@ export function useReply(
   return { ...sent, text, write, start, answers, other: question, answerWith, leave, reply };
 }
 
-/** Resolves a comment, or reopens it. What somebody writes there stays. */
-export function useSettling(record: RecordId, { id: comment, resolved }: Pick<Comment, 'id' | 'resolved'>) {
-  const { ask, refresh } = useConnection();
-  const signed = { ...useSigned(record), comment };
-  const { mutateAsync: resolve } = useMutation(ask.resolve.mutationOptions());
-  const { mutateAsync: reopen } = useMutation(ask.reopen.mutationOptions());
-  // One press lasts until the comment has changed
-  const [isGoing, setGoing] = useState(false);
-  const [failed, setFailed] = useState<string>();
-  const [was, setWas] = useState(resolved);
-  if (was !== resolved) {
-    setWas(resolved);
-    setGoing(false);
-    setFailed(undefined);
-  }
-  const press = async () => {
-    if (isGoing) return;
-    setGoing(true);
-    try {
-      const { version } = await (resolved ? reopen : resolve)(signed);
-      await refresh(version);
-    } catch (error) {
-      setGoing(false);
-      setFailed(error instanceof Error ? whyNot(error) : String(error));
-    }
-  };
-  return { failed, press };
-}
-
-/** For what one click saves. Another one does nothing until that is done. */
-function useClicking() {
-  const { refresh } = useConnection();
-  const isGoing = useRef(false);
-  const [failed, setFailed] = useState<string>();
-  const save = async (change: () => Promise<{ version: string }>) => {
-    if (isGoing.current) return;
-    isGoing.current = true;
-    try {
-      const { version } = await change();
-      setFailed(undefined);
-      isGoing.current = false; // the next one can come while the page still follows this one
-      await refresh(version);
-    } catch (error) {
-      isGoing.current = false;
-      setFailed(error instanceof Error ? whyNot(error) : String(error));
-    }
-  };
-  return { failed, save };
-}
-
-/** Chooses an option of a question, or takes that back without one. */
-export function useAnswer(record: RecordId, comment: CommentId) {
-  const { ask } = useConnection();
-  const signed = { ...useSigned(record), comment };
-  const { mutateAsync: answer } = useMutation(ask.answer.mutationOptions());
-  const { mutateAsync: takeBack } = useMutation(ask.deleteAnswer.mutationOptions());
-  const { failed, save } = useClicking();
-  const press = (option?: string) =>
-    save(() => (option === undefined ? takeBack(signed) : answer({ ...signed, option })));
-  return { failed, press };
-}
-
-/** Puts an emoji on what somebody wrote, or takes back yours. */
-export function useReacting(record: RecordId, comment: CommentId) {
-  const { ask } = useConnection();
-  const signed = { ...useSigned(record), comment };
-  const { mutateAsync: react } = useMutation(ask.react.mutationOptions());
-  const { mutateAsync: takeBack } = useMutation(ask.deleteReaction.mutationOptions());
-  const { failed, save } = useClicking();
-  const press = (emoji: string, isThere: boolean) => save(() => (isThere ? takeBack : react)({ ...signed, emoji }));
-  return { failed, press };
-}
-
-/** Changes what you said yourself, or deletes it. */
+/** Changes what you said yourself. */
 export function useOwnComment(record: RecordId, { id: comment, deleted }: Reply) {
   const { ask } = useConnection();
   const signed = { ...useSigned(record), comment };
   const { mutateAsync: edit } = useMutation(ask.editComment.mutationOptions());
-  const { mutateAsync: remove } = useMutation(ask.deleteComment.mutationOptions());
   const place = editOf(record, comment);
   const { text, write } = useDraftOf(place, deleted);
   const { send, ...sent } = useSending(place);
@@ -257,6 +176,5 @@ export function useOwnComment(record: RecordId, { id: comment, deleted }: Reply)
     text,
     write,
     edit: (words: string) => send(({ draft }) => edit({ ...signed, draft, text: words })),
-    remove: () => send(() => remove(signed), false),
   };
 }

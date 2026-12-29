@@ -1,5 +1,5 @@
 import { useState, type ComponentProps } from 'react';
-import { Button, CopyLink, Either, Joined, Menu, one, Resettable } from '#page/for-pieces.ts';
+import { Button, CopyLink, Either, Joined, Menu, one, PlaceRow, Resettable } from '#page/for-pieces.ts';
 import { Example, Named, Topic } from '#extensions/look-dev/page/topic.tsx';
 
 function Toggle({ start }: { start: boolean }) {
@@ -101,10 +101,17 @@ const ALONE = [
     </Button>,
   ],
   [
-    'Button while saving',
-    <Button key="saves" look="main" going>
+    'Loading button',
+    <Button key="loads" look="main" going>
       Save
     </Button>,
+  ],
+  ['Loading icon button', <Button key="loads-icon" look="plain" icon="more" label="More actions" going />],
+  [
+    'Loading menu row',
+    <div key="loads-row" className="w-menu">
+      <PlaceRow name="Lighthouse" href={location.hash} going />
+    </div>,
   ],
 ] as const;
 

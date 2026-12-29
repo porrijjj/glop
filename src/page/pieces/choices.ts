@@ -2,7 +2,6 @@
 import type { ComponentProps, ReactNode } from 'react';
 import type { Either } from './either.tsx';
 import type { IconName } from './icons.ts';
-import type { Does } from './press.tsx';
 import type { Tone } from './tone.ts';
 
 export interface Choice {
@@ -28,8 +27,7 @@ export interface MenuRow extends Omit<Choice, 'heading'> {
   says?: string;
   /** After that. */
   sign?: IconName;
-  /** The button of the menu follows it, since the menu is closed by then. */
-  onChoose?: Does;
+  onChoose?: () => void;
   /** Its own menu, which opens beside it. */
   opens?: MenuRows;
 }
@@ -50,9 +48,9 @@ export interface MenuRows {
 interface One {
   options: readonly Choice[];
   picked: string | undefined;
-  onPick: Does<[string]>;
+  onPick: (id: string) => void;
   /** The way to have none. */
-  none?: { name: string; onPick: Does };
+  none?: { name: string; onPick: () => void };
 }
 
 /** Exactly one of some, or none when there is a row for that. */
@@ -76,7 +74,7 @@ interface Several {
   every: string;
   options: readonly Choice[];
   picked: readonly string[];
-  onPick: Does<[string[]]>;
+  onPick: (picked: string[]) => void;
   /** Turns it around: then it is about having none of what is ticked. */
   turn?: { way: Way; onTurn: (way: Way) => void };
   /** Not all options are known yet. */

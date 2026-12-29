@@ -16,14 +16,14 @@ const toField = handsFocusTo((around) => around.closest('[popover], dialog')?.qu
 export const Retry = ({ isRetrying, onRetry }: RetryProps) => (
   <span ref={toField}>
     <Button going={isRetrying} onClick={onRetry}>
-      {isRetrying ? 'Retrying…' : 'Retry'}
+      Retry
     </Button>
   </span>
 );
 
 interface LibraryProps {
   /** What went wrong besides, which stands in its place. */
-  failed: string | undefined;
+  failed?: string | undefined;
   why: string | undefined;
   canRetry: boolean;
 }

@@ -13,8 +13,6 @@ import { Facts } from './facts.tsx';
 export interface Deed {
   does: Doing;
   name: string;
-  /** What stands there while it goes on. */
-  running: string;
   look?: 'main';
   onChoose: () => void;
   /** What it asks before it does that. */
@@ -67,7 +65,8 @@ export function leftOf({ problems = NONE, failures, deeds, last = NONE }: Own) {
 export function ExtensionRow({ name, says, facts = NONE, isBusy, running, ...rest }: Props) {
   const { links, instead, ref } = rest;
   const { wrong, first, others, last } = leftOf(rest);
-  const behind = [...others, ...last].find(({ does }) => does === running);
+  const isFirst = running !== undefined && first?.does === running;
+  const isBehind = [...others, ...last].some(({ does }) => does === running);
   const buttons = useRefocus<HTMLSpanElement>(isBusy);
   const failed = rest.failures.some((one) => one !== undefined);
   // What went wrong stands under the row, which can be past the edge of the window for whoever pressed it
@@ -81,18 +80,18 @@ export function ExtensionRow({ name, says, facts = NONE, isBusy, running, ...res
       ref={ref}
       name={name}
       says={says}
-      quiet={<Facts all={[...facts, behind?.running]} />}
+      quiet={<Facts all={facts} />}
       notice={wrong.length > 0 && <Problems problems={wrong} />}
     >
       <span ref={buttons} className="contents">
         {first ? (
-          <Button look={first.look ?? 'usual'} off={isBusy} onClick={first.onChoose}>
-            {first.does === running ? first.running : first.name}
+          <Button look={first.look ?? 'usual'} off={isBusy && !isFirst} going={isFirst} onClick={first.onChoose}>
+            {first.name}
           </Button>
         ) : (
           instead
         )}
-        <More name={name} off={isBusy} deeds={[...others, ...links]} last={last} />
+        <More name={name} off={isBusy} going={isBehind} deeds={[...others, ...links]} last={last} />
       </span>
     </Entry>
   );

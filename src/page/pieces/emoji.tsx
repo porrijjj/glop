@@ -2,7 +2,6 @@
 import { createContext, useId, type ReactNode } from 'react';
 import { Button, type ButtonProps } from './button.tsx';
 import { Panel, useOpen } from './panel.tsx';
-import { useGoing, type Does } from './press.tsx';
 import { start } from './walk.ts';
 
 export const Emoji = ({ children, size = 2 }: { children: string; size?: 2 | 3 }) => (
@@ -17,7 +16,7 @@ export const InTextContext = createContext<DrawPicker | undefined>(undefined);
 
 interface Props extends Pick<ButtonProps, 'look' | 'icon' | 'children' | 'label' | 'off'> {
   picker: DrawPicker;
-  onPick: Does<[string]>;
+  onPick: (emoji: string) => void;
   /** At the right end of a row, it opens to the left. */
   atEnd?: boolean;
 }
@@ -26,10 +25,9 @@ interface Props extends Pick<ButtonProps, 'look' | 'icon' | 'children' | 'label'
 export function EmojiButton({ picker, onPick, atEnd = false, ...button }: Props) {
   const id = useId();
   const { open, onToggle, onBeforeToggle } = useOpen();
-  const { isGoing, follow } = useGoing();
   return (
     <>
-      <Button {...button} going={isGoing} opens={{ id, kind: 'dialog', open }} />
+      <Button {...button} opens={{ id, kind: 'dialog', open }} />
       <Panel
         id={id}
         label="Emoji"
@@ -46,7 +44,7 @@ export function EmojiButton({ picker, onPick, atEnd = false, ...button }: Props)
       >
         {picker((emoji) => {
           document.querySelector<HTMLElement>(`#${CSS.escape(id)}`)?.hidePopover();
-          follow(onPick(emoji));
+          onPick(emoji);
         })}
       </Panel>
     </>

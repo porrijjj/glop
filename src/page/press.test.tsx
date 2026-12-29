@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { soon } from '#page/testing/soon.ts';
 import { Button } from './pieces/button.tsx';
 
-test('a button that waits looks pressed at once and then quiet, does nothing twice, and can be pressed again after that', async () => {
+test('a button that waits says so and keeps its name, does nothing twice, and can be pressed again after that', async () => {
   const page = document.createElement('div');
   document.body.replaceChildren(page);
   const root = createRoot(page);
@@ -19,6 +19,7 @@ test('a button that waits looks pressed at once and then quiet, does nothing twi
   button?.click();
   expect(save).toHaveBeenCalledOnce();
   await soon(() => expect(button?.dataset['slow']).toBe('true'));
+  expect(button?.textContent).toBe('Save');
   saved.resolve();
   await soon(() => expect(button?.hasAttribute('aria-busy')).toBe(false));
   expect(button?.dataset['slow']).toBeUndefined();

@@ -1564,13 +1564,39 @@
   margin-inline: calc(-1 * var(--spacing-4));
   padding-inline: var(--spacing-4);
 }
-/* What somebody pressed looks so until it is done, over any look it has and also while you point at it. Once that takes a
-   moment, it is quiet. */
-:is(button, a)[aria-busy='true'] {
+/* What somebody pressed looks so at once, over any look it has and also while you point at it. When it isn't done after a
+   moment, a ring turns in the place of what it says, which only the eye no longer sees, so its size stays. */
+:is(button, a)[aria-busy='true']:not([data-slow]) {
   background-color: var(--color-deep);
 }
 [data-slow] {
-  opacity: var(--opacity-off);
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: var(--icon-2);
+    height: var(--icon-2);
+    margin: auto;
+    @apply animate-turn rounded-full ring-line;
+    border-width: var(--spacing-thick);
+  }
+  &:not(.ring-at-end) {
+    color: transparent;
+    > * {
+      opacity: var(--opacity-none);
+    }
+  }
+  /* A row keeps its words, which end before the ring. */
+  &.ring-at-end {
+    &::after {
+      left: auto;
+      right: var(--spacing-2);
+    }
+    > :last-child {
+      max-width: calc(100% - var(--icon-2) - var(--spacing-2));
+    }
+  }
 }
 /* What only shows has nothing to press, and nothing looks as if it could be. */
 @layer utilities {

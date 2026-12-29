@@ -8,7 +8,7 @@ import { memory, useMemory } from '#page/data/memory.ts';
 import type { Talk } from '#page/viewer/talk.ts';
 import { useAttached } from '#page/views/attached.tsx';
 import type { Shown } from '#page/views/facts.tsx';
-import { aboutFile, Said } from '#page/views/said.tsx';
+import { SaidOfFile } from '#page/views/said-of-file.tsx';
 
 interface Known {
   shown: Shown;
@@ -32,9 +32,7 @@ export function useTalk(place: string, { shown, file, of, comments }: Known): Ta
   return {
     comments,
     hasDraft,
-    draw: (comment, where) => (
-      <Said shown={shown} record={of.record} comment={comment} facts={aboutFile(comment, where)} />
-    ),
+    draw: (comment, where) => <SaidOfFile shown={shown} record={of.record} comment={comment} where={where} />,
     ...(mark !== undefined && {
       add: (words, at) => add(words, { path, mark, step: of.step, ...(at && { spot: at }) }),
     }),

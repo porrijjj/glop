@@ -1,8 +1,11 @@
 /** The emoji somebody has at hand on this computer, and all there are. */
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { untilOver, useConnection, whyNot } from './connection.ts';
+import { useQuery } from '@tanstack/react-query';
+import { emoji as call } from '#calls/projects.ts';
+import { useKept } from './computer.ts';
+import { useConnection } from './connection.ts';
 import type { EmojiGroup } from './emoji-list.ts';
-import type { Gives } from './router.ts';
+import { usePressed } from './pressed.ts';
+import type { Gives, Takes } from './router.ts';
 
 /** Those for one click until somebody chooses others. */
 export { QUICK as USUAL } from '#calls/projects.ts';
@@ -11,19 +14,30 @@ type AtHand = Gives<'projects'>['emoji'];
 
 const handOf = ({ emoji }: Gives<'projects'>): AtHand => emoji;
 
-/** `failed` is why the last change was not saved. */
+/** That one was chosen is nothing somebody asked to save. */
+function lost({ quick, tone }: Takes<'emoji'>) {
+  if (quick) return 'Quick reactions could not be saved';
+  return tone === undefined ? undefined : 'Emoji skin tone could not be saved';
+}
+
+/** What somebody has just chosen. Which they choose often only Glopper works out. */
+function withChosen(atHand: AtHand, ahead: readonly Takes<'emoji'>[]): AtHand {
+  const { quick = atHand.quick } = ahead.findLast((one) => one.quick !== undefined) ?? {};
+  const { tone = atHand.tone } = ahead.findLast((one) => one.tone !== undefined) ?? {};
+  return { ...atHand, quick, tone };
+}
+
 export function useEmoji() {
-  const { ask, queries } = useConnection();
+  const { ask, client } = useConnection();
   const { data } = useQuery(ask.projects.queryOptions({}, { select: handOf }));
-  const { mutateAsync, error } = useMutation(
-    ask.emoji.mutationOptions({
-      onSuccess: async ({ emoji }) => {
-        await queries.cancelQueries({ queryKey: ask.projects.queryKey() }); // an answer from before
-        queries.setQueryData(ask.projects.queryKey({}), (known) => known && { ...known, emoji });
-      },
-    }),
-  );
-  return { atHand: data, change: untilOver(mutateAsync), failed: error ? whyNot(error) : undefined };
+  const kept = useKept();
+  const { ahead, press } = usePressed({
+    what: ['emoji'],
+    form: call.takes,
+    lost,
+    save: async (chosen) => kept(await client.emoji.mutate(chosen)),
+  });
+  return { atHand: data && withChosen(data, ahead), change: (chosen: Takes<'emoji'>) => press(() => chosen) };
 }
 
 const KEY = ['every emoji'];

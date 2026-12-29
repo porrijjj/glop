@@ -1,11 +1,11 @@
 /** A question with its options. A click on one puts your picture on it, and Other also needs words, which are a reply. */
 import type { Question as Asks } from '#calls/shapes/activity.ts';
 import type { RecordId } from '#calls/shapes/ids.ts';
-import { useAnswer } from '#page/data/comments.ts';
+import { useAnswer } from '#page/data/clicks.ts';
 import { useProject } from '#page/data/project.ts';
 import type { Answering } from '#page/pieces/comment.tsx';
 import { Question } from '#page/pieces/question.tsx';
-import { nameOf, type Shown } from './facts.tsx';
+import { calledIn, nameOf, type Shown } from './facts.tsx';
 
 /** What the box for a reply has to do with a question. */
 interface OtherProps {
@@ -24,18 +24,22 @@ interface Props extends OtherProps, Pick<Answering, 'opening' | 'box'> {
 }
 
 export function Asked({ shown, record, question, other, start, leave, opening, box }: Props) {
-  const { id, stands, says, missing, options, other: others } = question;
+  const { id, stands, says, missing } = question;
   const isOpen = stands !== 'closed';
   const { you } = useProject();
-  const { press, failed } = useAnswer(record, id);
+  const { options, other: others, choose, toggle, takeBack } = useAnswer(calledIn(shown, record), question);
   const named = (users: readonly RecordId[]) =>
     users.toSorted((a, b) => Number(b === you.id) - Number(a === you.id)).map((user) => nameOf(shown, user));
   const isWriting = other === id;
   const offers = options.map(({ text, by }) => {
     const on = by.includes(you.id) && !isWriting; // only one is ever highlighted
     const onPress = () => {
-      if (isWriting) leave();
-      return press(on ? undefined : text);
+      if (!isWriting) {
+        toggle(text);
+        return;
+      }
+      leave();
+      choose(text);
     };
     return { text, by: named(by), on, onPress };
   });
@@ -47,7 +51,7 @@ export function Asked({ shown, record, question, other, start, leave, opening, b
   const something = {
     by: named(others),
     on: isOther || isWriting,
-    onPress: isOther ? () => press() : write,
+    onPress: isOther ? takeBack : write,
   };
   const waits = isOpen ? says : 'Unanswered';
   return (
@@ -57,7 +61,6 @@ export function Asked({ shown, record, question, other, start, leave, opening, b
       box={isWriting && box}
       open={isOpen}
       {...(missing.length > 0 && { others: { name: waits, who: named(missing) } })}
-      failed={failed}
     />
   );
 }

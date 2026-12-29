@@ -1,11 +1,11 @@
 /** What somebody said in a comment or a reply. You can change your own there, with the same words you have started. */
-import type { ReactNode } from 'react';
 import type { Reply } from '#calls/shapes/activity.ts';
 import type { RecordId } from '#calls/shapes/ids.ts';
+import { useDeleting } from '#page/data/clicks.ts';
 import { useCommentLink, useIsYours, useOwnComment } from '#page/data/comments.ts';
 import { CommentWords, type CommentWordsProps } from '#page/pieces/comment-words.tsx';
 import { Markdown } from '#page/pieces/markdown.tsx';
-import type { Shown } from './facts.tsx';
+import { calledIn, type Shown } from './facts.tsx';
 import { Files } from './files.tsx';
 import { useReactions } from './reactions.tsx';
 import { ByWhom, moreAbout } from './who.tsx';
@@ -20,13 +20,11 @@ interface Props {
   facts?: Facts;
 }
 
-interface ReplyProps extends Props, Pick<CommentWordsProps, 'onReply' | 'chosen'> {
-  question: ReactNode;
-}
+type ReplyProps = Props & Pick<CommentWordsProps, 'question' | 'onReply' | 'chosen'>;
 
 export function ReplyWords({ question, onReply, chosen, ...props }: ReplyProps) {
   const { resolved } = props.said;
-  const words = useWords(props);
+  const words = useWords('reply', props);
   return (
     <CommentWords
       kind="reply"
@@ -41,16 +39,16 @@ export function ReplyWords({ question, onReply, chosen, ...props }: ReplyProps) 
 const DID = { true: 'resolved this', false: 'reopened this' };
 
 /** What the piece for it gets. */
-export function useWords({
-  shown,
-  record,
-  said,
-  facts = NONE,
-}: Props): Omit<CommentWordsProps, 'kind' | 'question' | 'onReply' | 'chosen'> {
-  const { who, text, files, at, edited, deleted = false } = said;
-  const own = useOwn(record, said);
+export function useWords(
+  kind: CommentWordsProps['kind'],
+  { shown, record, said, facts = NONE }: Props,
+): Omit<CommentWordsProps, 'kind' | 'question' | 'onReply' | 'chosen'> {
+  const { deleted, remove } = useDeleting(calledIn(shown, record), said, kind);
+  const { who, at, edited } = said;
+  const { text, files }: Partial<Reply> = deleted ? {} : said;
+  const own = { ...useOwn(record, said), onDelete: remove };
   const link = useCommentLink(record, shown.names[record]?.name, said);
-  const reactions = useReactions(shown, record, said.id, said.reactions);
+  const reactions = useReactions(shown, record, said);
   // Whoever resolves or reopens a comment without a word has written nothing
   const isWritten = (text ?? files) !== undefined;
   // What is deleted may still be in the middle of a change
@@ -69,13 +67,12 @@ const NONE: Facts = [];
 
 function useOwn(record: RecordId, said: Reply) {
   const { text: says = '' } = said;
-  const { text, write, failed, sending, edit, remove } = useOwnComment(record, said);
+  const { text, write, failed, sending, edit } = useOwnComment(record, said);
   return {
     says,
     text,
     onChange: write,
     onSave: edit,
-    onDelete: remove,
     sending,
     ...(failed !== undefined && { failed }),
   };

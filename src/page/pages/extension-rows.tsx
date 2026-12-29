@@ -4,7 +4,6 @@ import type { ProjectId } from '#calls/shapes/ids.ts';
 import { useDoing, type Installed, type Listed } from '#page/data/settings.ts';
 import { useNewer, useUpdate, useUpdates, useUpdatingAll } from '#page/data/updates.ts';
 import { ExtensionRow, type Deed } from './extension-row.tsx';
-import { UPDATING } from './updates.tsx';
 
 /** Why the tools of an extension can't run yet, by its ID. Only installing it says so. */
 export type Notes = Readonly<Record<string, string | undefined>>;
@@ -55,11 +54,11 @@ export class Moved {
 }
 
 export const deedOf = {
-  add: { does: 'add', name: 'Add to project', running: 'Adding…' },
-  install: { does: 'install', name: 'Install', running: 'Installing…' },
-  leave: { does: 'leave', name: 'Remove from project', running: 'Removing…' },
-  uninstall: { does: 'uninstall', name: 'Uninstall', running: 'Uninstalling…' },
-} as const satisfies Record<string, Pick<Deed, 'does' | 'name' | 'running'>>;
+  add: { does: 'add', name: 'Add to project' },
+  install: { does: 'install', name: 'Install' },
+  leave: { does: 'leave', name: 'Remove from project' },
+  uninstall: { does: 'uninstall', name: 'Uninstall' },
+} as const satisfies Record<string, Pick<Deed, 'does' | 'name'>>;
 
 /** Its row, and what goes to another section from there. */
 export function useMoving(id: string, moved: Moved) {
@@ -96,7 +95,6 @@ export function InstalledRow({ one, listed, note, project, moved }: InstalledPro
     deeds.push({
       does: 'update',
       name: `Update to ${newer.version}`,
-      running: UPDATING,
       look: 'main',
       onChoose: () => {
         doing.forget();

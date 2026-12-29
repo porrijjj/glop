@@ -1,5 +1,6 @@
 /** Who somebody is on this computer: the people they can be, how they would look, and how Glopper is told. */
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
+import { useKept } from './computer.ts';
 import { useConnection, whyNot } from './connection.ts';
 
 /** Those on the teams of the projects here. Nothing says when one joins, so it asks each time they are shown. */
@@ -11,14 +12,8 @@ export const useFaces = (name: string) =>
 
 /** Changes who you are, or how you look. */
 export function useBeing() {
-  const { ask, queries } = useConnection();
-  const { mutate, isPending, error } = useMutation(
-    ask.you.mutationOptions({
-      onSuccess: async ({ you }) => {
-        await queries.cancelQueries({ queryKey: ask.projects.queryKey() }); // an answer from before
-        queries.setQueryData(ask.projects.queryKey({}), (known) => known && { ...known, you });
-      },
-    }),
-  );
+  const { ask } = useConnection();
+  const kept = useKept();
+  const { mutate, isPending, error } = useMutation(ask.you.mutationOptions({ onSuccess: kept }));
   return { be: mutate, sending: isPending, failed: error ? whyNot(error) : undefined };
 }

@@ -1,5 +1,6 @@
 /** What can be installed: a section for each library. Adding one is trusting it. */
 import { useRef, useState } from 'react';
+import { useRemovingLibrary } from '#page/data/adding-library.ts';
 import { useInstalled, useLibraries, whyAll, type OneLibrary } from '#page/data/settings.ts';
 import { Says } from '#page/pieces/says.tsx';
 import { AddLibrary } from './add-library.tsx';
@@ -19,7 +20,7 @@ export function Library({ project, notes, setNotes, isAdding, onAdding }: Props)
   const [words, setWords] = useState('');
   const [added, setAdded] = useState<string>();
   const adder = useRef<HTMLSpanElement>(null);
-  const { libraries, here, isComing, wrong, same, canRetry } = useFoundIn(project, words);
+  const { libraries, here, isComing, wrong, same, canRetry, remove } = useFoundIn(project, words);
   return (
     <>
       <SearchOver
@@ -51,7 +52,10 @@ export function Library({ project, notes, setNotes, isAdding, onAdding }: Props)
           ref={one.id === added ? show : undefined}
           first={i === 0}
           isSaid={same !== undefined && wrong === undefined}
-          onRemoved={() => adder.current?.querySelector('button')?.focus()}
+          onRemove={() => {
+            remove({ id: one.id, name: one.name ?? one.id });
+            adder.current?.querySelector('button')?.focus(); // or it would be lost with that library
+          }}
           all={here}
           {...{ one, found, project, notes, setNotes }}
         />
@@ -66,12 +70,14 @@ export function Library({ project, notes, setNotes, isAdding, onAdding }: Props)
 /** The libraries with what somebody looks for in them, and what is wrong with all of them. */
 function useFoundIn(project: AroundRows['project'], words: string) {
   const { data, error } = useLibraries();
+  const { isRemoved, remove } = useRemovingLibrary();
   // Without these a row would say for a moment that what is here can be installed
   const { data: here, error: noneHere } = useInstalled(project);
   const isHere = data !== undefined && (here !== undefined || noneHere !== null);
   const same = whyAll(data?.libraries ?? []);
-  const all = isHere ? data.libraries.map(search(words)) : [];
+  const all = isHere ? data.libraries.filter(({ id }) => !isRemoved(id)).map(search(words)) : [];
   return {
+    remove,
     libraries: words.trim() === '' ? all : all.filter(({ found }) => found.length > 0),
     here: here?.extensions ?? [],
     isComing: !isHere && !error,

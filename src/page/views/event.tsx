@@ -1,11 +1,12 @@
 /** One thing that happened, in a log about many records. */
 import type { ComponentProps, ReactNode } from 'react';
 import type { Event as Happened } from '#calls/shapes/activity.ts';
+import { useLineLink } from '#page/data/line-link.ts';
 import type { About, Names } from '#page/data/lines.ts';
 import { Event } from '#page/pieces/timeline.tsx';
 import { dotOf, isWritten, What, Written } from './event-words.tsx';
 import { usePicture, type Shown } from './facts.tsx';
-import { namedIn, useLineLink } from './named.ts';
+import { namedIn } from './named.ts';
 import { AnsweredEvent } from './reply.tsx';
 import { ByWhom, moreAbout } from './who.tsx';
 
