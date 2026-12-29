@@ -4,6 +4,7 @@ import { recordId } from '#calls/shapes/ids.ts';
 import { does, EXAMPLE, glopperWith, project, Refused } from '#page/testing/glopper.ts';
 import { soon } from '#page/testing/soon.ts';
 import { THEO } from '#page/testing/you.ts';
+import { readPlace } from './data/address.ts';
 import { connect } from './data/connection.ts';
 import { openPage } from './open.tsx';
 
@@ -20,7 +21,8 @@ async function asked() {
   onTestFinished(() => void close());
   const by = recordId.parse(THEO);
   const name = recordId.parse(EXAMPLE.lanterns);
-  await client.comment.mutate({ project, by, name, text: 'Higher?', options: ['Yes', 'No'], for: [by] });
+  const said = { project, by, name, text: 'Higher?', options: ['Yes', 'No'], for: [by] };
+  const { comment } = await client.comment.mutate(said);
   // This browser lays nothing out, so everything has the same size
   for (const size of ['offsetHeight', 'clientHeight'] as const)
     vi.spyOn(HTMLElement.prototype, size, 'get').mockReturnValue(1000);
@@ -41,11 +43,14 @@ async function asked() {
   onTestFinished(() => watching.disconnect());
   return {
     shown,
+    comment: comment.id,
     press: (text: string) =>
       options()
         .find((one) => one.textContent.startsWith(text))
         ?.click(),
     toasts: () => [...page.querySelectorAll('.toast')].map(({ textContent }) => textContent),
+    /** Where the record leads that a toast is about. */
+    leads: () => [...page.querySelectorAll<HTMLAnchorElement>('.toast a')].map(({ hash }) => readPlace(hash).over),
   };
 }
 
@@ -62,7 +67,7 @@ test('what you press shows at once, the last one stays, and it goes back when it
     saved.push(takes.option);
     return given;
   });
-  const { shown, press, toasts } = await asked();
+  const { shown, press, toasts, leads, comment } = await asked();
 
   press('Yes');
   await soon(() => expect(shown).toEqual(['', YES]));
@@ -80,6 +85,9 @@ test('what you press shows at once, the last one stays, and it goes back when it
   press('Yes');
   await soon(() => expect(shown).toEqual(['', YES, NO, YES]));
   goesOn.resolve();
-  await soon(() => expect(toasts()).toEqual(['Your answer could not be updatedThe disk is full.']));
+  await soon(() =>
+    expect(toasts()).toEqual([`Your answer could not be updatedPlace lanterns along the pierThe disk is full.`]),
+  );
+  expect(leads()).toMatchObject([[{ kind: 'record', record: EXAMPLE.lanterns, at: comment }]]);
   expect(shown).toEqual(['', YES, NO, YES, NO]);
 });

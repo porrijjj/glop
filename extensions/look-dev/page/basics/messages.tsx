@@ -8,6 +8,11 @@ const FAILED = {
   title: 'Couldn’t update Glopper to 0.2.0',
   says: 'There isn’t enough free disk space. Free up some space and try again.',
 };
+const LINKED = {
+  title: 'Comment could not be resolved',
+  about: { name: 'Place lanterns along the pier', href: location.hash, onClick: () => {} },
+  says: 'There isn’t enough free disk space. Free up some space and try again.',
+};
 const TRIED = 'look-dev';
 const CLOSED = 'look-dev-closed';
 const nothing = () => {};
@@ -58,6 +63,7 @@ export default function Messages() {
             ['With details', <Toast key="details" {...AWAY} />],
             ['Title only', <Toast key="title" {...STUCK} />],
             ['With close button', <Toast key="close" {...FAILED} onClose={nothing} />],
+            ['With link', <Toast key="link" {...LINKED} onClose={nothing} />],
           ]}
         />
         <Try />

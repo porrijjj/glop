@@ -5,7 +5,7 @@ import { useAnswer } from '#page/data/clicks.ts';
 import { useProject } from '#page/data/project.ts';
 import type { Answering } from '#page/pieces/comment.tsx';
 import { Question } from '#page/pieces/question.tsx';
-import { nameOf, type Shown } from './facts.tsx';
+import { calledIn, nameOf, type Shown } from './facts.tsx';
 
 /** What the box for a reply has to do with a question. */
 interface OtherProps {
@@ -27,7 +27,7 @@ export function Asked({ shown, record, question, other, start, leave, opening, b
   const { id, stands, says, missing } = question;
   const isOpen = stands !== 'closed';
   const { you } = useProject();
-  const { options, other: others, choose, toggle, takeBack } = useAnswer(record, question);
+  const { options, other: others, choose, toggle, takeBack } = useAnswer(calledIn(shown, record), question);
   const named = (users: readonly RecordId[]) =>
     users.toSorted((a, b) => Number(b === you.id) - Number(a === you.id)).map((user) => nameOf(shown, user));
   const isWriting = other === id;

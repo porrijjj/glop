@@ -167,7 +167,7 @@ function hashBehind() {
 export const usePlace = (): Place => usePlaceIn(useProject().setup);
 
 /** The same for a project that may not be read yet. Then it is only what the address says. */
-export function usePlaceIn(setup: Pick<Setup, 'pages' | 'opens'> | undefined): Place {
+export function usePlaceIn(setup?: Pick<Setup, 'pages' | 'opens'>): Place {
   const hash = useSyncExternalStore(listen, use(BehindContext) ? hashBehind : wholeHash);
   return useMemo(() => {
     const place = readPlace(hash);

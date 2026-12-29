@@ -8,6 +8,8 @@ import { FADE } from './fade.ts';
 
 export interface ToastWords {
   title: string;
+  /** What it happened to, with a line of its own that leads there. */
+  about?: { readonly name: string; readonly href: string; readonly onClick: () => void } | undefined;
   says?: string | undefined;
   /** Only for something that has happened. It has a button to close it then, and this is told once somebody did. */
   onClose?: (() => void) | undefined;

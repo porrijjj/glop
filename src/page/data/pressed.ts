@@ -5,7 +5,12 @@
  */
 import { useMutationState } from '@tanstack/react-query';
 import { z } from 'zod';
+import { projectId, recordId } from '#calls/shapes/ids.ts';
 import { useConnection, whyNot } from './connection.ts';
+
+/** A line in the activity of a record, by the ID that it has there. */
+const line = z.object({ project: projectId, record: recordId, name: z.string(), at: z.string() });
+export type OneLine = z.infer<typeof line>;
 
 interface Pressed<Of> {
   /** What was pressed, the same wherever it stands on the page. */
@@ -15,6 +20,8 @@ interface Pressed<Of> {
   readonly save: (pressed: Of) => Promise<unknown>;
   /** What to say when one can't be saved. Without it nobody hears of that. */
   readonly lost: (pressed: Of) => string | undefined;
+  /** Where it was pressed, for what belongs to a record. */
+  readonly about?: OneLine | undefined;
   /** Whether one takes the place of another. Without it each does. */
   readonly replaces?: (pressed: Of, other: Of) => boolean;
 }
@@ -26,14 +33,14 @@ const PRESSED = 'pressed';
  * order they came. `ahead` are those on their way, the last one last, for whoever draws it. One that can't be saved is no longer
  * among them, and `useNotSaved` has it.
  */
-export function usePressed<Of>({ what, form, save, lost, replaces = () => true }: Pressed<Of>) {
+export function usePressed<Of>({ what, form, save, lost, about, replaces = () => true }: Pressed<Of>) {
   const { queries } = useConnection();
   const mutationKey = [PRESSED, ...what];
   const its = { mutationKey, exact: true } as const;
   const going = { ...its, status: 'pending' } as const;
   const all = queries.getMutationCache();
   const start = async (pressed: Of) => {
-    const one = { mutationKey, mutationFn: save, gcTime: Infinity, meta: { lost: lost(pressed) } };
+    const one = { mutationKey, mutationFn: save, gcTime: Infinity, meta: { lost: lost(pressed), about } };
     const mutation = all.build<unknown, Error, Of, unknown>(queries, one);
     /** Those before it that no longer count. */
     const forget = (which: 'failed' | 'all') => {
@@ -59,18 +66,17 @@ export function usePressed<Of>({ what, form, save, lost, replaces = () => true }
   };
 }
 
-const told = z.object({ lost: z.string() });
+const told = z.object({ lost: z.string(), about: line.optional() });
 
 /** What was pressed and could not be saved, until somebody closes that or presses it again. */
 export function useNotSaved() {
   const all = useConnection().queries.getMutationCache();
   const failed = useMutationState({
     filters: { mutationKey: [PRESSED], status: 'error' },
-    select: ({ mutationId, meta, state: { error } }) => ({
-      id: mutationId,
-      title: told.safeParse(meta).data?.lost,
-      why: error ? whyNot(error) : undefined,
-    }),
+    select: ({ mutationId, meta, state: { error } }) => {
+      const { lost: title, about } = told.safeParse(meta).data ?? {};
+      return { id: mutationId, title, about, why: error ? whyNot(error) : undefined };
+    },
   });
   return {
     failed,

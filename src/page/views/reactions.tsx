@@ -7,7 +7,7 @@ import { useProject } from '#page/data/project.ts';
 import type { BarProps } from '#page/pieces/comment-bar.tsx';
 import { EmojiPicker } from '#page/pieces/emoji-picker.tsx';
 import type { DrawPicker } from '#page/pieces/emoji.tsx';
-import { nameOf, type Shown } from './facts.tsx';
+import { calledIn, nameOf, type Shown } from './facts.tsx';
 
 function Picker({ onPick }: { onPick: (emoji: string) => void }) {
   const { groups, failed } = useEveryEmoji();
@@ -49,7 +49,7 @@ export function useReactions(
 ): NonNullable<BarProps['reactions']> {
   const { you } = useProject();
   const { atHand, change } = useEmoji();
-  const { reactions, press } = useReacting(record, said, (used) => change({ used }));
+  const { reactions, press } = useReacting(calledIn(shown, record), said, (used) => change({ used }));
   const isYours = ({ by }: Reaction) => by.some((user) => String(user) === you.id);
   return {
     all: reactions.map((one) => ({

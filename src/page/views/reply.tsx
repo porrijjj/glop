@@ -6,7 +6,7 @@ import { replyTo, useCommentLink } from '#page/data/comments.ts';
 import { useReplyUnder } from '#page/data/replying.ts';
 import { Answered } from '#page/pieces/comment.tsx';
 import { useAttached } from './attached.tsx';
-import type { Shown } from './facts.tsx';
+import { calledIn, type Shown } from './facts.tsx';
 import { Asked } from './question.tsx';
 import { useReactions } from './reactions.tsx';
 
@@ -25,7 +25,7 @@ export function AnsweredEvent({ shown, place, event, thread, children }: Props) 
   const { own: said, comment, resolved, deleted, first } = thread;
   const { text, write, start, answers, other, leave, failed, sending, reply } = useReplyUnder(place, event, thread);
   const attached = useAttached(replyTo(record, comment));
-  const settling = useSettling(record, { id: comment, resolved });
+  const settling = useSettling(calledIn(shown, record), { id: comment, resolved });
   const reactions = useReactions(shown, record, { id: said, ...(event.reactions && { reactions: event.reactions }) });
   const link = useCommentLink(record, shown.names[record]?.name, { id: said });
   const isFirst = event.id === first;

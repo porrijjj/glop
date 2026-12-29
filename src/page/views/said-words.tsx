@@ -5,7 +5,7 @@ import { useDeleting } from '#page/data/clicks.ts';
 import { useCommentLink, useIsYours, useOwnComment } from '#page/data/comments.ts';
 import { CommentWords, type CommentWordsProps } from '#page/pieces/comment-words.tsx';
 import { Markdown } from '#page/pieces/markdown.tsx';
-import type { Shown } from './facts.tsx';
+import { calledIn, type Shown } from './facts.tsx';
 import { Files } from './files.tsx';
 import { useReactions } from './reactions.tsx';
 import { ByWhom, moreAbout } from './who.tsx';
@@ -43,7 +43,7 @@ export function useWords(
   kind: CommentWordsProps['kind'],
   { shown, record, said, facts = NONE }: Props,
 ): Omit<CommentWordsProps, 'kind' | 'question' | 'onReply' | 'chosen'> {
-  const { deleted, remove } = useDeleting(record, said, kind);
+  const { deleted, remove } = useDeleting(calledIn(shown, record), said, kind);
   const { who, at, edited } = said;
   const { text, files }: Partial<Reply> = deleted ? {} : said;
   const own = { ...useOwn(record, said), onDelete: remove };

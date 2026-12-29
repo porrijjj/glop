@@ -1,19 +1,9 @@
 /** What the IDs in an answer are called, and how that looks. */
 import { createContext, use, useMemo } from 'react';
-import type { Event } from '#calls/shapes/activity.ts';
 import type { RecordId, TypeId } from '#calls/shapes/ids.ts';
 import type { Face, Row } from '#calls/shapes/records.ts';
-import {
-  NOTHING_INSIDE,
-  placeBeside,
-  placeOver,
-  toAddress,
-  usePlace,
-  withLink,
-  type Link,
-} from '#page/data/address.ts';
+import { NOTHING_INSIDE, toAddress, usePlace, withLink } from '#page/data/address.ts';
 import type { Names } from '#page/data/lines.ts';
-import { startAnew } from '#page/data/memory.ts';
 import { useProject, type Setup } from '#page/data/project.ts';
 import type { Sign } from '#page/pieces/record-name.tsx';
 import type { Tone } from '#page/pieces/tone.ts';
@@ -90,18 +80,6 @@ export function useLinks() {
   const linkTo = (record: RecordId) => toAddress(withLink(place, { kind: 'record', record }));
   const beside = (on: RecordId) => toAddress({ ...place, on, ...NOTHING_INSIDE });
   return { linkTo, hrefOf: isBeside ? beside : linkTo };
-}
-
-/** Where a line in the activity of several records leads: to itself, in the activity of its own record. */
-export function useLineLink({ id, record }: Pick<Event, 'id' | 'record'>) {
-  const { id: project } = useProject();
-  const link: Link = { kind: 'record', record, at: id.slice(record.length + 1) };
-  const href = toAddress(withLink(usePlace(), link));
-  // It goes there, also when that record is still open and somebody left it elsewhere
-  const onClick = () => {
-    for (const place of [placeOver(link), placeBeside(record)]) startAnew(project, place);
-  };
-  return { id: record, href, onClick };
 }
 
 /** What follows the name of a record: that it is a fork, and what is wrong with its data. */

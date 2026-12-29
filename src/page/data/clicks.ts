@@ -1,29 +1,35 @@
 /** What one click changes in a comment or a reply: an answer, an emoji, whether it is resolved, or that it is gone. */
 import { z } from 'zod';
 import type { Comment, Question, Reaction, Reply } from '#calls/shapes/activity.ts';
-import { choiceId, type ChoiceId, type RecordId } from '#calls/shapes/ids.ts';
+import { choiceId, type ChoiceId } from '#calls/shapes/ids.ts';
 import { useConnection } from './connection.ts';
-import { usePressed } from './pressed.ts';
+import { type OneLine, usePressed } from './pressed.ts';
 import { useSigned } from './project.ts';
 
+/** The record that somebody wrote about. */
+type On = Pick<OneLine, 'record' | 'name'>;
+
 /** For what one click changes in a comment or a reply. It is done once all that is on screen has it. */
-function useSaved(record: RecordId, { id: comment }: Pick<Reply, 'id'>) {
+function useSaved({ record, name }: On, { id: comment }: Pick<Reply, 'id'>) {
   const { client, refresh } = useConnection();
   const signed = { ...useSigned(record), comment };
   return {
     client,
     signed,
-    what: (kind: string) => [kind, signed.project, record, comment],
+    its: (kind: string) => ({
+      what: [kind, signed.project, record, comment],
+      about: { project: signed.project, record, name, at: comment },
+    }),
     saved: async (change: Promise<{ version: string }>) => refresh((await change).version),
   };
 }
 
 /** Resolves a comment, or reopens it. What somebody writes there stays. */
-export function useSettling(record: RecordId, comment: Pick<Comment, 'id' | 'resolved'>) {
-  const { client, signed, what, saved } = useSaved(record, comment);
+export function useSettling(on: On, comment: Pick<Comment, 'id' | 'resolved'>) {
+  const { client, signed, its, saved } = useSaved(on, comment);
   const { ahead, press } = usePressed({
     form: z.boolean(),
-    what: what('resolved'),
+    ...its('resolved'),
     lost: (resolves) => (resolves ? 'Comment could not be resolved' : 'Comment could not be reopened'),
     save: (resolves) => saved((resolves ? client.resolve : client.reopen).mutate(signed)),
   });
@@ -32,11 +38,11 @@ export function useSettling(record: RecordId, comment: Pick<Comment, 'id' | 'res
 }
 
 /** Takes back what you said yourself. */
-export function useDeleting(record: RecordId, said: Pick<Reply, 'id' | 'deleted'>, kind: 'comment' | 'reply') {
-  const { client, signed, what, saved } = useSaved(record, said);
+export function useDeleting(on: On, said: Pick<Reply, 'id' | 'deleted'>, kind: 'comment' | 'reply') {
+  const { client, signed, its, saved } = useSaved(on, said);
   const { ahead, press } = usePressed({
     form: z.null(),
-    what: what('deleted'),
+    ...its('deleted'),
     lost: () => LOST[kind],
     save: () => saved(client.deleteComment.mutate(signed)),
   });
@@ -56,13 +62,13 @@ const chosen = z.object({ option: z.string().exactOptional() });
 type Chosen = z.infer<typeof chosen>;
 
 /** Chooses an option of a question, or takes that back. What it says of all answers only follows once they are read again. */
-export function useAnswer(record: RecordId, question: Question) {
-  const { client, signed, what, saved } = useSaved(record, question);
+export function useAnswer(on: On, question: Question) {
+  const { client, signed, its, saved } = useSaved(on, question);
   const { by: you } = signed;
   const { ahead, press } = usePressed({
     form: chosen,
     lost: () => 'Your answer could not be updated',
-    what: what('answer'),
+    ...its('answer'),
     save: ({ option }) =>
       saved(option === undefined ? client.deleteAnswer.mutate(signed) : client.answer.mutate({ ...signed, option })),
   });
@@ -100,13 +106,13 @@ const withReaction =
   };
 
 /** Puts an emoji on what somebody wrote, or takes back yours. `isNew` hears of each that you put there. */
-export function useReacting(record: RecordId, said: Pick<Reply, 'id' | 'reactions'>, isNew: (emoji: string) => void) {
-  const { client, signed, what, saved } = useSaved(record, said);
+export function useReacting(on: On, said: Pick<Reply, 'id' | 'reactions'>, isNew: (emoji: string) => void) {
+  const { client, signed, its, saved } = useSaved(on, said);
   const you = choiceId.parse(signed.by);
   const { ahead, press } = usePressed({
     form: reacting,
     lost: () => 'Your reaction could not be updated',
-    what: what('reaction'),
+    ...its('reaction'),
     save: ({ emoji, isThere }) => saved((isThere ? client.react : client.deleteReaction).mutate({ ...signed, emoji })),
     replaces: (one, other) => one.emoji === other.emoji,
   });

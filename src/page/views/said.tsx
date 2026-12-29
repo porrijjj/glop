@@ -6,7 +6,7 @@ import { replyTo, useReply } from '#page/data/comments.ts';
 import { Comment, type Answering } from '#page/pieces/comment.tsx';
 import type { Fact } from '#page/pieces/facts.tsx';
 import { useAttached } from './attached.tsx';
-import type { Shown } from './facts.tsx';
+import { calledIn, type Shown } from './facts.tsx';
 import { Asked } from './question.tsx';
 import { ReplyWords, useWords } from './said-words.tsx';
 
@@ -26,7 +26,7 @@ export function Said({ shown, record, comment, facts, chosen }: Props) {
   const asks = [comment, ...replies].map(({ question }) => question);
   const { text, write, start, answers, other, leave, failed, sending, reply } = useReply(record, comment, asks);
   const attached = useAttached(replyTo(record, comment.id));
-  const settling = useSettling(record, comment);
+  const settling = useSettling(calledIn(shown, record), comment);
   const words = useWords('comment', { shown, record, said: comment, facts });
   const asked = (question: Reply['question'], { opening, box }: Answering) =>
     question && <Asked {...{ shown, record, question, other, start, leave, opening, box }} />;
