@@ -8,6 +8,7 @@ Only review work made by someone else. Whoever attached any of the files or link
 4. Review every required validation result (`glopper validation ID` shows what each proves). You can trust a pass that a tool decided. A result is tied to the files' fingerprint and counts whoever recorded it, so judge how it was run and open its evidence yourself instead of repeating it: would you have done it the same way, and does the evidence support the outcome?
 5. Set the status with `glopper move NAME STATUS NOTE --stage STAGE --revision REVISION`, using `done` or `needs-changes`.
 
+- With `needs-changes`, the step goes back to whoever set it to In review. With `done`, name who works on the next step with `--assignee USER` when another step can start.
 - Use the revision of the files you inspected. If the files have changed since then, Glopper refuses the review, so inspect the new ones first.
 - Set Done only for what you inspected yourself, including the evidence behind each required result. If you could not inspect something, say so and leave the status as it is.
 - Every required validation must pass before you can set Done. A failed optional validation does not stop you, so explain in your note why it is fine.

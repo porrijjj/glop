@@ -8,7 +8,9 @@ Assets go through stages, and so do some of the types that extensions add, such 
 2. Run `glopper show NAME --stage STAGE` to see one step in full, even when it is done. Add `--part PART` for a part.
 3. Read the extension's guide to see how to do the work.
 4. Read the open comments and the last review. They tell you what to change first.
-5. Run `glopper assign NAME USER` to assign yourself to the step.
+5. Run `glopper assign NAME USER` to assign yourself to the step if it is not already assigned to you.
+
+The assignee of a step is whoever acts next. When set to In review, that is whoever last reviewed the step; with Needs changes, it goes back to whoever set it to In review. If no one has done that yet, it defaults to whoever added the record.
 
 ## While you work
 
@@ -30,6 +32,8 @@ Whoever attaches a file counts as one of its makers, and so does whoever edits i
 ## Ask for a review
 
 `glopper move NAME in-review NOTE` asks for a review of the step's current files. Use `NOTE` to tell the reviewer what they need to know, or omit it.
+
+Name the reviewer with `--assignee USER` (you can omit it if someone else has already reviewed the step). `glopper show` tells you when a reviewer must be named, such as when you added the record yourself.
 
 Do not change the files while the step is In review, or nobody can set it to Done. If something has to change, set it to In progress first.
 
