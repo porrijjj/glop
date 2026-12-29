@@ -64,12 +64,3 @@ export const DetailsComing = () => (
     </Section>
   </Skeleton>
 );
-
-/** The title of a record. */
-export const TitleComing = () => (
-  <span className="title-lines flex w-list max-w-full text-4 leading-1">
-    <Skeleton silent>
-      <SkeletonLine length="long" />
-    </Skeleton>
-  </span>
-);

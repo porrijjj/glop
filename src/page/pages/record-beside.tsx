@@ -13,9 +13,10 @@ import {
 import type { Known } from '#page/data/record.ts';
 import { Icon } from '#page/pieces/icon.tsx';
 import { LinkTo, RecordTitle } from '#page/views/record-title.tsx';
-import { NoAnswer, TitleComing } from './no-answer.tsx';
+import { NoAnswer } from './no-answer.tsx';
 import { RecordOpen } from './record-open.tsx';
 import { useRecordSoFar } from './record-so-far.ts';
+import { TitleComing } from './title-coming.tsx';
 
 interface Props {
   record: RecordId;
@@ -37,7 +38,9 @@ export function RecordBeside({ record, back }: Props) {
             <Icon name="left" label={`Back to ${back.name}`} />
           </a>
         )}
-        <h2>{known ? <RecordTitle row={known.row} names={known.names} /> : isComing && <TitleComing />}</h2>
+        <h2>
+          {known ? <RecordTitle row={known.row} names={known.names} /> : isComing && <TitleComing record={record} />}
+        </h2>
         {known && (
           <span className="popup-corner ml-auto">
             <LinkTo row={known.row} />
