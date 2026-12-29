@@ -173,11 +173,12 @@ export class History {
       if (one) now.attached.set(address, one);
     }
     if (who) {
-      now.named = undefined;
       if (event.user_type) now.last.review = whoOf(who);
-      // Whoever reopens it doesn't take it from whoever asked for a review of it, just as when it needs changes
-      else if (to === 'in progress') now.last.make = askedLast(now) ?? whoOf(who);
+      // Whoever starts it again doesn't take it from whoever was named for it, or else asked for a review of it
+      else if (to === 'in progress') now.last.make = now.named ?? askedLast(now) ?? whoOf(who);
       else if (to !== 'to do') now.last.make = whoOf(who);
+      else if (now.named) now.last.make = now.named;
+      now.named = undefined;
     }
     if (to === 'done') this.had = event.stages;
   }
