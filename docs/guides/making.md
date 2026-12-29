@@ -24,7 +24,7 @@ Assets go through stages, and so do some of the types that extensions add, such 
 - `glopper add-part NAME PART STAGES` adds a part that is made and reviewed on its own.
 - `glopper plan NAME STAGE` adds an optional stage. Use `--after STEP` to add extra dependencies beyond the default stage order.
 
-Whoever attaches a file counts as one of its makers, and makers cannot review those files.
+Whoever attaches a file counts as one of its makers, and so does whoever edits it and sets the step to In review. Makers cannot review those files.
 
 ## Ask for a review
 

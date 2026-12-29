@@ -1,6 +1,6 @@
 # Reviewing work with stages
 
-Only review work made by someone else. Whoever attached one of the files, or set the step to In review with them, counts as a maker.
+Only review work made by someone else. Whoever attached any of the files or links, or was the first to set the step to In review with their current contents, counts as a maker.
 
 1. Run `glopper show NAME --stage STAGE --fresh` (add `--part PART` for a part) to view the stage's goal, completion criteria, files, revision, previous files, and earlier step files without maker notes or comments. Read the extension's guide for review criteria.
 2. Open the files yourself. Compare them with what the stage is for and with its references.

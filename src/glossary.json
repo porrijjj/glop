@@ -33,7 +33,7 @@
   "evidence": "A saved file that shows a finding.",
   "reference": "A file that a result compares the work against, such as a file from an earlier step or another evidence file.",
   "review": "A step set to Done or Needs changes by someone who did not make its files. It records which revision they inspected and which results it covers. Earlier ones stay readable in Activity.",
-  "maker": "Anyone who attached one of the files a step has or set it to In review with them. A maker cannot review those files.",
+  "maker": "Anyone who attached any of a step's files or links, or was the first to set the step to In review with their current contents. A maker cannot review those files.",
   "reviewer": "The person or agent who inspected the files and set the step to Done or Needs changes.",
   "revision": "The fingerprint of a step's files, its supporting files and the files of every earlier step. The same files always have the same one, whatever they are called.",
   "status": "Where something stands, shown as a colored dot and bold label: gray for to do, blue for in progress, green for done or canceled, red for something to fix. A hollow dot tells apart two statuses of one color. That of an asset follows from its workflow progress, that of a user from their work, and that of a task or epic is set by hand from statuses.json.",

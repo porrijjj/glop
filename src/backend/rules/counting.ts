@@ -1,6 +1,6 @@
 /** Whether a status can be right. Nobody can set a wrong one here, but Git or an editor can bring it in. */
 import { fingerprintOf } from './fingerprint.ts';
-import { differenceOf, isSame } from './given.ts';
+import { differenceOf, type GivenFor, isSame } from './given.ts';
 import { reviewerProblems } from './makers.ts';
 import type { GivenStatus, Result, Step } from './shapes.ts';
 import type { User } from './team.ts';
@@ -9,9 +9,12 @@ import { outcomeOf } from './validations.ts';
 const NO_FILES = fingerprintOf({});
 
 /** The validations that were required then and hadn't passed, going by the results it names. */
-function notPassed({ results = [], given, required }: GivenStatus, all: readonly Result[]): readonly string[] {
-  const isSeen = ({ id, about }: Result) =>
-    results.includes(id) && given !== undefined && isSame(differenceOf(about, given));
+function notPassed(
+  { results = [], required }: GivenStatus,
+  given: GivenFor,
+  all: readonly Result[],
+): readonly string[] {
+  const isSeen = ({ id, about }: Result) => results.includes(id) && isSame(differenceOf(about, given));
   const seen = all.filter(isSeen);
   return required?.validations.filter((id) => outcomeOf({ id }, seen) !== 'pass') ?? [];
 }
@@ -28,13 +31,14 @@ export function countingProblems(
   if (!status) return [];
   const own = reviewerProblems(team, status);
   if (status.to !== 'done') return own;
+  if (!status.given) return ['Done does not record which files it was for'];
   if (!status.required) return ['Done does not record which rules applied'];
   if (!status.required.review) return [];
   return [
     ...(status.who && status.kind
       ? own
       : ['Done does not say who reviewed it, or whether that was a person or an agent']),
-    ...(status.given?.files === NO_FILES ? ['Done has no files'] : []),
-    ...notPassed(status, results).map((id) => `Done has no passing result for ${nameOf(id)}`),
+    ...(status.given.files === NO_FILES ? ['Done has no files'] : []),
+    ...notPassed(status, status.given, results).map((id) => `Done has no passing result for ${nameOf(id)}`),
   ];
 }
