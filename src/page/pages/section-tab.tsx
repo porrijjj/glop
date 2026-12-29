@@ -1,7 +1,7 @@
 /** What a section of Details lists: the records that belong to one, as in any other tab, or what happened to it. */
 import { useLayoutEffect } from 'react';
 import type { RecordId } from '#calls/shapes/ids.ts';
-import { useList } from '#page/data/lines.ts';
+import { useList, useSpot } from '#page/data/lines.ts';
 import type { Setup } from '#page/data/project.ts';
 import { InSectionContext } from '#page/pieces/room.tsx';
 import { Says } from '#page/pieces/says.tsx';
@@ -12,6 +12,8 @@ import { useTab } from './question.ts';
 export interface Drawn {
   /** Where Details is. What you look for is about this record, and how it is shown is one choice for the section everywhere. */
   place: string;
+  /** The line that has to be seen in what happened to the record alone. */
+  at: string | undefined;
   /** Nothing is drawn until every section can be, so all of them come at once and where you were is there again. */
   isDrawn: boolean;
   /** Told once this one can be. */
@@ -49,16 +51,18 @@ export function SectionTab(props: Props) {
 }
 
 export function OwnLog(props: Props) {
-  const { record, tab, place: details, isDrawn } = props;
+  const { record, tab, place: details, at, isDrawn } = props;
   const place = `${details}/${tab.id}`;
   const list = useList({ tab: `${record}/${tab.id}`, view: tab.first }, place);
   const { found, error } = list;
-  useTold(Boolean(error ?? found), props);
+  const { spot, isComing } = useSpot(found, at === undefined ? undefined : `${record}/${at}`);
+  // It is there at once with that line, and not first at the top
+  useTold(Boolean(error ?? (found && !isComing)), props);
   if (!isDrawn) return null;
   if (!found) return error && <Says>{error.message}</Says>;
   return (
     <InSectionContext value>
-      <Timeline ofOne list={{ ...list, found }} place={place} />
+      <Timeline ofOne list={{ ...list, found }} place={place} chosen={at} spot={spot} />
     </InSectionContext>
   );
 }

@@ -10,14 +10,16 @@ interface Props {
   shown: Shown;
   record: RecordId;
   comment: Comment;
+  chosen: string | undefined;
 }
 
 /** A comment in the log of its record. One about a file names it, and that opens the file with this comment beside it. */
-export function Commented({ shown, record, comment }: Props) {
+export function Commented({ shown, record, comment, chosen }: Props) {
   const { id: project } = useProject();
   const place = usePlace();
   const { id, file } = comment;
-  if (!file) return <Said shown={shown} record={record} comment={comment} facts={[]} />;
+  const said = { shown, record, comment, chosen };
+  if (!file) return <Said {...said} facts={[]} />;
   const { path, name: called, step } = file;
   const link: Link = { kind: 'file', path, record, step };
   const choose = () => {
@@ -32,5 +34,5 @@ export function Commented({ shown, record, comment }: Props) {
   );
   // Whether the file has changed since is said beside it
   const facts = [{ id: 'file', value: name }, ...aboutFile({ file })];
-  return <Said shown={shown} record={record} comment={comment} facts={facts} />;
+  return <Said {...said} facts={facts} />;
 }

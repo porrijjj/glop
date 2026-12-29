@@ -1,4 +1,4 @@
-/** The address says what is open: `?project=ID#/PAGE/TAB?on=RECORD&in=…&step=…&sub=…&over=LINK&over=LINK`. */
+/** The address says what is open: `?project=ID#/PAGE/TAB?on=RECORD&in=…&step=…&sub=…&at=…&over=LINK&over=LINK`. */
 import { createContext, use, useMemo, useSyncExternalStore } from 'react';
 import { path, recordId, stepId, type Path, type RecordId, type StepId } from '#calls/shapes/ids.ts';
 import { useProject, type Setup } from './project.ts';
@@ -8,12 +8,14 @@ export interface Inside {
   in?: string | undefined;
   step?: string | undefined;
   sub?: string | undefined;
+  /** The line of its own Activity that has to be seen, by the ID that the event has in the record. It opens at Details then. */
+  at?: string | undefined;
 }
 /** It opens where such a record always does. */
-export const NOTHING_INSIDE = { in: undefined, step: undefined, sub: undefined } satisfies Inside;
+export const NOTHING_INSIDE = { in: undefined, step: undefined, sub: undefined, at: undefined } satisfies Inside;
 
 /**
- * What a popup shows. In the address it is `record/ID?in=…&step=…&sub=…`, `part/ID/STEP`, `file/PATH` or `settings/TAB`. A file has a
+ * What a popup shows. In the address it is `record/ID?in=…&step=…&sub=…&at=…`, `part/ID/STEP`, `file/PATH` or `settings/TAB`. A file has a
  * record and a step only when nothing else tells it apart from the same file elsewhere.
  */
 export type Link =
@@ -25,7 +27,7 @@ export type Link =
 export interface Place extends Inside {
   page?: string | undefined;
   tab?: string | undefined;
-  /** The record beside its list. `in`, `step` and `sub` are about it. */
+  /** The record beside its list. `in`, `step`, `sub` and `at` are about it. */
   on?: RecordId | undefined;
   /** What is open over the page, from the bottom up. Only the last one shows. */
   over?: readonly Link[] | undefined;
@@ -52,7 +54,7 @@ function writeLink(link: Link) {
   const name = `${link.kind}/${encodeURIComponent(link.record)}`;
   return link.kind === 'part'
     ? `${name}/${link.step}`
-    : joined(name, ask({ in: link.in, step: link.step, sub: link.sub }));
+    : joined(name, ask({ in: link.in, step: link.step, sub: link.sub, at: link.at }));
 }
 
 /** None when it says nothing that could be opened. */
@@ -70,7 +72,7 @@ function readLink(text: string): Link | null {
   if (kind === 'settings') return { kind, tab: id };
   const [first, step] = cut(id, '/');
   const record = recordId.parse(decodeURIComponent(first));
-  if (kind === 'record') return { kind, record, in: of('in'), step: of('step'), sub: of('sub') };
+  if (kind === 'record') return { kind, record, in: of('in'), step: of('step'), sub: of('sub'), at: of('at') };
   return kind === 'part' ? { kind, record, step: stepId.parse(step) } : null;
 }
 
@@ -95,12 +97,13 @@ export function readPlace(hash: string): Place {
     in: of('in'),
     step: of('step'),
     sub: of('sub'),
+    at: of('at'),
     over: asked.getAll('over').flatMap((link) => attempt(() => readLink(link), null) ?? []),
   };
 }
 
-export function toAddress({ page = '', tab = '', on, step, sub, over = [], ...inside }: Place) {
-  const asked = ask({ on, in: inside.in, step, sub });
+export function toAddress({ page = '', tab = '', on, step, sub, at, over = [], ...inside }: Place) {
+  const asked = ask({ on, in: inside.in, step, sub, at });
   for (const link of over) asked.append('over', writeLink(link));
   return joined(`#/${encodeURIComponent(page)}/${encodeURIComponent(tab)}`, asked);
 }
@@ -111,17 +114,22 @@ export const nameLink = (link: Link) =>
 
 /** Where the page remembers things about it, for as long as it is open. */
 export const placeOver = (link: Link) => `over/${nameLink(link)}`;
+/** The same for a record beside its list. */
+export const placeBeside = (record: RecordId) => `beside/${record}`;
 
 /**
- * With this on top. One that is open already, further down or beside the list, comes back to the top instead. `beside` is
- * the record beside the list, which a list also has when the address doesn't say which.
+ * With this on top. One that is open already, further down or beside the list, comes back to the top instead, as it was
+ * left or at the line that the link says. `beside` is the record beside the list, which a list also has when the address
+ * doesn't say which.
  */
 export function withLink(place: Place, link: Link, beside = place.on): Place {
   const { over = [] } = place;
   const name = nameLink(link);
   const at = over.findIndex((one) => nameLink(one) === name);
-  if (at >= 0) return { ...place, over: over.slice(0, at + 1) };
-  return { ...place, over: link.kind === 'record' && link.record === beside ? [] : [...over, link] };
+  const hasLine = link.kind === 'record' && link.at !== undefined;
+  if (at >= 0) return { ...place, over: hasLine ? [...over.slice(0, at), link] : over.slice(0, at + 1) };
+  if (link.kind !== 'record' || link.record !== beside) return { ...place, over: [...over, link] };
+  return { ...place, over: [], ...(hasLine && { ...NOTHING_INSIDE, on: beside, at: link.at }) };
 }
 
 /** With something else chosen inside a record that is open over the page. Without one it is the record beside the list. */

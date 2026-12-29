@@ -174,25 +174,29 @@ export const recordOf = (line: Line | undefined) => (line && 'row' in line ? lin
 /** And the other way round. */
 export const eventOf = (line: Line | undefined) => (line && 'event' in line ? line.event : undefined);
 
-/** Where a record stands in a list, for the first time it is there. */
-export function useSpot(found: Found | undefined, record: RecordId | undefined) {
+/**
+ * Where a record stands in a list, or something that happened, which can also be inside of a comment there. It is null
+ * when that is nowhere, and while Glopper is still asked.
+ */
+export function useSpot(found: Found | undefined, id: string | undefined) {
   const { client } = useConnection();
   const { asked, groups = [], lines = [] } = found ?? {};
-  const heading = groups.find(({ row }) => row !== undefined && row.id === record);
-  const line = lines.find((one) => record !== undefined && recordOf(one)?.id === record);
-  const { data } = useQuery({
-    queryKey: ['spot', asked, record],
+  const heading = groups.find(({ row }) => row !== undefined && row.id === id);
+  const line = lines.find((one) => id !== undefined && (recordOf(one) ?? eventOf(one))?.id === id);
+  const { data, isLoading } = useQuery({
+    queryKey: ['spot', asked, id],
     queryFn:
-      asked && record !== undefined && !heading && !line
-        ? ({ signal }) => client.find.query({ ...asked, from: record, take: 1, headings: false }, { signal })
+      asked && id !== undefined && !heading && !line
+        ? ({ signal }) => client.find.query({ ...asked, from: id, take: 1, headings: false }, { signal })
         : skipToken,
   });
-  const { key } = heading ?? {};
-  const { under, at } = line ?? data?.lines[0] ?? {};
-  return useMemo(() => {
-    if (key !== undefined) return { under: key };
-    return under === undefined || at === undefined ? null : { under, at };
-  }, [key, under, at]);
+  const { key: own } = heading ?? {};
+  const { under, at, key } = line ?? data?.lines[0] ?? {};
+  const spot = useMemo(() => {
+    if (own !== undefined) return { under: own };
+    return under === undefined || at === undefined ? null : { under, at, key };
+  }, [own, under, at, key]);
+  return { spot, isComing: isLoading };
 }
 
 export type LineAt = (under: Group['key'], at: number) => Line | undefined;

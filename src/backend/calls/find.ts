@@ -33,7 +33,9 @@ export const find: Answers<typeof definition> = (now, { tab, ...rest }) => {
   const { gathered, list, headings: all, ignored, owner } = shownFor(now, asked);
   const headings = asked.headings ? all : [];
   const mentioned = new Mentioned(now);
-  const { lines, moved } = portion(all, asked, gathered.columns.id);
+  const { from } = asked;
+  const start = typeof from === 'string' ? gathered.holding(from) : from;
+  const { lines, moved } = portion(all, { ...asked, from: start }, gathered.columns.id);
   const types = typesOf(gathered);
   const { called, happened } = gathered.collection;
   const shown = happened

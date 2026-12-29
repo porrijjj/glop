@@ -13,21 +13,23 @@ interface Props {
   /** The last of its day. */
   last: boolean;
   fold: ComponentProps<typeof Written>['fold'];
+  /** What the address names in it: itself, or something in its thread. */
+  chosen: string | undefined;
 }
 
-export function OwnEvent({ shown, event, last, fold }: Props) {
+export function OwnEvent({ shown, event, last, fold, chosen }: Props) {
   const { at, who, comment, says } = event;
   const dot = dotOf(shown, event);
   if (comment) {
     return (
       <EventPlace dot={dot} last={last}>
-        <Commented shown={shown} record={event.record} comment={comment} />
+        <Commented shown={shown} record={event.record} comment={comment} chosen={chosen} />
       </EventPlace>
     );
   }
   const what = { id: 'says', value: <What shown={shown} event={event} />, goesOn: true };
   const by = who && <ByWhom shown={shown} who={who} />;
-  const line = { dot, last, at, ...(who && moreAbout(shown, who)) };
+  const line = { dot, last, at, chosen: chosen !== undefined, ...(who && moreAbout(shown, who)) };
   if (!isWritten(event)) return <Event {...line} facts={by ? [what, { id: 'who', value: by }] : [what]} />;
   return (
     <Event {...line} title={by ?? says} facts={by ? [what] : []}>

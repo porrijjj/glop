@@ -20,17 +20,18 @@ interface Props {
   facts?: Facts;
 }
 
-interface ReplyProps extends Props, Pick<CommentWordsProps, 'onReply'> {
+interface ReplyProps extends Props, Pick<CommentWordsProps, 'onReply' | 'chosen'> {
   question: ReactNode;
 }
 
-export function ReplyWords({ question, onReply, ...props }: ReplyProps) {
+export function ReplyWords({ question, onReply, chosen, ...props }: ReplyProps) {
   const { resolved } = props.said;
   const words = useWords(props);
   return (
     <CommentWords
       kind="reply"
       {...words}
+      chosen={chosen}
       onReply={words.reactions && onReply}
       {...(resolved !== undefined && { did: DID[`${resolved}`] })}
       question={question}
@@ -45,7 +46,7 @@ export function useWords({
   record,
   said,
   facts = NONE,
-}: Props): Omit<CommentWordsProps, 'kind' | 'question' | 'onReply'> {
+}: Props): Omit<CommentWordsProps, 'kind' | 'question' | 'onReply' | 'chosen'> {
   const { who, text, files, at, edited, deleted = false } = said;
   const own = useOwn(record, said);
   const link = useCommentLink(record, shown.names[record]?.name, said);

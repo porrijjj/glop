@@ -114,9 +114,11 @@ export const find = call({
     take: z.int().min(1).max(200).default(50).describe('Maximum results per group (at most 200 total)'),
     under: key.optional().describe('Continue listing under this heading only'),
     from: z
-      .union([z.int().min(0), key, recordId])
+      .union([z.int().min(0), z.string()])
       .optional()
-      .describe('Continue from this position, line key, or record. Returns headings only if it is gone or folded'),
+      .describe(
+        'Continue from this position, line key, record, or event (for a reply, its comment). Returns headings only if it is gone or folded',
+      ),
     stretches: z
       .array(stretch)
       .max(500)

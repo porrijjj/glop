@@ -1,5 +1,5 @@
 /** Every view of records stands on this. It draws only the rows near the screen, and keeps the place when they change. */
-import { useVirtualizer, type Virtualizer } from '@tanstack/react-virtual';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { use, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   AT_ONCE,
@@ -17,6 +17,7 @@ import {
 import { untilLeft } from '#page/data/memory.ts';
 import { RoomContext } from '#page/pieces/room.tsx';
 import type { Shown } from './facts.tsx';
+import { topOf, scrollItself, useGoTo, type Spot, type Virtual } from './go-to.ts';
 import { useShown } from './record.tsx';
 import { follow, isSplit, layRows, nameRows, stretches, type Row, type Rows } from './rows.ts';
 
@@ -36,12 +37,6 @@ export interface Side {
   at: number;
   /** Whether nothing of its group comes after it. */
   isLast: boolean;
-}
-
-/** Where something is in a list: a line under a heading, or without one the heading itself. */
-export interface Spot {
-  under: string;
-  at?: number;
 }
 
 interface Props {
@@ -73,7 +68,8 @@ export function Lines({ list, under, across = 1, heading, row: draw, heights, sp
   const { lineAt, names, about } = useLines(list.found, near);
   const shown = useShown()(names);
   const { virtual, above } = useRows({ list, under, rows, count, across, heights, lineAt, box });
-  useGoTo(spot, rows, virtual);
+  const isHere = (index: number) => !linesOf(rows.row(index), lineAt).includes(undefined);
+  useGoTo({ spot, rows, virtual, isHere, box });
 
   const drawn = virtual.getVirtualItems();
   const [first, last] = [drawn[0], drawn.at(-1)];
@@ -156,6 +152,7 @@ function useRows({ list, under, rows, count, across, heights, lineAt, box }: Lai
     getItemKey,
     initialMeasurementsCache,
     getScrollElement: () => room,
+    scrollToFn: scrollItself,
     estimateSize: (index) => (rows.row(index).lines ? heights.row : heights.heading),
     scrollMargin: above,
     overscan: Math.ceil(10 / across),
@@ -193,8 +190,6 @@ function topOfScreen(rows: readonly Row[], lineAt: LineAt): Screen['top'] {
   const lines = (gap < 0 ? all : all.slice(0, gap)).flatMap((line) => line?.key ?? []);
   return { under, at: first.lines.from, lines: lines.slice(0, 200) };
 }
-
-type Virtual = Virtualizer<HTMLElement, Element>;
 
 /** The way the library takes heights along. It reads only the names and the heights. */
 const asMeasured = (heights: Readonly<Record<string, number>> = {}) =>
@@ -251,23 +246,6 @@ function useLeft({
   }, [room, box, virtual, row, heights, column]);
 }
 
-/** Brings a row that somebody has to see to the middle of the screen, once for each. */
-function useGoTo(spot: Spot | null, rows: Rows, virtual: Virtual) {
-  const room = use(RoomContext);
-  const seen = useRef<Spot>(null);
-  useLayoutEffect(() => {
-    const index = room && spot && spot !== seen.current ? rows.indexOf(spot.under, spot.at) : null;
-    if (index === null) return;
-    seen.current = spot;
-    const { start, end } = virtual.measurementsCache[index] ?? { start: 0, end: 0 };
-    const top = virtual.scrollOffset ?? 0;
-    const middle = (start + end) / 2;
-    if (middle < top || middle > top + (virtual.scrollRect?.height ?? 0)) {
-      virtual.scrollToIndex(index, { align: 'center' });
-    }
-  }, [room, spot, rows, virtual]);
-}
-
 /** The names of the rows, which follow the line at the top. They change only with a new answer, never while lines arrive. */
 function useNames(rows: Rows, top: Screen['top'], found: Found | undefined) {
   const [named, setNamed] = useState(() => ({ rows, found, names: nameRows(rows) }));
@@ -277,9 +255,6 @@ function useNames(rows: Rows, top: Screen['top'], found: Found | undefined) {
   setNamed({ rows, found, names });
   return names.nameOf;
 }
-
-const topOf = (room: HTMLElement, box: HTMLElement) =>
-  box.getBoundingClientRect().top - room.getBoundingClientRect().top + room.scrollTop;
 
 /** How much there is between the top of what scrolls and this box. It changes with the size of anything around it. */
 function useAbove(room: HTMLElement | null, box: Laid['box']) {

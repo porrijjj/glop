@@ -1,7 +1,15 @@
 /** The open record beside its list. */
 import { useState } from 'react';
 import type { RecordId } from '#calls/shapes/ids.ts';
-import { NOTHING_INSIDE, toAddress, usePlace, withInside, type Inside, type Place } from '#page/data/address.ts';
+import {
+  NOTHING_INSIDE,
+  placeBeside,
+  toAddress,
+  usePlace,
+  withInside,
+  type Inside,
+  type Place,
+} from '#page/data/address.ts';
 import type { Known } from '#page/data/record.ts';
 import { Icon } from '#page/pieces/icon.tsx';
 import { LinkTo, RecordTitle } from '#page/views/record-title.tsx';
@@ -51,13 +59,14 @@ function Beside({ known }: { known: Known }) {
   const here = usePlace();
   const { id } = known.row;
   // What is chosen inside is only about the record of the address, and stays as it was until that one is here
-  const { on, in: tab, step, sub } = here;
+  const { on, in: tab, step, sub, at } = here;
   const [inside, setInside] = useState<Inside>(NOTHING_INSIDE);
-  if (on === id && (tab !== inside.in || step !== inside.step || sub !== inside.sub)) setInside({ in: tab, step, sub });
+  const isSame = tab === inside.in && step === inside.step && sub === inside.sub && at === inside.at;
+  if (on === id && !isSame) setInside({ in: tab, step, sub, at });
   return (
     <RecordOpen
       {...{ known, inside }}
-      place={`beside/${id}`}
+      place={placeBeside(id)}
       to={(change) => toAddress(withInside({ ...here, ...inside, on: id }, null, change))}
       toOrigin={(to: RecordId) => toAddress({ ...here, on: to, ...NOTHING_INSIDE })}
     />
