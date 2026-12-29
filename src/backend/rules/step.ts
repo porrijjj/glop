@@ -1,6 +1,6 @@
 /** Where one step stands. */
 import { type Unchosen, unchosenFor } from './asked.ts';
-import { addressOf, attachedTo, withoutLinks } from './files.ts';
+import { attachedTo, withoutLinks } from './files.ts';
 import { type GivenFor, isAbout } from './given.ts';
 import { countingProblems } from './counting.ts';
 import { makersOf } from './makers.ts';
@@ -51,10 +51,11 @@ const placeOf = ({ validation, file, where }: Result) => JSON.stringify([validat
 
 /** With what the file it is about is called now. */
 function named(step: Omit<Step, 'stage'>, result: Result): Result {
-  const all = attachedTo(step);
-  if (result.file === undefined || all.some((one) => addressOf(one) === result.file)) return result;
-  const same = withoutLinks(all).find(({ sha256 }) => sha256 !== undefined && sha256 === result.sha256);
-  return same ? { ...result, file: same.path } : result;
+  if (result.file === undefined || result.sha256 === undefined) return result;
+  // Another file can have its name now
+  const same = withoutLinks(attachedTo(step)).filter(({ sha256 }) => sha256 === result.sha256);
+  const [first] = same;
+  return first && !same.some(({ path }) => path === result.file) ? { ...result, file: first.path } : result;
 }
 
 /** A tool looks at everything each time, so only what it said last counts. */
