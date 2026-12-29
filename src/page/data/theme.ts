@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 const NAME = 'glopper:theme';
-const theme = z.enum(['system', 'light', 'dark']);
+export const theme = z.enum(['system', 'light', 'dark']);
 export type Theme = z.infer<typeof theme>;
 export const isTheme = (name: string): name is Theme => theme.safeParse(name).success;
 

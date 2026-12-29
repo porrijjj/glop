@@ -3,15 +3,14 @@ import { useEmoji, USUAL } from '#page/data/emoji.ts';
 import { Button } from '#page/pieces/button.tsx';
 import { Emoji, EmojiButton } from '#page/pieces/emoji.tsx';
 import { drawPicker } from '#page/views/reactions.tsx';
-import { Failed } from './updates.tsx';
 
 export function QuickEmoji() {
-  const { atHand, change, failed } = useEmoji();
+  const { atHand, change } = useEmoji();
   const quick = atHand?.quick ?? [];
   /** One that is in another place already trades with this one, so none is there twice. */
   const put = (at: number, emoji: string) => {
     const from = quick.indexOf(emoji);
-    return change({ quick: quick.map((one, i) => (i === at ? emoji : i === from ? (quick[at] ?? one) : one)) });
+    change({ quick: quick.map((one, i) => (i === at ? emoji : i === from ? (quick[at] ?? one) : one)) });
   };
   const isUsual = quick.every((emoji, i) => emoji === USUAL[i]);
   return (
@@ -35,7 +34,6 @@ export function QuickEmoji() {
           </Button>
         )}
       </div>
-      <Failed why={failed} />
     </div>
   );
 }

@@ -2,10 +2,12 @@
 import { useIsMutating, useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
-import { untilOver, useConnection, whyNot } from './connection.ts';
+import { useKept } from './computer.ts';
+import { useConnection } from './connection.ts';
 import { failureOf, type Doing } from './failure.ts';
+import { usePressed } from './pressed.ts';
 import type { Gives } from './router.ts';
-import { showTheme } from './theme.ts';
+import { showTheme, theme as form, type Theme } from './theme.ts';
 import { askAgain, forgetUpdate } from './updates.ts';
 
 export type Installed = Gives<'installed'>['extensions'][number];
@@ -26,33 +28,30 @@ export function useComputer() {
     // Nothing says when a project comes, goes or is back, or that somebody has changed any of it in another window
     refetchInterval: AGAIN,
   });
-  const theme = data?.theme;
+  const { theme } = useTheme(data);
   useEffect(() => {
     if (theme) showTheme(theme);
   }, [theme]);
   return { data, error };
 }
 
+/** The one somebody has just picked, or else the one that Glopper keeps. */
+function useTheme(known: Gives<'projects'> | undefined) {
+  const { client } = useConnection();
+  const kept = useKept();
+  const { ahead, press } = usePressed({
+    what: ['theme'],
+    form,
+    lost: () => 'Theme could not be saved',
+    save: async (theme) => kept(await client.settings.mutate({ theme })),
+  });
+  return { theme: ahead.at(-1) ?? known?.theme, pick: (theme: Theme) => press(() => theme) };
+}
+
 /** The theme, and which Glopper this is. */
 export function useSettings() {
-  const { ask, queries } = useConnection();
-  const { data } = useQuery(ask.projects.queryOptions({}));
-  const { mutateAsync, error } = useMutation(
-    ask.settings.mutationOptions({
-      onMutate: ({ theme }) => showTheme(theme),
-      onSuccess: async ({ theme }) => {
-        await queries.cancelQueries({ queryKey: ask.projects.queryKey() }); // an answer from before
-        queries.setQueryData(ask.projects.queryKey({}), (known) => known && { ...known, theme });
-      },
-      onError: () => showTheme(data?.theme ?? 'system'),
-    }),
-  );
-  return {
-    theme: data?.theme,
-    version: data?.version,
-    change: untilOver(mutateAsync),
-    failed: error ? whyNot(error) : undefined,
-  };
+  const { data } = useQuery(useConnection().ask.projects.queryOptions({}));
+  return { ...useTheme(data), version: data?.version };
 }
 
 export const useInstalled = (project: ProjectId | undefined) =>
