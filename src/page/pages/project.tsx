@@ -1,21 +1,16 @@
 /** One project, and what it says until that is there. */
-import { useMemo } from 'react';
+import { useMemo, type ComponentProps } from 'react';
 import { useLost } from '#page/data/connection.ts';
 import { ProjectContext, useSetup } from '#page/data/project.ts';
-import type { Gives } from '#page/data/router.ts';
 import { BroughtIcons } from '#page/pieces/icon.tsx';
 import { LostAlone } from './alone.tsx';
 import { Frame } from './frame.tsx';
 import { ProjectComing } from './page-coming.tsx';
 import { ProjectHeader } from './project-header.tsx';
+import { SettingsOver } from './settings.tsx';
 import { Start } from './start.tsx';
 
-type Projects = Gives<'projects'>;
-interface Props {
-  id: Projects['projects'][number]['id'];
-  name: string;
-  you: NonNullable<Projects['you']>;
-}
+type Props = Omit<ComponentProps<typeof ProjectHeader>, 'setup'>;
 
 const NO_ICONS = {};
 
@@ -35,8 +30,9 @@ export function Project({ id, name, you }: Props) {
           <Frame stopped={stopped} />
         </ProjectContext>
       ) : (
-        <ProjectComing {...{ id, name, read }} />
+        <ProjectComing {...{ name, read }} />
       )}
+      <SettingsOver project={id} />
     </BroughtIcons>
   );
 }

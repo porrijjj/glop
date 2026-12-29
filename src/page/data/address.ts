@@ -18,11 +18,12 @@ export const NOTHING_INSIDE = { in: undefined, step: undefined, sub: undefined, 
  * What a popup shows. In the address it is `record/ID?in=…&step=…&sub=…&at=…`, `part/ID/STEP`, `file/PATH` or `settings/TAB`. A file has a
  * record and a step only when nothing else tells it apart from the same file elsewhere.
  */
-export type Link =
+export type Link = LinkInProject | { kind: 'settings'; tab: string };
+
+export type LinkInProject =
   | ({ kind: 'record'; record: RecordId } & Inside)
   | { kind: 'part'; record: RecordId; step: StepId }
-  | { kind: 'file'; path: Path; record?: RecordId | undefined; step?: StepId | undefined }
-  | { kind: 'settings'; tab: string };
+  | { kind: 'file'; path: Path; record?: RecordId | undefined; step?: StepId | undefined };
 
 export interface Place extends Inside {
   page?: string | undefined;
@@ -181,6 +182,9 @@ export function useOver(): readonly Link[] {
   const hash = useSyncExternalStore(listen, wholeHash);
   return useMemo(() => readPlace(hash).over ?? [], [hash]);
 }
+
+/** Those that show something of the project. Settings needs none, so it stands by itself. */
+export const inProject = (links: readonly Link[]) => links.filter((link) => link.kind !== 'settings');
 
 /** Where Settings opens at one of its tabs, over whatever is open now. */
 export function settingsAt(tab: string): string {

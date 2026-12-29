@@ -11,7 +11,7 @@ type FileLink = Extract<Link, { kind: 'file' }>;
 
 /** All the room there is, for whatever is something to look at. */
 export const LARGE = 'popup-large';
-export const sizes: Readonly<Record<NonNullable<FileType['popup']>, string>> = {
+const sizes: Readonly<Record<NonNullable<FileType['popup']>, string>> = {
   text: 'popup-column',
   low: 'popup-low',
 };
