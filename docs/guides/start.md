@@ -39,7 +39,7 @@ An agent user represents a role with its own instructions (such as Reviewer or W
 
 - **Make or change an asset, or other work with stages:** `glopper guide making`
 - **Review it:** `glopper guide reviewing`
-- **Work on a specific type:** its extension's guide. The list below names the ones on this computer.
+- **Work on a specific type:** the guides of its extension that fit your work. The list below names the ones on this computer and when to read each.
 
 A task about anything else needs no other guide.
 
@@ -67,4 +67,4 @@ A task about anything else needs no other guide.
 
 ## Writing extensions
 
-Run `glopper guide extending` to learn how to write an extension with your own types, validations, tools, or guide.
+Run `glopper guide extending` to learn how to write an extension with your own types, validations, tools, or guides.
