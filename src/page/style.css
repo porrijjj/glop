@@ -292,6 +292,14 @@
   height: var(--drawn);
   vertical-align: round((1cap - var(--drawn)) / 2, var(--pixel));
 }
+
+/* What is still there while something else is on its way, with its main words as quiet as small facts. They can still be read. */
+@utility pale {
+  --color-ink: var(--color-soft);
+  --color-firm: var(--color-soft);
+  color: var(--color-ink);
+}
+
 /* An emoji fills the place of an icon. Fonts draw it a quarter wider than their size says. */
 @utility emoji {
   display: inline-grid;

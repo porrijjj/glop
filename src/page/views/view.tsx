@@ -1,14 +1,14 @@
 /** A tab: its toolbar, and its records in the view it is in. */
 import type { ComponentProps, ReactNode } from 'react';
 import { NOTHING_INSIDE, readPlace, toAddress, usePlace } from '#page/data/address.ts';
-import { memory, useMemory } from '#page/data/memory.ts';
-import { useViews, type View as Known } from '#page/data/views.ts';
 import { Beside } from './beside.tsx';
-import { DrawnAlone, DrawnView } from './drawn-view.tsx';
+import { DrawnView } from './drawn-view.tsx';
 import { Empty, InPlaceOf, isEmpty } from './empty.tsx';
 import { useWidth } from './lay-out.ts';
 import { Toolbar } from './toolbar.tsx';
+import { useChosen } from './chosen-view.ts';
 import type { GivenView } from './view-code.ts';
+import { ShapeComing } from './view-coming.tsx';
 
 type Open = NonNullable<GivenView['open']>;
 
@@ -21,22 +21,6 @@ interface Props extends Pick<GivenView, 'list' | 'place' | 'keeps'> {
 
 const NO_OPTIONS = {};
 
-/** A tab with a view that shows no records, so nothing else is in it. */
-export function ViewAlone({
-  view,
-  tab: { name, options = NO_OPTIONS },
-}: {
-  view: Known;
-  tab: Pick<Props['tab'], 'name' | 'options'>;
-}) {
-  const [width, ref] = useWidth();
-  return (
-    <div ref={ref} className="flex min-h-0 flex-1 flex-col">
-      {width !== null && <DrawnAlone {...{ view, name, width, options }} />}
-    </div>
-  );
-}
-
 /** From how wide on there is room for a record beside a view. */
 const WIDE = 821;
 
@@ -46,10 +30,8 @@ export function View({ place, keeps, tab, list, offers, beside }: Props) {
   const { found } = list;
   const [width, ref] = useWidth();
   const { on } = usePlace();
-  const [, setView] = useMemory(memory.view, keeps);
-  const views = useViews(tab.views);
-  const view = views.find(({ id }) => id === found.asked.view) ?? views.find(({ id }) => id === tab.first);
-  if (!view) return null;
+  const { views, view, next, isShape, isPale, setView } = useChosen(list, { tab, keeps });
+  if (!view || !next) return null;
   const isNarrow = width !== null && width < WIDE;
   const isBeside = view.opens === 'beside' && beside !== undefined;
   const onView = (to: string) => {
@@ -69,17 +51,23 @@ export function View({ place, keeps, tab, list, offers, beside }: Props) {
   return (
     <div ref={ref} className="flex min-h-0 flex-1 flex-col">
       {!(isBeside && isNarrow && on !== undefined) && (
-        <Toolbar {...{ place, keeps, found, offers, views, view, onView }} />
+        <Toolbar {...{ place, keeps, found, offers, views, onView }} view={next} />
       )}
-      {width !== null && isBeside && (
-        <Beside
-          {...{ list, name, isNarrow }}
-          beside={(record) => beside(record, isNarrow ? { href: withoutOpen(), name } : null)}
-        >
-          {(open, room) => empty ?? drawn(room, open)}
-        </Beside>
+      {width !== null && isShape && <ShapeComing view={view} width={width} />}
+      {width !== null && !isShape && (
+        <div aria-busy={isPale || undefined} className={`contents ${isPale ? 'pale' : ''}`}>
+          {isBeside ? (
+            <Beside
+              {...{ list, name, isNarrow }}
+              beside={(record) => beside(record, isNarrow ? { href: withoutOpen(), name } : null)}
+            >
+              {(open, room) => empty ?? drawn(room, open)}
+            </Beside>
+          ) : (
+            (empty ?? drawn(width))
+          )}
+        </div>
       )}
-      {width !== null && !isBeside && (empty ?? drawn(width))}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 /** What is in a tab. */
 import type { Setup } from '#page/data/project.ts';
 import { useViews } from '#page/data/views.ts';
-import { ViewAlone } from '#page/views/view.tsx';
+import { ViewAlone } from '#page/views/view-alone.tsx';
 import { RecordBeside } from './record-beside.tsx';
 import { RecordsIn } from './records-in.tsx';
 
