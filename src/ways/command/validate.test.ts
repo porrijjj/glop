@@ -1,0 +1,128 @@
+/** Tools that decide by themselves, started for real. */
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { bakery, EXTENSION, findsWith, INSTALLED, newProject, put, remove } from '#backend/calls/sample.ts';
+import { command } from '#ways/command.ts';
+import { watch } from '#ways/watch.ts';
+
+/** Does what the file says that it is asked about. */
+const TOOL = `
+import { readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+const { validation, files } = JSON.parse(readFileSync(process.argv.at(-1), 'utf8'));
+const said = files.map(({ path }) => readFileSync(path, 'utf8'));
+if (said.includes('crash')) { console.error('No oven'); process.exit(3); }
+const tell = (results) => writeFileSync('answer.json', JSON.stringify({ results }));
+writeFileSync('seen.txt', validation);
+if (said.includes('elsewhere')) {
+  symlinkSync(dirname(files[0].path), 'out', 'junction');
+  tell([{ outcome: 'pass', finding: 'Golden', evidence: ['out/pie.txt'] }]);
+} else if (said.includes('mumble')) tell([{ outcome: 'open', finding: 'Hm' }]);
+else if (said.includes('burnt'))
+  tell(files.map(({ name }) => ({ file: name, outcome: 'fail', finding: 'Black', evidence: ['seen.txt'] })));
+else if (!said.includes('silent')) tell([{ outcome: 'pass', finding: 'Golden' }]);
+`;
+const [bake] = EXTENSION.stages;
+const [cake] = EXTENSION.types;
+const [mixer] = EXTENSION.tools;
+const [taste] = EXTENSION.validations;
+const oven = { ...mixer, id: 'oven', name: 'Oven', run: ['./oven.mjs'], validate: ['./oven.mjs'] };
+const byTool = { ...taste, on: ['whole'], method: 'automatic', tools: ['oven'] };
+
+let project: ReturnType<typeof bakery>;
+let [home, folder] = ['', ''];
+let told: string[] = [];
+beforeEach(() => {
+  [home, folder] = [newProject(), newProject()];
+  told = [];
+  finds = findsWith(folder, {
+    stages: [bake],
+    types: [{ ...cake, stages: ['bake'], optional: undefined }],
+    tools: [oven],
+    validations: [
+      { ...byTool, id: 'colour', name: 'Colour' },
+      { ...byTool, id: 'crust', name: 'Crust', proves: 'It holds.' },
+    ],
+  });
+  project = bakery(finds);
+  writeFileSync(join(folder, 'oven.mjs'), TOOL);
+});
+afterEach(() => {
+  project.end();
+  [home, folder].forEach(remove);
+});
+
+let finds = INSTALLED;
+const nothing = () => Promise.reject(new Error('Nothing here needs that'));
+const terminal = {
+  env: { GLOPPER_BY: 'ann' },
+  input: () => '',
+  tell: (line: string) => told.push(line),
+  get: nothing,
+  run: nothing,
+  /** An extension would bring what runs it. */
+  watch: (program: string, args: readonly string[], options: Parameters<typeof watch>[2]) =>
+    watch(process.execPath, [program, ...args], options),
+  guides: '',
+  own: [],
+  programs: { page: '', start: () => Promise.resolve(), browse: () => Promise.resolve(false) },
+};
+const run = (...argv: string[]) => command(argv, { ...terminal, folder: project.root, home }, finds);
+const step = async () => (await project.asking.show({ name: 'Pie' })).workflow?.steps[0];
+const outcomes = async () => (await step())?.validations.map(({ outcome }) => outcome);
+const revisionNow = async () => (await step())?.revision ?? '';
+
+async function attach(said: string) {
+  put(project.root, 'art/pie/pie.txt', said);
+  await project.asking.attach({ name: 'Pie', files: ['art/pie/pie.txt'], by: 'ann' });
+}
+async function newPie(said: string) {
+  await project.asking.add({ type: 'asset', assetType: 'cake', name: 'Pie', folder: 'art/pie', by: 'ann' });
+  await attach(said);
+}
+
+test('a tool decides before anybody asks for a review, and nobody can type that', async () => {
+  await newPie('golden');
+  const revision = await revisionNow();
+  const typed = { name: 'Pie', revision, validation: 'colour', outcome: 'pass', finding: 'Fine', by: 'Theo' } as const;
+  await expect(project.asking.result(typed)).rejects.toThrow('glopper validate');
+  await project.asking.move({ name: 'Pie', status: 'in review', by: 'ann' });
+  const done = { name: 'Pie', revision, status: 'done', note: 'Good', by: 'Theo', userType: 'person' } as const;
+  await expect(project.asking.move(done)).rejects.toThrow('Run glopper validate');
+
+  const { isFine, text } = await run('validate', 'Pie');
+  expect(text).toContain('Colour, pass: Golden');
+  expect(isFine).toBe(true);
+  expect(told.filter((line) => line.startsWith('Running'))).toHaveLength(2);
+  expect((await run('validate', 'Pie')).text).toContain('already has a result'); // so nothing runs again
+  expect(told.filter((line) => line.startsWith('Running'))).toHaveLength(2);
+
+  await project.asking.move(done);
+  writeFileSync(join(folder, 'oven.mjs'), TOOL.replaceAll("'pass'", "'fail'"));
+  expect((await run('validate', 'Pie', 'colour', '--stage', 'bake')).text).toContain('Colour, fail');
+  expect((await step())?.workflowProgress).toBe('done');
+});
+
+test('no answer is no result, whatever was wrong, and keeps no other tool from running', async () => {
+  await newPie('crash');
+  const { isFine, text } = await run('validate', 'Pie');
+  expect(isFine).toBe(false);
+  expect(text.match(/Oven exited with code 3\n\s+No oven/gu)).toHaveLength(2);
+  for (const said of ['silent', 'mumble', 'elsewhere']) {
+    await attach(said);
+    expect((await run('validate', 'Pie')).isFine).toBe(false);
+  }
+  expect(await outcomes()).toEqual([undefined, undefined]);
+  // What a tool only links to stays where it is
+  expect(readFileSync(join(project.root, 'art/pie/pie.txt'), 'utf8')).toBe('elsewhere');
+});
+
+test('a tool that somebody fixed takes back all that it said before', async () => {
+  await newPie('burnt');
+  await run('validate', 'Pie', 'colour');
+  expect(await outcomes()).toEqual(['fail', undefined]);
+  writeFileSync(join(folder, 'oven.mjs'), TOOL.replace("includes('burnt')", "includes('black')"));
+  await run('validate', 'Pie', 'colour');
+  expect(await outcomes()).toEqual(['pass', undefined]);
+});

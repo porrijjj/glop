@@ -24,6 +24,7 @@ const typed = {
   tell: () => {},
   get: () => Promise.reject(new Error('Nothing here needs the internet')),
   run: () => Promise.reject(new Error('Nothing here starts a program')),
+  watch: () => Promise.reject(new Error('Nothing here starts a program')),
   programs,
   guides: '',
   own: [],

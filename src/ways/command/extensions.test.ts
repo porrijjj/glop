@@ -9,7 +9,6 @@ import { command } from '#ways/command.ts';
 
 const REPO = 'https://github.com/bakers/pies';
 const [OLD, NEW] = ['a'.repeat(40), 'b'.repeat(40)];
-
 let project: ReturnType<typeof bakery>;
 let [home, folder] = ['', ''];
 let told: string[] = [];
@@ -45,6 +44,7 @@ const terminal = {
   tell: (line: string) => told.push(line),
   get,
   run: starts,
+  watch: () => Promise.reject(new Error('Not here')),
   programs,
   guides: '',
   own: [],

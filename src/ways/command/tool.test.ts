@@ -62,6 +62,7 @@ const terminal = {
     started.push({ words: [basename(program), ...args], folder: options.folder });
     return Promise.resolve(code);
   },
+  watch: () => Promise.reject(new Error('Nothing here decides a validation')),
   guides: '',
   own: [],
   programs: { page: '', start: () => Promise.resolve(), browse: () => Promise.resolve(false) },
