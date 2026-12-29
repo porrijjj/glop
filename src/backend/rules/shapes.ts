@@ -7,6 +7,7 @@ import type { Filter } from './definitions.ts';
 import type { GivenFor, Looked, RuledBy } from './given.ts';
 import type { Named } from './lists.ts';
 import type { Made } from './makers.ts';
+import type { Origin } from './origin.ts';
 import type { StatusOfStep } from './progress.ts';
 import type { Sentence } from './sentence.ts';
 
@@ -19,25 +20,6 @@ export interface Who {
   readonly info?: Readonly<Record<string, string>>;
 }
 
-/** What went into a file, or a tool that made it. With a path it is another file of the same list. */
-interface Origin {
-  readonly name?: string;
-  readonly link?: string;
-  readonly path?: string;
-  readonly author?: string;
-  readonly version?: string;
-  /** Whether it was edited before it went into the file. */
-  readonly changed?: boolean;
-  /** The page it was really downloaded from, when that isn't the author's own. */
-  readonly via?: string;
-  readonly note?: string;
-  readonly license?: {
-    readonly name: string;
-    readonly link?: string;
-    readonly copy?: string;
-    readonly credit?: string;
-  };
-}
 interface Known {
   readonly name?: string;
   readonly note?: string;
@@ -155,6 +137,8 @@ export interface Validation extends Fitting {
 export interface Tool extends Fitting {
   readonly use: string;
   readonly args?: string;
+  /** What starts it when it has to decide a validation. Without it, somebody runs it and records what it says. */
+  readonly validate?: readonly string[];
 }
 
 interface Approval {
@@ -208,6 +192,8 @@ export interface Result extends Looked {
   readonly finding: string;
   readonly who?: Who;
   readonly evidence?: readonly (Fixed & { readonly against?: string })[];
+  /** What decided it, when Glopper ran it. All that it said at once has the same run. Without one somebody recorded it. */
+  readonly tool?: { readonly id: string; readonly version: string; readonly run: string };
   readonly data?: Data;
 }
 /** What somebody set, and all that they said with it. */

@@ -32,6 +32,10 @@ export const looksAtStep = (validations: readonly Validation[]): boolean =>
 export const toolsFor = (type: StagedType, work: StagedWork, step: Step): Tool[] =>
   type.tools.filter((tool) => suits(tool, work, step));
 
+/** The tool that decides a validation by itself. None while it can't answer yet, so that somebody has to say what it found. */
+export const deciding = ({ method, tools: named = [] }: Validation, tools: readonly Tool[]): Tool | undefined =>
+  method === 'automatic' ? tools.find(({ id, validate }) => validate !== undefined && named.includes(id)) : undefined;
+
 /** Those of a validation that applies. The others stay in the file, unused. */
 export const resultsFor = (validations: readonly Validation[], results: readonly Result[]): Result[] =>
   results.filter((result) => validations.some(({ id }) => id === result.validation));
@@ -47,27 +51,29 @@ export const outcomeOf = ({ id }: Pick<Validation, 'id'>, results: readonly Resu
 
 /** What a reviewer has to deal with first. */
 export interface Unsettled {
-  /** The required ones that need a result. One can be about the whole step, or each main file has its own. */
+  /** The required ones that need a result. */
   readonly lacking: readonly Validation[];
   readonly failed: readonly Validation[];
   /** The required ones, and also the others for a type where nobody approves a step with one. */
   readonly open: readonly Validation[];
 }
 
+/** Whether a validation still needs a result. One result can be about the whole step, or each main file has its own. */
+export function lacksResult({ id }: Validation, { files = [] }: Step, results: readonly Result[]): boolean {
+  const about = new Set(results.filter(({ validation }) => validation === id).map(({ file }) => file));
+  return !about.has(undefined) && (about.size === 0 || !files.map(addressOf).every((file) => about.has(file)));
+}
+
 /** `results` are those that count now. */
 export function unsettledIn(
   { approval }: Pick<StagedType, 'approval'>,
   validations: readonly Validation[],
-  { files = [] }: Step,
+  step: Step,
   results: readonly Result[],
 ): Unsettled {
   const required = validations.filter((one) => one.required);
-  const isWithout = ({ id }: Validation) => {
-    const about = new Set(results.filter(({ validation }) => validation === id).map(({ file }) => file));
-    return !about.has(undefined) && (about.size === 0 || !files.map(addressOf).every((file) => about.has(file)));
-  };
   return {
-    lacking: required.filter(isWithout),
+    lacking: required.filter((one) => lacksResult(one, step, results)),
     failed: required.filter((one) => outcomeOf(one, results) === 'fail'),
     open: validations.filter(
       (one) => (one.required || approval.open_results === 'block') && outcomeOf(one, results) === 'open',

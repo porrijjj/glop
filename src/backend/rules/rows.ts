@@ -4,6 +4,7 @@ import { asksIn } from './filters.ts';
 import { byCharacter, idsOf, joined, orUse } from './lists.ts';
 import type { Extension, Tool, Validation } from './shapes.ts';
 import { recordsIn } from './staged-type.ts';
+import { deciding } from './validations.ts';
 
 /** What a filter asks for to find what has no choice at all. */
 const NONE = '';
@@ -67,9 +68,10 @@ function unusableIn(extension: Extension, { name, types, stages, filter }: Valid
 }
 
 /** How it is decided, with the tools for that by their names. */
-export const methodOf = ({ method, tools: named = [] }: Validation, tools: readonly Tool[]) => ({
-  method,
-  tools: tools.filter(({ id }) => named.includes(id)).map(({ id, name }) => ({ id, name })),
+export const methodOf = (validation: Validation, tools: readonly Tool[]) => ({
+  method: validation.method,
+  tools: tools.filter(({ id }) => (validation.tools ?? []).includes(id)).map(({ id, name }) => ({ id, name })),
+  ...(deciding(validation, tools) && { runs: true as const }),
 });
 
 /** Every stage of every type that it is for. */

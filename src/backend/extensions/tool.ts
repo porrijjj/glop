@@ -30,7 +30,8 @@ export function toolCalled(all: readonly InstalledExtension[], called: string) {
 
 /** Somebody who works on an extension can use the rest of it while one of its tools is wrong. */
 export function toolProblems({ forWork: own, prepare }: InstalledExtension, tool: ForWork['tools'][number]): string[] {
-  const runs = [...prepare, tool].flatMap(({ run }) =>
+  const all = [...prepare.map(({ run }) => run), tool.run, ...(tool.validate ? [tool.validate] : [])];
+  const runs = all.flatMap((run) =>
     (command.safeParse(run).error?.issues ?? []).map(({ message }) => `${run.join(' ')}: ${message}`),
   );
   return own ? runs.concat(rowProblems(own, tool)) : runs;

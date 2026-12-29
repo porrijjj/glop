@@ -23,6 +23,7 @@ import {
   text,
   valueOfRecord,
   valueThen,
+  version,
   who,
   word,
 } from './pieces.ts';
@@ -227,6 +228,11 @@ export const stagedEvent = saved(
       sha256: hash.exactOptional(),
       where: text.exactOptional(),
       evidence: z.array(evidence).min(1).readonly().exactOptional(),
+      /**
+       * The tool that decided it, and the version of its extension. Only Glopper says that, after it ran the tool itself. All
+       * that it said at once has the same run, and takes the place of what it said before.
+       */
+      tool: z.strictObject({ id: word, version, run: id }).exactOptional(),
       data: anything.exactOptional(),
     }),
     commentOnStaged,

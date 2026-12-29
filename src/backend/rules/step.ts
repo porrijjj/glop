@@ -59,9 +59,18 @@ function named(step: Omit<Step, 'stage'>, result: Result): Result {
   return same ? { ...result, file: same.path } : result;
 }
 
+/** A tool looks at everything each time, so only what it said last counts. */
+function ofLastRun(results: readonly Result[]): Result[] {
+  const last = new Map(results.map(({ validation, tool }) => [validation, tool?.run]));
+  return results.filter(({ validation, tool }) => {
+    const run = last.get(validation);
+    return run === undefined || tool?.run === run;
+  });
+}
+
 /** The last one about each, of those who looked at this. */
 export function resultsAbout(step: Omit<Step, 'stage'>, given: GivenFor): Result[] {
-  const about = (step.results ?? []).filter((one) => isAbout(one, given)).map((one) => named(step, one));
+  const about = ofLastRun((step.results ?? []).filter((one) => isAbout(one, given))).map((one) => named(step, one));
   return [...new Map(about.map((one) => [placeOf(one), one])).values()];
 }
 

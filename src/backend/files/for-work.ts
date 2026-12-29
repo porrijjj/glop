@@ -77,6 +77,8 @@ const tool = z.strictObject({
   ...fits,
   use: text,
   run: command,
+  /** What starts it when it has to decide an automatic validation, with a question after it. Without it, it can't answer. */
+  validate: command.exactOptional(),
   /** What to write after its ID, for whoever starts it. */
   args: text.exactOptional(),
 });
