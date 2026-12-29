@@ -4,6 +4,9 @@ import { does, EXAMPLE, glopperWith, project, Refused } from '#page/testing/glop
 import { soon } from '#page/testing/soon.ts';
 import { openPage } from './open.tsx';
 
+// The box with looks is for a real browser, and would stay for the files after this one
+vi.mock('#page/pieces/editor/open.ts', () => Promise.reject(new Error('not here')));
+
 const ends: (() => void)[] = [];
 let calls = '';
 let stop = () => {};
