@@ -25,7 +25,7 @@ export function List({ glopper: { ready, coming, why }, extensions }: ListProps)
   const going = useUpdates();
   const isRunning = useUpdatingAll();
   const newest = ready ?? coming;
-  const isAlone = extensions.length === (newest ? 0 : 1); // then the button says how far it is
+  const isAlone = extensions.length === (newest ? 0 : 1); // then the button says that it goes on
   return (
     <Entries>
       {newest && (
@@ -84,10 +84,10 @@ export function Foot({
       {canUpdate && !isOnlyGlopper && (
         <Button
           look="main"
-          off={isUpdating}
+          going={isUpdating}
           onClick={() => (only ? update(only) : updateAll({ extensions: able, restarts }))}
         >
-          {isUpdating ? UPDATING : only ? (isAlone ? 'Update' : `Update ${only.name}`) : 'Update all'}
+          {only ? (isAlone ? 'Update' : `Update ${only.name}`) : 'Update all'}
         </Button>
       )}
     </div>

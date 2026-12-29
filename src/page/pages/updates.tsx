@@ -12,8 +12,8 @@ export function UpdateGlopper() {
   const isRunning = useUpdatingAll();
   const updateAll = useUpdateAll();
   return (
-    <Button look="main" off={isRunning} onClick={() => updateAll({ extensions: [], restarts: true })}>
-      {isRunning ? UPDATING : 'Restart to update'}
+    <Button look="main" going={isRunning} onClick={() => updateAll({ extensions: [], restarts: true })}>
+      Restart to update
     </Button>
   );
 }

@@ -4,7 +4,6 @@ import { useAddingLibrary, useFound } from '#page/data/adding-library.ts';
 import { Button } from '#page/pieces/button.tsx';
 import { Panel, useOpen } from '#page/pieces/panel.tsx';
 import { SkeletonLine, Skeleton } from '#page/pieces/skeleton.tsx';
-import { deedOf } from './extension-rows.tsx';
 import { Failed } from './updates.tsx';
 import { Retry } from './with-retry.tsx';
 
@@ -111,7 +110,7 @@ function Form({ adding }: { adding: ReturnType<typeof useAddingLibrary> }) {
             if (found && !adding.isAdding) adding.add({ address, seen: found.seen });
           }}
         >
-          {adding.isAdding ? deedOf.add.running : ADD}
+          {ADD}
         </Button>
       </span>
     </form>

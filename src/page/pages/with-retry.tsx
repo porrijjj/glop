@@ -16,7 +16,7 @@ const toField = handsFocusTo((around) => around.closest('[popover], dialog')?.qu
 export const Retry = ({ isRetrying, onRetry }: RetryProps) => (
   <span ref={toField}>
     <Button going={isRetrying} onClick={onRetry}>
-      {isRetrying ? 'Retrying…' : 'Retry'}
+      Retry
     </Button>
   </span>
 );

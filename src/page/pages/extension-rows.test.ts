@@ -6,7 +6,7 @@ import { deedOf, standingOf } from './extension-rows.tsx';
 const nothing = () => {};
 const repo = 'https://github.com/bakers/pies';
 const deeds: Deed[] = [
-  { does: 'update', name: 'Update to 2.0.0', running: '', onChoose: nothing },
+  { does: 'update', name: 'Update to 2.0.0', onChoose: nothing },
   { ...deedOf.add, onChoose: nothing },
 ];
 const why = 'Pies 2.0.0 needs Glopper 900.0.0 or newer';
