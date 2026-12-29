@@ -1,13 +1,13 @@
 /** The one file of a step, which fills its stage. */
-import { useEffect, useRef } from 'react';
 import type { File } from '#calls/shapes/files.ts';
 import type { RecordId } from '#calls/shapes/ids.ts';
 import { useFile } from '#page/data/file.ts';
 import { memory, useMemory } from '#page/data/memory.ts';
-import { Either } from '#page/pieces/either.tsx';
 import { Says } from '#page/pieces/says.tsx';
 import { madeFor, mainOf, type Step } from '#page/views/steps.ts';
 import { FileIn } from './file-in.tsx';
+import { isAtTwo, Moment } from './file-moment.tsx';
+import { NoAnswer } from './no-answer.tsx';
 import { useKept } from '#page/views/file-kept.ts';
 
 interface Props {
@@ -38,43 +38,6 @@ function Filled({ file: { path }, record, step, place, above, tools }: FilledPro
   const own = `${place}/${path}`;
   const kept = useKept(place, own);
   if (error) return <Says alone>This file is no longer available.</Says>;
-  return data ? <FileIn corner place={own} known={data} {...{ kept, above, tools }} /> : null;
-}
-
-/** Its maker's own file and the one that was handed in are the same thing at two moments, so you see one and can switch. */
-export const isAtTwo = ({ live, files }: Step) => live.length > 0 && files.length > 0;
-
-/** Somebody has just used one. It goes with the file it was above, so the next one has the focus instead. */
-let hasTurned = false;
-
-interface MomentProps {
-  isWorking: boolean;
-  onTurn: (isWorking: boolean) => void;
-}
-
-export function Moment({ isWorking, onTurn }: MomentProps) {
-  const around = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (!hasTurned) return;
-    hasTurned = false;
-    around.current?.querySelector<HTMLElement>('[aria-pressed=true]')?.focus({ preventScroll: true });
-  }, []);
-  return (
-    <span ref={around} className="flex">
-      <Either
-        label="File version"
-        options={[
-          { id: 'working', name: 'Working' },
-          { id: 'handed-in', name: 'Handed in' },
-        ]}
-        picked={isWorking ? 'working' : 'handed-in'}
-        onPick={(id) => {
-          const toWorking = id === 'working';
-          if (toWorking === isWorking) return;
-          hasTurned = true;
-          onTurn(toWorking);
-        }}
-      />
-    </span>
-  );
+  if (!data) return <NoAnswer isPicture />;
+  return <FileIn corner place={own} known={data} {...{ kept, above, tools }} />;
 }

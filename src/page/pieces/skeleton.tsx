@@ -69,6 +69,15 @@ export const SkeletonLine = ({ length = 'usual' }: { length?: keyof typeof lengt
   </span>
 );
 
+/** A few of them, where nobody knows yet what comes. */
+export const LinesComing = () => (
+  <Skeleton>
+    <SkeletonLine length="whole" />
+    <SkeletonLine length="whole" />
+    <SkeletonLine length="long" />
+  </Skeleton>
+);
+
 /** The title of a `Section`, which is only as wide as its words. */
 export const SkeletonTitle = () => (
   <span className="block w-menu">

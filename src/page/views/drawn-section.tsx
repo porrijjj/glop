@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from 'react';
 import { Guarded } from '#page/pieces/guarded.ts';
 import { SaysInMiddle } from '#page/pieces/middle.tsx';
 import { Says } from '#page/pieces/says.tsx';
+import { LinesComing } from '#page/pieces/skeleton.tsx';
 import { Brought } from '#page/viewer/brought.tsx';
 import { tellFailure } from '#page/viewer/failures.ts';
 import { valueOf } from './facts.tsx';
@@ -55,7 +56,7 @@ function Watched({ section, given, place, what, failed }: Props & { what: 'secti
     >
       {own && <own.Code {...given} place={place} />}
       {drawn && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<LinesComing />}>
           <Brought drawn={drawn} given={given} />
         </Suspense>
       )}

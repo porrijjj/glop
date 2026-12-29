@@ -5,7 +5,7 @@ import { useRecord } from '#page/data/record.ts';
 import { Ahead } from '#page/views/ahead.tsx';
 import { StepStatus } from '#page/views/step-status.tsx';
 import { mainOf } from '#page/views/steps.ts';
-import { isAtTwo, Moment } from './step-file.tsx';
+import { isAtTwo, Moment } from './file-moment.tsx';
 
 /** With another file in place of the open one, which is no step back or forward. */
 const turnTo = (here: Place, path: NonNullable<ReturnType<typeof mainOf>>['path']) =>
