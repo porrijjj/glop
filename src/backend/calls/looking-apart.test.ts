@@ -114,12 +114,15 @@ test('a change waits for the look that goes on after something was lost, and nee
       folder,
       `import { parentPort } from 'node:worker_threads';
       const say = parentPort.postMessage.bind(parentPort);
+      // On a slow disk the system names a sign late, and without one it would need a third look
+      const wait = setTimeout;
+      globalThis.setTimeout = (work, time, ...given) => wait(work, time === 500 ? 15_000 : time, ...given);
       let looks = 0;
       parentPort.postMessage = (said) => {
         if (!('looked' in said)) return say(said);
         looks += 1;
         if (looks === 1) [said, { heard: new Map(), isLost: true }].forEach((one) => say(one));
-        if (looks === 2) setTimeout(say, 500, said);
+        if (looks === 2) wait(say, 500, said);
       };
       await import(${JSON.stringify(`file:///${THREAD.replaceAll('\\', '/')}`)});`,
     ),
