@@ -69,7 +69,7 @@ test('a section of an extension stands among those of Glopper, and only says whi
     { id: 'problems' },
     { id: 'description' },
     { id: 'flags/signals', types: ['task'], properties: ['priority'], drawn: { by: 'flags' } },
-    { id: 'instructions' },
+    { id: 'open-work' },
   ]);
 });
 
