@@ -4,6 +4,11 @@ import { type Difference, isSame } from './given.ts';
 /** What somebody can set. */
 export const STATUSES = ['to do', 'in progress', 'in review', 'needs changes', 'done'] as const;
 export type StatusOfStep = (typeof STATUSES)[number];
+/**
+ * The way out of everything that can be wrong with what a step has, since its files can't change while it is In review. So
+ * somebody can set these also while nobody knows where it stands.
+ */
+export const ALWAYS: readonly StatusOfStep[] = ['to do', 'in progress'];
 /** What a stage without a review has of them. */
 export const WITHOUT_REVIEW: readonly StatusOfStep[] = ['to do', 'in progress', 'done'];
 

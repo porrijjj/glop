@@ -186,3 +186,19 @@ test('a review that waits for an earlier step says that it comes back, and does'
   await make('sketch', 'Fox with a tail');
   expect(await progress()).toMatchObject({ shape: 'in review' });
 });
+
+test('a stage that holds one file now lets go of a step In review with two', async () => {
+  const { name, root, asking, working } = await newFox();
+  const sketch = { name, stage: 'sketch', by: 'ann' };
+  const files = ['art/fox/front.txt', 'art/fox/side.txt'];
+  for (const file of files) put(root, file, file);
+  await working.send(sketch, files);
+
+  const updated = updatedTo(root, { stages: SAYS.stages.map((one) => Object.assign({}, one, { holds: 'one' })) });
+  const detaching = { ...sketch, files: ['side.txt'] };
+  await expect(updated.detach(detaching)).rejects.toThrow('is In review, so its files');
+  await expect(updated.move({ ...sketch, status: 'done', ...THEO })).rejects.toThrow('Correct this first in Fox');
+  await updated.move({ ...sketch, status: 'in progress' });
+  expect((await updated.detach(detaching)).removed).toEqual(files.slice(1));
+  expect(await new Working(asking).progress(name)).toMatchObject({ 1: 'shape: waiting', 2: 'sketch: in progress' });
+});

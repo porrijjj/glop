@@ -4,7 +4,6 @@ import { Refused } from '#backend/cache/refused.ts';
 import { type CurrentStaged, currentStaged } from '#backend/files/current.ts';
 import { keyOf, withMissing } from '#backend/rules/plan.ts';
 import type { StagedType } from '#backend/rules/shapes.ts';
-import { workflowOf } from '#backend/rules/steps.ts';
 import { stagedCalled } from './changeable.ts';
 import { type ExtensionHere, extensionFor, notFit } from './checked.ts';
 import { nameOf } from './signed.ts';
@@ -69,17 +68,6 @@ function withSteps(now: Now, { saved, here, type, current }: Current): StagedHer
 /** Its steps by their keys, also those without a line of their own yet. */
 export const planned = ({ type, work }: StagedHere): Map<string, Step> =>
   new Map(withMissing(type, work).steps.map((step) => [keyOf(step), step]));
-
-/** Where a step stands, also an optional one that begins only now. Refuses while something is wrong with the record. */
-export function standingAt({ setup }: Now, own: StagedHere, step: Step) {
-  const { stands, type, work, saved, ever } = own;
-  if (!stands) throw notFit(own, (why) => `Correct this first in ${saved.text.name}: ${why}`);
-  const key = keyOf(step);
-  const begun = () => workflowOf(type, { ...work, steps: [...work.steps, step] }, setup.users, ever.paths);
-  const found = stands.get(key) ?? begun().get(key);
-  if (!found) throw new Error(`${key} stands nowhere`);
-  return found;
-}
 
 /** What people call a step, such as "Base, Bake". */
 export function titleOf({ here, work }: Pick<StagedHere, 'here' | 'work'>, { stage, part }: Step): string {

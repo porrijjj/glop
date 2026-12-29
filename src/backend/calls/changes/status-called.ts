@@ -12,13 +12,15 @@ import { refuseLostNote } from './with-note.ts';
 
 type Takes = TakesOf<'move'>;
 
-export interface Setting extends Pick<GivenStatus, 'overridden'> {
-  readonly found: StepWorkflow;
+interface Named {
   readonly to: StatusOfStep;
   /** What that is called. */
   readonly name: string;
   /** Whether it says what somebody thinks of the files. */
   readonly isReview: boolean;
+}
+export interface Setting extends Named, Pick<GivenStatus, 'overridden'> {
+  readonly found: StepWorkflow;
 }
 
 /** What only a reviewer can say. */
@@ -40,15 +42,19 @@ function isThere(to: StatusOfStep, { step, given, workflowProgress }: StepWorkfl
   return to !== 'done' || workflowProgress === 'done' || workflowProgress === 'waiting';
 }
 
-/** None when the step has it already. */
-export function statusCalled(own: StepHere, found: StepWorkflow, takes: Takes): Setting | undefined {
-  const { type, step, title } = own;
+export function statusNamed({ type, step, title }: StepHere, { status }: Takes): Named {
   const isReviewed = hasReview(type, step.stage);
-  const { id: to, name } = choose(statusesOf(isReviewed), takes.status, `a status of ${title}`);
-  const isReview = isReviewed && (to === 'done' || to === 'needs changes');
+  const { id: to, name } = choose(statusesOf(isReviewed), status, `a status of ${title}`);
+  return { to, name, isReview: isReviewed && (to === 'done' || to === 'needs changes') };
+}
+
+/** None when the step has it already. */
+export function statusCalled(own: StepHere, named: Named, found: StepWorkflow, takes: Takes): Setting | undefined {
+  const { step, title } = own;
+  const { to, name, isReview } = named;
   if (!isReview) refuseReviewing(takes);
   if (takes.override && to !== 'done') throw new Refused('--override can only be used when setting Done. Omit it');
-  if (!isThere(to, found)) return { found, to, name, isReview, ...overridesCalled(own, found, takes) };
+  if (!isThere(to, found)) return { ...named, found, ...overridesCalled(own, found, takes) };
   if (takes.override)
     throw new Refused(`${title} is already ${name}. Set it to In progress first to review it again with an override`);
   refuseLostNote(takes, step.status?.note, title, name);

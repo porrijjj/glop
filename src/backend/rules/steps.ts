@@ -105,6 +105,15 @@ function standingIn(planned: Planned): ReadonlyMap<string, StepWorkflow> {
   );
 }
 
+/** What is known about a step while its record breaks a rule: only the status that somebody set for it, and not what it waits for. */
+export const standingAlone = (
+  type: StagedType,
+  work: StagedWork,
+  team: readonly User[],
+  step: StagedWork['steps'][number],
+): StepWorkflow =>
+  standing({ type, work, team }, { step, given: { files: fingerprintOf(step) }, direct: [], waiting: [] });
+
 /** Why the status that somebody set for a step doesn't count. */
 export const wrongStatuses = (steps: ReadonlyMap<string, StepWorkflow>): string[] =>
   Array.from(steps, ([key, { wrong }]) => wrong.map((why) => `${key}: ${why}`)).flat();
