@@ -1,5 +1,5 @@
 /** Brings what somebody has to see in a list onto the screen. */
-import type { Virtualizer } from '@tanstack/react-virtual';
+import { elementScroll, type Virtualizer } from '@tanstack/react-virtual';
 import { use, useEffect, useLayoutEffect, useRef } from 'react';
 import { RoomContext } from '#page/pieces/room.tsx';
 import type { Rows } from './rows.ts';
@@ -21,6 +21,16 @@ interface Going {
   box: { readonly current: HTMLElement | null };
 }
 
+/** Where the page itself has put what scrolls. Anywhere else, somebody has scrolled it. */
+const own = new WeakMap<Element, { top: number; height: number }>();
+const note = (room: Element) => own.set(room, { top: room.scrollTop, height: room.scrollHeight });
+
+/** How a list scrolls when a row above the screen gets another height. */
+export function scrollItself(offset: number, options: Parameters<typeof elementScroll>[1], virtual: Virtual): void {
+  elementScroll(offset, options, virtual);
+  if (virtual.scrollElement) note(virtual.scrollElement);
+}
+
 /** Whatever somebody does with the page. */
 const ACTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 
@@ -38,11 +48,18 @@ export function useGoTo({ spot, rows, virtual, isHere, box }: Going) {
     const leave = () => {
       next.current = null;
     };
+    // Such as by a search of the browser. With another height it can be that the end of the page has come closer
+    const scrolled = () => {
+      const was = room && own.get(room);
+      if (was && room.scrollHeight === was.height && Math.abs(room.scrollTop - was.top) > 1) leave();
+    };
     for (const act of ACTS) addEventListener(act, leave, { capture: true, passive: true });
+    room?.addEventListener('scroll', scrolled, { passive: true });
     return () => {
       for (const act of ACTS) removeEventListener(act, leave, { capture: true });
+      room?.removeEventListener('scroll', scrolled);
     };
-  }, []);
+  }, [room]);
   // Each time something is drawn, since anything above it can have got another height
   useLayoutEffect(() => {
     const { current: to } = next;
@@ -57,6 +74,9 @@ export function useGoTo({ spot, rows, virtual, isHere, box }: Going) {
       bringIn(row.querySelector('[aria-current]') ?? row, room);
     } else return;
     tell(virtual, room);
+  });
+  useLayoutEffect(() => {
+    if (room) note(room);
   });
 }
 

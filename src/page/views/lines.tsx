@@ -17,7 +17,7 @@ import {
 import { untilLeft } from '#page/data/memory.ts';
 import { RoomContext } from '#page/pieces/room.tsx';
 import type { Shown } from './facts.tsx';
-import { topOf, useGoTo, type Spot, type Virtual } from './go-to.ts';
+import { topOf, scrollItself, useGoTo, type Spot, type Virtual } from './go-to.ts';
 import { useShown } from './record.tsx';
 import { follow, isSplit, layRows, nameRows, stretches, type Row, type Rows } from './rows.ts';
 
@@ -152,6 +152,7 @@ function useRows({ list, under, rows, count, across, heights, lineAt, box }: Lai
     getItemKey,
     initialMeasurementsCache,
     getScrollElement: () => room,
+    scrollToFn: scrollItself,
     estimateSize: (index) => (rows.row(index).lines ? heights.row : heights.heading),
     scrollMargin: above,
     overscan: Math.ceil(10 / across),
