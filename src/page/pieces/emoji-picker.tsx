@@ -2,7 +2,9 @@
 import { memo, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { one } from './choices.ts';
 import { Emoji } from './emoji.tsx';
-import { Finder, Menu } from './menu.tsx';
+import { Finder } from './menu-head.tsx';
+import { Menu } from './menu.tsx';
+import { Skeleton, SkeletonBox, SkeletonLine } from './skeleton.tsx';
 
 interface One {
   emoji: string;
@@ -60,6 +62,7 @@ export function EmojiPicker({ groups, failed, often, tone, onTone, onPick }: Pro
         </Menu>
       </Finder>
       {failed && <p className="px-2 py-1 text-red">Could not load emoji. Close this and try again.</p>}
+      {!groups && !failed && <EmojiComing />}
       {shown.map((group) => (
         <Emojis key={group.name ?? ''} {...group} />
       ))}
@@ -67,6 +70,24 @@ export function EmojiPicker({ groups, failed, often, tone, onTone, onPick }: Pro
     </div>
   );
 }
+
+/** About as many as there is room for. */
+const FIRST = Array.from({ length: 63 }, (_, i) => i);
+
+const EmojiComing = () => (
+  <Skeleton>
+    <div className="px-2 pt-2 pb-1 text-1">
+      <SkeletonLine length="short" />
+    </div>
+    <div className="emoji-grid">
+      {FIRST.map((i) => (
+        <span key={i} className="flex min-h-control-2 items-center justify-center">
+          <SkeletonBox size="icon-3 sign" />
+        </span>
+      ))}
+    </div>
+  </Skeleton>
+);
 
 interface Shown {
   /** What a search finds has none. */

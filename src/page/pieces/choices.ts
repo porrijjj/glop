@@ -43,6 +43,8 @@ export interface MenuRows {
   /** The row for all or for none, above a line. */
   first?: MenuRow;
   rows: readonly MenuRow[];
+  /** More of them are on their way. */
+  isComing?: boolean;
 }
 
 interface One {
@@ -77,10 +79,12 @@ interface Several {
   onPick: Does<[string[]]>;
   /** Turns it around: then it is about having none of what is ticked. */
   turn?: { way: Way; onTurn: (way: Way) => void };
+  /** Not all options are known yet. */
+  isComing?: boolean;
 }
 
 /** Any of some. A heading ticks all that stand under it. */
-export function several({ every, options, picked, onPick, turn }: Several): MenuRows {
+export function several({ every, options, picked, onPick, turn, isComing = false }: Several): MenuRows {
   const tick = (ids: readonly string[]) => {
     const on = ids.every((id) => picked.includes(id));
     const others = picked.filter((id) => !ids.includes(id));
@@ -105,6 +109,7 @@ export function several({ every, options, picked, onPick, turn }: Several): Menu
     }),
     first: { id: '', name: every, on: picked.length === 0, onChoose: () => onPick([]) },
     rows,
+    isComing,
   };
 }
 

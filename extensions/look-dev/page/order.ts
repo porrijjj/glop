@@ -23,7 +23,7 @@ export const BASICS: Sections = {
   fields: ['text-box', 'attached', 'text-tools', 'words-field', 'search'],
   entries: ['entry'],
   skeletons: ['skeleton', 'entry-coming'],
-  overlays: ['menu', 'panel', 'emoji', 'emoji-picker', 'fold', 'edge', 'to-top'],
+  overlays: ['menu', 'menu-head', 'panel', 'emoji', 'emoji-picker', 'fold', 'edge', 'to-top'],
   messages: ['notice', 'toast', 'says', 'middle'],
 };
 
