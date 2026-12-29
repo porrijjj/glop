@@ -1,4 +1,5 @@
 /** Reads in the cache what a calculation looks at: other records, or what a record holds itself. */
+import { WAYS } from '#backend/rules/calculated.ts';
 import { heldSays, lookOf, type Says, type Value } from '#backend/rules/calculation.ts';
 import { asksOf, type Calculation, nameIn } from './calculation.ts';
 import { type Database, unpacked } from './database.ts';
@@ -11,7 +12,7 @@ export interface Known {
   readonly id: string;
   readonly type: string | null;
 }
-/** A record it looks at, with what that counts as there when this isn't what it says itself. */
+/** A record it looks at, with its status category there when it sits under what looks at it. */
 type Seen = readonly [item: number, counts?: string | null];
 
 const CATEGORY = 'status-category';
@@ -107,7 +108,10 @@ export class Looking {
     }
     const seen = this.#seenBy(one, items);
     const others = new Set([...seen.values()].flat().map(([item]) => item));
-    const said = new Map(asksOf(one).map((property) => [property, this.valuesOf(property, others)]));
+    // What they count as is known already where they sit under what looks at them
+    const isCounted = 'by' in look && WAYS.has(look.by);
+    const asked = asksOf(one).filter((property) => !isCounted || property !== CATEGORY);
+    const said = new Map(asked.map((property) => [property, this.valuesOf(property, others)]));
     // Of a link its address says everything
     const inPlace = new Map(
       one.isLink && 'values' in one.from ? [[one.from.values.property, addressesOf(one.from.values.property)]] : [],

@@ -1,5 +1,5 @@
 /** Whom each record names in the properties along which something is calculated, as the cache keeps it. */
-import { categoryUnder, IN_PARTS } from '#backend/rules/calculated.ts';
+import { categoryUnder, IN_PARTS, WAYS } from '#backend/rules/calculated.ts';
 import { type Database, unpacked } from './database.ts';
 import { inSql, type Own, WORK } from './item.ts';
 
@@ -20,16 +20,19 @@ export class Naming {
   name(properties: Iterable<string>, items?: Iterable<number>): void {
     const [own, some] = [listed(properties), items && listed(items)];
     this.#db.run(
-      `insert or ignore into naming select property, value, facts.n, null from facts join items using (n)
+      `insert or ignore into naming
+        select property, value, facts.n,
+          iif(property in ${LISTED}, coalesce(own ->> '$.row.status.category', ''), null) from facts join items using (n)
         where facts.kind in ${HERE} and property in ${LISTED} and type is not null and value <> id
         ${some === undefined ? '' : `and facts.n in ${LISTED}`}`,
+      listed(WAYS),
       own,
       ...(some === undefined ? [] : [some]),
     );
     this.#count(own, some);
   }
 
-  /** What each counts as for whom it names, where only a part of it is about them. */
+  /** An asset has another status category for each user it names, since only some of its steps are about them. */
   #count(properties: string, some: string | undefined): void {
     for (const { way, type } of IN_PARTS) {
       const rows = this.#db.all<[number, string, string]>(
