@@ -145,7 +145,7 @@ test('two changes that Git put together can break a rule, which stops no other c
   const { value, problems } = milk();
   expect([value?.text.name, problems.map((one) => one.why)]).toEqual([
     'Buy milk lantern',
-    ['a pull request also requires a branch'],
+    ['properties: a pull request also requires a branch'],
   ]);
   const edit = (words: Partial<formats.Task>) => () =>
     changeAlone(root, (all) => {

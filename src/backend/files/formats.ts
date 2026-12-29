@@ -141,7 +141,7 @@ export const user = saved(
 );
 
 /** What these two can be, which is less than any text or link. */
-const OF_TASK = {
+const OF_WORK = {
   branch: z.string().regex(/^(?![/~.-])(?!.*\.\.)[^\s\\:]+$/u, 'use a valid Git branch name'),
   'pull-request': pullRequest,
 };
@@ -152,29 +152,27 @@ const files = z.array(z.union([link, file]));
 /** Nothing shows them for work with stages yet, so a file that has some is refused. */
 const NONE = { error: 'must be empty for this type' };
 
-const valuesOfTask = valuesOfRecord.check(({ value, issues }) => {
-  for (const [called, says] of Object.entries(OF_TASK)) {
+const valuesOfWork = valuesOfRecord.check(({ value, issues }) => {
+  for (const [called, says] of Object.entries(OF_WORK)) {
     const said = value[called];
     const [wrong] = typeof said === 'string' ? (says.safeParse(said).error?.issues ?? []) : [];
     if (wrong)
       issues.push({ code: 'custom', input: said, path: [called], message: wrong.message, continue: true, ...alone });
   }
+  if (typeof value['pull-request'] === 'string' && typeof value['branch'] !== 'string')
+    issues.push({ code: 'custom', input: value, message: 'a pull request also requires a branch', continue: true });
 });
 
 export const task = saved(
   3,
-  z
-    .strictObject({
-      type: z.enum(movedTypes),
-      name: text,
-      about: text.nullable(),
-      mentions,
-      files: files.readonly(),
-      properties: valuesOfTask,
-    })
-    .refine(({ properties: all }) => typeof all['pull-request'] !== 'string' || typeof all['branch'] === 'string', {
-      error: 'a pull request also requires a branch',
-    }),
+  z.strictObject({
+    type: z.enum(movedTypes),
+    name: text,
+    about: text.nullable(),
+    mentions,
+    files: files.readonly(),
+    properties: valuesOfWork,
+  }),
 );
 
 /** What is planned: which stages, and what has to be done first beyond what its extension says. */
@@ -188,7 +186,7 @@ const throughStages = {
   about: text.nullable(),
   mentions: mentions.max(0, NONE),
   files: files.max(0, NONE).readonly(),
-  properties: valuesOfRecord,
+  properties: valuesOfWork,
   steps: plan,
   data: anything.nullable(),
   fork: z

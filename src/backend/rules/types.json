@@ -84,8 +84,8 @@
       {"id": "comment-action", "name": "Comment action"}
     ]},
     {"id": "requested-by", "name": "Requested by", "kind": "user", "others": true, "none": "No requester", "required": true, "types": {"epic": "saved", "task": "saved", "brought": "saved"}},
-    {"id": "branch", "name": "Branch", "kind": "choice", "choices": "any", "types": {"epic": "saved", "task": "saved"}},
-    {"id": "pull-request", "name": "Pull request", "kind": "link", "types": {"epic": "saved", "task": "saved"}},
+    {"id": "branch", "name": "Branch", "kind": "choice", "choices": "any", "types": {"epic": "saved", "task": "saved", "asset": "saved", "brought": "saved"}},
+    {"id": "pull-request", "name": "Pull request", "kind": "link", "types": {"epic": "saved", "task": "saved", "asset": "saved", "brought": "saved"}},
     {"id": "assignee", "name": "Assignee", "kind": "user", "several": ["asset", "brought", "event"], "before": "requested-by", "activity": true, "change": {"event": "assigned", "says": "Assigned to"}, "types": {"epic": "saved", "task": "saved", "asset": {"values": {"in": "steps", "property": "assignee", "filter": {"status-category": "open"}}}, "brought": {"values": {"in": "steps", "property": "assignee", "filter": {"status-category": "open"}}}, "event": {"values": {"through": "record", "property": "assignee"}}}},
     {"id": "progress", "name": "Progress", "kind": "share", "types": {
       "epic": {"share": {"by": "epic", "filter": {"status-category": ["open", "done", ""]}, "done": {"status-category": "done"}, "property": "progress"}},

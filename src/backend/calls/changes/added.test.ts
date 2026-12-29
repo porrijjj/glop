@@ -70,6 +70,8 @@ test('a property that is added to an asset or a task takes only what fits, on th
   await expect(wrong(EGGS, { winds: 3 })).rejects.toThrow(
     'winds is not a property of a task. Use Epic, Requested by, Branch, Pull request, Assignee, Priority, Colors',
   );
+  await expect(wrong(LANTERN, { branch: 'new glaze' })).rejects.toThrow('use a valid Git branch name');
+  await expect(wrong(LANTERN, { 'pull-request': 'https://example.org/pull/3' })).rejects.toThrow('requires a branch');
   await expect(wrong(LANTERN, { priority: 3 })).rejects.toThrow(
     'priority is not a property of an asset. Use Epic, Tags',
   );

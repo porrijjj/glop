@@ -99,7 +99,7 @@ glopper add legend "The torn banner"
 ```
 
 - `many` is the plural name (such as `Legends`), and `icon` is a Glopper icon or one of [your own](#icons).
-- It has stages, parts, validations, tools, reviews and comments like an asset. It belongs to one epic, and has no asset type, tags, branch or pull request.
+- It has stages, parts, validations, tools, reviews, and comments like an asset. It belongs to one epic, and has no asset type or tags.
 - Its files are stored in `made/` inside the record's folder, so it needs no `--folder`.
 - To limit a property to it, use `"types": { "flags/legend": "saved" }`. To limit a validation or tool to it, use `"types": ["legend"]`.
 - A type cannot reuse a name already used by Glopper (such as `Task`). If two extensions add a type with the same name, Glopper shows the extension name beside each.
