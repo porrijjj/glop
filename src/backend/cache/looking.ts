@@ -19,7 +19,7 @@ const CATEGORY = 'status-category';
 export interface Told {
   /** What others say themselves, as far as somebody has read it already. */
   readonly told: ReadonlyMap<string, Own>;
-  readonly inCircle?: InsideOut['inCircle'];
+  readonly inLoop?: InsideOut['inLoop'];
 }
 
 export function pushed<Key, Of>(all: Map<Key, Of[]>, key: Key, one: Of): void {
@@ -91,10 +91,10 @@ export class Looking {
   }
 
   /**
-   * What each of some items has to go by: what the records say that it looks at, or what it holds itself. In a circle nobody
+   * What each of some items has to go by: what the records say that it looks at, or what it holds itself. In a loop nobody
    * says what is only being worked out there.
    */
-  saysFor(one: Calculation, items: ReadonlyMap<number, Known>, { told, inCircle }: Told): (item: number) => Says[] {
+  saysFor(one: Calculation, items: ReadonlyMap<number, Known>, { told, inLoop }: Told): (item: number) => Says[] {
     if (one.from === 'itself') return () => [];
     const look = lookOf(one.from);
     if ('in' in look) {
@@ -119,7 +119,7 @@ export class Looking {
     );
     return (item) =>
       (seen.get(item) ?? []).map(([other, counts]) => (property) => {
-        if (property === one.property && inCircle?.(item, other) === true) return [];
+        if (property === one.property && inLoop?.(item, other) === true) return [];
         if (property === CATEGORY && typeof counts === 'string') return counts === '' ? [] : [counts];
         return said.get(inPlace.get(property) ?? property)?.get(other) ?? [];
       });

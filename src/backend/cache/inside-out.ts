@@ -6,11 +6,11 @@ import type { Database } from './database.ts';
 import { LISTED, listed, OF_TYPE } from './naming.ts';
 
 export interface InsideOut {
-  /** The items and all that hold them, up to the top. Each stands behind all that is inside it, or beside it in a circle. */
+  /** The items and all that hold them, up to the top. Each stands behind all that is inside it, or beside it in a loop. */
   readonly layers: readonly (readonly number[])[];
   readonly holdersOf: (item: number) => readonly number[];
   /** Whether each of two items is inside the other. */
-  readonly inCircle: (one: number, other: number) => boolean;
+  readonly inLoop: (one: number, other: number) => boolean;
 }
 
 /** Each of some items with one that looks at it. */
@@ -52,6 +52,6 @@ export function insideOut(db: Database, all: readonly Calculation[], items: Iter
   return {
     layers,
     holdersOf: (item) => holders.get(item) ?? [],
-    inCircle: (one, other) => groupOf.has(one) && groupOf.get(one) === groupOf.get(other),
+    inLoop: (one, other) => groupOf.has(one) && groupOf.get(one) === groupOf.get(other),
   };
 }

@@ -508,6 +508,7 @@ Glopper can also calculate a property's values on `epic`, `task`, `asset`, `user
 |---|---|---|
 | `{ "count": { … } }` | How many matching records there are. | `number` |
 | `{ "share": { …, "done": { "status-category": "done" } } }` | Fraction of matching records that also match `done`, from 0 to 1. | `share` |
+| `{ "share": { …, "done": { "status-category": "done" }, "property": "progress" } }` | Average across matching records, from 0 to 1. A record matching `done` counts as 1; any other uses its `property` value, or 0 if it has none. | `share` |
 | `{ "values": { …, "property": "assignee" } }` | Unique values of that property across those records. | Same as that property |
 | `"itself"` | The record itself (for example, so an epic heads its own group). | `record` (or `user` for a user) |
 
@@ -522,6 +523,7 @@ Then:
 - `filter` keeps only matching records, using the same syntax as tab filters. For example, `"filter": { "assignee": "" }` matches records with no assignee.
 - One property can be saved for one type and calculated for another.
 - With `values`, add the type to `several` if it can return more than one value. A calculated `choice` property inherits its choices from the property it copies, so omit `choices`.
+- With `share`, `property` must have kind `share`. It can name the property being defined so nested records count at any depth; if records form a loop, only `done` counts among them.
 - An `event` can only copy values from the record it happened on: `{ "values": { "through": "record", "property": "flags/crew" } }`. This lets people filter Activity by that property.
 - An extension can only reference its own properties and Glopper's. A project's `properties.json` can use any property.
 - Calculated values cannot be set by hand. A count of 0 is omitted.

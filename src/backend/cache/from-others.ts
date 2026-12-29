@@ -237,9 +237,9 @@ export class FromOthers {
 
   /** The same share for all types of records, first of what is inside and then of what holds it, as long as something changes. */
   #goOn(all: readonly Calculation[], items: ReadonlySet<number>, how: How): void {
-    const { layers, holdersOf, inCircle } = this.#looking.insideOut(all, items);
+    const { layers, holdersOf, inLoop } = this.#looking.insideOut(all, items);
     const names = all.flatMap((one) => nameIn(one) ?? []);
-    // Whatever names another one can open or close a circle, which matters to all that are in it
+    // Whatever names another one can open or close a loop, which matters to all that are in it
     const isMoved = [...this.#changes.values()].some(
       ({ isOther, properties }) => isOther || names.some((name) => properties.has(name)),
     );
@@ -248,7 +248,7 @@ export class FromOthers {
       const known = [...this.#looking.known(layer.filter((item) => due.has(item)))];
       for (const one of all) {
         const own = known.flatMap(([item, { type }]) => (type !== null && hasType([one.type], type) ? item : []));
-        for (const item of this.#workOut(one, new Set(own), { ...how, inCircle }))
+        for (const item of this.#workOut(one, new Set(own), { ...how, inLoop }))
           for (const holder of holdersOf(item)) due.add(holder);
       }
     }

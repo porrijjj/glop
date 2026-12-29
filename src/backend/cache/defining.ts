@@ -149,10 +149,11 @@ export class Defining {
 
   /** The share that each of them counts as while it isn't done. */
   #counted(named: string, { look, types }: Looks, owner: Owner): string {
-    if ('in' in look) refuse(`cannot use property with ${look.in} because they do not have a share. Remove property`);
+    if ('in' in look)
+      refuse(`cannot use property with ${look.in} because ${look.in} do not have share properties. Remove property`);
     const { id, name, kind, types: has } = this.#named(named, owner);
-    if (kind !== 'share') refuse(`cannot count ${name} because its kind is ${kind}. Use a property of kind share`);
-    if (!canHave({ types: has }, types)) refuse(`cannot count ${name} because ${many(types)} do not have it`);
+    if (kind !== 'share') refuse(`cannot use ${name} because its kind is ${kind}. Use a property of kind share`);
+    if (!canHave({ types: has }, types)) refuse(`cannot use ${name} because ${many(types)} do not have it`);
     return id;
   }
 

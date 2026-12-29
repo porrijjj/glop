@@ -54,7 +54,7 @@ test.each<[object, string]>([
   ],
   [
     one('share', { user: { share: { by: 'crew', done: { mood: 'good' }, property: 'size' } } }),
-    'cannot count Size because its kind is number. Use a property of kind share',
+    'cannot use Size because its kind is number. Use a property of kind share',
   ],
   [
     one('number', { event: 'saved' }),
