@@ -13,9 +13,9 @@ const nameOf = (progress: string) => definitions.workflow_progress.find(({ id })
 
 /** `looked` is the revision that a reviewer looked at. */
 export function refuseUnset(own: StepHere, setting: Setting, setter: OwnSetter, looked: string | undefined): void {
-  const { found, to, name, isReview } = setting;
+  const { found, to, name, isReview, overridden = {} } = setting;
   const { type, work, title, step } = own;
-  const asked: Asked = { type, work, found, gone: goneOf(own) };
+  const asked: Asked = { type, work, found, gone: goneOf(own), overridden: Object.keys(overridden) };
   const words: Partial<Record<Obstacle, () => string[]>> = {
     'is waiting': () => [waitingFor(own, step, found.waiting)],
     'is not in review': () => [
@@ -30,7 +30,9 @@ export function refuseUnset(own: StepHere, setting: Setting, setter: OwnSetter, 
   const why = whyNot(to, asked, setter).flatMap((one) => words[one]?.() ?? inWords(one, asked));
   if (why.length > 0) {
     throw new Refused(
-      [`Cannot set ${title} to ${name}:`, ...why.map((one) => `- ${one}`), ...hintsFor(own, setting)].join('\n'),
+      [`Cannot set ${title} to ${name}:`, ...why.map((one) => `- ${one}`), ...hintsFor(own, setting, setter)].join(
+        '\n',
+      ),
     );
   }
   if (isReview) refuseOther(own, found, looked);

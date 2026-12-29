@@ -208,6 +208,8 @@ export const stagedEvent = saved(
       user_type: z.enum(['person', 'agent']).exactOptional(),
       /** The results that the reviewer saw. */
       results: z.array(id).readonly().exactOptional(),
+      /** The validations that this Done needed no pass for although a tool decides them, each with the reason of the reviewer. */
+      overridden: z.record(word, text).exactOptional(),
       evidence: z.array(kept).min(1).readonly().exactOptional(),
       /** All stages of the record when this finished it, since its type can get others. None while anything was still open. */
       stages: z.array(word).min(1).readonly().exactOptional(),

@@ -96,7 +96,7 @@ class Told {
 
   /** The status is what somebody set, also when it came to something else, such as for a step that waited. */
   #moved(own: Common, event: Event<'moved'>, { history }: Moment): Happening {
-    const { step, to, note, user_type: kind, evidence, files = [], supporting = [] } = event;
+    const { step, to, note, user_type: kind, evidence, overridden, files = [], supporting = [] } = event;
     const said = {
       ...own,
       says: `${this.#nameOf(step)}: ${to}`,
@@ -110,7 +110,7 @@ class Told {
     const saw = new Set(event.results);
     const results = (history.step(step).results ?? []).filter(({ id }) => saw.has(id));
     const beside = filesThen(this.#saved, history, [...results, event], this.#ever);
-    return { ...said, kind: 'review', files: evidence, results, beside };
+    return { ...said, kind: 'review', files: evidence, results, beside, ...(overridden && { overridden }) };
   }
 
   #attached(own: Common, { step, files = [], supporting = [] }: Event<'attached'>, { after }: Moment): Happening {

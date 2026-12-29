@@ -12,12 +12,14 @@ export interface Asked {
   readonly found: StepWorkflow;
   /** Those of its files that are gone. */
   readonly gone: readonly string[];
+  /** The validations that a reviewer overrides, so nothing is asked of them. */
+  readonly overridden?: readonly string[];
 }
 /** What the rules ask about whoever sets a status. */
 export type Setter = Pick<Setting, 'hasNote' | 'isOwnWork' | 'mayReview'>;
 
-const unsettled = ({ type, work, found: { step, results } }: Asked): Unsettled => {
-  const validations = validationsFor(type, work, step);
+const unsettled = ({ type, work, found: { step, results }, overridden = [] }: Asked): Unsettled => {
+  const validations = validationsFor(type, work, step).filter(({ id }) => !overridden.includes(id));
   return unsettledIn(type, validations, step, resultsFor(validations, results));
 };
 

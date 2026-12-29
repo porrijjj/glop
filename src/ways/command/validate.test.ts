@@ -165,3 +165,30 @@ test('a tool that has to look at more from now on is no longer believed for what
   await project.asking.attach({ name: 'Pie', stage: 'bake', files: ['art/pie/pie.txt'], by: 'ann' });
   expect(await colour()).toEqual([]);
 });
+
+test('a reviewer overrides a fail for one Done, and nothing shows it as passed', async () => {
+  await newPie('burnt');
+  await run('validate', 'Pie');
+  const done = async (by: string, ...more: string[]) => {
+    const who = ['--by', by, '--user-type', 'person', '--revision', await revisionNow()];
+    return (await run('move', 'Pie', 'done', 'Good', '--stage', 'bake', ...who, ...more)).text;
+  };
+  const both = ['--override', 'Colour=Chocolate is black', '--override', 'crust=It held'];
+  await project.asking.move({ name: 'Pie', status: 'in review', by: 'ann' });
+  expect(await done('ann', ...both)).toContain('cannot review their own work');
+  expect(await done('Theo', ...both.slice(0, 2))).toContain('Crust failed');
+  expect(await done('Theo', ...both)).toContain('moved to Done');
+  expect((await step())?.validations[0]).toMatchObject({ outcome: 'fail', overridden: 'Chocolate is black' });
+  expect((await run('show', 'Pie', '--stage', 'bake')).text).toContain('Colour overridden: Chocolate is black');
+
+  // Whatever the tool says next is there to see, and moves nothing
+  writeFileSync(join(folder, 'oven.mjs'), TOOL.replace('Black', 'Very black'));
+  await run('validate', 'Pie', 'colour', '--stage', 'bake');
+  const later = await step();
+  expect(later?.workflowProgress).toBe('done');
+  expect(later?.validations.map(({ overridden }) => overridden)).toEqual([undefined, 'It held']);
+
+  await attach('burnt again');
+  await project.asking.move({ name: 'Pie', stage: 'bake', status: 'in review', by: 'ann' });
+  expect(await done('Theo')).toContain('Needs Colour');
+});

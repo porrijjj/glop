@@ -24,6 +24,8 @@ export const validation = z.object({
 const applied = validation.extend({
   /** The worst of its results. None while nothing found is about the files as they are. */
   outcome: z.enum(['pass', 'fail', 'open']).exactOptional(),
+  /** Why the reviewer set Done in spite of that, in Markdown. Only while it counts, and `outcome` stays what the tool said. */
+  overridden: z.string().exactOptional(),
   results: z.array(result),
 });
 

@@ -8,14 +8,16 @@ import { outcomeOf } from './validations.ts';
 
 const NO_FILES = fingerprintOf({});
 
-/** The validations that were required then and hadn't passed, going by the results it names. */
+/** The validations that were required then and hadn't passed, going by the results it names. A reviewer can have overridden some. */
 function notPassed(
-  { results = [], required }: GivenStatus,
+  { results = [], required, overridden = {} }: GivenStatus,
   given: GivenFor,
   all: readonly Result[],
 ): readonly string[] {
   const seen = all.filter((one) => results.includes(one.id) && isAbout(one, given));
-  return required?.validations.filter((id) => outcomeOf({ id }, seen) !== 'pass') ?? [];
+  return (
+    required?.validations.filter((id) => !Object.hasOwn(overridden, id) && outcomeOf({ id }, seen) !== 'pass') ?? []
+  );
 }
 
 /**

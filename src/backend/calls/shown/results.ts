@@ -1,9 +1,9 @@
 /** What validations found, with the files that show it. */
 import type { Now } from '#backend/cache/now.ts';
 import { whoFrom } from '#backend/files/who.ts';
-import type { ListedFile, Result as Saved, Tool, Validation } from '#backend/rules/shapes.ts';
+import type { GivenStatus, ListedFile, Result as Saved, Tool, Validation } from '#backend/rules/shapes.ts';
 import type { Given } from '#calls/call.ts';
-import type { result } from '#calls/shapes/activity.ts';
+import type { result, review } from '#calls/shapes/activity.ts';
 import { shownSmall } from './cover.ts';
 import type { Files } from './files.ts';
 import type { Mentioned } from './names.ts';
@@ -49,6 +49,18 @@ function fileOf(
   const state = sha256 === undefined ? undefined : files.since(path, sha256);
   return { path: place, name, ...(state && { state }) };
 }
+
+/** What a reviewer overrode. An extension can stop having a validation. */
+export const overriddenIn = (
+  { overridden = {} }: { readonly overridden?: GivenStatus['overridden'] | undefined },
+  { validations }: Pick<Around, 'validations'>,
+): Pick<Given<typeof review>, 'overridden'> => {
+  const all = Object.entries(overridden).map(([validation, reason]) => {
+    const name = validations.find(({ id }) => id === validation)?.name ?? validation;
+    return { validation, name, reason };
+  });
+  return all.length > 0 ? { overridden: all } : {};
+};
 
 /** `about` are the files that it could be about. */
 export function resultOf(saved: Saved, about: readonly ListedFile[], around: Around): Result {

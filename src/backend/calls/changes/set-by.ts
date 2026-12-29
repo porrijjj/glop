@@ -17,7 +17,7 @@ interface Set {
 }
 
 function reviewed(now: Before, own: StepHere, setting: Setting, takes: Takes, all: Change): Set {
-  const { found, to } = setting;
+  const { found, to, overridden } = setting;
   const { who, kind, setter } = reviewerOf(now, own, setting, takes);
   const evidence = shownBy(own, takes, all);
   const event: Moved = {
@@ -30,6 +30,7 @@ function reviewed(now: Before, own: StepHere, setting: Setting, takes: Takes, al
     ...(to === 'done' && rulesFor(own, true)),
     user_type: kind,
     ...resultsSeen(own, found),
+    ...(overridden && { overridden }),
     ...(evidence.length > 0 && { evidence }),
   };
   return { event, setter, evidence };

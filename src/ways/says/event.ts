@@ -7,6 +7,10 @@ import { clockOf, dayOf, fileIn, inside, type Words } from './words.ts';
 type Event = Given<typeof event>;
 type Result = Given<typeof result>;
 
+/** What a reviewer overrode, and why. What the tool said stands among the results. */
+export const overriddenLines = ({ overridden = [] }: Pick<Event, 'overridden'>): string[] =>
+  overridden.flatMap(({ name, reason }) => `${name} overridden: ${reason}`.split('\n'));
+
 /** What a validation found, where, when, and who says so when that is known. */
 export function resultLine({ name, outcome, finding, where, file, who, tool, at }: Result, words: Words): string {
   const by = who ? [`by ${words.who(who)}`] : [];
@@ -39,6 +43,7 @@ export function eventLines(event: Event, words: Words, isOwn: boolean): string[]
     ...(comment || text === undefined ? [] : inside(text)),
     ...[...madeLine(event), ...(comment ? [] : files.map(fileIn))].flatMap((line) => inside(line)),
     ...(reactions && !comment ? inside(reactionsIn(reactions, words)) : []),
+    ...overriddenLines(event).flatMap((line) => inside(line)),
     ...results.flatMap((one) => inside(resultLine(one, words))),
   ];
 }

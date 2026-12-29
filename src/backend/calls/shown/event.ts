@@ -6,7 +6,7 @@ import type { event } from '#calls/shapes/activity.ts';
 import { commentOf, questionOf, reactionsOf } from './comment.ts';
 import { filesOf } from './files-of.ts';
 import type { Mentioned } from './names.ts';
-import { resultOf } from './results.ts';
+import { overriddenIn, resultOf } from './results.ts';
 import { valueOf } from './row.ts';
 import { whoIn } from './who.ts';
 
@@ -81,5 +81,6 @@ export function eventOf(now: Now, item: number, mentioned: Mentioned, owner?: st
     ...(results && {
       results: results.map((one) => resultOf(one, beside, around)),
     }),
+    ...overriddenIn(row, around),
   };
 }

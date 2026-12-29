@@ -212,6 +212,8 @@ export interface GivenStatus extends RuledBy {
   readonly makers: readonly Who[];
   /** The IDs of the results that a reviewer saw. */
   readonly results?: Ids;
+  /** Why the reviewer set Done although a tool hadn't let these validations pass, by the ID of each. */
+  readonly overridden?: Readonly<Record<string, string>>;
   readonly evidence?: readonly Fixed[];
   readonly data?: Data;
 }

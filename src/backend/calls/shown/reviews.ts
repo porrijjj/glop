@@ -5,7 +5,7 @@ import { attachedTo } from '#backend/rules/files.ts';
 import { revisionOf } from '#backend/rules/revision.ts';
 import { resultsAbout } from '#backend/rules/step.ts';
 import type { GivenStatus, ListedFile, Result as Saved } from '#backend/rules/shapes.ts';
-import { type Around, type Result, resultOf } from './results.ts';
+import { type Around, type Result, overriddenIn, resultOf } from './results.ts';
 import type { StagedHere } from './saved.ts';
 import type { Step } from './stages.ts';
 import { whoIn } from './who.ts';
@@ -44,7 +44,8 @@ export class Reviews {
     return results.map((one) => resultOf(one, [...beside, ...this.#all], this.#around));
   }
 
-  review({ id, at, to, who, kind, note, given, evidence = [] }: Reviewed): Review {
+  review(one: Reviewed): Review {
+    const { id, at, to, who, kind, note, given, evidence = [] } = one;
     return {
       id,
       ...(given && { revision: revisionOf(given) }),
@@ -54,6 +55,7 @@ export class Reviews {
       userType: kind,
       at,
       evidence: evidence.map((file) => this.#around.files.show(file, { isProof: true })),
+      ...overriddenIn(one, this.#around),
     };
   }
 

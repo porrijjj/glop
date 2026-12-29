@@ -136,6 +136,12 @@ const moving = (file: typeof path) =>
     userType: userType
       .optional()
       .describe('Whether the reviewer is a person or an agent (required for reviewers outside the team)'),
+    override: z
+      .record(words, words)
+      .optional()
+      .describe(
+        'Override a failed or missing tool validation with a reason, by validation ID or name (reviewers only)',
+      ),
     id: eventId.optional().describe('Optional idempotency ID so retries do not duplicate this event'),
     ...signed,
   });

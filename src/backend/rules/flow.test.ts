@@ -43,6 +43,7 @@ const REVIEWED: GivenStatus = {
 const { who: _who, ...ofNobody } = REVIEWED;
 const { kind: _kind, ...withoutType } = REVIEWED;
 const { required: _required, ...withoutRules } = REVIEWED;
+const OVERRIDDEN = { ...REVIEWED, overridden: { taste: 'It is meant to be sour.' } };
 
 test.each<[string, GivenStatus, Partial<Result>, boolean]>([
   ['with all of it', REVIEWED, {}, true],
@@ -54,6 +55,7 @@ test.each<[string, GivenStatus, Partial<Result>, boolean]>([
   ['without files', { ...REVIEWED, given: { files: fingerprintOf({}) } }, {}, false],
   ['without the result of a validation that was required', { ...REVIEWED, results: [] }, {}, false],
   ['with one that failed', REVIEWED, { outcome: 'fail' }, false],
+  ['with one that failed and that its reviewer overrode', OVERRIDDEN, { outcome: 'fail' }, true],
   ['with one that was open', REVIEWED, { outcome: 'open' }, false],
   ['with one about other files', REVIEWED, { about: { files: 'b' } }, false],
   ['with one from before an earlier step changed', REVIEWED, { about: OLDER }, false],

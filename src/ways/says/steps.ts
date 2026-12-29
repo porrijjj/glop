@@ -2,7 +2,7 @@
 import type { Given } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import { commandFor, few, FEW, shortOf } from './cut.ts';
-import { resultLine } from './event.ts';
+import { overriddenLines, resultLine } from './event.ts';
 import { count, dayOf, decidedBy, fileIn, inside, type Words } from './words.ts';
 
 type Shown = Given<(typeof calls.show)['gives']>;
@@ -56,10 +56,11 @@ const foundIn = ({ since, edited }: Step, lines: readonly string[]): string[] =>
   (since ?? edited) && lines.length > 0 ? ['Before this change', ...lines.flatMap((line) => inside(line))] : [...lines];
 
 /** `above` is the revision that already stands there, so a review says its own only when that is another one. */
-function reviewLines({ revision, who, at, status, note }: Review, words: Words, above: string | undefined) {
+function reviewLines(review: Review, words: Words, above: string | undefined) {
+  const { revision, who, at, status, note } = review;
   const about = revision === undefined || revision === above ? '' : ` of revision ${shortOf(revision)}`;
   const says = `Review${about} by ${words.who(who)}, ${dayOf(at)}, ${words.workflowProgress(status)}`;
-  return (note === undefined ? says : `${says}: ${note}`).split('\n');
+  return [...(note === undefined ? says : `${says}: ${note}`).split('\n'), ...overriddenLines(review)];
 }
 
 const resultsOf = ({ validations }: Step) => validations.flatMap(({ results }) => results);
