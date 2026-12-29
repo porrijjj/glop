@@ -19,7 +19,7 @@ export const lacking = ({ shut, extensions }: Project): string[] => [
 function whoText({ agent, you }: Project): string[] {
   if (!agent) return you === null ? [] : [`You are ${you.name}`];
   const { name, isInstructed } = agent;
-  return [`You are ${name}${isInstructed ? `. Follow your instructions: glopper show "${name}"` : ''}`];
+  return [`You are ${name}${isInstructed ? `. Follow your instructions: glopper guide` : ''}`];
 }
 
 /** How it is set up, with the names to use in other commands. */

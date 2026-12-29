@@ -142,7 +142,7 @@ test('a new version takes the place of the old one only when it is whole', async
     [damaged, 'art/pie.txt is corrupted'],
     [zipOf(good).subarray(0, -30), 'corrupted or incomplete'],
     [zipOf({ 'pie.txt': 'Hi' }), 'missing extension.json'],
-    [packed({ guide: 'guides/start.md' }), 'Guide: missing guides/start.md'],
+    [packed({ guides: [{ id: 'a', name: 'A', about: 'B', file: 'a.md' }] }), 'Guide a: missing a.md'],
     [
       zipOf({ 'extension.json': saying({ prepare: [{ run: ['./../oven'], lock: 'a' }] }) }),
       'has problems and was not installed',

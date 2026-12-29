@@ -11,7 +11,7 @@ import { setupOf } from './setup.ts';
 
 /** What the extension that brings its types says. */
 export const EXTENSION = {
-  format: 4,
+  format: 5,
   id: 'cakes',
   name: 'Cakes',
   version: '1.2.0',
@@ -97,6 +97,7 @@ const all: Installed = {
   properties: [],
   choices: installed().choices.map((more) => Object.assign({}, more, { extension: EXTENSION.id, by: EXTENSION.name })),
   propertyKinds: [],
+  guides: [],
 };
 
 /** With a type of files that takes a second to read a byte. */

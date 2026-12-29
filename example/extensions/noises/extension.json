@@ -1,5 +1,5 @@
 {
-  "format": 4,
+  "format": 5,
   "id": "noises",
   "name": "Noises",
   "version": "0.0.0",
@@ -8,6 +8,14 @@
     {
       "id": "glopper",
       "version": "0.0.0"
+    }
+  ],
+  "guides": [
+    {
+      "id": "making",
+      "name": "Make noises",
+      "about": "When you record, layer or mix a noise.",
+      "file": "guides/making.md"
     }
   ],
   "types": [

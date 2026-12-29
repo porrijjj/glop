@@ -2,7 +2,7 @@
 import { entriesFor } from '#backend/files/entries.ts';
 import { WORK } from '#backend/files/first-page.ts';
 import type { Pages } from '#backend/files/formats.ts';
-import type { BroughtIcon } from '#backend/files/for-page.ts';
+import type { BroughtIcon } from '#backend/files/icon.ts';
 import { PAGES, PROPERTIES } from '#backend/files/places.ts';
 import type { Shared } from '#backend/files/read.ts';
 import { idsOf, toUse } from '#backend/rules/lists.ts';

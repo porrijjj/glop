@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { needed } from '#backend/calls/around.ts';
 import { hereFor } from '#ways/other.ts';
 import { install } from '#backend/calls/extensions.ts';
-import { guide, remove, runTool, takeSkill, writeSkills } from '#backend/calls/installed.ts';
+import { guide, remove, runTool, takeSkills, writeSkills } from '#backend/calls/installed.ts';
 import { Refused } from '#backend/calls/refusal.ts';
 import { leave } from '#backend/calls/need.ts';
 import { call, worksAs } from '#calls/call.ts';
@@ -30,7 +30,7 @@ const guided = z.strictObject({
   id: some
     .optional()
     .describe(
-      'Extension ID, making or reviewing for work with stages, or extending to write an extension. Omit for the main guide',
+      'Guide ID or name, making or reviewing for work with stages, or extending to write an extension. Omit for the main guide',
     ),
   by: worksAs,
 });
@@ -103,7 +103,7 @@ export const extensions: Readonly<Record<string, Own>> = {
       if (fromProject) return leaving(typed, id);
       const { extension, kept } = await remove(terminal.home, terminal.own, id);
       const rest = kept === undefined ? '' : `. ${kept} was not modified`;
-      const lines = [`Uninstalled ${called(extension)}${rest}`, ...takeSkill(terminal.home, extension.id)];
+      const lines = [`Uninstalled ${called(extension)}${rest}`, ...takeSkills(terminal.home)];
       return lines.join('\n');
     },
   },
