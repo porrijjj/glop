@@ -4,7 +4,8 @@ import { placeOver, toAddress, usePlace, withLink, type Link } from '#page/data/
 import { memory } from '#page/data/memory.ts';
 import { useProject } from '#page/data/project.ts';
 import type { Shown } from './facts.tsx';
-import { aboutFile, Said } from './said.tsx';
+import { SaidOfFile } from './said-of-file.tsx';
+import { Said } from './said.tsx';
 
 interface Props {
   shown: Shown;
@@ -32,7 +33,5 @@ export function Commented({ shown, record, comment, chosen }: Props) {
       {called}
     </a>
   );
-  // Whether the file has changed since is said beside it
-  const facts = [{ id: 'file', value: name }, ...aboutFile({ file })];
-  return <Said {...said} facts={facts} />;
+  return <SaidOfFile {...said} name={name} />;
 }

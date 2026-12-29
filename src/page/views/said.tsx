@@ -4,17 +4,10 @@ import type { RecordId } from '#calls/shapes/ids.ts';
 import { replyTo, useReply, useSettling } from '#page/data/comments.ts';
 import { Comment, type Answering } from '#page/pieces/comment.tsx';
 import type { Fact } from '#page/pieces/facts.tsx';
-import { saySpot } from '#page/viewer/spot-words.ts';
 import { useAttached } from './attached.tsx';
 import type { Shown } from './facts.tsx';
 import { Asked } from './question.tsx';
 import { ReplyWords, useWords } from './said-words.tsx';
-
-/** Where in its file it points, and that the file isn't what it was. */
-export const aboutFile = ({ file, state }: Pick<Known, 'file' | 'state'>, where = saySpot(file?.spot)): Fact[] => [
-  ...(where === undefined ? [] : [{ id: 'spot', value: where, goesOn: true }]),
-  ...(state ? [{ id: 'earlier', value: 'Previous file' }] : []),
-];
 
 interface Props {
   shown: Shown;
