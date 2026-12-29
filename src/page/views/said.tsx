@@ -28,15 +28,16 @@ export function Said({ shown, record, comment, facts, chosen }: Props) {
   const attached = useAttached(replyTo(record, comment.id));
   const settling = useSettling(calledIn(shown, record), comment);
   const words = useWords('comment', { shown, record, said: comment, facts });
+  const { resolved } = settling;
   const asked = (question: Reply['question'], { opening, box }: Answering) =>
-    question && <Asked {...{ shown, record, question, other, start, leave, opening, box }} />;
+    question && <Asked {...{ shown, record, question, resolved, other, start, leave, opening, box }} />;
   return (
     <Comment
       {...words}
       chosen={chosen !== undefined && !isReply}
       question={(answering) => asked(comment.question, answering)}
       writes={{
-        resolved: settling.resolved,
+        resolved,
         text,
         answers,
         onChange: write,

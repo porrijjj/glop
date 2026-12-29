@@ -75,11 +75,10 @@ export async function addSeen(around: Around, said: string, seen: string) {
   return { ...now, isAdded: now.seen === seen && (await trust(around.home, now.library.address)) };
 }
 
-/** Takes one off by its ID. */
+/** Takes one off by its ID, unless it is gone already. */
 export async function removeKnown(home: string, library: string): Promise<void> {
   const address = librariesOn(home).all.find((one) => nameOf(one) === library);
-  if (address === undefined) throw new Refused(`${library} is not in your libraries`);
-  await removeLibrary(home, address);
+  if (address !== undefined) await removeLibrary(home, address);
 }
 
 /** Gives its address. */

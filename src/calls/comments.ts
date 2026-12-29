@@ -80,6 +80,8 @@ const answering = {
 
 /** The comment with all its replies, also when only one of those changed. */
 const gives = z.object({ version, comment: written });
+/** The same from what says how something should be. `isNew` is whether that changed anything, or it was so already. */
+const settled = gives.extend({ isNew: z.boolean() });
 
 const commenting = (file: typeof path) =>
   whole(
@@ -124,7 +126,7 @@ export const resolve = call({
   help: 'Resolve a comment',
   words: ['name', 'comment', 'text'],
   takes: z.strictObject({ ...answering, text: words.optional().describe('Optional note on what changed') }),
-  gives,
+  gives: settled,
 });
 
 export const reopen = call({
@@ -132,7 +134,7 @@ export const reopen = call({
   help: 'Reopen a comment',
   words: ['name', 'comment', 'text'],
   takes: z.strictObject({ ...answering, text: words.optional().describe('Optional note on why it was reopened') }),
-  gives,
+  gives: settled,
 });
 
 const own = { ...inProject, name: record, comment: commentId.describe('ID of your comment or reply'), ...signed };
@@ -159,7 +161,7 @@ export const deleteComment = call({
   help: 'Delete your own comment or reply',
   words: ['name', 'comment'],
   takes: z.strictObject(own),
-  gives,
+  gives: settled,
 });
 
 const asked = {
@@ -180,7 +182,7 @@ export const answer = call({
     option: words.describe('Option to choose, or "other"'),
     text: words.optional().describe('Your answer in Markdown, posted as a reply (only with "other")'),
   }),
-  gives,
+  gives: settled,
 });
 
 export const deleteAnswer = call({
@@ -188,7 +190,7 @@ export const deleteAnswer = call({
   help: 'Remove your answer to a question',
   words: ['name', 'comment'],
   takes: z.strictObject(asked),
-  gives,
+  gives: settled,
 });
 
 export const closeQuestion = call({
@@ -196,7 +198,7 @@ export const closeQuestion = call({
   help: 'Close your own question after acting on the answers or when you no longer need them. Answers stay visible',
   words: ['name', 'comment'],
   takes: z.strictObject(asked),
-  gives,
+  gives: settled,
 });
 
 const reacting = {
@@ -212,7 +214,7 @@ export const react = call({
   help: 'React to a comment or reply with an emoji',
   words: ['name', 'comment', 'emoji'],
   takes: z.strictObject(reacting),
-  gives,
+  gives: settled,
 });
 
 export const deleteReaction = call({
@@ -220,7 +222,7 @@ export const deleteReaction = call({
   help: 'Remove your reaction from a comment or reply',
   words: ['name', 'comment', 'emoji'],
   takes: z.strictObject(reacting),
-  gives,
+  gives: settled,
 });
 
 /** The most bytes of a file that somebody adds on the page. GitHub takes none that is larger. */

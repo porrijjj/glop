@@ -1,10 +1,11 @@
 /** What makes each change of comments. */
 import type { All, Does } from '#backend/calls/does.ts';
 import { changing } from './changing.ts';
-import { comment, reopen, reply, resolve } from './comments.ts';
+import { comment, reply } from './comments.ts';
 import { deleteComment, editComment } from './own-comment.ts';
 import { answer, closeQuestion, deleteAnswer } from './questions.ts';
 import { deleteReaction, react } from './reactions.ts';
+import { reopen, resolve } from './resolving.ts';
 
 export const ofComments: Pick<
   Does<'change'>,

@@ -21,11 +21,13 @@ interface Props extends OtherProps, Pick<Answering, 'opening' | 'box'> {
   shown: Shown;
   record: RecordId;
   question: Asks;
+  /** Whether the comment it stands under is, or is about to be. */
+  resolved: boolean;
 }
 
-export function Asked({ shown, record, question, other, start, leave, opening, box }: Props) {
+export function Asked({ shown, record, question, resolved, other, start, leave, opening, box }: Props) {
   const { id, stands, says, missing } = question;
-  const isOpen = stands !== 'closed';
+  const isOpen = stands !== 'closed' && !resolved;
   const { you } = useProject();
   const { options, other: others, choose, toggle, takeBack } = useAnswer(calledIn(shown, record), question);
   const named = (users: readonly RecordId[]) =>

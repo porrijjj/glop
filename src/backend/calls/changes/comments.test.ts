@@ -39,7 +39,10 @@ test('a comment is saved, answered, resolved and opened again', async () => {
   const one = { name: EGGS, comment: comment.id };
   await asking.reply({ ...one, text: 'Six', by: 'Theo' });
   const resolved = await asking.resolve({ ...one, ...byAnn });
-  await expect(asking.resolve({ ...one, ...byAnn })).rejects.toThrow('already resolved');
+  const files = saved().length;
+  expect(await asking.resolve({ ...one, ...byAnn })).toMatchObject({ isNew: false });
+  await expect(asking.resolve({ ...one, text: 'Six it is', ...byAnn })).rejects.toThrow('already resolved');
+  expect(saved()).toHaveLength(files);
   await expect(asking.reply({ ...one, text: 'Ten', by: 'Theo' })).rejects.toThrow('Reopen it first');
   const { comment: now } = await asking.reopen({ ...one, text: 'Or ten?', ...byAnn });
   expect(comment).toMatchObject({
@@ -199,7 +202,9 @@ test('a question stays with whoever it is for, and with whoever asked, until tha
   const { comment: acted } = await asking.closeQuestion({ ...second, by: 'Baker' });
   expect(acted.replies.map(stands)).toEqual([['closed', [], [[], [ANN]], []]]);
   await expect(asking.answer({ ...second, option: 'Yes', by: 'Ann' })).rejects.toThrow('is closed');
-  await expect(asking.closeQuestion({ ...second, by: 'Baker' })).rejects.toThrow('already closed');
+  // Whoever answered before that and never heard of it can send it again
+  expect(await asking.answer({ ...second, option: 'No', by: 'Ann' })).toMatchObject({ isNew: false });
+  expect(await asking.closeQuestion({ ...second, by: 'Baker' })).toMatchObject({ isNew: false });
   const { comment: left } = await asking.closeQuestion({ ...one, by: 'Baker' });
   expect(stands(left)).toEqual(['closed', [ANN], [[], []], []]);
   const closed = await found({ question: ['closed'] });
