@@ -1,18 +1,19 @@
 {
-  "format": 3,
-  "what": "reviewed",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "n2jvrdrb7r"
   },
   "step": "glass.carve",
-  "hand_in": "rsxfs95jr4",
-  "built_on": {
-    "build": "sf3xzzsmkg",
-    "sketch": "ck3n7fgj76"
+  "to": "needs changes",
+  "note": "Closer, though the glass still touches the ring.\n\n- Narrow it until a finger width clears each side\n- Keep the central bulge",
+  "given": {
+    "files": "ff3472b396b3fa4c6381d2c5ab611b4b447b4b7b5ce182c001eedb63454e8d94",
+    "earlier": {
+      "build": "6192d4fae4709a5a9201e5309f94a857cebe6f2850d43217e18561edddf24967",
+      "sketch": "e1dc96ad12d3eadeaa83a1402aeb8a205be876280d47e08d1aff863b11cf1df1"
+    }
   },
-  "finding": "Closer, though the glass still touches the ring.\n\n- Narrow it until a finger width clears each side\n- Keep the central bulge",
-  "revision": "1e476d987315f1053346f552453d957fea00cab96b4221279839886ba7903ce0",
-  "verdict": "needs changes",
   "user_type": "person",
   "results": [
     "8x8cgd3wkb",

@@ -1,14 +1,21 @@
 {
-  "format": 3,
-  "what": "reviewed",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "mnq2whrbbs"
   },
   "step": "listen",
-  "hand_in": "wcf4fx3k5z",
-  "finding": "Approved.",
-  "revision": "aa05546f9b5bff888a0b7ccb7604971b48bd4899c2d96290e1ace120a826d941",
-  "verdict": "approved",
+  "to": "done",
+  "note": "Looks right.",
+  "given": {
+    "files": "aa05546f9b5bff888a0b7ccb7604971b48bd4899c2d96290e1ace120a826d941"
+  },
+  "required": {
+    "review": true,
+    "validations": [
+      "listening"
+    ]
+  },
   "user_type": "person",
   "results": [
     "2v8hzwk79k"

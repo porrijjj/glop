@@ -1,5 +1,4 @@
-import { afterEach, beforeEach, expect, onTestFinished, test } from 'vitest';
-import { INSTALLED, installed } from '#backend/cache/sample-extension.ts';
+import { afterEach, beforeEach, expect, test } from 'vitest';
 import { bakery } from '#backend/calls/sample.ts';
 import * as formats from '#backend/files/formats.ts';
 import * as places from '#backend/files/places.ts';
@@ -21,50 +20,23 @@ afterEach(() => {
 const propertiesOf = async (name: string): Promise<object> => (await its.asking.show({ name })).row.properties;
 const onTeam = async () => (await its.asking.project()).users.map(({ name }) => name);
 
-test('an archived user loses only what is left to do, and all they did keeps their name', async () => {
+test('open work of an archived user goes on to whoever added it, and comes back to them with the user', async () => {
   const { asking, bo } = its;
-  await asking.assign({ name: EGGS, user: 'Bo', by: 'Ann' });
-  await asking.assign({ name: LANTERN, stage: 'pack', user: 'Bo', by: 'Ann' });
-  const sweep = { type: 'task', name: 'Sweep', properties: { 'requested-by': 'Bo', assignee: 'Bo' }, status: 'Done' };
-  await asking.add({ ...sweep, by: 'Bo' });
-  const { row, work } = await asking.archiveUser({ name: 'bo', by: 'Ann' });
-  expect(row).toMatchObject({ id: bo, status: 'archived' });
-  expect(work.map(({ name }) => name).toSorted()).toEqual([EGGS, LANTERN]);
-  for (const name of [EGGS, LANTERN]) expect(JSON.stringify(await propertiesOf(name))).not.toContain(bo);
-  expect(await propertiesOf('Sweep')).toMatchObject({ assignee: [bo], 'requested-by': [bo] });
+  const { row: ann } = await asking.show({ name: 'Ann' });
+  const work = { type: 'task', properties: { 'requested-by': 'Bo', assignee: 'Bo' }, by: 'Ann' };
+  await asking.add({ ...work, name: 'Dust' });
+  await asking.add({ ...work, name: 'Sweep', status: 'Done' });
+  await asking.assign({ name: LANTERN, stage: 'bake', part: 'top', user: 'Bo', by: 'Ann' });
+  const archived = await asking.archiveUser({ name: 'bo', by: 'Ann' });
+  expect(archived.row).toMatchObject({ id: bo, status: 'archived' });
+  expect(archived.work.map(({ name }) => name).toSorted()).toEqual(['Dust', LANTERN]);
+  expect(await propertiesOf('Dust')).toMatchObject({ assignee: [ann.id], 'requested-by': [bo] });
+  expect(JSON.stringify(await propertiesOf(LANTERN))).not.toContain(bo);
   expect((await asking.show({ name: 'Sweep' })).names).toMatchObject({ [bo]: { name: 'Bo' } });
-});
 
-test('an archived user also loses steps of an asset whose extension is missing', async () => {
-  let extensions = [installed()];
-  const { asking, here, end } = bakery(() => ({ ...INSTALLED(), extensions }));
-  onTestFinished(end);
-  const { row } = await asking.add({ type: 'user', name: 'Bo', userType: 'agent' });
-  await asking.assign({ name: LANTERN, stage: 'pack', user: 'Bo', by: 'Ann' });
-  extensions = [];
-  await here.look('bakery');
-  const { work } = await asking.archiveUser({ name: 'Bo', by: 'Ann' });
-  expect(work).toMatchObject([{ name: LANTERN, status: 'invalid' }]);
-  extensions = [installed()];
-  await here.look('bakery');
-  const { workflow } = await asking.show({ name: LANTERN });
-  expect(workflow?.steps.length).toBeGreaterThan(0);
-  expect(JSON.stringify(workflow?.steps)).not.toContain(row.id);
-});
-
-test('work that another branch gave to an archived user is noticed until they are archived again', async () => {
-  const { asking, root, here, bo } = its;
-  await asking.assign({ name: EGGS, user: 'Bo', by: 'Ann' });
-  // As it is once Git has merged a branch where somebody archived them
-  fill(root, (all) => {
-    all.edit(formats.user, places.newUser('Bo', bo), (now) => ({ ...now, archived: true }));
-  });
-  await here.look('bakery');
-  const notices = async () => (await asking.project()).notices.filter((one) => one.includes(bo));
-  expect(await notices()).toHaveLength(1);
-  const { work } = await asking.archiveUser({ name: 'Bo', by: 'Ann' });
-  expect(work.map(({ name }) => name)).toEqual([EGGS]);
-  expect(await notices()).toEqual([]);
+  await asking.restoreUser({ name: 'Bo' });
+  expect(await propertiesOf('Dust')).toMatchObject({ assignee: [bo] });
+  expect(JSON.stringify(await propertiesOf(LANTERN))).toContain(bo);
 });
 
 test('nothing new can name an archived user until somebody restores them', async () => {

@@ -28,7 +28,7 @@ async function shownIn() {
   const files: { readonly type: string | null }[] = [];
   for (const { id } of rows) {
     const { workflow } = await asking.show({ name: id });
-    for (const step of workflow?.steps ?? []) files.push(...step.files, ...step.attachments);
+    for (const step of workflow?.steps ?? []) files.push(...step.files, ...step.supporting);
   }
   return {
     wrong: rows.filter(({ problems }) => problems !== undefined).map(({ name }) => name),

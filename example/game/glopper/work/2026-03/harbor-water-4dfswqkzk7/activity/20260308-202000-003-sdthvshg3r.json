@@ -1,18 +1,19 @@
 {
-  "format": 3,
-  "what": "reviewed",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "mnq2whrbbs"
   },
   "step": "mix",
-  "hand_in": "j85bj3hrvt",
-  "built_on": {
-    "record": "x8mj653b6k",
-    "listen": "wcf4fx3k5z"
+  "to": "needs changes",
+  "note": "Loop seam is audible on every cycle.",
+  "given": {
+    "files": "d83934890eb1926b643006560802fd0ab71659c838224fcdf22421a9616a3431",
+    "earlier": {
+      "record": "838d10b85522089b8a9a8c8ba7f4dfcb9f877c3c523be074a3c5e3571500aec8",
+      "listen": "aa05546f9b5bff888a0b7ccb7604971b48bd4899c2d96290e1ace120a826d941"
+    }
   },
-  "finding": "Loop seam is audible on every cycle.",
-  "revision": "fdf4dd1bceb93c611261baa477981e074285dd46f2a8a20d556d0c6a3ee13dc3",
-  "verdict": "needs changes",
   "user_type": "person",
   "results": [
     "m6pwd4thcs",

@@ -1,9 +1,9 @@
 /** What somebody can do to a sample, for the rows of the merge test. */
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
+import { fingerprintOf } from '#backend/rules/fingerprint.ts';
 import type { Change } from './change.ts';
 import * as formats from './formats.ts';
-import { History } from './history.ts';
 import { newId } from './ids.ts';
 import { partIdFor, putPart } from './parts.ts';
 import * as places from './places.ts';
@@ -27,64 +27,43 @@ export const both =
     for (const work of all) await work(sample);
   };
 
-/** What a hand-in of a step follows. The sample has one for its first part. */
-const following = (step: string, { handIn: id }: Sample) => (step === 'base.bake' ? { follows: [id] } : {});
-export const handIn = (step: string, name: string, text: string) =>
+type Step = 'base.bake' | 'top.bake';
+/** Attaches a file and sets it to In review. */
+export const makeAgain = (step: Step, name: string, text: string) =>
   both(
     (sample) => {
       samples.put(sample.root, `art/${sample.name}/${name}.txt`, text);
     },
-    saving((all, sample) => {
-      const files = [{ path: `${name}.txt`, sha256: createHash('sha256').update(text).digest('hex') }];
-      const event = { what: 'handed in', who, step, ...following(step, sample), files } as const;
-      all.happened(sample.lantern.place, event);
+    saving((all, { lantern: { place } }) => {
+      const path = `${name}.txt`;
+      const files = [{ path, sha256: createHash('sha256').update(text).digest('hex') }];
+      all.happened(place, { what: 'attached', who, step, files: [{ path }] });
+      all.happened(place, {
+        what: 'moved',
+        who,
+        step,
+        to: 'in review',
+        given: { files: fingerprintOf({ files }) },
+        files,
+      });
     }),
   );
-export const again = handIn('base.bake', 'base', 'base, once more\n');
-export const renamed = saving((all, { lantern, handIn: id }) => {
-  const files = [{ path: 'bottom.txt', sha256: samples.HASH }];
-  all.happened(lantern.place, { what: 'handed in', who, step: 'base.bake', follows: [id], files });
-});
-export const openTaste = saving((all, { lantern, handIn: id, taste }) => {
-  const about = { step: 'base.bake', hand_in: id, follows: [taste] };
-  const found = { validation: 'taste', outcome: 'open', finding: 'Too salty? Somebody has to decide.' } as const;
-  all.happened(lantern.place, { what: 'validated', ...about, ...found });
-});
-export const review = (verdict: 'approved' | 'needs changes') =>
-  saving((all, { lantern, handIn: id, taste }) => {
-    const about = { step: 'base.bake', hand_in: id, results: [taste] };
-    all.happened(lantern.place, {
-      what: 'reviewed',
-      who,
-      ...about,
-      user_type: 'person',
-      verdict,
-      finding: 'Seen.',
-    });
+export const again = makeAgain('base.bake', 'base', 'base, once more\n');
+export const attach = (name: string) =>
+  saving((all, { lantern }) => {
+    all.happened(lantern.place, { what: 'attached', who, step: 'base.bake', files: [{ path: `${name}.txt` }] });
   });
-/** Approves what the step has now. */
-export const approveNow = saving((all, sample) => {
-  const [id = ''] = new History(samples.read(sample).asset?.events).last('handed in', 'base.bake');
-  const about = { step: 'base.bake', hand_in: id, results: [] };
-  const said = { user_type: 'person', verdict: 'approved', finding: 'Seen.' } as const;
-  all.happened(sample.lantern.place, { what: 'reviewed', who, ...about, ...said });
-});
-/** Records the first result again, and approves with only that. */
-export const passAgain = saving((all, { lantern, handIn: id, taste }) => {
-  const about = { step: 'base.bake', hand_in: id } as const;
-  const found = { validation: 'taste', outcome: 'pass', finding: 'Better than before.' } as const;
-  const result = all.happened(lantern.place, { what: 'validated', ...about, follows: [taste], ...found });
-  const said = { user_type: 'person', verdict: 'approved', finding: 'Seen.' } as const;
-  all.happened(lantern.place, { what: 'reviewed', who, ...about, ...said, results: [result] });
-});
-/** Hands in one file in place of what the step has now. */
-export const instead = (name: string, digit: string) =>
-  saving((all, sample) => {
-    const follows = new History(samples.read(sample).asset?.events).last('handed in', 'base.bake');
-    const files = [{ path: `${name}.txt`, sha256: samples.HASH.replaceAll('1', digit) }];
-    all.happened(sample.lantern.place, { what: 'handed in', who, step: 'base.bake', follows, files });
+export const detach = (name: string) =>
+  saving((all, { lantern }) => {
+    all.happened(lantern.place, { what: 'attached', who, step: 'base.bake', removed: [`${name}.txt`] });
   });
-export const better = both(instead('better', '2'), approveNow);
+/** Reviews what the sample has. */
+export const review = (to: 'done' | 'needs changes') =>
+  saving((all, { lantern, taste }) => {
+    const given = { files: fingerprintOf({ files: [{ path: 'base.txt', sha256: samples.HASH }] }) };
+    const said = { user_type: 'person', results: [taste], note: 'Seen.' } as const;
+    all.happened(lantern.place, { what: 'moved', who, step: 'base.bake', to, given, ...said });
+  });
 /** Shows a picture that has the same name as that of somebody else. */
 export const showPicture = (words: string) =>
   saving((all, { root, name, eggs }) => {

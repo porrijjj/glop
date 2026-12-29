@@ -18,22 +18,34 @@ interface Running {
   readonly typed?: readonly string[];
 }
 
-/** Gives how it ended, where 0 means that it worked. */
-export async function start(
+/** Starts a program of an extension, or one that it names. `starts` gives how it ended. */
+export async function startWith<Of>(
   home: string,
   extension: InstalledExtension,
   [first = '', ...rest]: readonly string[],
-  { folder, isAside, world, typed = [] }: Running,
-): Promise<number> {
+  world: World,
+  starts: (program: string, args: readonly string[]) => Promise<Of>,
+): Promise<Of> {
   const whole = (word: string) => (OWN_FILE.test(word) ? join(extension.folder, word) : word);
   const program = OWN_FILE.test(first) ? whole(first) : await programFor(home, extension, first, world);
   try {
-    return await world.run(program, [...rest.map(whole), ...typed], { folder, isAside });
+    return await starts(program, rest.map(whole));
   } catch (error) {
     const why = error instanceof Error ? error.message : String(error);
     throw new NotSaved(`Could not start ${program}: ${why}`, { cause: error });
   }
 }
+
+/** Gives how it ended, where 0 means that it worked. */
+export const start = (
+  home: string,
+  extension: InstalledExtension,
+  words: readonly string[],
+  { folder, isAside, world, typed = [] }: Running,
+): Promise<number> =>
+  startWith(home, extension, words, world, (program, args) =>
+    world.run(program, [...args, ...typed], { folder, isAside }),
+  );
 
 /** Changes when something has to be prepared again. None when nothing ever has to. */
 function markOf(extension: InstalledExtension): string | undefined {

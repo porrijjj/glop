@@ -1,20 +1,22 @@
 import { afterAll, expect, test } from 'vitest';
 import { bakery } from '#backend/calls/sample.ts';
+import { Working } from '#backend/calls/sample-steps.ts';
 import { put, remove } from '#backend/files/sample.ts';
 
 const { root, asking, end } = bakery();
 afterAll(end);
 
+const working = new Working(asking);
 const CAKE = { name: 'Lantern lantern-0' };
 const stepsOf = async () => (await asking.show(CAKE)).workflow?.steps.map(({ id }) => id) ?? [];
 
-test('a part is added, changed and removed, and comes back with what was handed in for it', async () => {
+test('a part is added, changed and removed, and comes back with its files', async () => {
   const cream = { ...CAKE, part: 'Crème' };
   const { part, isNew } = await asking.addPart({ ...cream, stages: ['pack', 'bake'], inside: 'base' });
   expect(isNew).toBe(true);
   expect(await stepsOf()).toEqual(expect.arrayContaining([`${part}.bake`, `${part}.pack`]));
   put(root, 'art/lantern-0/cream.txt', 'Sweet');
-  await asking.handIn({ ...cream, stage: 'bake', files: ['cream.txt'], by: 'ann' });
+  await asking.attach({ ...cream, stage: 'bake', files: ['cream.txt'], by: 'ann' });
   await expect(asking.removePart({ ...CAKE, part: 'base' })).rejects.toThrow('Crème is nested inside base');
   await asking.setPart({ ...cream, rename: 'Icing', inside: null, stages: ['bake'] });
   expect(await stepsOf()).not.toContain(`${part}.pack`);
@@ -68,23 +70,24 @@ test('a whole goes on saying what it was made from after a part of it has anothe
   const filling = { ...bake, part: 'Filling' };
   await asking.addPart({ ...CAKE, part: 'Filling', stages: ['bake'] });
   const plums = { sources: [{ name: 'Plums', author: 'Rosa', license: { name: 'Free' } }], tools: [{ name: 'Pot' }] };
-  await asking.handIn({ ...filling, files: ['r1/filling.txt'], fileInfo: { 'r1/filling.txt': plums } });
+  await working.finish(filling, ['r1/filling.txt'], { fileInfo: { 'r1/filling.txt': plums } });
   const whole = { ...bake, files: ['whole.txt'], fileInfo: { 'whole.txt': { sources: [{ file: 'r1/filling.txt' }] } } };
-  await asking.handIn(whole);
+  await asking.attach(whole);
   const place = 'art/lantern-0/r1/filling.txt';
   expect(await infoOf()).toEqual([{ name: 'filling.txt', file: place }, expect.objectContaining({ name: 'Plums' })]);
 
-  await asking.handIn({ ...filling, files: ['r2/filling.txt'] });
+  await asking.attach({ ...filling, files: ['r2/filling.txt'] });
+  await asking.detach({ ...filling, files: ['r1/filling.txt'] });
   const [first, ...others] = await infoOf();
   expect(first).toEqual({ name: 'filling.txt', file: place, state: 'replaced' });
   expect(others).toMatchObject([{ name: 'Plums', from: ['filling.txt'] }]);
   await asking.removePart({ ...CAKE, part: 'Filling' });
   remove(`${root}/${place}`);
   put(root, 'art/lantern-0/whole.txt', 'Tart with cream');
-  await asking.handIn(whole);
+  await asking.attach(whole);
   expect((await infoOf())[0]).toEqual({ name: 'r1/filling.txt', state: 'missing' });
   expect((await asking.show(CAKE)).problems).toEqual([]);
-  const other = { 'whole.txt': { sources: [{ file: 'photo.txt' }] } };
   put(root, 'art/lantern-0/photo.txt', 'Brown');
-  await expect(asking.handIn({ ...whole, fileInfo: other })).rejects.toThrow('photo.txt, which is not a file of this');
+  const other = { 'whole.txt': { sources: [{ file: 'photo.txt' }] } };
+  await expect(asking.attach({ ...whole, fileInfo: other })).rejects.toThrow('photo.txt, which is not a file of this');
 });

@@ -1,5 +1,5 @@
 /** What the rules say about epics and tasks, and about records together. */
-import { calculate, openWork, type Row } from '#backend/rules/calculated.ts';
+import { calculate, openFor, type Row } from '#backend/rules/calculated.ts';
 import { commentProblems, questionsIn, threadsOf } from '#backend/rules/comments.ts';
 import { idsOf } from '#backend/rules/lists.ts';
 import { nest, type Parents } from '#backend/rules/nesting.ts';
@@ -35,7 +35,9 @@ export function under(one: {
 export function calculated(one: { rows: Record<string, Omit<Row, 'id'>>; under: Record<string, Parents> }) {
   const rows = new Map(Object.entries(one.rows).map(([id, row]) => [id, { id, ...row }]));
   const above = new Map(Object.entries(one.under));
-  return { values: Object.fromEntries(calculate(rows, above)), openWork: Object.fromEntries(openWork(rows, above)) };
+  const open = Array.from(rows, ([link, row]) => openFor(row, above.get(link)?.['assignee'] ?? [])).flat();
+  const isWorking = (user: string) => open.some(([whose, category]) => whose === user && category === 'in-progress');
+  return Object.fromEntries(calculate(rows, above, rows.keys(), isWorking));
 }
 
 export function comments(all: readonly Comment[]) {

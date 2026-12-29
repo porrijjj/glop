@@ -1,14 +1,16 @@
 {
-  "format": 3,
+  "format": 4,
   "what": "validated",
   "step": "build",
-  "hand_in": "cpnkb8zk87",
-  "built_on": {
-    "sketch": "hfrspr3kbs"
+  "about": {
+    "files": "1a18aa4c8d85e23c0ddf7494ae540b4717e0bcdc56a60db302602436d993534a",
+    "earlier": {
+      "sketch": "b8b2e00e2b8d777dc7d5b6a15da0bd717a329cd75893471ac405c90f92dbff5b"
+    }
   },
-  "finding": "Within 5% of the drawing; suckers account for the remainder.",
   "validation": "outline",
   "outcome": "pass",
+  "finding": "Within 5% of the drawing; suckers account for the remainder.",
   "evidence": [
     {
       "path": "evidence/octopus-outline.png",

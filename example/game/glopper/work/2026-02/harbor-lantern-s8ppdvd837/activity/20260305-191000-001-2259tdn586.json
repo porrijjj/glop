@@ -1,13 +1,15 @@
 {
-  "format": 3,
+  "format": 4,
   "what": "validated",
   "step": "glass.carve",
-  "hand_in": "8tw3m48jnj",
-  "built_on": {
-    "build": "sf3xzzsmkg",
-    "sketch": "ck3n7fgj76"
+  "about": {
+    "files": "551930007ea5dbea5329a13e74a4ad3c99a29ffcef39660573123b9b82c9eb1c",
+    "earlier": {
+      "build": "6192d4fae4709a5a9201e5309f94a857cebe6f2850d43217e18561edddf24967",
+      "sketch": "e1dc96ad12d3eadeaa83a1402aeb8a205be876280d47e08d1aff863b11cf1df1"
+    }
   },
-  "finding": "520 triangles, no holes.",
   "validation": "budget",
-  "outcome": "pass"
+  "outcome": "pass",
+  "finding": "520 triangles, no holes."
 }

@@ -1,6 +1,6 @@
 {
-  "format": 3,
-  "what": "reviewed",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "8mnn4v2jsp",
     "info": {
@@ -9,13 +9,20 @@
     }
   },
   "step": "build",
-  "hand_in": "2k8s6q5vw8",
-  "built_on": {
-    "sketch": "nj5wzrkhbk"
+  "to": "done",
+  "note": "Matches the drawing from side and front views.",
+  "given": {
+    "files": "5c57c533ab53f47d01ca370f561dce582b1aee7b0879ab7064f9d0e3035b4d40",
+    "earlier": {
+      "sketch": "5bfcf6d1bb2ad6093206a0735c3b5b6f9f1fd0e78fdd3a56f4d03298e5916734"
+    }
   },
-  "finding": "Matches the drawing from side and front views.",
-  "revision": "fc7216d570847ae31feaa7ae780c4c90d1a47114335cd02fa6a12b0d1f75e029",
-  "verdict": "approved",
+  "required": {
+    "review": true,
+    "validations": [
+      "outline"
+    ]
+  },
   "user_type": "agent",
   "results": [
     "2qqm59v9w3"

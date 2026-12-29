@@ -1,14 +1,18 @@
 {
-  "format": 3,
-  "what": "reviewed",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "n2jvrdrb7r"
   },
   "step": "sketch",
-  "hand_in": "smsp5ch8j8",
-  "finding": "Approved. The flight loop sells the silhouette.",
-  "revision": "d210219c62e20a03825c00f374341e12d46bf5476cb92df348d88dcb25a21ac2",
-  "verdict": "approved",
-  "user_type": "person",
-  "results": []
+  "to": "done",
+  "note": "The flight loop sells the silhouette.",
+  "given": {
+    "files": "d210219c62e20a03825c00f374341e12d46bf5476cb92df348d88dcb25a21ac2"
+  },
+  "required": {
+    "review": true,
+    "validations": []
+  },
+  "user_type": "person"
 }

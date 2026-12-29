@@ -3,6 +3,7 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
 import { bakery, INSTALLED, put } from '#backend/calls/sample.ts';
+import { Working } from '#backend/calls/sample-steps.ts';
 import { look, textsIn } from '#backend/files/look.ts';
 import { copyFolder } from '#backend/files/sample.ts';
 
@@ -33,25 +34,16 @@ const textOf = async (name: string) => {
   const place = [...look(root).files.keys()].find((one) => one.endsWith(`-${id}/work.json`));
   return { place: place ?? '', text: textsIn(root).text(place ?? '') };
 };
-const revisionOf = async (name: string, step: string) =>
-  (await asking.show({ name })).workflow?.steps.find(({ id }) => id === step)?.revision ?? '';
-
-/** Hands in a file, passes it and has it approved. */
-async function finish(step: { readonly part?: string }, file: string, fileInfo = {}): Promise<void> {
-  const own = { name: CAKE, stage: 'bake', ...step };
-  const { step: id } = await asking.handIn({ ...own, files: [file], by: 'ann', fileInfo });
-  const judged = { ...own, revision: await revisionOf(CAKE, id) };
-  if (step.part !== undefined)
-    await asking.result({ ...judged, validation: 'taste', outcome: 'pass', finding: 'Sweet', evidence: ['photo.png'] });
-  await asking.review({ ...judged, verdict: 'approved', finding: 'Good', by: 'Theo', userType: 'person' });
-}
 
 beforeAll(async () => {
-  put(root, 'photo.png', 'Brown');
-  await finish({ part: 'base' }, 'base.txt', { 'base.txt': { sources: [{ name: 'Flour', link: GOOD }] } });
-  await finish({ part: 'top' }, 'top.txt');
-  await finish({}, 'idea.txt');
+  const fileInfo = { 'base.txt': { sources: [{ name: 'Flour', link: GOOD }] } };
+  await asking.move({ ...base, status: 'in progress', by: 'ann' });
+  await asking.attach({ ...base, files: ['base.txt'], fileInfo, by: 'ann' });
   rewrite(GOOD, WRONG);
+  const working = new Working(asking);
+  await working.finish(base, ['base.txt']);
+  await working.finish({ ...base, part: 'top' }, ['top.txt']);
+  await working.finish({ name: CAKE, stage: 'bake' }, ['idea.txt']);
 });
 
 test('whatever goes on from what was said before names each wrong value that it leaves out, and changes none', async () => {
@@ -65,14 +57,10 @@ test('whatever goes on from what was said before names each wrong value that it 
     leftOut: [{ file: 'art/copy/base.txt', why }],
   });
   expect((await asking.show({ name: 'copy' })).problems).toEqual([]);
-  expect(await asking.live({ ...base, files: ['base.txt'] })).toMatchObject({ leftOut });
-  put(root, 'art/lantern-0/base.txt', 'Rye');
-  await here.look('bakery');
-  expect(await asking.handIn({ ...base, files: ['base.txt'], by: 'ann' })).toMatchObject({ leftOut });
+  const again = { ...base, files: ['base.txt'], by: 'Rosa' };
+  expect(await asking.attach(again)).toMatchObject({ isNew: true, leftOut });
   expect(placesWith(WRONG)).toEqual(before);
-  put(root, 'art/lantern-0/base.txt', 'Oat');
-  await here.look('bakery');
-  expect(await asking.handIn({ ...base, files: ['base.txt'], by: 'ann' })).toMatchObject({ leftOut: [] });
+  expect(await asking.attach({ ...again, by: 'Mia' })).toMatchObject({ isNew: true, leftOut: [] });
 });
 
 test('a wrong value stays as it is while something else changes, and only a change that adds one is refused', async () => {
@@ -95,7 +83,7 @@ test('a wrong value stays as it is while something else changes, and only a chan
 });
 
 test('a result with a wrong address for its file keeps its outcome and its finding', async () => {
-  const revision = await revisionOf(CAKE, 'base.bake');
+  const revision = await new Working(asking).revision(CAKE, 'base.bake');
   await asking.result({ ...base, revision, validation: 'taste', outcome: 'fail', finding: 'Bitter', file: 'base.txt' });
   rewrite('"file": "base.txt"', `"file": "${WRONG}"`);
   const { workflow, problems } = await asking.show({ name: CAKE });

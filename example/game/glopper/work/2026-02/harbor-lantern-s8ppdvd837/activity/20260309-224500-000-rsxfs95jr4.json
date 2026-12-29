@@ -1,6 +1,6 @@
 {
-  "format": 3,
-  "what": "handed in",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "b2vvq95zqz",
     "info": {
@@ -10,10 +10,10 @@
     }
   },
   "step": "glass.carve",
-  "revision": "1e476d987315f1053346f552453d957fea00cab96b4221279839886ba7903ce0",
-  "follows": [
-    "8tw3m48jnj"
-  ],
+  "to": "in review",
+  "given": {
+    "files": "ff3472b396b3fa4c6381d2c5ab611b4b447b4b7b5ce182c001eedb63454e8d94"
+  },
   "files": [
     {
       "path": "carve/glass.glb",

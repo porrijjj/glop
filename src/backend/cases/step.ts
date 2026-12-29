@@ -1,31 +1,26 @@
-import { addressOf, handedIn } from '#backend/rules/files.ts';
+import { addressOf, attachedTo } from '#backend/rules/files.ts';
 import { idsOf } from '#backend/rules/lists.ts';
-import { approvalProblems } from '#backend/rules/notes.ts';
-import { fileOutcome, fileProgress, reviewOutcome, validationOutcome } from '#backend/rules/outcomes.ts';
+import { needsOf } from '#backend/rules/notes.ts';
+import { fileOutcome } from '#backend/rules/outcomes.ts';
 import type { StagedWork, StagedType } from '#backend/rules/shapes.ts';
-import type { StepWorkflow } from '#backend/rules/steps.ts';
-import { toolsFor, validationsFor } from '#backend/rules/validations.ts';
+import type { StepWorkflow } from '#backend/rules/step.ts';
+import { outcomeOf, toolsFor, validationsFor } from '#backend/rules/validations.ts';
 
 /** Where one step of a record stands. */
 export function stepAnswer(type: StagedType, asset: StagedWork, found: StepWorkflow) {
-  const { step, revision, workflowProgress, waiting, reopened, unchosen } = found;
+  const { step, revision, workflowProgress, waiting, since, unchosen, results } = found;
   const validations = validationsFor(type, asset, step);
-  const files = handedIn(step).map(addressOf);
   return {
     workflowProgress,
     revision,
     waiting,
-    reopened: idsOf(reopened),
+    ...(workflowProgress === 'changed' && { since }),
     unchosen: Object.fromEntries(unchosen.map(({ property, choices }) => [property.id, idsOf(choices)])),
-    validations: Object.fromEntries(validations.map((one) => [one.id, validationOutcome(one, found) ?? 'none'])),
+    validations: Object.fromEntries(validations.map((one) => [one.id, outcomeOf(one, results) ?? 'none'])),
     tools: idsOf(toolsFor(type, asset, step)),
-    reviewed: reviewOutcome(found),
     files: Object.fromEntries(
-      files.map((file) => [
-        file,
-        [fileProgress(validations, found, file), fileOutcome(validations, found, file) ?? 'none'],
-      ]),
+      attachedTo(step).map((file) => [addressOf(file), fileOutcome({ type, work: asset }, found, file) ?? 'none']),
     ),
-    ...(step.report && { approvalProblems: approvalProblems(type, asset, found) }),
+    needs: needsOf({ type, work: asset, found, gone: [] }),
   };
 }

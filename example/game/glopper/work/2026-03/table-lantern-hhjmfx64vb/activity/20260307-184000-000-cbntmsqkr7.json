@@ -1,14 +1,16 @@
 {
-  "format": 3,
+  "format": 4,
   "what": "validated",
   "step": "build",
-  "hand_in": "v9m2s76fp6",
-  "built_on": {
-    "sketch": "zv6wsrbzw3"
+  "about": {
+    "files": "6192d4fae4709a5a9201e5309f94a857cebe6f2850d43217e18561edddf24967",
+    "earlier": {
+      "sketch": "da73104274d2fdeae231054c61aae78b4fee1d0c67c6bde10ded735f2cca3e77"
+    }
   },
-  "finding": "Matches the drawing from the front and the side.",
   "validation": "outline",
   "outcome": "pass",
+  "finding": "Matches the drawing from the front and the side.",
   "evidence": [
     {
       "path": "evidence/lantern-outline.png",

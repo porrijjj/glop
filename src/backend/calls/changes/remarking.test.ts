@@ -35,6 +35,6 @@ test('an asset counts as work of its epic', async () => {
   const cakes = await added('epic', 'Cakes');
   const lantern = 'Lantern lantern-0';
   await asking.set({ name: lantern, properties: { epic: cakes } });
-  const { mismatches } = await asking.move({ name: lantern, status: 'canceled', why: 'Too dark', ...by });
+  const { mismatches } = await asking.move({ name: lantern, status: 'canceled', note: 'Too dark', ...by });
   expect(mismatches).toMatchObject([{ id: cakes, work: 'done' }]);
 });

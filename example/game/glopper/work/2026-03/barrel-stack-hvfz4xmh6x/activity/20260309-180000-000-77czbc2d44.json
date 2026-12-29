@@ -1,0 +1,78 @@
+{
+  "format": 4,
+  "what": "attached",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "agent-harness": "Quayside",
+      "agent-model": "Heron 2",
+      "agent-effort": "High"
+    }
+  },
+  "step": "sketch",
+  "files": [
+    {
+      "path": "sketch/barrel.png",
+      "name": "One barrel"
+    },
+    {
+      "path": "sketch/market.jpg",
+      "name": "Market at dusk",
+      "note": "For the light and the mood. The buildings are not ours.",
+      "sources": "none",
+      "tools": [
+        {
+          "name": "Duskpaint",
+          "link": "https://example.com/duskpaint",
+          "author": "Marsh Lab",
+          "version": "1.4",
+          "note": "Prompt: a harbor market at dusk, seen from the pier, no people. Seed 41, 30 steps.",
+          "license": {
+            "name": "Apache-2.0",
+            "link": "https://www.apache.org/licenses/LICENSE-2.0"
+          }
+        },
+        {
+          "name": "Duskpaint weights, large",
+          "link": "https://example.com/duskpaint-large",
+          "author": "Marsh Lab",
+          "license": {
+            "name": "CC BY-NC 4.0",
+            "link": "https://creativecommons.org/licenses/by-nc/4.0/"
+          }
+        }
+      ],
+      "properties": {
+        "origin": "generated"
+      }
+    },
+    {
+      "path": "sketch/first-light.jpg",
+      "name": "First light"
+    },
+    {
+      "path": "sketch/colours.png",
+      "name": "Colors"
+    },
+    {
+      "path": "sketch/notes.md",
+      "name": "Notes"
+    },
+    {
+      "path": "sketch/sizes.txt",
+      "name": "Sizes"
+    },
+    {
+      "path": "sketch/stack.json",
+      "name": "Stack"
+    },
+    {
+      "path": "sketch/stack.py",
+      "name": "Room it takes"
+    },
+    {
+      "path": "sketch/planks.csv",
+      "name": "Planks"
+    }
+  ]
+}

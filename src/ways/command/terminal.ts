@@ -1,6 +1,7 @@
 /** Where somebody typed a command, and what that can use there. */
 import type { extensionsIn } from '#backend/calls/installed.ts';
 import type { run } from '#ways/run.ts';
+import type { watch } from '#ways/watch.ts';
 
 /** What a command can start beside itself. */
 interface Programs {
@@ -26,6 +27,7 @@ export interface Terminal {
   /** Gets a file from a website, unless it is larger than `most` or takes longer than `patience`. */
   readonly get: (address: string, most: number, patience?: number) => Promise<Buffer>;
   readonly run: typeof run;
+  readonly watch: typeof watch;
   readonly programs: Programs;
   /** The folder of the guides that Glopper brings. */
   readonly guides: string;

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { newId } from '#backend/files/ids.ts';
 import { look } from '#backend/files/look.ts';
 import { ANN, put } from '#backend/files/sample.ts';
-import { bakery } from '#backend/calls/sample.ts';
+import { bakery, eventsIn } from '#backend/calls/sample.ts';
 
 const { root, asking, end } = bakery();
 const choices = [
@@ -96,7 +96,7 @@ test('a record is changed where something is said, and keeps the rest', async ()
 
 test('a task is moved and assigned, and nothing happens when it is there already', async () => {
   const [moved, assigned] = [
-    { name: EGGS, status: 'done', ...by },
+    { name: EGGS, status: 'doing', ...by },
     { name: EGGS, user: 'ann', ...by },
   ];
   await asking.move(moved);
@@ -108,13 +108,27 @@ test('a task is moved and assigned, and nothing happens when it is there already
   expect(await labels(EGGS)).toContain(ANN);
   await asking.assign({ name: EGGS, user: null });
   expect(await labels(EGGS)).not.toContain('"assignee"');
+  await asking.move({ ...moved, status: 'done' });
+});
+
+test('a new status can come with a note, which is never lost', async () => {
+  const doing = { name: EGGS, status: 'doing', ...by };
+  await asking.move({ ...doing, note: 'Six are left' });
+  const { row } = await asking.show({ name: EGGS });
+  const events = eventsIn(await asking.find({ tab: `${row.id}/activity` }));
+  expect(events).toContainEqual(expect.objectContaining({ says: 'Moved to Doing', text: 'Six are left' }));
+  const before = saved();
+  await asking.move({ ...doing, note: 'Six are left' });
+  expect(saved()).toEqual(before);
+  await expect(asking.move({ ...doing, note: 'Five are left' })).rejects.toThrow('is already Doing');
+  await expect(asking.move({ name: EGGS, status: 'done', note: 'Fried' })).rejects.toThrow('Specify who');
 });
 
 test('an asset is only canceled with a reason, and can go on', async () => {
   const canceled = { name: LANTERN, status: 'Canceled', ...by };
   await expect(asking.move(canceled)).rejects.toThrow('Provide a reason');
-  await expect(asking.move({ ...canceled, status: 'done' })).rejects.toThrow('is computed from its files');
-  await asking.move({ ...canceled, why: 'Too dark' });
+  await expect(asking.move({ ...canceled, status: 'done' })).rejects.toThrow('as a whole can be moved right now');
+  await asking.move({ ...canceled, note: 'Too dark' });
   expect(await labels(LANTERN)).toContain('Too dark');
   await asking.resume({ name: LANTERN, ...by });
   expect(await labels(LANTERN)).not.toContain('Too dark');
@@ -147,11 +161,6 @@ test.each([
   ['a user who is on the team already', { ...user, name: 'ann' }, 'Ann is already on the team in Bakery'],
   ['a user with a status', { ...user, status: 'done' }, 'Users only accept'],
   ['a task that is an agent', { ...task, userType: 'agent' }, 'Only users have a user type'],
-  [
-    'an asset with an assignee',
-    { ...cake, properties: { assignee: 'ann' } },
-    'Assignee is calculated and cannot be set',
-  ],
 ])('%s is refused, and nothing is saved', async (_, wrong, why) => {
   const before = saved();
   await expect(asking.add(wrong)).rejects.toThrow(why);

@@ -1,4 +1,4 @@
-/** What somebody has to choose from before a stage can be approved, a row for each choice. */
+/** What somebody has to choose from before a stage can be In review or Done, a row for each choice. */
 import { Finding } from '#page/pieces/finding.tsx';
 import { Markdown } from '#page/pieces/markdown.tsx';
 import { Notice } from '#page/pieces/notice.tsx';

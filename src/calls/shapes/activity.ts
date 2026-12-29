@@ -4,6 +4,7 @@ import { file, since } from './files.ts';
 import {
   choiceId,
   commentId,
+  eventId,
   mark,
   moment,
   path,
@@ -124,6 +125,8 @@ export const result = z.object({
   file: z.object({ path, name: z.string(), state: since.exactOptional() }).exactOptional(),
   /** Whoever recorded it, when that is known, and when they did. */
   who: who.exactOptional(),
+  /** What decided it, when `who` only ran it. */
+  tool: z.object({ name: z.string(), version: z.string() }).exactOptional(),
   at: moment,
   evidence: z.array(file),
   /** Each reference once, with the files that are compared with it. */
@@ -132,17 +135,24 @@ export const result = z.object({
   data: z.json().exactOptional(),
 });
 
+/** What a reviewer set Done in spite of, each with the reason in Markdown. What the tool said is still among the results. */
+const overridden = z.array(z.object({ validation: validationId, name: z.string(), reason: z.string() })).min(1);
+
+/** A status that somebody set as a reviewer. */
 export const review = z.object({
+  id: eventId,
   /** The one it was about. Left out when nobody knows. */
   revision: mark.exactOptional(),
-  verdict: z.enum(['approved', 'needs changes']),
-  finding: z.string(),
+  status: z.enum(['done', 'needs changes']),
+  /** Markdown. */
+  note: z.string().exactOptional(),
   /** Whoever reviewed it. */
   who,
   /** Also known of a reviewer who isn't on the team. */
   userType,
   at: moment,
   evidence: z.array(file),
+  overridden: overridden.exactOptional(),
 });
 
 export const event = z.object({
@@ -166,6 +176,7 @@ export const event = z.object({
   made: z.object({ step: stepId, files: z.array(path) }).exactOptional(),
   /** What the reviewer saw. */
   results: z.array(result).exactOptional(),
+  overridden: overridden.exactOptional(),
   /** Whoever wrote it has taken it back. */
   deleted: z.literal(true).exactOptional(),
   /** Of a comment or a reply outside the activity of its own record: what an answer to it is about. */
@@ -199,5 +210,6 @@ export type Reaction = z.infer<typeof reaction>;
 export type Reply = z.infer<typeof reply>;
 export type Comment = z.infer<typeof comment>;
 export type Result = z.infer<typeof result>;
+export type Overridden = z.infer<typeof overridden>;
 export type Review = z.infer<typeof review>;
 export type Event = z.infer<typeof event>;

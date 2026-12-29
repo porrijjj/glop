@@ -3,7 +3,7 @@ import type { Now } from '#backend/cache/now.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
 import { type Called, stepAsked } from './asked-step.ts';
 import type { Mentioned } from './names.ts';
-import { handInsOf } from './hand-ins.ts';
+import { earlierFilesOf } from './earlier-files.ts';
 import type { StagedHere } from './saved.ts';
 import type { Workflow } from './stages.ts';
 
@@ -15,10 +15,10 @@ interface Shown {
   readonly mentioned: Mentioned;
 }
 
-/** Leaves out every other step, but for those it waits for, those that changed since and those whose approvals matter to it. */
+/** Leaves out every other step, but for those it waits for, those that changed since and the done ones that matter to it. */
 function onlyStep(workflow: Workflow, id: string): Workflow {
-  const { before = [], waiting = [], newer = [] } = workflow.steps.find((step) => step.id === id) ?? {};
-  const kept = new Set([id, ...before, ...waiting, ...newer]);
+  const { before = [], waiting = [], since } = workflow.steps.find((step) => step.id === id) ?? {};
+  const kept = new Set([id, ...before, ...waiting, ...(since?.steps ?? []), ...(since?.others ?? [])]);
   return { ...workflow, steps: workflow.steps.filter((step) => kept.has(step.id)) };
 }
 
@@ -31,5 +31,5 @@ export function askedOf(
   const step = stepAsked(now, own, record, called);
   if (!own || !workflow) return {};
   if (step === undefined) return { workflow };
-  return { workflow: onlyStep(workflow, step), step, handIns: handInsOf(now, own, step, mentioned, fresh) };
+  return { workflow: onlyStep(workflow, step), step, earlierFiles: earlierFilesOf(now, own, step, mentioned, fresh) };
 }

@@ -5,7 +5,6 @@
 import { categoryIn, type Held } from './calculation.ts';
 import { type Category, isOver } from './category.ts';
 import { BROUGHT, calledHere, definitions, hasType } from './definitions.ts';
-import { byCharacter } from './lists.ts';
 import type { Parents } from './nesting.ts';
 
 /** Where a record stands. A record of an extension can be without one, and then there is nothing to do or finish. */
@@ -34,8 +33,8 @@ interface About {
   readonly row: Row;
   /** The IDs of what it sits under in a way. */
   readonly above: (way: string) => readonly string[];
-  /** What each record that somebody works on counts as for them. */
-  readonly work: () => readonly (Category | undefined)[];
+  /** Of a user, whether anything they have the next move in is in progress. */
+  readonly isWorking: () => boolean;
 }
 
 const isDone = (category: Category | undefined) => category !== undefined && isOver(category);
@@ -47,9 +46,9 @@ type Work = (about: About) => Value | undefined;
 const CODE: Readonly<Record<string, Work>> = {
   type: ({ row }) => row.type,
   'status-category': ({ row }) => row.status?.category,
-  'user-status': ({ row, work }) => {
+  'user-status': ({ row, isWorking }) => {
     if (row.archived === true) return 'archived';
-    return work().includes('in-progress') ? 'working' : 'free';
+    return isWorking() ? 'working' : 'free';
   },
 };
 
@@ -83,15 +82,6 @@ const WORKS: ReadonlyMap<string | undefined, Works> = new Map(
 /** While its file can't be read nobody knows what a record is, and its status still says where it belongs. */
 const UNREAD: Works = [['status-category', ({ row }) => row.status?.category]];
 
-/** The links of all work that each user has. */
-function linksOf(rows: Rows, under: ReadonlyMap<string, Parents>): ReadonlyMap<string, string[]> {
-  const links = [...under]
-    .filter(([child]) => rows.get(child)?.status)
-    .flatMap(([child, ways]) => (ways['assignee'] ?? []).map((user) => ({ child, user })));
-  const byUser = Map.groupBy(links, (link) => link.user);
-  return new Map(Array.from(byUser, ([user, all]) => [user, all.map((link) => link.child)]));
-}
-
 /** The records that sit under another only with a part of them, such as the steps that somebody works on. `each` is the list with those. */
 export const IN_PARTS = definitions.parents.flatMap(({ id: way, children }) =>
   children.flatMap(({ type, each }) => (each === undefined ? [] : { way, type, each })),
@@ -117,21 +107,25 @@ export function categoryUnder(
 /** Whether a record can be of both, where any of them can be one word for all that extensions bring. */
 export const overlaps = (one: string, other: string): boolean => hasType([one], other) || hasType([other], one);
 
-/** What is worked out for every record, or only for these, by its link. `under` is what nesting.ts gives. */
+/** What a record counts as for each of these users who still have something to do there. */
+export const openFor = (row: Row, users: readonly string[]): [user: string, category: Category | undefined][] =>
+  users.flatMap((user) => {
+    const category = categoryUnder('assignee', row, user);
+    return row.status && !isDone(category) ? [[user, category]] : [];
+  });
+
+/** What is worked out for these records, by their links. `under` is what nesting.ts gives, and `isWorking` is asked about users. */
 export function calculate(
   rows: Rows,
   under: ReadonlyMap<string, Parents>,
-  links: Iterable<string> = rows.keys(),
+  links: Iterable<string>,
+  isWorking: (user: string) => boolean,
 ): Map<string, Record<string, Value>> {
-  const all = linksOf(rows, under);
   const valuesOf = (link: string, row: Row) => {
     const about: About = {
       row,
       above: (way) => (under.get(link)?.[way] ?? []).flatMap((one) => rows.get(one)?.id ?? []),
-      work: () =>
-        (all.get(link) ?? [])
-          .flatMap((child) => rows.get(child) ?? [])
-          .map((child) => categoryUnder('assignee', child, row.id)),
+      isWorking: () => isWorking(row.id),
     };
     return (row.type === undefined ? UNREAD : (WORKS.get(calledHere(row.type)) ?? [])).flatMap(([id, work]) => {
       const value = work(about);
@@ -143,22 +137,5 @@ export function calculate(
       const row = rows.get(link);
       return row ? [[link, Object.fromEntries(valuesOf(link, row))] as const] : [];
     }),
-  );
-}
-
-/** What each user still has to do, by link, the newest first. */
-export function openWork(rows: Rows, under: ReadonlyMap<string, Parents>): Map<string, string[]> {
-  const changed = (link: string) => rows.get(link)?.at ?? '';
-  const isLeft = (link: string, user: string) => {
-    const row = rows.get(link);
-    return !row || !isDone(categoryUnder('assignee', row, rows.get(user)?.id));
-  };
-  return new Map(
-    [...linksOf(rows, under)].map(([user, links]) => [
-      user,
-      links
-        .filter((link) => isLeft(link, user))
-        .toSorted((a, b) => byCharacter(changed(b), changed(a)) || byCharacter(a, b)),
-    ]),
   );
 }

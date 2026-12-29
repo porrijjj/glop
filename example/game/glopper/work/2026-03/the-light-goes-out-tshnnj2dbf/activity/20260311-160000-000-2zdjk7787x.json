@@ -1,0 +1,33 @@
+{
+  "format": 4,
+  "what": "attached",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "agent-harness": "Dockhand",
+      "agent-model": "Tern 4",
+      "agent-effort": "Medium"
+    }
+  },
+  "step": "storyboard",
+  "files": [
+    {
+      "path": "storyboard/1-pier-at-dusk.webp"
+    },
+    {
+      "path": "storyboard/2-wind.webp"
+    },
+    {
+      "path": "storyboard/3-dark.webp"
+    },
+    {
+      "path": "storyboard/4-under-the-pier.webp"
+    },
+    {
+      "path": "storyboard/5-arm.webp"
+    },
+    {
+      "path": "storyboard/6-light.webp"
+    }
+  ]
+}

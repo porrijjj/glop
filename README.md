@@ -35,7 +35,7 @@ Ask an AI for the same thing twice and you get two different results. Glopper ta
 
 ## Visual review &nbsp;<img src="docs/images/slime-points.svg" height="44" alt="">
 
-Describing a small visual fix in chat takes forever. Mark the spot on a 3D model, image, video, or sound to pin a comment right there. Your agent can read it and hand in a new version.
+Describing a small visual fix in chat takes forever. Mark the spot on a 3D model, image, video, or sound to pin a comment right there. Your agent can read it and make a new version.
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/review-phone-dark.webp">
@@ -44,9 +44,9 @@ Describing a small visual fix in chat takes forever. Mark the spot on a 3D model
   <img src="docs/images/review-light.webp" width="100%" alt="A chat where you ask “Make the wingtips lag a little further behind.” and your agent replies “There’s a new version to look at.”, pointing to a gull in Glopper with status In review and a pinned comment about its wingtip">
 </picture>
 
-## Validations and approval &nbsp;<img src="docs/images/slime-check.svg" height="44" alt="">
+## Validations and reviews &nbsp;<img src="docs/images/slime-check.svg" height="44" alt="">
 
-Sometimes the AI says a file is done when it still has mistakes. An asset only counts as Done once its exact files have been reviewed and approved.
+Sometimes the AI says a file is done when it still has mistakes. An asset only counts as Done once its exact files pass required validations and a reviewer marks them Done.
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/validations-phone-dark.webp">
@@ -55,15 +55,15 @@ Sometimes the AI says a file is done when it still has mistakes. An asset only c
   <img src="docs/images/validations-light.webp" width="100%" alt="The Validations subtab for the mushroom asset: one validation is open, two have not run, and one has passed">
 </picture>
 
-## Approval history &nbsp;<img src="docs/images/slime-stack.svg" height="44" alt="">
+## Past reviews &nbsp;<img src="docs/images/slime-stack.svg" height="44" alt="">
 
-It is easy to forget which version got approved. Glopper saves every review and approval with its date, and moves the asset back to In review if an approved file changes. Keep the project in Git if you want older copies of your files back.
+It is easy to forget which version passed its review. Glopper records every review with its date, and marks the stage as Changed if any of its files change afterward. Keep the project in Git if you want older copies of your files back.
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/history-phone-dark.webp">
   <source media="(max-width: 600px)" srcset="docs/images/history-phone-light.webp">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/history-dark.webp">
-  <img src="docs/images/history-light.webp" width="100%" alt="Four stage approvals for a boat between February 27 and March 7, each with a preview image and the reviewer’s note">
+  <img src="docs/images/history-light.webp" width="100%" alt="Four stage reviews for a boat between February 27 and March 7, each with a preview image and the reviewer’s note">
 </picture>
 
 ## Task board &nbsp;<img src="docs/images/slime-card.svg" height="44" alt="">

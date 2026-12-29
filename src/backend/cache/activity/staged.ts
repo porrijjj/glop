@@ -1,8 +1,8 @@
 /** Everything that happened to a record with stages. */
-import type { Item } from '#backend/cache/item.ts';
 import type { ExtensionHere, Setup } from '#backend/cache/setup.ts';
+import { isFromOrigin } from '#backend/files/from-origin.ts';
 import type { SavedStaged } from '#backend/files/read.ts';
-import { reviewedAs, type WorkflowProgress } from '#backend/rules/steps.ts';
+import type { WorkflowProgress } from '#backend/rules/progress.ts';
 import { filesThen } from './beside.ts';
 import { answerHappening, commentHappening, type Commented, fileNames, questionsOf } from './comments.ts';
 import { eventItem, type Happening, madeFor } from './event.ts';
@@ -57,16 +57,14 @@ class Told {
         const asks = this.#comments.get(event.comment);
         return answerHappening(event, asks?.answers ?? event.comment, this.#then(this.#stepOf(asks), moment));
       }
-      case 'reviewed':
-        return this.#review(own, event, moment);
-      case 'handed in':
-      case 'validated':
-        return this.#moved(own, event, moment);
+      case 'attached':
+        return this.#attached(own, event, moment);
       case 'moved':
-        return this.#byHand(own, event, moment);
+        return this.#moved(own, event, moment);
+      case 'validated':
+        return this.#failed(own, event, moment);
       case 'set':
         return setHappening(event, this.#saved, this.#setup);
-      case 'live': // the files themselves say when somebody last changed them
       case 'assigned':
       case 'deleted':
     }
@@ -96,68 +94,50 @@ class Told {
     });
   }
 
-  #review(own: Common, event: Event<'reviewed'>, { history }: Moment): Happening {
-    const { step, verdict, finding, evidence } = event;
-    const results = history.seenBy(event);
-    const workflowProgress = reviewedAs(verdict);
-    return {
+  /** The status is what somebody set, also when it came to something else, such as for a step that waited. */
+  #moved(own: Common, event: Event<'moved'>, { history }: Moment): Happening {
+    const { step, to, note, user_type: kind, evidence, overridden, files = [], supporting = [] } = event;
+    const said = {
       ...own,
-      kind: 'review',
-      says: `${this.#nameOf(step)}: ${workflowProgress}`,
-      text: finding,
-      files: evidence,
-      workflowProgress,
-      results,
-      beside: filesThen(this.#saved, history, [...results, event], this.#ever),
+      says: `${this.#nameOf(step)}: ${to}`,
+      ...(note !== undefined && { text: note }),
+      workflowProgress: to,
     };
+    if (kind === undefined) {
+      const all = [...files, ...supporting];
+      return { ...said, kind: 'moved', ...(all.length > 0 && madeFor(step, all)) };
+    }
+    const saw = new Set(event.results);
+    const results = (history.step(step).results ?? []).filter(({ id }) => saw.has(id));
+    const beside = filesThen(this.#saved, history, [...results, event], this.#ever);
+    return { ...said, kind: 'review', files: evidence, results, beside, ...(overridden && { overridden }) };
   }
 
-  /** A step that waits, or whose stage needs an approval now, stands somewhere else than it was moved to. */
-  #byHand(own: Common, { step, to }: Event<'moved'>, { after }: Moment): Happening {
+  #attached(own: Common, { step, files = [], supporting = [] }: Event<'attached'>, { after }: Moment): Happening {
     const workflowProgress = after.steps.get(step);
-    const says = `${this.#nameOf(step)}: ${to}`;
-    return { ...own, kind: 'moved', says, ...(workflowProgress !== undefined && { workflowProgress }) };
-  }
-
-  /** The first files of a step are news wherever it stands, also while it waits. */
-  #moved(own: Common, event: Event<'handed in' | 'validated'>, { before, after }: Moment): Happening | undefined {
-    const { step } = event;
-    const made = event.what === 'handed in' && madeFor(step, [...event.files, ...(event.attachments ?? [])]);
-    const workflowProgress = after.steps.get(step);
-    const name = this.#nameOf(step);
-    const isFirst = after.handedIn.has(step) && !before.handedIn.has(step);
-    if (workflowProgress !== undefined && (isFirst || workflowProgress !== before.steps.get(step)))
-      return {
-        ...own,
-        kind: 'moved',
-        says: `${name}: ${this.#reason(event) ?? workflowProgress}`,
-        workflowProgress,
-        ...made,
-      };
-    if (event.what === 'validated') return undefined;
+    const all = [...files, ...supporting];
     return {
       ...own,
       kind: 'updated',
-      says: `${name}: files updated`,
+      says: `${this.#nameOf(step)}: files ${all.length > 0 ? 'attached' : 'detached'}`,
       ...(workflowProgress && { workflowProgress }),
-      ...made,
+      ...(all.length > 0 && madeFor(step, all)),
     };
   }
 
-  /** A reviewer can ask for changes too, so a validation that does says which one it was. */
-  #reason(event: Event<'handed in' | 'validated'>): string | undefined {
-    if (event.what !== 'validated' || event.outcome !== 'fail') return undefined;
-    return failed(this.#here, event.validation);
+  /** Only one that failed is news, although it moves nothing. The others are beside the validations themselves. */
+  #failed(own: Common, { step, outcome, validation }: Event<'validated'>, { after }: Moment): Happening | undefined {
+    if (outcome !== 'fail') return undefined;
+    const workflowProgress = after.steps.get(step);
+    const says = `${this.#nameOf(step)}: ${failed(this.#here, validation)}`;
+    return { ...own, kind: 'updated', says, ...(workflowProgress && { workflowProgress }) };
   }
 
   /** The steps that stand somewhere else because of what happened to another one. Nobody did that, so it names nobody. */
   consequences({ event, before, after }: Moment): Happening[] {
     const own = 'step' in event ? event.step : undefined;
     const isNews = ([step, workflowProgress]: readonly [string, WorkflowProgress]) =>
-      step !== own &&
-      before.handedIn.has(step) &&
-      after.handedIn.has(step) &&
-      before.steps.get(step) !== workflowProgress;
+      step !== own && before.begun.has(step) && after.begun.has(step) && before.steps.get(step) !== workflowProgress;
     return Array.from(after.steps)
       .filter(isNews)
       .map(([step, workflowProgress]) => ({
@@ -171,31 +151,16 @@ class Told {
   }
 }
 
-/**
- * Tells what a fork has from its origin, which happened there and not to the fork: the hand-ins it names, what was found
- * about them, and where somebody moved its steps. Whatever is found about them later either takes the place of that, or
- * happened when its name says.
- */
-function copiedIn({ text: { fork } }: SavedStaged): (event: Moment['event']) => boolean {
-  const inherited = new Map(Object.entries(fork?.inherited ?? {}));
-  const handIns = new Set(inherited.values());
-  return (event) => {
-    if (event.what === 'handed in') return handIns.has(event.id);
-    if (event.what === 'moved') return inherited.has(event.step) && event.happened_at !== undefined;
-    return (
-      (event.what === 'validated' || event.what === 'reviewed') &&
-      handIns.has(event.hand_in) &&
-      event.happened_at !== undefined &&
-      event.follows === undefined
-    );
-  };
-}
-
-export function stagedEvents(saved: SavedStaged, now: Now, here: ExtensionHere, setup: Setup): Item[] {
+export function stagedEvents(
+  saved: SavedStaged,
+  now: Now,
+  here: ExtensionHere,
+  setup: Setup,
+): ReturnType<typeof eventItem>[] {
   const told = new Told(saved, now, here, setup);
-  const isCopied = copiedIn(saved);
+  const isThere = isFromOrigin(saved);
   return Array.from(replay(saved, here, setup), (moment) =>
-    isCopied(moment.event) ? [] : [told.itself(moment) ?? [], told.consequences(moment)],
+    isThere(moment.event) ? [] : [told.itself(moment) ?? [], told.consequences(moment)],
   )
     .flat(2)
     .map((one) => eventItem(saved, one));

@@ -8,7 +8,7 @@ import { calledOf, infoOf } from '#backend/files/who.ts';
 import { addressOf, asFile } from '#backend/rules/files.ts';
 import type { Asked } from '#backend/rules/comments.ts';
 import { pairsOf } from '#backend/rules/reactions.ts';
-import type { ListedFile, Result } from '#backend/rules/shapes.ts';
+import type { GivenStatus, ListedFile, Result } from '#backend/rules/shapes.ts';
 
 type Commented = Extract<StagedEvent, { what: 'commented' }>;
 
@@ -58,6 +58,7 @@ export interface Happening {
   readonly made?: { readonly step: string; readonly files: readonly string[] };
   /** What a reviewer saw. */
   readonly results?: readonly Result[];
+  readonly overridden?: GivenStatus['overridden'];
   /** The files those are about, with what is recorded about them. */
   readonly beside?: readonly ListedFile[];
   readonly comment?: Said;

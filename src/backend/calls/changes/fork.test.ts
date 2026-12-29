@@ -1,5 +1,6 @@
 import { afterAll, expect, test, vi } from 'vitest';
 import { bakery } from '#backend/calls/sample.ts';
+import { Working } from '#backend/calls/sample-steps.ts';
 import { look } from '#backend/files/look.ts';
 import { copyFolder, put, rename } from '#backend/files/sample.ts';
 
@@ -7,20 +8,12 @@ const { root, here, asking, end } = bakery();
 afterAll(end);
 
 const CAKE = 'Lantern lantern-0';
-const stepsOf = async (name: string) =>
-  (await asking.show({ name })).workflow?.steps
-    .map(({ id, workflowProgress }) => `${id}: ${String(workflowProgress)}`)
-    .toSorted();
+const working = new Working(asking);
+const stepsOf = async (name: string) => (await working.progress(name)).slice(1);
 
-/** Hands in a file for a step and has it approved. */
-async function finish(step: { readonly part?: string }, file: string, fileInfo = {}): Promise<void> {
-  const own = { name: CAKE, stage: 'bake', ...step };
-  const { workflow, step: id } = await asking.handIn({ ...own, files: [file], note: 'Warm', by: 'ann', fileInfo });
-  const judged = { ...own, revision: workflow?.steps.find((one) => one.id === id)?.revision };
-  if (step.part !== undefined)
-    await asking.result({ ...judged, validation: 'taste', outcome: 'pass', finding: 'Sweet', evidence: ['photo.png'] });
-  await asking.review({ ...judged, verdict: 'approved', finding: 'Good', by: 'Theo', userType: 'person' });
-}
+/** Finishes a step with this file. */
+const finish = (step: { readonly part?: string }, file: string, fileInfo = {}) =>
+  working.finish({ name: CAKE, stage: 'bake', ...step }, [file], { note: 'Warm', fileInfo });
 
 const HOUR = 3_600_000;
 const fork = { name: CAKE, stage: 'pack', folder: 'art/round' };
@@ -33,12 +26,11 @@ test('a fork keeps what is done, and nothing in it changes the original', async 
   await expect(asking.fork(fork)).rejects.toThrow('top, bake is to do. Finish it before forking after it');
   await finish({ part: 'top' }, 'top.txt');
   await finish({}, 'idea.txt');
-  // Two approvals together, each for a result of its own
-  const top = (await asking.show({ name: CAKE })).workflow?.steps.find(({ id }) => id === 'top.bake');
-  const judged = { name: CAKE, stage: 'bake', part: 'top', revision: top?.revision };
-  for (const outcome of ['fail', 'pass'])
-    await asking.result({ ...judged, validation: 'taste', where: 'crust', outcome, finding: 'Tried' });
-  await asking.review({ ...judged, verdict: 'approved', finding: 'Crisp', by: 'Theo', userType: 'person' });
+  // Whatever is found later stays with what is done
+  const top = { name: CAKE, stage: 'bake', part: 'top' };
+  const revision = await working.revision(CAKE, 'top.bake');
+  for (const outcome of ['fail', 'pass'] as const)
+    await asking.result({ ...top, revision, validation: 'taste', where: 'crust', outcome, finding: 'Tried' });
   clock.mockRestore();
   const before = await stepsOf(CAKE);
   await asking.fork({ ...fork, by: 'ann' });
@@ -75,6 +67,7 @@ test('a fork, and a fork of that, credits everyone the original does, also for f
   expect(credits).not.toContain('Tom');
   expect([await creditsIn('square', 'art/square'), await creditsIn('oval', 'art/oval')]).toEqual([credits, credits]);
   put(root, 'art/lantern-0/new/base.txt', 'Oat');
+  await asking.detach({ name: CAKE, part: 'base', files: ['base.txt'], by: 'ann' });
   await finish({ part: 'base' }, 'new/base.txt');
   await finish({}, 'idea.txt');
   await asking.fork({ ...fork, folder: 'art/flat' });
@@ -100,8 +93,7 @@ test('a copied folder becomes an asset of its own, with everything that happened
   await here.look('bakery');
   expect((await asking.show({ name: CAKE })).problems.join('\n')).toContain('glopper new-id');
   await asking.newId({ folder: 'art/copy' });
-  await asking.live({ name: 'copy', stage: 'pack', files: ['idea.txt'] });
-  expect(await stepsOf('copy')).toEqual(before?.map((step) => step.replace('pack: to do', 'pack: in progress')));
+  expect(await stepsOf('copy')).toEqual(before);
   expect(await stepsOf(CAKE)).toEqual(before);
   expect((await asking.show({ name: CAKE })).problems).toEqual([]);
   rename(root, 'art/copy', 'art/lantern-0/copy');

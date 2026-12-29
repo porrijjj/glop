@@ -1,51 +1,80 @@
-import { joined } from './lists.ts';
-import type { StagedWork, StagedType, Validation } from './shapes.ts';
-import { standing, type StepWorkflow } from './steps.ts';
-import { resultsFor, unsettled, validationsFor, withoutResult } from './validations.ts';
+/** What a step still needs, in words. */
+import { type Obstacle, obstaclesTo, type Setting } from './conditions.ts';
+import type { StatusOfStep } from './progress.ts';
+import type { StagedType, StagedWork } from './shapes.ts';
+import { hasFiles, hasReview, type StepWorkflow } from './step.ts';
+import { resultsFor, unsettledIn, type Unsettled, validationsFor } from './validations.ts';
 
-/** What still has to be chosen, which nobody has to have looked at its files for. */
-export const choicesNeeded = ({ unchosen }: Pick<StepWorkflow, 'unchosen'>): string[] =>
-  unchosen.map(({ property }) => `needs a choice for ${property.name}`);
+/** A step with what the rules go by. */
+export interface Asked {
+  readonly type: StagedType;
+  readonly work: StagedWork;
+  readonly found: StepWorkflow;
+  /** Those of its files that are gone. */
+  readonly gone: readonly string[];
+  /** The validations that a reviewer overrides, so nothing is asked of them. */
+  readonly overridden?: readonly string[];
+}
+/** What the rules ask about whoever sets a status. */
+export type Setter = Pick<Setting, 'hasNote' | 'isOwnWork' | 'mayReview'>;
 
-export const stillOpen = ({ name }: Validation): string => `${name} is still open`;
+const unsettled = ({ type, work, found: { step, results }, overridden = [] }: Asked): Unsettled => {
+  const validations = validationsFor(type, work, step).filter(({ id }) => !overridden.includes(id));
+  return unsettledIn(type, validations, step, resultsFor(validations, results));
+};
 
-/** What a maker or reviewer should know about a step besides its workflow progress. */
-function notesOn(
-  type: StagedType,
-  work: StagedWork,
-  { step, workflowProgress, waiting, reopened, unchosen }: StepWorkflow,
-): string[] {
-  const start = [...(waiting.length > 0 ? [`for ${joined(waiting)}`] : []), ...choicesNeeded({ unchosen })];
-  if (!step.files || workflowProgress === 'changed') return start; // nothing recorded so far is about these files
-  const validations = validationsFor(type, work, step);
-  const lacking = withoutResult(validations, step);
-  const open = workflowProgress === 'in review' ? unsettled(type, validations, step) : [];
-  const counted = resultsFor(validations, step);
-  const unused = (step.report?.results ?? []).filter((result) => !counted.includes(result));
-  return [
-    ...start,
-    ...lacking.map(({ name, evidence }) => `needs ${name}${evidence ? ', with evidence' : ''}`),
-    ...reopened
-      .filter((validation) => !lacking.includes(validation) && !open.includes(validation))
-      .map(({ name }) => `needs review of only the new result for ${name}`),
-    ...open.map(stillOpen),
-    ...[...new Set(unused.map((result) => result.validation))].map((id) => `ignores ${id} (does not apply here)`),
-  ];
+export function whyNot(to: StatusOfStep, asked: Asked, setter: Setter): Obstacle[] {
+  const { type, found, gone } = asked;
+  const { lacking, failed, open } = unsettled(asked);
+  return obstaclesTo(to, {
+    ...setter,
+    progress: found.workflowProgress,
+    hasReview: hasReview(type, found.step.stage),
+    hasFiles: hasFiles(found.step),
+    isLacking: gone.length > 0,
+    isLocked: found.isLocked && gone.length === 0,
+    isUnchosen: found.unchosen.length > 0,
+    validations: { isLacking: lacking.length > 0, isFailed: failed.length > 0, isOpen: open.length > 0 },
+  });
 }
 
+/** What has to be there, in a sentence each. The others are about whoever sets it, or about other steps. */
+const WORDS: Partial<Record<Obstacle, (asked: Asked) => string[]>> = {
+  'has no files': () => ['Needs files'],
+  'lacks files': ({ gone }) => gone.map((path) => `Missing file ${path}`),
+  'needs a choice': ({ found }) => found.unchosen.map(({ property }) => `Needs a choice for ${property.name}`),
+  // It can be Done without anybody ever asking for a review, when its stage needed none or somebody wrote that by hand
+  'has other files': ({ found }) => [
+    found.step.made?.locked === undefined ? 'Set it to In review first' : 'Files changed since it was set to In review',
+  ],
+  'needs results': (asked) =>
+    unsettled(asked).lacking.map(({ name, evidence }) => `Needs ${name}${evidence ? ', with evidence' : ''}`),
+  'has failed': (asked) => unsettled(asked).failed.map(({ name }) => `${name} failed`),
+  'is open': (asked) => unsettled(asked).open.map(({ name }) => `${name} is still open`),
+};
+
+export const inWords = (obstacle: Obstacle, asked: Asked): string[] => WORDS[obstacle]?.(asked) ?? [];
+
+/** Anybody who may set it. */
+const SOMEBODY: Setter = { hasNote: true, isOwnWork: false, mayReview: true };
+
 /**
- * Why an approval of this step would not count, whether it can start already or not. Nothing when it would. `isStrict` says
- * that the approval is there already and has to have everything that is required today.
+ * What it needs before it can go on, also while it waits. With `isFresh` it says nothing about validations, since that would
+ * give away what others found.
  */
-export function approvalProblems(type: StagedType, work: StagedWork, found: StepWorkflow, isStrict = false): string[] {
-  const { step } = found;
-  const validations = validationsFor(type, work, step);
-  const results = resultsFor(validations, step);
-  const failed = [...new Set(results.filter((one) => one.outcome === 'fail').map((one) => one.validation))];
-  if (failed.length > 0)
-    return failed.map((id) => `${validations.find((validation) => validation.id === id)?.name ?? id} failed`);
-  const now = standing(type, work, found, isStrict);
-  return now.workflowProgress === 'done'
-    ? []
-    : notesOn(type, work, { ...found, ...now, workflowProgress: 'in review', waiting: [] });
+export function needsOf(asked: Asked, isFresh = false): string[] {
+  const { type, found } = asked;
+  const { workflowProgress, step } = found;
+  if (workflowProgress === 'done') return [];
+  // Whoever has to review it can only do that with the files it was set to In review with
+  const isReviewed = found.isLocked && (workflowProgress === 'in review' || workflowProgress === 'changed');
+  const next = isReviewed || !hasReview(type, step.stage) ? 'done' : 'in review';
+  const all = new Set([
+    ...whyNot(next, asked, SOMEBODY),
+    // Whoever makes the files can find that out before they ask for a review
+    ...(next === 'in review' && hasFiles(step) ? (['needs results', 'has failed'] as const) : []),
+  ]);
+  return [...all]
+    .filter((one) => !isFresh || !['needs results', 'has failed', 'is open'].includes(one))
+    .flatMap((one) => inWords(one, asked));
 }

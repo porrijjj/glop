@@ -1,15 +1,17 @@
 {
-  "format": 3,
+  "format": 4,
   "what": "validated",
   "step": "hull.carve",
-  "hand_in": "f9b3m5mb9d",
-  "built_on": {
-    "build": "2k8s6q5vw8",
-    "sketch": "nj5wzrkhbk"
+  "about": {
+    "files": "ed6410e2e895b80c0f85b15b2f5e2647ad3b523bd75bc0ea7240e6c866a58b0f",
+    "earlier": {
+      "build": "5c57c533ab53f47d01ca370f561dce582b1aee7b0879ab7064f9d0e3035b4d40",
+      "sketch": "5bfcf6d1bb2ad6093206a0735c3b5b6f9f1fd0e78fdd3a56f4d03298e5916734"
+    }
   },
-  "finding": "Rail and rudder match the outline.",
   "validation": "outline",
   "outcome": "pass",
+  "finding": "Rail and rudder match the outline.",
   "evidence": [
     {
       "path": "evidence/boat-outline.png",

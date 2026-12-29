@@ -34,6 +34,7 @@ export function taskEvents(saved: SavedTask, setup: Setup): Item[] {
       kind: isNew ? 'plan' : 'moved',
       says: `${isNew ? 'Added' : 'Moved'} to ${nameOf('status', to)}`,
       status,
+      ...(event.what === 'moved' && event.note !== undefined && { text: event.note }),
     };
   }
 

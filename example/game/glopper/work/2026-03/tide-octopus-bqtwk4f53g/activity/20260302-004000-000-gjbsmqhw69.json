@@ -1,14 +1,18 @@
 {
-  "format": 3,
-  "what": "reviewed",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "n2jvrdrb7r"
   },
   "step": "sketch",
-  "hand_in": "hfrspr3kbs",
-  "finding": "Keep the high eye placement prominent.",
-  "revision": "b8b2e00e2b8d777dc7d5b6a15da0bd717a329cd75893471ac405c90f92dbff5b",
-  "verdict": "approved",
-  "user_type": "person",
-  "results": []
+  "to": "done",
+  "note": "Keep the high eye placement prominent.",
+  "given": {
+    "files": "b8b2e00e2b8d777dc7d5b6a15da0bd717a329cd75893471ac405c90f92dbff5b"
+  },
+  "required": {
+    "review": true,
+    "validations": []
+  },
+  "user_type": "person"
 }

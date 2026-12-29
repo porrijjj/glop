@@ -1,14 +1,18 @@
 {
-  "format": 3,
-  "what": "reviewed",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "n2jvrdrb7r"
   },
   "step": "sketch",
-  "hand_in": "66z9ffnpsj",
-  "finding": "Leave the lid off so the water shows.",
-  "revision": "0a473cd3181139ae21f73be61cc712d0e8e21f26fe53e9fbd0a9ebf41ec345dd",
-  "verdict": "approved",
-  "user_type": "person",
-  "results": []
+  "to": "done",
+  "note": "Leave the lid off so the water shows.",
+  "given": {
+    "files": "0a473cd3181139ae21f73be61cc712d0e8e21f26fe53e9fbd0a9ebf41ec345dd"
+  },
+  "required": {
+    "review": true,
+    "validations": []
+  },
+  "user_type": "person"
 }

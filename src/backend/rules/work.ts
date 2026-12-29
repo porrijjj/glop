@@ -15,7 +15,7 @@ export const isWork = (type: string): boolean => saysFor(counted, type) !== unde
 
 /** Whether the rules about steps say where a record of this type stands. Somebody moves any other by hand. */
 export const hasStages = (type: string): boolean => canDo(type)?.stages === true;
-/** Whether its files are in a folder of the project. What another type of record hands in lies with everything about it. */
+/** Whether its files are in a folder of the project. The files of another type of record lie with everything about it. */
 export const hasFolder = (type: string): boolean => hasStages(type) && !isWhole(type);
 /** Those of Glopper with stages, and those that somebody moves by hand. */
 export const stagedTypes: readonly string[] = workTypes.filter(hasStages);

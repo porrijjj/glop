@@ -1,6 +1,6 @@
 {
-  "format": 3,
-  "what": "reviewed",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "8mnn4v2jsp",
     "info": {
@@ -9,14 +9,15 @@
     }
   },
   "step": "glass.carve",
-  "hand_in": "8tw3m48jnj",
-  "built_on": {
-    "build": "sf3xzzsmkg",
-    "sketch": "ck3n7fgj76"
+  "to": "needs changes",
+  "note": "Bring the glass inside the cage. Remaining proportions are accurate.",
+  "given": {
+    "files": "551930007ea5dbea5329a13e74a4ad3c99a29ffcef39660573123b9b82c9eb1c",
+    "earlier": {
+      "build": "6192d4fae4709a5a9201e5309f94a857cebe6f2850d43217e18561edddf24967",
+      "sketch": "e1dc96ad12d3eadeaa83a1402aeb8a205be876280d47e08d1aff863b11cf1df1"
+    }
   },
-  "finding": "Bring the glass inside the cage. Remaining proportions are accurate.",
-  "revision": "ab088652935f72a7219fef2f4c97354447dcfa8be4ab474a9c4382aa1e236646",
-  "verdict": "needs changes",
   "user_type": "agent",
   "results": [
     "pmzmfmd956",

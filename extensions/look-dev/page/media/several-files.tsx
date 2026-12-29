@@ -39,11 +39,11 @@ function ByProgress() {
   return (
     <Grouped
       place="look-dev/shelf"
-      all={all.map(([file, far]) => ({
-        id: file.path,
-        workflowProgress: at(far),
-        tile: <FileTile key={file.path} file={file} />,
-      }))}
+      all={all.flatMap(([file, far]) => {
+        const progress = at(far);
+        const tile = <FileTile key={file.path} file={file} />;
+        return progress === undefined ? [] : [{ id: file.path, workflowProgress: progress, tile }];
+      })}
     />
   );
 }

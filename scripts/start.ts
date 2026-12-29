@@ -5,6 +5,7 @@ import { command } from '#ways/command.ts';
 import { get } from '#ways/get.ts';
 import { browse } from '#ways/open.ts';
 import { run } from '#ways/run.ts';
+import { watch } from '#ways/watch.ts';
 import { commit } from './made.ts';
 
 interface Glopper {
@@ -42,6 +43,7 @@ export async function start({ home, page, guides, own: folder, start: starts }: 
       },
       get,
       run,
+      watch,
       programs: { page, start: starts, browse },
       guides,
       own,

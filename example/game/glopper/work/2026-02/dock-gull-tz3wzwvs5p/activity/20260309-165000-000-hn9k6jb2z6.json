@@ -1,16 +1,18 @@
 {
-  "format": 3,
+  "format": 4,
   "what": "validated",
   "step": "paint",
-  "hand_in": "7ps86bh3jh",
-  "built_on": {
-    "carve": "hqqnkkjqgc",
-    "build": "2ftjczb7rf",
-    "sketch": "smsp5ch8j8"
+  "about": {
+    "files": "175676e239901b8fd4e576bb95abfeafc11529abc04e4177d60d2cf029ce4c2f",
+    "earlier": {
+      "carve": "4e7d3689f77abb162916fffd47f98e0966bda8d7c549e39166ae7711190d9c35",
+      "build": "63c79cec5027cd303ecc2c937bc4811685bc1513eb8165c9e0bad01110599ce1",
+      "sketch": "d210219c62e20a03825c00f374341e12d46bf5476cb92df348d88dcb25a21ac2"
+    }
   },
-  "finding": "Black wingtips read against every sky.",
   "validation": "light",
   "outcome": "pass",
+  "finding": "Black wingtips read against every sky.",
   "evidence": [
     {
       "path": "evidence/gull-lights.jpg",

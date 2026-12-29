@@ -1,17 +1,18 @@
 {
-  "format": 3,
-  "what": "reviewed",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "mnq2whrbbs"
   },
   "step": "mix",
-  "hand_in": "jh9psmhrhz",
-  "built_on": {
-    "record": "8bw4gqvt5g"
+  "to": "needs changes",
+  "note": "Tone is right, peak is too hot. Pull the first strike down.",
+  "given": {
+    "files": "739d18e94bbfc46a03859495745bdb0d7d454323d6093a70de5f38c4cae000fc",
+    "earlier": {
+      "record": "db3eb54adf15ec52ad48ad7e7f22945291479150a9d0f7e939a1fa0997ce0d5d"
+    }
   },
-  "finding": "Tone is right, peak is too hot. Pull the first strike down.",
-  "revision": "27ffdeee9e36dc139428e77cc8ef74a138cc6f8eb30978d5dd8b792b840b1c26",
-  "verdict": "needs changes",
   "user_type": "person",
   "results": [
     "gf4nwxbxpv",

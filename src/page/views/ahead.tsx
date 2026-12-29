@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Markdown } from '#page/pieces/markdown.tsx';
 import { Notice } from '#page/pieces/notice.tsx';
 import type { Shown } from './facts.tsx';
-import { backInReview, changedSince, waitsFor, type Workflow, type Step } from './steps.ts';
+import { changedSince, EDITED, notCounted, waitsFor, type Workflow, type Step } from './steps.ts';
 
 const Together = ({ children }: { children: ReactNode }) => (
   <div className="grid justify-items-start gap-2 pb-3 text-2">{children}</div>
@@ -33,11 +33,12 @@ interface Props {
 /** What keeps each of its steps from being reviewed, or asks for it again. */
 export function Before({ shown, workflow, steps }: Props) {
   const all = steps.flatMap(({ step, of }) => {
-    const { waiting, reopened } = step;
+    const { waiting, edited, wrong } = step;
     const changed = changedSince(shown, workflow, step);
     return [
       ...(waiting.length > 0 ? [{ tone: 'plain', says: waitsFor(shown, workflow, step) }] : []),
-      ...(reopened ? [{ tone: 'amber', says: backInReview(step, reopened) }] : []),
+      ...(edited ? [{ tone: 'amber', says: EDITED }] : []),
+      ...(wrong ? [{ tone: 'amber', says: notCounted(wrong) }] : []),
       ...(changed === undefined ? [] : [{ tone: 'amber', says: changed }]),
     ].map(({ tone, says }) => ({
       id: `${step.id} ${says}`,

@@ -86,7 +86,7 @@ test('what is written and not sent is in every window of whoever writes it, and 
 test('a list of your own work is that of whoever you are now, in every window', async () => {
   sessionStorage.setItem(
     'glopper:saltport:filters:tasks/all',
-    '{"filters":{"assignee":["me"],"status":["done"]},"not":{}}',
+    '{"filters":{"assignee":["me"],"status":["to-do"]},"not":{}}',
   );
   dispatchEvent(new StorageEvent('storage')); // or the page would go on with what it read before
   onTestFinished(() => sessionStorage.clear());
@@ -94,5 +94,5 @@ test('a list of your own work is that of whoever you are now, in every window', 
   const counts = () => [here, other].map(({ page }) => /\d+ of \d+ tasks/u.exec(page.textContent)?.[0]);
   await soon(() => expect(counts()).toEqual(['2 of 17 tasks', '2 of 17 tasks']));
   await become(here);
-  await soon(() => expect(counts()).toEqual(['1 of 17 tasks', '1 of 17 tasks']));
+  await soon(() => expect(counts()).toEqual(['0 of 17 tasks', '0 of 17 tasks']));
 });

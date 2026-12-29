@@ -1,17 +1,19 @@
 {
-  "format": 3,
+  "format": 4,
   "what": "validated",
   "step": "mix",
-  "hand_in": "j85bj3hrvt",
-  "built_on": {
-    "record": "x8mj653b6k",
-    "listen": "wcf4fx3k5z"
+  "about": {
+    "files": "d83934890eb1926b643006560802fd0ab71659c838224fcdf22421a9616a3431",
+    "earlier": {
+      "record": "838d10b85522089b8a9a8c8ba7f4dfcb9f877c3c523be074a3c5e3571500aec8",
+      "listen": "aa05546f9b5bff888a0b7ccb7604971b48bd4899c2d96290e1ace120a826d941"
+    }
   },
+  "validation": "loudest",
+  "outcome": "fail",
   "finding": "Exceeds the -6 dB limit for continuous loops.",
   "data": {
     "decibels": -4.4,
     "limit": -6
-  },
-  "validation": "loudest",
-  "outcome": "fail"
+  }
 }

@@ -115,7 +115,7 @@ test('what happened last counts, also after a clock that was an hour fast', asyn
   const { comment: now } = await asking.reopen({ name: EGGS, comment: comment.id, ...byAnn });
   expect([now.resolved, now.replies.map((one) => one.resolved)]).toEqual([false, [true, false]]);
   expect(Date.now() - Date.parse(String(now.replies[1]?.at))).toBeLessThan(60_000); // it still says when it really was
-  const { lines } = await asking.find({ tab: 'work/activity', view: 'timeline' });
+  const { lines } = await asking.find({ tab: 'work/activity', view: 'timeline', words: 'comment' });
   expect(lines.slice(0, 2)).toMatchObject(
     ['Reopened comment', 'Resolved comment'].map((says) => ({ event: { says } })),
   );
@@ -280,7 +280,7 @@ test.each([
   ['what Glopper makes for itself', { files: ['.glopper/cache.db'] }, 'cannot reference files inside .glopper'],
   ['the same by its short name', { files: ['GLOPPE~1/cache.db'] }, 'File not found: GLOPPE~1/cache.db'],
   ['a file behind a link', { files: ['notes/out/secret.txt'] }, 'File not found: notes/out/secret.txt'],
-  ['a file nobody handed in', { name: LANTERN, on: { path: 'idea.txt' } }, 'has no file idea.txt'],
+  ['a file nobody attached', { name: LANTERN, on: { path: 'idea.txt' } }, 'has no file idea.txt'],
 ])('a comment is refused with %s, and nothing is saved', async (_, wrong, why) => {
   const before = saved();
   await expect(asking.comment({ name: EGGS, text: 'So', ...byAnn, ...wrong })).rejects.toThrow(why);

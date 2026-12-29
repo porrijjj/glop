@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
 import { bakery, eventsIn } from '#backend/calls/sample.ts';
+import { Working } from '#backend/calls/sample-steps.ts';
 import { extensionIn } from '#backend/files/extension.ts';
 import { put } from '#backend/files/sample.ts';
 import { broughtBy } from '#backend/extensions/brought.ts';
@@ -30,22 +31,12 @@ afterEach(() => {
   project.end();
 });
 
-/** Hands in a file for its first stage and has that approved. */
+/** Finishes its first stage with a file. */
 async function bake(name: string) {
   const { asking, root } = project;
   const folder = `${(await asking.show({ name })).path}/made`;
   put(root, `${folder}/list.txt`, 'Three tiers');
-  const { workflow, step } = await asking.handIn({ name, stage: 'bake', files: [`${folder}/list.txt`], by: 'ann' });
-  const revision = workflow?.steps.find(({ id }) => id === step)?.revision;
-  await asking.review({
-    name,
-    stage: 'bake',
-    revision,
-    verdict: 'approved',
-    finding: 'Good',
-    by: 'Theo',
-    userType: 'person',
-  });
+  await new Working(asking).finish({ name, stage: 'bake' }, [`${folder}/list.txt`]);
   return folder;
 }
 const stepsOf = async (name: string) =>
@@ -64,7 +55,7 @@ test('it goes through its stages with files in its own folder, and is found by i
   expect(eventsIn(events).map(({ says }) => says)).toContain('Order added');
 });
 
-test('it takes nothing that only assets have, and nobody sets its status', async () => {
+test('it takes nothing that only assets have, and only its stages have a status', async () => {
   const { asking } = project;
   await expect(asking.add({ ...WEDDING, folder: 'art/wedding' })).rejects.toThrow('Only assets can have');
   await expect(asking.add({ ...WEDDING, assetType: 'cake' })).rejects.toThrow('Only assets can have');
@@ -72,7 +63,7 @@ test('it takes nothing that only assets have, and nobody sets its status', async
     'of an order',
   );
   await expect(asking.move({ name: 'Wedding', status: 'done', by: 'ann' })).rejects.toThrow(
-    'Wedding is an order; its status',
+    'Cannot set bake to Done:\n- It is To do',
   );
 });
 

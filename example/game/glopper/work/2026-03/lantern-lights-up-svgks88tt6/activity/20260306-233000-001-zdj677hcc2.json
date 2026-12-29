@@ -1,17 +1,24 @@
 {
-  "format": 3,
-  "what": "reviewed",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "mnq2whrbbs"
   },
   "step": "record",
-  "hand_in": "wm9xdhfn5c",
-  "built_on": {
-    "listen": "f8bhppsr65"
+  "to": "done",
+  "note": "Move on to Mix.",
+  "given": {
+    "files": "adfa7365f395b2177fe47bca88f803ddd4809ebea0d6c2a072a52d3ae7e94398",
+    "earlier": {
+      "listen": "38f4c2490c1958d5046cccd8d42dd2bdba4b9ec64a8d8043640df0c384efb117"
+    }
   },
-  "finding": "Move on to Mix.",
-  "revision": "5f729898b08983e331a8c420c0df952ee928ad7f9e3cdbad3320b1a16925a709",
-  "verdict": "approved",
+  "required": {
+    "review": true,
+    "validations": [
+      "loudest"
+    ]
+  },
   "user_type": "person",
   "results": [
     "68x68ktmvh"

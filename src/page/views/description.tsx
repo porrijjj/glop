@@ -5,7 +5,7 @@ import { Files } from './files.tsx';
 import { InText } from './in-text.tsx';
 import type { GivenSection } from './section-code.ts';
 
-const attachedTo = ({ workflow }: Known) => workflow?.steps.flatMap(({ attachments }) => attachments) ?? [];
+const attachedTo = ({ workflow }: Known) => workflow?.steps.flatMap(({ supporting }) => supporting) ?? [];
 
 /** Whether there is something to say. */
 export const isDescribed = (known: Known): boolean =>

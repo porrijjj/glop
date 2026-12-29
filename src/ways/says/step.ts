@@ -3,9 +3,9 @@ import type { Given } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import type { Around } from './around.ts';
 import { leftOutText, recordText } from './changed.ts';
-import { commandFor, few, shortOf } from './cut.ts';
+import { shortOf } from './cut.ts';
 import { nameOf, stepLines } from './steps.ts';
-import { Words } from './words.ts';
+import { inside, Words } from './words.ts';
 
 type Shown = Given<(typeof calls.result)['gives']>;
 type Step = NonNullable<Shown['workflow']>['steps'][number];
@@ -40,23 +40,24 @@ export const moveText = (shown: Given<(typeof calls.move)['gives']>, around: Aro
   );
 };
 
-export function liveText(shown: Given<(typeof calls.live)['gives']>, around: Around): string[] {
-  const [first = '', ...others] = told(shown, around, (step) => {
-    const names = step?.live.map(({ path }) => path) ?? [];
-    return `${names.length > 0 ? `live files ${few(names, step ? commandFor(shown.row, step) : '')}` : 'no live files'}${shown.isNew ? '' : ' (unchanged)'}`;
-  });
-  return [first, ...leftOutText(shown), ...others];
-}
+/** What to do instead of changing finished work without a word. */
+const AGAIN =
+  'This stage was Done. For a new version, set it to In progress. To try something out, use glopper fork instead of copying its folder';
 
-export function handInText(shown: Given<(typeof calls.handIn)['gives']>, around: Around): string[] {
-  const { isNew, left } = shown;
+export function attachText(shown: Given<(typeof calls.attach)['gives']>, around: Around): string[] {
+  const { isNew, removed } = shown;
   const [first = '', ...others] = told(shown, around, (step) => {
     const revision = step?.revision === undefined ? '' : `, revision ${shortOf(step.revision)}`;
-    return `${isNew ? 'handed in' : 'already handed in'}${revision}`;
+    return `${isNew ? 'attached' : 'already attached'}${revision}`;
   });
-  const gone = left.length > 0 ? [`No longer handed in: ${left.join(', ')}`] : [];
-  return [first, ...gone, ...leftOutText(shown), ...others];
+  const now = shown.workflow?.steps.find(({ id }) => id === shown.step)?.workflowProgress;
+  const isChanged = isNew && now === 'changed';
+  const gone = removed.length > 0 ? [`No longer attached: ${removed.join(', ')}`] : [];
+  return [first, ...gone, ...leftOutText(shown), ...(isChanged ? [AGAIN] : []), ...others];
 }
+
+export const detachText = (shown: Given<(typeof calls.detach)['gives']>, around: Around): string[] =>
+  told(shown, around, () => (shown.removed.length > 0 ? `detached ${shown.removed.join(', ')}` : 'already detached'));
 
 export const resultText = (
   shown: Shown,
@@ -68,5 +69,35 @@ export const resultText = (
     return `${name}, ${outcome}${shown.isNew ? '' : ' (unchanged)'}`;
   });
 
-export const reviewText = (shown: Shown, around: Around, { verdict }: { readonly verdict: string }): string[] =>
-  told(shown, around, () => verdict);
+/** What each tool found, or why that is no result, and then where the step stands. */
+export function validateText(
+  shown: Shown,
+  around: Around,
+  ran: readonly {
+    readonly name: string;
+    readonly results: readonly {
+      readonly file?: string | undefined;
+      readonly outcome: string;
+      readonly finding: string;
+    }[];
+    readonly why?: string;
+    readonly left: readonly string[];
+  }[],
+): string[] {
+  const lines = ran.flatMap(({ name, results, why, left }) => [
+    ...(why === undefined ? [] : [`${name}: no result`, ...inside(why)]),
+    ...results.flatMap(({ file, outcome, finding }) => {
+      const [line = '', ...more] = finding.split('\n');
+      return [
+        `${name}, ${outcome}${file === undefined ? '' : ` (${file})`}: ${line}`,
+        ...more.flatMap((one) => inside(one)),
+      ];
+    }),
+    ...(left.length > 0 ? [`${name}: no result for ${left.join(', ')}`] : []),
+  ]);
+  const isSaved = ran.some(({ results }) => results.length > 0);
+  const said =
+    ran.length === 0 ? 'every automatic validation already has a result' : isSaved ? 'validated' : 'not validated';
+  const [first = '', ...others] = told(shown, around, () => said);
+  return [first, ...lines, ...others];
+}

@@ -1,0 +1,18 @@
+{
+  "format": 4,
+  "what": "attached",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "agent-harness": "Quayside",
+      "agent-model": "Heron 2",
+      "agent-effort": "High"
+    }
+  },
+  "step": "sketch",
+  "files": [
+    {
+      "path": "sketch/boat-sketch.png"
+    }
+  ]
+}

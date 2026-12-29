@@ -1,8 +1,10 @@
 /** Which records name which, so that a change to one only works out again those it can matter to. */
+import { openFor } from '#backend/rules/calculated.ts';
 import { walk } from '#backend/rules/graph.ts';
 import { type Database, unpacked } from './database.ts';
 import type { Own } from './item.ts';
-import type { Told } from './worked-out.ts';
+import { portionsOf } from './portions.ts';
+import type { Told, Works } from './worked-out.ts';
 
 type Row = [id: string, type: string | null, own: string];
 
@@ -12,13 +14,12 @@ const namedBy = ({ names, origin }: Own): Set<string> => new Set([...Object.valu
 
 const heldBy = ({ refers = [] }: Own): Set<string> => new Set(refers.flatMap(({ all }) => all));
 
-/** Without the names that nobody asks about. */
-const naming = (told: Told, wanted: ReadonlySet<string>): Told => ({
-  ...told,
-  names: Object.fromEntries(
-    Object.entries(told.names).map(([field, names]) => [field, [names].flat().filter((id) => wanted.has(id))]),
-  ),
-});
+/** What a record is for each user who still has something to do there. Nobody knows that while its file can't be read. */
+const openIn = ({ id, type, row, names }: Told) =>
+  type === undefined ? [] : openFor({ id, type, ...row }, [names['assignee'] ?? []].flat());
+
+/** How much of the open work of a user is named. How much there is, is a property. */
+const FEW = 3;
 
 export class Relations {
   readonly #db: Database;
@@ -45,17 +46,26 @@ export class Relations {
     for (const named of before ? namedBy(before) : []) this.#touched.add(named);
     this.#db.run('delete from names where id = ?', id);
     for (const named of now ? namedBy(now) : []) this.#db.run('insert into names values (?, ?)', id, named);
+    for (const [user] of before ? openIn(before) : [])
+      this.#db.run('delete from works where user = ? and at = ? and id = ?', user, before?.row.at ?? '', id);
+    for (const [user, category] of now ? openIn(now) : [])
+      this.#db.run('insert or ignore into works values (?, ?, ?, ?)', user, now?.row.at ?? '', id, category ?? null);
     this.#db.run('delete from refers where id = ?', id);
     for (const held of now ? heldBy(now) : []) this.#db.run('insert into refers values (?, ?)', id, held);
   }
 
   /** All that name this one. */
-  #naming = (id: string): Row[] =>
-    this.#db.all<Row>('select id, type, own from names join items using (id) where named = ?', id);
+  #naming = (id: string): string[] => this.#db.all<[string]>('select id from names where named = ?', id).flat();
+  #namedIn = (id: string): string[] => this.#db.all<[string]>('select named from names where id = ?', id).flat();
 
   /** All that hold this one for a property. */
-  #holding = (id: string): string[] =>
-    this.#db.all<[string]>('select id from refers where named = ?', id).map(([own]) => own);
+  #holding = (id: string): string[] => this.#db.all<[string]>('select id from refers where named = ?', id).flat();
+
+  /** What a user has to do. */
+  worksOf = (user: string): Works => ({
+    newest: this.#db.all<[string]>('select id from works where user = ? limit ?', user, FEW).flat(),
+    isWorking: this.#db.one("select 1 from works where user = ? and category = 'in-progress'", user) !== undefined,
+  });
 
   /** Whether something was wrong with what it names, such as a loop. */
   #wasRefused = (id: string): boolean =>
@@ -63,24 +73,21 @@ export class Relations {
 
   /**
    * `wanted` are all that something can be different for: what changed, what that names or named, and whatever names
-   * something that is another one now. Of a loop it is every record. `records` also has all that name a user among them, who may
-   * have something to do there, and all that one of them holds for a property.
+   * something that is another one now. Of a loop it is every record. `records` also has all that they name, and all that one
+   * of them holds for a property. They come in portions, since a project can have more than fits in the memory together.
    */
-  touched(): { readonly records: ReadonlyMap<string, Told>; readonly wanted: ReadonlySet<string> } {
-    const wanted = new Set(this.#touched);
-    for (const id of this.#others) {
-      for (const [other] of this.#naming(id)) wanted.add(other);
-      for (const other of this.#holding(id)) wanted.add(other);
-    }
-    const named = Array.from(wanted, (id) => this.#db.all<[string]>('select named from names where id = ?', id));
-    for (const [id] of named.flat()) wanted.add(id);
+  *touched(): Generator<{ readonly records: ReadonlyMap<string, Told>; readonly wanted: ReadonlySet<string> }> {
+    const all = new Set(this.#touched);
+    for (const id of this.#others) for (const other of [...this.#naming(id), ...this.#holding(id)]) all.add(other);
+    for (const named of Array.from(all, this.#namedIn).flat()) all.add(named);
+    for (const portion of portionsOf(all)) yield this.#withAll(new Set(portion));
+  }
+
+  #withAll(wanted: Set<string>): { records: Map<string, Told>; wanted: Set<string> } {
     const records = this.#above(wanted);
     const { loops } = walk(new Map(Array.from(records, ([id, told]) => [id, [...namedBy(told)]])));
     for (const id of loops.flat()) wanted.add(id);
     for (const id of records.keys()) if (!wanted.has(id) && this.#wasRefused(id)) wanted.add(id);
-    const users = [...records].filter(([, { type }]) => type === 'user');
-    for (const [id] of users)
-      for (const row of this.#naming(id)) if (!records.has(row[0])) records.set(row[0], naming(toldIn(row), wanted));
     for (const id of wanted) this.#addHeld(records, id);
     return { records, wanted };
   }
@@ -90,7 +97,7 @@ export class Relations {
     const own = records.get(id);
     for (const held of own ? heldBy(own) : []) {
       const told = records.has(held) ? undefined : this.#told(held);
-      if (told) records.set(held, naming(told, new Set()));
+      if (told) records.set(held, { ...told, names: {} });
     }
   }
 

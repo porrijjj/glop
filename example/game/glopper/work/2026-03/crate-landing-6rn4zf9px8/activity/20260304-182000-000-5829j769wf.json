@@ -1,0 +1,26 @@
+{
+  "format": 4,
+  "what": "attached",
+  "who": {
+    "user": "mk457g5wwk",
+    "info": {
+      "agent-harness": "Lighthouse",
+      "agent-model": "Plover 3"
+    }
+  },
+  "step": "record",
+  "files": [
+    {
+      "path": "record/thump.wav",
+      "name": "Thump"
+    },
+    {
+      "path": "record/crack.wav",
+      "name": "Crack"
+    },
+    {
+      "path": "record/rattle.wav",
+      "name": "Rattle"
+    }
+  ]
+}

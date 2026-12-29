@@ -1,6 +1,6 @@
 {
-  "format": 3,
-  "what": "handed in",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "b2vvq95zqz",
     "info": {
@@ -10,7 +10,10 @@
     }
   },
   "step": "sketch",
-  "revision": "0a473cd3181139ae21f73be61cc712d0e8e21f26fe53e9fbd0a9ebf41ec345dd",
+  "to": "in review",
+  "given": {
+    "files": "0a473cd3181139ae21f73be61cc712d0e8e21f26fe53e9fbd0a9ebf41ec345dd"
+  },
   "files": [
     {
       "path": "sketch/barrel-turn.png",

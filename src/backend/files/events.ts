@@ -4,7 +4,7 @@
  */
 import { z } from 'zod';
 import type { Reaction } from '#backend/rules/reactions.ts';
-import { MOVES } from '#backend/rules/shapes.ts';
+import { STATUSES } from '#backend/rules/progress.ts';
 import { saved } from './json.ts';
 import {
   about,
@@ -22,6 +22,8 @@ import {
   step,
   text,
   valueOfRecord,
+  valueThen,
+  version,
   who,
   word,
 } from './pieces.ts';
@@ -111,16 +113,14 @@ const set = event('set', { property: anyWord, value: valueOfRecord });
 /** The record stays with everything that happened to it, and nobody sees it any more. */
 const deleted = event('deleted', {});
 
-/** Every event has the same, whatever type of work it happened to. */
-const EVENT = 3;
-
 /** What can happen to work that somebody moves by hand. */
 export const taskEvent = saved(
-  EVENT,
+  3,
   z.discriminatedUnion('what', [
     event('created', { to: word }),
-    event('moved', { to: word }),
-    /** Who works on it, or nobody any more. */
+    /** With what they had to say about it. */
+    event('moved', { to: word, note: text.exactOptional() }),
+    /** Who has the next move on it, or that nobody is named any more. */
     event('assigned', { to: somebody.nullable() }),
     commentOnTask,
     commentEdited,
@@ -136,93 +136,106 @@ export const taskEvent = saved(
 );
 
 /**
- * What this took the place of when somebody wrote it, which is one, or several to bring together what two branches did.
- * Nothing when it is the first.
+ * The files that somebody looked at, as one fingerprint for a step and one for each that it is built on and that had some. So
+ * it is the same for the same files, whatever they are called and whoever attached them.
  */
-const follows = z.array(id).min(1).readonly().exactOptional();
+const looked = { files: hash, earlier: z.record(step, hash).exactOptional() };
 
-/**
- * The revision a step had then, as the answer of the command gave it. Nothing can work it out later, since plans and other
- * steps go on. None when nobody knows it, such as in a project from an older version.
- */
-const named = { revision: hash.exactOptional() };
+/** It is only about the files of its own step, as the extension said then. Without it, it is about all of them. */
+const looksAt = z.literal('step').exactOptional();
 
-/**
- * A result and a review name the hand-in they are about, and that of every step it was built on then. So one that arrives
- * late never counts for newer files. Whether two hand-ins are the same is worked out from what they hold.
- */
-const judged = {
-  step,
-  hand_in: id,
-  built_on: z.record(step, id).exactOptional(),
-  finding: text,
-  data: anything.exactOptional(),
-};
+/** What a status was given for. */
+const given = z.strictObject({
+  ...looked,
+  /**
+   * What the record said for each property that a rule could ask about, or `null` for nothing. Only Done has it, and of a
+   * property that isn't here nobody knows it.
+   */
+  values: z.record(anyWord, valueThen).exactOptional(),
+});
 
-/**
- * What the rules went by when somebody approved a step or moved it to done, since they can change later. In an older event
- * nobody knows it.
- */
-const judgedBy = {
-  judged_by: z
-    .strictObject({
-      /** What the record said for the properties that they can ask about. None when that was nothing. */
-      properties: z.record(anyWord, valueOfRecord.unwrap()).exactOptional(),
-      /** The stages it had when this finished the whole record. None while anything else was still open. */
-      stages: z.array(word).min(1).readonly().exactOptional(),
-    })
+/** Main files, and those that support them. */
+const files = <File extends z.ZodType>(one: File) => ({
+  files: z
+    .array(z.union([link, one]))
+    .min(1)
+    .readonly()
     .exactOptional(),
-};
+  supporting: z.array(one).min(1).readonly().exactOptional(),
+});
+
+/** Those that somebody can only set for the files they looked at. */
+const FOR_FILES: ReadonlySet<string> = new Set(['in review', 'needs changes', 'done']);
 
 /** What can happen to work that goes through stages. */
 export const stagedEvent = saved(
-  EVENT,
+  4,
   z.discriminatedUnion('what', [
     event('created', {}),
     signed('canceled', { why: text }),
     event('resumed', {}),
-    /** Who works on a step, or nobody any more. Whoever hands in its files is their maker. */
+    /** Who has the next move of a step, or that nobody is named for it any more. It counts until somebody sets a status. */
     event('assigned', { step, to: somebody.nullable() }),
     /**
-     * Somebody moved a step of a stage without approval by hand, with the files of this hand-in. None while it had no files.
-     * Done also says what it was built on, as a review does.
+     * Somebody added files to a step, or said something else about those it has. It keeps all others, besides those that are
+     * taken away here. Somebody can still work on such a file, so no fingerprint stands with it.
      */
-    event('moved', { step, to: z.enum(MOVES), hand_in: id.exactOptional(), built_on: judged.built_on, ...judgedBy }),
-    /** The files someone is still changing. They take the place of those named before. */
-    event('live', { step, follows, files: z.array(z.union([link, file])).readonly() }),
-    /** The files of a step, in place of all it had. */
-    signed('handed in', {
+    signed('attached', {
       step,
-      ...named,
-      follows,
-      files: z
-        .array(z.union([link, kept]))
-        .min(1)
-        .readonly(),
-      attachments: z.array(kept).readonly().exactOptional(),
-      note: text.exactOptional(),
+      ...files(file),
+      removed: z.array(about).min(1).readonly().exactOptional(),
+      /** What was in each of these at that moment, by its path. It only says who made that, wherever it lies later. */
+      contents: z.record(path, hash).exactOptional(),
+    }).refine((one) => (one.files ?? one.supporting ?? one.removed) !== undefined, {
+      error: 'attached must include files, supporting or removed',
     }),
+    /** Somebody set the status of a step. */
+    event('moved', {
+      step,
+      to: z.enum(STATUSES),
+      note: text.exactOptional(),
+      given: given.exactOptional(),
+      /** The files as they were then. Only In review has them, and Done of a stage without a review. */
+      ...files(kept),
+      /**
+       * What the rules asked for when somebody set it to Done: whether its stage needed a review, and every validation that was
+       * required. They can be others later, so without this nobody can say whether it was right.
+       */
+      required: z.strictObject({ review: z.boolean(), validations: z.array(word).readonly() }).exactOptional(),
+      /** Only Done has it. Then no more than the earlier steps right before it count. */
+      looks_at: looksAt,
+      /** What a reviewer was then. None when the stage needed no review. */
+      user_type: z.enum(['person', 'agent']).exactOptional(),
+      /** The results that the reviewer saw. */
+      results: z.array(id).readonly().exactOptional(),
+      /** The validations that this Done needed no pass for although a tool decides them, each with the reason of the reviewer. */
+      overridden: z.record(word, text).exactOptional(),
+      evidence: z.array(kept).min(1).readonly().exactOptional(),
+      /** All stages of the record when this finished it, since its type can get others. None while anything was still open. */
+      stages: z.array(word).min(1).readonly().exactOptional(),
+      data: anything.exactOptional(),
+    }).refine((one) => one.given !== undefined || !FOR_FILES.has(one.to), {
+      error: 'this status must include what it was given for',
+    }),
+    /** What somebody found out about the files of a step. */
     event('validated', {
-      ...judged,
-      follows,
+      step,
+      about: z.strictObject(looked),
+      looks_at: looksAt,
       validation: word,
       outcome: z.enum(['pass', 'fail', 'open']),
+      finding: text,
       file: about.exactOptional(),
+      /** What was in that file, which finds it when it is called something else. */
+      sha256: hash.exactOptional(),
       where: text.exactOptional(),
       evidence: z.array(evidence).min(1).readonly().exactOptional(),
-    }),
-    signed('reviewed', {
-      ...judged,
-      ...named,
-      /** The reviews it takes the place of. */
-      follows,
-      verdict: z.enum(['approved', 'needs changes']),
-      /** What the reviewer was then. */
-      user_type: z.enum(['person', 'agent']),
-      /** The results it is about. An approval leaves out those that an earlier one for the same files covers already. */
-      results: z.array(id),
-      evidence: z.array(kept).min(1).readonly().exactOptional(),
-      ...judgedBy,
+      /**
+       * The tool that decided it, and the version of its extension. Only Glopper says that, after it ran the tool itself. All
+       * that it said at once has the same run, and takes the place of what it said before.
+       */
+      tool: z.strictObject({ id: word, version, run: id }).exactOptional(),
+      data: anything.exactOptional(),
     }),
     commentOnStaged,
     commentEdited,

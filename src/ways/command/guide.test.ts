@@ -30,6 +30,7 @@ const run = async (...argv: string[]) => {
     tell: () => {},
     get: nothing,
     run: nothing,
+    watch: nothing,
     own: [],
   };
   return (await command(argv, { ...terminal, programs, guides }, INSTALLED)).text;

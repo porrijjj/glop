@@ -4,7 +4,11 @@
  */
 import type { IconName } from '#calls/shapes/icons.ts';
 import type { Filter } from './definitions.ts';
+import type { GivenFor, Looked, RuledBy } from './given.ts';
 import type { Named } from './lists.ts';
+import type { Made } from './makers.ts';
+import type { Origin } from './origin.ts';
+import type { StatusOfStep } from './progress.ts';
 import type { Sentence } from './sentence.ts';
 
 type Ids = readonly string[];
@@ -16,25 +20,6 @@ export interface Who {
   readonly info?: Readonly<Record<string, string>>;
 }
 
-/** What went into a file, or a tool that made it. With a path it is another file of the same list. */
-interface Origin {
-  readonly name?: string;
-  readonly link?: string;
-  readonly path?: string;
-  readonly author?: string;
-  readonly version?: string;
-  /** Whether it was edited before it went into the file. */
-  readonly changed?: boolean;
-  /** The page it was really downloaded from, when that isn't the author's own. */
-  readonly via?: string;
-  readonly note?: string;
-  readonly license?: {
-    readonly name: string;
-    readonly link?: string;
-    readonly copy?: string;
-    readonly credit?: string;
-  };
-}
 interface Known {
   readonly name?: string;
   readonly note?: string;
@@ -49,7 +34,6 @@ interface Linked extends Known {
 interface Placed extends Known {
   readonly path: string;
 }
-/** A file that is part of a hand-in or a report, as it was then. */
 interface Fixed extends Placed {
   readonly sha256: string;
 }
@@ -118,13 +102,13 @@ export interface ChoiceProperty extends RecordProperty {
 export interface Stage extends Named {
   readonly goal: string;
   readonly done: string;
-  /** Whether a step here hands in one main file or several. */
+  /** Whether a step here has one main file or several. */
   readonly holds: 'one' | 'several';
   /** Whether links count as files here. */
   readonly links?: boolean;
-  /** The properties a record needs a value for before this stage can be approved. */
+  /** The properties a record needs a value for before this stage can be in review. */
   readonly requires?: Ids;
-  /** Null when nobody approves it, so that somebody moves its steps by hand. Otherwise that of the type counts. */
+  /** Null when it needs no review. Otherwise that of the type counts. */
   readonly approval?: null;
 }
 
@@ -143,14 +127,18 @@ export interface Validation extends Fitting {
   readonly method: 'automatic' | 'assisted' | 'manual';
   /** The IDs of those tools. */
   readonly tools?: Ids;
-  /** Whether a step can't be approved without its result. */
+  /** Whether a step can't be done without its result. */
   readonly required: boolean;
   /** Whether its result only counts with a file. */
   readonly evidence: boolean;
+  /** Whether its result is about the files of its own step alone. Otherwise it is also about all that this is built on. */
+  readonly looks_at?: 'step' | 'below';
 }
 export interface Tool extends Fitting {
   readonly use: string;
   readonly args?: string;
+  /** What starts it when it has to decide a validation. Without it, somebody runs it and records what it says. */
+  readonly validate?: readonly string[];
 }
 
 interface Approval {
@@ -190,45 +178,48 @@ export interface Extension extends Named {
 }
 
 export type Outcome = 'pass' | 'fail' | 'open';
-export interface Result {
+export interface Result extends Looked {
+  readonly id: string;
   readonly at: string;
   readonly validation: string;
   /** What it is about, by its path or address. Without one it is about the whole step. */
   readonly file?: string;
+  /** What was in that file, which finds it when it is called something else. */
+  readonly sha256?: string;
   /** Tells several results of one validation apart. */
   readonly where?: string;
   readonly outcome: Outcome;
   readonly finding: string;
   readonly who?: Who;
   readonly evidence?: readonly (Fixed & { readonly against?: string })[];
+  /** What decided it, when Glopper ran it. All that it said at once has the same run. Without one somebody recorded it. */
+  readonly tool?: { readonly id: string; readonly version: string; readonly run: string };
   readonly data?: Data;
 }
-/** What the rules went by when somebody finished a step: the values they can ask about, and all stages if that finished the record. */
-export type JudgedBy = Pick<StagedWork, 'properties'> & { readonly stages?: Ids };
-export interface Review {
+/** What somebody set, and all that they said with it. */
+export interface GivenStatus extends RuledBy {
+  /** The ID of the event. */
+  readonly id: string;
   readonly at: string;
-  readonly who: Who;
-  readonly kind: 'person' | 'agent';
-  readonly verdict: 'approved' | 'needs changes';
-  readonly finding: string;
-  /** The validations whose every result it covers, together with the approvals before it that still count. */
-  readonly validations: Ids;
+  readonly to: StatusOfStep;
+  readonly who?: Who;
+  readonly note?: string;
+  /** What a reviewer is. None when it was no review, as in a stage that needed none then. */
+  readonly kind?: 'person' | 'agent';
+  /** None for one that is about no files, such as To do. */
+  readonly given?: GivenFor;
+  /** Whoever had made the files by then. */
+  readonly makers: readonly Who[];
+  /** The IDs of the results that a reviewer saw. */
+  readonly results?: Ids;
+  /** Why the reviewer set Done although a tool hadn't let these validations pass, by the ID of each. */
+  readonly overridden?: Readonly<Record<string, string>>;
   readonly evidence?: readonly Fixed[];
   readonly data?: Data;
-  readonly judged_by?: JudgedBy;
-}
-/** All that was said about one revision. */
-export interface Report {
-  readonly revision: string;
-  readonly results: readonly Result[];
-  /** The validations with a result that somebody has to look at even when no rule asks for it. */
-  readonly unseen?: Ids;
-  readonly review?: Review;
 }
 
-/** Where somebody can move a step by hand. */
-export const MOVES = ['to do', 'in progress', 'done'] as const;
-type Moved = (typeof MOVES)[number];
+/** A file that somebody attached. Its fingerprint is missing while nobody knows what is in it. */
+export type FileOfStep = Linked | (Placed & { readonly sha256?: string });
 
 /** The work on the whole record, or on one part, in one stage. */
 export interface Step {
@@ -236,18 +227,14 @@ export interface Step {
   readonly stage: string;
   /** What has to be done first besides what the rules say anyway, each as `stage` or `part.stage`. */
   readonly after?: Ids;
-  readonly maker?: Who;
-  /** Whoever else made the same files without knowing of it. */
-  readonly other_makers?: readonly Who[];
-  readonly note?: string;
-  readonly live?: Files;
-  readonly files?: readonly (Linked | Fixed)[];
-  readonly attachments?: readonly (Linked | Fixed)[];
-  readonly report?: Report;
-  /** Where somebody moved it last. It only counts in a stage without approval. */
-  readonly moved?: Moved;
-  /** Somebody moved it to done. For this revision that also counts when its stage needs an approval later. None for other files. */
-  readonly finished?: { readonly revision?: string; readonly judged_by?: JudgedBy };
+  readonly files?: readonly FileOfStep[];
+  /** Such as the working file that a main file was made from. */
+  readonly supporting?: readonly FileOfStep[];
+  readonly made?: Made;
+  /** The last status that somebody set. Without one it is To do. */
+  readonly status?: GivenStatus;
+  /** Everything that was found, whatever it is about. Of several about the same the last one counts. */
+  readonly results?: readonly Result[];
   readonly data?: Data;
 }
 
@@ -261,12 +248,12 @@ export interface StagedWork extends Named {
     readonly origin: Named;
     /** The first stage that can differ from the origin. */
     readonly stage: string;
-    /** What each earlier step handed in, as a fingerprint. */
-    readonly inherited: Readonly<Record<string, string>>;
+    /** The fingerprint of the files of each earlier step. None for one without any. */
+    readonly fixed: Readonly<Record<string, string | null>>;
   };
   readonly parts?: readonly (Named & { readonly parent?: string })[];
   readonly steps: readonly Step[];
-  /** The stages it had when the last approval or move to done finished it. None when that didn't, or when nobody knows. */
+  /** The stages it had when the last step that was done finished it. None when that didn't, or when nobody knows. */
   readonly had?: Ids;
   readonly data?: Data;
 }
@@ -288,7 +275,9 @@ export interface StagedType {
   readonly stages: readonly Stage[];
   /** The IDs of the stages it can do without. */
   readonly optional: readonly string[];
-  /** The properties that a stage, a validation or a tool of its extension names, also those for other types. */
+  /** The properties that a rule of its extension could ask about. */
+  readonly askable: Ids;
+  /** Those that a stage, a validation or a tool names, also for other types. */
   readonly asked: readonly ChoiceProperty[];
   readonly validations: readonly Validation[];
   readonly tools: readonly Tool[];

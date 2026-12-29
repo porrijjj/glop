@@ -1,6 +1,6 @@
 /**
  * Keeps Git from changing the line endings of files when somebody checks them out on another system. They would have another
- * fingerprint, and what was approved would be open again. It is a file in the folder itself, so it moves along with it and
+ * fingerprint, and what was Done would be Changed. It is a file in the folder itself, so it moves along with it and
  * the rules of the project stay as they are.
  */
 export const ATTRIBUTES = '.gitattributes';

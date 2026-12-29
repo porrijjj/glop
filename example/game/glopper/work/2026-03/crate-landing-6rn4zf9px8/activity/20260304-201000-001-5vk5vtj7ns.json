@@ -1,17 +1,24 @@
 {
-  "format": 3,
-  "what": "reviewed",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "mnq2whrbbs"
   },
   "step": "record",
-  "hand_in": "6sdf9ckfhg",
-  "built_on": {
-    "listen": "tgbkhx79fq"
+  "to": "done",
+  "note": "Clean separation across all three layers.",
+  "given": {
+    "files": "a10a1e6f56274d537c0ba1e7799fa61901ec8a5831a27ed35bf790253c3f5606",
+    "earlier": {
+      "listen": "d0cc458c1ba68344fd1510317baefa0455448bce694a80f2ddc197b986f822e6"
+    }
   },
-  "finding": "Clean separation across all three layers.",
-  "revision": "8a52b3cd94ce517ae98d1645cd80ca1925cfb850867ac350c5c7ba2b2599b1ac",
-  "verdict": "approved",
+  "required": {
+    "review": true,
+    "validations": [
+      "loudest"
+    ]
+  },
   "user_type": "person",
   "results": [
     "nk23jwtxgw"

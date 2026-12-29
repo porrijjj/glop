@@ -8,7 +8,7 @@ import { ANN, addProject, addSample, addUser, fill, newProject, put, type Sample
 import { Random } from './random.ts';
 import { discuss } from './sample-comments.ts';
 import { EXTENSION, STATUSES, statusesWith } from './sample-extension.ts';
-import { fileIn, following, judge } from './sample-hand-in.ts';
+import { goOn } from './sample-steps.ts';
 
 export { everything } from './sample-everything.ts';
 
@@ -48,9 +48,9 @@ export class RandomProject {
       this.#discuss,
       this.#rename,
       this.#gather,
-      this.#handIn,
-      this.#handIn,
-      this.#handIn,
+      this.#attach,
+      this.#attach,
+      this.#attach,
       this.#work,
       this.#overwrite,
       this.#moveFiles,
@@ -157,29 +157,24 @@ export class RandomProject {
     });
   };
 
-  /** One that doesn't know of the last one comes from another branch. */
-  #following(id: string, what: 'handed in' | 'live', step: string) {
-    return this.#random.below(5) === 0 ? {} : following(this.root, id, what, step);
-  }
-
-  /** Often of something else than what it waits for. */
-  readonly #handIn = (): void => {
-    const sample = this.#sample();
-    const { id, place } = sample.lantern;
-    const path = this.#random.one(['base.txt', 'top.txt']);
-    const files = [fileIn(this.#folder(sample), path)];
+  /** Often to something else than what it waits for. */
+  readonly #attach = (): void => {
+    const { id, place } = this.#sample().lantern;
+    const [path, other] = this.#random.one([
+      ['base.txt', 'top.txt'],
+      ['top.txt', 'base.txt'],
+    ] as const);
     const step = this.#random.one(['base.bake', 'top.bake', 'pack']);
-    const follows = this.#following(id, 'handed in', step);
-    fill(this.root, (all) => all.happened(place, { what: 'handed in', who: WHO, step, ...follows, files }));
-    judge(this.root, sample.lantern, this.#random);
+    fill(this.root, (all) => {
+      all.happened(place, { what: 'attached', who: WHO, step, files: [{ path }], removed: [other] });
+    });
+    goOn(this.root, { id, place }, step, this.#random);
   };
 
   readonly #work = (): void => {
     const sample = this.#sample();
-    const { id, place } = sample.lantern;
-    const files = [{ path: 'idea.txt' }];
-    const follows = this.#following(id, 'live', 'pack');
-    fill(this.root, (all) => all.happened(place, { what: 'live', who: WHO, step: 'pack', ...follows, files }));
+    const event = { what: 'attached', who: WHO, step: 'pack', files: [{ path: 'idea.txt' }] } as const;
+    fill(this.root, (all) => all.happened(sample.lantern.place, event));
     writeFileSync(join(this.#folder(sample), 'idea.txt'), `Idea ${this.#count}`);
   };
 

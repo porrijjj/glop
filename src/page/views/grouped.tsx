@@ -1,4 +1,4 @@
-/** Files side by side, in a group for each workflow progress, with those somebody still works on first. */
+/** Files side by side, in a group for each workflow progress. */
 import type { ReactNode } from 'react';
 import type { WorkflowId } from '#calls/shapes/ids.ts';
 import { GroupHeading } from '#page/pieces/heading.tsx';
@@ -9,19 +9,16 @@ import { useSetupById } from './named.ts';
 
 interface Tiled {
   id: string;
-  /** How far it is. A file somebody still works on has none. */
-  workflowProgress: WorkflowId | undefined;
+  workflowProgress: WorkflowId;
   tile: ReactNode;
 }
-
-const WORKING = { id: undefined, name: 'Working', tone: 'blue' } as const;
 
 export function Grouped({ place, all }: { place: string; all: readonly Tiled[] }) {
   const { setup } = useSetupById();
   const opened = useOpened(place);
-  const groups = [WORKING, ...setup.workflowProgress].flatMap(({ id, name, ...look }) => {
+  const groups = setup.workflowProgress.flatMap(({ id, name, ...look }) => {
     const own = all.filter(({ workflowProgress }) => workflowProgress === id);
-    return own.length > 0 ? [{ id: String(id ?? 'working'), name, look, own }] : [];
+    return own.length > 0 ? [{ id: String(id), name, look, own }] : [];
   });
   return groups.map(({ id, name, look, own }, i) => {
     const fold = opened(id, true);

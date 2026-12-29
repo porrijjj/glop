@@ -1,0 +1,44 @@
+{
+  "format": 4,
+  "what": "attached",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "agent-harness": "Dockhand",
+      "agent-model": "Tern 4",
+      "agent-effort": "Medium"
+    }
+  },
+  "step": "sketch",
+  "files": [
+    {
+      "path": "sketch/lantern.png",
+      "name": "Drawing",
+      "note": "Every later stage is measured against this drawing.",
+      "sources": "none",
+      "tools": [
+        {
+          "name": "Inkfish Sketch",
+          "link": "https://example.com/inkfish",
+          "author": "Fennel Tools",
+          "version": "3.2",
+          "license": {
+            "name": "MIT",
+            "link": "https://opensource.org/license/mit"
+          }
+        }
+      ],
+      "properties": {
+        "origin": "drawn"
+      }
+    },
+    {
+      "path": "sketch/colours.png",
+      "name": "Colors"
+    },
+    {
+      "path": "sketch/notes.md",
+      "name": "Notes"
+    }
+  ]
+}

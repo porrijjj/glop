@@ -1,45 +1,39 @@
-import { handedIn } from '#backend/rules/files.ts';
-import { reviewOutcome, validationOutcome } from '#backend/rules/outcomes.ts';
+import { overrideOf } from '#backend/rules/overrides.ts';
 import { methodOf } from '#backend/rules/rows.ts';
-import { keyOf } from '#backend/rules/plan.ts';
-import type { StepWorkflow } from '#backend/rules/steps.ts';
-import { resultsFor, validationsFor } from '#backend/rules/validations.ts';
-import type { Reports } from './reports.ts';
+import type { StepWorkflow } from '#backend/rules/step.ts';
+import { outcomeOf, resultsFor, validationsFor } from '#backend/rules/validations.ts';
+import { isReview, type Reviews } from './reviews.ts';
 import type { StagedHere } from './saved.ts';
 import type { Step } from './stages.ts';
 
 /** The validations that apply to a step, each with what it found. */
-function validationsOf({ here, type, work }: StagedHere, found: StepWorkflow, reports: Reports) {
-  const { step, revision } = found;
-  const report = step.report ?? { revision, results: [] };
+function validationsOf({ here, type, work }: StagedHere, found: StepWorkflow, reviews: Reviews) {
+  const { step, results } = found;
   return validationsFor(type, work, step).map((validation) => {
     const { id, name, proves, required, evidence } = validation;
-    const outcome = validationOutcome(validation, found);
-    const results = reports.results(report, resultsFor([validation], step), handedIn(step));
+    const outcome = outcomeOf(validation, results);
+    const own = reviews.results(resultsFor([validation], results));
     const decided = methodOf(validation, here.extension.tools);
-    return Object.assign({ id, name, proves, required, evidence, results }, decided, outcome && { outcome });
+    const overridden = overrideOf(found, id);
+    return Object.assign(
+      { id, name, proves, required, evidence, results: own },
+      decided,
+      outcome && { outcome },
+      overridden !== undefined && { overridden },
+    );
   });
 }
 
-/** Why its approval no longer counts, if it doesn't. Those without a result need one before anybody can look at them. */
-function reopenedIn(found: StepWorkflow): Pick<Step, 'reopened'> {
-  const { reopened } = found;
-  const unrun = reopened.filter((validation) => validationOutcome(validation, found) === undefined);
-  const again = (unrun.length > 0 ? unrun : reopened).map(({ id }) => id);
-  if (again.length === 0) return {};
-  return { reopened: { why: unrun.length > 0 ? 'no result' : 'not seen', validations: again } };
-}
-
-/** What was found about a step. */
-export function foundOf(own: StagedHere, found: StepWorkflow, reports: Reports) {
-  const { step } = found;
-  const review = step.report?.review;
-  const validations = validationsOf(own, found, reports);
-  const outcome = reviewOutcome(found);
-  return {
-    validations,
-    ...(review && { review: reports.review(keyOf(step), review) }),
-    ...(outcome && { outcome }),
-    ...reopenedIn(found),
-  };
+/** What was found about a step. A review says nothing any more about other files than those it was about. */
+export function foundOf(
+  own: StagedHere,
+  found: StepWorkflow,
+  reviews: Reviews,
+): Pick<Step, 'validations' | 'review' | 'outcome'> {
+  const { step, workflowProgress } = found;
+  const validations = validationsOf(own, found, reviews);
+  if (!isReview(step.status)) return { validations };
+  const review = reviews.review(step.status);
+  if (workflowProgress === 'done') return { validations, review, outcome: 'pass' };
+  return { validations, review, ...(workflowProgress === 'needs changes' && { outcome: 'fail' }) };
 }

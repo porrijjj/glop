@@ -82,7 +82,7 @@ class Reading {
     // It can also come from a wildcard after that option, which a shell made several words of
     if (option.isPath && this.#between !== undefined)
       throw new Mistyped(
-        `List all main files together, not before and after ${this.#between}. Repeat ${this.#between} for each ${this.#between.replaceAll(/^--|s$/gu, '')}`,
+        `List all main files together, not before and after ${this.#between}. Repeat ${this.#between} for each file`,
       );
     const { field } = option;
     const before = this.#said.get(JSON.stringify([field]))?.texts ?? [];

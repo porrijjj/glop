@@ -7,8 +7,6 @@ export type Workflow = NonNullable<Known['workflow']>;
 export type Step = Workflow['steps'][number];
 export type Stage = Workflow['stages'][number];
 
-export const madeFor = ({ live, files }: Step): readonly File[] => [...live, ...files];
-
 const isThere = ({ state }: File) => state !== 'missing';
 /** The file that stands for a step in a stage that holds one. */
 export const mainOf = (all: readonly File[]) => all.find(isThere) ?? all[0];
@@ -40,7 +38,7 @@ function namesFrom(shown: Shown, { steps, stages, parts }: Workflow, from: Step,
   return ids.map((wanted) => {
     const step = steps.find(({ id }) => id === wanted);
     const at = stages.find(({ id }) => id === step?.stage);
-    if (!step || !at) return wanted;
+    if (!step || !at) return wanted.includes('.') ? 'a removed part' : 'a removed stage';
     const stage = stageIn(shown, at).name;
     const part = parts.find(({ id }) => id === step.part)?.name;
     if (part === undefined || from.part === step.part) return stage;
@@ -51,26 +49,24 @@ function namesFrom(shown: Shown, { steps, stages, parts }: Workflow, from: Step,
 export const waitsFor = (shown: Shown, workflow: Workflow, from: Step) =>
   `Waiting for ${and(namesFrom(shown, workflow, from, from.waiting))} to finish.`;
 
-/** Why what was found no longer counts: its own files, those of steps it is built on, or the plan. */
+/** What is different since it was done: its own files, those of earlier steps, or what the record says. */
 export function changedSince(shown: Shown, workflow: Workflow, from: Step): string | undefined {
-  const files = from.newer.includes(from.id) ? ['Files'] : namesFrom(shown, workflow, from, from.newer);
-  const [first, ...others] = [...files, ...(from.replanned ? [files.length > 0 ? 'the plan' : 'The plan'] : [])];
-  if (first === undefined) return undefined;
-  const [then, next] =
-    from.sinceMove === true ? ['this step was moved to Done', 'Review it.'] : ['this report', 'Review again.'];
-  return others.length > 0
-    ? `Changed after ${then}: ${[first, ...others].join(', ')}. ${next}`
-    : `${first} changed after ${then}. ${next}`;
+  const { files = false, steps = [], properties = [] } = from.since ?? {};
+  const names = properties.map((id) => shown.byId.properties.get(String(id))?.name ?? String(id));
+  const all = [...(files ? ['Files'] : []), ...namesFrom(shown, workflow, from, steps), ...names];
+  if (all.length === 0) return undefined;
+  return all.length > 1
+    ? `Changed since this stage was set to Done: ${all.join(', ')}. Review it again.`
+    : `${capital(all.join(''))} changed since this stage was set to Done. Review it again.`;
 }
 
-/** What an approved step still needs, which is all that anybody has to do for it. */
-export function backInReview({ validations }: Step, { why, validations: again }: NonNullable<Step['reopened']>) {
-  const names = validations.filter(({ id }) => again.includes(id)).map(({ name }) => name);
-  const isSeveral = names.length > 1;
-  if (why === 'no result')
-    return `Back in review: ${and(names)} ${isSeveral ? 'are now required and have no results' : 'is now required and has no result'} yet.`;
-  return `Back in review: only the new ${isSeveral ? 'results' : 'result'} for ${and(names)} ${isSeveral ? 'need' : 'needs'} review.`;
-}
+const capital = (words: string) => words.slice(0, 1).toUpperCase() + words.slice(1);
+
+export const EDITED =
+  'Files changed since this stage was set to In review. Restore them, or set it to In review again.';
+
+export const notCounted = (why: readonly string[]) =>
+  `This stage was set to Done, but that does not count: ${why.join('; ')}. It needs a review.`;
 
 /** How a validation is decided. The tools of a manual one only help, so they go without saying. */
 export function decidedBy({ method, tools }: Pick<Step['validations'][number], 'method' | 'tools'>): string {

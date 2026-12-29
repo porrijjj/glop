@@ -1,4 +1,4 @@
-/** A stage that nobody approves, so somebody moves it by hand. */
+/** A stage that needs no review, so anybody finishes it. */
 import { afterAll, expect, test } from 'vitest';
 import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
 import { broughtBy } from '#backend/extensions/brought.ts';
@@ -53,18 +53,21 @@ test('it is where somebody moved it, with or without files, and the next one wai
   expect(await stepsOf('Wedding')).toEqual(['to-do', 'wish: to do', 'bake: waiting']);
   const { path } = await asking.show({ name: 'Wedding' });
   put(root, `${path}/made/wish.txt`, 'Three tiers');
-  await asking.handIn({ ...on('Wedding'), files: [`${path}/made/wish.txt`] });
+  await asking.attach({ ...on('Wedding'), files: [`${path}/made/wish.txt`] });
+  expect(await stepsOf('Wedding')).toEqual(['to-do', 'wish: to do', 'bake: waiting']);
+  await asking.move({ ...on('Wedding'), status: 'in progress' });
   expect(await stepsOf('Wedding')).toEqual(['in progress', 'wish: in progress', 'bake: waiting']);
-  await asking.move({ ...on('Wedding'), status: 'Done' });
+  await asking.move({ ...on('Wedding'), status: 'Done', note: 'With roses' });
   expect(await stepsOf('Wedding')).toEqual(['in progress', 'wish: done', 'bake: to do']);
   await asking.move({ ...on('Wedding'), status: 'to do' });
-  expect(await stepsOf('Wedding')).toEqual(['in progress', 'wish: to do', 'bake: waiting']);
+  expect(await stepsOf('Wedding')).toEqual(['to-do', 'wish: to do', 'bake: waiting']);
   const { row } = await asking.show({ name: 'Wedding' });
-  const says = eventsIn(await asking.find({ tab: `${row.id}/activity` })).map((one) => one.says);
-  expect(says.slice(0, 3)).toEqual(['Wish: to do', 'Wish: done', 'Wish: in progress']);
+  const events = eventsIn(await asking.find({ tab: `${row.id}/activity` })).slice(0, 3);
+  expect(events.map(({ says }) => says)).toEqual(['Wish: to do', 'Wish: done', 'Wish: in progress']);
+  expect(events[1]?.text).toBe('With roses');
 });
 
-test('it is never in review, also while something has to be chosen, and only done once that is', async () => {
+test('it is never in review, also while something has to be chosen, and only done once that is, for good', async () => {
   const box = { type: 'box', name: 'Parcel', properties: { 'requested-by': 'Ann' }, by: 'ann' };
   const { workflow } = await asking.add(box).then(() => asking.show({ name: 'Parcel' }));
   expect(workflow?.steps[0]?.needs).toEqual(['Needs a choice for Ribbon']);
@@ -73,12 +76,12 @@ test('it is never in review, also while something has to be chosen, and only don
   await asking.move({ ...on('Parcel', 'gift'), status: 'in progress' });
   expect(await stepsOf('Parcel')).toEqual(['in progress', 'gift: in progress', 'wish: waiting']);
   const done = { ...on('Parcel', 'gift'), status: 'done' };
-  await expect(asking.move(done)).rejects.toThrow('needs a choice for Ribbon');
+  await expect(asking.move(done)).rejects.toThrow('Needs a choice for Ribbon');
   await asking.set({ name: 'Parcel', properties: { ribbon: 'Red' }, by: 'ann' });
   await asking.move(done);
   expect(await stepsOf('Parcel')).toEqual(['in progress', 'gift: done', 'wish: to do']);
   await asking.set({ name: 'Parcel', properties: { ribbon: null }, by: 'ann' });
-  expect(await stepsOf('Parcel')).toEqual(['in progress', 'gift: in progress', 'wish: waiting']);
+  expect(await stepsOf('Parcel')).toEqual(['in progress', 'gift: done', 'wish: to do']);
 });
 
 test('a fork has it as it was, also without files', async () => {
@@ -90,15 +93,12 @@ test('a fork has it as it was, also without files', async () => {
   expect({ problems, ...(await asking.find({ tab: `${row.id}/activity` })) }).toMatchObject({ problems: [], count: 1 });
 });
 
-test('nobody reviews it, and nobody moves one that needs an approval', async () => {
+test('nobody reviews it, and nobody moves the whole record', async () => {
   await add('Birthday');
-  const { path } = await asking.show({ name: 'Birthday' });
-  put(root, `${path}/made/wish.txt`, 'Blue');
-  const { workflow } = await asking.handIn({ ...on('Birthday'), files: [`${path}/made/wish.txt`] });
-  const review = { revision: workflow?.steps[0]?.revision, verdict: 'approved', finding: 'Good', userType: 'person' };
-  await expect(asking.review({ ...on('Birthday'), ...review, by: 'Theo' })).rejects.toThrow('does not need approval');
-  await expect(asking.move({ ...on('Birthday', 'bake'), status: 'done' })).rejects.toThrow('requires approval');
-  await expect(asking.move({ name: 'Birthday', status: 'done' })).rejects.toThrow('To move Wish, add --stage wish');
+  const wish = on('Birthday');
+  await expect(asking.move({ ...wish, status: 'in review' })).rejects.toThrow('in review is not a status of Wish');
+  const review = { ...wish, status: 'done', revision: '12345678', userType: 'person' } as const;
+  await expect(asking.move(review)).rejects.toThrow('Only a stage review accepts --revision and --user-type');
   const { problems } = installed({ ...more, validations: [{ ...EXTENSION.validations[0], stages: ['wish', 'bake'] }] });
-  expect(problems.join('\n')).toContain('stage wish has no approval');
+  expect(problems.join('\n')).toContain('stage wish needs no review');
 });

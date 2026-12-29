@@ -2,17 +2,17 @@
 import { type Item, kindOfWork } from '#backend/cache/item.ts';
 import { taskNow } from '#backend/files/now.ts';
 import type { Read, SavedTask } from '#backend/files/read.ts';
-import type { Setup } from '#backend/cache/setup.ts';
 import { filesProblems } from './comment-files.ts';
 import { type Choosing, coverOfTask } from './cover.ts';
 import { valuesProblems } from './property-problems.ts';
 import { recordItem } from './record.ts';
 import { taskProblems } from '#backend/rules/tasks.ts';
+import { assigneeOf } from './turn.ts';
 import { isLost, told, unreadable } from './unreadable.ts';
 
 /** What it needs to know besides the task. */
 export interface AroundTask extends Choosing {
-  readonly setup: Setup;
+  readonly setup: Parameters<typeof recordItem>[2];
 }
 
 export function taskItem({ value: saved, problems }: Read<SavedTask>, around: AroundTask): Item {
@@ -33,7 +33,7 @@ export function taskItem({ value: saved, problems }: Read<SavedTask>, around: Ar
       choice: collections.ids.choice('', 'status', task.status),
       facts: { mentions: text.mentions },
       row: cover ? { cover } : {},
-      names: {},
+      names: { assignee: assigneeOf(setup, saved, category) },
       problems: [...told(problems), ...valuesProblems(saved, saved, properties), ...filesProblems(saved)],
     },
     setup,

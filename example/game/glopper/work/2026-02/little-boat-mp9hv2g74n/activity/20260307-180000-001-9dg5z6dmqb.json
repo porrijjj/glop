@@ -1,18 +1,20 @@
 {
-  "format": 3,
+  "format": 4,
   "what": "validated",
   "step": "paint",
-  "hand_in": "sgtd4gdkqr",
-  "built_on": {
-    "carve": "g8275p263g",
-    "build": "2k8s6q5vw8",
-    "hull.carve": "f9b3m5mb9d",
-    "sails.carve": "c65t5pq24k",
-    "sketch": "nj5wzrkhbk"
+  "about": {
+    "files": "5d2c6f1385ec68057532e530553a6ee1c61c610b0e896e371f8f463232f0771a",
+    "earlier": {
+      "carve": "55190dba49100c81b0a2a74b4019e2895618fe343e813426fc17a86a58398830",
+      "build": "5c57c533ab53f47d01ca370f561dce582b1aee7b0879ab7064f9d0e3035b4d40",
+      "hull.carve": "ed6410e2e895b80c0f85b15b2f5e2647ad3b523bd75bc0ea7240e6c866a58b0f",
+      "sails.carve": "86f2f5d8d31f04cb09784be01823393050f05733dd4f25323de1c0a46b705b5a",
+      "sketch": "5bfcf6d1bb2ad6093206a0735c3b5b6f9f1fd0e78fdd3a56f4d03298e5916734"
+    }
   },
-  "finding": "Matches the drawing.",
   "validation": "turn",
   "outcome": "pass",
+  "finding": "Matches the drawing.",
   "evidence": [
     {
       "path": "evidence/boat-drawn-side.png",

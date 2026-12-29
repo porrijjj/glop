@@ -1,17 +1,19 @@
 /** What the steps of a record come to: where each stage stands, and the record as a whole. */
 import { definitions } from './definitions.ts';
-import type { WorkflowProgress, StepWorkflow } from './steps.ts';
+import { STATUSES, type StatusOfStep, WITHOUT_REVIEW, type WorkflowProgress } from './progress.ts';
+import { hasFiles, type StepWorkflow } from './step.ts';
 import type { Unchosen } from './asked.ts';
 import { withMissing } from './plan.ts';
-import { MOVES, type StagedWork, type StagedType } from './shapes.ts';
+import type { StagedWork, StagedType } from './shapes.ts';
 
 const ORDER = definitions.workflow_progress.map((row) => row.id);
 
-/** Where somebody can move a step by hand, in the order it goes through them. */
-export const byHand = MOVES.flatMap((id) => {
-  const name = definitions.workflow_progress.find((row) => row.id === id)?.name;
-  return name === undefined ? [] : [{ id, name }];
-});
+/** What somebody can set, in the order it goes through them. A stage without a review has fewer. */
+export const statusesOf = (isReviewed: boolean): { readonly id: StatusOfStep; readonly name: string }[] =>
+  STATUSES.filter((id) => isReviewed || WITHOUT_REVIEW.includes(id)).flatMap((id) => {
+    const name = definitions.workflow_progress.find((row) => row.id === id)?.name;
+    return name === undefined ? [] : [{ id, name }];
+  });
 
 /** The workflow progress of several steps together: the least of theirs. */
 const least = (steps: readonly StepWorkflow[]): WorkflowProgress | undefined =>
@@ -28,15 +30,13 @@ interface StageWorkflow {
   readonly unchosen: readonly Unchosen[];
 }
 
-const hasFile = ({ step: { files = [], live = [] } }: StepWorkflow) => files.length + live.length > 0;
-
 function stageWorkflow(id: string, steps: readonly StepWorkflow[]): StageWorkflow {
   return {
     id,
     workflowProgress: least(steps),
     planned: steps.length,
     finished: steps.filter((one) => one.workflowProgress === 'done').length,
-    started: steps.some((one) => hasFile(one) || (one.workflowProgress !== 'waiting' && one.unchosen.length > 0)),
+    started: steps.some((one) => hasFiles(one.step) || (one.workflowProgress !== 'waiting' && one.unchosen.length > 0)),
     unchosen: steps.find((one) => one.unchosen.length > 0)?.unchosen ?? [],
   };
 }
@@ -50,9 +50,12 @@ export interface StagedStatus {
   readonly counted: readonly string[];
 }
 
+/** Whether somebody has started on it. Files alone don't say that. */
+const isStarted = ({ step }: StepWorkflow) => step.status !== undefined && step.status.to !== 'to do';
+
 /** A record nobody works on right now, between two steps, isn't one that nobody has started on. */
 const between = (status: string, steps: readonly StepWorkflow[]) =>
-  status === 'to do' && steps.some((one) => hasFile(one) || one.workflowProgress === 'done') ? 'in progress' : status;
+  status === 'to do' && steps.some(isStarted) ? 'in progress' : status;
 
 /**
  * The stages that count for where a record stands. Once it was finished, one that its type got since changes nothing about

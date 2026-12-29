@@ -6,7 +6,7 @@ import type { event } from '#calls/shapes/activity.ts';
 import { commentOf, questionOf, reactionsOf } from './comment.ts';
 import { filesOf } from './files-of.ts';
 import type { Mentioned } from './names.ts';
-import { resultOf } from './results.ts';
+import { overriddenIn, resultOf } from './results.ts';
 import { valueOf } from './row.ts';
 import { whoIn } from './who.ts';
 
@@ -50,8 +50,10 @@ export function eventOf(now: Now, item: number, mentioned: Mentioned, owner?: st
   const thread = record === owner ? undefined : threadOf(now, found, first);
   const { edited, deleted } = row.comment ?? {};
   const shown = filesOf(now, record, [...files, ...beside, ...(results ?? []).flatMap((one) => one.evidence ?? [])]);
-  const validations = [...now.setup.withTypes.values()].flatMap(({ extension }) => extension.validations);
-  const around = { now, files: shown, validations, mentioned };
+  const extensions = Array.from(now.setup.withTypes.values(), ({ extension }) => extension);
+  const validations = extensions.flatMap((one) => one.validations);
+  const tools = extensions.flatMap((one) => one.tools);
+  const around = { now, files: shown, validations, tools, mentioned };
   return {
     id,
     at: row.at ?? order,
@@ -79,5 +81,6 @@ export function eventOf(now: Now, item: number, mentioned: Mentioned, owner?: st
     ...(results && {
       results: results.map((one) => resultOf(one, beside, around)),
     }),
+    ...overriddenIn(row, around),
   };
 }

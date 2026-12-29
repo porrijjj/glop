@@ -32,13 +32,13 @@ export const isWritten = ({ text, files, results }: Event) => (text ?? files ?? 
 
 interface WrittenProps {
   shown: Shown;
-  event: Pick<Event, 'id' | 'text' | 'files' | 'results'>;
+  event: Pick<Event, 'id' | 'text' | 'files' | 'results' | 'overridden'>;
   /** Whether its results are open. */
   fold: ComponentProps<typeof Results>['fold'];
 }
 
 /** The words that were written, with their files and results. */
-export const Written = ({ shown, event: { id, text, files, results }, fold }: WrittenProps) => (
+export const Written = ({ shown, event: { id, text, files, results, overridden }, fold }: WrittenProps) => (
   <>
     {text !== undefined && (
       <div className="mt-1">
@@ -50,6 +50,14 @@ export const Written = ({ shown, event: { id, text, files, results }, fold }: Wr
         <Files files={files} />
       </div>
     )}
-    {results?.[0] && <Results shown={shown} results={results} fold={fold} place={`results/${id}`} />}
+    {(results?.[0] ?? overridden) && (
+      <Results
+        shown={shown}
+        results={results ?? []}
+        {...(overridden && { overridden })}
+        fold={fold}
+        place={`results/${id}`}
+      />
+    )}
   </>
 );

@@ -1,59 +1,55 @@
 /** What can be wrong with a record whose steps can be planned. */
-import { listsOf } from './files.ts';
+import { attachedTo, evidenceIn } from './files.ts';
 import { forkProblems } from './fork.ts';
 import { infoProblems, pathsOf } from './info.ts';
 import { dataProblems } from './own-data.ts';
-import { keyOf, type Plan } from './plan.ts';
-import { reportProblems } from './report.ts';
-import { reachOf, withoutOldReports } from './revision.ts';
 import type { StagedWork, StagedType } from './shapes.ts';
-import type { User } from './team.ts';
+import type { StepWorkflow } from './step.ts';
 import { nameOf } from './type-names.ts';
 
+type Steps = ReadonlyMap<string, StepWorkflow>;
+
+/** Whether what somebody said with the last status is still about what is there. Otherwise nothing in it can be wrong. */
+const counts = ({ workflowProgress }: StepWorkflow) => workflowProgress !== 'changed';
+
 /** What an extension adds to a record has to be what it says. */
-const ownDataProblems = (type: StagedType, work: StagedWork): string[] => [
+const ownDataProblems = (type: StagedType, work: StagedWork, steps: Steps): string[] => [
   ...dataProblems(type, 'asset', work, 'asset'),
-  ...work.steps.flatMap((step) => {
-    const key = keyOf(step);
-    const { results = [], review } = step.report ?? {};
+  ...Array.from(steps, ([key, found]) => {
+    const { step, results } = found;
+    const { status } = step;
+    const isReview = status?.kind !== undefined && counts(found);
     return [
-      ...dataProblems(type, 'step', step, key),
-      ...results.flatMap((result) => dataProblems(type, 'result', result, `${key}.${result.validation}`)),
-      ...(review ? dataProblems(type, 'review', review, `${key}.review`) : []),
-    ];
-  }),
+      dataProblems(type, 'step', step, key),
+      results.flatMap((result) => dataProblems(type, 'result', result, `${key}.${result.validation}`)),
+      isReview ? dataProblems(type, 'review', status, `${key}.review`) : [],
+    ].flat();
+  }).flat(),
 ];
 
 /** A file can come from one that something else has taken the place of since. So only files listed together can go in a loop. */
-function filesProblems(type: StagedType, work: StagedWork, earlier: ReadonlySet<string>): string[] {
-  // What was handed in comes first, so a mistake is said where it was made
-  const lists = listsOf(work).map(({ step, files }) => files.map((file) => ({ place: keyOf(step), file })));
+function filesProblems(type: StagedType, steps: Steps, earlier: ReadonlySet<string>): string[] {
+  const placed = (filesOf: (found: StepWorkflow) => readonly Parameters<typeof infoProblems>[0][number]['file'][]) =>
+    Array.from(steps, ([place, found]) => filesOf(found).map((file) => ({ place, file })));
+  // What is attached comes first, so a mistake is said where it was made
+  const lists = [
+    ...placed(({ step }) => attachedTo(step)),
+    ...placed((found) => [...evidenceIn(found.results), ...(found.step.status?.evidence ?? [])]),
+  ];
   const known = pathsOf(lists.flat()).union(earlier);
   const kind = nameOf(type.record.type);
   const owner = { kind, definedBy: type.extension.name, properties: type.file_properties };
   return [...new Set(lists.flatMap((list) => infoProblems(list, owner, known)))];
 }
 
-/** A record whose steps can be planned. */
-export interface Planned {
-  readonly work: StagedWork;
-  readonly plan: Plan;
-  readonly revisions: ReadonlyMap<string, string>;
-}
-
 /** `earlier` are the files it ever had. */
-export function stagedProblems(
+export const stagedProblems = (
   type: StagedType,
-  { work, plan, revisions }: Planned,
-  team: readonly User[],
+  work: StagedWork,
+  steps: Steps,
   earlier: ReadonlySet<string>,
-): string[] {
-  const now = withoutOldReports(work, revisions);
-  const reach = reachOf(plan);
-  return [
-    ...ownDataProblems(type, now),
-    ...filesProblems(type, now, earlier),
-    ...now.steps.flatMap((step) => reportProblems(step, reach.get(keyOf(step)) ?? new Set(), team)),
-    ...forkProblems(type, work, plan.steps),
-  ];
-}
+): string[] => [
+  ...ownDataProblems(type, work, steps),
+  ...filesProblems(type, steps, earlier),
+  ...forkProblems(type, work, new Map(Array.from(steps, ([key, { step }]) => [key, step]))),
+];

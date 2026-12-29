@@ -1,10 +1,38 @@
 {
-  "format": 3,
+  "format": 4,
   "what": "moved",
   "who": {
     "user": "mnq2whrbbs"
   },
   "step": "references",
   "to": "done",
-  "hand_in": "9nsxv9stwg"
+  "given": {
+    "files": "f3319530d3af4e69667add0feaf11aa9211b95a941f5751ec97968c0d27a810a"
+  },
+  "files": [
+    {
+      "path": "references/pier.jpg",
+      "sha256": "a25096d1dbe4d9a25e3e4715d122756d03354d8219f5c21dacbeecc7750d4d2e"
+    },
+    {
+      "path": "references/lantern.png",
+      "sha256": "0f40a453c8c0ae3d7ce1ec43a5f0821068bf790d336a155dcc57223c2d084f23"
+    },
+    {
+      "path": "references/gull.png",
+      "sha256": "5f73ea6167555e4bb57908a65aa0e7c58dd4dbaf272bcef840502e59a1723dc4"
+    },
+    {
+      "path": "references/glowcaps.png",
+      "sha256": "f05db61c4d0e659d2a6291140e20332d666493ddd6fa6e1cfcb59c6471660748"
+    },
+    {
+      "path": "references/octopus.png",
+      "sha256": "12546555f544f5333f2fa8a3bf098583d75f0d9043fdc2531c7a4b19739002be"
+    }
+  ],
+  "required": {
+    "review": false,
+    "validations": []
+  }
 }

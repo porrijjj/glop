@@ -55,7 +55,7 @@ export const archivedText = (
   const manager = reports[0]?.properties['manager'];
   return [
     `Archived ${row.name}. Run glopper restore-user ${row.id} to bring them back`,
-    ...list('Unassigned from:', work),
+    ...list('No longer assigned to them:', work),
     ...list(
       manager === undefined ? 'Now without a manager:' : `Now managed by ${words.value('manager', manager)}:`,
       reports,

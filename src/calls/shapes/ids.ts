@@ -44,7 +44,7 @@ export const fileTypeId = z.string().brand<'File type'>();
 export const commentId = made.brand<'Comment'>();
 /** Of something that is written and not sent. The comment it becomes has another one. */
 export const draftId = made.brand<'Draft'>();
-/** Of a hand-in, a result or a review. */
+/** Of a status that somebody set, a result or attached files. */
 export const eventId = made.brand<'Event'>();
 
 const INSIDE = /^(?!\/)(?![\s\S]*(?:^|\/)\.\.(?:\/|$))[^\\:\p{Cc}]+$/u;

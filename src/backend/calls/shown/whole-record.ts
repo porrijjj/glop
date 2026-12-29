@@ -5,7 +5,7 @@ import { workflowOfRecord } from './workflow.ts';
 import { Mentioned } from './names.ts';
 import { askedOf } from './one-step.ts';
 import { ownFiles } from './own-files.ts';
-import { rowOf } from './row.ts';
+import { rowWithNext } from './row-with-next.ts';
 import { placeOf, savedStaged, textsOf } from './saved.ts';
 import { sectionsOf } from './sections.ts';
 
@@ -21,7 +21,7 @@ export const wholeRecord: Answers<typeof definition> = (now, { name, stage, part
   const workflow = own && workflowOfRecord(now, own, found, mentioned, fresh);
   return {
     version: now.version,
-    row: rowOf(now, item, mentioned),
+    ...rowWithNext(now, item, found, mentioned),
     ...textsOf(now, found),
     ...(place !== undefined && { path: place }),
     sections: sectionsOf(now, found),

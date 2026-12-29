@@ -1,18 +1,20 @@
 {
-  "format": 3,
+  "format": 4,
   "what": "validated",
   "step": "paint",
-  "hand_in": "8ss94m2cp3",
-  "built_on": {
-    "carve": "9mg4wqqjpq",
-    "build": "gg4g8hsd2h",
-    "cap.carve": "m9ts2cfgxb",
-    "gills.carve": "7wn87vw5nk",
-    "sketch": "kbbx396jmf"
+  "about": {
+    "files": "dcf83ef113483bde284394b37d8ff04a9c583a976cfc0739179ac4321442d35a",
+    "earlier": {
+      "carve": "652942565da6dc8498455ec70125a5aaaab197b62065360a974848f0e4277170",
+      "build": "76cbefd027064d65e55b5db586f32305dcf1b625bc41a14b5ccbfd2fe3ca17e2",
+      "cap.carve": "4bb4ca954ce4f317b74efcff064c8f440e389e7b1f1ddc94db7b2c097b856adb",
+      "gills.carve": "92f8d1c9b4d69f83512189068efaac6d0f8e6aca7c2aeba5e003b283e1b35c5b",
+      "sketch": "c7d204440c99f50b02fbd3a0b16a5ed58b8471a12d91ca6519eb7d7f6159bab3"
+    }
   },
-  "finding": "Reads well at morning and noon. Dusk gill brightness depends on final pier lighting.",
   "validation": "light",
   "outcome": "open",
+  "finding": "Reads well at morning and noon. Dusk gill brightness depends on final pier lighting.",
   "evidence": [
     {
       "path": "evidence/glowcap-lights.jpg",

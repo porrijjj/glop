@@ -1,10 +1,11 @@
-/** Everything somebody can do with a step: hand in what they made, and judge what is handed in. */
+/** What somebody can do with a step besides setting its status: attach files, and say what a validation found. */
 import { z } from 'zod';
 import { atStep, call, inProject, record, signed, version } from './call.ts';
 import { workflow } from './shapes/workflow.ts';
 import { fileInfo, leftOut } from './shapes/files.ts';
-import { allOf, anyPath, eventId, path, stepId, words } from './shapes/ids.ts';
-import { mismatches, names, row, userType } from './shapes/records.ts';
+import { anyPath, eventId, path, stepId, words } from './shapes/ids.ts';
+import { looked } from './shapes/looked.ts';
+import { mismatches, names, row } from './shapes/records.ts';
 
 const onStep = {
   ...inProject,
@@ -13,21 +14,6 @@ const onStep = {
   id: eventId.optional().describe('Optional idempotency ID so retries do not duplicate this event'),
   ...signed,
 };
-
-/** `file` is what can be named as evidence, and so in all of these. */
-const judging = (file: typeof path) => ({
-  ...onStep,
-  revision: z
-    .string()
-    .regex(/^[0-9a-f]{8,64}$/iu, 'use the revision from glopper show, or its first 8 hex characters')
-    .describe('Revision inspected, as glopper show prints it, or its first 8 characters'),
-  finding: words.describe('What was seen or measured, in Markdown'),
-  evidence: z
-    .array(file)
-    .min(1, 'provide at least one file or omit this option')
-    .optional()
-    .describe('Evidence files (files outside the asset’s folder are copied into its evidence/ folder)'),
-});
 
 const gives = z.object({
   version,
@@ -42,38 +28,19 @@ const gives = z.object({
   mismatches,
 });
 
-/** What was wrong in what was said about its files before. */
-const lacking = { leftOut: z.array(leftOut) };
-
-const naming = (file: typeof path) =>
-  z.strictObject({
-    ...onStep,
-    files: allOf(file).describe(
-      'Live files you are still changing, replacing previous ones. May include web links when the stage allows them. Not reviewed until handed in',
-    ),
-  });
-
-export const live = call({
-  kind: 'change',
-  help: 'Set live files for a stage or part',
-  words: ['name', 'files...'],
-  takes: naming(path),
-  fromTerminal: naming(anyPath),
-  gives: gives.extend(lacking),
-});
-
-const handingIn = (file: typeof path) =>
+const attaching = (file: typeof path) =>
   z.strictObject({
     ...onStep,
     files: z
       .array(file)
-      .min(1, 'provide at least one file')
-      .describe('All files for this step, replacing previous ones. May include web links when the stage allows them'),
-    attachments: z
+      .optional()
+      .describe(
+        'Main files to attach. Existing files stay attached, except in a single-file stage where a new file replaces the current one. May include web links when the stage allows them',
+      ),
+    supporting: z
       .array(file)
       .optional()
-      .describe('Supporting files, such as the working file they were exported from'),
-    note: words.optional().describe('Note for the reviewer'),
+      .describe('Supporting files to attach, such as the working file a main file was exported from'),
     fileInfo: z
       .record(file, fileInfo)
       .optional()
@@ -82,28 +49,42 @@ const handingIn = (file: typeof path) =>
       ),
   });
 
-export const handIn = call({
+export const attach = call({
   kind: 'change',
-  help: 'Hand in files for a stage or part',
+  help: 'Attach files to a stage or part. Whoever attaches a file counts as one of its makers and cannot review it',
   words: ['name', 'files...'],
-  takes: handingIn(path),
-  fromTerminal: handingIn(anyPath),
+  takes: attaching(path),
+  fromTerminal: attaching(anyPath),
   gives: gives.extend({
-    /** What was handed in before and no longer is. */
-    left: z.array(path),
-    ...lacking,
+    /** The main file that gave way to a new one. */
+    removed: z.array(path),
+    /** What was wrong in what was said about its files before. */
+    leftOut: z.array(leftOut),
   }),
+});
+
+export const detach = call({
+  kind: 'change',
+  help: 'Detach files from a stage or part (the files themselves stay)',
+  words: ['name', 'files...'],
+  takes: z.strictObject({
+    ...onStep,
+    files: z.array(words).min(1, 'provide at least one file').describe('Files to detach, by path or unique file name'),
+  }),
+  gives: gives.extend({ removed: z.array(path) }),
 });
 
 const validating = (file: typeof path) =>
   z.strictObject({
-    ...judging(file),
+    ...onStep,
+    ...looked(file),
+    finding: words.describe('What was seen or measured, in Markdown'),
     validation: words.describe('Validation ID or name'),
     outcome: z.enum(['pass', 'fail', 'open']).describe('Result outcome'),
     against: file
       .optional()
       .describe(
-        'Reference file to compare evidence against (a handed-in file from this or an earlier step, or another evidence file)',
+        'Reference file to compare evidence against (an attached file from this or an earlier step, or another evidence file)',
       ),
     file: path.optional().describe('Specific file this result applies to (path or unique file name)'),
     where: words.optional().describe('Location it is about. Replaces any previous result for the same place'),
@@ -118,20 +99,28 @@ export const result = call({
   gives,
 });
 
-const reviewing = (file: typeof path) =>
-  z.strictObject({
-    ...judging(file),
-    verdict: z.enum(['approved', 'needs changes']).describe('Review verdict (you cannot review your own work)'),
-    userType: userType
-      .optional()
-      .describe('Whether the reviewer is a person or an agent (required for reviewers outside the team)'),
-  });
-
-export const review = call({
+/** What a tool decided that Glopper ran itself. Nobody else can say that, so it is in no list and nothing outside can ask for it. */
+export const decide = call({
   kind: 'change',
-  help: 'Approve a hand-in or request changes',
-  words: ['name', 'verdict', 'finding'],
-  takes: reviewing(path),
-  fromTerminal: reviewing(anyPath),
+  help: 'Save what a tool decided',
+  takes: z.strictObject({
+    ...inProject,
+    name: record,
+    ...atStep,
+    ...signed,
+    /** The one the tool looked at. */
+    revision: z.string(),
+    validation: z.string(),
+    tool: z.object({ id: z.string(), version: z.string() }),
+    results: z.array(
+      z.object({
+        file: z.string().optional(),
+        outcome: z.enum(['pass', 'fail']),
+        finding: z.string(),
+        /** Where the files lie that the tool made. */
+        evidence: z.array(z.string()),
+      }),
+    ),
+  }),
   gives,
 });

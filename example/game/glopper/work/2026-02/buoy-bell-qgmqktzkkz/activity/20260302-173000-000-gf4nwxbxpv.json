@@ -1,12 +1,14 @@
 {
-  "format": 3,
+  "format": 4,
   "what": "validated",
   "step": "mix",
-  "hand_in": "jh9psmhrhz",
-  "built_on": {
-    "record": "8bw4gqvt5g"
+  "about": {
+    "files": "739d18e94bbfc46a03859495745bdb0d7d454323d6093a70de5f38c4cae000fc",
+    "earlier": {
+      "record": "db3eb54adf15ec52ad48ad7e7f22945291479150a9d0f7e939a1fa0997ce0d5d"
+    }
   },
-  "finding": "Three strikes read as one bell.",
   "validation": "listening",
-  "outcome": "pass"
+  "outcome": "pass",
+  "finding": "Three strikes read as one bell."
 }

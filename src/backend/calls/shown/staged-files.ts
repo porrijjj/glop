@@ -1,17 +1,19 @@
 /** The files of the steps of a record, each with what is known about it there. */
 import type { Now } from '#backend/cache/now.ts';
-import { addressOf, asFile } from '#backend/rules/files.ts';
-import { fileOutcome, fileProgress } from '#backend/rules/outcomes.ts';
-import type { ListedFile } from '#backend/rules/shapes.ts';
-import type { StepWorkflow } from '#backend/rules/steps.ts';
-import { validationsFor } from '#backend/rules/validations.ts';
+import { filesIn } from '#backend/files/ever.ts';
+import { calledOf } from '#backend/files/who.ts';
+import { addressOf } from '#backend/rules/files.ts';
+import { fileOutcome } from '#backend/rules/outcomes.ts';
+import type { StepWorkflow } from '#backend/rules/step.ts';
 import { dateFact, type Fact, type File } from './facts.ts';
 import { Files } from './files.ts';
 import { openComments } from './open-comments.ts';
 import type { StagedHere } from './saved.ts';
 
 /** The files of a step, by where they stand in it. */
-export type StepFiles = Record<'live' | 'files' | 'attachments', File[]>;
+export type StepFiles = Record<'files' | 'supporting', File[]>;
+
+type ListedFile = NonNullable<StepWorkflow['step']['files']>[number];
 
 export class StagedFiles {
   readonly all: Files;
@@ -28,31 +30,29 @@ export class StagedFiles {
     this.#comments = openComments(saved);
   }
 
-  of(key: string, found: StepWorkflow): StepFiles {
-    const { type, work } = this.#own;
-    const { step } = found;
-    const validations = validationsFor(type, work, step);
-    const handIn = this.#own.saved.events.findLast((event) => event.what === 'handed in' && event.step === key);
-    const { maker } = step;
-    const by: Fact[] = [
-      ...(maker ? [{ id: 'maker', name: 'Handed in by', kind: 'user', value: this.#mention(maker.by) } as const] : []),
-      ...(handIn ? [dateFact('handed-in', 'Handed in', handIn.at.getTime())] : []),
+  /** Who attached a file last, and when. */
+  #attached(key: string, called: string): Fact[] {
+    const event = this.#own.saved.events.findLast(
+      (one) => one.what === 'attached' && one.step === key && filesIn(one).some((file) => addressOf(file) === called),
+    );
+    if (!event?.who) return [];
+    return [
+      { id: 'attached-by', name: 'Attached by', kind: 'user', value: this.#mention(calledOf(event.who)) },
+      dateFact('attached', 'Attached', event.at.getTime()),
     ];
-    const comments = (file: ListedFile) => this.#comments(key, addressOf(file));
+  }
+
+  of(key: string, found: StepWorkflow): StepFiles {
+    const { step, workflowProgress } = found;
     const shown = (file: ListedFile): File => {
-      const outcome = fileOutcome(validations, found, addressOf(file));
+      const called = addressOf(file);
+      const outcome = fileOutcome(this.#own, found, file);
       return Object.assign(
-        this.all.show(file, { facts: () => by }),
-        { workflowProgress: fileProgress(validations, found, addressOf(file)), comments: comments(file) },
+        this.all.show(file, { facts: () => this.#attached(key, called) }),
+        { workflowProgress, comments: this.#comments(key, called) },
         outcome && { outcome },
       );
     };
-    // Nobody knows who made these, so it doesn't say
-    const live = (file: ListedFile): File => Object.assign(this.all.show(file), { comments: comments(file) });
-    return {
-      live: (step.live ?? []).map(asFile).map(live),
-      files: (step.files ?? []).map(shown),
-      attachments: (step.attachments ?? []).map(shown),
-    };
+    return { files: (step.files ?? []).map(shown), supporting: (step.supporting ?? []).map(shown) };
   }
 }

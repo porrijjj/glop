@@ -1,51 +1,114 @@
-/** Works out how the steps of a record stand from what happened to it, in the shapes the rules take. */
-import { addressOf } from '#backend/rules/files.ts';
-import { apartIn, withFiles } from './branches.ts';
+/** Goes through what happened to the steps of a record, for what each of them has now. */
+import { addressOf, attachedTo, contentOf, isAddress, withoutLinks } from '#backend/rules/files.ts';
+import { type Made, makersOf } from '#backend/rules/makers.ts';
+import type { Turn } from '#backend/rules/progress.ts';
+import type { FileOfStep, GivenStatus, Result, Step, Who } from '#backend/rules/shapes.ts';
 import type { StagedEvent } from './events.ts';
-import { Judgement, type MayReview, resultFrom, type Said, verdictFrom } from './judgement.ts';
-import { Names } from './renamed.ts';
-import {
-  apartAt,
-  assigneeOf,
-  movedLast,
-  type Event,
-  type Judged,
-  NO_REVISION,
-  stepBegun,
-  type StepNow,
-} from './step-now.ts';
-import type { Report, Result, Step } from '#backend/rules/shapes.ts';
 import type { Happened } from './read.ts';
-import { printsOf, type Views, viewsOf } from './views.ts';
-import { type Around, type HandIn, makersOf, mayReviewIn, type Since, type Today, type Work, Works } from './works.ts';
+import { calledOf, givenTo, whoOf } from './who.ts';
 
-interface Shown {
-  readonly judgement: Judgement;
-  readonly mayReview: MayReview;
-  readonly report: Report;
-  /** Whether it was approved after somebody last moved it by hand. */
-  readonly isApprovedSince: boolean;
+export type Event<What extends StagedEvent['what']> = Happened<Extract<StagedEvent, { what: What }>>;
+type Listed = NonNullable<Event<'attached'>['files' | 'supporting']>[number];
+
+interface Attached {
+  readonly file: Listed;
+  readonly isSupporting: boolean;
+  /** Everyone who attached it since it was last taken away, and whoever made what is in it before. */
+  readonly by: readonly Who[];
 }
 
-export interface EarlierReview {
-  readonly step: string;
-  /** What was reviewed. None when its hand-in is missing. */
-  readonly handIn: HandIn | undefined;
-  /** With the results its reviewer saw. */
-  readonly report: Required<Said>;
+/** A step without anything is To do. */
+interface StepNow {
+  /** By the path or address of each, in the order they came. */
+  readonly attached: Map<string, Attached>;
+  /** Everyone who made what was once in a file or a link. They stay its makers wherever it lies and whoever attaches it. */
+  readonly madeBy: Map<string, readonly Who[]>;
+  /** Whoever first set it to In review with that. */
+  readonly asked: Map<string, Who>;
+  /** Everything somebody set, each with whoever had made the files by then. */
+  readonly moves: { readonly event: Event<'moved'>; readonly makers: readonly Who[] }[];
+  readonly results: Result[];
+  /** What was in each file when somebody last saved that. */
+  prints: ReadonlyMap<string, string>;
+  /** Whoever was named for the next move. That counts until somebody sets a status. */
+  named: Who | undefined;
+  /** Whoever last went on with it, and whoever last reviewed it. */
+  readonly last: Partial<Record<Turn, Who>>;
+}
+
+const begun = (): StepNow => ({
+  attached: new Map(),
+  madeBy: new Map(),
+  asked: new Map(),
+  moves: [],
+  results: [],
+  prints: new Map(),
+  named: undefined,
+  last: {},
+});
+
+/** Says what is in a file that is attached. Whoever made that and whoever attached the file are makers of both from then on. */
+function filled({ attached, madeBy }: StepNow, address: string, content: string | undefined): void {
+  const one = attached.get(address);
+  if (!one || content === undefined) return;
+  const by = [...new Map([...one.by, ...(madeBy.get(content) ?? [])].map((who) => [who.by, who])).values()];
+  attached.set(address, { ...one, by });
+  madeBy.set(content, by);
+}
+
+/** What it has. A file has the fingerprint it had last, until somebody looks at it. */
+function filesIn({ attached, prints }: StepNow): Pick<Step, 'files' | 'supporting'> {
+  const known = ({ file }: Attached): FileOfStep => {
+    const sha256 = 'path' in file ? prints.get(file.path) : undefined;
+    return sha256 === undefined ? file : { ...file, sha256 };
+  };
+  const all = [...attached.values()];
+  const [files, supporting] = [false, true].map((is) => all.filter((one) => one.isSupporting === is).map(known));
+  return { ...(files && files.length > 0 && { files }), ...(supporting && supporting.length > 0 && { supporting }) };
+}
+
+const resultFrom = ({ id, at, ...event }: Event<'validated'>): Result => {
+  const { what: _, step: _step, happened_at: _late, who, ...said } = event;
+  return { id, at: at.toISOString(), ...said, ...(who && { who: whoOf(who) }) };
+};
+
+function statusFrom({ event, makers }: StepNow['moves'][number]): GivenStatus {
+  const { id, at, to, who, note, given, required, looks_at, user_type: kind } = event;
+  const { results, overridden, evidence, data } = event;
+  return {
+    id,
+    at: at.toISOString(),
+    to,
+    makers,
+    ...(who && { who: whoOf(who) }),
+    ...(note !== undefined && { note }),
+    ...(kind && { kind }),
+    ...(given && { given }),
+    ...(required && { required }),
+    ...(looks_at && { looks_at }),
+    ...(results && { results }),
+    ...(overridden && { overridden }),
+    ...(evidence && { evidence }),
+    ...(data && { data }),
+  };
+}
+
+function madeOf({ attached, asked, moves }: StepNow): Made {
+  const last = moves.findLast(({ event }) => event.to === 'in review')?.event.given;
+  return {
+    attached: Array.from(attached.values(), ({ by }) => by).flat(),
+    asked: Array.from(asked, ([content, who]) => ({ who, content })),
+    ...(last && { locked: last.files }),
+  };
 }
 
 export class History {
-  /** How many events came before each. */
-  readonly #places = new Map<string, number>();
   readonly #steps = new Map<string, StepNow>();
-  readonly #works = new Works();
-  /** The fingerprint of every file that was handed in, by its last name. */
-  readonly #prints = new Map<string, string>();
-  readonly names = new Names();
-  /** The last approval or move to done, whichever step it was. */
-  #finished: Event<'moved' | 'reviewed'> | undefined;
   canceled: Event<'canceled'> | undefined;
+  /** The ID or the name of whoever added the record. */
+  addedBy: string | undefined;
+  /** The stages the record had when the last step that was done finished it. */
+  had: readonly string[] | undefined;
 
   constructor(events: readonly Happened<StagedEvent>[] = []) {
     for (const event of events) this.add(event);
@@ -53,248 +116,84 @@ export class History {
 
   /** Goes on with what happened next. Only this order counts, since a clock can be wrong. */
   add(event: Happened<StagedEvent>): void {
-    this.#places.set(event.id, this.#places.size);
-    switch (event.what) {
-      case 'canceled':
-        this.canceled = event;
-        break;
-      case 'resumed':
-        this.canceled = undefined;
-        break;
-      case 'live':
-        this.#step(event.step).live.add(event);
-        break;
-      case 'assigned':
-        this.#step(event.step).assigned = event;
-        break;
-      case 'moved':
-        this.#step(event.step).moved = event;
-        if (event.to === 'done') this.#finished = event;
-        else this.#step(event.step).back = event;
-        break;
-      case 'handed in':
-        this.#handIn(event);
-        break;
-      case 'validated':
-        this.#judge(event, (judgement, isNow) => {
-          judgement.validated(event.id, this.names.inResult(resultFrom(event), isNow), event.follows ?? []);
-        });
-        break;
-      case 'reviewed':
-        this.#judge(event, (judgement) => {
-          judgement.reviewed(event.id, this.names.inEvidence(verdictFrom(event)), {
-            saw: new Set(event.results),
-            follows: event.follows ?? [],
-          });
-        });
-        if (event.verdict === 'approved') this.#finished = event;
-        else this.#step(event.step).asked = event;
-        break;
-      case 'created':
-      case 'commented':
-      case 'answered':
-      case 'set':
-      case 'deleted':
-        break; // these change nothing about a step
+    if (event.what === 'created') this.addedBy = event.who && calledOf(event.who);
+    else if (event.what === 'canceled') this.canceled = event;
+    else if (event.what === 'resumed') this.canceled = undefined;
+    else if (event.what === 'attached') this.#attach(event, this.#step(event.step));
+    else if (event.what === 'moved') this.#move(event, this.#step(event.step));
+    else if (event.what === 'validated') this.#step(event.step).results.push(resultFrom(event));
+    else if (event.what === 'assigned') {
+      const user = givenTo(event);
+      this.#step(event.step).named = user && whoOf(user);
     }
   }
 
   #step(key: string): StepNow {
-    const now = this.#steps.get(key) ?? stepBegun();
+    const now = this.#steps.get(key) ?? begun();
     this.#steps.set(key, now);
     return now;
   }
 
-  #handIn(event: HandIn): void {
-    const now = this.#step(event.step);
-    const views = viewsOf(event, this.#prints);
-    const same = this.#sameAs(event, views, now);
-    if (same) this.names.renamed(same.all.at(-1) ?? [], views);
-    if (same?.makers.every(({ id }) => !now.handIns.isKnown(id, event.id)) === true) same.makers.push(event);
-    this.#works.add(event, views, same);
-    this.#goOn(event.step, now);
-    const all = new Set([...event.files, ...(event.attachments ?? [])].map(addressOf));
-    now.live.change((live) => ({ ...live, files: live.files.filter((file) => !all.has(addressOf(file))) }));
+  #attach({ who, files = [], supporting = [], removed = [], contents = {} }: Event<'attached'>, now: StepNow): void {
+    const added = new Set([...files, ...supporting].map(addressOf));
+    const inside = (one: string) => (isAddress(one) ? one : contents[one]);
+    for (const one of removed) {
+      if (!added.has(one)) filled(now, one, inside(one));
+      now.attached.delete(one);
+    }
+    const add = (file: Listed, isSupporting: boolean) => {
+      const by = now.attached.get(addressOf(file))?.by ?? [];
+      now.attached.set(addressOf(file), { file, isSupporting, by: [...by, whoOf(who)] });
+    };
+    for (const file of files) add(file, false);
+    for (const file of supporting) add(file, true);
+    for (const one of added) filled(now, one, inside(one));
+    now.prints = new Map([...now.prints, ...Object.entries(contents)]);
+    now.last.make = whoOf(who);
   }
 
-  /** Gives a step the last hand-in that counts, which is an earlier one when somebody had already gone on from the same files. */
-  #goOn(step: string, now: StepNow): void {
-    const handIn = now.handIns.all.at(-1);
-    const work = handIn && this.#works.get(handIn.id);
-    if (!work) return;
-    work.handIn = handIn;
-    now.work = work;
-    this.names.here(step, handIn);
-    for (const [path, print] of printsOf(handIn)) this.#prints.set(path, print);
-    // Only its own results name its files, but evidence can name those of other steps
-    for (const one of this.names.saysNews() ? this.#works.all : [work])
-      for (const judgement of one.judgements.values()) judgement.rename(this.names, one === work);
+  #move(event: Event<'moved'>, now: StepNow): void {
+    const { to, who, given, files = [], supporting = [] } = event;
+    const listed = [...files, ...supporting];
+    for (const file of listed) filled(now, addressOf(file), contentOf(file));
+    if (listed.length > 0) now.prints = new Map(withoutLinks(listed).map(({ path, sha256 }) => [path, sha256]));
+    now.moves.push({ event, makers: given ? makersOf(madeOf(now), attachedTo(filesIn(now))) : [] });
+    if (to === 'in review' && who)
+      for (const one of listed.map(contentOf))
+        if (one !== undefined && !now.asked.has(one)) now.asked.set(one, whoOf(who));
+    // Their order counts too, since the first one is what somebody sees first
+    for (const address of listed.map(addressOf)) {
+      const one = now.attached.get(address);
+      now.attached.delete(address);
+      if (one) now.attached.set(address, one);
+    }
+    if (who) {
+      now.named = undefined;
+      if (event.user_type) now.last.review = whoOf(who);
+      else if (to !== 'to do') now.last.make = whoOf(who);
+    }
+    if (to === 'done') this.had = event.stages;
   }
 
-  /** The work that has the same files. */
-  #sameAs(event: HandIn, views: Views, { handIns }: StepNow): Work | undefined {
-    const twin = handIns.add(event); // somebody on another branch handed in the same
-    if (twin) return this.#works.get(twin.id);
-    // While one that it follows is missing, nobody can say what became of the others
-    const isWhole = (event.follows ?? []).every((id) => this.#works.get(id)?.handIn !== undefined);
-    return isWhole ? this.#works.same(event.step, views) : undefined;
-  }
+  named = (key: string): Who | undefined => this.#steps.get(key)?.named;
 
-  /** The stages the record had when the last approval or move to done finished it. */
-  get had(): readonly string[] | undefined {
-    return this.#finished?.judged_by?.stages;
-  }
+  /** Whoever made this move last in a step. */
+  last = (key: string, turn: Turn): Who | undefined => this.#steps.get(key)?.last[turn];
 
-  /** Changes what is said about the work this names, also when a newer one has already taken its place, so that it isn't the one of now. */
-  #judge(
-    { step, hand_in: id, built_on: builtOn }: Judged,
-    change: (judgement: Judgement, isNow: boolean) => void,
-  ): void {
-    const work = this.#works.about(step, id);
-    const { judgements } = work;
-    const ground = this.#works.groundOf(builtOn);
-    const judgement = judgements.get(ground) ?? new Judgement(builtOn);
-    change(judgement, work === this.#steps.get(step)?.work);
-    judgements.delete(ground); // so that it becomes the last one
-    judgements.set(ground, judgement);
-  }
-
-  /** A hand-in with the names its files have now. None when it is missing. */
-  handIn = (id: string): HandIn | undefined => this.#works.get(id)?.handIn;
-
-  holds = (id: string): string => this.#works.holds(id);
-
-  /** What a result or a review of a step has to name now, and what was said about it before. None while it has no files. */
-  judged(key: string, today?: Today) {
-    const { work, work: { handIn } = {} } = this.#steps.get(key) ?? {};
-    const ground = this.ground(key, today);
-    const judgement = work?.judgements.get(this.#works.groundOf(ground.built_on));
-    const mayReview = mayReviewIn(today, work);
-    return (
-      handIn && {
-        names: { step: key, hand_in: handIn.id, ...ground },
-        results: judgement?.last ?? [],
-        /** The results that the next one takes the place of. */
-        lastAbout: (result: Parameters<Judgement['lastAbout']>[0]) => judgement?.lastAbout(result) ?? [],
-        /** The reviews that the next one takes the place of. */
-        reviews: judgement?.lastReviews ?? [],
-        unsigned: judgement?.unsigned(mayReview) ?? [],
-        approvals: judgement?.approvals(mayReview) ?? [],
-      }
-    );
-  }
-
-  /** What a step is built on now, the way an event says it. */
-  ground(key: string, today?: Today): Pick<Judged, 'built_on'> {
-    const builtOn = this.#builtOn(today?.below.get(key) ?? []);
-    return Object.keys(builtOn).length > 0 ? { built_on: builtOn } : {};
-  }
-
-  /** The hand-ins these steps have now. */
-  #builtOn(below: readonly string[]): NonNullable<Judged['built_on']> {
-    return Object.fromEntries(
-      below.flatMap((step) => {
-        const id = this.#steps.get(step)?.work?.handIn?.id;
-        return id === undefined ? [] : [[step, id]];
-      }),
-    );
-  }
-
-  /** The results that a reviewer saw, with the names their files have now. */
-  seenBy({ hand_in: id, built_on: builtOn, results }: Event<'reviewed'>): Result[] {
-    return this.#works.get(id)?.judgements.get(this.#works.groundOf(builtOn))?.seen(new Set(results)) ?? [];
-  }
-
-  /**
-   * Of all that was found about the files a step has now it is what is about those it is built on now too, or else the last.
-   * While nobody has said which of two hand-ins counts, no review does, and an approval doesn't once somebody has moved the
-   * step back by hand.
-   */
-  #shown(key: string, today: Today | undefined): Shown | undefined {
-    const { work, handIns, moved, back } = this.#steps.get(key) ?? {};
-    if (!work) return undefined;
-    const steps = today?.below.get(key);
-    const now = steps && work.judgements.get(this.#works.groundOf(this.#builtOn(steps)));
-    const judgement = now ?? [...work.judgements.values()].at(-1);
-    if (!judgement) return undefined;
-    const mayReview = mayReviewIn(today, work);
-    const {
-      report: { review, ...found },
-      reviewed = '',
-    } = judgement.said(mayReview);
-    const revision = (now && today?.revisions.get(key)) ?? NO_REVISION;
-    const isAfter = (one: Event<'moved'> | undefined) => !one || this.#placeOf(one.id) < this.#placeOf(reviewed);
-    const isApproval = review?.verdict === 'approved';
-    const isTakenBack = isApproval && !isAfter(back);
-    const counts = review !== undefined && !isTakenBack && (!handIns || apartIn(handIns) === undefined);
-    const report: Report = { revision, ...found, ...(counts && { review }) };
-    return { judgement, mayReview, report, isApprovedSince: counts && isApproval && isAfter(moved) };
-  }
-
-  #placeOf = (id: string): number => this.#places.get(id) ?? 0;
-
-  /**
-   * What changed since somebody last said something about a step, or with `isMoved` since they moved it to done. Nothing when
-   * nothing was said.
-   */
-  changedSince(key: string, { isMoved, ...around }: Around & { readonly isMoved: boolean }): Since {
-    const { work, moved } = this.#steps.get(key) ?? {};
-    const now = this.#builtOn(around.below);
-    const judgements = work?.judgements;
-    const last = judgements?.get(this.#works.groundOf(now)) ?? [...(judgements?.values() ?? [])].at(-1);
-    const then = isMoved ? (moved?.judged_by ? (moved.built_on ?? {}) : now) : last?.builtOn;
-    if (!then) return { newer: [], replanned: false };
-    if (around.isEdited(key)) return { newer: [key], replanned: false };
-    return this.#works.since(then, now, around);
-  }
-
-  /** Whoever took it over last. */
-  assignee = (key: string): Step['maker'] => assigneeOf(this.#steps.get(key), this.#placeOf);
+  /** Every status that somebody set for a step, oldest first. */
+  statuses = (key: string): GivenStatus[] => (this.#steps.get(key)?.moves ?? []).map(statusFrom);
 
   /** What a step has besides its plan. */
-  step(key: string, today?: Today): Omit<Step, 'stage'> {
-    const { work, live: all } = this.#steps.get(key) ?? {};
-    const moved = movedLast(this.#steps.get(key), this.#placeOf);
-    const handIn = work?.handIn;
-    const live = all && withFiles(all).at(-1);
-    const { report, isApprovedSince = false } = this.#shown(key, today) ?? {};
-    const now = { work, revision: today?.revisions.get(key), ...this.ground(key, today) };
-    const finished = moved && !isApprovedSince ? this.#works.finishedBy(moved, now) : undefined;
-    const made = work && makersOf(work);
-    const maker = made?.maker ?? this.assignee(key);
+  step(key: string): Omit<Step, 'stage'> {
+    const now = this.#steps.get(key);
+    if (!now) return {};
+    const { moves, results } = now;
+    const last = moves.at(-1);
     return {
-      ...made,
-      ...(maker && { maker }),
-      ...(handIn?.note !== undefined && { note: handIn.note }),
-      ...(live && { live: live.files }),
-      ...(handIn && { files: handIn.files }),
-      ...(handIn?.attachments && { attachments: handIn.attachments }),
-      ...(report && { report }),
-      ...(moved && (moved.to === 'done' || !isApprovedSince) && { moved: moved.to }),
-      ...(finished && { finished }),
+      ...filesIn(now),
+      ...(last && { status: statusFrom(last) }),
+      ...(results.length > 0 && { results }),
+      made: madeOf(now),
     };
-  }
-
-  /** What the next event of this kind has to name under `follows`. */
-  last(what: 'handed in' | 'live', key: string): string[] {
-    const step = this.#steps.get(key);
-    return (what === 'live' ? step?.live : step?.handIns)?.ends ?? [];
-  }
-
-  /** What two branches did to a step without knowing of each other, until somebody says what counts. */
-  problems = (key: string): string[] => apartAt(key, this.#steps.get(key));
-
-  /** Every review that isn't the one of its step, oldest first. */
-  earlierReviews(today?: Today): EarlierReview[] {
-    const works = [...this.#works.all];
-    const all = works.flatMap(({ step, handIn, judgements }) => {
-      const now = !today || today.below.has(step) ? this.#shown(step, today) : undefined;
-      return Array.from(judgements.values(), (judgement) => {
-        const counts = now?.judgement === judgement && now.report.review !== undefined;
-        const reviews = judgement.reviewsBut(counts ? now.mayReview : undefined);
-        return reviews.map(({ id, report }) => [this.#places.get(id) ?? 0, { step, handIn, report }] as const);
-      }).flat();
-    });
-    return all.toSorted(([a], [b]) => a - b).map(([, review]) => review);
   }
 }

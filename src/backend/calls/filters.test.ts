@@ -118,16 +118,16 @@ test('a tab can start with filters that leave records out, until somebody filter
   await here.look('bakery');
   await beOn(root, () => ({ id: ANN, name: 'Ann', color: 'teal' }));
   const bo = (await asking.add({ type: 'user', name: 'Bo', userType: 'person' })).row.id;
-  const task = async (name: string, assignee: string | null, status: string) =>
-    (await asking.add({ type: 'task', name, status, properties: { 'requested-by': 'Ann', assignee } })).row.id;
+  const task = async (name: string, assignee: string | null, status: string, by = 'Ann') =>
+    (await asking.add({ type: 'task', name, status, properties: { 'requested-by': 'Ann', assignee }, by })).row.id;
   const left = await task('Knead', bo, 'To do');
   const others = [await task('Fold', bo, 'Done'), await task('Rest', ANN, 'To do')];
-  const nobodys = await task('Shape', null, 'To do');
+  const nobodys = await task('Shape', null, 'To do', 'Theo');
   const records = [left, nobodys, ...others];
   const { count, uses } = await asking.find({ tab: 'mine/open', records });
   expect([count, uses.filters, uses.not]).toEqual([1, { type: ['task'] }, { status: ['done'], assignee: ['', 'me'] }]);
   const asked = { tab: 'mine/open', filters: {}, not: { assignee: [bo] } };
-  expect((await asking.find({ ...asked, records })).count).toBe(2);
+  expect((await asking.find({ ...asked, records })).count).toBe(3); // what is done has no assignee
   expect((await asking.find({ ...asked, records: [left] })).count).toBe(0);
   const { notices } = await asking.project();
   expect(notices.join('\n')).toContain('Tab twice uses Status both inside and outside not in picked');

@@ -1,11 +1,13 @@
 /** Goes through everything that happened to a record, and says after each event where its steps stood. */
 import type { ExtensionHere, Setup } from '#backend/cache/setup.ts';
-import { stagedAfter, type CurrentStaged } from '#backend/files/current.ts';
+import type { CurrentStaged } from '#backend/files/current.ts';
 import { History } from '#backend/files/history.ts';
+import { stagedNow } from '#backend/files/now.ts';
 import type { SavedStaged } from '#backend/files/read.ts';
-import { stagedStatus } from '#backend/rules/staged.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
-import { workflowThen, type WorkflowProgress } from '#backend/rules/steps.ts';
+import type { WorkflowProgress } from '#backend/rules/progress.ts';
+import { stagedStatus } from '#backend/rules/staged.ts';
+import { workflowThen } from '#backend/rules/steps.ts';
 
 type Event = SavedStaged['events'][number];
 
@@ -14,16 +16,16 @@ interface Then {
   /** Its status, unless somebody canceled it. */
   readonly status: string | undefined;
   readonly steps: ReadonlyMap<string, WorkflowProgress>;
-  /** Those with files handed in. Only about them a new status is news. */
-  readonly handedIn: ReadonlySet<string>;
+  /** Those that somebody had begun. Only about them a new status is news. */
+  readonly begun: ReadonlySet<string>;
 }
 
-const NOTHING: Then = { status: undefined, steps: new Map(), handedIn: new Set() };
+const NOTHING: Then = { status: undefined, steps: new Map(), begun: new Set() };
 
 /** What can change where a step stands. */
-const MOVES: ReadonlySet<Event['what']> = new Set(['created', 'moved', 'live', 'handed in', 'validated', 'reviewed']);
+const MOVES: ReadonlySet<Event['what']> = new Set(['created', 'moved', 'attached']);
 
-/** What the record is now, with its files as they were handed in. */
+/** What the record is now, with its files as they were when somebody last saved what is in them. */
 export type Now = Pick<CurrentStaged, 'work' | 'ever'>;
 
 export interface Moment {
@@ -49,17 +51,17 @@ export function* replay(
     before = after;
   }
 
-  /** With the files as they were handed in. Nowhere when its plan can't be followed. */
+  /** Nowhere when its plan can't be followed. */
   function standing(): Then {
     if (!type) return NOTHING;
     try {
-      const { work } = stagedAfter(type, saved, users, history);
-      const steps = workflowThen(type, work);
+      const work = stagedNow(saved, history);
+      const steps = workflowThen(type, work, users);
       const own = Array.from(steps);
       return {
         status: stagedStatus(type, work, steps).status,
         steps: new Map(own.map(([key, { workflowProgress }]) => [key, workflowProgress])),
-        handedIn: new Set(own.filter(([, { step }]) => step.files).map(([key]) => key)),
+        begun: new Set(own.flatMap(([key, { step }]) => (step.files || step.status ? [key] : []))),
       };
     } catch (error) {
       if (error instanceof Invalid) return NOTHING;

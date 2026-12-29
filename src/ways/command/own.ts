@@ -8,6 +8,7 @@ import { builtPage } from '#ways/page.ts';
 import type { Terminal } from './terminal.ts';
 import { extensions } from './extensions.ts';
 import { libraries } from './libraries.ts';
+import { validate } from './validate.ts';
 
 export interface Typed {
   readonly terminal: Terminal;
@@ -16,6 +17,8 @@ export interface Typed {
   readonly project: string | undefined;
   /** The one that somebody is in. */
   readonly around: string | undefined;
+  /** Whether an agent hasn't said who it is. */
+  readonly isUnnamed: boolean;
   readonly takes: object;
 }
 export type Own = { readonly call: AnyCall } & (
@@ -60,6 +63,7 @@ const own: Readonly<Record<string, Own>> = {
   },
   ...extensions,
   ...libraries,
+  validate,
 };
 export const ownCalls = Object.fromEntries(Object.entries(own).map(([name, one]) => [name, one.call]));
 

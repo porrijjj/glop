@@ -69,12 +69,16 @@ const validation = z.strictObject({
   tools: owns.exactOptional(),
   required: z.boolean(),
   evidence: z.boolean(),
+  /** What a result is about: the files of its own step, or also those of every earlier one. Without it, it is all of them. */
+  looks_at: z.enum(['step', 'below']).exactOptional(),
 });
 const tool = z.strictObject({
   ...named,
   ...fits,
   use: text,
   run: command,
+  /** What starts it when it has to decide an automatic validation, with a question after it. Without it, it can't answer. */
+  validate: command.exactOptional(),
   /** What to write after its ID, for whoever starts it. */
   args: text.exactOptional(),
 });

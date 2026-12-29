@@ -1,10 +1,10 @@
-/** Finds the step of a record that somebody hands in or judges, by the stage and the part they name. */
+/** Finds the step of a record that somebody goes on with, by the stage and the part they name. */
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { toUse } from '#backend/rules/lists.ts';
 import { keyOf } from '#backend/rules/plan.ts';
 import type { Step } from '#backend/rules/shapes.ts';
-import { isByHand } from '#backend/rules/steps.ts';
+import { attachedTo } from '#backend/rules/files.ts';
 import { type StagedHere, stagedHere, planned, titleOf } from './staged-here.ts';
 import { choose } from './choose.ts';
 import type { GoingOn } from './part-text.ts';
@@ -17,7 +17,7 @@ interface Called {
 
 export interface StepHere extends StagedHere {
   readonly key: string;
-  /** With what was handed in for it, as it was then. */
+  /** With its files as somebody last saved them. Where it stands has what is in them now. */
   readonly step: Step;
   readonly title: string;
 }
@@ -52,9 +52,9 @@ function stepNamed(now: Now, own: StagedHere, stage: string, part: string | unde
 
 /** What somebody wants to do with a step, and what to say when it can't be done with any. */
 const CANT = {
-  judge: (about: string) => `Nothing is handed in to review for ${about}`,
-  'hand in': (about: string) => `Cannot hand in files for ${about} right now`,
-  live: (about: string) => `Cannot set live files for ${about} right now`,
+  attach: (about: string) => `Cannot attach files to ${about} right now`,
+  detach: (about: string) => `${about} has no files to detach right now`,
+  validate: (about: string) => `${about} has no files to validate right now`,
   move: (about: string) => `No stage of ${about} can be moved right now`,
   assign: (about: string) => `Cannot assign anyone to ${about} right now`,
   plan: (about: string) => `Cannot plan steps for ${about} right now`,
@@ -92,10 +92,7 @@ function nothing(own: StagedHere, part: string | undefined, others: readonly str
 
 /** The only one that something can be done on now. Without a part it is always the whole record, never a part. */
 function stepOpen(own: StagedHere, part: string | undefined, doing: Doing): Step {
-  const isFor = ({ files, stage }: Step) => {
-    if (doing === 'judge') return files !== undefined && !isByHand(own.type, stage);
-    return doing !== 'move' || isByHand(own.type, stage);
-  };
+  const isFor = (step: Step) => !['detach', 'validate'].includes(doing) || attachedTo(step).length > 0;
   const steps = [...planned(own)].filter(([, step]) => isFor(step));
   const isAt = (key: string, ...those: readonly string[]) =>
     those.includes(own.stands?.get(key)?.workflowProgress ?? '');
@@ -114,23 +111,11 @@ function stepOpen(own: StagedHere, part: string | undefined, doing: Doing): Step
   );
 }
 
-/** A stage that nobody approves is moved by hand, and any other never is. */
-function refuseOther({ saved, type }: StagedHere, { stage, part }: Step, title: string, doing: Doing): void {
-  if (doing === 'judge' && isByHand(type, stage))
-    throw new Refused(
-      `${title} does not need approval. Move it with glopper move ${saved.id} STATUS --stage ${stage}${part === undefined ? '' : ` --part ${part}`}`,
-    );
-  if (doing === 'move' && !isByHand(type, stage))
-    throw new Refused(`${title} requires approval, so its status is computed from its files and reviews`);
-}
-
-/** To judge one, it needs something handed in. */
 export function stepCalled(now: Now, { name, stage, part: called }: Called, doing: Doing): StepHere {
   const own = stagedHere(now, name);
   const part =
     called === undefined ? undefined : choose(own.work.parts ?? [], called, `a part of ${own.saved.text.name}`).id;
   const step = stage === undefined ? stepOpen(own, part, doing) : stepNamed(now, own, stage, part);
   const title = titleOf(own, step);
-  refuseOther(own, step, title, doing);
   return { ...own, step, key: keyOf(step), title };
 }

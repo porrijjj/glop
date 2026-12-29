@@ -6,8 +6,8 @@ import { Markdown } from '#page/pieces/markdown.tsx';
 import type { Shown } from './facts.tsx';
 import { Files } from './files.tsx';
 import type { Opened } from './folds.ts';
-import { Behind, outcomes } from './results.tsx';
-import { decidedBy, waitedFor, madeFor, type Step } from './steps.ts';
+import { Behind, outcomes, OVERRIDDEN, Overrides } from './results.tsx';
+import { decidedBy, waitedFor, type Stage, type Step } from './steps.ts';
 import { ByReviewer } from './who.tsx';
 
 /** A step, and what it is called where there are several. */
@@ -27,6 +27,7 @@ export const groups = [
   { id: 'fail', isOpen: true, isOpenBehind: true, look: outcomes.fail },
   { id: 'open', isOpen: true, isOpenBehind: false, look: outcomes.open },
   { id: 'not-yet', isOpen: true, isOpenBehind: false, look: { name: 'Not run', tone: 'plain' } },
+  { id: 'overridden', isOpen: true, isOpenBehind: false, look: OVERRIDDEN },
   { id: 'pass', isOpen: false, isOpenBehind: false, look: outcomes.pass },
 ] as const;
 const openBehind = new Set<string>(groups.flatMap(({ id, isOpenBehind }) => (isOpenBehind ? [id] : [])));
@@ -38,7 +39,8 @@ const joined = (all: readonly (string | undefined)[]) => all.filter(Boolean).joi
 
 /** What a result is about. A file that was replaced since says so. */
 function aboutOf({ where, file }: Seen, { step, of }: Named) {
-  const name = file === undefined ? undefined : madeFor(step).find(({ path }) => path === file.path)?.name;
+  const name =
+    file === undefined ? undefined : [...step.files, ...step.supporting].find(({ path }) => path === file.path)?.name;
   return joined([of, where, name ?? (file === undefined ? undefined : `Replaced file: ${file.name}`)]);
 }
 
@@ -56,39 +58,53 @@ function resultOf(shown: Shown, result: Seen, named: Named, isOneOfSeveral: bool
   );
 }
 
+type Validation = Step['validations'][number];
+
+/** One that has a result, or that a reviewer overrode. What a tool said stays there under the reason why it doesn't matter. */
+function foundRow(shown: Shown, { step, of }: Named, one: Validation, opened: Opened, place: string): Row[] {
+  const { id, name, outcome, overridden, results } = one;
+  const isOverridden = overridden !== undefined;
+  const group = isOverridden ? 'overridden' : outcome;
+  if (group === undefined) return [];
+  const isSeveral = results.length > 1;
+  const said = overridden ?? results.find((result) => result.outcome === outcome)?.finding;
+  const behind = results.map((result, i) =>
+    resultOf(shown, result, { step }, isSeveral || isOverridden, `${place}/${step.id}/${id}/${i}`),
+  );
+  const row = (
+    <Finding
+      key={`${step.id} ${id}`}
+      name={name}
+      {...(of !== undefined && { of: { says: of } })}
+      how={decidedBy(one)}
+      says={said !== undefined && says(said)}
+      instead={isSeveral && !isOverridden}
+      fold={opened(`${group}/${step.id}/${id}`, openBehind.has(group))}
+    >
+      {isOverridden && step.review && <ByReviewer shown={shown} {...step.review} />}
+      {behind}
+    </Finding>
+  );
+  return [{ group, row }];
+}
+
 /** What was found about the files as they are. */
 export const ran = (shown: Shown, steps: readonly Named[], opened: Opened, place: string): Row[] =>
   steps.flatMap(({ step, of }) => {
-    const about = of === undefined ? {} : { of: { says: of } };
-    const foldAt = (group: string, id: string) => opened(`${group}/${step.id}/${id}`, openBehind.has(group));
-    const found = step.validations.flatMap((one) => {
-      const { id, name, outcome, results } = one;
-      if (outcome === undefined) return [];
-      const isSeveral = results.length > 1;
-      const worst = results.find((result) => result.outcome === outcome);
-      const behind = results.map((result, i) =>
-        resultOf(shown, result, { step }, isSeveral, `${place}/${step.id}/${id}/${i}`),
-      );
-      const row = (
-        <Finding
-          key={`${step.id} ${id}`}
-          name={name}
-          {...about}
-          how={decidedBy(one)}
-          says={worst && says(worst.finding)}
-          instead={isSeveral}
-          {...(behind.length > 0 && { fold: foldAt(outcome, id) })}
-        >
-          {behind}
-        </Finding>
-      );
-      return [{ group: outcome, row }];
-    });
+    const found = step.validations.flatMap((one) =>
+      foundRow(shown, { step, ...(of !== undefined && { of }) }, one, opened, place),
+    );
     const { outcome: group } = step;
     if (!group || !step.review) return found;
-    const { finding, evidence, ...by } = step.review;
+    const { note, evidence, ...by } = step.review;
     const row = (
-      <Finding key={`${step.id} review`} name="Review" {...about} says={says(finding)} fold={foldAt(group, 'review')}>
+      <Finding
+        key={`${step.id} review`}
+        name="Review"
+        {...(of !== undefined && { of: { says: of } })}
+        says={note !== undefined && says(note)}
+        fold={opened(`${group}/${step.id}/review`, openBehind.has(group))}
+      >
         <div className="grid gap-3">
           {evidence.length > 0 && (
             <div className="mt-2">
@@ -102,8 +118,8 @@ export const ran = (shown: Shown, steps: readonly Named[], opened: Opened, place
     return [...found, { group, row }];
   });
 
-const verdicts = {
-  approved: { name: 'Approved', tone: 'green' },
+const looks = {
+  done: { name: 'Done', tone: 'green' },
   'needs changes': { name: 'Needs changes', tone: 'red' },
 } as const;
 
@@ -115,8 +131,8 @@ interface Waiting {
   how?: string;
 }
 
-/** One row for everything that a validation, or the review, still has to look at. */
-export function notYet(shown: Shown, steps: readonly Named[], opened: Opened, place: string): Row[] {
+/** One row for everything that a validation, or the review when the stage needs one, still has to look at. */
+export function notYet(shown: Shown, stage: Stage, steps: readonly Named[], opened: Opened, place: string): Row[] {
   const rowOf = ({ id, name, proves, how }: Waiting, own: readonly Named[], behind: readonly ReactNode[]) => {
     if (own.length === 0) return [];
     const parts = own.flatMap(({ step, of }) => (step.part === undefined || of === undefined ? [] : [of]));
@@ -139,18 +155,21 @@ export function notYet(shown: Shown, steps: readonly Named[], opened: Opened, pl
   const each = new Map(steps.flatMap(({ step }) => step.validations.map((one) => [one.id, one] as const)));
   const validations = [...each.values()].flatMap((validation) => {
     const { id, name, proves } = validation;
-    const own = steps.filter(({ step }) => step.validations.some((one) => one.id === id && one.outcome === undefined));
+    const own = steps.filter(({ step }) =>
+      step.validations.some((one) => one.id === id && one.outcome === undefined && one.overridden === undefined),
+    );
     const behind = own.flatMap((one) =>
-      one.step.validations
-        .filter((same) => same.id === id)
-        .flatMap(({ results }) =>
-          results.map((r, i) => resultOf(shown, r, one, true, `${place}/${one.step.id}/${id}/${i}`)),
-        ),
+      ((one.step.since ?? one.step.edited)?.results ?? [])
+        .filter((result) => result.validation === id)
+        .map((result, i) => resultOf(shown, result, one, true, `${place}/${one.step.id}/${id}/${i}`)),
     );
     return rowOf({ id, name, proves, how: decidedBy(validation) }, own, behind);
   });
   const unseen = steps.filter(
-    ({ step }) => step.outcome === undefined && (step.validations.length > 0 || step.review !== undefined),
+    ({ step }) =>
+      stage.unreviewed !== true &&
+      step.outcome === undefined &&
+      (step.validations.length > 0 || step.review !== undefined),
   );
   return [
     ...validations,
@@ -162,16 +181,17 @@ export function notYet(shown: Shown, steps: readonly Named[], opened: Opened, pl
   ];
 }
 
-/** A review that no longer counts says its own verdict. */
+/** A review that no longer counts says what it set. */
 const outdated = (shown: Shown, { step: { id, review }, of }: Named) =>
   review
     ? [
         <Result
           key={id}
-          outcome={verdicts[review.verdict]}
+          outcome={looks[review.status]}
           {...(of !== undefined && { about: of })}
-          says={saysBehind(review.finding)}
+          says={review.note !== undefined && saysBehind(review.note)}
         >
+          {review.overridden && <Overrides all={review.overridden} />}
           {review.evidence.length > 0 && <Files files={review.evidence} />}
           <ByReviewer shown={shown} {...review} />
         </Result>,

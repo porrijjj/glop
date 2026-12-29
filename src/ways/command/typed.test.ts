@@ -34,7 +34,7 @@ test.each([
   [
     'what is said about a file is JSON, or the file that has it, also when an address or that file has such a sign of its own',
     typed(
-      'handIn',
+      'attach',
       'cake',
       'a.png',
       '--file-info',
@@ -56,8 +56,8 @@ test.each([
   ],
   [
     'files can come after an option that takes one too',
-    typed('handIn', 'cake', '--attachments', 'a.png', 'cake.glb', 'cream.glb'),
-    { name: 'cake', attachments: ['a.png'], files: ['cake.glb', 'cream.glb'] },
+    typed('attach', 'cake', '--supporting', 'a.png', 'cake.glb', 'cream.glb'),
+    { name: 'cake', supporting: ['a.png'], files: ['cake.glb', 'cream.glb'] },
   ],
   ['after two hyphens everything is a word', typed('comment', 'eggs', '--', '--no'), { name: 'eggs', text: '--no' }],
   [
@@ -78,15 +78,15 @@ test.each([
   [() => typed('move', 'eggs'), 'Missing STATUS'],
   [() => typed('show', 'old', 'eggs'), 'Expected NAME; put quotes around values with spaces'],
   [
-    () => typed('review', 'cake', 'approved', 'Good', '--evidence', 'a.png', 'b.png'),
-    'Expected NAME VERDICT FINDING; put quotes around values with spaces. To pass multiple files, repeat --evidence for each',
+    () => typed('move', 'cake', 'done', 'Good', '--evidence', 'a.png', 'b.png'),
+    'Expected NAME STATUS NOTE; put quotes around values with spaces. To pass multiple files, repeat --evidence for each',
   ],
   [
-    () => typed('handIn', 'cake', 'cake.glb', '--attachments', 'a.png', 'b.png'),
-    'List all main files together, not before and after --attachments. Repeat --attachments for each attachment',
+    () => typed('attach', 'cake', 'cake.glb', '--supporting', 'a.png', 'b.png'),
+    'List all main files together, not before and after --supporting. Repeat --supporting for each file',
   ],
   [
-    () => typed('handIn', 'cake', 'a.png', '--file-info', 'a.png={note: Good}'), // what Windows PowerShell leaves of it
+    () => typed('attach', 'cake', 'a.png', '--file-info', 'a.png={note: Good}'), // what Windows PowerShell leaves of it
     'save the JSON to a file and pass --file-info a.png=info.json',
   ],
   [() => typed('show', 'eggs', '--all'), 'Unknown option: --all'],

@@ -21,7 +21,7 @@ import { z } from 'zod';
 import { parsed, Unreadable } from './json.ts';
 
 /** The one that this Glopper reads and writes. */
-export const EDITION = 4;
+export const EDITION = 5;
 
 /** Only this field, since any other can be another one there. */
 const SAYS = z.looseObject({ edition: z.int().default(0) });

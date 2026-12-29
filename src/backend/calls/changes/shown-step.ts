@@ -36,7 +36,7 @@ export const shownStep =
 export function sentBefore(
   now: Now,
   { name, id }: { readonly name: string; readonly id?: string | undefined },
-  what: 'handed in' | 'live' | 'reviewed' | 'validated',
+  what: 'attached' | 'validated',
 ): ReturnType<typeof shownStep> | undefined {
   if (id === undefined) return undefined;
   const saved = stagedCalled(now, name);

@@ -11,7 +11,7 @@ type Shown = Pick<Given<(typeof calls.setPart)['gives']>, 'row' | 'part' | 'isNe
 
 const keptText = ({ kept }: Pick<Kept, 'kept'>): string[] =>
   kept.length > 0
-    ? [`Saved hand-ins kept in case you re-add this later: ${kept.map(({ name }) => name).join('; ')}`]
+    ? [`Files and reviews stay saved in case you add this again: ${kept.map(({ name }) => name).join('; ')}`]
     : [];
 
 /** What was done, and then where the steps of the part stand. */

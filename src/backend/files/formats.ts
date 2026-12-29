@@ -145,8 +145,8 @@ const OF_TASK = {
   branch: z.string().regex(/^(?![/~.-])(?!.*\.\.)[^\s\\:]+$/u, 'use a valid Git branch name'),
   'pull-request': pullRequest,
 };
-/** How the text of any work is saved, whatever its type is. */
-const WORK = 3;
+/** How the text of work is saved that goes through stages. */
+const STAGED = 4;
 const mentions = z.array(id);
 const files = z.array(z.union([link, file]));
 /** Nothing shows them for work with stages yet, so a file that has some is refused. */
@@ -162,7 +162,7 @@ const valuesOfTask = valuesOfRecord.check(({ value, issues }) => {
 });
 
 export const task = saved(
-  WORK,
+  3,
   z
     .strictObject({
       type: z.enum(movedTypes),
@@ -195,9 +195,9 @@ const throughStages = {
     .strictObject({
       origin: z.strictObject({ id, name: text }),
       stage: word,
-      /** The own hand-in of each step that has to stay as the origin had it, or `null` for one without files. */
-      inherited: z.record(step, id.nullable()),
-      /** What its files were made from and it didn't get, each with the moment it was handed in. One path can have had several. */
+      /** The fingerprint of the files of each step that has to stay as the origin had it, or `null` for one without any. */
+      fixed: z.record(step, hash.nullable()),
+      /** What its files were made from and it didn't get, each with the moment it was attached. One path can have had several. */
       made_from: z
         .array(file.omit({ note: true, properties: true }).extend({ sha256: hash.exactOptional(), at: moment }))
         .min(1)
@@ -206,7 +206,7 @@ const throughStages = {
     .nullable(),
 };
 const asset = saved(
-  WORK,
+  STAGED,
   z.strictObject({
     type: z.enum(stagedTypes),
     /** Which kind of its type it is, after the extension that brings it. */
@@ -215,7 +215,7 @@ const asset = saved(
   }),
 );
 /** Its type is that of an extension, so it has no finer one. */
-const brought = saved(WORK, z.strictObject({ type: whole, ...throughStages }));
+const brought = saved(STAGED, z.strictObject({ type: whole, ...throughStages }));
 
 type OfAsset = Says<typeof asset>;
 export interface StagedWork extends Omit<OfAsset, 'subtype'>, Partial<Pick<OfAsset, 'subtype'>> {}
@@ -226,9 +226,15 @@ export const staged = (type: string): Format<StagedWork> => (isWhole(type) ? bro
 
 /** How a record is saved whose type isn't known yet. */
 export const typed: Format<{ type: string }> = { says: z.looseObject({ type: z.string() }) };
-const own = saved(WORK, z.discriminatedUnion('type', [task.says, asset.says]));
-/** Whatever its type says it is. One that nobody can know is refused as if Glopper brought it. */
-export const work = (type: string): Format<Work> => (isWhole(type) ? brought : own);
+/** For a type that nobody knows, so it only says which there are. */
+const own: Format<Work> = { says: z.discriminatedUnion('type', [task.says, asset.says]) };
+const isOf = (types: readonly string[], type: string) => types.includes(type);
+/** Whatever its type says it is. One of an extension that nobody can know is refused as if Glopper brought it. */
+export function work(type: string): Format<Work> {
+  if (isWhole(type)) return brought;
+  if (isOf(movedTypes, type)) return task;
+  return isOf(stagedTypes, type) ? asset : own;
+}
 
 /** A part of a record. Its file is called after its ID. */
 export const part = saved(1, z.strictObject({ name: text, parent: word.nullable(), steps: plan, deleted }));

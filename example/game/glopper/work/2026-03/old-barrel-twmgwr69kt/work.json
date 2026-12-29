@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
 
   "type": "asset",
 
@@ -36,7 +36,10 @@
       "stage": "sketch"
     },
     {
-      "stage": "build"
+      "stage": "build",
+      "after": [
+        "carve"
+      ]
     }
   ],
 

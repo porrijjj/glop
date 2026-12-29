@@ -1,13 +1,15 @@
 {
-  "format": 3,
+  "format": 4,
   "what": "validated",
   "step": "mix",
-  "hand_in": "pdqrckph83",
+  "about": {
+    "files": "ea6203bd3664625b6b37741b30620cfe9768cbc1bb3d280b55119350933b3edd"
+  },
+  "validation": "loudest",
+  "outcome": "pass",
   "finding": "Below the -3 dB limit for a loop that plays alone.",
   "data": {
     "decibels": -3.1,
     "limit": -3
-  },
-  "validation": "loudest",
-  "outcome": "pass"
+  }
 }

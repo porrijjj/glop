@@ -117,11 +117,11 @@ function glb(says: object): Buffer {
   return Buffer.concat([head, inside]);
 }
 
-test('a model can only be handed in with every picture it names', () => {
+test('a model can only be attached with every picture it names', () => {
   const images = [{ uri: 'dark%20wood.png' }, { uri: 'data:image/png;base64,' }, { bufferView: 0 }];
   put(folder, 'lamp.glb', glb({ images, buffers: [{ byteLength: 4 }] }));
   put(folder, 'dark wood.png', 'a picture');
   const types = finding(folder, extensionsIn(OWN))().types;
-  expect(lacking(types, folder, ['lamp.glb'])).toEqual(['lamp.glb depends on dark wood.png; hand it in together']);
+  expect(lacking(types, folder, ['lamp.glb'])).toEqual(['lamp.glb depends on dark wood.png; attach it too']);
   expect(lacking(types, folder, ['lamp.glb', 'dark wood.png'])).toEqual([]);
 });

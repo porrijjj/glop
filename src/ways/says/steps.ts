@@ -2,7 +2,7 @@
 import type { Given } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import { commandFor, few, FEW, shortOf } from './cut.ts';
-import { resultLine } from './event.ts';
+import { overriddenLines, resultLine } from './event.ts';
 import { count, dayOf, decidedBy, fileIn, inside, type Words } from './words.ts';
 
 type Shown = Given<(typeof calls.show)['gives']>;
@@ -18,7 +18,7 @@ export interface About {
   readonly words: Words;
   readonly isFresh: boolean;
   /** Only of the one step that somebody asks for. */
-  readonly handIns?: Shown['handIns'];
+  readonly earlierFiles?: Shown['earlierFiles'];
 }
 
 /** Its stage, after the part it belongs to if it has one. */
@@ -31,60 +31,80 @@ const namesOf = (ids: readonly string[], { workflow, words }: Known) =>
   ids
     .map((id) => {
       const step = workflow.steps.find((one) => one.id === id);
-      return step ? nameOf(step, workflow, words) : id;
+      if (step) return nameOf(step, workflow, words);
+      return id.includes('.') ? 'a removed part' : 'a removed stage';
     })
     .join('; ');
 
-const isChanged = ({ newer, replanned }: Step) => newer.length > 0 || replanned;
-
-/** The steps it waits for, and what changed since somebody last said something about it. */
-function othersLines({ id, waiting, newer, replanned, sinceMove }: Step, known: Known): string[] {
-  const then = sinceMove === true ? 'this step was moved to Done' : 'the last report';
-  const isOwn = newer.includes(id);
+/** The steps it waits for, and what is different since somebody set its status. */
+function othersLines({ waiting, since, edited, wrong }: Step, known: Known): string[] {
+  const { files = false, steps = [], others = [], properties = [] } = since ?? {};
+  const names = properties.map((id) => known.words.property(id)?.name ?? id);
   return [
     ...(waiting.length > 0 ? [`Waiting for ${namesOf(waiting, known)}`] : []),
-    ...(isOwn ? [`Files changed after ${then}`] : []),
-    ...(newer.length > 0 && !isOwn ? [`Changed after ${then}: ${namesOf(newer, known)}`] : []),
-    ...(replanned ? [`The plan changed after ${then}`] : []),
+    ...(files ? ['Files changed since Done'] : []),
+    ...(steps.length > 0 ? [`Changed since Done: ${namesOf(steps, known)}`] : []),
+    ...(others.length > 0 ? [`Also changed (not covered by validations): ${namesOf(others, known)}`] : []),
+    ...(names.length > 0 ? [`Changed since Done: ${names.join(', ')}`] : []),
+    ...(edited ? ['Files changed since it was set to In review. Restore them, or set it to In review again'] : []),
+    ...(wrong ? [`Set to Done, but that does not count: ${wrong.join('; ')}. It needs a review`] : []),
   ];
 }
 
 /** What was found about a step, under a name of its own once that no longer counts. */
-const foundIn = (step: Step, lines: readonly string[]): string[] =>
-  isChanged(step) && lines.length > 0 ? ['Before this change', ...lines.flatMap((line) => inside(line))] : [...lines];
+const foundIn = ({ since, edited }: Step, lines: readonly string[]): string[] =>
+  (since ?? edited) && lines.length > 0 ? ['Before this change', ...lines.flatMap((line) => inside(line))] : [...lines];
 
 /** `above` is the revision that already stands there, so a review says its own only when that is another one. */
-function reviewLines({ revision, who, at, verdict, finding }: Review, words: Words, above: string | undefined) {
+function reviewLines(review: Review, words: Words, above: string | undefined) {
+  const { revision, who, at, status, note } = review;
   const about = revision === undefined || revision === above ? '' : ` of revision ${shortOf(revision)}`;
-  return `Review${about} by ${words.who(who)}, ${dayOf(at)}, ${verdict}: ${finding}`.split('\n');
+  const says = `Review${about} by ${words.who(who)}, ${dayOf(at)}, ${words.workflowProgress(status)}`;
+  return [...(note === undefined ? says : `${says}: ${note}`).split('\n'), ...overriddenLines(review)];
 }
 
 const resultsOf = ({ validations }: Step) => validations.flatMap(({ results }) => results);
 const badLines = (results: readonly Result[], words: Words) =>
   results.filter(({ outcome }) => outcome !== 'pass').map((one) => resultLine(one, words));
 
-function handedIn(step: Step, about: About): string[] {
-  const { revision, maker, files, attachments } = step;
-  const { words } = about;
-  if (revision === undefined) return maker ? [`Assigned to ${words.who(maker)}`] : [];
-  const names = [...files, ...attachments].map(({ path }) => path);
-  return [`${shortOf(revision)} by ${words.who(maker)}: ${few(names, commandFor(about, step))}`];
+/** Whoever made its files, so they can't review them. */
+const byMakers = ({ makers }: Step, words: Words) => makers.map((who) => words.who(who)).join(', ');
+
+/** Who has the next move, or that somebody has to be named for it. */
+const nextLines = ({ assignee, unnamed }: Step, { words, isFresh }: About): string[] => [
+  ...(assignee ? [`Assigned to ${words.who(assignee)}`] : []),
+  ...(unnamed === undefined || isFresh ? [] : [unnamed]),
+];
+
+function filesOf(step: Step, about: About): string[] {
+  const { revision, files, supporting } = step;
+  if (revision === undefined) return [];
+  const names = [...files, ...supporting].map(({ path }) => path);
+  return [`${shortOf(revision)} by ${byMakers(step, about.words)}: ${few(names, commandFor(about, step))}`];
 }
 
 function openStep(step: Step, about: About): string[] {
-  const { workflowProgress, revision, review, earlier, live, needs, note } = step;
+  const { workflowProgress, revision, review, earlier, needs, note } = step;
   const { workflow, words } = about;
   const [last] = review ? [] : earlier;
-  const paths = live.map(({ path }) => path);
   const own = [
-    ...handedIn(step, about),
-    ...(live.length > 0 ? [`Live files: ${few(paths, commandFor(about, step))}`] : []),
+    ...nextLines(step, about),
+    ...filesOf(step, about),
     ...(note === undefined ? [] : [`Note: ${note}`]),
     ...othersLines(step, about),
-    ...foundIn(step, [...(review ? reviewLines(review, words, revision) : []), ...badLines(resultsOf(step), words)]),
+    ...badLines(resultsOf(step), words),
+    ...foundIn(step, [
+      ...badLines((step.since ?? step.edited)?.results ?? [], words),
+      ...(review ? reviewLines(review, words, revision) : []),
+    ]),
     ...needs,
     ...(last
-      ? ['From previous hand-in', ...reviewLines(last.review, words, revision), ...badLines(last.results, words)]
+      ? [
+          'Last review',
+          ...[...reviewLines(last.review, words, revision), ...badLines(last.results, words)].map(
+            (line) => `  ${line}`,
+          ),
+        ]
       : []),
   ];
   return [
@@ -105,46 +125,47 @@ const judged = ({ review, results }: Step['earlier'][number], words: Words, abov
     [evidenceLine(review.evidence), foundLines(results, words)].flat().map((line) => `  ${line}`),
   );
 
-/** The files of each earlier hand-in, and what was said about them. */
-function handInLines({ earlier }: Step, { handIns = [], words }: About): string[] {
-  const all = handIns.flatMap(({ id, at, who, revision, note, files, attachments }) => [
-    `${revision === undefined ? 'Handed in' : `Revision ${shortOf(revision)}`} by ${words.who(who)}, ${dayOf(at)}`,
+/** The files it had before, and what was said about them. */
+function earlierLines({ earlier, revision: now }: Step, { earlierFiles = [], words }: About): string[] {
+  const all = earlierFiles.flatMap(({ at, who, revision, note, files, supporting }) => [
+    `${revision === undefined ? 'Files' : `Revision ${shortOf(revision)}`}${who ? ` by ${words.who(who)}` : ''}, ${dayOf(at)}`,
     ...[
       listOf('Files', files),
-      listOf('Attachments', attachments),
+      listOf('Supporting files', supporting),
       note === undefined ? [] : [`Note: ${note}`],
-      earlier.filter(({ handIn }) => handIn === id).flatMap((one) => judged(one, words, revision)),
+      earlier.filter(({ review }) => review.revision === revision).flatMap((one) => judged(one, words, revision)),
     ].flatMap((lines) => lines.map((line) => `  ${line}`)),
   ]);
-  const lost = earlier.filter(({ handIn }) => handIn === undefined).flatMap((one) => judged(one, words));
+  const known = new Set([...earlierFiles.map(({ revision }) => revision), now]);
+  const others = earlier.filter(({ review }) => !known.has(review.revision)).flatMap((one) => judged(one, words));
   return [
-    ...(all.length > 0 ? ['Previous hand-ins', ...all.map((line) => `  ${line}`)] : []),
-    ...(lost.length > 0 ? ['Reviews and results for missing hand-ins', ...lost.map((line) => `  ${line}`)] : []),
+    ...(all.length > 0 ? ['Previous files', ...all.map((line) => `  ${line}`)] : []),
+    ...(others.length > 0 ? ['Other previous reviews', ...others.map((line) => `  ${line}`)] : []),
   ];
 }
 
 /** All there is to know about one step. */
 function wholeStep(step: Step, about: About): string[] {
-  const { workflowProgress, revision, maker, files, attachments, live, note, needs, review, earlier } = step;
-  const { workflow, words, handIns = [] } = about;
-  const [results, by] = [resultsOf(step), words.who(maker)];
-  const same = earlier.filter(({ handIn }) => handIn !== undefined && !handIns.some(({ id }) => id === handIn));
+  const { workflowProgress, revision, files, supporting, note, needs, review, earlier } = step;
+  const { workflow, words } = about;
+  const results = resultsOf(step);
+  const same = earlier.filter((one) => revision !== undefined && one.review.revision === revision);
   const own = [
-    ...(revision === undefined ? [] : [`Revision ${shortOf(revision)} by ${by}`]),
-    ...(revision === undefined && maker ? [`Assigned to ${by}`] : []),
+    ...nextLines(step, about),
+    ...(revision === undefined ? [] : [`Revision ${shortOf(revision)} by ${byMakers(step, words)}`]),
     ...othersLines(step, about),
     ...listOf('Files', files),
-    ...listOf('Attachments', attachments),
-    ...listOf('Live files', live),
+    ...listOf('Supporting files', supporting),
     ...(note === undefined ? [] : [`Note: ${note}`]),
     ...needs,
-    ...foundIn(step, [
-      ...(results.length > 0 ? ['Results', ...foundLines(results, words).map((line) => `  ${line}`)] : []),
-      ...(review ? judged({ review, results: [] }, words, revision) : []),
-    ]),
+    ...(results.length > 0 ? ['Results', ...foundLines(results, words).map((line) => `  ${line}`)] : []),
+    ...foundIn(
+      step,
+      review ? judged({ review, results: (step.since ?? step.edited)?.results ?? [] }, words, revision) : [],
+    ),
     ...(same.length > 0 ? ['Previous reviews of this revision'] : []),
     ...same.flatMap((one) => judged(one, words, revision)).map((line) => `  ${line}`),
-    ...handInLines(step, about),
+    ...earlierLines(step, about),
   ];
   return [
     `${nameOf(step, workflow, words)}: ${words.workflowProgress(workflowProgress)}`,
@@ -152,11 +173,11 @@ function wholeStep(step: Step, about: About): string[] {
   ];
 }
 
-/** All approvals of a step with what was found then, since any of it can hold a note for whoever goes on. */
+/** All reviews that finished a step with what was found then, since any of it can hold a note for whoever goes on. */
 function approvalLines(step: Step, about: About, isCut: boolean): string[] {
   const { review, earlier } = step;
   const all = [...(review ? [{ review, results: resultsOf(step) }] : []), ...earlier];
-  const approvals = all.filter((one) => one.review.verdict === 'approved');
+  const approvals = all.filter((one) => one.review.status === 'done');
   const [last] = approvals;
   if (!isCut || !last)
     return approvals.flatMap((one) => [
@@ -165,7 +186,7 @@ function approvalLines(step: Step, about: About, isCut: boolean): string[] {
     ]);
   const more = [
     ...(last.results.length > 0 ? [count(last.results.length, 'result')] : []),
-    ...(approvals.length > 1 ? [count(approvals.length - 1, 'earlier approval')] : []),
+    ...(approvals.length > 1 ? [count(approvals.length - 1, 'earlier review')] : []),
   ];
   return [
     ...reviewLines(last.review, about.words, step.revision),
@@ -173,7 +194,7 @@ function approvalLines(step: Step, about: About, isCut: boolean): string[] {
   ];
 }
 
-/** The approved steps that matter to these, each once, however many it matters to. */
+/** The done steps that matter to these, each once, however many it matters to. */
 function stepsBefore(open: readonly Step[], about: About): string[] {
   const { workflow, words, isFresh } = about;
   const all = workflow.steps.flatMap((step) => {
@@ -184,7 +205,7 @@ function stepsBefore(open: readonly Step[], about: About): string[] {
     const said = isFresh ? [] : approvalLines(step, about, all.length > FEW);
     return [`${nameOf(step, workflow, words)} (before ${next.join('; ')})`]
       .concat(
-        handedIn(step, about)
+        filesOf(step, about)
           .concat(said)
           .flatMap((line) => inside(line)),
       )
@@ -193,7 +214,7 @@ function stepsBefore(open: readonly Step[], about: About): string[] {
   return lines.length > 0 ? ['Previous completed steps', ...lines] : [];
 }
 
-/** Those it can't be approved without, once for all of its stages. */
+/** Those it can't be in review without, once for all of its stages. */
 function toChoose(id: string, { stages }: Workflow, words: Words): string[] {
   const all = new Map(stages.flatMap(({ unchosen = [] }) => unchosen).map((one) => [one.property, one.choices]));
   return Array.from(all, ([property, choices]) => {
@@ -204,10 +225,10 @@ function toChoose(id: string, { stages }: Workflow, words: Words): string[] {
 
 /** What the stages of these steps are for, and when they are done. */
 function goalLines(steps: readonly Step[], { id: record, workflow: { stages }, words }: About): string[] {
-  const linesOf = ({ id, goal, done, byHand }: Workflow['stages'][number]) => {
+  const linesOf = ({ id, goal, done, unreviewed }: Workflow['stages'][number]) => {
     if (goal === undefined || done === undefined) return [];
-    const how = `No approval needed. Move it with: glopper move ${record} STATUS --stage ${String(id)}`;
-    const more = [`Done when: ${done}`, ...(byHand === true ? [how] : [])];
+    const how = `Needs no review. When it is done: glopper move ${record} done --stage ${String(id)}`;
+    const more = [`Done when: ${done}`, ...(unreviewed === true ? [how] : [])];
     return inside(`${words.choice('stage', id)}: ${goal}`).concat(more.flatMap((line) => inside(line, 2)));
   };
   const lines = stages.filter(({ id }) => steps.some(({ stage }) => stage === id)).flatMap(linesOf);
@@ -237,7 +258,7 @@ function helpLines(steps: readonly Step[]): string[] {
 export const stepLines = (id: string, step: Step, workflow: Workflow, words: Words): string[] => [
   `${nameOf(step, workflow, words)}: ${words.workflowProgress(step.workflowProgress)}`,
   ...othersLines(step, { workflow, words }).flatMap((line) => inside(line)),
-  ...step.needs.flatMap((line) => inside(line)),
+  ...[...step.needs, ...(step.unnamed === undefined ? [] : [step.unnamed])].flatMap((line) => inside(line)),
   ...toChoose(id, workflow, words),
 ];
 

@@ -1,6 +1,6 @@
 {
-  "format": 3,
-  "what": "reviewed",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "8mnn4v2jsp",
     "info": {
@@ -9,13 +9,21 @@
     }
   },
   "step": "build",
-  "hand_in": "ncb3xwxwzb",
-  "built_on": {
-    "sketch": "jkgrmdx4zc"
+  "to": "done",
+  "note": "Reads as a clear cluster from all sides.",
+  "given": {
+    "files": "0f257baa6716c99299c066ba4617c3791369ed5248e83f00585e90c440d64ccf",
+    "earlier": {
+      "sketch": "c7d204440c99f50b02fbd3a0b16a5ed58b8471a12d91ca6519eb7d7f6159bab3"
+    }
   },
-  "finding": "Reads as a clear cluster from all sides.",
-  "revision": "a9d0dc00fc9db87e7a73957352b28711521c7418dc19c978bea797e40616fe10",
-  "verdict": "approved",
+  "required": {
+    "review": true,
+    "validations": [
+      "outline",
+      "turn"
+    ]
+  },
   "user_type": "agent",
   "results": [
     "gmcwp4nc32",

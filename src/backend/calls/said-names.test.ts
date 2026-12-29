@@ -4,6 +4,7 @@ import { ANN, fill, put } from '#backend/files/sample.ts';
 import * as formats from '#backend/files/formats.ts';
 import * as places from '#backend/files/places.ts';
 import { bakery } from './sample.ts';
+import { Working } from './sample-steps.ts';
 
 const MILK = 'Buy milk lantern-0';
 const LANTERN = 'Lantern lantern-0';
@@ -18,8 +19,6 @@ async function found(asking: ReturnType<typeof bakery>['asking'], words: string)
   return lines.flatMap((line) => ('event' in line ? [[line.event.id, line.event.says] as const] : []));
 }
 const ids = (all: Awaited<ReturnType<typeof found>>) => all.map(([id]) => id);
-const revisionIn = ({ workflow }: Awaited<ReturnType<ReturnType<typeof bakery>['asking']['handIn']>>) =>
-  workflow?.steps.find(({ id }) => id === 'base.bake')?.revision;
 
 test('Activity says and finds the names that things have now', async () => {
   let brings = {};
@@ -29,9 +28,8 @@ test('Activity says and finds the names that things have now', async () => {
   await asking.move({ name: MILK, status: 'Doing' });
   await asking.assign({ name: MILK, user: 'Ann' });
   const base = { name: LANTERN, part: 'base' };
-  const revision = revisionIn(await asking.handIn({ ...base, files: ['art/lantern-0/base.txt'], by: 'Ann' }));
-  const judged = { ...base, revision };
-  await asking.result({ ...judged, validation: 'taste', outcome: 'fail', finding: 'Too sweet' });
+  const working = new Working(asking);
+  await working.taste(base, await working.send(base, ['art/lantern-0/base.txt']), 'fail', 'Too sweet');
   const saying = (words: string) => found(asking, words);
   const before = await Promise.all(['Doing', 'assigned ann', 'bake:', 'taste failed'].map(saying));
   expect(before.map(([first]) => first?.[1])).toEqual([

@@ -9,12 +9,12 @@ import { lookOf, type Value, valuesOf } from '#backend/rules/calculation.ts';
 import { hasType } from '#backend/rules/definitions.ts';
 import { asksOf, type Calculation, goesOn, nameIn } from './calculation.ts';
 import { type Database, unpacked } from './database.ts';
-import type { Own } from './item.ts';
 import { addressesOf, nameOfLink } from './link-names.ts';
-import { type Known, Looking, pushed, type Told } from './looking.ts';
+import { type Known, Looking, pushed, type Looped } from './looking.ts';
 import { HERE, LISTED, listed, Naming, OF_TYPE } from './naming.ts';
 import { note, setNote } from './notes.ts';
 import { sortKey } from './order.ts';
+import { portionsOf } from './portions.ts';
 
 /** What is different about an item now. */
 interface Change {
@@ -26,7 +26,7 @@ interface Change {
   /** All records that it names, and all that it named at any time before, by the property. */
   readonly named: Map<string, Set<string>>;
 }
-type How = Told & { readonly isAnew: boolean };
+type How = Looped & { readonly isAnew: boolean };
 type Said = ReadonlyMap<string, string>;
 const compare = (a: Value, b: Value) => (a === b ? 0 : a < b ? -1 : 1);
 const isSame = (one: readonly Value[], other: readonly Value[]) =>
@@ -76,8 +76,8 @@ export class FromOthers {
     return note(this.#db, 'calculated') !== JSON.stringify(this.#all);
   }
 
-  /** `told` is what others say themselves, as far as somebody has read it already. Gives the items that say something else now. */
-  finish(told: ReadonlyMap<string, Own>): ReadonlySet<number> {
+  /** Gives the items that say something else now. */
+  finish(): ReadonlySet<number> {
     const { isAnew } = this;
     if (isAnew) {
       this.#takeOutOld();
@@ -86,8 +86,8 @@ export class FromOthers {
     } else this.#compare();
     for (const all of Map.groupBy(this.#all, (one) => (goesOn(one) ? one.property : one)).values()) {
       const items = new Set(all.flatMap((one) => [...(isAnew ? this.#allOf(one.type) : this.#touchedIn(one))]));
-      if (all.some(goesOn)) this.#goOn(all, items, { told, isAnew });
-      else for (const one of all) this.#workOut(one, items, { told, isAnew });
+      if (all.some(goesOn)) this.#goOn(all, items, { isAnew });
+      else for (const one of all) this.#workOut(one, items, { isAnew });
     }
     if (isAnew) setNote(this.#db, 'calculated', JSON.stringify(this.#all));
     return this.#changed;
@@ -255,8 +255,13 @@ export class FromOthers {
   }
 
   /** The value of each of these items, and what that is another one for. Gives those that have another one now. */
-  #workOut(one: Calculation, items: ReadonlySet<number>, { isAnew, ...how }: How): readonly number[] {
-    if (items.size === 0) return [];
+  #workOut(one: Calculation, items: ReadonlySet<number>, how: How): readonly number[] {
+    const changed = [...portionsOf(items)].flatMap((portion) => this.#workOutSome(one, portion, how));
+    if (how.isAnew && this.#names.has(one.property) && changed.length > 0) this.#naming.again(one.property);
+    return changed;
+  }
+
+  #workOutSome(one: Calculation, items: readonly number[], { isAnew, ...how }: How): readonly number[] {
     const { from, property, isLink } = one;
     const known = this.#looking.known(items);
     const saysFor = this.#looking.saysFor(one, known, how);
@@ -273,16 +278,12 @@ export class FromOthers {
       if (isLink) this.#save(item, property, now.map(String).map(nameOfLink), old.length > 0);
     }
     for (const item of changed) this.#changed.add(item);
-    const isNaming = this.#names.has(property);
-    if (isAnew) {
-      if (isNaming && changed.length > 0) this.#naming.again(property);
-      return changed;
-    }
+    if (isAnew) return changed;
     this.#note(changed);
     for (const item of changed) {
       const change = this.#changes.get(item);
       change?.properties.add(property).add(saved);
-      if (change && isNaming) this.#nameAgain(item, change, [property]);
+      if (change && this.#names.has(property)) this.#nameAgain(item, change, [property]);
     }
     return changed;
   }

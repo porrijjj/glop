@@ -1,17 +1,21 @@
 {
-  "format": 3,
-  "what": "reviewed",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "n2jvrdrb7r"
   },
   "step": "script",
-  "hand_in": "vpvv62h2s3",
-  "built_on": {
-    "references": "9nsxv9stwg"
+  "to": "done",
+  "note": "Now it is clear who did it, and the wet planks say it without a word.",
+  "given": {
+    "files": "d30495a24b10f52424e4847be5009e1a833771cd04010c50d0f4fe77f4b961a2",
+    "earlier": {
+      "references": "f3319530d3af4e69667add0feaf11aa9211b95a941f5751ec97968c0d27a810a"
+    }
   },
-  "finding": "Now it is clear who did it, and the wet planks say it without a word.",
-  "revision": "f079cbb177b436c1947b1e0bf062ae34a05b37548878fa443a69dcfd9f79e57a",
-  "verdict": "approved",
-  "user_type": "person",
-  "results": []
+  "required": {
+    "review": true,
+    "validations": []
+  },
+  "user_type": "person"
 }

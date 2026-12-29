@@ -2,9 +2,9 @@
 import type { z } from 'zod';
 import { licenseCopies } from '#backend/rules/info.ts';
 import { listedWithStaged, pathIn } from './staged-files.ts';
+import type { Files } from './attach.ts';
 import type { Change } from './change.ts';
 import type { CurrentStaged } from './current.ts';
-import type { Made } from './hand-in.ts';
 import type { kept } from './pieces.ts';
 import type { SavedStaged } from './read.ts';
 
@@ -49,25 +49,23 @@ function infoOf(
   };
 }
 
-/** What somebody made with this said about its files, in place of all that was, and the copies of licenses that names. */
+/** The files with this said about them, in place of all that was, and the copies of licenses that names. */
 export function saying(
   { saved, ever }: Pick<CurrentStaged, 'ever'> & { readonly saved: SavedStaged },
-  made: Made,
+  { files, supporting }: Files,
   told: ReadonlyMap<string, ToldInfo>,
   all: Change,
-) {
+): { files: Files; copies: ReturnType<typeof listedWithStaged>[] } {
   const said = new Map(Array.from(told, ([called, info]) => [called, infoOf(saved, info, all.root, ever.paths)]));
   const copies = Array.from(said, ([path, info]) => licenseCopies({ path, ...info })).flat();
-  const files = made.files.map((file) =>
+  const main = files?.map((file) =>
     'link' in file
-      ? Object.assign({ link: file.link }, said.get(file.link) ?? file)
-      : Object.assign({ path: file.path, sha256: file.sha256 }, said.get(file.path) ?? file),
+      ? { link: file.link, ...(said.get(file.link) ?? file) }
+      : { ...(said.get(file.path) ?? file), path: file.path },
   );
-  const attachments = made.attachments?.map((file) =>
-    Object.assign({ path: file.path, sha256: file.sha256 }, said.get(file.path) ?? file),
-  );
+  const others = supporting?.map((file) => ({ ...(said.get(file.path) ?? file), path: file.path }));
   return {
-    made: { ...made, files, ...(attachments && { attachments }) },
+    files: { ...(main && { files: main }), ...(others && { supporting: others }) },
     copies: copies.map((copy) => listedWithStaged(saved, copy, all)),
   };
 }

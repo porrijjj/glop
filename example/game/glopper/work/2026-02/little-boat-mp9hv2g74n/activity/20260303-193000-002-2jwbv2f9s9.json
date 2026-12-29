@@ -1,6 +1,6 @@
 {
-  "format": 3,
-  "what": "reviewed",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "8mnn4v2jsp",
     "info": {
@@ -9,14 +9,22 @@
     }
   },
   "step": "hull.carve",
-  "hand_in": "f9b3m5mb9d",
-  "built_on": {
-    "build": "2k8s6q5vw8",
-    "sketch": "nj5wzrkhbk"
+  "to": "done",
+  "note": "Clean topology and level benches.",
+  "given": {
+    "files": "ed6410e2e895b80c0f85b15b2f5e2647ad3b523bd75bc0ea7240e6c866a58b0f",
+    "earlier": {
+      "build": "5c57c533ab53f47d01ca370f561dce582b1aee7b0879ab7064f9d0e3035b4d40",
+      "sketch": "5bfcf6d1bb2ad6093206a0735c3b5b6f9f1fd0e78fdd3a56f4d03298e5916734"
+    }
   },
-  "finding": "Clean topology and level benches.",
-  "revision": "dc880aaebc5c2704ccdd60402391d97baf9b9fddd00eb3c35c59065e2c852271",
-  "verdict": "approved",
+  "required": {
+    "review": true,
+    "validations": [
+      "outline",
+      "budget"
+    ]
+  },
   "user_type": "agent",
   "results": [
     "qtdr8f9pxn",

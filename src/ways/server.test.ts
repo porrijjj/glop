@@ -119,11 +119,10 @@ test('nobody goes on looking for a page that was closed', async () => {
 
 test.each([
   ['result', 'evidence'],
-  ['review', 'evidence'],
+  ['move', 'evidence'],
   ['comment', 'files'],
   ['reply', 'files'],
-  ['handIn', 'files'],
-  ['live', 'files'],
+  ['attach', 'files'],
 ])('only a command takes a file from anywhere on this computer, not a %s from here', async (path, field) => {
   const input = { project: 'bakery', name: LANTERN, [field]: ['C:/a.png', '/a.png'] };
   const refused = JSON.stringify(await ask({ method: 'mutation', params: { path, input } }));

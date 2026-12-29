@@ -1,17 +1,26 @@
 {
-  "format": 3,
-  "what": "reviewed",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "mnq2whrbbs"
   },
   "step": "mix",
-  "hand_in": "bgxb59x55b",
-  "built_on": {
-    "record": "8bw4gqvt5g"
+  "to": "done",
+  "note": "Warm and clear at distance.",
+  "given": {
+    "files": "15dbabeaed0ca261702b2ffed1d5ae44fc666568d0dedb711fdd64e6303b62f8",
+    "earlier": {
+      "record": "db3eb54adf15ec52ad48ad7e7f22945291479150a9d0f7e939a1fa0997ce0d5d"
+    }
   },
-  "finding": "Warm and clear at distance.",
-  "revision": "f447696ebe369890735a6984148d4528c45e1c1fba4f12e14e70b904fe73c106",
-  "verdict": "approved",
+  "required": {
+    "review": true,
+    "validations": [
+      "listening",
+      "loudest",
+      "pitches"
+    ]
+  },
   "user_type": "person",
   "results": [
     "bts26sbn3z",

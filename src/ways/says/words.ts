@@ -86,10 +86,14 @@ export class Words {
 }
 
 /** How a validation is decided. The tools of a manual one only help. */
-export function decidedBy({ method, tools }: Pick<Given<typeof validation>, 'method' | 'tools'>): string {
+export function decidedBy({
+  method,
+  tools,
+  runs,
+}: Pick<Given<typeof validation>, 'method' | 'tools' | 'runs'>): string {
   if (tools.length === 0) return method;
   const names = tools.map(({ id }) => id).join(', ');
-  return `${method} (${names}${method === 'manual' ? ' can help' : ''})`;
+  return `${method} (${names}${method === 'manual' ? ' can help' : ''}${runs ? '; run with glopper validate' : ''})`;
 }
 
 /** What to say after a file that isn't what it was. */

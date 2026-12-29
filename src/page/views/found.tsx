@@ -25,7 +25,7 @@ export function Found({ shown, workflow, stage, whole, parts, place }: Props) {
   });
   const rows: { group: string; row: ReactNode }[] = [
     ...ran(shown, steps, opened, place),
-    ...notYet(shown, steps, opened, place),
+    ...notYet(shown, stage, steps, opened, place),
   ];
   const some = groups.flatMap(({ id, isOpen, look }) => {
     const own = rows.filter(({ group }) => group === id);

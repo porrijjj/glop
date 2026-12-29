@@ -1,16 +1,18 @@
 {
-  "format": 3,
+  "format": 4,
   "what": "validated",
   "step": "record",
-  "hand_in": "x8mj653b6k",
-  "built_on": {
-    "listen": "wcf4fx3k5z"
+  "about": {
+    "files": "838d10b85522089b8a9a8c8ba7f4dfcb9f877c3c523be074a3c5e3571500aec8",
+    "earlier": {
+      "listen": "aa05546f9b5bff888a0b7ccb7604971b48bd4899c2d96290e1ace120a826d941"
+    }
   },
+  "validation": "loudest",
+  "outcome": "pass",
   "finding": "All layers stay within headroom.",
   "data": {
     "decibels": -3.1,
     "limit": -1
-  },
-  "validation": "loudest",
-  "outcome": "pass"
+  }
 }

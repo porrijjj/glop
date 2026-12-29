@@ -1,9 +1,9 @@
 /** What validations found, with the files that show it. */
 import type { Now } from '#backend/cache/now.ts';
 import { whoFrom } from '#backend/files/who.ts';
-import type { ListedFile, Result as Saved, Validation } from '#backend/rules/shapes.ts';
+import type { GivenStatus, ListedFile, Result as Saved, Tool, Validation } from '#backend/rules/shapes.ts';
 import type { Given } from '#calls/call.ts';
-import type { result } from '#calls/shapes/activity.ts';
+import type { result, review } from '#calls/shapes/activity.ts';
 import { shownSmall } from './cover.ts';
 import type { Files } from './files.ts';
 import type { Mentioned } from './names.ts';
@@ -19,6 +19,7 @@ export interface Around {
   readonly now: Now;
   readonly files: Files;
   readonly validations: readonly Validation[];
+  readonly tools: readonly Tool[];
   readonly mentioned: Mentioned;
 }
 
@@ -34,21 +35,37 @@ function comparedIn(evidence: NonNullable<Saved['evidence']>, about: readonly Li
   }));
 }
 
-/** What a result is about, as the report calls it. */
-function fileOf(path: string, about: readonly ListedFile[], { now, files }: Around): NonNullable<Result['file']> {
+/** The file that a result is about, by the name it had then. */
+function fileOf(
+  path: string,
+  { sha256 }: Saved,
+  about: readonly ListedFile[],
+  { now, files }: Around,
+): NonNullable<Result['file']> {
   const own = files.listed(path, about);
   const place = files.placeOf(path);
   const { name } = shownSmall(now, { path: place, ...(own.name !== undefined && { name: own.name }) });
   // Nobody knows what a file was when only its path is known
-  const state =
-    'path' in own && 'sha256' in own && typeof own.sha256 === 'string' ? files.since(own.path, own.sha256) : undefined;
+  const state = sha256 === undefined ? undefined : files.since(path, sha256);
   return { path: place, name, ...(state && { state }) };
 }
 
-/** `about` are the files that the report is about. */
+/** What a reviewer overrode. An extension can stop having a validation. */
+export const overriddenIn = (
+  { overridden = {} }: { readonly overridden?: GivenStatus['overridden'] | undefined },
+  { validations }: Pick<Around, 'validations'>,
+): Pick<Given<typeof review>, 'overridden'> => {
+  const all = Object.entries(overridden).map(([validation, reason]) => {
+    const name = validations.find(({ id }) => id === validation)?.name ?? validation;
+    return { validation, name, reason };
+  });
+  return all.length > 0 ? { overridden: all } : {};
+};
+
+/** `about` are the files that it could be about. */
 export function resultOf(saved: Saved, about: readonly ListedFile[], around: Around): Result {
-  const { now, files, validations, mentioned } = around;
-  const { at, validation, outcome, finding, where, file, who, evidence = [], data } = saved;
+  const { now, files, validations, tools, mentioned } = around;
+  const { at, validation, outcome, finding, where, file, who, tool, evidence = [], data } = saved;
   const compared = comparedIn(evidence, about, files);
   return {
     at,
@@ -57,8 +74,11 @@ export function resultOf(saved: Saved, about: readonly ListedFile[], around: Aro
     outcome,
     finding,
     ...(where !== undefined && { where }),
-    ...(file !== undefined && { file: fileOf(file, about, around) }),
+    ...(file !== undefined && { file: fileOf(file, saved, about, around) }),
     ...(who && { who: whoIn(now, whoFrom(who), mentioned) }),
+    ...(tool && {
+      tool: { name: tools.find(({ id }) => id === tool.id)?.name ?? tool.id, version: tool.version },
+    }),
     evidence: evidence.map((one) => files.show(one, { isProof: true })),
     ...(compared.length > 0 && { compared }),
     ...(data && { data: jsonOf(data) }),

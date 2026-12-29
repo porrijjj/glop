@@ -1,8 +1,8 @@
-/** Whose approvals matter to a step, since they can hold notes for whoever goes on. */
+/** Whose reviews matter to a step, since they can hold notes for whoever goes on. */
 import type { Graph } from './graph.ts';
 import { around, planOf, withMissing } from './plan.ts';
 import type { StagedWork, StagedType } from './shapes.ts';
-import type { StepWorkflow } from './steps.ts';
+import { hasFiles, type StepWorkflow } from './step.ts';
 
 /**
  * For each step those it waits for, those of the stage it goes on from that are about the same section, what it is inside or
@@ -23,14 +23,14 @@ export function beforeOf(type: StagedType, work: StagedWork): Graph {
   );
 }
 
-/** Those of them that are approved now, for the steps of `workflowOf`. */
-export function approvedBefore(type: StagedType, work: StagedWork, found: ReadonlyMap<string, StepWorkflow>): Graph {
+/** Those of them that are done now, for the steps of `workflowOf`. */
+export function doneBefore(type: StagedType, work: StagedWork, found: ReadonlyMap<string, StepWorkflow>): Graph {
   const own = beforeOf(type, work);
   const whole = beforeOf(type, withMissing(type, work));
   return new Map(
     Array.from(found, ([key, { step }]) => [
       key,
-      ((step.files ? own : whole).get(key) ?? []).filter((other) => found.get(other)?.workflowProgress === 'done'),
+      ((hasFiles(step) ? own : whole).get(key) ?? []).filter((other) => found.get(other)?.workflowProgress === 'done'),
     ]),
   );
 }

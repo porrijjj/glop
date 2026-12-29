@@ -5,9 +5,11 @@ import { broughtBy } from '#backend/extensions/brought.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
 import { bakery } from '#backend/calls/sample.ts';
+import { Working } from '#backend/calls/sample-steps.ts';
 import { put } from '#backend/files/sample.ts';
 
 const NAME = 'Lantern lantern-0';
+const BASE = { name: NAME, part: 'base' };
 const [taste] = EXTENSION.validations;
 const [cake] = EXTENSION.types;
 const [bake, pack] = EXTENSION.stages;
@@ -22,32 +24,10 @@ afterEach(() => {
   for (const end of ends.splice(0).toReversed()) end();
 });
 
-/** What somebody can do with the base of the cake. */
-function baseOf(asking: Asking, revision: string) {
-  const about = { name: NAME, part: 'base', stage: 'bake', revision };
-  return {
-    show: async () => (await asking.show({ name: NAME })).workflow?.steps.find(({ id }) => id === 'base.bake'),
-    found: (validation: string, outcome: 'pass' | 'fail' | 'open', finding = 'Tried') =>
-      asking.result({ ...about, validation, outcome, finding }),
-    approve: (finding: string, userType: 'person' | 'agent' = 'person') =>
-      asking.review({ ...about, verdict: 'approved', finding, by: 'Theo', userType }),
-    ask: () =>
-      asking.review({ ...about, verdict: 'needs changes', finding: 'Too flat', by: 'Theo', userType: 'person' }),
-    finish: () => asking.move({ name: NAME, part: 'base', stage: 'bake', status: 'done', by: 'ann' }),
-  };
-}
-
-type Base = ReturnType<typeof baseOf>;
-
 const saying = (says: object) => {
   const extensions = [installed(says)];
   return () => ({ ...INSTALLED(), ...broughtBy(extensions, []), extensions });
 };
-
-async function approved({ found, approve }: Base) {
-  await found('taste', 'pass');
-  await approve('Good');
-}
 
 /** The same project on a computer whose extension says something else. */
 function elsewhere(root: string, says: object): Asking {
@@ -61,238 +41,121 @@ function elsewhere(root: string, says: object): Asking {
 /** The bakery with its base finished, and then on a computer whose extension says something else. */
 async function finishedBefore(
   other: object,
-  first: object = {},
-  finish: (base: Base) => Promise<unknown> = approved,
-  properties: Record<string, string | null> = {},
+  { first = {}, properties = {} }: { first?: object; properties?: Record<string, string | null> } = {},
+  outcome: 'pass' | 'open' = 'pass',
 ) {
   const { root, asking, end } = bakery(saying(first));
   ends.push(end);
   put(root, 'art/lantern-0/base.txt', 'Flour');
-  const { workflow } = await asking.handIn({ name: NAME, part: 'base', files: ['art/lantern-0/base.txt'], by: 'ann' });
-  const revision = workflow?.steps.find(({ id }) => id === 'base.bake')?.revision ?? '';
+  const working = new Working(asking);
   await asking.set({ name: NAME, properties });
-  await finish(baseOf(asking, revision));
+  const revision = await working.send(BASE, ['art/lantern-0/base.txt']);
+  await working.taste(BASE, revision, outcome);
+  await working.review(BASE, revision);
   const later = elsewhere(root, other);
-  return { root, later, ...baseOf(later, revision) };
+  const others = new Working(later);
+  return { root, later, working: others, show: () => others.step(NAME, 'base.bake') };
 }
 
 test.each([
   ['says it in other words', { version: '2.0.0', validations: [{ ...taste, name: 'Flavor', proves: 'It is good.' }] }],
   ['asks for evidence', { validations: [{ ...taste, evidence: true }] }],
-  ['adds one that is optional', { validations: [taste, { ...look, required: false }] }],
+  ['requires another one', { validations: [taste, look] }],
   ['removes one', { validations: [] }],
-])('an extension that %s opens nothing', async (_, other) => {
+  ['requires a property', { properties: [topping], stages: topped }],
+  ['takes no open results', typeWith({ by: ['person'], open_results: 'block' })],
+  ['needs a review by an agent', typeWith({ by: ['agent'], open_results: 'block' })],
+])('an extension that %s from now on opens nothing', async (_, other) => {
   const { show } = await finishedBefore(other);
   expect(await show()).toMatchObject({ workflowProgress: 'done', needs: [] });
 });
 
-test('a validation that is required from now on opens nothing until the files change', async () => {
-  const { root, later, show, found } = await finishedBefore({ validations: [taste, look] });
+test('a step that is done meets the rules of today once its files change', async () => {
+  const { root, working, show } = await finishedBefore({ validations: [taste, look] });
+  put(root, 'art/lantern-0/base.txt', 'Rye');
+  const revision = await working.send(BASE, ['art/lantern-0/base.txt']);
+  await working.taste(BASE, revision);
+  await expect(working.review(BASE, revision)).rejects.toThrow('- Needs Look');
+  expect((await show())?.needs).toEqual(['Needs Look']);
+});
+
+test('nothing that somebody finds later opens a step, and they see it', async () => {
+  const { working, show } = await finishedBefore({});
+  await working.taste(BASE, await working.revision(NAME, 'base.bake'), 'fail', 'Stale');
   const step = await show();
   expect(step).toMatchObject({ workflowProgress: 'done', needs: [] });
-  expect(step?.validations.find(({ id }) => id === 'look')).toMatchObject({ results: [] });
-
-  await found('look', 'pass', 'Round');
-  expect((await show())?.workflowProgress).toBe('done');
-  await found('look', 'fail', 'Flat');
-  expect((await show())?.workflowProgress).toBe('needs changes');
-
-  put(root, 'art/lantern-0/base.txt', 'Rye');
-  const files = ['art/lantern-0/base.txt'];
-  await later.handIn({ name: NAME, part: 'base', stage: 'bake', files, by: 'ann' });
-  const again = baseOf(later, String((await show())?.revision));
-  await again.found('taste', 'pass');
-  await expect(again.approve('Fine')).rejects.toThrow('needs Look\nRecord the missing result yourself');
-  await again.found('look', 'pass', 'Round again');
-  await again.approve('Good again');
-  expect((await again.show())?.workflowProgress).toBe('done');
+  expect(step?.validations[0]).toMatchObject({ outcome: 'fail', results: [{ finding: 'Stale' }] });
 });
 
-test('a tag that somebody adds after the approval opens the step for everything that is required by then', async () => {
+test('a tag or a choice that a rule asks for opens a step when somebody changes it', async () => {
   const forSmall = { ...look, filter: { tags: 'cakes/small' } };
-  const smell = { ...taste, id: 'smell', name: 'Smell' };
-  const other = { validations: [taste, forSmall, smell] };
-  const { later, show, found, approve } = await finishedBefore(other, {}, approved, { tags: null });
-  expect((await show())?.workflowProgress).toBe('done');
-
-  await later.set({ name: NAME, properties: { tags: ['cakes/small'] } });
-  const lacking = { why: 'no result', validations: ['look', 'smell'] };
-  expect(await show()).toMatchObject({ workflowProgress: 'in review', reopened: lacking });
-  await found('look', 'pass');
-  await expect(approve('Fine')).rejects.toThrow('needs Smell');
-  await found('smell', 'pass');
-  expect(await show()).toMatchObject({ workflowProgress: 'in review', reopened: { why: 'not seen' } });
-  await approve('Small indeed');
-  expect((await show())?.workflowProgress).toBe('done');
-});
-
-test('what was reviewed stays so when it passes again, but not after a fail', async () => {
-  const { show, found, approve } = await finishedBefore({});
-  await found('taste', 'pass', 'Still sweet');
-  expect((await show())?.workflowProgress).toBe('done');
-  await found('taste', 'fail', 'Stale');
-  expect((await show())?.workflowProgress).toBe('needs changes');
-  await found('taste', 'pass', 'Sweet again');
-  expect(await show()).toMatchObject({
-    workflowProgress: 'in review',
-    reopened: { why: 'not seen', validations: ['taste'] },
-  });
-  await approve('Sweet');
-  expect((await show())?.workflowProgress).toBe('done');
-});
-
-test('a property that is required from now on opens nothing, but losing its value does', async () => {
-  const { show } = await finishedBefore({ properties: [topping], stages: topped });
-  expect(await show()).toMatchObject({ workflowProgress: 'done', needs: [] });
-
-  const before = await finishedBefore({ properties: [topping], stages: topped }, { properties: [topping] }, approved, {
-    'cakes/topping': 'cream',
-  });
-  expect((await before.show())?.workflowProgress).toBe('done');
-  await before.later.set({ name: NAME, properties: { 'cakes/topping': null } });
-  expect(await before.show()).toMatchObject({ workflowProgress: 'in review', needs: ['Needs a choice for Topping'] });
-});
-
-test('an approval counts by the rules of its time, and the next one by those of today', async () => {
-  const { show, found, approve } = await finishedBefore(
-    typeWith({ by: ['person'], open_results: 'block' }),
-    typeWith({ by: ['person', 'agent'], open_results: 'allowed' }),
-    async (base) => {
-      await base.found('taste', 'open');
-      await base.approve('Good enough', 'agent');
-    },
+  const tagged = await finishedBefore(
+    { validations: [taste, forSmall] },
+    { first: { validations: [taste, forSmall] }, properties: { tags: null } },
   );
-  expect(await show()).toMatchObject({ workflowProgress: 'done', needs: [] });
+  await tagged.later.set({ name: NAME, properties: { tags: ['cakes/small'] } });
+  expect(await tagged.show()).toMatchObject({ workflowProgress: 'changed', needs: ['Needs Look'] });
+  expect((await tagged.show())?.since).toMatchObject({ files: false, steps: [], properties: ['tags'], results: [] });
 
-  await found('taste', 'open', 'Too sweet?');
-  expect(await show()).toMatchObject({ workflowProgress: 'in review', needs: ['Taste is still open'] });
-  await expect(approve('Fine', 'agent')).rejects.toThrow('must be by person');
-  await expect(approve('Fine')).rejects.toThrow('Taste is still open');
+  const first = { properties: [topping], stages: topped };
+  const creamy = await finishedBefore(first, { first, properties: { 'cakes/topping': 'cream' } });
+  expect((await creamy.show())?.workflowProgress).toBe('done');
+  await creamy.later.set({ name: NAME, properties: { 'cakes/topping': null } });
+  expect(await creamy.show()).toMatchObject({ workflowProgress: 'changed', needs: ['Needs a choice for Topping'] });
+  await creamy.later.set({ name: NAME, properties: { 'cakes/topping': 'cream' } });
+  expect((await creamy.show())?.workflowProgress).toBe('done');
 });
 
-test('a step that was moved to done stays so when its stage needs an approval, until it gets other files', async () => {
-  const byHand = { stages: [{ ...bake, approval: null }, pack], validations: [] };
-  const { root, later, show } = await finishedBefore({ validations: [] }, byHand, ({ finish }) => finish());
-  expect((await show())?.workflowProgress).toBe('done');
-  put(root, 'art/lantern-0/more.txt', 'Sugar');
-  await later.handIn({ name: NAME, part: 'base', stage: 'bake', files: ['art/lantern-0/more.txt'], by: 'ann' });
-  expect((await show())?.workflowProgress).toBe('in review');
+test('a reviewer who sees that nothing changed for it sets a step to Done again', async () => {
+  const { root, asking, end } = bakery();
+  ends.push(end);
+  const working = new Working(asking);
+  put(root, 'art/lantern-0/base.txt', 'Flour');
+  await working.finish(BASE, ['base.txt']);
+  await working.finish({ name: NAME, part: 'top' }, ['top.txt']);
+  const whole = { name: NAME, stage: 'bake' };
+  await working.finish(whole, ['idea.txt']);
+  put(root, 'art/lantern-0/base.txt', 'Rye');
+  await working.finish(BASE, ['base.txt']);
+  expect((await working.step(NAME, 'bake'))?.workflowProgress).toBe('changed');
+  await working.review(whole, await working.revision(NAME, 'bake'));
+  expect((await working.step(NAME, 'bake'))?.workflowProgress).toBe('done');
 });
-
-test.each([
-  ['', true, []],
-  [' that is optional', false, []],
-  [' after an approval', true, ['approve']],
-] as const)('a move to done counts no longer once somebody asked for changes%s', async (_, required, first) => {
-  const byHand = { stages: [{ ...bake, approval: null }, pack], validations: [] };
-  const later = await finishedBefore({ validations: [{ ...look, required }] }, byHand, ({ finish }) => finish());
-  await later.found('look', 'pass');
-  await Promise.all(first.map((how) => later[how]('Good')));
-  expect((await later.show())?.workflowProgress).toBe('done');
-  await later.ask();
-  await later.found('look', 'pass', 'Tried again');
-  expect((await later.show())?.workflowProgress).toBe('in review');
-  await later.approve('Better');
-  expect((await later.show())?.workflowProgress).toBe('done');
-});
-
-const about = (stage: string) => ({ name: 'Pie', stage });
 
 /** A pie with nothing but its two stages, which somebody finishes one after the other. */
-function pieOf(root: string, asking: Asking) {
-  const revision = async (stage: string) =>
-    (await asking.show({ name: 'Pie' })).workflow?.steps.find(({ id }) => id === stage)?.revision ?? '';
-  return {
-    show: async () => {
-      const { row, workflow } = await asking.show({ name: 'Pie' });
-      const steps = workflow?.steps.map(({ id, workflowProgress }) => [id, workflowProgress] as const) ?? [];
-      return {
-        status: String(row.status),
-        progress: Object.fromEntries(Object.entries(row.properties))['progress'],
-        ...Object.fromEntries(steps),
-      };
-    },
-    handIn: async (stage: string, words: string) => {
-      put(root, `art/pie/${stage}.txt`, words);
-      await asking.handIn({ ...about(stage), files: [`art/pie/${stage}.txt`], by: 'ann' });
-    },
-    approve: async (stage: string) =>
-      asking.review({
-        ...about(stage),
-        revision: await revision(stage),
-        verdict: 'approved',
-        finding: 'Good',
-        by: 'Theo',
-        userType: 'person',
-      }),
-    move: (stage: string, status: string) => asking.move({ ...about(stage), status, by: 'ann' }),
-    plan: () => asking.plan(about('pack')),
-    unplan: () => asking.unplan(about('pack')),
-  };
-}
-
-async function pieBefore(says: object) {
-  const { root, asking, end } = bakery(saying(says));
+async function pieBefore() {
+  const { root, asking, end } = bakery();
   ends.push(end);
   await asking.add({ name: 'Pie', type: 'asset', assetType: 'cake', folder: 'art/pie' });
-  return { root, ...pieOf(root, asking) };
+  const finish = (by: Asking, stage: string, words: string) => {
+    put(root, `art/pie/${stage}.txt`, words);
+    return new Working(by).finish({ name: 'Pie', stage }, [`art/pie/${stage}.txt`]);
+  };
+  return { root, asking, finish };
 }
 
 const ship = { ...pack, id: 'ship', name: 'Ship' };
 const shipped = { stages: [bake, pack, ship], types: [{ ...cake, stages: ['bake', 'pack', 'ship'] }] };
 
 test('a stage that its type got since keeps nothing finished open, until the files change', async () => {
-  const { root, handIn, approve } = await pieBefore({});
-  await handIn('bake', 'Apples');
-  await approve('bake');
-  const later = pieOf(root, elsewhere(root, shipped));
-  expect(await later.show()).toMatchObject({ status: 'done', progress: 1, bake: 'done', ship: 'to do' });
-  await later.handIn('bake', 'Pears');
-  await later.approve('bake');
-  expect(await later.show()).toMatchObject({ status: 'in progress', bake: 'done', ship: 'to do' });
+  const { root, asking, finish } = await pieBefore();
+  await finish(asking, 'bake', 'Apples');
+  const later = elsewhere(root, shipped);
+  const progress = () => new Working(later).progress('Pie');
+  expect(await progress()).toEqual(['done', 'bake: done', 'ship: to do']);
+  await finish(later, 'bake', 'Pears');
+  expect(await progress()).toEqual(['in progress', 'bake: done', 'ship: to do']);
 });
 
 test('a stage that its type got since is still to do when a stage goes that nobody finished', async () => {
-  const { root, handIn, approve, plan } = await pieBefore({});
-  await plan();
-  await handIn('bake', 'Apples');
-  await approve('bake');
-  const later = pieOf(root, elsewhere(root, shipped));
-  expect(await later.show()).toMatchObject({ status: 'in progress', bake: 'done' });
-  await later.unplan();
-  expect(await later.show()).toMatchObject({ status: 'in progress', bake: 'done', ship: 'to do' });
-  await later.handIn('ship', 'A van');
-  await later.approve('ship');
-  expect(await later.show()).toMatchObject({ status: 'done', ship: 'done' });
-});
-
-test('a step that was moved to done has changed with an earlier stage once its stage needs an approval', async () => {
-  const { root, handIn, approve, move, show } = await pieBefore({ stages: [bake, { ...pack, approval: null }] });
-  await handIn('bake', 'Apples');
-  await approve('bake');
-  await handIn('pack', 'A box');
-  await move('pack', 'done');
-  expect(await pieOf(root, elsewhere(root, {})).show()).toMatchObject({ status: 'done', pack: 'done' });
-
-  await handIn('bake', 'Pears');
-  await approve('bake');
-  expect(await show()).toMatchObject({ status: 'done', pack: 'done' });
-  const later = pieOf(root, elsewhere(root, {}));
-  expect(await later.show()).toMatchObject({ status: 'in review', pack: 'changed' });
-  await later.approve('pack');
-  expect(await later.show()).toMatchObject({ status: 'done', pack: 'done' });
-});
-
-test('an approval counts no longer once somebody moved its step back', async () => {
-  const { root, handIn, approve } = await pieBefore({});
-  await handIn('bake', 'Apples');
-  await approve('bake');
-  await pieOf(root, elsewhere(root, { stages: [{ ...bake, approval: null }, pack], validations: [] })).move(
-    'bake',
-    'to do',
-  );
-  const later = pieOf(root, elsewhere(root, {}));
-  expect(await later.show()).toMatchObject({ bake: 'in review' });
-  await later.approve('bake');
-  expect(await later.show()).toMatchObject({ bake: 'done' });
+  const { root, asking, finish } = await pieBefore();
+  await asking.plan({ name: 'Pie', stage: 'pack' });
+  await finish(asking, 'bake', 'Apples');
+  const later = elsewhere(root, shipped);
+  const progress = () => new Working(later).progress('Pie');
+  expect(await progress()).toEqual(['in progress', 'bake: done', 'pack: to do', 'ship: waiting']);
+  await later.unplan({ name: 'Pie', stage: 'pack' });
+  expect(await progress()).toEqual(['in progress', 'bake: done', 'ship: to do']);
+  await finish(later, 'ship', 'A van');
+  expect(await progress()).toEqual(['done', 'bake: done', 'ship: done']);
 });

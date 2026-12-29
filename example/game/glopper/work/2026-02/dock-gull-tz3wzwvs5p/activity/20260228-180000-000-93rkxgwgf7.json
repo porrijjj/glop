@@ -1,0 +1,23 @@
+{
+  "format": 4,
+  "what": "attached",
+  "who": {
+    "user": "b2vvq95zqz",
+    "info": {
+      "agent-harness": "Dockhand",
+      "agent-model": "Tern 4",
+      "agent-effort": "Medium"
+    }
+  },
+  "step": "sketch",
+  "files": [
+    {
+      "path": "sketch/gull.png",
+      "name": "Drawing"
+    },
+    {
+      "path": "sketch/flap.gif",
+      "name": "Flap loop"
+    }
+  ]
+}

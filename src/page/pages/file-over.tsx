@@ -18,7 +18,7 @@ interface Props {
 
 export function FileOver({ link, before, title }: Props) {
   const { data, error } = useFile(link, true);
-  const { name, beside, under, tools } = useOfStep(data);
+  const { name, beside, under } = useOfStep(data) ?? {};
   const place = placeOver(link);
   const kept = useKept(place);
   const [above, setAbove] = useState<Element | null>(null);
@@ -37,7 +37,7 @@ export function FileOver({ link, before, title }: Props) {
         )}
       </PopupTitle>
       {data && !error ? (
-        <FileIn place={place} known={data} {...{ kept, above, tools }} />
+        <FileIn place={place} known={data} {...{ kept, above }} />
       ) : (
         <NoAnswer gone={error !== null && 'file'} isPicture />
       )}

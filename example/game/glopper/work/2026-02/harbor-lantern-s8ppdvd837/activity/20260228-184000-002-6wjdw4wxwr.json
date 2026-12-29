@@ -1,6 +1,6 @@
 {
-  "format": 3,
-  "what": "reviewed",
+  "format": 4,
+  "what": "moved",
   "who": {
     "user": "8mnn4v2jsp",
     "info": {
@@ -9,13 +9,21 @@
     }
   },
   "step": "build",
-  "hand_in": "sf3xzzsmkg",
-  "built_on": {
-    "sketch": "ck3n7fgj76"
+  "to": "done",
+  "note": "Primary volumes match. Move on to Carve.",
+  "given": {
+    "files": "6192d4fae4709a5a9201e5309f94a857cebe6f2850d43217e18561edddf24967",
+    "earlier": {
+      "sketch": "e1dc96ad12d3eadeaa83a1402aeb8a205be876280d47e08d1aff863b11cf1df1"
+    }
   },
-  "finding": "Primary volumes match. Move on to Carve.",
-  "revision": "b9c4cda2df5f30f576395182434825581af534158ba60e333baabd3fba42a0a5",
-  "verdict": "approved",
+  "required": {
+    "review": true,
+    "validations": [
+      "outline",
+      "turn"
+    ]
+  },
   "user_type": "agent",
   "results": [
     "7tzdsd5s2c",

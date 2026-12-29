@@ -39,7 +39,7 @@ export function coverAmong(
   return page;
 }
 
-/** Of its furthest stage, the whole record before its parts, and what somebody works on before what was handed in. */
+/** Of its furthest stage, the whole record before its parts, and never one that only supports the others. */
 export function coverOfStaged({ now }: Standing, folder: string | undefined, by: Choosing): CoverFile | undefined {
   if (!now || folder === undefined) return undefined;
   const order = now.whole.stages.map(({ id }) => id);
@@ -47,8 +47,11 @@ export function coverOfStaged({ now }: Standing, folder: string | undefined, by:
     (a, b) =>
       order.indexOf(b.stage) - order.indexOf(a.stage) || Number(a.part !== undefined) - Number(b.part !== undefined),
   );
-  const files = steps.flatMap(({ live = [], files: handedIn = [] }) => live.map(asFile).concat(handedIn));
-  return coverAmong(files, folder, by);
+  return coverAmong(
+    steps.flatMap(({ files = [] }) => files),
+    folder,
+    by,
+  );
 }
 
 /** The newest that somebody showed in a comment, before those of the task itself. */

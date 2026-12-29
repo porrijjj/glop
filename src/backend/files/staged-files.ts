@@ -9,7 +9,7 @@ import { formerly, MARKER } from './places.ts';
 import type { SavedStaged } from './read.ts';
 import { NotSaved } from './write.ts';
 
-/** These are how Glopper itself knows a record with stages, so nobody hands them in. */
+/** These are how Glopper itself knows a record with stages, so nobody attaches them. */
 const OWN = new Set([MARKER, ATTRIBUTES]);
 
 /** Where the files of a record are, with the last `/`. */
@@ -49,6 +49,23 @@ export function listedWithStaged(
   const path = pathIn(saved, place, all.root);
   return { path, sha256: all.fingerprint(join(all.root, folderOf(saved) + path)) };
 }
+
+/** These files of a record with what is in them right now. */
+export const printed = <Of extends { readonly path: string }>(
+  saved: SavedStaged,
+  files: readonly Of[],
+  { root, fingerprint }: Change,
+): (Of & { readonly sha256: string })[] =>
+  files.map((file) => ({ ...file, sha256: fingerprint(join(root, folderOf(saved) + file.path)) }));
+
+/** What is in these files right now, by the path of each. Nobody knows it of one that is gone, and of a link. */
+export const contentsOf = (saved: SavedStaged, places: readonly string[], all: Change): Record<string, string> => {
+  if (saved.folder === undefined) return {};
+  const files = places.flatMap((path) =>
+    isAddress(path) || !hasFile(all.root, folderOf(saved) + path) ? [] : { path },
+  );
+  return Object.fromEntries(printed(saved, files, all).map(({ path, sha256 }) => [path, sha256]));
+};
 
 /** A file that lies in the folder of the record, as it is now. None for one from anywhere else. */
 export function ownFile(
