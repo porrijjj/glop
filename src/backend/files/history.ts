@@ -101,6 +101,12 @@ function madeOf({ attached, asked, moves }: StepNow): Made {
   };
 }
 
+/** Whoever last set it to In review, if anybody ever did. */
+function askedLast({ moves }: StepNow): Who | undefined {
+  const who = moves.findLast(({ event }) => event.to === 'in review')?.event.who;
+  return who && whoOf(who);
+}
+
 export class History {
   readonly #steps = new Map<string, StepNow>();
   canceled: Event<'canceled'> | undefined;
@@ -169,6 +175,8 @@ export class History {
     if (who) {
       now.named = undefined;
       if (event.user_type) now.last.review = whoOf(who);
+      // Whoever reopens it doesn't take it from whoever asked for a review of it, just as when it needs changes
+      else if (to === 'in progress') now.last.make = askedLast(now) ?? whoOf(who);
       else if (to !== 'to do') now.last.make = whoOf(who);
     }
     if (to === 'done') this.had = event.stages;

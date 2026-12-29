@@ -41,7 +41,7 @@ Do not change the files while the step is In review, or nobody can set it to Don
 
 Never copy an asset's folder to continue somewhere else. Glopper does not know about the copy, so nobody sees it or can review it.
 
-- **A new version of this asset:** set the stage to In progress with `glopper move NAME in-progress --stage STAGE`, even when it is Done. Earlier files, reviews, and results stay in Activity.
+- **A new version of this asset:** set the stage to In progress with `glopper move NAME in-progress --stage STAGE`, even when it is Done. If someone else last set it to In review, add `--assignee USER` with your own name, or the step goes to them. Earlier files, reviews, and results stay in Activity.
 - **Trying something out:** `glopper fork NAME STAGE FOLDER` creates a separate copy in a new folder (omit `FOLDER` for non-asset types). It keeps every stage before `STAGE`, which must be Done, and diverges from there. The original stays unchanged, and you can compare the two side by side.
 
 When the files of a Done stage or an earlier stage change, the stage shows as Changed and needs another review. Some stages depend only on the stage directly before them, so changes further back do not mark them Changed.
