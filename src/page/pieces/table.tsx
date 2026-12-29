@@ -29,7 +29,10 @@ interface TableProps {
   children: ReactNode;
 }
 
+/** Every column but the name and the longer texts takes a share of what is left. Without one of those, the last takes it all. */
 const widthOf = ({ reads }: Column, i: number, all: readonly Column[]) => {
+  if (i === all.length - 1 && all.slice(1).every((column) => column.reads === true))
+    return i === 0 ? 'var(--column-name-last)' : 'var(--column-text-last)';
   if (i === 0)
     return all.some((column) => column.reads === true) ? 'var(--column-name-beside-text)' : 'var(--column-name)';
   return reads === true ? 'var(--column-text)' : 'var(--column)';
@@ -166,7 +169,7 @@ export function TableRow({ name, href, at, depth, fold, picture, marks, count = 
         <div
           key={id}
           role="cell"
-          className={`row-cell py-2 text-firm tabular-nums ${reads ? 'pr-4 last:pr-side' : 'pr-2'}`}
+          className={`row-cell py-2 text-firm tabular-nums ${reads ? 'row-reads pr-4 last:pr-side' : 'pr-2'}`}
         >
           {i === 0 && <a href={href} aria-hidden tabIndex={-1} className="row-rest" />}
           <span className={`lets-through ${reads ? '' : 'cut-short holds-ring block'}`}>{value}</span>

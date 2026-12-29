@@ -527,6 +527,8 @@
   --column-name-beside-text: minmax(max-content, 21%);
   --column: minmax(max-content, auto);
   --column-text: minmax(var(--spacing-text-least), var(--spacing-column));
+  --column-name-last: minmax(max-content, 1fr);
+  --column-text-last: minmax(var(--spacing-text-least), 1fr);
   display: grid;
   & div:not([role='row'] *) {
     display: grid;
@@ -566,6 +568,10 @@
 @utility row-cell {
   width: 0;
   min-width: 100%;
+}
+/* Its words stay as wide as one can read well, also where its column is wider. */
+@utility row-reads {
+  min-width: min(100%, var(--spacing-column));
 }
 @utility row-name {
   position: sticky;
