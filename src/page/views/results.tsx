@@ -24,7 +24,8 @@ export const outcomes: Record<Seen['outcome'], Tone & { name: string }> = {
   fail: { name: 'Fail', tone: 'red' },
   open: { name: 'Open', tone: 'amber' },
 };
-export const OVERRIDDEN: Tone & { name: string } = { name: 'Overridden', tone: 'plain' };
+/** Nobody has to do anything about it any more, just as with a pass. */
+export const OVERRIDDEN: Tone & { name: string } = { name: 'Overridden', tone: 'green' };
 
 const NOTHING: Overridden = [];
 
