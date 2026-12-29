@@ -29,7 +29,7 @@ function namedIn(types: readonly FileType[], root: string, place: string): reado
   try {
     return measureWith(code, contentOf(file, fstatSync(file).size))?.names ?? [];
   } catch (error) {
-    stumbled(type, place, error); // nobody is kept from handing in by that
+    stumbled(type, place, error); // nobody is kept from attaching it by that
     return [];
   } finally {
     closeSync(file);
