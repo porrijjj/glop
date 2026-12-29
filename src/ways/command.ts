@@ -29,7 +29,7 @@ async function answerFor(argv: readonly string[], terminal: Terminal, finds: Fin
   if (own) return own.does({ ...given(first, own.call, rest, terminal), terminal, finds });
   const [name, call] = callNamed(first);
   const { around, elsewhere, ...asks } = given(name, call, rest, terminal);
-  const here = hereFor(around, finds, terminal.home);
+  const here = hereFor(around, finds, terminal);
   try {
     const answer = await answered(here, name, asks);
     if (elsewhere === undefined || asks.isJson) return answer;

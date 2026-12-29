@@ -57,7 +57,7 @@ function installedNow({ extension, why, folder, from, isNew }: Installing): stri
 /** Only the project does without it. */
 async function leaving({ terminal, finds, around }: Typed, extension: string): Promise<string> {
   const project = needed(around);
-  const here = hereFor(project, finds, terminal.home);
+  const here = hereFor(project, finds, terminal);
   try {
     await leave(here, project, extension);
     return `Removed ${extension} from this project. It remains installed on this computer`;
@@ -76,7 +76,7 @@ export const extensions: Readonly<Record<string, Own>> = {
       gives: z.null(),
     }),
     does: async ({ terminal, finds, around, takes }) => {
-      const here = hereFor(around, finds, terminal.home);
+      const here = hereFor(around, finds, terminal);
       try {
         const { address: said, replace: replaces = false } = address.parse(takes);
         const { installed, known, missing } = await install(here, around, { said, replaces }, terminal);

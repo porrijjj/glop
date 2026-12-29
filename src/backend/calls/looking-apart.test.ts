@@ -139,3 +139,30 @@ test('a change waits for the look that goes on after something was lost, and nee
   expect(known).toContain('Rye');
   await look;
 });
+
+test('a command waits until a Glopper that lost something has looked at everything, and never looks beside it', async () => {
+  const { root, here } = opened((folder) =>
+    program(
+      folder,
+      `import { parentPort } from 'node:worker_threads';
+      const say = parentPort.postMessage.bind(parentPort);
+      let hasLost = false;
+      parentPort.postMessage = (said) => {
+        if ('looked' in said && !hasLost) say({ heard: new Map(), isLost: true });
+        hasLost ||= 'looked' in said;
+        say(said);
+      };
+      await import(${JSON.stringify(`file:///${THREAD.replaceAll('\\', '/')}`)});`,
+    ),
+  );
+  await here.look('bakery');
+  fill(root, add('Rye'));
+  const command = new Here([{ id: 'bakery', folder: root }], INSTALLED, root, {
+    thread: program(`${root}/.glopper`, 'process.exit(1);'), // so its own look would fail
+    asksOther: here.known,
+  });
+  onTestFinished(() => {
+    command.close();
+  });
+  expect(await command.ask('bakery', names)).toContain('Rye');
+});

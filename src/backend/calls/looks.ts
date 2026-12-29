@@ -31,7 +31,8 @@ export interface Saving {
 
 /**
  * Asks another Glopper that has the project in this folder open for what it knows, once it has taken in everything until now.
- * None when there is none, or it isn't sure.
+ * That can be a look at everything, also the first one, so nobody else begins one beside it. None when there is none, or it
+ * isn't sure.
  */
 export type AsksOther = (folder: string) => Promise<Looked | undefined>;
 
@@ -57,8 +58,7 @@ export class Looks {
 
   /** Spares a look at everything when another Glopper has kept the same cache up to date. */
   async #fromOther({ project, folder }: Open): Promise<Looked | undefined> {
-    if (!this.#asksOther || project.isNew()) return undefined;
-    const known = await this.#asksOther(folder);
+    const known = await this.#asksOther?.(folder);
     return known && project.isSince(known.version) && !project.isOtherInstalled() ? known : undefined;
   }
 

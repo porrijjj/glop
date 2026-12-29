@@ -28,7 +28,7 @@ export const validate: Own = {
     gives: z.null(),
   }),
   does: async ({ terminal, finds, project = '', isUnnamed, takes: typed }) => {
-    const here = hereFor(project, finds, terminal.home);
+    const here = hereFor(project, finds, terminal);
     try {
       const { ran, shown } = await decide(here, takes.parse(typed), terminal);
       const text = validateText(shown, await aroundIn(here, project, { isUnnamed, takes: {} }), ran).join('\n');

@@ -207,22 +207,22 @@ export class Kept {
     }
   }
 
-  /**
-   * Takes in what anybody changed until now, for whoever wants to change something. That takes a moment where the system says
-   * what it was. Otherwise it waits for the look at everything that goes on right now, which can be all that was missing, or
-   * looks itself.
-   */
+  /** Takes in what anybody changed until now, for whoever wants to change something. */
   upToDate = (id: string): Promise<void> =>
     this.#uses.during(id, async () => {
-      if (await this.#named(id)) return;
-      const going = this.#looks.get(id);
-      if (going) {
-        await going.catch(() => {}); // whoever wanted it hears why
-        if (await this.#named(id)) return;
-      }
-      // One that somebody began since then has seen all of it too
-      await (this.#looks.get(id) ?? this.#lookOnce(id));
+      if (!(await this.#named(id))) await this.#lookedAt(id);
     });
+
+  /** Waits for the look at everything that goes on right now, which can be all that was missing, or looks itself. */
+  async #lookedAt(id: string): Promise<void> {
+    const going = this.#looks.get(id);
+    if (going) {
+      await going.catch(() => {}); // whoever wanted it hears why
+      if (await this.#named(id)) return;
+    }
+    // One that somebody began since then has seen all of it too
+    await (this.#looks.get(id) ?? this.#lookOnce(id));
+  }
 
   /** Whether what the system named was enough. When something is wrong, a look at everything says what. */
   async #named(id: string): Promise<boolean> {
@@ -243,13 +243,21 @@ export class Kept {
 
   /**
    * What is known of the project in a folder, once everything that changed until now is taken in. None when it isn't open here,
-   * or only a look at everything can tell.
+   * or nobody can be sure.
    */
   known: AsksOther = async (folder) => {
     const id = this.#folders.at(folder);
-    const isOpen = id !== undefined && this.#open.has(id);
-    return isOpen && (await this.#uses.during(id, () => this.#named(id))) ? this.#seen.known(id) : undefined;
+    const isHere = id !== undefined && (this.#open.has(id) || this.#looks.has(id));
+    return isHere && (await this.#uses.during(id, () => this.#isSure(id))) ? this.#seen.known(id) : undefined;
   };
+
+  /** Waits for a look at everything when only that can tell, as a change does, and then asks once more. */
+  async #isSure(id: string): Promise<boolean> {
+    if (await this.#named(id)) return true;
+    if (this.#open.has(id) && !this.#dueOf(id).isHearing) return false; // no look makes it sure then
+    await this.#lookedAt(id).catch(() => {}); // whoever asks looks itself then, and hears why
+    return this.#named(id);
+  }
 
   save<Of>(open: Open, work: Work<Of>, fingerprints?: Saving['fingerprints']): Promise<Saved<Of>> {
     const { id } = open.project;
