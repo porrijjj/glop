@@ -2,7 +2,7 @@
 import type { AnyCall, Given, InProject, Taken } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import type { Around } from './around.ts';
-import { archivedText, commentText, describedText, recordText, secondText } from './changed.ts';
+import { archivedText, commentText, describedText, recordText, secondText, settledText } from './changed.ts';
 import { fileText } from './file.ts';
 import { findText } from './find.ts';
 import { addPartText, planText, removePartText, setPartText, unplanText } from './parts.ts';
@@ -68,15 +68,15 @@ export const says: { readonly [Name in keyof All]: Text<All[Name]> | null } = {
   result: resultText,
   comment: commentText,
   reply: commentText,
-  resolve: commentText,
-  reopen: commentText,
+  resolve: settledText,
+  reopen: settledText,
   editComment: commentText,
-  deleteComment: (answer, around) => commentText(answer, around, {}),
-  answer: (answer, around, { text }) => commentText(answer, around, text === undefined ? {} : { text }),
-  deleteAnswer: (answer, around) => commentText(answer, around, {}),
-  closeQuestion: (answer, around) => commentText(answer, around, {}),
-  react: (answer, around) => commentText(answer, around, {}),
-  deleteReaction: (answer, around) => commentText(answer, around, {}),
+  deleteComment: (answer, around) => settledText(answer, around),
+  answer: settledText,
+  deleteAnswer: (answer, around) => settledText(answer, around),
+  closeQuestion: (answer, around) => settledText(answer, around),
+  react: (answer, around) => settledText(answer, around),
+  deleteReaction: (answer, around) => settledText(answer, around),
   drafts: null, // only the page has a place to write them
   keepDraft: null,
   watch: null, // the page needs it, and a command is over once it has answered

@@ -72,9 +72,18 @@ export const secondText = (changed: Given<(typeof calls.fork)['gives']>, around:
   ...leftOutText(changed),
 ];
 
+/** For whoever wanted something that was so already. */
+const SO_ALREADY = 'Nothing changed: it was already like this.';
+
 /** The comment as it is now, with its replies. */
 export const commentText = (
   { comment }: Given<(typeof calls.comment)['gives']>,
   { project }: Around,
   { text }: { readonly text?: string | undefined },
 ): string[] => [...commentLines(comment, new Words(project, {})), ...adviceOn(text)];
+
+export const settledText = (
+  settled: Given<(typeof calls.resolve)['gives']>,
+  around: Around,
+  said: { readonly text?: string | undefined } = {},
+): string[] => [...commentText(settled, around, said), ...(settled.isNew ? [] : [SO_ALREADY])];

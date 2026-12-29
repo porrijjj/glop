@@ -7,7 +7,7 @@ import { commentsOf } from '#backend/files/now.ts';
 import { calledOf } from '#backend/files/who.ts';
 import type { calls } from '#calls/list.ts';
 import { changeable } from './changeable.ts';
-import { shownComment } from './shown-comment.ts';
+import { settledComment, shownComment } from './shown-comment.ts';
 import { signedBy } from './signed.ts';
 
 type Takes = Parameters<Changes<typeof calls.deleteComment>>[1];
@@ -18,16 +18,17 @@ function ownSaid(now: Before, takes: Takes) {
   const { record, saved } = changeable(now, name);
   const one = commentsOf(saved).find((comment) => comment.id === id);
   if (!one) throw new Refused(`${saved.text.name} has no comment ${id}`);
-  if (one.deleted) throw new Refused(`Comment ${id} was deleted`);
   const who = signedBy(now, takes);
   if (one.who?.by !== calledOf(who))
     throw new Refused(`Comment ${id} belongs to another user. You can only edit or delete your own comments`);
-  if ((one.text ?? one.files) === undefined) throw new Refused(`Comment ${id} has no text or files to edit or delete`);
+  if (!one.deleted && (one.text ?? one.files) === undefined)
+    throw new Refused(`Comment ${id} has no text or files to edit or delete`);
   return { saved, one, event: { who, comment: id }, shown: shownComment(record.id, one.answers ?? id) };
 }
 
 export const editComment: Changes<typeof calls.editComment> = (now, takes, all) => {
   const { saved, one, event, shown } = ownSaid(now, takes);
+  if (one.deleted) throw new Refused(`Comment ${one.id} was deleted`);
   const { text: words, draft } = takes;
   const text = words.trim() === '' ? undefined : words;
   if (text === one.text) return shown;
@@ -45,7 +46,7 @@ export const editComment: Changes<typeof calls.editComment> = (now, takes, all) 
 };
 
 export const deleteComment: Changes<typeof calls.deleteComment> = (now, takes, all) => {
-  const { saved, event, shown } = ownSaid(now, takes);
-  all.happened(saved.place, { what: 'comment deleted', ...event });
-  return shown;
+  const { saved, one, event, shown } = ownSaid(now, takes);
+  if (!one.deleted) all.happened(saved.place, { what: 'comment deleted', ...event });
+  return settledComment(shown, all);
 };

@@ -95,7 +95,8 @@ test('the page adds a library only as somebody has seen it, and takes off only o
   expect(trusted()).toEqual(before);
   expect(await add(now.seen)).toMatchObject({ isAdded: true });
   expect(trusted()).toContain(other);
-  await expect(doing('removeLibrary')(here, { library: other })).rejects.toThrow('is not in your libraries');
+  await doing('removeLibrary')(here, { library: other }); // an address isn't its ID
+  expect(trusted()).toContain(other);
   await doing('removeLibrary')(here, { library: 'strangers/library' });
   expect(trusted()).toEqual(before);
 });

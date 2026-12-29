@@ -6,7 +6,7 @@ import { calledOf } from '#backend/files/who.ts';
 import { asEmoji, emojiIn } from '#backend/rules/reactions.ts';
 import type { calls } from '#calls/list.ts';
 import { changeable } from './changeable.ts';
-import { shownComment } from './shown-comment.ts';
+import { settledComment, shownComment } from './shown-comment.ts';
 import { signedBy } from './signed.ts';
 
 type Takes = Parameters<Changes<typeof calls.react>>[1];
@@ -34,14 +34,13 @@ export const react: Changes<typeof calls.react> = (now, takes, all) => {
   const { saved, one, has, event, shown } = reacting(now, takes, emoji);
   if ((one.text ?? one.files) === undefined) throw new Refused(`Comment ${one.id} has no text or files to react to`);
   if (!has) all.happened(saved.place, { what: 'reacted', ...event });
-  return shown;
+  return settledComment(shown, all);
 };
 
 /** Also one that only a newer Glopper knows as an emoji. */
 export const deleteReaction: Changes<typeof calls.deleteReaction> = (now, takes, all) => {
   const emoji = asEmoji(takes.emoji.trim());
-  const { saved, one, has, event, shown } = reacting(now, takes, emoji);
-  if (!has) throw new Refused(`You have not reacted to comment ${one.id} with ${emoji}`);
-  all.happened(saved.place, { what: 'reaction deleted', ...event });
-  return shown;
+  const { saved, has, event, shown } = reacting(now, takes, emoji);
+  if (has) all.happened(saved.place, { what: 'reaction deleted', ...event });
+  return settledComment(shown, all);
 };

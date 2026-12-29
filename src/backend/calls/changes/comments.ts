@@ -6,6 +6,7 @@ import { commentsOf } from '#backend/files/now.ts';
 import { threadsOf } from '#backend/rules/comments.ts';
 import type { calls } from '#calls/list.ts';
 import { commentedFile } from './commented.ts';
+import type { Named } from './changeable.ts';
 import { type Said, say } from './say.ts';
 
 export const comment: Changes<typeof calls.comment> = (now, takes, all) =>
@@ -13,14 +14,19 @@ export const comment: Changes<typeof calls.comment> = (now, takes, all) =>
     ...(takes.on && { file: commentedFile(now, record, takes.on) }),
   }));
 
+export type Answers = Said & { readonly comment: string };
+
+export const threadIn = ({ saved }: Named, id: string) =>
+  threadsOf(commentsOf(saved)).find(({ comment: { id: one } }) => one === id);
+
 /** `resolved` is what this makes of the comment, if anything. */
-const answer =
+export const answer =
   (resolved?: boolean) =>
-  (now: Before, takes: Said & { readonly comment: string }, all: Change): ReturnType<typeof say> => {
+  (now: Before, takes: Answers, all: Change): ReturnType<typeof say> => {
     const { comment: answers } = takes;
-    return say(now, takes, all, { answers, ...(resolved !== undefined && { resolved }) }, ({ saved }) => {
-      const thread = threadsOf(commentsOf(saved)).find((one) => one.comment.id === answers);
-      if (!thread) throw new Refused(`${saved.text.name} has no comment ${answers}`);
+    return say(now, takes, all, { answers, ...(resolved !== undefined && { resolved }) }, (one) => {
+      const thread = threadIn(one, answers);
+      if (!thread) throw new Refused(`${one.saved.text.name} has no comment ${answers}`);
       if (thread.comment.deleted) throw new Refused(`Comment ${answers} was deleted`);
       if (thread.resolved === resolved)
         throw new Refused(`Comment ${answers} is already ${resolved ? 'resolved' : 'open'}`);
@@ -31,5 +37,3 @@ const answer =
   };
 
 export const reply: Changes<typeof calls.reply> = answer();
-export const resolve: Changes<typeof calls.resolve> = answer(true);
-export const reopen: Changes<typeof calls.reopen> = answer(false);

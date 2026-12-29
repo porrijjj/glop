@@ -38,7 +38,7 @@ test('anybody can react once with each emoji and take it back, however it is wri
   expect(less.reactions?.map(({ emoji }) => emoji)).toEqual(['👍🏽', '🇯🇵']);
   expect((await asking.show({ name: EGGS })).row.properties).toEqual(before);
   const files = saved();
-  await expect(asking.deleteReaction({ ...one, emoji: '❤', by: 'Theo' })).rejects.toThrow('have not reacted');
+  expect(await asking.deleteReaction({ ...one, emoji: '❤', by: 'Theo' })).toMatchObject({ isNew: false });
   await expect(asking.react({ ...one, emoji: '👍👍', by: 'Theo' })).rejects.toThrow('not a single emoji');
   await expect(asking.react({ ...one, emoji: 'ok', by: 'Theo' })).rejects.toThrow('not a single emoji');
   expect(saved()).toBe(files);
