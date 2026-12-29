@@ -425,7 +425,7 @@ export default function Signals({ record }) {
 
 - **A section with a `page` appears only on records that have one of its `properties`,** so Glopper doesn't load your code just to find nothing to show. Here the project needs a `priority` property with the choices `must` and `nice`.
 - `types` limits it to some types of records: `epic`, `task`, `asset`, `user`, `validation` or `tool`. Leave it out for all of them.
-- `after` or `before` names the section yours stands next to: `problems`, `description`, `open-work`, `work`, `direct-reports`, `mentions`, `properties`, or `activity`, or one from an extension such as `flags/signals`. Without either, yours comes last.
+- `after` or `before` names the section yours stands next to: `problems`, `description`, `open-work`, `guides`, `work`, `direct-reports`, `mentions`, `properties`, or `activity`, or one from an extension such as `flags/signals`. Without either, yours comes last.
 - Your code receives `record`, `files`, and `shown`. `record` has `id`, `name`, and `properties`, and `shown` is passed to widgets from `glopper/page`, such as `RecordLink`.
 - A section can also list records without any code. Leave out `page`, `style` and `properties`, and say what it lists as in a tab of `glopper/pages.json`. `by` names the properties that lead to the record: `"data": "work", "by": ["requested-by"], "types": ["user"]` lists everything that a user asked for.
 - If a project does not have the section's `data` or `properties`, the section is left out without a warning. `glopper extensions` warns only about names that can't work here, not about properties a project might define itself.
