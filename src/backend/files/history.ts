@@ -101,6 +101,12 @@ function madeOf({ attached, asked, moves }: StepNow): Made {
   };
 }
 
+/** What its files were each time somebody set it to Done, with the stages that came after its own then. */
+const finishedOf = ({ moves }: StepNow): NonNullable<Step['finished']> =>
+  moves.flatMap(({ event: { to, given, required } }) =>
+    to === 'done' && given && required ? [{ files: given.files, later: required.later }] : [],
+  );
+
 /** Whoever last set it to In review, if anybody ever did. */
 function askedLast({ moves }: StepNow): Who | undefined {
   const who = moves.findLast(({ event }) => event.to === 'in review')?.event.who;
@@ -197,9 +203,11 @@ export class History {
     if (!now) return {};
     const { moves, results } = now;
     const last = moves.at(-1);
+    const finished = finishedOf(now);
     return {
       ...filesIn(now),
       ...(last && { status: statusFrom(last) }),
+      ...(finished.length > 0 && { finished }),
       ...(results.length > 0 && { results }),
       made: madeOf(now),
     };

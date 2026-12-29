@@ -245,6 +245,8 @@ export interface Step {
   readonly made?: Made;
   /** The last status that somebody set. Without one it is To do. */
   readonly status?: GivenStatus;
+  /** What its files were each time somebody set it to Done, and the stages that came after its own then, oldest first. */
+  readonly finished?: readonly { readonly files: string; readonly later: Ids }[];
   /** Everything that was found, whatever it is about. Of several about the same the last one counts. */
   readonly results?: readonly Result[];
   readonly data?: Data;
