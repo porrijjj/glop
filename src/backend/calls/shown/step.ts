@@ -2,7 +2,7 @@
 import { goneFrom, placeIn } from '#backend/cache/made/on-disk.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { needsOf } from '#backend/rules/notes.ts';
-import type { StepWorkflow } from '#backend/rules/step.ts';
+import { makersIn, type StepWorkflow } from '#backend/rules/step.ts';
 import { toolsFor } from '#backend/rules/validations.ts';
 import { jsonOf } from './results.ts';
 import type { Reviews } from './reviews.ts';
@@ -10,9 +10,9 @@ import type { StagedHere } from './saved.ts';
 import type { Step } from './stages.ts';
 import { foundOf } from './validations.ts';
 
-/** Whoever attached its files, each once. */
-function makersOf({ step: { made } }: StepWorkflow, reviews: Reviews): Step['makers'] {
-  const all = new Map(made?.attached.map((who) => [who.by, who]));
+/** Whoever can't review its files, each once. */
+function makersOf(found: StepWorkflow, reviews: Reviews): Step['makers'] {
+  const all = new Map(makersIn(found).map((who) => [who.by, who]));
   return Array.from(all.values(), (who) => reviews.who(who));
 }
 
@@ -33,9 +33,10 @@ function madeOf(own: StagedHere, key: string, found: StepWorkflow, reviews: Revi
   };
 }
 
-/** What is no longer what somebody set its status for. */
-function changedIn(key: string, found: StepWorkflow, reviews: Reviews): Pick<Step, 'since' | 'edited'> {
-  const { workflowProgress, isLocked, since } = found;
+/** Why its status doesn't count, or what is no longer what somebody set it for. */
+function changedIn(key: string, found: StepWorkflow, reviews: Reviews): Pick<Step, 'since' | 'edited' | 'wrong'> {
+  const { workflowProgress, isLocked, since, wrong } = found;
+  if (workflowProgress === 'in review' && wrong.length > 0) return { wrong: [...wrong] };
   const isEdited = workflowProgress === 'in review' && !isLocked;
   if (!isEdited && workflowProgress !== 'changed') return {};
   const { files, earlier, values } = since;

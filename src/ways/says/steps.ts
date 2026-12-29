@@ -31,12 +31,13 @@ const namesOf = (ids: readonly string[], { workflow, words }: Known) =>
   ids
     .map((id) => {
       const step = workflow.steps.find((one) => one.id === id);
-      return step ? nameOf(step, workflow, words) : id;
+      if (step) return nameOf(step, workflow, words);
+      return id.includes('.') ? 'a removed part' : 'a removed stage';
     })
     .join('; ');
 
 /** The steps it waits for, and what is different since somebody set its status. */
-function othersLines({ waiting, since, edited }: Step, known: Known): string[] {
+function othersLines({ waiting, since, edited, wrong }: Step, known: Known): string[] {
   const { files = false, steps = [], properties = [] } = since ?? {};
   const names = properties.map((id) => known.words.property(id)?.name ?? id);
   return [
@@ -45,6 +46,7 @@ function othersLines({ waiting, since, edited }: Step, known: Known): string[] {
     ...(steps.length > 0 ? [`Changed since Done: ${namesOf(steps, known)}`] : []),
     ...(names.length > 0 ? [`Changed since Done: ${names.join(', ')}`] : []),
     ...(edited ? ['Files changed since it was set to In review. Restore them, or set it to In review again'] : []),
+    ...(wrong ? [`Set to Done, but that does not count: ${wrong.join('; ')}. It needs another review`] : []),
   ];
 }
 

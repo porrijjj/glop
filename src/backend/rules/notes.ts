@@ -41,7 +41,10 @@ const WORDS: Partial<Record<Obstacle, (asked: Asked) => string[]>> = {
   'has no files': () => ['Needs files'],
   'lacks files': ({ gone }) => gone.map((path) => `Missing file ${path}`),
   'needs a choice': ({ found }) => found.unchosen.map(({ property }) => `Needs a choice for ${property.name}`),
-  'has other files': () => ['Files changed since it was set to In review'],
+  // A Done that doesn't count can stand there without anybody ever asking for a review
+  'has other files': ({ found }) => [
+    found.wrong.length > 0 ? 'Set it to In review first' : 'Files changed since it was set to In review',
+  ],
   'needs results': (asked) =>
     unsettled(asked).lacking.map(({ name, evidence }) => `Needs ${name}${evidence ? ', with evidence' : ''}`),
   'has failed': (asked) => unsettled(asked).failed.map(({ name }) => `${name} failed`),

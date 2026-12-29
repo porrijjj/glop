@@ -51,9 +51,9 @@ export function attachText(shown: Given<(typeof calls.attach)['gives']>, around:
     return `${isNew ? 'attached' : 'already attached'}${revision}`;
   });
   const now = shown.workflow?.steps.find(({ id }) => id === shown.step)?.workflowProgress;
-  const isDone = isNew && (now === 'changed' || now === 'done');
+  const isChanged = isNew && now === 'changed';
   const gone = removed.length > 0 ? [`No longer attached: ${removed.join(', ')}`] : [];
-  return [first, ...gone, ...leftOutText(shown), ...(isDone ? [AGAIN] : []), ...others];
+  return [first, ...gone, ...leftOutText(shown), ...(isChanged ? [AGAIN] : []), ...others];
 }
 
 export const detachText = (shown: Given<(typeof calls.detach)['gives']>, around: Around): string[] =>

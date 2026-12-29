@@ -3,9 +3,10 @@ import { type Unchosen, unchosenFor } from './asked.ts';
 import { addressOf, attachedTo, withoutLinks } from './files.ts';
 import { type Difference, differenceOf, type GivenFor, isSame } from './given.ts';
 import { countingProblems } from './counting.ts';
+import { makersOf } from './makers.ts';
 import { progressOf, type WorkflowProgress } from './progress.ts';
 import { revisionOf } from './revision.ts';
-import type { Result, StagedType, StagedWork, Step } from './shapes.ts';
+import type { Result, StagedType, StagedWork, Step, Who } from './shapes.ts';
 import type { User } from './team.ts';
 import { askedAt } from './validations.ts';
 
@@ -33,6 +34,10 @@ export interface StepWorkflow {
 /** Whether a stage needs a review. Anybody can set one without to done. */
 export const hasReview = ({ stages }: Pick<StagedType, 'stages'>, stage: string): boolean =>
   stages.every(({ id, approval }) => id !== stage || approval !== null);
+
+/** Everyone who can't review the files it has now. */
+export const makersIn = ({ step: { made }, given }: Pick<StepWorkflow, 'step' | 'given'>): readonly Who[] =>
+  made ? makersOf(made, given.files) : [];
 
 export const hasFiles = ({ files = [] }: Pick<Step, 'files'>): boolean => files.length > 0;
 export const hasAny = ({ files = [], supporting = [] }: Step) => files.length + supporting.length > 0;
@@ -76,7 +81,9 @@ export function standing(
   const stage = type.stages.find(({ id }) => id === step.stage);
   const since = status?.given ? differenceOf(status.given, given, askedAt(type, step)) : UNKNOWN;
   const isReviewed = hasReview(type, step.stage);
-  const wrong = isReviewed ? countingProblems(team, step) : [];
+  const wrong = isReviewed
+    ? countingProblems(team, step, (id) => type.validations.find((one) => one.id === id)?.name ?? id)
+    : [];
   const workflowProgress = progressOf({
     status: status?.to ?? 'to do',
     hasReview: isReviewed,

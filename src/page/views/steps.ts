@@ -38,7 +38,7 @@ function namesFrom(shown: Shown, { steps, stages, parts }: Workflow, from: Step,
   return ids.map((wanted) => {
     const step = steps.find(({ id }) => id === wanted);
     const at = stages.find(({ id }) => id === step?.stage);
-    if (!step || !at) return wanted;
+    if (!step || !at) return wanted.includes('.') ? 'a removed part' : 'a removed stage';
     const stage = stageIn(shown, at).name;
     const part = parts.find(({ id }) => id === step.part)?.name;
     if (part === undefined || from.part === step.part) return stage;
@@ -57,11 +57,16 @@ export function changedSince(shown: Shown, workflow: Workflow, from: Step): stri
   if (all.length === 0) return undefined;
   return all.length > 1
     ? `Changed since this stage was set to Done: ${all.join(', ')}. Review it again.`
-    : `${all.join('')} changed since this stage was set to Done. Review it again.`;
+    : `${capital(all.join(''))} changed since this stage was set to Done. Review it again.`;
 }
+
+const capital = (words: string) => words.slice(0, 1).toUpperCase() + words.slice(1);
 
 export const EDITED =
   'Files changed since this stage was set to In review. Restore them, or set it to In review again.';
+
+export const notCounted = (why: readonly string[]) =>
+  `This stage was set to Done, but that does not count: ${why.join('; ')}. It needs another review.`;
 
 /** How a validation is decided. The tools of a manual one only help, so they go without saying. */
 export function decidedBy({ method, tools }: Pick<Step['validations'][number], 'method' | 'tools'>): string {

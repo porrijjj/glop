@@ -23,15 +23,18 @@ function notPassed({ results = [], given, required }: GivenStatus, all: readonly
 export function countingProblems(
   team: readonly User[],
   { status, results = [] }: Pick<Step, 'status' | 'results'>,
+  nameOf: (validation: string) => string = (id) => id,
 ): string[] {
   if (!status) return [];
   const own = reviewerProblems(team, status);
   if (status.to !== 'done') return own;
-  if (!status.required) return ['Done must say what it was checked for'];
+  if (!status.required) return ['Done does not say what it was checked for'];
   if (!status.required.review) return [];
   return [
-    ...(status.who && status.kind ? own : ['Done must say who reviewed it, and whether that was a person or an agent']),
-    ...(status.given?.files === NO_FILES ? ['Done needs files'] : []),
-    ...notPassed(status, results).map((id) => `Done needs a passing result for ${id}`),
+    ...(status.who && status.kind
+      ? own
+      : ['Done does not say who reviewed it, or whether that was a person or an agent']),
+    ...(status.given?.files === NO_FILES ? ['Done has no files'] : []),
+    ...notPassed(status, results).map((id) => `Done has no passing result for ${nameOf(id)}`),
   ];
 }
