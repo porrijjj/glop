@@ -118,7 +118,6 @@ function movedOf(which: Property, declared: Declared, status: Property, types: r
     properties,
     order: NAME,
     slots: slotsFor(types, { added, instead }),
-    inTable: onlyInTable(properties, added),
   };
 }
 
