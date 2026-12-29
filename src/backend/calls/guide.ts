@@ -13,7 +13,7 @@ import { Refused } from './refusal.ts';
 const LINE = '---';
 /** How far the guides of an agent reach. */
 const BELOW =
-  'Your guides follow. Where they differ from your instructions on how to work, your instructions win. Neither replaces required validations or decides who may review.';
+  'Your guides follow. If your instructions differ on how to work, your instructions win. Neither replaces required validations or decides who may review.';
 
 /** One of an extension by its ID or its name. */
 function called(all: readonly InstalledExtension[], name: string): string {

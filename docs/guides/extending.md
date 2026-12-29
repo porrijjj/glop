@@ -108,7 +108,7 @@ glopper add legend "The torn banner"
 
 ## Guides
 
-A guide says how to do one kind of work well: in which order, what often goes wrong, and what helps. Write `flags/guides/making.md` in Markdown, and add it to `extension.json`:
+A guide explains how to do one type of work well: in what order, what often goes wrong, and what helps. Write `flags/guides/making.md` in Markdown, and add it to `extension.json`:
 
 ```json
 "guides": [{
@@ -119,8 +119,8 @@ A guide says how to do one kind of work well: in which order, what often goes wr
 
 - `about` says when to read it, so an agent can choose between several.
 - Run `glopper guide flags/making` to read it. Run `glopper install ../flags` again so agents discover it automatically.
-- To give it to an agent on the team, run `glopper set NAME --guides "Make flags"`. That agent then gets it from `glopper guide`, after its own instructions.
-- Keep it short, and start with the text, since its name already stands above it. Put what only some people need into other files beside it.
+- To add a guide to an agent on the team, run `glopper set NAME --guides "Make flags"`. That agent then gets it from `glopper guide`, after its own instructions.
+- Keep it short, and skip a top heading since its name already appears above it. Put details that only some people need into other files beside it.
 - To show all guides of a project in a tab, use `"data": "guides"` in `pages.json`.
 
 ## Tools

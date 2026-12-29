@@ -10,7 +10,7 @@ The player sees most props from across the harbor, so the outline counts more th
 
 - **Build:** Get the big shapes right in plain clay. Stop when the outline matches the drawing.
 - **Carve:** Add only what catches light. Count the triangles before you hand in.
-- **Paint:** Check the colors in morning, noon and dusk light.
+- **Paint:** Inspect the colors in morning, noon, and dusk light.
 
 ## What often goes wrong
 

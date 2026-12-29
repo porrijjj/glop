@@ -114,7 +114,7 @@
   "format": "The number at the top of a saved file that tells Glopper how to read it.",
   "edition": "The project-wide number in project.json that determines which version of Glopper can open the project. It increases whenever any file's format changes.",
   "extension": "A folder that adds to Glopper, such as types, guides or file types.",
-  "guide": "What an agent reads before it does a kind of work, shown by glopper guide. Glopper has its own, and extensions add more. An agent user can have some of those from extensions, which it then reads with its instructions. A guide can lead to other files beside it.",
+  "guide": "What an agent reads before starting a type of work, shown by glopper guide. Glopper includes built-in guides, and extensions can add more. An agent user can be given extension guides, which it then reads alongside its instructions. A guide can reference other files beside it.",
   "program": "Something that a tool of an extension starts and that Glopper gets for it, in the exact version the extension names. Extensions that name the same one share it.",
   "file type": "A file format Glopper can display, such as an image or video. Added by an extension along with its file extensions and rendering code.",
   "extension point": "A place in Glopper that extensions can add to, such as file types, views, sections and properties. Each one is a list in extension.json.",
