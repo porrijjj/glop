@@ -32,8 +32,12 @@ const HERE_SMALL: Steps = { ...HERE, seen: LEAVES };
 /** How far the last one in a place got. */
 class Last {
   #phase: Phase = 'quiet';
+  #since = performance.now();
   readonly phase = () => this.#phase;
+  /** For how long it has been in that, so the next one doesn't wait all of it again. */
+  readonly age = () => performance.now() - this.#since;
   readonly keep = (phase: Phase) => {
+    if (phase !== this.#phase) this.#since = performance.now();
     this.#phase = phase;
   };
 }
@@ -41,22 +45,25 @@ const LastContext = createContext<Last | null>(null);
 
 /**
  * Around a place where one `Loading` can follow another, such as that of a file on that of its type. The ring goes on then.
+ * One inside another is the same place.
  */
 export function LoadingPlace({ children }: { children: ReactNode }) {
-  const [last] = useState(() => new Last());
+  const around = use(LastContext);
+  const [own] = useState(() => new Last());
+  const last = around ?? own;
   return <LastContext value={last}>{children}</LastContext>;
 }
 
 function usePhase(loading: boolean, small: boolean) {
-  const last = use(LastContext);
+  const last = small ? null : use(LastContext); // a small one is of something beside the file
   const [phase, setPhase] = useState<Phase>(() => (loading ? (last?.phase() ?? 'quiet') : 'gone'));
   useEffect(() => last?.keep(phase), [last, phase]);
   const steps = loading ? COMING : small ? HERE_SMALL : HERE;
-  const { to, after } = steps[phase] ?? {};
+  const { to, after = 0 } = steps[phase] ?? {};
   useEffect(() => {
-    const timer = to && setTimeout(() => setPhase(to), after);
+    const timer = to && setTimeout(() => setPhase(to), after - (last?.age() ?? 0));
     return () => clearTimeout(timer);
-  }, [to, after]);
+  }, [last, to, after]);
   return phase;
 }
 
