@@ -3,6 +3,7 @@ import { filesBeside } from '#backend/cache/activity/beside.ts';
 import { whoFrom } from '#backend/files/who.ts';
 import { attachedTo } from '#backend/rules/files.ts';
 import { revisionOf } from '#backend/rules/revision.ts';
+import { resultsAbout } from '#backend/rules/step.ts';
 import type { GivenStatus, ListedFile, Result as Saved } from '#backend/rules/shapes.ts';
 import { type Around, type Result, resultOf } from './results.ts';
 import type { StagedHere } from './saved.ts';
@@ -52,9 +53,11 @@ export class Reviews {
     };
   }
 
-  /** What the last reviewer of a step saw. */
+  /** What the last reviewer of a step saw, or would have seen of the files that are In review. */
   seen(key: string): Saved[] {
-    const { results = [], status } = this.#own.history.step(key);
+    const step = this.#own.history.step(key);
+    const { results = [], status } = step;
+    if (status?.to === 'in review' && status.given) return resultsAbout(step, status.given);
     return results.filter(({ id }) => status?.results?.includes(id) === true);
   }
 

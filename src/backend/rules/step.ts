@@ -43,15 +43,15 @@ const UNKNOWN: Difference = { ...UNCHANGED, files: true };
 const placeOf = ({ validation, file, where }: Result) => JSON.stringify([validation, file, where]);
 
 /** With what the file it is about is called now. */
-function named(step: Step, result: Result): Result {
+function named(step: Omit<Step, 'stage'>, result: Result): Result {
   const all = attachedTo(step);
   if (result.file === undefined || all.some((one) => addressOf(one) === result.file)) return result;
   const same = withoutLinks(all).find(({ sha256 }) => sha256 !== undefined && sha256 === result.sha256);
   return same ? { ...result, file: same.path } : result;
 }
 
-/** The last one about each, of those who looked at what is there now. */
-function resultsNow(step: Step, given: GivenFor): Result[] {
+/** The last one about each, of those who looked at this. */
+export function resultsAbout(step: Omit<Step, 'stage'>, given: GivenFor): Result[] {
   const about = (step.results ?? [])
     .filter((one) => isSame(differenceOf(one.about, given)))
     .map((one) => named(step, one));
@@ -89,7 +89,7 @@ export function standing(
     revision: revisionOf(given),
     since: status?.to === 'done' ? since : UNCHANGED,
     unchosen: stage && isOpen ? unchosenFor(type, work, stage) : [],
-    results: resultsNow(step, given),
+    results: resultsAbout(step, given),
     isLocked: made?.asked.at(-1)?.files === given.files,
   };
 }

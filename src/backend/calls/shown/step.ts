@@ -36,11 +36,12 @@ function madeOf(own: StagedHere, key: string, found: StepWorkflow, reviews: Revi
 /** What is no longer what somebody set its status for. */
 function changedIn(key: string, found: StepWorkflow, reviews: Reviews): Pick<Step, 'since' | 'edited'> {
   const { workflowProgress, isLocked, since } = found;
-  if (workflowProgress === 'in review' && !isLocked) return { edited: true };
-  if (workflowProgress !== 'changed') return {};
+  const isEdited = workflowProgress === 'in review' && !isLocked;
+  if (!isEdited && workflowProgress !== 'changed') return {};
   const { files, earlier, values } = since;
   const now = new Set(found.results.map(({ id }) => id));
   const results = reviews.results(reviews.seen(key).filter(({ id }) => !now.has(id)));
+  if (isEdited) return { edited: { results } };
   return { since: { files, steps: [...earlier], properties: [...values], results } };
 }
 

@@ -63,8 +63,13 @@ const step = z.object({
       results: z.array(result),
     })
     .exactOptional(),
-  /** It is In review, and its files are no longer those that somebody set that for. */
-  edited: z.literal(true).exactOptional(),
+  /** Only while it is In review and its files are no longer those that somebody set that for. */
+  edited: z
+    .object({
+      /** What was found about those. */
+      results: z.array(result),
+    })
+    .exactOptional(),
   /** Something can be done on it now. */
   open: z.boolean(),
   /** What it still needs, one sentence each, also while it waits. */

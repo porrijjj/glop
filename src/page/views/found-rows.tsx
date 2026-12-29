@@ -148,7 +148,7 @@ export function notYet(shown: Shown, stage: Stage, steps: readonly Named[], open
     const { id, name, proves } = validation;
     const own = steps.filter(({ step }) => step.validations.some((one) => one.id === id && one.outcome === undefined));
     const behind = own.flatMap((one) =>
-      (one.step.since?.results ?? [])
+      ((one.step.since ?? one.step.edited)?.results ?? [])
         .filter((result) => result.validation === id)
         .map((result, i) => resultOf(shown, result, one, true, `${place}/${one.step.id}/${id}/${i}`)),
     );
