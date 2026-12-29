@@ -39,7 +39,7 @@ export function keepWebsites(db: Database, root: string, all: ReadonlyMap<string
   db.change(() => {
     for (const [link, known] of rows)
       db.run('insert or replace into websites values (?, ?)', link, JSON.stringify(known));
-    newVersion(db, new Set()); // no list depends on it
+    newVersion(db); // no list depends on it
   });
 }
 

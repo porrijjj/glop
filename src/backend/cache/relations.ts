@@ -1,9 +1,8 @@
 /** Which records name which, so that a change to one only works out again those it can matter to. */
 import { openFor } from '#backend/rules/calculated.ts';
 import { walk } from '#backend/rules/graph.ts';
-import { type Database, unpacked } from './database.ts';
+import { type Database, type Steps, unpacked } from './database.ts';
 import type { Own } from './item.ts';
-import { portionsOf } from './portions.ts';
 import type { Told, Works } from './worked-out.ts';
 
 type Row = [id: string, type: string | null, own: string];
@@ -72,18 +71,29 @@ export class Relations {
     this.#db.one("select 1 from items where id = ? and worked ->> '$.refused[0]' is not null", id) !== undefined;
 
   /**
-   * `wanted` are all that something can be different for: what changed, what that names or named, and whatever names
-   * something that is another one now. Of a loop it is every record. `records` also has all that they name, and all that one
-   * of them holds for a property. They come in portions, since a project can have more than fits in the memory together.
+   * All that something can be different for: what changed, what that names or named, and whatever names something that is
+   * another one now.
    */
-  *touched(): Generator<{ readonly records: ReadonlyMap<string, Told>; readonly wanted: ReadonlySet<string> }> {
+  *touched(): Steps<ReadonlySet<string>> {
     const all = new Set(this.#touched);
-    for (const id of this.#others) for (const other of [...this.#naming(id), ...this.#holding(id)]) all.add(other);
-    for (const named of Array.from(all, this.#namedIn).flat()) all.add(named);
-    for (const portion of portionsOf(all)) yield this.#withAll(new Set(portion));
+    for (const id of this.#others) {
+      for (const other of [...this.#naming(id), ...this.#holding(id)]) all.add(other);
+      yield;
+    }
+    const found = [...all];
+    for (const id of found) {
+      for (const named of this.#namedIn(id)) all.add(named);
+      yield;
+    }
+    return all;
   }
 
-  #withAll(wanted: Set<string>): { records: Map<string, Told>; wanted: Set<string> } {
+  /**
+   * What some of them are worked out from. Of a loop, `wanted` is every record. `records` also has all that they name, and all
+   * that one of them holds for a property. A project can have more than fits in the memory together.
+   */
+  withAll(some: Iterable<string>): { readonly records: Map<string, Told>; readonly wanted: Set<string> } {
+    const wanted = new Set(some);
     const records = this.#above(wanted);
     const { loops } = walk(new Map(Array.from(records, ([id, told]) => [id, [...namedBy(told)]])));
     for (const id of loops.flat()) wanted.add(id);

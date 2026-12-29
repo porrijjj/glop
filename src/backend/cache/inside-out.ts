@@ -2,8 +2,9 @@
 import { together } from '#backend/rules/graph.ts';
 import { lookOf } from '#backend/rules/calculation.ts';
 import { type Calculation, nameIn } from './calculation.ts';
-import type { Database } from './database.ts';
+import type { Database, Steps } from './database.ts';
 import { LISTED, listed, OF_TYPE } from './naming.ts';
+import { portionsOf } from './portions.ts';
 
 export interface InsideOut {
   /** The items and all that hold them, up to the top. Each stands behind all that is inside it, or beside it in a loop. */
@@ -28,10 +29,14 @@ function holding(db: Database, one: Calculation, items: readonly number[]): [ite
   );
 }
 
-export function insideOut(db: Database, all: readonly Calculation[], items: Iterable<number>): InsideOut {
+export function* insideOut(db: Database, all: readonly Calculation[], items: Iterable<number>): Steps<InsideOut> {
   const holders = new Map<number, number[]>();
   for (let next = new Set(items); next.size > 0;) {
-    const found = all.flatMap((one) => holding(db, one, [...next]));
+    const found: [item: number, holder: number][] = [];
+    for (const portion of portionsOf(next)) {
+      for (const one of all) for (const pair of holding(db, one, portion)) found.push(pair);
+      yield;
+    }
     for (const item of next) holders.set(item, []);
     for (const [item, holder] of found) holders.get(item)?.push(holder);
     next = new Set(found.map(([, holder]) => holder).filter((holder) => !holders.has(holder)));

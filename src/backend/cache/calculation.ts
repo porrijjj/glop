@@ -43,3 +43,7 @@ export function asksOf({ from, isLink }: Calculation): readonly string[] {
   const { property } = from.values;
   return [...asked, property, ...(isLink ? [addressesOf(property)] : [])];
 }
+
+/** Whether its values come from several records, which have no order of their own. */
+export const isGathered = ({ from }: Calculation): boolean =>
+  from !== 'itself' && 'values' in from && 'by' in from.values;

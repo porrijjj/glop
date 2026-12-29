@@ -7,13 +7,13 @@
  */
 import { lookOf, type Value, valuesOf } from '#backend/rules/calculation.ts';
 import { hasType } from '#backend/rules/definitions.ts';
-import { asksOf, type Calculation, goesOn, nameIn } from './calculation.ts';
-import { type Database, unpacked } from './database.ts';
+import { asksOf, type Calculation, goesOn, isGathered, nameIn } from './calculation.ts';
+import { type Database, type Steps, unpacked } from './database.ts';
 import { addressesOf, nameOfLink } from './link-names.ts';
 import { type Known, Looking, pushed, type Looped } from './looking.ts';
 import { HERE, LISTED, listed, Naming, OF_TYPE } from './naming.ts';
 import { note, setNote } from './notes.ts';
-import { sortKey } from './order.ts';
+import { isSame, sortKey } from './order.ts';
 import { portionsOf } from './portions.ts';
 
 /** What is different about an item now. */
@@ -29,11 +29,6 @@ interface Change {
 type How = Looped & { readonly isAnew: boolean };
 type Said = ReadonlyMap<string, string>;
 const compare = (a: Value, b: Value) => (a === b ? 0 : a < b ? -1 : 1);
-const isSame = (one: readonly Value[], other: readonly Value[]) =>
-  one.length === other.length && one.every((value, at) => value === other[at]);
-
-/** Whether its values come from several records, which have no order of their own. */
-const isGathered = ({ from }: Calculation) => from !== 'itself' && 'values' in from && 'by' in from.values;
 
 export class FromOthers {
   readonly #db: Database;
@@ -77,17 +72,18 @@ export class FromOthers {
   }
 
   /** Gives the items that say something else now. */
-  finish(): ReadonlySet<number> {
+  *finish(): Steps<ReadonlySet<number>> {
     const { isAnew } = this;
     if (isAnew) {
-      this.#takeOutOld();
+      yield* this.#takeOutOld();
       this.#naming.takeOutAll();
-      this.#naming.name(this.#names);
-    } else this.#compare();
+      yield* this.#naming.nameAll(this.#names);
+    } else yield* this.#compare();
     for (const all of Map.groupBy(this.#all, (one) => (goesOn(one) ? one.property : one)).values()) {
       const items = new Set(all.flatMap((one) => [...(isAnew ? this.#allOf(one.type) : this.#touchedIn(one))]));
-      if (all.some(goesOn)) this.#goOn(all, items, { isAnew });
-      else for (const one of all) this.#workOut(one, items, { isAnew });
+      yield;
+      if (all.some(goesOn)) yield* this.#goOn(all, items, { isAnew });
+      else for (const one of all) yield* this.#workOut(one, items, { isAnew });
     }
     if (isAnew) setNote(this.#db, 'calculated', JSON.stringify(this.#all));
     return this.#changed;
@@ -108,7 +104,7 @@ export class FromOthers {
     new Set(this.#db.all<[number]>(`select n from items where ${OF_TYPE} and kind <> 'deleted'`, type).map(([n]) => n));
 
   /** What nothing calculates any more. What was put in since says it itself now. */
-  #takeOutOld(): void {
+  *#takeOutOld(): Steps<void> {
     const before = unpacked<Calculation[]>(note(this.#db, 'calculated') ?? '[]');
     for (const { property, type, isLink } of before) {
       if (this.#all.some((one) => one.property === property && one.type === type && one.isLink === isLink)) continue;
@@ -117,6 +113,7 @@ export class FromOthers {
         for (const item of this.#looking.valuesOf(own, items).keys()) {
           this.#db.run('delete from facts where n = ? and property = ?', item, own);
           this.#changed.add(item);
+          yield;
         }
     }
   }
@@ -152,7 +149,7 @@ export class FromOthers {
   }
 
   /** What is different about each item that somebody changed. */
-  #compare(): void {
+  *#compare(): Steps<void> {
     for (const [item, { was, said }] of this.#before) {
       const now = this.#looking.known([item]).get(item);
       const saysNow = this.#saidBy(item);
@@ -166,6 +163,7 @@ export class FromOthers {
       };
       this.#changes.set(item, change);
       this.#nameAgain(item, change, this.#names);
+      yield;
     }
   }
 
@@ -236,8 +234,8 @@ export class FromOthers {
   }
 
   /** The same share for all types of records, first of what is inside and then of what holds it, as long as something changes. */
-  #goOn(all: readonly Calculation[], items: ReadonlySet<number>, how: How): void {
-    const { layers, holdersOf, inLoop } = this.#looking.insideOut(all, items);
+  *#goOn(all: readonly Calculation[], items: ReadonlySet<number>, how: How): Steps<void> {
+    const { layers, holdersOf, inLoop } = yield* this.#looking.insideOut(all, items);
     const names = all.flatMap((one) => nameIn(one) ?? []);
     // Whatever names another one can open or close a loop, which matters to all that are in it
     const isMoved = [...this.#changes.values()].some(
@@ -248,16 +246,20 @@ export class FromOthers {
       const known = [...this.#looking.known(layer.filter((item) => due.has(item)))];
       for (const one of all) {
         const own = known.flatMap(([item, { type }]) => (type !== null && hasType([one.type], type) ? item : []));
-        for (const item of this.#workOut(one, new Set(own), { ...how, inLoop }))
+        for (const item of yield* this.#workOut(one, new Set(own), { ...how, inLoop }))
           for (const holder of holdersOf(item)) due.add(holder);
       }
     }
   }
 
   /** The value of each of these items, and what that is another one for. Gives those that have another one now. */
-  #workOut(one: Calculation, items: ReadonlySet<number>, how: How): readonly number[] {
-    const changed = [...portionsOf(items)].flatMap((portion) => this.#workOutSome(one, portion, how));
-    if (how.isAnew && this.#names.has(one.property) && changed.length > 0) this.#naming.again(one.property);
+  *#workOut(one: Calculation, items: ReadonlySet<number>, how: How): Steps<readonly number[]> {
+    const changed: number[] = [];
+    for (const portion of portionsOf(items)) {
+      for (const item of this.#workOutSome(one, portion, how)) changed.push(item);
+      yield;
+    }
+    if (how.isAnew && this.#names.has(one.property) && changed.length > 0) yield* this.#naming.again(one.property);
     return changed;
   }
 

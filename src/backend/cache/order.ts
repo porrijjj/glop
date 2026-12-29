@@ -52,3 +52,7 @@ export function ranked(values: readonly (string | number)[]): number[] {
 }
 
 const byKey = (a: string | number, b: string | number) => (a === b ? 0 : a < b ? -1 : 1);
+
+/** Whether both are the same values in the same order. */
+export const isSame = <Of>(one: readonly Of[], other: readonly Of[]): boolean =>
+  one.length === other.length && one.every((value, at) => value === other[at]);

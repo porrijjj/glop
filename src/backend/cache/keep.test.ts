@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Calculation } from './calculation.ts';
-import { Database } from './database.ts';
+import { atOnce, Database } from './database.ts';
 import type { Item } from './item.ts';
 import { Keep } from './keep.ts';
 import { linkFacts } from './link-names.ts';
@@ -239,11 +239,11 @@ test('one change comes to the same as working out everything', () => {
     used = defined(used);
     const keep = new Keep(db, used);
     for (let more = random.below(2); more >= 0; more -= 1) change(keep, items);
-    keep.workOut();
+    atOnce(keep.workOut());
     const fresh = new Database();
     const whole = new Keep(fresh, used);
     for (const item of items.values()) whole.put(item);
-    whole.workOut();
+    atOnce(whole.workOut());
     expect(all(db)).toEqual(all(fresh));
     fresh.close();
   }

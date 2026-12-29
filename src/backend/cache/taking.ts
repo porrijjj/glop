@@ -2,10 +2,10 @@
 import { readShared, type Shared } from '#backend/files/read.ts';
 import { hashOf } from './content.ts';
 import type { Contents } from './contents.ts';
-import type { Database } from './database.ts';
+import type { Database, Steps } from './database.ts';
 import { type Installed, typesFor } from './from.ts';
 import { Media } from './media.ts';
-import { newVersion, versionOf } from './notes.ts';
+import { newVersionOf, versionOf } from './notes.ts';
 import { Records, type Source } from './records.ts';
 import { setupOf } from './setup.ts';
 import type { Texts } from './texts.ts';
@@ -45,16 +45,16 @@ export function making({ db, installed }: Around, { texts, media, before }: Of) 
 }
 
 /** Saves what was found out about the files, once all records are taken in. */
-export function saved(
+export function* saved(
   db: Database,
   records: Records,
   { texts, media }: { readonly texts: Texts; readonly media: Media },
   isOther: boolean,
-): string {
+): Steps<string> {
   media.contents.refuseUnread();
-  const changed = records.finish();
-  texts.save();
-  const isNews = media.save(records.dropped) || texts.isNews();
-  if (isOther || isNews || changed.size > 0) newVersion(db, changed);
+  const changed = yield* records.finish();
+  yield* texts.save();
+  const isNews = (yield* media.save(records.dropped)) || texts.isNews();
+  if (isOther || isNews || changed.size > 0) yield* newVersionOf(db, changed);
   return versionOf(db);
 }

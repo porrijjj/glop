@@ -1,6 +1,6 @@
 /** What a cache knows about itself: its version, and what changed with each one. */
 import { randomUUID } from 'node:crypto';
-import type { Database } from './database.ts';
+import type { Database, Steps } from './database.ts';
 
 /** How many versions back somebody can still learn what changed. */
 const REMEMBERED = 100;
@@ -34,11 +34,20 @@ export function changedSince(db: Database, before: string): number[] | undefined
   return db.all<[number]>('select distinct n from changes where version > ?', Number(version)).map(([item]) => item);
 }
 
-/** `changed` are the items that are others now, or gone. */
-export function newVersion(db: Database, changed: ReadonlySet<number>): void {
+/** Gives its number. */
+export function newVersion(db: Database): number {
   if (note(db, 'made') === undefined) setNote(db, 'made', randomUUID().slice(0, 8));
   const version = Number(note(db, 'version') ?? 0) + 1;
   setNote(db, 'version', String(version));
-  for (const item of changed) db.run('insert into changes values (?, ?)', version, item);
   db.run('delete from changes where version <= ?', version - REMEMBERED);
+  return version;
+}
+
+/** The same where `changed` are the items that are others now, or gone. */
+export function* newVersionOf(db: Database, changed: ReadonlySet<number>): Steps<void> {
+  const version = newVersion(db);
+  for (const item of changed) {
+    db.run('insert into changes values (?, ?)', version, item);
+    yield;
+  }
 }

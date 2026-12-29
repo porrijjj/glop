@@ -1,7 +1,8 @@
 /** Whom each record names in the properties along which something is calculated, as the cache keeps it. */
 import { categoryUnder, IN_PARTS, WAYS } from '#backend/rules/calculated.ts';
-import { type Database, unpacked } from './database.ts';
+import { type Database, type Steps, unpacked } from './database.ts';
 import { inSql, type Own, WORK } from './item.ts';
+import { portionsOf } from './portions.ts';
 
 export const listed = (all: Iterable<number | string>) => JSON.stringify([...all]);
 export const LISTED = '(select value from json_each(?))';
@@ -16,32 +17,42 @@ export class Naming {
     this.#db = db;
   }
 
-  /** Says in the cache whom these items name, or all of them. */
-  name(properties: Iterable<string>, items?: Iterable<number>): void {
-    const [own, some] = [listed(properties), items && listed(items)];
+  /** Says in the cache whom every item names. */
+  *nameAll(properties: Iterable<string>): Steps<void> {
+    const own = [...properties];
+    const items = this.#db.all<[number]>(`select n from items where kind in ${HERE}`).flat();
+    for (const portion of portionsOf(items)) {
+      this.name(own, portion);
+      yield;
+    }
+  }
+
+  /** The same for these. */
+  name(properties: Iterable<string>, items: Iterable<number>): void {
+    const [own, some] = [listed(properties), listed(items)];
     this.#db.run(
       `insert or ignore into naming
         select property, value, facts.n,
           iif(property in ${LISTED}, coalesce(own ->> '$.row.status.category', ''), null) from facts join items using (n)
         where facts.kind in ${HERE} and property in ${LISTED} and type is not null and value <> id
-        ${some === undefined ? '' : `and facts.n in ${LISTED}`}`,
+          and facts.n in ${LISTED}`,
       listed(WAYS),
       own,
-      ...(some === undefined ? [] : [some]),
+      some,
     );
     this.#count(own, some);
   }
 
   /** An asset has another status category for each user it names, since only some of its steps are about them. */
-  #count(properties: string, some: string | undefined): void {
+  #count(properties: string, some: string): void {
     for (const { way, type } of IN_PARTS) {
       const rows = this.#db.all<[number, string, string]>(
         `select n, named, own from naming join items using (n)
-          where property = ? and property in ${LISTED} and ${OF_TYPE} ${some === undefined ? '' : `and n in ${LISTED}`}`,
+          where property = ? and property in ${LISTED} and ${OF_TYPE} and n in ${LISTED}`,
         way,
         properties,
         type,
-        ...(some === undefined ? [] : [some]),
+        some,
       );
       for (const [item, named, own] of rows)
         this.#db.run(
@@ -76,9 +87,9 @@ export class Naming {
     this.#db.run('delete from naming where n = ? and property = ?', item, property);
   }
   /** Names again for a property whom each item names, and nobody whom one only named before. */
-  again(property: string): void {
+  *again(property: string): Steps<void> {
     this.#db.run('delete from naming where property = ?', property);
-    this.name([property]);
+    yield* this.nameAll([property]);
   }
   takeOutAll(): void {
     this.#db.run('delete from naming');

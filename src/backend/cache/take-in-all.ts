@@ -44,5 +44,5 @@ export function* takingAll(
   setNote(db, 'between', between);
   setNote(db, 'notices', notices);
   if (isEmpty(db)) forgetUnlisted(db);
-  return saved(db, records, { texts, media }, isOther || isOtherShut || isOtherNotice);
+  return yield* saved(db, records, { texts, media }, isOther || isOtherShut || isOtherNotice);
 }

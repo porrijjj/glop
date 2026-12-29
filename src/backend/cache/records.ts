@@ -165,8 +165,8 @@ export class Records {
   }
 
   /** What follows for other records. Gives every item that is another one now. */
-  finish(): ReadonlySet<number> {
-    if (!this.#keep.isDone) this.#keep.workOut();
+  *finish(): Steps<ReadonlySet<number>> {
+    if (!this.#keep.isDone) yield* this.#keep.workOut();
     return this.#keep.changed;
   }
 }
