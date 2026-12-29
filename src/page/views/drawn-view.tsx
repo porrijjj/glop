@@ -7,6 +7,7 @@ import { Says } from '#page/pieces/says.tsx';
 import { Brought } from '#page/viewer/brought.tsx';
 import { tellFailure } from '#page/viewer/failures.ts';
 import { OWN_VIEWS } from './own-views.ts';
+import { ShapeComing } from './view-coming.tsx';
 import type { GivenAlone, GivenView } from './view-code.ts';
 
 const FAILED = 'Could not display this view.';
@@ -37,7 +38,8 @@ interface Props {
   instead?: ReactNode;
 }
 
-function Watched({ view: { id, name, drawn }, of, given, children, instead = failed }: Props) {
+function Watched({ view, of, given, children, instead = failed }: Props) {
+  const { id, name, drawn } = view;
   return (
     <Guarded
       key={`${id} ${drawn?.code}`}
@@ -46,7 +48,7 @@ function Watched({ view: { id, name, drawn }, of, given, children, instead = fai
       onFail={(error) => drawn && tellFailure(`view ${name}`, drawn, error, true)}
     >
       {drawn ? (
-        <Suspense fallback={null}>
+        <Suspense fallback={<ShapeComing view={view} width={given.width} />}>
           <Brought drawn={drawn} given={given} />
         </Suspense>
       ) : (

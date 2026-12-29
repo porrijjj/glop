@@ -6,6 +6,7 @@ import { useBeing, useFaces } from '#page/data/you.ts';
 import { Button } from '#page/pieces/button.tsx';
 import { Either } from '#page/pieces/either.tsx';
 import { Face } from '#page/pieces/face.tsx';
+import { SkeletonLine, SkeletonBox, Skeleton } from '#page/pieces/skeleton.tsx';
 
 const colors = userColor.options;
 type Color = (typeof colors)[number];
@@ -83,6 +84,28 @@ export function UserForm({ labelledBy, people, ways, known, onDone, children }: 
     </form>
   );
 }
+
+/** In its place until Glopper has said who is there. */
+export const FormComing = () => (
+  <Skeleton>
+    <div className="grid gap-4">
+      <SkeletonBox size="h-control-2 w-menu" />
+      <div className="grid gap-1">
+        <SkeletonLine length="short" />
+        <SkeletonBox size="h-control-2 w-full" />
+        <SkeletonLine length="whole" />
+        <SkeletonLine length="long" />
+      </div>
+      <div className="grid gap-1">
+        <SkeletonLine length="short" />
+        <SkeletonBox size="h-control-2 w-full" />
+      </div>
+      <span className="justify-self-end">
+        <SkeletonBox size="h-control-2 w-share" />
+      </span>
+    </div>
+  </Skeleton>
+);
 
 const Failed = ({ why }: { why: string | undefined }) =>
   why !== undefined && (

@@ -51,13 +51,13 @@ export function Settings({ tab, before, title, project }: Props) {
   );
 }
 
-/** For a page without a project, over which nothing else opens. */
-export function SettingsAlone() {
+/** For a page without a project, or while one is read. Nothing else opens over it then. */
+export function SettingsAlone({ project }: { project?: ProjectId }) {
   const link = useOver().at(-1);
   if (link?.kind !== 'settings') return null;
   return (
     <PopupFrame title="settings" size="popup-column">
-      <Settings tab={link.tab} before={undefined} title="settings" project={undefined} />
+      <Settings tab={link.tab} before={undefined} title="settings" project={project} />
     </PopupFrame>
   );
 }

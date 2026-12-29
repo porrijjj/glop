@@ -7,8 +7,7 @@ import { Button } from '#page/pieces/button.tsx';
 import { Face } from '#page/pieces/face.tsx';
 import { Panel, useOpen } from '#page/pieces/panel.tsx';
 import { Says } from '#page/pieces/says.tsx';
-import { SkeletonLine, SkeletonBox, Skeleton } from '#page/pieces/skeleton.tsx';
-import { UserForm } from './user-form.tsx';
+import { FormComing, UserForm } from './user-form.tsx';
 
 const LABEL = 'User';
 
@@ -76,25 +75,4 @@ const Own = ({ you: { name, face }, id }: { you: User; id?: string }) => (
     <Face face={face} alone />
     <span className="truncate">{name}</span>
   </p>
-);
-
-const FormComing = () => (
-  <Skeleton>
-    <div className="grid gap-4">
-      <SkeletonBox size="h-control-2 w-menu" />
-      <div className="grid gap-1">
-        <SkeletonLine length="short" />
-        <SkeletonBox size="h-control-2 w-full" />
-        <SkeletonLine length="whole" />
-        <SkeletonLine length="long" />
-      </div>
-      <div className="grid gap-1">
-        <SkeletonLine length="short" />
-        <SkeletonBox size="h-control-2 w-full" />
-      </div>
-      <span className="justify-self-end">
-        <SkeletonBox size="h-control-2 w-share" />
-      </span>
-    </div>
-  </Skeleton>
 );

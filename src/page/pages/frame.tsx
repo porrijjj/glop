@@ -1,46 +1,36 @@
-/** The frame around every page: which page and which tab, and whether that may be old. */
+/** What is under the header once the project is read: the tabs of the page, the open one, and what is open over it. */
 import { BehindContext, openIn, useOver, usePlace } from '#page/data/address.ts';
 import { useProject } from '#page/data/project.ts';
 import { SaysInMiddle } from '#page/pieces/middle.tsx';
 import { BesideName } from './beside-name.tsx';
-import { Header } from './header.tsx';
-import { useHome } from './home.ts';
+import { ForFiles } from './for-files.tsx';
 import { useOldData } from './old-data.ts';
 import { PageTabs } from './page-tabs.tsx';
 import { Popup } from './popup.tsx';
 import { TabView } from './tab-view.tsx';
 
 export function Frame({ stopped }: { stopped: { why?: string } | null }) {
+  const { id, setup } = useProject();
   useOldData(stopped);
   return (
-    <BesideName>
-      <BehindContext value>
-        <Page />
-      </BehindContext>
-      <Over />
-    </BesideName>
+    <ForFiles project={id} setup={setup}>
+      <BesideName>
+        <BehindContext value>
+          <Page />
+        </BehindContext>
+        <Over />
+      </BesideName>
+    </ForFiles>
   );
 }
 
 const Over = () => <Popup links={useOver()} />;
 
 function Page() {
-  const { id: project, setup, you } = useProject();
-  const place = usePlace();
-  const { pages } = setup;
-  const open = openIn(setup, place);
-  const { page, tab } = open;
-  const home = useHome(setup, open);
+  const { setup } = useProject();
+  const { page, tab } = openIn(setup, usePlace());
   return (
     <>
-      <title>{[setup.name, page?.name].filter(Boolean).join(', ')}</title>
-      <Header
-        you={you}
-        project={{ id: project, name: setup.name, home }}
-        pages={pages}
-        page={page}
-        notices={setup.notices}
-      />
       {page && page.tabs.length > 1 ? (
         <PageTabs key={page.id} page={page} open={tab?.id} />
       ) : (

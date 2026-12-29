@@ -75,3 +75,23 @@ test('the menu tells projects with the same name apart, and Glopper remembers th
   await soon(() => expect(go).toHaveBeenCalledWith('?project=two'));
   expect(opened).toHaveBeenCalledWith(expect.anything(), { project: 'two' });
 });
+
+test('while a project is read the page says how far Glopper is, and a menu that is open stays when it comes', async () => {
+  const isRead = Promise.withResolvers<void>();
+  const { watch } = does;
+  vi.spyOn(does, 'watch').mockImplementation(async function* reads(...asked) {
+    yield { project: projectId.parse('saltport'), version: null, read: 0.42 };
+    await isRead.promise;
+    yield* watch(...asked);
+  });
+  const { page } = await open([project('saltport', 'Saltport'), project('two', 'Harbor')]);
+  const menu = '[popover][aria-label="Projects"]';
+  const rows = () => [...page.querySelectorAll(`${menu} a`)];
+  await soon(() => expect(page.querySelector('main')?.textContent).toContain('Loading Saltport… 42%'));
+  page.querySelector(menu)?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }));
+  await soon(() => expect(rows()).toHaveLength(2));
+  const [first] = rows();
+  isRead.resolve();
+  await soon(() => expect(page.querySelector('main [aria-busy]')).toBeNull());
+  expect(rows()[0]).toBe(first);
+});

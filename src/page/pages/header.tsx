@@ -1,6 +1,7 @@
 /** The top of every page: who you are, the project, which page this is, and the others. */
 import type { ProjectId } from '#calls/shapes/ids.ts';
 import type { User } from '#calls/shapes/records.ts';
+import { Skeleton, SkeletonLine } from '#page/pieces/skeleton.tsx';
 import { HeaderEnd } from './header-end.tsx';
 import { HeaderMenu } from './header-menu.tsx';
 import { type Page, PageMenu } from './page-menu.tsx';
@@ -18,11 +19,13 @@ interface Props {
   page?: Page | undefined;
   /** What is wrong in the project. */
   notices?: readonly string[];
+  /** Its pages aren't known yet. */
+  isComing?: boolean;
 }
 
 const NONE: readonly never[] = [];
 
-export function Header({ you, project, pages = NONE, page, notices = NONE }: Props) {
+export function Header({ you, project, pages = NONE, page, notices = NONE, isComing = false }: Props) {
   return (
     <header className="window-bar flex flex-none items-center gap-2 py-1 text-2 font-2">
       <UserMenu you={you} project={project?.id} />
@@ -33,9 +36,16 @@ export function Header({ you, project, pages = NONE, page, notices = NONE }: Pro
       >
         <ProjectMenu open={project && { id: project.id, href: project.home }} />
       </HeaderMenu>
-      {page && (
+      {(isComing || page) && (
         <span aria-hidden className="font-1 text-soft">
           /
+        </span>
+      )}
+      {isComing && (
+        <span className="flex w-share px-2">
+          <Skeleton silent>
+            <SkeletonLine length="whole" />
+          </Skeleton>
         </span>
       )}
       {page && (
