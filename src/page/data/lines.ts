@@ -69,9 +69,7 @@ export async function askList(client: Client, asked: Asked, screens: readonly Sc
     const follow = at !== undefined && lines.length > 0 && sameOrder(from.asked, asked) ? { at, lines } : undefined;
     return cut(drawn).map((one) => Object.assign(one, one.under === under && follow ? { follow } : {}));
   });
-  const first = { take: AT_ONCE };
-  let answer = await ask(stretches.length > 0 ? { stretches: within(stretches) } : first);
-  if (answer.count > 0 && answer.lines.length === 0) answer = await ask(first); // it ends before the screen now
+  const answer = await ask({ take: AT_ONCE, ...(stretches.length > 0 && { stretches: within(stretches) }) });
   const moved = { ...screens[0]?.from.moved };
   for (const [under, by] of Object.entries(answer.moved)) {
     const key = find.takes.shape.under.unwrap().parse(under);
@@ -95,8 +93,8 @@ function within<S extends { take: number }>(stretches: readonly S[]) {
 }
 
 /**
- * `place` is where the list is, so each of its views comes back at the row it was left at. A view stays until the answer for
- * the next one is here, so `asked` of what is found says which one to draw.
+ * `place` is where the list is, so each of its views comes back at the row it was left at. What is found stays until the answer
+ * to the next question is here. Then it `isOld`, its own `asked` says what it was for, and `asking` is what is on its way.
  */
 export function useList(question: Question, place: string) {
   const { client, queries } = useConnection();
@@ -110,7 +108,11 @@ export function useList(question: Question, place: string) {
     const { moved = {} } = queries.getQueryData<Found>(queryKey) ?? {};
     return now.length > 0 || !left ? now : [screenOf(left, { asked, moved })];
   };
-  const { data: found, error } = useQuery({
+  const {
+    data: found,
+    error,
+    isPlaceholderData: isOld,
+  } = useQuery({
     queryKey,
     queryFn: ({ signal }) => askList(client, asked, onScreen(), signal),
     placeholderData: keepPreviousData,
@@ -131,7 +133,7 @@ export function useList(question: Question, place: string) {
     }),
     [project, here],
   );
-  return { found, error, screens, row, heights };
+  return { found, error, asking: asked, isOld, screens, row, heights };
 }
 
 /** A column of a board adds its own name, since each scrolls by itself. */

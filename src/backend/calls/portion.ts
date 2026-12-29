@@ -40,7 +40,10 @@ function firsts(headings: readonly Heading[], { under, from, take }: Asked, idOf
   return placed;
 }
 
-/** `moved` says by how many lines the stretches of a heading moved with what they follow. */
+/**
+ * `moved` says by how many lines the stretches of a heading moved with what they follow. When a new list ends before all of
+ * them, it has its first lines instead.
+ */
 export function portion(
   headings: readonly Heading[],
   asked: Asked,
@@ -49,5 +52,7 @@ export function portion(
   const { stretches, under, from } = asked;
   if (!stretches) return { lines: firsts(headings, asked, idOf), moved: {} };
   if ((under ?? from) !== undefined) throw new Refused('Cannot combine under or from with stretches');
-  return stretched(headings, stretches, idOf);
+  const found = stretched(headings, stretches, idOf);
+  const isPast = asked.headings && found.lines.length === 0;
+  return isPast ? { lines: firsts(headings, asked, idOf), moved: {} } : found;
 }

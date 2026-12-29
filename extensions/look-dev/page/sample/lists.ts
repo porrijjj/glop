@@ -163,6 +163,8 @@ export function findIn(start: Start, { words, picks, folds, group: picked, order
 export const listed = (found: Found, screens: Listed['screens'] = new Map()): Listed => ({
   found,
   error: null,
+  asking: found.asked,
+  isOld: false,
   screens,
   row: { recall: () => {}, remember: () => {}, forget: () => {} },
   heights: { recall: () => {}, remember: () => {} },
