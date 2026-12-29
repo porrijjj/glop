@@ -33,15 +33,15 @@ export function ProjectMenu({ open }: Props) {
             under={under.length > 0 ? under.join(': ') : undefined}
             href={isMissing ? undefined : isOpen ? open.href : addressOf(id)}
             isOpen={isOpen}
-            onGo={isOpen ? undefined : () => void pick(id)}
+            onGo={isOpen ? undefined : () => pick(id)}
           />
         );
       })}
       {choose && (
         <>
           <hr className="my-1 border-line" />
-          <DoesRow name={NEW} onClick={() => void choose.toMake()} />
-          <DoesRow name={OPEN} onClick={() => void choose.toOpen()} />
+          <DoesRow name={NEW} onClick={choose.toMake} />
+          <DoesRow name={OPEN} onClick={choose.toOpen} />
         </>
       )}
       <Left {...left} />
@@ -55,10 +55,10 @@ export function StartButtons({ opening: { choose, ...left } }: { opening: Openin
   return (
     <div className="mx-auto grid max-w-glance gap-4 pb-6 text-center text-2">
       <div className="flex flex-wrap justify-center gap-2">
-        <Button look={left.empty ? 'usual' : 'main'} onClick={() => void choose.toMake()}>
+        <Button look={left.empty ? 'usual' : 'main'} onClick={choose.toMake}>
           {NEW}
         </Button>
-        <Button onClick={() => void choose.toOpen()}>{OPEN}</Button>
+        <Button onClick={choose.toOpen}>{OPEN}</Button>
       </div>
       <Left {...left} />
     </div>
@@ -72,7 +72,7 @@ const Left = ({ empty, make, failed }: Pick<Opening, 'empty' | 'make' | 'failed'
       <div className="grid gap-2 px-2 py-1 font-1">
         <output className="wrap-anywhere">{empty.folder} is not a Glopper project yet.</output>
         <span>
-          <Button look="main" onClick={() => void make(empty)}>
+          <Button look="main" onClick={() => make(empty)}>
             Create project here
           </Button>
         </span>

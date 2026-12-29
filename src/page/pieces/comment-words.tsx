@@ -4,6 +4,7 @@ import { CommentBar, hasBar, type BarProps } from './comment-bar.tsx';
 import { chosenIf } from './chosen.ts';
 import { withoutEnds } from './ends.ts';
 import { EventLine, type EventLineProps } from './event-line.tsx';
+import type { Does } from './press.tsx';
 import { Reactions } from './reactions.tsx';
 import { useEntered, useRefocus } from './refocus.ts';
 import { TextBox, type TextBoxHandle } from './text-box.tsx';
@@ -16,8 +17,8 @@ interface Own {
   /** What it is being changed to. None while nobody does. */
   text: string | undefined;
   onChange: (text?: string) => void;
-  onSave: (text: string) => void;
-  onDelete: () => void;
+  onSave: Does<[string]>;
+  onDelete: Does;
   /** It is on its way, so nothing else can be sent. */
   sending?: boolean;
   /** Why it could not be sent. */
@@ -52,7 +53,7 @@ export interface CommentWordsProps extends Pick<BarProps, 'reactions' | 'link'> 
 /** Resolves a comment, or reopens it, and why the last try failed. */
 export interface Settling {
   resolved: boolean;
-  onPress: () => void;
+  onPress: Does;
   failed: string | undefined;
 }
 
@@ -138,7 +139,7 @@ interface BoxProps extends Pick<ComponentProps<typeof TextBox>, 'label' | 'does'
   text: string;
   /** Without anything it closes the box. */
   onChange: (text?: string) => void;
-  onSend: () => void;
+  onSend: Does;
   /** Nothing would be lost without the box, so Escape closes it. */
   untouched: boolean;
   /** Why nothing can be sent from it any more. Only its words are left then. */
@@ -186,7 +187,7 @@ function Editing({ ref, kind, says, text, onChange, onSave, sending = false, fai
     if (sending) return;
     if (words === says) onChange();
     else if (isMissing) setTried(true);
-    else onSave(words);
+    else void onSave(words);
   };
   const why = isTried && isMissing ? `Write something, or delete the ${kind} instead.` : failed;
   return (

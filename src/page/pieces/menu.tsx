@@ -5,6 +5,7 @@ import { narrow, one, type Choice, type MenuRow, type MenuRows } from './choices
 import { Either } from './either.tsx';
 import { Icon } from './icon.tsx';
 import { Panel, useOpen } from './panel.tsx';
+import { useGoing, type Does } from './press.tsx';
 import { Search } from './search.tsx';
 import { Dot } from './status.tsx';
 import { giveBack, openBy, start, walk } from './walk.ts';
@@ -21,10 +22,16 @@ interface Props extends Pick<ButtonProps, 'look' | 'icon' | 'children' | 'label'
 export function Menu({ name, rows, ...button }: Props) {
   const id = useId();
   const { open, ...toggles } = useOpen();
+  const { isGoing, follow } = useGoing();
   return (
     <>
-      <Button {...button} opens={{ id, kind: 'menu', open }} onKeyDown={openBy('ArrowDown', 'ArrowUp')} />
-      <List id={id} name={name} rows={rows} open={open} {...toggles} />
+      <Button
+        {...button}
+        going={isGoing}
+        opens={{ id, kind: 'menu', open }}
+        onKeyDown={openBy('ArrowDown', 'ArrowUp')}
+      />
+      <List id={id} name={name} rows={rows} open={open} follow={follow} {...toggles} />
     </>
   );
 }
@@ -34,8 +41,8 @@ interface ChooseProps {
   name: string;
   options: readonly Choice[];
   picked: string | undefined;
-  onPick: (id: string) => void;
-  none?: { name: string; onPick: () => void };
+  onPick: Does<[string]>;
+  none?: { name: string; onPick: Does };
 }
 
 /** One of some, on a button that says which. It is always as wide as the longest it could say. */
@@ -62,6 +69,8 @@ interface ListProps extends Pick<Props, 'name' | 'rows'> {
   id: string;
   open: boolean;
   beside?: boolean;
+  /** Hears of what somebody chose. */
+  follow: ReturnType<typeof useGoing>['follow'];
   onBeforeToggle: (event: ToggleEvent<HTMLElement>) => void;
   onToggle: (event: ToggleEvent<HTMLElement>) => void;
 }
@@ -72,6 +81,7 @@ function List({
   rows: { kind, turn, first, rows },
   open,
   beside = false,
+  follow,
   onBeforeToggle,
   onToggle,
 }: ListProps) {
@@ -102,10 +112,10 @@ function List({
       onKeyDown={walk}
     >
       <Top turn={turn} isLong={isLong} words={words} onChange={setWords} />
-      {first && <Row row={first} kind={kind} isOut={words.trim() !== ''} />}
+      {first && <Row row={first} kind={kind} follow={follow} isOut={words.trim() !== ''} />}
       {first && words.trim() === '' && <hr className="my-1 border-line" />}
       {rows.map((row) => (
-        <Row key={row.id} row={row} kind={kind} hasIcons={hasIcons} isOut={!left.has(row.id)} />
+        <Row key={row.id} row={row} kind={kind} hasIcons={hasIcons} follow={follow} isOut={!left.has(row.id)} />
       ))}
       {left.size === 0 && <p className="px-2 py-1 text-soft">No matches</p>}
     </Panel>
@@ -158,7 +168,7 @@ const roles = { plain: 'menuitem', deeds: 'menuitem', one: 'menuitemradio', seve
 /** A row that a search leaves out still counts for the width, so typing never changes that. */
 const OUT = 'invisible h-0 overflow-hidden';
 
-interface RowProps {
+interface RowProps extends Pick<ListProps, 'follow'> {
   row: MenuRow;
   kind: MenuRows['kind'];
   /** Whether others in the menu have an icon, so the names of all start at the same line. */
@@ -166,13 +176,13 @@ interface RowProps {
   isOut: boolean;
 }
 
-function Row({ row, kind, hasIcons = false, isOut }: RowProps) {
+function Row({ row, kind, hasIcons = false, follow, isOut }: RowProps) {
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const { open, ...toggles } = useOpen();
   const choose = () => {
     if (kind === 'one' || kind === 'deeds') button.current?.closest<HTMLElement>('[popover]')?.hidePopover();
-    row.onChoose?.();
+    follow(row.onChoose?.());
   };
   const { opens } = row;
   return (
@@ -202,7 +212,7 @@ function Row({ row, kind, hasIcons = false, isOut }: RowProps) {
         {row.sign !== undefined && <Icon name={row.sign} className="text-soft" />}
         {opens && <Icon name="right" className="text-soft" />}
       </button>
-      {opens && <List id={id} name={row.name} rows={opens} open={open} beside {...toggles} />}
+      {opens && <List id={id} name={row.name} rows={opens} open={open} follow={follow} beside {...toggles} />}
     </>
   );
 }

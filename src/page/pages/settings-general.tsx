@@ -26,9 +26,7 @@ export function General() {
             label="Theme"
             options={THEMES}
             picked={theme ?? ''}
-            onPick={(id) => {
-              if (isTheme(id)) change({ theme: id });
-            }}
+            onPick={(id) => (isTheme(id) ? change({ theme: id }) : undefined)}
           />
           <Failed why={failed} />
         </div>

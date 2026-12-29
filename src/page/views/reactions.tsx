@@ -18,7 +18,7 @@ function Picker({ onPick }: { onPick: (emoji: string) => void }) {
       failed={failed}
       often={atHand?.often ?? []}
       tone={atHand?.tone ?? null}
-      onTone={(tone) => change({ tone })}
+      onTone={(tone) => void change({ tone })}
       onPick={onPick}
     />
   );
@@ -31,7 +31,7 @@ function InText({ onPick }: { onPick: (emoji: string) => void }) {
   return (
     <Picker
       onPick={(emoji) => {
-        change({ used: emoji });
+        void change({ used: emoji });
         onPick(emoji);
       }}
     />
@@ -61,8 +61,8 @@ export function useReactions(
     quick: atHand?.quick ?? [],
     onPress: (emoji) => {
       const isThere = reactions.some((one) => one.emoji === emoji && isYours(one));
-      if (!isThere) change({ used: emoji });
-      void press(emoji, isThere);
+      if (!isThere) void change({ used: emoji });
+      return press(emoji, isThere);
     },
     picker: drawPicker,
     failed,

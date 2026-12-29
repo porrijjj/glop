@@ -77,7 +77,7 @@ export function UserForm({ labelledBy, people, ways, known, onDone, children }: 
       <Failed why={failed} />
       <span className="justify-self-end">
         {/* It stays on while it sends, or the browser couldn't give the focus back to what opened this */}
-        <Button look="main" off={!isReady} onClick={goOn}>
+        <Button look="main" off={!isReady} going={sending} onClick={goOn}>
           {way?.go}
         </Button>
       </span>

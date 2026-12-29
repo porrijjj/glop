@@ -29,6 +29,7 @@ export * from './pieces/emoji.tsx';
 export * from './pieces/emoji-picker.tsx';
 export * from './pieces/entities.ts';
 export * from './pieces/entry.tsx';
+export * from './pieces/entry-coming.tsx';
 export * from './pieces/event-line.tsx';
 export * from './pieces/face.tsx';
 export * from './pieces/facts.tsx';

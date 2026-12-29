@@ -1,6 +1,7 @@
 import { useId, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { Button, type ButtonProps } from './button.tsx';
 import { Panel, useOpen } from './panel.tsx';
+import { useGoing, type Does } from './press.tsx';
 import { start, walk } from './walk.ts';
 
 interface Props {
@@ -49,7 +50,7 @@ interface Deed {
   name: string;
   /** A website that it opens beside Glopper. */
   href?: string;
-  onChoose?: () => void;
+  onChoose?: Does;
   /** What it asks before it does that. */
   asks?: ReactNode;
 }
@@ -75,10 +76,18 @@ export function More({ name, deeds, last = NONE, off = false, look = 'plain' }: 
   const id = useId();
   const { open, onToggle, onBeforeToggle } = useOpen();
   const [asking, setAsking] = useState<Deed>();
+  const { isGoing, follow } = useGoing();
   if (deeds.length === 0 && last.length === 0) return null;
   return (
     <>
-      <Button look={look} icon="more" label="More actions" off={off} opens={{ id, kind: 'menu', open }} />
+      <Button
+        look={look}
+        icon="more"
+        label="More actions"
+        off={off}
+        going={isGoing}
+        opens={{ id, kind: 'menu', open }}
+      />
       <Panel
         id={id}
         label={asking?.name ?? name}
@@ -94,15 +103,15 @@ export function More({ name, deeds, last = NONE, off = false, look = 'plain' }: 
         {...(!asking && { onKeyDown: walk })}
       >
         {asking ? (
-          <Question deed={asking} />
+          <Question deed={asking} follow={follow} />
         ) : (
           <>
             {deeds.map((deed) => (
-              <Row key={deed.name} deed={deed} ask={setAsking} />
+              <Row key={deed.name} deed={deed} ask={setAsking} follow={follow} />
             ))}
             {deeds.length > 0 && last.length > 0 && <hr className="my-1 border-line" />}
             {last.map((deed) => (
-              <Row key={deed.name} deed={deed} ask={setAsking} />
+              <Row key={deed.name} deed={deed} ask={setAsking} follow={follow} />
             ))}
           </>
         )}
@@ -111,25 +120,31 @@ export function More({ name, deeds, last = NONE, off = false, look = 'plain' }: 
   );
 }
 
-const closeThen = (then: (() => void) | undefined) => (event: MouseEvent<HTMLElement>) => {
+type Follow = ReturnType<typeof useGoing>['follow'];
+
+const closeThen = (then: Does | undefined, follow: Follow) => (event: MouseEvent<HTMLElement>) => {
   event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover();
-  then?.();
+  follow(then?.());
 };
 
-function Row({ deed, ask }: { deed: Deed; ask: (deed: Deed) => void }) {
+function Row({ deed, ask, follow }: { deed: Deed; ask: (deed: Deed) => void; follow: Follow }) {
   const { name, href, onChoose, asks } = deed;
   const same = { role: 'menuitem', tabIndex: -1, className: ROW, children: name };
   if (href !== undefined)
-    return <a href={href} target="_blank" rel="noreferrer" title={href} onClick={closeThen(onChoose)} {...same} />;
-  return <button type="button" onClick={asks === undefined ? closeThen(onChoose) : () => ask(deed)} {...same} />;
+    return (
+      <a href={href} target="_blank" rel="noreferrer" title={href} onClick={closeThen(onChoose, follow)} {...same} />
+    );
+  return (
+    <button type="button" onClick={asks === undefined ? closeThen(onChoose, follow) : () => ask(deed)} {...same} />
+  );
 }
 
 const focus = (box: HTMLElement | null) => box?.focus();
 
 /** The focus goes to its words and not to its button, or holding Enter would answer it too. */
-const Question = ({ deed: { name, asks, onChoose } }: { deed: Deed }) => (
+const Question = ({ deed: { name, asks, onChoose }, follow }: { deed: Deed; follow: Follow }) => (
   <div ref={focus} tabIndex={-1} className="grid justify-items-start gap-2 p-2 whitespace-normal outline-none">
     {asks}
-    <Button onClick={closeThen(onChoose)}>{name}</Button>
+    <Button onClick={closeThen(onChoose, follow)}>{name}</Button>
   </div>
 );

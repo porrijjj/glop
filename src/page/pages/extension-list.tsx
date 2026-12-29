@@ -1,9 +1,10 @@
 /** What Extensions and Library are made of, so both have the same room: the search, and sections with rows. */
 import type { ReactNode, Ref } from 'react';
+import { EntryComing } from '#page/pieces/entry-coming.tsx';
 import { Entries } from '#page/pieces/entry.tsx';
 import { Search } from '#page/pieces/search.tsx';
 import { Section } from '#page/pieces/section.tsx';
-import { SkeletonLine, EntryComing, Skeleton, SkeletonTitle } from '#page/pieces/skeleton.tsx';
+import { SkeletonLine, Skeleton, SkeletonTitle } from '#page/pieces/skeleton.tsx';
 
 interface SearchProps {
   label: string;

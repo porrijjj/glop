@@ -4,6 +4,7 @@ import { Button } from './button.tsx';
 import { CopyLink } from './copy-link.tsx';
 import { Emoji, EmojiButton } from './emoji.tsx';
 import { More } from './entry.tsx';
+import type { Does } from './press.tsx';
 import type { ReactionsProps } from './reactions.tsx';
 
 export interface BarProps {
@@ -15,11 +16,11 @@ export interface BarProps {
   };
   onReply?: (() => void) | undefined;
   /** Resolves a comment, or reopens it. */
-  settle?: { resolved: boolean; onPress: () => void };
+  settle?: { resolved: boolean; onPress: Does };
   /** Its record link. Left out where nobody wrote anything. */
   link?: string;
   /** Only for whoever wrote it. */
-  own?: { onEdit: () => void; onDelete: () => void };
+  own?: { onEdit: () => void; onDelete: Does };
   /** Around the menu with those two. */
   ref?: Ref<HTMLSpanElement>;
 }

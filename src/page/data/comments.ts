@@ -190,7 +190,7 @@ export function useSettling(record: RecordId, { id: comment, resolved }: Pick<Co
     setGoing(true);
     try {
       const { version } = await (resolved ? reopen : resolve)(signed);
-      void refresh(version);
+      await refresh(version);
     } catch (error) {
       setGoing(false);
       setFailed(error instanceof Error ? whyNot(error) : String(error));
@@ -210,11 +210,11 @@ function useClicking() {
     try {
       const { version } = await change();
       setFailed(undefined);
-      void refresh(version);
+      isGoing.current = false; // the next one can come while the page still follows this one
+      await refresh(version);
     } catch (error) {
-      setFailed(error instanceof Error ? whyNot(error) : String(error));
-    } finally {
       isGoing.current = false;
+      setFailed(error instanceof Error ? whyNot(error) : String(error));
     }
   };
   return { failed, save };

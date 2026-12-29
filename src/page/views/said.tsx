@@ -47,11 +47,11 @@ export function Said({ shown, record, comment, facts, chosen }: Props) {
         answers,
         onChange: write,
         onStart: start,
-        onSend: (written) => void reply(written),
+        onSend: reply,
         attached,
         sending,
         ...(failed !== undefined && { failed }),
-        settle: { onPress: () => void settling.press(), failed: settling.failed },
+        settle: { onPress: settling.press, failed: settling.failed },
       }}
     >
       {(answering) =>

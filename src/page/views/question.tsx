@@ -35,21 +35,19 @@ export function Asked({ shown, record, question, other, start, leave, opening, b
     const on = by.includes(you.id) && !isWriting; // only one is ever highlighted
     const onPress = () => {
       if (isWriting) leave();
-      void press(on ? undefined : text);
+      return press(on ? undefined : text);
     };
     return { text, by: named(by), on, onPress };
   });
   const isOther = others.includes(you.id);
+  const write = () => {
+    opening();
+    start(id);
+  };
   const something = {
     by: named(others),
     on: isOther || isWriting,
-    onPress: () => {
-      if (isOther) void press();
-      else {
-        opening();
-        start(id);
-      }
-    },
+    onPress: isOther ? () => press() : write,
   };
   const waits = isOpen ? says : 'Unanswered';
   return (

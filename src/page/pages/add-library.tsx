@@ -106,7 +106,10 @@ function Form({ adding }: { adding: ReturnType<typeof useAddingLibrary> }) {
         <Button
           look="main"
           off={!found}
-          onClick={() => found && !adding.isAdding && adding.add({ address, seen: found.seen })}
+          going={adding.isAdding}
+          onClick={() => {
+            if (found && !adding.isAdding) adding.add({ address, seen: found.seen });
+          }}
         >
           {adding.isAdding ? deedOf.add.running : ADD}
         </Button>

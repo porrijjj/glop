@@ -42,12 +42,12 @@ export function AnsweredEvent({ shown, place, event, thread, children }: Props) 
         answers,
         onChange: write,
         onStart: start,
-        onSend: (written) => void reply(written),
+        onSend: reply,
         attached,
         sending,
         ...(failed !== undefined && { failed }),
         // It is about the comment, so it stands on that and not on its replies
-        ...(isFirst && { settle: { onPress: () => void settling.press(), failed: settling.failed } }),
+        ...(isFirst && { settle: { onPress: settling.press, failed: settling.failed } }),
       }}
       {...(gone && { gone })}
       {...(deleted && { deleted })}

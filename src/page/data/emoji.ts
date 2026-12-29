@@ -1,6 +1,6 @@
 /** The emoji somebody has at hand on this computer, and all there are. */
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useConnection, whyNot } from './connection.ts';
+import { untilOver, useConnection, whyNot } from './connection.ts';
 import type { EmojiGroup } from './emoji-list.ts';
 import type { Gives } from './router.ts';
 
@@ -15,7 +15,7 @@ const handOf = ({ emoji }: Gives<'projects'>): AtHand => emoji;
 export function useEmoji() {
   const { ask, queries } = useConnection();
   const { data } = useQuery(ask.projects.queryOptions({}, { select: handOf }));
-  const { mutate, error } = useMutation(
+  const { mutateAsync, error } = useMutation(
     ask.emoji.mutationOptions({
       onSuccess: async ({ emoji }) => {
         await queries.cancelQueries({ queryKey: ask.projects.queryKey() }); // an answer from before
@@ -23,7 +23,7 @@ export function useEmoji() {
       },
     }),
   );
-  return { atHand: data, change: mutate, failed: error ? whyNot(error) : undefined };
+  return { atHand: data, change: untilOver(mutateAsync), failed: error ? whyNot(error) : undefined };
 }
 
 const KEY = ['every emoji'];

@@ -18,6 +18,17 @@ const wait = (tries: number) => Math.min(250 * 2 ** tries, 2000);
 export const whyNot = (error: { readonly message: string }) =>
   error instanceof TRPCClientError && !isRefused(error) ? 'Connection lost. Try again.' : error.message;
 
+/** A change whose failure is told elsewhere, so whoever waits for it only hears that it is over. */
+export const untilOver =
+  <Asked>(change: (asked: Asked) => Promise<unknown>) =>
+  async (asked: Asked) => {
+    try {
+      await change(asked);
+    } catch {
+      // `error` of the same mutation says it
+    }
+  };
+
 export function connect(address: string) {
   const socket = createWSClient({
     url: address,

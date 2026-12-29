@@ -5,6 +5,7 @@ import { isEmpty } from './ends.ts';
 import { Button } from './button.tsx';
 import type { Now } from './editor/open.ts';
 import { useInUse } from './in-use.ts';
+import type { Does } from './press.tsx';
 import { useMoment } from './skeleton.tsx';
 import { TextTools } from './text-tools.tsx';
 import { WordsField, type Writing } from './words-field.tsx';
@@ -20,7 +21,7 @@ interface Props {
   onChange: (value: string) => void;
   /** What the button says that sends it, as Enter does. */
   does: string;
-  onSend: () => void;
+  onSend: Does;
   /** What Escape does in it. Left out where that belongs to what the box is in. */
   onEscape?: (() => void) | undefined;
   /** For one that opens only to write in it. Any other shows its buttons only while somebody does. */
@@ -70,9 +71,7 @@ export function TextBox({ does, onSend, onCancel, onEscape, attached, children, 
   useImperativeHandle(ref, () => ({ focus }), []);
   const { takes, isOver, onAdd, onRemove } = useFiles(attached, { isOff, focus });
   const isOpen = inUse || !isEmpty(value, attached) || value !== '' || onCancel !== undefined;
-  const send = () => {
-    if (!isOff) onSend();
-  };
+  const send = () => (isOff ? undefined : onSend());
   return (
     <>
       <div
@@ -87,13 +86,17 @@ export function TextBox({ does, onSend, onCancel, onEscape, attached, children, 
           {...{ label, value, onChange, onEscape }}
           ref={writing}
           locked={isOff}
-          onSend={send}
+          onSend={() => void send()}
           onLink={() => link.current?.querySelector('button')?.click()}
           onNow={(next) => setNow((known) => (isSame(known, next) ? known : next))}
         />
         {(isOpen || children !== undefined) && (
           <Foot files={attached?.files ?? NONE} {...{ onRemove, locked, onCancel }} beside={children}>
-            {isOpen && !locked && <Send {...{ does, isSlow }} onSend={send} />}
+            {isOpen && !locked && (
+              <Button look="main" going={sending} onClick={send}>
+                {does}
+              </Button>
+            )}
           </Foot>
         )}
       </div>
@@ -105,15 +108,6 @@ export function TextBox({ does, onSend, onCancel, onEscape, attached, children, 
     </>
   );
 }
-
-/** While what is in the box is on its way for long, this is as quiet as its words. */
-const Send = ({ does, isSlow, onSend }: Pick<Props, 'does' | 'onSend'> & { isSlow: boolean }) => (
-  <span className={isSlow ? 'opacity-off' : ''}>
-    <Button look="main" onClick={onSend}>
-      {does}
-    </Button>
-  </span>
-);
 
 interface FootProps extends Pick<Props, 'onCancel' | 'children'> {
   files: Attached['files'];

@@ -3,7 +3,6 @@
  * picture that takes the place of its preview has `Loading` instead.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Entry } from './entry.tsx';
 import { MOMENT } from './loading.tsx';
 
 /** When the last one that showed was taken away. One in its place goes on then and doesn't begin anew. */
@@ -91,10 +90,3 @@ export const SkeletonTitle = () => (
 
 /** Anything else, such as a button. `size` is the class that says how large it is. */
 export const SkeletonBox = ({ size }: { size: string }) => <span className={`block rounded-2 bg-deep ${size}`} />;
-
-/** A row of `Entries`. */
-export const EntryComing = () => (
-  <Entry name={<SkeletonLine />} says={<SkeletonLine length="long" />} quiet={<SkeletonLine length="short" />}>
-    <SkeletonBox size="h-control-2 w-share" />
-  </Entry>
-);
