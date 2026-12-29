@@ -125,7 +125,7 @@ function check({ value, issues }: z.core.ParsePayload<Said>): void {
   if (value.activity && !canBeInActivity(value))
     refuse(
       'activity',
-      'only saved values on epics, tasks, and work with stages can be logged in Activity; remove it or change types',
+      'only saved values on epics, tasks, assets, and other work can be logged in Activity; remove it or change types',
     );
   const without = Object.keys(value.types).find(
     (one) => !Object.hasOwn(value.filter ?? {}, slotsOf(one).subtype ?? ''),

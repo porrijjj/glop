@@ -19,7 +19,7 @@ const said = {
     .nullable()
     .optional()
     .describe('Description in Markdown (what is wanted, what it is for, or what a user does)'),
-  mentions: allOf(record).optional().describe('Work that a task or epic mentions'),
+  mentions: allOf(record).optional().describe('Work mentioned by an epic, task, or other work without stages'),
   properties: z
     .record(words, z.union([value, z.array(value), z.null()]))
     .optional()
@@ -48,7 +48,9 @@ export const add = call({
     type: newUser.type,
     name: newUser.name,
     ...said,
-    status: words.optional().describe('Initial status for a task or epic (defaults to the first status)'),
+    status: words
+      .optional()
+      .describe('Initial status for an epic, task, or other work without stages (defaults to the first status)'),
     assets: z.array(record).optional().describe('Assets belonging to an epic'),
     assetType: words.optional().describe('Asset type (required for assets)'),
     userType: newUser.userType,
