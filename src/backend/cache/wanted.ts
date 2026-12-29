@@ -52,6 +52,15 @@ function whyOther(wanted: Wanted, found: InstalledExtension | undefined): Senten
   );
 }
 
+/** How to get another one than the one here, whose format is too old, while the project names none that is newer. */
+function wayToNewest({ from }: Wanted, { name, origin }: InstalledExtension): Sentence {
+  const own = typeof origin === 'object' ? origin.repo : undefined;
+  const repo = repoIn(from) ?? own;
+  if (repo === undefined) return wayOut.askForAnother(name);
+  const typed = wayOut.newest(repo, own === undefined || !isSameRepo(repo, own));
+  return own === undefined ? { page: onPage(wayOut.askWhoGave(name)), typed } : { ...wayOut.update, typed };
+}
+
 /** Why nobody here can use an extension of the project. None for one that is fine. */
 function whyNot(
   wanted: Wanted,
@@ -62,7 +71,10 @@ function whyNot(
   if (!found) return whyUnknown ?? notInstalled(id, from);
   const { name, why, version: own, origin, isOutdated } = found;
   const update = typeof origin === 'object' ? wayOut.update : wayOut.askWhoGave(name);
-  if (why !== undefined && isOutdated) return within(update, (way) => `${why} ${way}`);
+  if (why !== undefined && isOutdated) {
+    const isNewer = from !== undefined && own !== undefined && isOlder(own, version);
+    return within(isNewer ? update : wayToNewest(wanted, found), (way) => `${why} ${way}`);
+  }
   if (why !== undefined || own === undefined) return why;
   if (!isOlder(own, version)) return undefined;
   const two = twoRepos(wanted, found);
