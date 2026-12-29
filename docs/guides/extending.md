@@ -59,12 +59,13 @@ Add these lists to `extension.json` in any order:
 "validations": [{
   "id": "far-away", "name": "Clear from far away",
   "proves": "Its colors can be told apart when it is 32 pixels wide.",
-  "stages": ["cloth"], "on": ["whole", "part"], "method": "manual", "required": true, "evidence": true
+  "stages": ["cloth"], "on": ["whole", "part"], "method": "manual", "looks_at": "step", "required": true, "evidence": true
 }]
 ```
 
 - A validation says what has to be true, clearly enough that two people reach the same result. Set `evidence` to ask for a file that shows it.
 - `method` sets how the validation is decided: `automatic` means the single tool in `tools` decides; `assisted` means the tools in `tools` measure and someone decides; `manual` means someone decides, and `tools` can optionally list tools that help.
+- `looks_at` sets which files a result covers: `"step"` covers only the step's own files, while `"below"` (the default) also covers every earlier step it is built on. A result counts as long as those files stay the same, so use `"step"` when earlier steps do not matter to the validation. If every validation on a stage uses `"step"`, a Done step there shows as Changed only when its own files or those of the steps directly before it change.
 - Split a validation that is partly automatic into two, so a pass from a tool never covers something nobody inspected.
 - `choices` adds tags to the **Tags** property. Outside `choices`, prefix each tag with your extension ID, such as `flags/torn`.
 - `filter` limits a property or choice to specific asset types. Without it, any asset can use it, including assets from other extensions.
@@ -75,6 +76,7 @@ Add these lists to `extension.json` in any order:
 - `requires` and `filter` can only reference `tags` and your extension's own saved choice properties. If an asset has a choice in one of these that doesn't apply to its asset type, it is marked Invalid until fixed. With `"optional": ["sketch"]` in an asset type, assets only include that stage when planned.
 - Keep each `id` once a record uses it. You can change a `name` anytime.
 - When an update adds a required validation, property, or stage, existing Done steps stay Done. The new rule applies once the work itself changes—through new files, a change in an earlier stage, or a changed tag or choice. To validate a Done step anyway, record a result for the new validation. It never changes the status, so if it fails, set the step to In progress with a note.
+- When an update changes `looks_at`, existing results and Done steps keep covering what they covered before. The new setting applies starting with the next result or Done.
 - When an update changes `approval` on a type or stage, steps that are Done stay Done. The new rules apply from then on.
 
 ## Custom work types

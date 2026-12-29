@@ -23,6 +23,7 @@ Assets go through stages, and so do some of the types that extensions add, such 
 - `glopper choices asset-type` and `glopper choices tags` explain when to pick each choice. This works for any property.
 - `glopper add-part NAME PART STAGES` adds a part that is made and reviewed on its own.
 - `glopper plan NAME STAGE` adds an optional stage. Use `--after STEP` to add extra dependencies beyond the default stage order.
+- When only one part needs new files in an earlier stage, add that stage to the part with `glopper set-part NAME PART --stages STAGE` (repeat `--stages` for every stage the part has, since it replaces the list). Attach the files to the part instead of the whole record so the other parts stay Done. The part's next stage then depends only on its own files in `STAGE`; to also follow the whole record's files there, run `glopper plan NAME NEXT-STAGE --part PART --after STAGE`.
 
 Whoever attaches a file counts as one of its makers, and so does whoever edits it and sets the step to In review. Makers cannot review those files.
 
@@ -39,7 +40,7 @@ Never copy an asset's folder to continue somewhere else. Glopper does not know a
 - **A new version of this asset:** set the stage to In progress with `glopper move NAME in-progress --stage STAGE`, even when it is Done. Earlier files, reviews, and results stay in Activity.
 - **Trying something out:** `glopper fork NAME STAGE FOLDER` creates a separate copy in a new folder (omit `FOLDER` for non-asset types). It keeps every stage before `STAGE`, which must be Done, and diverges from there. The original stays unchanged, and you can compare the two side by side.
 
-When the files of a Done stage or an earlier stage change, the stage shows as Changed and needs another review.
+When the files of a Done stage or an earlier stage change, the stage shows as Changed and needs another review. Some stages depend only on the stage directly before them, so changes further back do not mark them Changed.
 
 ## Stages without a review
 
@@ -53,6 +54,6 @@ Some stages need no review, and `glopper show` says so. Attach their files as us
 - Record the outcome you saw, including `fail`. Use `open` when a reviewer has to settle it.
 - A result never changes the status, not even a `fail`.
 - Write how you ran the validation and what you saw or measured, and add a file showing it with `--evidence` so a reviewer can judge the result.
-- Changing the files creates a new revision, so results for earlier files do not count for it.
+- A result counts as long as the files it covers stay the same. Changing a step's own files always requires new results.
 
 You cannot review your own work. Report that it is In review and leave the review to someone else.
