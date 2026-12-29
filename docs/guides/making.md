@@ -6,7 +6,7 @@ Assets go through stages, and so do some of the types that extensions add, such 
 
 1. Run `glopper show NAME` to view each open stage's goal, completion criteria, next actions, and matching tools and validations, along with the files, reviews, results, and notes of earlier steps that are Done.
 2. Run `glopper show NAME --stage STAGE` to see one step in full, even when it is done. Add `--part PART` for a part.
-3. Read the extension's guides that fit this work. `glopper guide` lists them and says when to read each.
+3. Read any guides from the extension that fit this work. `glopper guide` lists them and says when to read each.
 4. Read the open comments and the last review. They tell you what to change first.
 5. Run `glopper assign NAME USER` to assign yourself to the step if it is not already assigned to you.
 
