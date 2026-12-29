@@ -7,8 +7,8 @@ import { duplicates, idsOf, joined } from './lists.ts';
 import { schemaProblems } from './own-data.ts';
 import { propertyProblems } from './properties.ts';
 import { rowProblems } from './rows.ts';
-import type { Extension, Stage, TypeOfExtension, Whose } from './shapes.ts';
-import { recordOf, recordsIn } from './staged-type.ts';
+import type { Extension, Stage, TypeOfExtension, TypeWithStages, Whose } from './shapes.ts';
+import { recordOf, recordsIn, withStages } from './staged-type.ts';
 
 /** What the records of all its types are. */
 export const typesOf = ({ id, types }: Pick<Extension, 'id' | 'types'>): Whose[] =>
@@ -17,12 +17,14 @@ export const typesOf = ({ id, types }: Pick<Extension, 'id' | 'types'>): Whose[]
 /** The names of Glopper's own types, which nobody could tell from another with the same one. */
 const NAMES = new Set(definitions.types.map(({ name }) => name.toLowerCase()));
 
-function typeProblems(extension: Extension, { id, name, of, stages, optional = [] }: TypeOfExtension): string[] {
+function nameProblems({ id, name, of }: TypeOfExtension): string[] {
+  if (of !== undefined || !NAMES.has(name.toLowerCase())) return [];
+  return [`Type ${id}: ${name} is already used by Glopper. Choose another name`];
+}
+
+function typeProblems(extension: Extension, { id, stages, optional = [] }: TypeWithStages): string[] {
   const known = idsOf(extension.stages);
   return [
-    ...(of === undefined && NAMES.has(name.toLowerCase())
-      ? [`Type ${id}: ${name} is already used by Glopper. Choose another name`]
-      : []),
     ...stages
       .filter((stage) => !known.includes(stage))
       .map((stage) => `Type ${id}: unknown stage ${stage}, so add it to stages or remove it`),
@@ -40,7 +42,7 @@ function typeProblems(extension: Extension, { id, name, of, stages, optional = [
 
 function stageProblems(extension: Extension, stage: Stage): string[] {
   const { id, holds, links = false, requires = [] } = stage;
-  const types = idsOf(extension.types.filter((type) => type.stages.includes(id)));
+  const types = idsOf(withStages(extension.types).filter((type) => type.stages.includes(id)));
   return [
     ...(types.length === 0 ? [`Stage ${id} is not used by any type, so add it to a type or remove it`] : []),
     ...(links && holds !== 'several'
@@ -55,25 +57,31 @@ function stageProblems(extension: Extension, stage: Stage): string[] {
   ];
 }
 
-/** What only a record with stages can have, so without a type nothing uses it. */
+/** What only a record with stages can have, so without a type that has some nothing uses it. */
 const NEED_TYPES = ['stages', 'validations', 'tools', 'file_properties', 'data'] as const;
 
 function unusedIn(extension: Extension): string[] {
   const unused = NEED_TYPES.filter((list) => Object.keys(extension[list] ?? {}).length > 0);
   if (unused.length === 0) return [];
-  return [`${extension.name} has no types, so nothing can use ${joined(unused)}. Add a type or remove them`];
+  const [types, add] =
+    extension.types.length === 0
+      ? ['types', 'a type or remove them']
+      : ['types with stages', `stages to a type or remove the ${joined(unused)}`];
+  return [`${extension.name} has no ${types}, so nothing can use ${joined(unused)}. Add ${add}`];
 }
 
 export function extensionProblems(extension: Extension): string[] {
-  if (extension.types.length === 0) return unusedIn(extension);
   const { types, stages, validations, tools, file_properties: files = [] } = extension;
+  const ofTypes = [...duplicates(types, 'type'), ...types.flatMap(nameProblems)];
+  const staged = withStages(types);
+  if (staged.length === 0) return [...ofTypes, ...unusedIn(extension)];
   const rows = [...validations, ...tools];
   return [
-    ...duplicates(types, 'type'),
+    ...ofTypes,
     ...duplicates(stages, 'stage'),
     ...duplicates(validations, 'validation'),
     ...duplicates(tools, 'tool'),
-    ...types.flatMap((type) => typeProblems(extension, type)),
+    ...staged.flatMap((type) => typeProblems(extension, type)),
     ...stages.flatMap((stage) => stageProblems(extension, stage)),
     ...rows.flatMap((row) => rowProblems(extension, row)),
     ...propertyProblems(files),

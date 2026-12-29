@@ -62,6 +62,8 @@ export interface Whose {
   readonly type: string;
   /** Such as its asset type. */
   readonly subtype?: string;
+  /** Somebody moves it by hand. Of a type that an extension brings, only the record itself can tell. */
+  readonly withoutSteps?: true;
 }
 
 /** A property that a project or an extension adds to records. */
@@ -91,6 +93,8 @@ export interface RecordProperty extends Omit<Property, 'kind' | 'choices'> {
   readonly activity?: true;
   /** Those types for which its values are calculated, so nobody can say one. */
   readonly calculated?: Ids;
+  /** Those of them where a record without steps says its one value itself. */
+  readonly savedWithoutSteps?: Ids;
   /** Why nobody can change its values, such as that what they have to be isn't known here. */
   readonly fixed?: Sentence;
 }
@@ -146,23 +150,29 @@ interface Approval {
   readonly open_results: 'allowed' | 'block';
 }
 
-/** What an extension says of a type it brings. */
-interface Brought extends Named {
+interface Described extends Named {
   readonly about: string;
+}
+/** What an extension says of a type it brings that goes through stages. */
+interface Staged extends Described {
   /** In the order a record goes through them. */
   readonly stages: Ids;
   readonly optional?: Ids;
   readonly approval: Approval;
 }
-/** A type of Glopper that this is a finer one of, such as asset, or else a type of its own. */
+/** A type that is beside those of Glopper. */
+interface OfItsOwn {
+  readonly of?: undefined;
+  /** What several are called, as in the middle of a sentence. */
+  readonly many: string;
+  readonly icon: IconName;
+}
+/** Either a finer one of a type of Glopper, such as asset, or a type of its own. */
+export type TypeWithStages = Staged & ({ readonly of: 'asset' } | OfItsOwn);
+/** One without stages works like a task. */
 export type TypeOfExtension =
-  | (Brought & { readonly of: 'asset' })
-  | (Brought & {
-      readonly of?: undefined;
-      /** What several are called, as in the middle of a sentence. */
-      readonly many: string;
-      readonly icon: IconName;
-    });
+  | TypeWithStages
+  | (Described & OfItsOwn & { readonly stages?: undefined; readonly optional?: undefined });
 
 /** What an extension brings to make records with. How a tool starts is nothing for a rule. */
 export interface Extension extends Named {

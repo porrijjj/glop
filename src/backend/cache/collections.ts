@@ -116,16 +116,37 @@ function assetsOf(extension: Extension, all: Declared, named: Naming): Collectio
   return [stagedOf({ ...its, name: 'assets', kinds: ['assets'], types: stagedTypes }, named)];
 }
 
-/** The records of the types it brings itself, which only stand among all work. */
-function broughtBy(extension: Extension, all: Declared, named: Naming): Collection[] {
-  const types = typesOf(extension);
-  if (types.length === 0) return [];
+/** Those that somebody moves by hand, as the project says for its tasks. */
+function movedOf(which: Property, declared: Declared, status: Property, types: readonly string[]): Collection {
+  const added = addedTo(declared, ...types);
+  const instead = { ...grown(declared), status: [status], [which.id]: [which], stage: [] };
+  const properties = ofTypes(types, { order: NAME, added, instead });
+  return {
+    name: 'work',
+    kinds: ['brought'],
+    types,
+    properties,
+    order: NAME,
+    slots: slotsFor(types, { added, instead }),
+    inTable: onlyInTable(properties, added),
+  };
+}
+
+/** The records of the types it brings itself, which only stand among all work. `status` is that of the tasks of the project. */
+function broughtBy(extension: Extension, all: Declared, named: Naming, status: Property): Collection[] {
+  const { staged, moved } = typesOf(extension);
+  const which = typeOf(extension, all);
+  const declared = forStagedOf(extension, all, 'own');
   const stage = stageOf(
     extension,
     extension.types.filter(({ of }) => of === undefined),
   );
-  const its = { which: typeOf(extension, all), declared: forStagedOf(extension, all, 'own'), stage };
-  return [stagedOf({ ...its, name: 'work', kinds: ['brought'], types }, named)];
+  return [
+    ...(staged.length > 0
+      ? [stagedOf({ which, declared, stage, name: 'work', kinds: ['brought'], types: staged }, named)]
+      : []),
+    ...(moved.length > 0 ? [movedOf(which, declared, status, moved)] : []),
+  ];
 }
 
 /** What an extension has to work with. */
@@ -198,9 +219,9 @@ function workOf(all: readonly Collection[]): Collection {
   };
 }
 
-function tasksOf(declared: Declared, named: Naming): Collection {
+function tasksOf(declared: Declared, status: Property): Collection {
   const added = addedTo(declared, ...movedTypes);
-  const properties = ofTypes(movedTypes, { order: NAME, added, instead: { status: [named(ofStatuses(declared))] } });
+  const properties = ofTypes(movedTypes, { order: NAME, added, instead: { status: [status] } });
   return {
     name: 'tasks',
     kinds: ['tasks'],
@@ -252,10 +273,11 @@ export function collectionsOf(declared: Declared): Collections {
     (one) =>
       ids.in(owner, one);
   // What the project calls its own comes first, so its IDs stay as they are
-  const tasks = tasksOf(declared, naming(''));
+  const status = naming('')(ofStatuses(declared));
+  const tasks = tasksOf(declared, status);
   const team = teamOf(declared);
   const assets = declared.extensions.flatMap((one) => assetsOf(one, declared, naming(one.id)));
-  const brought = declared.extensions.flatMap((one) => broughtBy(one, declared, naming(one.id)));
+  const brought = declared.extensions.flatMap((one) => broughtBy(one, declared, naming(one.id), status));
   const help = declared.extensions.flatMap((one) => helpOf(one, declared, naming(one.id)));
   const ofKind = (kind: Kind) => help.filter(({ kinds }) => kinds.includes(kind));
   const types = assets.map((one) => one.properties.filter(({ id }) => subtypes.has(id)));

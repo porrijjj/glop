@@ -41,7 +41,7 @@ export function valuesWith(now: Before, saved: Saying, said: Iterable<readonly [
       continue;
     }
     const property = propertyCalled(properties, called, record);
-    const takesSeveral = isSeveral(property, record.type);
+    const takesSeveral = isSeveral(property, record);
     // A choice of an extension that isn't here stays as it is, since nobody knows what it can be
     const isAway = (one: string | number) =>
       property.grows === true &&

@@ -26,7 +26,7 @@ function setStaged(now: Before, saved: SavedStaged, said: Said, all: Change): Se
 
 function setTask(now: Before, saved: SavedTask, said: Said, all: Change): Sets {
   let sets: Sets = [];
-  all.edit(formats.task, textOf(saved.place), (before) => {
+  all.edit(formats.moved(saved.type), textOf(saved.place), (before) => {
     const { text, ...after } = taskWith(now, { ...saved, text: before }, said, saved.id);
     ({ sets } = after);
     return text;

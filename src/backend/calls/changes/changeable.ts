@@ -28,16 +28,20 @@ export function changeable(now: Now, name: string, isFor = isWork): Named {
   const record = now.items.record(recordNamed(now.db, name));
   if (record.type !== undefined && !isFor(record.type))
     throw new Refused(
-      `${record.name} is ${aRecord(record.type)}; this command only applies to epics, tasks, and work with stages`,
+      `${record.name} is ${aRecord(record.type)}; this command only applies to epics, tasks, assets, and other work`,
     );
   return savedIn(now, record);
 }
 
-function withStages(now: Now, name: string, types: readonly string[]): SavedStaged {
-  const { saved } = savedIn(now, now.items.record(recordNamed(now.db, name, types)));
-  if (!goesThroughStages(saved)) throw new Error(`${saved.id} goes through no stages`);
+const whyNoStages = (name: string) => `${name} has no stages, so this command does not apply to it`;
+
+function withStages(now: Now, item: number): SavedStaged {
+  const { saved } = savedIn(now, now.items.record(item));
+  if (!goesThroughStages(saved)) throw new Refused(whyNoStages(saved.text.name));
   return saved;
 }
-export const stagedCalled = (now: Now, name: string): SavedStaged => withStages(now, name, [...stagedTypes, BROUGHT]);
+export const stagedCalled = (now: Now, name: string): SavedStaged =>
+  withStages(now, recordNamed(now.db, name, [...stagedTypes, BROUGHT], whyNoStages));
 /** Only one that has a folder of the project and can be in several epics. */
-export const assetCalled = (now: Now, name: string): SavedStaged => withStages(now, name, stagedTypes);
+export const assetCalled = (now: Now, name: string): SavedStaged =>
+  withStages(now, recordNamed(now.db, name, stagedTypes));

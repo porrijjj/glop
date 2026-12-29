@@ -23,8 +23,15 @@ const isOne = (types: readonly string[] | undefined, [, , , type, kind]: Row) =>
 export const whyUnread = ({ name, row }: Pick<StoredRecord, 'name' | 'row'>): Sentence =>
   within(row.problems?.[0] ?? '', (why) => `${name} cannot be read. Fix this first: ${why}`);
 
-/** The number of the one record with this ID or name, or of the only one that has all these words in them. */
-export function recordNamed(db: Database, called: string, types?: readonly string[]): number {
+const isNoneOf = (name: string, types: readonly string[] = []) => `${name} is not ${types.map(aRecord).join(' or ')}`;
+
+/** The number of the one record with this ID or name, or of the only one that has all these words in them. `whyNot` says why another one with that name can't be it. */
+export function recordNamed(
+  db: Database,
+  called: string,
+  types?: readonly string[],
+  whyNot: (name: string) => string = (name) => isNoneOf(name, types),
+): number {
   const [exact] = db.all<Row>(
     "select n, id, name, type, kind from items where id = ? and kind not in ('activity', 'deleted')",
     recordIn(called),
@@ -43,7 +50,7 @@ export function recordNamed(db: Database, called: string, types?: readonly strin
   const [first, ...others] = found;
   if (!first) {
     const other = exact ?? all.find(isNamed);
-    if (other) throw new Refused(`${other[2]} is not ${types?.map(aRecord).join(' or ')}`);
+    if (other) throw new Refused(whyNot(other[2]));
     throw new Refused([`No record matching ${called}`, ...shutNotices(db)].join('\n'));
   }
   if (others.length === 0) return first[0];

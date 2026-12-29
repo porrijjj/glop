@@ -1,6 +1,6 @@
 /** What an extension says about records with stages, in the lists at the top of its `extension.json`. */
 import { z } from 'zod';
-import type { ChoiceProperty } from '#backend/rules/shapes.ts';
+import type { ChoiceProperty, TypeOfExtension } from '#backend/rules/shapes.ts';
 import { filterOf } from './filter.ts';
 import { anyIcon } from './icon.ts';
 import { anything, anyWord, file, link, path, text, ownWord, word } from './pieces.ts';
@@ -23,27 +23,34 @@ const fits = {
   files: once(z.union([path, link, file])).exactOptional(),
 };
 
-const ofAnyType = {
-  ...named,
-  about: text,
-  stages: owns,
-  optional: owns.exactOptional(),
-  approval: z.strictObject({
-    by: some(z.enum(['person', 'agent'])),
-    open_results: z.enum(['allowed', 'block']),
-  }),
-};
+const described = { ...named, about: text };
+const approval = z.strictObject({
+  by: some(z.enum(['person', 'agent'])),
+  open_results: z.enum(['allowed', 'block']),
+});
 /** A finer type of asset, or a type of its own, which is then beside Epic, Task and Asset everywhere. */
 const type = z.discriminatedUnion(
   'of',
   [
-    z.strictObject({ ...ofAnyType, of: z.literal('asset') }),
-    z.strictObject({
-      ...ofAnyType,
-      of: z.undefined().optional(),
-      many: z.string('missing; add the plural name, such as Stories').regex(/\S/u, 'cannot be empty'),
-      icon: anyIcon,
-    }),
+    z.strictObject({ ...described, of: z.literal('asset'), stages: owns, optional: owns.exactOptional(), approval }),
+    z
+      .strictObject({
+        ...described,
+        of: z.undefined().optional(),
+        many: z.string('missing; add the plural name, such as Stories').regex(/\S/u, 'cannot be empty'),
+        icon: anyIcon,
+        /** Without any, somebody moves each record by hand, as a task. */
+        stages: owns.exactOptional(),
+        optional: owns.exactOptional(),
+        approval: approval.exactOptional(),
+      })
+      .check(({ value: { stages, optional, approval: by }, issues }) => {
+        const say = (called: string, message: string) =>
+          issues.push({ code: 'custom', input: undefined, path: [called], message });
+        if (stages && !by) say('approval', 'missing; a type with stages needs it');
+        if (!stages && by) say('approval', 'only for a type with stages; remove it or add stages');
+        if (!stages && optional) say('optional', 'only for a type with stages; remove it or add stages');
+      }),
   ],
   'must be asset, or remove it',
 );
@@ -106,11 +113,17 @@ type Fitting<Of extends { readonly types?: unknown }> = Omit<Of, 'types'> & { re
 export interface ForWork extends Pick<Said, 'file_properties' | 'data'> {
   readonly id: string;
   readonly name: string;
-  readonly types: readonly z.infer<typeof type>[];
+  readonly types: readonly TypeOfExtension[];
   readonly stages: readonly z.infer<typeof stage>[];
   readonly validations: readonly Fitting<z.infer<typeof validation>>[];
   readonly tools: readonly Fitting<z.infer<typeof tool>>[];
   readonly properties: readonly ChoiceProperty[];
+}
+
+function typeFrom(said: z.infer<typeof type>): TypeOfExtension {
+  if (said.of !== undefined) return said;
+  const { stages, optional, approval: by, ...its } = said;
+  return stages && by ? { ...its, stages, ...(optional && { optional }), approval: by } : its;
 }
 
 export function broughtForWork({
@@ -120,10 +133,11 @@ export function broughtForWork({
   choices,
   ...said
 }: Said & Parameters<typeof askableIn>[2] & { readonly id: string; readonly name: string }): ForWork {
-  const { types = [], stages = [], validations = [], tools = [] } = said;
+  const { stages = [], validations = [], tools = [] } = said;
+  const types = (said.types ?? []).map(typeFrom);
   const { file_properties, data } = said;
   const withStage = (wanted: readonly string[]) =>
-    types.filter((its) => its.stages.some((one) => wanted.includes(one))).map(({ id: own }) => own);
+    types.filter((its) => its.stages?.some((one) => wanted.includes(one)) === true).map(({ id: own }) => own);
   return {
     id,
     name,

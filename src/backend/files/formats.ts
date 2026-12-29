@@ -163,17 +163,24 @@ const valuesOfWork = valuesOfRecord.check(({ value, issues }) => {
     issues.push({ code: 'custom', input: value, message: 'a pull request also requires a branch', continue: true });
 });
 
-export const task = saved(
-  3,
-  z.strictObject({
-    type: z.enum(movedTypes),
-    name: text,
-    about: text.nullable(),
-    mentions,
-    files: files.readonly(),
-    properties: valuesOfWork,
-  }),
-);
+/** Work that somebody moves by hand. */
+const byHand = <Type extends z.ZodType<string>>(type: Type) =>
+  saved(
+    3,
+    z.strictObject({
+      type,
+      name: text,
+      about: text.nullable(),
+      mentions,
+      files: files.readonly(),
+      properties: valuesOfWork,
+    }),
+  );
+export const task = byHand(z.enum(movedTypes));
+/** Of a type that an extension brings without stages. */
+const broughtByHand = byHand(whole);
+/** How work of this type is saved that somebody moves by hand. */
+export const moved = (type: string): Format<Task> => (isWhole(type) ? broughtByHand : task);
 
 /** What is planned: which stages, and what has to be done first beyond what its extension says. */
 const plan = z.array(
@@ -222,14 +229,23 @@ export type Work = Task | StagedWork;
 /** How a record of this type with stages is saved. */
 export const staged = (type: string): Format<StagedWork> => (isWhole(type) ? brought : asset);
 
-/** How a record is saved whose type isn't known yet. */
-export const typed: Format<{ type: string }> = { says: z.looseObject({ type: z.string() }) };
+/** What tells how a record is saved: its type, and whether it has steps. */
+export interface Typed {
+  readonly type: string;
+  readonly steps?: unknown;
+}
+/** How a record is saved while nobody knows yet what it is. */
+export const typed: Format<Typed> = { says: z.looseObject({ type: z.string(), steps: z.unknown().optional() }) };
+/** Whether it goes through stages. Its extension can be missing, or have added or taken away stages since. */
+export const isStaged = <Of extends Typed>(says: Of): says is Extract<Of, { readonly steps: unknown }> =>
+  says.steps !== undefined;
 /** For a type that nobody knows, so it only says which there are. */
 const own: Format<Work> = { says: z.discriminatedUnion('type', [task.says, asset.says]) };
 const isOf = (types: readonly string[], type: string) => types.includes(type);
-/** Whatever its type says it is. One of an extension that nobody can know is refused as if Glopper brought it. */
-export function work(type: string): Format<Work> {
-  if (isWhole(type)) return brought;
+/** Whatever it says it is. One of an extension that nobody can know is refused as if Glopper brought it. */
+export function work(says: Typed | undefined): Format<Work> {
+  const type = says?.type ?? '';
+  if (says && isWhole(type)) return isStaged(says) ? brought : broughtByHand;
   if (isOf(movedTypes, type)) return task;
   return isOf(stagedTypes, type) ? asset : own;
 }

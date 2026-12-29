@@ -2,7 +2,7 @@
 import { askedIn } from './asked.ts';
 import { Invalid } from './invalid.ts';
 import { idsOf } from './lists.ts';
-import type { StagedType, Extension, Stage, TypeOfExtension, Whose } from './shapes.ts';
+import type { StagedType, Extension, Stage, TypeOfExtension, TypeWithStages, Whose } from './shapes.ts';
 import { recordsOf } from './type-names.ts';
 import { wholeId } from './whole-ids.ts';
 
@@ -13,7 +13,11 @@ export type TypesById = ReadonlyMap<string, StagedType>;
 export const recordOf = (extension: string, { id, of }: Pick<TypeOfExtension, 'id' | 'of'>): Whose =>
   of === undefined ? { type: wholeId(extension, id) } : { type: of, subtype: wholeId(extension, id) };
 
-function gathered(extension: Extension, type: TypeOfExtension): StagedType {
+/** Those that go through stages. Any other works like a task. */
+export const withStages = (types: readonly TypeOfExtension[]): TypeWithStages[] =>
+  types.flatMap((type) => (type.stages === undefined ? [] : type));
+
+function gathered(extension: Extension, type: TypeWithStages): StagedType {
   const { id, name, stages, optional = [], approval } = type;
   const { file_properties = [], data = {} } = extension;
   const fits = ({ types }: { readonly types: readonly string[] }) => types.includes(id);
@@ -36,15 +40,23 @@ function gathered(extension: Extension, type: TypeOfExtension): StagedType {
   };
 }
 
-/** Everything there is for each type of an extension. */
+/** Everything there is for each type of an extension that goes through stages. */
 export const stagedTypesOf = (extension: Extension): TypesById =>
-  new Map(extension.types.map((type) => [wholeId(extension.id, type.id), gathered(extension, type)]));
+  new Map(withStages(extension.types).map((type) => [wholeId(extension.id, type.id), gathered(extension, type)]));
 
 /** The type with this ID. Every record began with one that was there, so when it isn't, its extension changed. */
-export function typeWith(types: TypesById, id: string): StagedType {
+export function typeWith(
+  { types, extension }: { readonly types: TypesById; readonly extension: Pick<Extension, 'id' | 'name' | 'types'> },
+  id: string,
+): StagedType {
   const found = types.get(id);
-  if (!found) throw new Invalid([`Unknown type ${id}. Install a version of its extension that includes it`]);
-  return found;
+  if (found) return found;
+  const type = extension.types.find((one) => wholeId(extension.id, one.id) === id);
+  throw new Invalid([
+    type
+      ? `This record has steps, but ${type.name} has no stages in the installed version of ${extension.name}. Install a version with stages for ${type.name}`
+      : `Unknown type ${id}. Install a version of its extension that includes it`,
+  ]);
 }
 
 /** The stages every record of this type goes through. */

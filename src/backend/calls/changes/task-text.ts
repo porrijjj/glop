@@ -17,6 +17,7 @@ export function taskWith(
   const { rename, description, mentions, properties = {} } = said;
   const { sets, ...values } = valuesWith(now, { text, events }, Object.entries(properties), {
     type: text.type,
+    withoutSteps: true,
     itself: { id, name: text.name },
   });
   return {

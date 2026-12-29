@@ -40,7 +40,10 @@ interface Can {
   readonly view?: 'list';
   readonly document?: true;
   readonly comments?: true;
-  /** It goes through stages, and its steps say where it stands. Somebody moves any other work by hand. */
+  /**
+   * It goes through stages, and its steps say where it stands. Somebody moves any other work by hand. Of what extensions
+   * bring, each record says whether it does.
+   */
   readonly stages?: true;
   /** It is something that happened, which no record can name. */
   readonly happened?: true;
@@ -102,7 +105,11 @@ export type ValueFrom =
    */
   | { readonly share: Look & { readonly done: Filter; readonly property?: string } }
   /** What they say for a property. An event goes `through` its `record`. */
-  | { readonly values: Look & { readonly property: string } }
+  | {
+      readonly values: Look & { readonly property: string };
+      /** A record without any steps says it itself. Only Glopper's own have this. */
+      readonly without?: 'saved';
+    }
   /** In a way that no data can say, which only Glopper's own have. */
   | 'code'
   | { readonly info: Info };

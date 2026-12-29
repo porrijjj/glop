@@ -1,6 +1,6 @@
 /** What a step comes to after what happened to it, as it is saved. */
 import { expect, test } from 'vitest';
-import { EXTENSION, SETUP } from '#backend/cache/sample-extension.ts';
+import { SETUP } from '#backend/cache/sample-extension.ts';
 import { fingerprintOf } from '#backend/rules/fingerprint.ts';
 import { typeWith } from '#backend/rules/staged-type.ts';
 import { workflowOf } from '#backend/rules/steps.ts';
@@ -69,7 +69,7 @@ const tasted = (path: string, ...files: readonly File[]): StagedEvent => ({
   sha256: files.find((one) => one.path === path)?.sha256 ?? '',
 });
 
-const TYPE = typeWith(SETUP.withTypes.get(EXTENSION.id)?.types ?? new Map(), 'cakes/cake');
+const TYPE = typeWith(SETUP.extensionOf('cakes/cake'), 'cakes/cake');
 /** The rules of an extension that says of this stage that it needs no review. */
 const WITHOUT: Parameters<typeof workflowOf>[0] = {
   ...TYPE,
