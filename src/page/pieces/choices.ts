@@ -2,6 +2,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 import type { Either } from './either.tsx';
 import type { IconName } from './icons.ts';
+import type { Does } from './press.tsx';
 import type { Tone } from './tone.ts';
 
 export interface Choice {
@@ -27,7 +28,8 @@ export interface MenuRow extends Omit<Choice, 'heading'> {
   says?: string;
   /** After that. */
   sign?: IconName;
-  onChoose?: () => void;
+  /** The button of the menu follows it, since the menu is closed by then. */
+  onChoose?: Does;
   /** Its own menu, which opens beside it. */
   opens?: MenuRows;
 }
@@ -41,14 +43,16 @@ export interface MenuRows {
   /** The row for all or for none, above a line. */
   first?: MenuRow;
   rows: readonly MenuRow[];
+  /** More of them are on their way. */
+  isComing?: boolean;
 }
 
 interface One {
   options: readonly Choice[];
   picked: string | undefined;
-  onPick: (id: string) => void;
+  onPick: Does<[string]>;
   /** The way to have none. */
-  none?: { name: string; onPick: () => void };
+  none?: { name: string; onPick: Does };
 }
 
 /** Exactly one of some, or none when there is a row for that. */
@@ -72,13 +76,15 @@ interface Several {
   every: string;
   options: readonly Choice[];
   picked: readonly string[];
-  onPick: (picked: string[]) => void;
+  onPick: Does<[string[]]>;
   /** Turns it around: then it is about having none of what is ticked. */
   turn?: { way: Way; onTurn: (way: Way) => void };
+  /** Not all options are known yet. */
+  isComing?: boolean;
 }
 
 /** Any of some. A heading ticks all that stand under it. */
-export function several({ every, options, picked, onPick, turn }: Several): MenuRows {
+export function several({ every, options, picked, onPick, turn, isComing = false }: Several): MenuRows {
   const tick = (ids: readonly string[]) => {
     const on = ids.every((id) => picked.includes(id));
     const others = picked.filter((id) => !ids.includes(id));
@@ -103,6 +109,7 @@ export function several({ every, options, picked, onPick, turn }: Several): Menu
     }),
     first: { id: '', name: every, on: picked.length === 0, onChoose: () => onPick([]) },
     rows,
+    isComing,
   };
 }
 

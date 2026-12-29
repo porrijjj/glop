@@ -18,6 +18,17 @@ const wait = (tries: number) => Math.min(250 * 2 ** tries, 2000);
 export const whyNot = (error: { readonly message: string }) =>
   error instanceof TRPCClientError && !isRefused(error) ? 'Connection lost. Try again.' : error.message;
 
+/** A change whose failure is told elsewhere, so whoever waits for it only hears that it is over. */
+export const untilOver =
+  <Asked>(change: (asked: Asked) => Promise<unknown>) =>
+  async (asked: Asked) => {
+    try {
+      await change(asked);
+    } catch {
+      // `error` of the same mutation says it
+    }
+  };
+
 export function connect(address: string) {
   const socket = createWSClient({
     url: address,
@@ -71,11 +82,11 @@ export type Client = Connection['client'];
 
 /**
  * Asks again for whatever is on screen and isn't from this version, or doesn't say from which it is. What isn't on screen
- * follows when it is shown.
+ * follows when it is shown. It is done once all of that is here.
  */
 function refresher(queries: QueryClient) {
   const cache = queries.getQueryCache();
-  const missed = new Set<string>(); // was on its way when a new version came, so it may be from before
+  const missed = new Map<string, () => void>(); // was on its way when a new version came, so it may be from before
   let now: string;
 
   const old = ({ state: { data, status, fetchStatus } }: Query) => {
@@ -85,17 +96,35 @@ function refresher(queries: QueryClient) {
     );
   };
   // All in one go, because each goes through everything that is held
-  const again = (which: (query: Query) => boolean) => void queries.invalidateQueries({ predicate: which });
+  const again = (which: (query: Query) => boolean) => queries.invalidateQueries({ predicate: which });
+  const taken = (hash: string) => {
+    const done = missed.get(hash);
+    missed.delete(hash);
+    return done;
+  };
+  const follow = async (hash: string, done: () => void) => {
+    await again((query) => query.queryHash === hash && old(query));
+    done();
+  };
   cache.subscribe(({ type, query: { queryHash, state } }) => {
-    if (type === 'removed') missed.delete(queryHash);
-    if (type === 'updated' && state.fetchStatus === 'idle' && missed.delete(queryHash)) {
-      again((query) => query.queryHash === queryHash && old(query));
-    }
+    if (type === 'removed') taken(queryHash)?.();
+    if (type !== 'updated' || state.fetchStatus !== 'idle') return;
+    const done = taken(queryHash);
+    if (done) void follow(queryHash, done);
   });
-  return (version: string) => {
+  return async (version: string) => {
     now = version;
-    for (const { queryHash, state } of cache.getAll()) if (state.fetchStatus !== 'idle') missed.add(queryHash);
-    again(old);
+    const going = cache.getAll().filter(({ state }) => state.fetchStatus !== 'idle');
+    const arrived = going.map(({ queryHash }) => {
+      const { promise, resolve } = Promise.withResolvers<void>();
+      const before = missed.get(queryHash);
+      missed.set(queryHash, () => {
+        before?.();
+        resolve();
+      });
+      return promise;
+    });
+    await Promise.all([again(old), ...arrived]);
   };
 }
 

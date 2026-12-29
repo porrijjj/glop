@@ -23,10 +23,11 @@ export const Board = ({ list, place }: GivenView) => (
   </Room>
 );
 
-function card({ lines: [line], shown, isLast }: Side) {
-  const record = recordOf(line);
-  return <div className={isLast ? 'pb-1' : 'pb-4'}>{record && <RecordCard shown={shown} row={record} />}</div>;
-}
+const card = ({ lines: [line], shown, isLast }: Side) => (
+  <div className={isLast ? 'pb-1' : 'pb-4'}>
+    <RecordCard shown={shown} row={recordOf(line)} />
+  </div>
+);
 
 function Column({ list, group }: { list: Listed; group: Group }) {
   const { found } = list;

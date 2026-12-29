@@ -1,7 +1,7 @@
-/** Settings of Glopper on this computer, in the popup. It also opens without a project. */
+/** Settings of Glopper on this computer, in a popup. It also opens without a project. */
 import { useState } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
-import { settingsAt, useOver, type Link } from '#page/data/address.ts';
+import { settingsAt, useOver } from '#page/data/address.ts';
 import { Tabs } from '#page/pieces/tabs.tsx';
 import type { Notes } from './extension-rows.tsx';
 import { PopupFrame } from './popup-frame.tsx';
@@ -9,6 +9,9 @@ import { PopupTitle, SETTINGS } from './popup-title.tsx';
 import { Extensions } from './settings-extensions.tsx';
 import { General } from './settings-general.tsx';
 import { Library } from './settings-library.tsx';
+
+/** The ID of its title. */
+const TITLE = 'settings';
 
 const TABS = [
   { id: 'general', name: 'General' },
@@ -18,14 +21,11 @@ const TABS = [
 
 interface Props {
   tab: string;
-  before: Link | undefined;
-  /** The ID of its title. */
-  title: string;
   /** The one that is open. */
   project: ProjectId | undefined;
 }
 
-export function Settings({ tab, before, title, project }: Props) {
+function Settings({ tab, project }: Props) {
   const open = TABS.find(({ id }) => id === tab)?.id ?? 'general';
   const [notes, setNotes] = useState<Notes>({});
   // Never in the address, so no link opens the form
@@ -36,7 +36,7 @@ export function Settings({ tab, before, title, project }: Props) {
   };
   return (
     <>
-      <PopupTitle id={title} before={before} open>
+      <PopupTitle id={TITLE} before={undefined} open>
         <span className="text-4 font-3 tracking-snug">{SETTINGS}</span>
       </PopupTitle>
       <Tabs label={SETTINGS} tabs={TABS.map(({ id, name }) => ({ id, name, href: settingsAt(id) }))} open={open} />
@@ -51,13 +51,13 @@ export function Settings({ tab, before, title, project }: Props) {
   );
 }
 
-/** For a page without a project, or while one is read. Nothing else opens over it then. */
-export function SettingsAlone({ project }: { project?: ProjectId }) {
+/** It needs no project, so it stands by itself and stays as it is when one is read. */
+export function SettingsOver({ project }: { project?: ProjectId }) {
   const link = useOver().at(-1);
   if (link?.kind !== 'settings') return null;
   return (
-    <PopupFrame title="settings" size="popup-column">
-      <Settings tab={link.tab} before={undefined} title="settings" project={project} />
+    <PopupFrame title={TITLE} size="popup-column">
+      <Settings tab={link.tab} project={project} />
     </PopupFrame>
   );
 }

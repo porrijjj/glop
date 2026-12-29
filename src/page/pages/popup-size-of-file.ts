@@ -11,7 +11,7 @@ type FileLink = Extract<Link, { kind: 'file' }>;
 
 /** All the room there is, for whatever is something to look at. */
 export const LARGE = 'popup-large';
-export const sizes: Readonly<Record<NonNullable<FileType['popup']>, string>> = {
+const sizes: Readonly<Record<NonNullable<FileType['popup']>, string>> = {
   text: 'popup-column',
   low: 'popup-low',
 };
@@ -21,14 +21,16 @@ export const sizes: Readonly<Record<NonNullable<FileType['popup']>, string>> = {
  * other, so the popup stays as it is from one to the next.
  */
 export function useFileSize(link: FileLink | undefined) {
-  const { data, error } = useFile(link);
+  const { data: some, error, isPlaceholderData: isOther } = useFile(link, true);
+  // Those that follow each other all say the same about it, so any of them will do until the open one is here
+  const around = filesAround(some, link?.path);
+  const data = isOther && around.length === 0 ? undefined : some;
   const [against] = useMemory(memory.against, link && placeOver(link));
   const { isKnown, look } = useLook(data?.file.type);
   const lost = useLost();
   if (error || (!data && lost)) return LARGE;
   if (!data || !isKnown) return null;
   const isAlone = !data.alike.some(({ record }) => record === against);
-  const around = filesAround(data);
   const isAlike = around.every(({ type }) => type === data.file.type);
   const needs = data.file.state === undefined && isAlone && isAlike ? look?.popup : undefined;
   const size = needs ? sizes[needs] : LARGE;

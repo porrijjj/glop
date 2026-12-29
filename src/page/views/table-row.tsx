@@ -6,6 +6,7 @@ import { cellOf, type Fact } from './columns.tsx';
 import { usePicture, type Shown } from './facts.tsx';
 import type { OnFold } from './folds.ts';
 import { valueOfGroup } from './group.tsx';
+import { LineComing } from './line-coming.tsx';
 import { marksOf } from './named.ts';
 import { standingOf } from './standing.ts';
 
@@ -22,9 +23,11 @@ interface OfGroup extends Props {
   onFold: OnFold;
 }
 
-export function RecordLine({ group, line, onFold, ...props }: OfGroup & { line: Line }) {
+/** One that isn't here yet has the shape of a row. */
+export function RecordLine({ group, line, onFold, ...props }: OfGroup & { line: Line | undefined }) {
   const row = recordOf(line);
-  return row && <Record {...props} row={row} {...standingOf(props.found, group, line, onFold)} />;
+  if (!line || !row) return <LineComing />;
+  return <Record {...props} row={row} {...standingOf(props.found, group, line, onFold)} />;
 }
 
 interface RecordProps extends Props, ReturnType<typeof standingOf> {

@@ -15,7 +15,9 @@ const toField = handsFocusTo((around) => around.closest('[popover], dialog')?.qu
 /** It stays on meanwhile, so it keeps the focus when it fails again. */
 export const Retry = ({ isRetrying, onRetry }: RetryProps) => (
   <span ref={toField}>
-    <Button onClick={onRetry}>{isRetrying ? 'Retrying…' : 'Retry'}</Button>
+    <Button going={isRetrying} onClick={onRetry}>
+      {isRetrying ? 'Retrying…' : 'Retry'}
+    </Button>
   </span>
 );
 

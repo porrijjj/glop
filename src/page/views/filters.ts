@@ -44,7 +44,7 @@ export function filtersOf({ byId, offers, uses, onFilter }: Asked): Filter[] {
         property,
         way,
         says: saysOf({ options, picked }),
-        rows: several({ every: 'Any', options, picked, onPick, turn }),
+        rows: several({ every: 'Any', options, picked, onPick, turn, isComing: offers.choices[id] === undefined }),
         onRemove: () => onFilter(withFilter(uses, id, {})),
       },
     ];

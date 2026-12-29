@@ -15,7 +15,7 @@ export function Write({ record }: { record: RecordId }) {
       label="Write a comment"
       text={text}
       onChange={write}
-      onSend={(words) => void add(words)}
+      onSend={(words) => add(words)}
       attached={attached}
       sending={sending}
       {...(failed !== undefined && { failed })}

@@ -34,6 +34,14 @@ export function scrollItself(offset: number, options: Parameters<typeof elementS
 /** Whatever somebody does with the page. */
 const ACTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 
+/** Hears of it before anything else does. Gives how to stop that. */
+export function onAct(does: () => void): () => void {
+  for (const act of ACTS) addEventListener(act, does, { capture: true, passive: true });
+  return () => {
+    for (const act of ACTS) removeEventListener(act, does, { capture: true });
+  };
+}
+
 /**
  * Brings what is marked in its row to the middle of the screen, unless it is there already. How high all above it is only
  * shows once that is drawn, and it can come later, so this stays with it until somebody does something.
@@ -53,11 +61,11 @@ export function useGoTo({ spot, rows, virtual, isHere, box }: Going) {
       const was = room && own.get(room);
       if (was && room.scrollHeight === was.height && Math.abs(room.scrollTop - was.top) > 1) leave();
     };
-    for (const act of ACTS) addEventListener(act, leave, { capture: true, passive: true });
+    const stop = onAct(leave);
     // Before the list hears of it, which draws at once and would be brought back by that
     room?.addEventListener('scroll', scrolled, { capture: true, passive: true });
     return () => {
-      for (const act of ACTS) removeEventListener(act, leave, { capture: true });
+      stop();
       room?.removeEventListener('scroll', scrolled, { capture: true });
     };
   }, [room]);

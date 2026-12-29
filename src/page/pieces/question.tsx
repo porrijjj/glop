@@ -3,6 +3,7 @@ import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import { looks, ON } from './button-looks.ts';
 import { Face } from './face.tsx';
 import { listOf, saying, type Somebody } from './names.tsx';
+import { Press, type Does } from './press.tsx';
 import { useRefocus } from './refocus.ts';
 
 interface Option {
@@ -11,7 +12,7 @@ interface Option {
   by: readonly Somebody[];
   /** Whether you did, or are about to. */
   on: boolean;
-  onPress: () => void;
+  onPress: Does;
 }
 
 export interface QuestionProps {
@@ -76,9 +77,8 @@ interface ChoiceProps extends Option {
 }
 
 const Choice = ({ ref, text, by, on, onPress, open }: ChoiceProps) => (
-  <button
+  <Press
     ref={ref}
-    type="button"
     aria-pressed={on}
     aria-disabled={!open}
     aria-label={saying(text, ', chosen by ', by)}
@@ -89,7 +89,7 @@ const Choice = ({ ref, text, by, on, onPress, open }: ChoiceProps) => (
     <Inside look={on ? ON : looks.usual} off={!open} by={by}>
       {text}
     </Inside>
-  </button>
+  </Press>
 );
 
 const BOX = 'relative inline-flex min-h-control-2 max-w-full items-center gap-2 rounded-2 px-3 py-1 text-2 font-2';

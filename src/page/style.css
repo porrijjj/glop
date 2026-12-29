@@ -292,6 +292,14 @@
   height: var(--drawn);
   vertical-align: round((1cap - var(--drawn)) / 2, var(--pixel));
 }
+
+/* What is still there while something else is on its way, with its main words as quiet as small facts. They can still be read. */
+@utility pale {
+  --color-ink: var(--color-soft);
+  --color-firm: var(--color-soft);
+  color: var(--color-ink);
+}
+
 /* An emoji fills the place of an icon. Fonts draw it a quarter wider than their size says. */
 @utility emoji {
   display: inline-grid;
@@ -1362,14 +1370,14 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--spacing-1);
-  &:empty {
-    display: none;
-  }
   @media (max-width: 675px) {
     flex: 1 1 100%;
     order: 1;
     justify-content: flex-start;
     margin-left: calc(-1 * var(--spacing-2));
+    &:empty {
+      display: none;
+    }
   }
 }
 /* The same row where a file has the whole screen. */
@@ -1555,6 +1563,14 @@
   gap: var(--spacing-2);
   margin-inline: calc(-1 * var(--spacing-4));
   padding-inline: var(--spacing-4);
+}
+/* What somebody pressed looks so until it is done, over any look it has and also while you point at it. Once that takes a
+   moment, it is quiet. */
+:is(button, a)[aria-busy='true'] {
+  background-color: var(--color-deep);
+}
+[data-slow] {
+  opacity: var(--opacity-off);
 }
 /* What only shows has nothing to press, and nothing looks as if it could be. */
 @layer utilities {

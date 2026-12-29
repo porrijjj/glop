@@ -76,7 +76,7 @@ test('the menu tells projects with the same name apart, and Glopper remembers th
   expect(opened).toHaveBeenCalledWith(expect.anything(), { project: 'two' });
 });
 
-test('while a project is read the page says how far Glopper is, and a menu that is open stays when it comes', async () => {
+test('while a project is read the page says how far Glopper is, and what is open stays when it comes', async () => {
   const isRead = Promise.withResolvers<void>();
   const { watch } = does;
   vi.spyOn(does, 'watch').mockImplementation(async function* reads(...asked) {
@@ -91,7 +91,12 @@ test('while a project is read the page says how far Glopper is, and a menu that 
   page.querySelector(menu)?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }));
   await soon(() => expect(rows()).toHaveLength(2));
   const [first] = rows();
+  location.hash = '#work/all?over=settings/library';
+  const search = () => page.querySelector<HTMLInputElement>('dialog input');
+  await soon(() => expect(search()).not.toBeNull());
+  const typedIn = search();
   isRead.resolve();
   await soon(() => expect(page.querySelector('main [aria-busy]')).toBeNull());
   expect(rows()[0]).toBe(first);
+  expect(search()).toBe(typedIn);
 });

@@ -6,6 +6,7 @@ import { useSeen } from '#page/pieces/looks.ts';
 import { RecordName } from '#page/pieces/record-name.tsx';
 import { Cover } from './cover.tsx';
 import { footOf, nameOf, progressOf, statusOf, type Shown } from './facts.tsx';
+import { CardComing } from './line-coming.tsx';
 import { marksOf, signOf, useLinks, useSetupById } from './named.ts';
 
 /** What every view needs to draw the records of an answer. */
@@ -15,7 +16,11 @@ export function useShown(): (names: Names) => Shown {
   return (names) => ({ byId, names, ...links });
 }
 
-export function RecordCard({ shown, row }: { shown: Shown; row: Row }) {
+/** One that isn't here yet has the shape of a card. */
+export const RecordCard = ({ shown, row }: { shown: Shown; row: Row | undefined }) =>
+  row ? <Known shown={shown} row={row} /> : <CardComing />;
+
+function Known({ shown, row }: { shown: Shown; row: Row }) {
   const { byId, names, hrefOf } = shown;
   const { fork, problem } = marksOf(byId, names, row);
   const cover = useSeen(row.cover);

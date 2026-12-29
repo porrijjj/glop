@@ -3,18 +3,21 @@
  * picture that takes the place of its preview has `Loading` instead.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Entry } from './entry.tsx';
 import { MOMENT } from './loading.tsx';
 
 /** When the last one that showed was taken away. One in its place goes on then and doesn't begin anew. */
 const last = { gone: -MOMENT };
 
-/** Whether this has gone on for a moment, so what comes at once shows nothing. */
+/** Whether this has gone on for a moment, so what comes at once shows nothing. A skeleton that comes now doesn't wait for another one. */
 export function useMoment(isOn: boolean): boolean {
   const [isLong, setLong] = useState(false);
   if (!isOn && isLong) setLong(false);
   useEffect(() => {
-    const timer = isOn ? setTimeout(() => setLong(true), MOMENT) : undefined;
+    const end = () => {
+      last.gone = performance.now();
+      setLong(true);
+    };
+    const timer = isOn ? setTimeout(end, MOMENT) : undefined;
     return () => clearTimeout(timer);
   }, [isOn]);
   return isLong;
@@ -87,10 +90,3 @@ export const SkeletonTitle = () => (
 
 /** Anything else, such as a button. `size` is the class that says how large it is. */
 export const SkeletonBox = ({ size }: { size: string }) => <span className={`block rounded-2 bg-deep ${size}`} />;
-
-/** A row of `Entries`. */
-export const EntryComing = () => (
-  <Entry name={<SkeletonLine />} says={<SkeletonLine length="long" />} quiet={<SkeletonLine length="short" />}>
-    <SkeletonBox size="h-control-2 w-share" />
-  </Entry>
-);

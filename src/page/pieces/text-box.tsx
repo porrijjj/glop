@@ -5,6 +5,8 @@ import { isEmpty } from './ends.ts';
 import { Button } from './button.tsx';
 import type { Now } from './editor/open.ts';
 import { useInUse } from './in-use.ts';
+import type { Does } from './press.tsx';
+import { useMoment } from './skeleton.tsx';
 import { TextTools } from './text-tools.tsx';
 import { WordsField, type Writing } from './words-field.tsx';
 
@@ -19,7 +21,7 @@ interface Props {
   onChange: (value: string) => void;
   /** What the button says that sends it, as Enter does. */
   does: string;
-  onSend: () => void;
+  onSend: Does;
   /** What Escape does in it. Left out where that belongs to what the box is in. */
   onEscape?: (() => void) | undefined;
   /** For one that opens only to write in it. Any other shows its buttons only while somebody does. */
@@ -64,13 +66,12 @@ export function TextBox({ does, onSend, onCancel, onEscape, attached, children, 
   const link = useRef<HTMLSpanElement>(null);
   const [now, setNow] = useState<Now>();
   const isOff = sending || locked;
+  const isSlow = useMoment(sending);
   const focus = () => writing.current?.focus();
   useImperativeHandle(ref, () => ({ focus }), []);
   const { takes, isOver, onAdd, onRemove } = useFiles(attached, { isOff, focus });
   const isOpen = inUse || !isEmpty(value, attached) || value !== '' || onCancel !== undefined;
-  const send = () => {
-    if (!isOff) onSend();
-  };
+  const send = () => (isOff ? undefined : onSend());
   return (
     <>
       <div
@@ -78,21 +79,21 @@ export function TextBox({ does, onSend, onCancel, onEscape, attached, children, 
         ref={place}
         data-over={isOver || undefined}
         aria-busy={sending}
-        className="writing-box w-full rounded-2 border border-line bg-raised"
+        className={`writing-box w-full rounded-2 border border-line bg-raised ${isSlow ? 'pale' : ''}`}
       >
         {isOpen && !locked && <TextTools {...{ now, writing, link, onAdd }} />}
         <WordsField
           {...{ label, value, onChange, onEscape }}
           ref={writing}
           locked={isOff}
-          onSend={send}
+          onSend={() => void send()}
           onLink={() => link.current?.querySelector('button')?.click()}
           onNow={(next) => setNow((known) => (isSame(known, next) ? known : next))}
         />
         {(isOpen || children !== undefined) && (
           <Foot files={attached?.files ?? NONE} {...{ onRemove, locked, onCancel }} beside={children}>
             {isOpen && !locked && (
-              <Button look="main" onClick={send}>
+              <Button look="main" going={sending} onClick={send}>
                 {does}
               </Button>
             )}

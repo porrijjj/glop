@@ -1,9 +1,10 @@
-import type { KeyboardEventHandler, MouseEventHandler, ReactNode } from 'react';
+import type { KeyboardEventHandler, MouseEvent, ReactNode } from 'react';
 import type { Face as Shown } from '#calls/shapes/records.ts';
 import { looks, ON, SMALL } from './button-looks.ts';
 import { Face } from './face.tsx';
 import { Icon } from './icon.tsx';
 import type { IconName } from './icons.ts';
+import { Press, type Does } from './press.tsx';
 
 const rooms = {
   usual: 'px-3 py-1',
@@ -40,7 +41,9 @@ export interface ButtonProps {
   off?: boolean;
   /** Where a row has little of it. */
   room?: keyof typeof tighter;
-  onClick?: MouseEventHandler<HTMLButtonElement>;
+  onClick?: Does<[MouseEvent<HTMLButtonElement>]>;
+  /** What it does is on its way, also when something else than a press began it. */
+  going?: boolean;
   /** What it opens, and whether that is open now. */
   opens?: { id: string; kind: 'menu' | 'dialog'; open: boolean };
   onKeyDown?: KeyboardEventHandler<HTMLButtonElement>;
@@ -61,6 +64,7 @@ export function Button({
   opens,
   onClick,
   onKeyDown,
+  going = false,
   first = false,
 }: ButtonProps) {
   const alone = children === undefined;
@@ -68,8 +72,7 @@ export function Button({
   const square = LOW.has(look) ? 'w-control-1' : 'w-control-2';
   const isOn = LOW.has(look) ? SMALL.on : ON;
   return (
-    <button
-      type="button"
+    <Press
       title={label}
       aria-label={alone ? label : undefined}
       aria-pressed={on}
@@ -78,6 +81,7 @@ export function Button({
       disabled={off}
       data-first={first || undefined}
       onClick={onClick}
+      going={going}
       onKeyDown={onKeyDown}
       className={`inline-flex max-w-full cursor-pointer items-center justify-center gap-2 font-2 disabled:pointer-events-none disabled:opacity-off ${on === true ? isOn : looks[look]} ${alone && !arrow && room !== 'tightest' ? square : inside} ${opens?.open === true ? OPEN : ''}`}
     >
@@ -85,7 +89,7 @@ export function Button({
       {face && <Face face={face} alone />}
       {children}
       {arrow && <Icon name="down" size={1} className="text-soft" />}
-    </button>
+    </Press>
   );
 }
 

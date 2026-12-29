@@ -74,8 +74,8 @@ function useOwn(record: RecordId, said: Reply) {
     says,
     text,
     onChange: write,
-    onSave: (words: string) => void edit(words),
-    onDelete: () => void remove(),
+    onSave: edit,
+    onDelete: remove,
     sending,
     ...(failed !== undefined && { failed }),
   };

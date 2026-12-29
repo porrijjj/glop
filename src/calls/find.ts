@@ -124,7 +124,9 @@ export const find = call({
       .max(500)
       .refine((all) => all.reduce((sum, { take }) => sum + take, 0) <= MOST, `request at most ${MOST} lines`)
       .optional()
-      .describe('For the page: these lines instead of the first under each heading. Not together with under or from'),
+      .describe(
+        'For the page: these lines instead of the first under each heading, unless the list ends before them. Not together with under or from',
+      ),
     headings: z
       .boolean()
       .default(true)

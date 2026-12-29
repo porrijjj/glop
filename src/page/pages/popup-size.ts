@@ -1,13 +1,13 @@
 import { createContext } from 'react';
-import { placeOver, type Link } from '#page/data/address.ts';
+import { placeOver, type LinkInProject } from '#page/data/address.ts';
 import { useLost } from '#page/data/connection.ts';
 import { useRecord } from '#page/data/record.ts';
 import { useShown } from '#page/views/record.tsx';
-import { LARGE, sizes, useFileSize } from './popup-size-of-file.ts';
+import { LARGE, useFileSize } from './popup-size-of-file.ts';
 import { hasTabs } from './record-tabs.ts';
 
 /** Until its size is known, it is as wide as the one before and as high as most. The first one is only there once that takes long. */
-export function sizeSoFar({ kind }: Link, before: string | null, isSlow: boolean): string {
+export function sizeSoFar({ kind }: LinkInProject, before: string | null, isSlow: boolean): string {
   if (before !== null) return `${before} popup-coming`;
   if (!isSlow) return 'popup opacity-none';
   return kind === 'file' ? LARGE : 'popup popup-coming';
@@ -21,15 +21,14 @@ export const HereContext = createContext<(() => void) | null>(null);
  * something to read is as wide as a text. Null until that is known, unless Glopper isn't running. `here` is the place of what
  * last said it is there.
  */
-export function useSize(link: Link, here: string | undefined): string | null {
+export function useSize(link: LinkInProject, here: string | undefined): string | null {
   const record = useRecordSize(link.kind === 'record' ? link : undefined, here);
   const file = useFileSize(link.kind === 'file' ? link : undefined);
   if (link.kind === 'part') return LARGE;
-  if (link.kind === 'settings') return sizes.text;
   return link.kind === 'file' ? file : record;
 }
 
-function useRecordSize(link: Extract<Link, { kind: 'record' }> | undefined, here: string | undefined) {
+function useRecordSize(link: Extract<LinkInProject, { kind: 'record' }> | undefined, here: string | undefined) {
   const { data, error, isPlaceholderData: isOther } = useRecord(link?.record);
   const shownWith = useShown();
   const lost = useLost();

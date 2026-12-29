@@ -1,30 +1,24 @@
 /** The shape of the page while Glopper reads the project, so the window is never empty. */
 import type { ReactNode } from 'react';
-import type { ProjectId } from '#calls/shapes/ids.ts';
 import { Skeleton, SkeletonBox, SkeletonLine } from '#page/pieces/skeleton.tsx';
 import { ViewComing } from '#page/views/view-coming.tsx';
-import { SettingsAlone } from './settings.tsx';
 
 interface Props {
-  id: ProjectId;
   name: string;
   /** How far Glopper is, from 0 to 1, when that takes long. */
   read: number | undefined;
 }
 
-export const ProjectComing = ({ id, name, read }: Props) => (
-  <>
-    <PageComing
-      says={
-        read !== undefined && (
-          <>
-            <span className="truncate">Loading {name}</span>… {Math.floor(read * 100)}%
-          </>
-        )
-      }
-    />
-    <SettingsAlone project={id} />
-  </>
+export const ProjectComing = ({ name, read }: Props) => (
+  <PageComing
+    says={
+      read !== undefined && (
+        <>
+          <span className="truncate">Loading {name}</span>… {Math.floor(read * 100)}%
+        </>
+      )
+    }
+  />
 );
 
 /** What is under the header. */

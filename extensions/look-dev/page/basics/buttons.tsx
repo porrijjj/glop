@@ -100,6 +100,12 @@ const ALONE = [
       Reply
     </Button>,
   ],
+  [
+    'Button while saving',
+    <Button key="saves" look="main" going>
+      Save
+    </Button>,
+  ],
 ] as const;
 
 export default function Buttons() {

@@ -3,6 +3,7 @@ import { recordOf, type Group } from '#page/data/lines.ts';
 import { Room } from '#page/pieces/room.tsx';
 import type { Shown } from './facts.tsx';
 import { useFolds } from './folds.ts';
+import { RowComing } from './line-coming.tsx';
 import { Lines, type Side } from './lines.tsx';
 import { RecordRow, RowsHeading } from './list-row.tsx';
 import { useNextSpot } from './next-spot.ts';
@@ -17,7 +18,7 @@ export function List({ list, place, open }: GivenView) {
   const spot = useNextSpot(place, found, open);
   const row = ({ group, lines: [line], shown }: Side) => {
     const record = recordOf(line);
-    if (!line || !record) return null;
+    if (!line || !record) return <RowComing />;
     const standing = standingOf(found, group, line, onFold);
     return <RecordRow {...{ shown, found, open }} row={record} {...standing} />;
   };

@@ -1,17 +1,18 @@
 /** A record that is open over the page. */
-import { placeOver, toAddress, usePlace, withInside, type Link } from '#page/data/address.ts';
+import { placeOver, toAddress, usePlace, withInside, type LinkInProject } from '#page/data/address.ts';
 import { useRecord } from '#page/data/record.ts';
 import { useLinks } from '#page/views/named.ts';
 import { LinkTo, RecordTitle } from '#page/views/record-title.tsx';
 import { useShown } from '#page/views/record.tsx';
-import { NoAnswer, TitleComing } from './no-answer.tsx';
+import { NoAnswer } from './no-answer.tsx';
 import { PopupTitle } from './popup-title.tsx';
 import { RecordOpen } from './record-open.tsx';
 import { hasTabs } from './record-tabs.ts';
+import { TitleComing } from './title-coming.tsx';
 
 interface Props {
-  link: Extract<Link, { kind: 'record' }>;
-  before: Link | undefined;
+  link: Extract<LinkInProject, { kind: 'record' }>;
+  before: LinkInProject | undefined;
   title: string;
 }
 
@@ -29,7 +30,11 @@ export function RecordOver({ link, before, title }: Props) {
         open={known !== undefined && hasTabs(shownWith(known.names), known)}
         end={known && <LinkTo row={known.row} />}
       >
-        {known ? <RecordTitle row={known.row} names={known.names} /> : error === null && <TitleComing />}
+        {known ? (
+          <RecordTitle row={known.row} names={known.names} />
+        ) : (
+          error === null && <TitleComing record={link.record} />
+        )}
       </PopupTitle>
       {known ? (
         <RecordOpen

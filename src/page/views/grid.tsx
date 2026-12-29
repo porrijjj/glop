@@ -20,10 +20,9 @@ export function Grid({ list, place, width }: GivenView) {
     const below = split ? 'pb-5' : '';
     return (
       <div className={`grid items-start ${look} ${isLast ? below : 'pb-4'}`}>
-        {lines.map((line) => {
-          const record = recordOf(line);
-          return record && <RecordCard key={line?.key} shown={shown} row={record} />;
-        })}
+        {lines.map((line, i) => (
+          <RecordCard key={line?.key ?? `coming/${i}`} shown={shown} row={recordOf(line)} />
+        ))}
       </div>
     );
   };

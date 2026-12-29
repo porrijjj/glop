@@ -77,7 +77,7 @@ export function UserForm({ labelledBy, people, ways, known, onDone, children }: 
       <Failed why={failed} />
       <span className="justify-self-end">
         {/* It stays on while it sends, or the browser couldn't give the focus back to what opened this */}
-        <Button look="main" off={!isReady} onClick={goOn}>
+        <Button look="main" off={!isReady} going={sending} onClick={goOn}>
           {way?.go}
         </Button>
       </span>
@@ -184,7 +184,7 @@ interface PickProps {
   children?: ReactNode;
 }
 
-/** One picture to choose, which the arrows of the keyboard do as well. Alone, it has its place before it is there. */
+/** One picture to choose, which the arrows of the keyboard do as well. */
 const Pick = ({ name, label, on, pick, face, children }: PickProps) => (
   <label
     title={label}
@@ -198,7 +198,13 @@ const Pick = ({ name, label, on, pick, face, children }: PickProps) => (
       onChange={pick}
       className="absolute inset-0 cursor-pointer appearance-none rounded-2"
     />
-    {face && <Face face={face} alone />}
+    {face ? (
+      <Face face={face} alone />
+    ) : (
+      <Skeleton silent>
+        <SkeletonBox size="size-face" />
+      </Skeleton>
+    )}
     {children}
   </label>
 );

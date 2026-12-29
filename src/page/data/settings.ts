@@ -2,7 +2,7 @@
 import { useIsMutating, useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
-import { useConnection, whyNot } from './connection.ts';
+import { untilOver, useConnection, whyNot } from './connection.ts';
 import { failureOf, type Doing } from './failure.ts';
 import type { Gives } from './router.ts';
 import { showTheme } from './theme.ts';
@@ -37,7 +37,7 @@ export function useComputer() {
 export function useSettings() {
   const { ask, queries } = useConnection();
   const { data } = useQuery(ask.projects.queryOptions({}));
-  const { mutate, error } = useMutation(
+  const { mutateAsync, error } = useMutation(
     ask.settings.mutationOptions({
       onMutate: ({ theme }) => showTheme(theme),
       onSuccess: async ({ theme }) => {
@@ -47,7 +47,12 @@ export function useSettings() {
       onError: () => showTheme(data?.theme ?? 'system'),
     }),
   );
-  return { theme: data?.theme, version: data?.version, change: mutate, failed: error ? whyNot(error) : undefined };
+  return {
+    theme: data?.theme,
+    version: data?.version,
+    change: untilOver(mutateAsync),
+    failed: error ? whyNot(error) : undefined,
+  };
 }
 
 export const useInstalled = (project: ProjectId | undefined) =>

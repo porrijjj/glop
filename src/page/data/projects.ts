@@ -24,7 +24,11 @@ interface Left {
   empty?: Chosen;
 }
 
-const go = (project: ProjectId) => location.assign(addressOf(project));
+/** It is never done, since this page goes away. */
+const go = (project: ProjectId) => {
+  location.assign(addressOf(project));
+  return new Promise<never>(() => {});
+};
 
 /** Glopper remembers the last one that was opened, and starts with it the next time. */
 export function useOpening() {
@@ -44,13 +48,11 @@ export function useOpening() {
   const openOne = async (chosen: Chosen): Promise<Left | null> => {
     const { project } = await open({ project: chosen.id });
     if (project === null) return { empty: chosen };
-    go(project);
-    return null;
+    return go(project);
   };
   const makeOne = async ({ id }: Chosen) => {
     const { project } = await init({ project: id });
-    go(project);
-    return null;
+    return go(project);
   };
   /** Only the app can show the folders of this computer. */
   const { glopper: app } = window;
@@ -64,8 +66,7 @@ export function useOpening() {
     pick: (project: ProjectId) =>
       attempt(async () => {
         await open({ project });
-        go(project);
-        return null;
+        return go(project);
       }),
     make: (chosen: Chosen) => attempt(() => makeOne(chosen)),
     choose: app && { toMake: inFolder(makeOne), toOpen: inFolder(openOne) },

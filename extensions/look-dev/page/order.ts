@@ -19,11 +19,11 @@ export const BASICS: Sections = {
   status: ['status', 'progress'],
   values: ['pill', 'value', 'time', 'web-link', 'named-facts'],
   text: ['markdown'],
-  buttons: ['button', 'joined', 'either', 'copy-link'],
+  buttons: ['button', 'press', 'joined', 'either', 'copy-link'],
   fields: ['text-box', 'attached', 'text-tools', 'words-field', 'search'],
   entries: ['entry'],
-  skeletons: ['skeleton'],
-  overlays: ['menu', 'panel', 'emoji', 'emoji-picker', 'fold', 'edge', 'to-top'],
+  skeletons: ['skeleton', 'entry-coming'],
+  overlays: ['menu', 'menu-head', 'panel', 'emoji', 'emoji-picker', 'fold', 'edge', 'to-top'],
   messages: ['notice', 'toast', 'says', 'middle'],
 };
 

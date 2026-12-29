@@ -11,7 +11,7 @@ export function QuickEmoji() {
   /** One that is in another place already trades with this one, so none is there twice. */
   const put = (at: number, emoji: string) => {
     const from = quick.indexOf(emoji);
-    change({ quick: quick.map((one, i) => (i === at ? emoji : i === from ? (quick[at] ?? one) : one)) });
+    return change({ quick: quick.map((one, i) => (i === at ? emoji : i === from ? (quick[at] ?? one) : one)) });
   };
   const isUsual = quick.every((emoji, i) => emoji === USUAL[i]);
   return (

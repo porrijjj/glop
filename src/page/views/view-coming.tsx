@@ -2,8 +2,9 @@
 import type { ComponentProps, ReactNode } from 'react';
 import type { View } from '#page/data/views.ts';
 import { Room } from '#page/pieces/room.tsx';
-import { SkeletonLine, SkeletonBox, Skeleton } from '#page/pieces/skeleton.tsx';
+import { SkeletonBox, Skeleton } from '#page/pieces/skeleton.tsx';
 import { columnsIn, useWidth } from './lay-out.ts';
+import { CardShape, LineShape, RowShape } from './line-coming.tsx';
 import { ListSide } from './list-side.tsx';
 
 interface Props {
@@ -38,7 +39,7 @@ export function ViewComing({ view, says = false }: Props) {
   );
 }
 
-/** The same under a toolbar that is there already, while the code of a view is loaded. */
+/** The same under a toolbar that is there already. */
 export const ShapeComing = (props: ComponentProps<typeof Shape>) => (
   <Skeleton>
     <Shape {...props} />
@@ -57,12 +58,20 @@ function Shape({ view, width }: { view: View | undefined; width: number }) {
         </ListSide>
       </div>
     );
-  if (view?.id === 'table' || view?.lines === 'days') return <Rows />;
+  if (view?.id === 'table')
+    return (
+      <div className="grid">
+        {some.map((one) => (
+          <LineShape key={one} />
+        ))}
+      </div>
+    );
+  if (view?.lines === 'days') return <Rows />;
   return (
     <Room kind="cards">
       <div className={`grid items-start gap-y-4 pt-4 ${look}`}>
         {some.slice(0, 2 * across).map((one) => (
-          <Card key={one} />
+          <CardShape key={one} />
         ))}
       </div>
     </Room>
@@ -72,29 +81,7 @@ function Shape({ view, width }: { view: View | undefined; width: number }) {
 const Rows = () => (
   <div className="grid gap-1 px-side pt-2 text-2">
     {some.slice(0, 6).map((one) => (
-      <div key={one} className="flex min-h-row items-center gap-2 py-1">
-        <SkeletonBox size="size-face" />
-        <div className="flex-1">
-          <SkeletonLine length="long" />
-          <SkeletonLine length="short" />
-        </div>
-      </div>
+      <RowShape key={one} />
     ))}
-  </div>
-);
-
-const Card = () => (
-  <div className="rounded-3 border border-line p-3 text-2">
-    <span className="text-4 leading-1">
-      <SkeletonLine length="long" />
-    </span>
-    <div className="mt-1">
-      <SkeletonLine length="whole" />
-      <SkeletonLine length="usual" />
-    </div>
-    <div className="-mx-3 mt-3 border-t border-line px-3 pt-3">
-      <SkeletonLine />
-      <SkeletonLine length="short" />
-    </div>
   </div>
 );
