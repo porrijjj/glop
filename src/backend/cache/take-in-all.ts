@@ -3,7 +3,8 @@ import { type Look, outline } from '#backend/files/look.ts';
 import type { Steps } from './database.ts';
 import type { Seen } from './from.ts';
 import { told } from './made/unreadable.ts';
-import { note, setNote, versionOf } from './notes.ts';
+import { forgetUnlisted } from './media.ts';
+import { isEmpty, note, setNote, versionOf } from './notes.ts';
 import { type Source, sourcesIn } from './records.ts';
 import { type Around, hashOfInstalled, making, mediaIn, saved } from './taking.ts';
 import { compared, marksIn, Texts } from './texts.ts';
@@ -42,5 +43,6 @@ export function* takingAll(
   setNote(db, 'shut', shut);
   setNote(db, 'between', between);
   setNote(db, 'notices', notices);
+  if (isEmpty(db)) forgetUnlisted(db);
   return saved(db, records, { texts, media }, isOther || isOtherShut || isOtherNotice);
 }

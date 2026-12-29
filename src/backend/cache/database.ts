@@ -3,6 +3,7 @@ import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
 import { folderFor } from '#backend/files/lock.ts';
+import { type Carried, carry } from './carried.ts';
 import { markOf, NotOurs } from './ours.ts';
 
 export { isDamaged } from '#backend/files/sqlite.ts';
@@ -11,7 +12,7 @@ export { isOfNoUse } from './ours.ts';
 /** Where that of a project is. */
 export const cacheOf = (root: string): string => join(folderFor(root), 'cache.db');
 
-/** Another number makes every cache again. Raise it whenever something in a cache would come out differently. */
+/** Another number makes every cache again. Raise it whenever something in a cache would come out differently. What is known about files has one of its own, see `carried.ts`. */
 const FORM = 62;
 
 /**
@@ -143,24 +144,25 @@ export class Database {
   readonly #file: DatabaseSync;
   readonly #statements = new Map<string, StatementSync>();
 
-  /** Opens a cache. Without a place it is only kept in memory. */
-  constructor(place?: string) {
+  /** Opens a cache. Without a place it is only kept in memory. A new one starts with what is `carried` into it. */
+  constructor(place?: string, carried?: Carried) {
     this.#file = new DatabaseSync(place ?? ':memory:', { timeout: PATIENCE });
     try {
-      this.#prepare(place);
+      this.#prepare(place, carried);
     } catch (error) {
       this.close();
       throw error;
     }
   }
 
-  #prepare(place: string | undefined): void {
+  #prepare(place: string | undefined, carried: Carried | undefined): void {
     // In this order, because changing the journal waits for the disk until it is told not to
     this.#file.exec('pragma synchronous = off; pragma journal_mode = wal');
     this.#together('begin immediate', () => {
       const mark = place === undefined ? 0 : markOf(place);
       if (this.one('select count(*) from sqlite_schema') === 0) {
         this.#file.exec(TABLES);
+        carry(this.#file, carried); // at once with the rest, so that nobody ever has half of it
         this.#file.exec(`pragma user_version = ${FORM}; pragma application_id = ${mark}`);
       } else if (this.one('pragma user_version') !== FORM || this.one('pragma application_id') !== mark)
         throw new NotOurs();
