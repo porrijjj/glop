@@ -1,5 +1,5 @@
 /** The address says what is open: `?project=ID#/PAGE/TAB?on=RECORD&in=…&step=…&sub=…&over=LINK&over=LINK`. */
-import { useMemo, useSyncExternalStore } from 'react';
+import { createContext, use, useMemo, useSyncExternalStore } from 'react';
 import { path, recordId, stepId, type Path, type RecordId, type StepId } from '#calls/shapes/ids.ts';
 import { useProject, type Setup } from './project.ts';
 
@@ -139,10 +139,25 @@ export function openIn({ pages, opens }: Pick<Setup, 'pages' | 'opens'>, place: 
   return { page, tab: page?.tabs.find(({ id }) => id === wanted) ?? page?.tabs[0] };
 }
 
+/**
+ * Whether this is the page behind what is open over it. Nobody can press anything there until all of that is closed, so for
+ * its links nothing is over it, and what opens or closes there changes none of them.
+ */
+export const BehindContext = createContext(false);
+
+const wholeHash = () => location.hash;
+let known = { hash: '', behind: '' };
+/** Without what is open over the page. All that asks for it at once gets the same answer. */
+function hashBehind() {
+  const { hash } = location;
+  if (known.hash !== hash) known = { hash, behind: toAddress({ ...readPlace(hash), over: [] }) };
+  return known.behind;
+}
+
 /** With the page and tab that are open, also when the address names none, so every address made from it names them. */
 export function usePlace(): Place {
   const { setup } = useProject();
-  const hash = useSyncExternalStore(listen, () => location.hash);
+  const hash = useSyncExternalStore(listen, use(BehindContext) ? hashBehind : wholeHash);
   return useMemo(() => {
     const place = readPlace(hash);
     const { page, tab } = openIn(setup, place);
@@ -152,7 +167,7 @@ export function usePlace(): Place {
 
 /** What is open over the page, also without a project. */
 export function useOver(): readonly Link[] {
-  const hash = useSyncExternalStore(listen, () => location.hash);
+  const hash = useSyncExternalStore(listen, wholeHash);
   return useMemo(() => readPlace(hash).over ?? [], [hash]);
 }
 
