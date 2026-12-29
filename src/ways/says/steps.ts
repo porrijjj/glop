@@ -38,12 +38,13 @@ const namesOf = (ids: readonly string[], { workflow, words }: Known) =>
 
 /** The steps it waits for, and what is different since somebody set its status. */
 function othersLines({ waiting, since, edited, wrong }: Step, known: Known): string[] {
-  const { files = false, steps = [], properties = [] } = since ?? {};
+  const { files = false, steps = [], others = [], properties = [] } = since ?? {};
   const names = properties.map((id) => known.words.property(id)?.name ?? id);
   return [
     ...(waiting.length > 0 ? [`Waiting for ${namesOf(waiting, known)}`] : []),
     ...(files ? ['Files changed since Done'] : []),
     ...(steps.length > 0 ? [`Changed since Done: ${namesOf(steps, known)}`] : []),
+    ...(others.length > 0 ? [`Also changed (not covered by validations): ${namesOf(others, known)}`] : []),
     ...(names.length > 0 ? [`Changed since Done: ${names.join(', ')}`] : []),
     ...(edited ? ['Files changed since it was set to In review. Restore them, or set it to In review again'] : []),
     ...(wrong ? [`Set to Done, but that does not count: ${wrong.join('; ')}. It needs a review`] : []),

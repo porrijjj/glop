@@ -140,6 +140,9 @@ export const taskEvent = saved(
  */
 const looked = { files: hash, earlier: z.record(step, hash).exactOptional() };
 
+/** It is only about the files of its own step, as the extension said then. Without it, it is about all of them. */
+const looksAt = z.literal('step').exactOptional();
+
 /** What a status was given for. */
 const given = z.strictObject({
   ...looked,
@@ -198,6 +201,8 @@ export const stagedEvent = saved(
        * required. They can be others later, so without this nobody can say whether it was right.
        */
       required: z.strictObject({ review: z.boolean(), validations: z.array(word).readonly() }).exactOptional(),
+      /** Only Done has it. Then no more than the earlier steps right before it count. */
+      looks_at: looksAt,
       /** What a reviewer was then. None when the stage needed no review. */
       user_type: z.enum(['person', 'agent']).exactOptional(),
       /** The results that the reviewer saw. */
@@ -213,6 +218,7 @@ export const stagedEvent = saved(
     event('validated', {
       step,
       about: z.strictObject(looked),
+      looks_at: looksAt,
       validation: word,
       outcome: z.enum(['pass', 'fail', 'open']),
       finding: text,

@@ -95,7 +95,7 @@ test('a tag or a choice that a rule asks for opens a step when somebody changes 
   );
   await tagged.later.set({ name: NAME, properties: { tags: ['cakes/small'] } });
   expect(await tagged.show()).toMatchObject({ workflowProgress: 'changed', needs: ['Needs Look'] });
-  expect((await tagged.show())?.since).toEqual({ files: false, steps: [], properties: ['tags'], results: [] });
+  expect((await tagged.show())?.since).toMatchObject({ files: false, steps: [], properties: ['tags'], results: [] });
 
   const first = { properties: [topping], stages: topped };
   const creamy = await finishedBefore(first, { first, properties: { 'cakes/topping': 'cream' } });

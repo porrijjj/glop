@@ -11,9 +11,21 @@ export interface GivenFor {
   readonly values?: Readonly<Record<string, Value | null>>;
 }
 
-/** What the rules asked for when somebody set Done: whether its stage needed a review, and the validations that were required. */
-export interface RuledBy {
+/** Whether it is only about the files of its own step, and not about those of all that this is built on. */
+interface Reach {
+  readonly looks_at?: 'step';
+}
+
+/** What the rules asked for when somebody set Done. */
+export interface RuledBy extends Reach {
+  /** Whether its stage needed a review, and the validations that were required. */
   readonly required?: { readonly review: boolean; readonly validations: readonly string[] };
+}
+
+/** What somebody looked at when they found something. */
+export interface Looked extends Reach {
+  /** The files as they were then. What was found only counts while they are the same. */
+  readonly about: Pick<GivenFor, 'files' | 'earlier'>;
 }
 
 export interface Difference {
@@ -39,9 +51,14 @@ function saidTo({ choices }: Asked, value: Value | null | undefined): string {
 
 /**
  * `asked` is what the rules of today ask about for this step. When only the rules change, both sides stay the same, so there
- * is no difference then.
+ * is no difference then. `counts` says which earlier steps matter.
  */
-export function differenceOf(then: GivenFor, now: GivenFor, asked: readonly Asked[] = []): Difference {
+export function differenceOf(
+  then: GivenFor,
+  now: GivenFor,
+  asked: readonly Asked[] = [],
+  counts: (step: string) => boolean = () => true,
+): Difference {
   const [before, after] = [then.earlier ?? {}, now.earlier ?? {}];
   const steps = new Set([...Object.keys(before), ...Object.keys(after)]);
   const { values = {} } = then;
@@ -50,10 +67,14 @@ export function differenceOf(then: GivenFor, now: GivenFor, asked: readonly Aske
   );
   return {
     files: then.files !== now.files,
-    earlier: [...steps].filter((step) => before[step] !== after[step]),
+    earlier: [...steps].filter((step) => before[step] !== after[step] && counts(step)),
     values: [...new Set(others.map(({ property }) => property))],
   };
 }
 
 export const isSame = ({ files, earlier, values }: Difference): boolean =>
   !files && earlier.length === 0 && values.length === 0;
+
+/** Whether it is about what a step has now, as far as it looked. */
+export const isAbout = ({ about, looks_at }: Looked, now: GivenFor): boolean =>
+  isSame(differenceOf(about, now, [], () => looks_at !== 'step'));

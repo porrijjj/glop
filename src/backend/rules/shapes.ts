@@ -4,7 +4,7 @@
  */
 import type { IconName } from '#calls/shapes/icons.ts';
 import type { Filter } from './definitions.ts';
-import type { GivenFor, RuledBy } from './given.ts';
+import type { GivenFor, Looked, RuledBy } from './given.ts';
 import type { Named } from './lists.ts';
 import type { Made } from './makers.ts';
 import type { StatusOfStep } from './progress.ts';
@@ -149,6 +149,8 @@ export interface Validation extends Fitting {
   readonly required: boolean;
   /** Whether its result only counts with a file. */
   readonly evidence: boolean;
+  /** Whether its result is about the files of its own step alone. Otherwise it is also about all that this is built on. */
+  readonly looks_at?: 'step' | 'below';
 }
 export interface Tool extends Fitting {
   readonly use: string;
@@ -192,12 +194,10 @@ export interface Extension extends Named {
 }
 
 export type Outcome = 'pass' | 'fail' | 'open';
-export interface Result {
+export interface Result extends Looked {
   readonly id: string;
   readonly at: string;
   readonly validation: string;
-  /** The files that whoever found it had looked at. It only counts while they are the same. */
-  readonly about: Pick<GivenFor, 'files' | 'earlier'>;
   /** What it is about, by its path or address. Without one it is about the whole step. */
   readonly file?: string;
   /** What was in that file, which finds it when it is called something else. */

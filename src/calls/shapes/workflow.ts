@@ -57,6 +57,8 @@ const step = z.object({
       files: z.boolean(),
       /** The earlier steps with other files, or that it is no longer or only now built on. */
       steps: z.array(stepId),
+      /** Those that changed too, but don't matter to it, since its validations only looked at its own files. */
+      others: z.array(stepId),
       /** The properties of the record with another value. */
       properties: z.array(propertyId),
       /** What its reviewer saw then and is no longer about what is there now. */

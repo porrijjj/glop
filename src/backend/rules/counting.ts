@@ -1,6 +1,6 @@
 /** Whether a status can be right. Nobody can set a wrong one here, but Git or an editor can bring it in. */
 import { fingerprintOf } from './fingerprint.ts';
-import { differenceOf, type GivenFor, isSame } from './given.ts';
+import { type GivenFor, isAbout } from './given.ts';
 import { reviewerProblems } from './makers.ts';
 import type { GivenStatus, Result, Step } from './shapes.ts';
 import type { User } from './team.ts';
@@ -14,8 +14,7 @@ function notPassed(
   given: GivenFor,
   all: readonly Result[],
 ): readonly string[] {
-  const isSeen = ({ id, about }: Result) => results.includes(id) && isSame(differenceOf(about, given));
-  const seen = all.filter(isSeen);
+  const seen = all.filter((one) => results.includes(one.id) && isAbout(one, given));
   return required?.validations.filter((id) => outcomeOf({ id }, seen) !== 'pass') ?? [];
 }
 

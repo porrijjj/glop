@@ -2,19 +2,24 @@
 import { afterEach, expect, test } from 'vitest';
 import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
 import { broughtBy } from '#backend/extensions/brought.ts';
+import { Asking } from '#backend/calls/ask-all.ts';
+import { Here } from '#backend/calls/here.ts';
 import { bakery } from '#backend/calls/sample.ts';
 import { THEO, Working } from '#backend/calls/sample-steps.ts';
 import { put } from '#backend/files/sample.ts';
 
 const [bake] = EXTENSION.stages;
 const [taste] = EXTENSION.validations;
-const STAGES = ['sketch', 'shape'];
-const alike = { ...taste, id: 'alike', name: 'Alike', stages: ['shape'], on: ['whole', 'part'] };
+const STAGES = ['sketch', 'shape', 'smooth'];
+const everywhere = { ...taste, on: ['whole', 'part'] };
+const alike = { ...everywhere, id: 'alike', name: 'Alike', stages: ['shape'] };
+/** Nothing in it depends on the sketch. */
+const closed = { ...everywhere, id: 'closed', name: 'Closed', stages: ['shape', 'smooth'], looks_at: 'step' };
 const SAYS = {
   stages: STAGES.map((id) => Object.assign({}, bake, { id, name: id })),
-  types: [{ ...EXTENSION.types[0], stages: STAGES, optional: undefined }],
+  types: [{ ...EXTENSION.types[0], stages: STAGES, optional: ['smooth'] }],
   tools: [],
-  validations: [alike],
+  validations: [alike, closed],
 };
 
 const ends: (() => void)[] = [];
@@ -28,8 +33,8 @@ const saying = (says: object) => {
 };
 
 /** A fox without any files, and what can be done with it. */
-async function newFox(says: object) {
-  const { root, asking, end } = bakery(saying(says));
+async function newFox() {
+  const { root, asking, end } = bakery(saying(SAYS));
   ends.push(end);
   const { row } = await asking.add({ type: 'asset', assetType: 'cake', name: 'Fox', folder: 'art/fox', by: 'ann' });
   const name = row.id;
@@ -50,17 +55,17 @@ async function newFox(says: object) {
     await working.send(at(id), [file]);
     await approve(id);
   };
-  const progress = async () =>
+  const progress = async (): Promise<unknown> =>
     Object.fromEntries((await working.progress(name)).slice(1).map((one) => one.split(': ')));
   return { name, root, asking, working, progress, approve, make };
 }
 
 test('a sketch of one part opens only that part and later the whole, and one of the whole every part', async () => {
-  const { name, asking, progress, approve, make } = await newFox(SAYS);
+  const { name, asking, progress, approve, make } = await newFox();
   for (const part of ['head', 'body']) await asking.addPart({ name, part, stages: ['shape'] });
   for (const id of ['sketch', 'head.shape', 'body.shape', 'shape']) await make(id, 'The first one');
 
-  await asking.setPart({ name, part: 'head', stages: STAGES });
+  await asking.setPart({ name, part: 'head', stages: ['sketch', 'shape'] });
   await make('head.sketch', 'The face');
   await approve('sketch');
   expect(await progress()).toEqual({
@@ -76,4 +81,36 @@ test('a sketch of one part opens only that part and later the whole, and one of 
   await approve('shape');
   await make('sketch', 'From the side');
   expect(await progress()).toMatchObject({ 'body.shape': 'changed', shape: 'waiting' });
+});
+
+test('what only looks at its own files stays when an earlier step but the one right before changed', async () => {
+  const { name, root, asking, working, progress, approve, make } = await newFox();
+  await asking.plan({ name, stage: 'smooth' });
+  for (const id of STAGES) await make(id, 'The first one');
+
+  await make('sketch', 'Bigger ears');
+  expect(await working.step(name, 'shape')).toMatchObject({ workflowProgress: 'changed', needs: ['Needs Alike'] });
+  await approve('shape');
+  expect(await progress()).toEqual({ sketch: 'done', shape: 'done', smooth: 'done' });
+
+  // An update never opens anything, also when it brings a validation that looks at all of them
+  const here = new Here(
+    [{ id: 'bakery', folder: root }],
+    saying({ ...SAYS, validations: [{ ...alike, stages: STAGES }] }),
+    root,
+  );
+  ends.push(() => {
+    here.close();
+  });
+  const updated = new Working(new Asking(here, 'bakery'));
+  expect(await updated.progress(name)).toEqual(['done', 'shape: done', 'sketch: done', 'smooth: done']);
+
+  await make('sketch', 'Small ears');
+  await make('shape', 'Rounder');
+  expect(await working.step(name, 'smooth')).toMatchObject({
+    workflowProgress: 'changed',
+    since: { files: false, steps: ['shape'], others: ['sketch'] },
+  });
+  const { workflow } = await asking.show({ name, stage: 'smooth' });
+  expect(workflow?.steps.map(({ id }) => id).toSorted()).toEqual(['shape', 'sketch', 'smooth']); // whose names it says
 });

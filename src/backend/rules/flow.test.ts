@@ -27,6 +27,7 @@ test.each<[string, Partial<Standing>, string]>([
 
 const TEAM: User[] = [{ id: 'nn22222222', name: 'Ann', type: 'person' }];
 const LOOKED = { files: 'a', earlier: { mix: 'm' } };
+const OLDER = { files: 'a', earlier: { mix: 'n' } };
 const TASTED: Result = { id: 't', at: '', validation: 'taste', about: LOOKED, outcome: 'pass', finding: 'Sweet.' };
 const REVIEWED: GivenStatus = {
   id: 'd',
@@ -55,6 +56,8 @@ test.each<[string, GivenStatus, Partial<Result>, boolean]>([
   ['with one that failed', REVIEWED, { outcome: 'fail' }, false],
   ['with one that was open', REVIEWED, { outcome: 'open' }, false],
   ['with one about other files', REVIEWED, { about: { files: 'b' } }, false],
+  ['with one from before an earlier step changed', REVIEWED, { about: OLDER }, false],
+  ['with such a one that is only about its own step', REVIEWED, { about: OLDER, looks_at: 'step' }, true],
   [
     'with one that failed, when it was not required',
     { ...REVIEWED, required: { review: true, validations: [] } },

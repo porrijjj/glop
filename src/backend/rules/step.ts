@@ -1,7 +1,7 @@
 /** Where one step stands. */
 import { type Unchosen, unchosenFor } from './asked.ts';
 import { addressOf, attachedTo, withoutLinks } from './files.ts';
-import { type Difference, differenceOf, type GivenFor, isSame } from './given.ts';
+import { type Difference, differenceOf, type GivenFor, isAbout } from './given.ts';
 import { countingProblems } from './counting.ts';
 import { makersOf } from './makers.ts';
 import { progressOf, type WorkflowProgress } from './progress.ts';
@@ -15,6 +15,8 @@ export interface StepWorkflow {
   readonly workflowProgress: WorkflowProgress;
   /** What somebody would set a status for now. */
   readonly given: GivenFor;
+  /** The steps right before it that have files. */
+  readonly direct: readonly string[];
   /** One fingerprint for its files and those of all it is built on. */
   readonly revision: string;
   /** The steps that have to be done first. */
@@ -59,9 +61,7 @@ function named(step: Omit<Step, 'stage'>, result: Result): Result {
 
 /** The last one about each, of those who looked at this. */
 export function resultsAbout(step: Omit<Step, 'stage'>, given: GivenFor): Result[] {
-  const about = (step.results ?? [])
-    .filter((one) => isSame(differenceOf(one.about, given)))
-    .map((one) => named(step, one));
+  const about = (step.results ?? []).filter((one) => isAbout(one, given)).map((one) => named(step, one));
   return [...new Map(about.map((one) => [placeOf(one), one])).values()];
 }
 
@@ -72,14 +72,28 @@ interface About {
   readonly team: readonly User[];
 }
 
+/** What is different since somebody set its status. One that it is no longer built on at all always counts. */
+function sinceStatus(type: StagedType, { step, given, direct }: Pick<StepWorkflow, 'step' | 'given' | 'direct'>) {
+  const { status } = step;
+  if (!status?.given) return UNKNOWN;
+  const { earlier = {} } = given;
+  const counts = (one: string) => status.looks_at !== 'step' || direct.includes(one) || !(one in earlier);
+  return differenceOf(status.given, given, askedAt(type, step), counts);
+}
+
+/** The earlier steps that changed too since somebody set its status, and don't matter to it. */
+export const othersSince = ({ step: { status }, given, since }: StepWorkflow): string[] =>
+  status?.given ? differenceOf(status.given, given).earlier.filter((one) => !since.earlier.includes(one)) : [];
+
 /** Where a step stands that waits for these. */
 export function standing(
   { type, work, team }: About,
-  { step, given, waiting }: Pick<StepWorkflow, 'step' | 'given' | 'waiting'>,
+  own: Pick<StepWorkflow, 'step' | 'given' | 'direct' | 'waiting'>,
 ): StepWorkflow {
+  const { step, given, waiting } = own;
   const { status, made } = step;
   const stage = type.stages.find(({ id }) => id === step.stage);
-  const since = status?.given ? differenceOf(status.given, given, askedAt(type, step)) : UNKNOWN;
+  const since = sinceStatus(type, own);
   const isReviewed = hasReview(type, step.stage);
   const wrong = isReviewed
     ? countingProblems(team, step, (id) => type.validations.find((one) => one.id === id)?.name ?? id)
@@ -93,9 +107,7 @@ export function standing(
   });
   const isOpen = workflowProgress !== 'waiting' && workflowProgress !== 'done';
   return {
-    step,
-    given,
-    waiting,
+    ...own,
     workflowProgress,
     revision: revisionOf(given),
     since: status?.to === 'done' ? since : UNCHANGED,

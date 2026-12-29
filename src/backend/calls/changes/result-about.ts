@@ -4,7 +4,7 @@ import type { Before, TakesOf } from '#backend/calls/does.ts';
 import type { Change } from '#backend/files/change.ts';
 import { addressOf, attachedTo } from '#backend/rules/files.ts';
 import { toUse } from '#backend/rules/lists.ts';
-import { validationsFor } from '#backend/rules/validations.ts';
+import { looksAtStep, validationsFor } from '#backend/rules/validations.ts';
 import { choose, ownPathCalled } from './choose.ts';
 import { shownBy } from './shown-by.ts';
 import { signedIfKnown } from './signed.ts';
@@ -12,13 +12,13 @@ import type { StepHere } from './step-called.ts';
 
 type Takes = TakesOf<'result'>;
 
-/** Its ID. One that needs evidence is refused without. */
+/** Its ID, with what a result for it is about. One that needs evidence is refused without. */
 function validationCalled({ type, work, step, title, saved }: StepHere, { validation, evidence }: Takes) {
   const what = `a validation for ${title} of ${saved.text.name}`;
   const found = choose(validationsFor(type, work, step), validation, what);
   if (found.evidence && !evidence)
     throw new Refused(`${found.name} requires an evidence file. Pass one with --evidence`);
-  return found.id;
+  return { validation: found.id, ...(looksAtStep([found]) && { looks_at: 'step' as const }) };
 }
 
 /** One of its files, by its path here or from the folder of the project, or by the end of either. With what is in it. */
@@ -32,7 +32,7 @@ function fileCalled({ step, saved, title }: StepHere, called: string) {
 }
 
 const aboutOf = (own: StepHere, takes: Takes) => ({
-  validation: validationCalled(own, takes),
+  ...validationCalled(own, takes),
   ...(takes.file !== undefined && fileCalled(own, takes.file)),
   ...(takes.where !== undefined && { where: takes.where }),
 });

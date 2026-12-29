@@ -2,7 +2,7 @@
 import { goneFrom, placeIn } from '#backend/cache/made/on-disk.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { needsOf } from '#backend/rules/notes.ts';
-import { makersIn, type StepWorkflow } from '#backend/rules/step.ts';
+import { makersIn, othersSince, type StepWorkflow } from '#backend/rules/step.ts';
 import { toolsFor } from '#backend/rules/validations.ts';
 import { jsonOf } from './results.ts';
 import type { Reviews } from './reviews.ts';
@@ -43,7 +43,7 @@ function changedIn(key: string, found: StepWorkflow, reviews: Reviews): Pick<Ste
   const now = new Set(found.results.map(({ id }) => id));
   const results = reviews.results(reviews.seen(key).filter(({ id }) => !now.has(id)));
   if (isEdited) return { edited: { results } };
-  return { since: { files, steps: [...earlier], properties: [...values], results } };
+  return { since: { files, steps: [...earlier], others: othersSince(found), properties: [...values], results } };
 }
 
 interface About {

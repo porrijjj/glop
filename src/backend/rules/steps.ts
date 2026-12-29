@@ -51,21 +51,30 @@ export function workflowThen(
 const valuesFor = ({ askable }: StagedType, { properties = {} }: StagedWork): NonNullable<GivenFor['values']> =>
   Object.fromEntries(askable.map((id) => [id, properties[id] ?? null]));
 
-/** What each step has now, with all that it is built on. One without files is nothing that something could be built on. */
+/**
+ * What each step has now, with all that it is built on. One without files is nothing that something could be built on, so
+ * right before a step is then what comes before that one.
+ */
 function givensIn({ type, work }: Planned, own: Plan, whole: Plan, hasBegun: (key: string) => boolean) {
   const prints = new Map(
     Array.from(whole.steps).flatMap(([key, step]) => (hasAny(step) ? [[key, fingerprintOf(step)] as const] : [])),
   );
   const values = valuesFor(type, work);
-  return new Map(
-    Array.from(whole.steps.keys(), (key): [string, GivenFor] => {
-      const built = ((hasBegun(key) ? own : whole).below.get(key) ?? []).flatMap((other) => {
-        const print = prints.get(other);
-        return print === undefined ? [] : [[other, print] as const];
-      });
-      return [key, { files: prints.get(key) ?? fingerprintOf({}), earlier: Object.fromEntries(built), values }];
-    }),
-  );
+  const rightBefore = (plan: Plan, key: string): string[] =>
+    (plan.waits.get(key) ?? []).flatMap((other) => (prints.has(other) ? other : rightBefore(plan, other)));
+  return (key: string) => {
+    const plan = hasBegun(key) ? own : whole;
+    const built = (plan.below.get(key) ?? []).flatMap((other) => {
+      const print = prints.get(other);
+      return print === undefined ? [] : [[other, print] as const];
+    });
+    const given: GivenFor = {
+      files: prints.get(key) ?? fingerprintOf({}),
+      earlier: Object.fromEntries(built),
+      values,
+    };
+    return { given, direct: rightBefore(plan, key) };
+  };
 }
 
 function standingIn(planned: Planned): ReadonlyMap<string, StepWorkflow> {
@@ -76,14 +85,14 @@ function standingIn(planned: Planned): ReadonlyMap<string, StepWorkflow> {
     const step = plan.steps.get(key);
     return step !== undefined && (hasAny(step) || step.status !== undefined);
   };
-  const givens = givensIn(planned, plan, whole, hasBegun);
+  const givenIn = givensIn(planned, plan, whole, hasBegun);
   const found = new Map<string, StepWorkflow>();
   for (const key of whole.order) {
-    const [step, given] = [whole.steps.get(key), givens.get(key)];
-    if (!step || !given) continue;
+    const step = whole.steps.get(key);
+    if (!step) continue;
     const waits = (hasBegun(key) ? plan : whole).waits.get(key) ?? [];
     const waiting = waits.filter((other) => found.get(other)?.workflowProgress !== 'done');
-    found.set(key, standing(planned, { step, given, waiting }));
+    found.set(key, standing(planned, { step, ...givenIn(key), waiting }));
   }
   return new Map(
     [...whole.steps.keys()].flatMap((key) => {

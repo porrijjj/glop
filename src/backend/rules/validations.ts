@@ -25,6 +25,10 @@ export const askedAt = (type: StagedType, step: Step): Asked[] => [
 export const validationsFor = (type: StagedType, work: StagedWork, step: Step): Validation[] =>
   validationsAt(type, step).filter((one) => suits(one, work, step));
 
+/** Whether these are only about the files of a step itself. With none of them nobody can say that. */
+export const looksAtStep = (validations: readonly Validation[]): boolean =>
+  validations.length > 0 && validations.every(({ looks_at }) => looks_at === 'step');
+
 export const toolsFor = (type: StagedType, work: StagedWork, step: Step): Tool[] =>
   type.tools.filter((tool) => suits(tool, work, step));
 

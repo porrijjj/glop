@@ -6,7 +6,7 @@ import { idsOf } from '#backend/rules/lists.ts';
 import type { StatusOfStep } from '#backend/rules/progress.ts';
 import type { FileOfStep } from '#backend/rules/shapes.ts';
 import type { StepWorkflow } from '#backend/rules/step.ts';
-import { resultsFor, validationsFor } from '#backend/rules/validations.ts';
+import { looksAtStep, resultsFor, validationsFor } from '#backend/rules/validations.ts';
 import type { StepHere } from './step-called.ts';
 
 export type Moved = Extract<StagedEvent, { what: 'moved' }>;
@@ -29,9 +29,12 @@ export function givenFor({ given: { files, earlier = {}, values = {} } }: StepWo
 }
 
 /** What the rules of now ask for to set Done. A stage without a review requires no validation. */
-export function requiredFor({ type, work, step }: StepHere, isReview: boolean): Pick<Moved, 'required'> {
-  const required = isReview ? validationsFor(type, work, step).filter((one) => one.required) : [];
-  return { required: { review: isReview, validations: idsOf(required) } };
+export function rulesFor({ type, work, step }: StepHere, isReview: boolean): Pick<Moved, 'required' | 'looks_at'> {
+  const all = isReview ? validationsFor(type, work, step) : [];
+  return {
+    required: { review: isReview, validations: idsOf(all.filter((one) => one.required)) },
+    ...(looksAtStep(all) && { looks_at: 'step' }),
+  };
 }
 
 /** The IDs of the results that count, which a reviewer sees. */

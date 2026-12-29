@@ -18,7 +18,7 @@ interface Shown {
 /** Leaves out every other step, but for those it waits for, those that changed since and the done ones that matter to it. */
 function onlyStep(workflow: Workflow, id: string): Workflow {
   const { before = [], waiting = [], since } = workflow.steps.find((step) => step.id === id) ?? {};
-  const kept = new Set([id, ...before, ...waiting, ...(since?.steps ?? [])]);
+  const kept = new Set([id, ...before, ...waiting, ...(since?.steps ?? []), ...(since?.others ?? [])]);
   return { ...workflow, steps: workflow.steps.filter((step) => kept.has(step.id)) };
 }
 
