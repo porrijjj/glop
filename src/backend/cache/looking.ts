@@ -16,11 +16,7 @@ type Seen = readonly [item: number, counts?: string | null];
 
 const CATEGORY = 'status-category';
 
-export interface Told {
-  /** What others say themselves, as far as somebody has read it already. */
-  readonly told: ReadonlyMap<string, Own>;
-  readonly inLoop?: InsideOut['inLoop'];
-}
+export type Looped = Partial<Pick<InsideOut, 'inLoop'>>;
 
 export function pushed<Key, Of>(all: Map<Key, Of[]>, key: Key, one: Of): void {
   const own = all.get(key);
@@ -94,19 +90,18 @@ export class Looking {
    * What each of some items has to go by: what the records say that it looks at, or what it holds itself. In a loop nobody
    * says what is only being worked out there.
    */
-  saysFor(one: Calculation, items: ReadonlyMap<number, Known>, { told, inLoop }: Told): (item: number) => Says[] {
+  saysFor(one: Calculation, items: ReadonlyMap<number, Known>, { inLoop }: Looped): (item: number) => Says[] {
     if (one.from === 'itself') return () => [];
     const look = lookOf(one.from);
     if ('in' in look) {
-      const missing = Array.from(items).flatMap(([item, { id }]) => (told.has(id) ? [] : item));
       const read = new Map(
         this.#db.all<[number, string]>(
           `select n, own from items where own is not null and n in ${LISTED}`,
-          listed(missing),
+          listed(items.keys()),
         ),
       );
       return (item) => {
-        const { row } = told.get(items.get(item)?.id ?? '') ?? unpacked<Own>(read.get(item) ?? '{"row":{}}');
+        const { row } = unpacked<Own>(read.get(item) ?? '{"row":{}}');
         return (row.detail?.[look.in] ?? []).map((held) => heldSays(look.in, held, row.status?.category));
       };
     }

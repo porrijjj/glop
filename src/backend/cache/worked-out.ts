@@ -1,5 +1,5 @@
 /** What only several records together can say: what sits under what, and who has what to do. */
-import { calculate, openWork, type Row, type Rows } from '#backend/rules/calculated.ts';
+import { calculate, type Row, type Rows } from '#backend/rules/calculated.ts';
 import { ID } from '#backend/files/ids.ts';
 import { leadsBack, turns, walk } from '#backend/rules/graph.ts';
 import { type Known, nest, whyNotHeld } from '#backend/rules/nesting.ts';
@@ -17,8 +17,11 @@ export interface Worked {
   readonly refused: readonly string[];
 }
 
-/** How much of the open work of a user is named. How much there is, is a property. */
-const FEW = 3;
+/** What a user has to do: the newest of it, and whether any of it is in progress. */
+export interface Works {
+  readonly newest: readonly string[];
+  readonly isWorking: boolean;
+}
 
 /** What each fork comes from, as long as that doesn't lead back to it. */
 function originsOf(records: ReadonlyMap<string, Told>, refuse: (id: string, why: string) => void) {
@@ -46,8 +49,12 @@ function heldBy({ refers = [] }: Told, own: Known, known: ReadonlyMap<string, Kn
   return { facts: Object.fromEntries(facts.filter(([, held]) => held.length > 0)), refused };
 }
 
-/** Of the records that are wanted. The others have to be all that these name, and all that name them. */
-export function workedOut(records: ReadonlyMap<string, Told>, wanted: ReadonlySet<string>): Map<string, Worked> {
+/** Of the records that are wanted. The others have to be all that these name. `worksOf` is asked about users. */
+export function workedOut(
+  records: ReadonlyMap<string, Told>,
+  wanted: ReadonlySet<string>,
+  worksOf: (user: string) => Works,
+): Map<string, Worked> {
   const known = new Map(
     Array.from(records, ([id, { name, type, isDeleted = false }]) => [
       id,
@@ -61,8 +68,7 @@ export function workedOut(records: ReadonlyMap<string, Told>, wanted: ReadonlySe
       { id, ...(type !== undefined && { type }), ...row },
     ]),
   );
-  const values = calculate(rows, under, wanted);
-  const works = openWork(rows, under);
+  const values = calculate(rows, under, wanted, (user) => worksOf(user).isWorking);
   const origins = originsOf(records, (id, why) => refused.set(id, [...(refused.get(id) ?? []), why]));
   return new Map(
     Array.from(values, ([id, own]) => {
@@ -72,7 +78,7 @@ export function workedOut(records: ReadonlyMap<string, Told>, wanted: ReadonlySe
       const facts = {
         ...held.facts,
         ...own,
-        works: works.get(id)?.slice(0, FEW) ?? [],
+        works: told?.type === 'user' ? worksOf(id).newest : [],
         ...(origin !== undefined && { origin }),
       };
       return [id, { facts, refused: [...(refused.get(id) ?? []), ...held.refused] }];

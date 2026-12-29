@@ -81,22 +81,23 @@ export class Keep {
 
   /** Works out again what only several records together can say, and saves it where it isn't what it was. */
   workOut(): void {
-    const { records, wanted } = this.#relations.touched();
-    const worked = workedOut(records, wanted);
-    for (const [id, now] of worked) {
-      const [row] = this.#db.all<[number, string, string]>('select n, kind, worked from items where id = ?', id);
-      if (!row) continue;
-      const [item, kind, before] = row;
-      const text = JSON.stringify(now);
-      if (text === before) continue;
-      this.#fromOthers.remember(item);
-      const { facts } = unpacked<Worked>(before);
-      for (const property of Object.keys(facts))
-        this.#db.run('delete from facts where kind = ? and property = ? and n = ?', kind, property, item);
-      this.#facts(kind, item, now.facts);
-      this.#db.run('update items set worked = ? where n = ?', text, item);
-      this.changed.add(item);
-    }
-    for (const item of this.#fromOthers.finish(records)) this.changed.add(item);
+    for (const { records, wanted } of this.#relations.touched())
+      for (const [id, now] of workedOut(records, wanted, this.#relations.worksOf)) this.#save(id, now);
+    for (const item of this.#fromOthers.finish()) this.changed.add(item);
+  }
+
+  #save(id: string, now: Worked): void {
+    const [row] = this.#db.all<[number, string, string]>('select n, kind, worked from items where id = ?', id);
+    if (!row) return;
+    const [item, kind, before] = row;
+    const text = JSON.stringify(now);
+    if (text === before) return;
+    this.#fromOthers.remember(item);
+    const { facts } = unpacked<Worked>(before);
+    for (const property of Object.keys(facts))
+      this.#db.run('delete from facts where kind = ? and property = ? and n = ?', kind, property, item);
+    this.#facts(kind, item, now.facts);
+    this.#db.run('update items set worked = ? where n = ?', text, item);
+    this.changed.add(item);
   }
 }

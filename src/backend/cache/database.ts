@@ -24,7 +24,8 @@ const FORM = 65;
  * out from, and `worked` what was worked out from others.
  *
  * `names` says which record names which others in its file, and `refers` which ones it only holds for a property, without
- * sitting under them. `naming` says the same of every property along which a value is calculated, once all of them are known,
+ * sitting under them. `works` has the open work of each user, the newest first, so nobody has to go through all that names
+ * one of them. `naming` says the same of every property along which a value is calculated, once all of them are known,
  * with what a record counts as for the one it names when only a part of it is about that.
  *
  * `texts` has the saved files of the project, without a text for one that nothing is made from, and `compared` the real size
@@ -73,6 +74,13 @@ const TABLES = `
   create index facts_of_item on facts (n);
   create table names (id text not null, named text not null, primary key (id, named)) strict, without rowid;
   create index names_of_named on names (named, id);
+  create table works (
+    user text not null,
+    at text not null,
+    id text not null,
+    category text,
+    primary key (user, at desc, id)
+  ) strict, without rowid;
   create table refers (id text not null, named text not null, primary key (id, named)) strict, without rowid;
   create index refers_of_named on refers (named, id);
   create table naming (
