@@ -183,8 +183,8 @@ export function useOver(): readonly Link[] {
   return useMemo(() => readPlace(hash).over ?? [], [hash]);
 }
 
-/** Those that show something of the project. Settings needs none, so it stands by itself. */
-export const inProject = (links: readonly Link[]) => links.filter((link) => link.kind !== 'settings');
+/** Whether it shows something of the project. Settings needs none, so it stays as it is while one is read. */
+export const isInProject = (link: Link): link is LinkInProject => link.kind !== 'settings';
 
 /** Where Settings opens at one of its tabs, over whatever is open now. */
 export function settingsAt(tab: string): string {

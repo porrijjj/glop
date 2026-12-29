@@ -1,7 +1,7 @@
-/** Settings of Glopper on this computer, in a popup. It also opens without a project. */
-import { useState } from 'react';
+/** Settings of Glopper on this computer, in the popup. It also opens without a project. */
+import { Activity, useState } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
-import { settingsAt, useOver } from '#page/data/address.ts';
+import { settingsAt, useOver, type Link } from '#page/data/address.ts';
 import { Tabs } from '#page/pieces/tabs.tsx';
 import type { Notes } from './extension-rows.tsx';
 import { PopupFrame } from './popup-frame.tsx';
@@ -21,11 +21,12 @@ const TABS = [
 
 interface Props {
   tab: string;
+  before: Link | undefined;
   /** The one that is open. */
   project: ProjectId | undefined;
 }
 
-function Settings({ tab, project }: Props) {
+function Settings({ tab, before, project }: Props) {
   const open = TABS.find(({ id }) => id === tab)?.id ?? 'general';
   const [notes, setNotes] = useState<Notes>({});
   // Never in the address, so no link opens the form
@@ -36,7 +37,7 @@ function Settings({ tab, project }: Props) {
   };
   return (
     <>
-      <PopupTitle id={TITLE} before={undefined} open>
+      <PopupTitle id={TITLE} before={before} open>
         <span className="text-4 font-3 tracking-snug">{SETTINGS}</span>
       </PopupTitle>
       <Tabs label={SETTINGS} tabs={TABS.map(({ id, name }) => ({ id, name, href: settingsAt(id) }))} open={open} />
@@ -51,13 +52,17 @@ function Settings({ tab, project }: Props) {
   );
 }
 
-/** It needs no project, so it stands by itself and stays as it is when one is read. */
+/** It needs no project, so it stays as it is when one is read. While another link is the last one, only that shows. */
 export function SettingsOver({ project }: { project?: ProjectId }) {
-  const link = useOver().at(-1);
+  const links = useOver();
+  const at = links.findLastIndex(({ kind }) => kind === 'settings');
+  const link = links[at];
   if (link?.kind !== 'settings') return null;
   return (
-    <PopupFrame title={TITLE} size="popup-column">
-      <Settings tab={link.tab} project={project} />
-    </PopupFrame>
+    <Activity mode={at === links.length - 1 ? 'visible' : 'hidden'}>
+      <PopupFrame title={TITLE} size="popup-column">
+        <Settings tab={link.tab} before={links[at - 1]} project={project} />
+      </PopupFrame>
+    </Activity>
   );
 }

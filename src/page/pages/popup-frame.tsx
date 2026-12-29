@@ -13,17 +13,21 @@ interface Props {
 
 export function PopupFrame({ title, size, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const focus = useRef<Element>(null); // while it is hidden
   useLayoutEffect(() => {
     const { current } = dialog;
     const closed = () => current?.open === false && closeLink(); // by the browser itself
     current?.addEventListener('close', closed);
     return () => {
       current?.removeEventListener('close', closed);
+      focus.current = current?.contains(document.activeElement) === true ? document.activeElement : null;
       current?.close(); // which gives the focus back to what opened it
     };
   }, []);
   useLayoutEffect(() => {
-    if (dialog.current?.open === false) dialog.current.showModal(); // also when one more was under the one it closed
+    if (dialog.current?.open !== false) return;
+    dialog.current.showModal(); // also when one more was under the one it closed
+    if (focus.current instanceof HTMLElement && focus.current.isConnected) focus.current.focus({ preventScroll: true });
   });
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape and a click beside it close any popup
