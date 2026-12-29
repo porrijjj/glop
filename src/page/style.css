@@ -1370,14 +1370,14 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--spacing-1);
-  &:empty {
-    display: none;
-  }
   @media (max-width: 675px) {
     flex: 1 1 100%;
     order: 1;
     justify-content: flex-start;
     margin-left: calc(-1 * var(--spacing-2));
+    &:empty {
+      display: none;
+    }
   }
 }
 /* The same row where a file has the whole screen. */

@@ -37,7 +37,7 @@ function Arrows({ says, previous, next, go }: NextFile) {
     const isLeft = event.key === 'ArrowLeft';
     if ((!isLeft && event.key !== 'ArrowRight') || isTaken(event)) return;
     event.preventDefault();
-    void go(isLeft ? previous : next);
+    go(isLeft ? previous : next);
   });
   useEffect(() => {
     const hear = (event: KeyboardEvent) => press(event);
@@ -66,7 +66,7 @@ const Arrow = ({ side, label, to, go }: ArrowProps) => (
     title={label}
     aria-label={label}
     aria-disabled={to === undefined}
-    onClick={() => void go(to)}
+    onClick={() => go(to)}
     className="next-arrow group"
   >
     <span
