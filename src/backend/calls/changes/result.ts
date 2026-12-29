@@ -18,7 +18,7 @@ export const result: Changes<typeof calls.result> = (now, takes, all) => {
   const found = standingAt(now, own, step);
   refuseUnseen(own, found, takes.revision);
 
-  const { said, signed, evidence } = saidBy(now, own, takes, all);
+  const { said, signed, evidence } = saidBy(now, { ...own, step: found.step }, takes, all);
   if (isSaid(found.results, said, signed.who && whoOf(signed.who))) return shownStep(saved.id, key, false);
 
   const { files, earlier = {} } = found.given;

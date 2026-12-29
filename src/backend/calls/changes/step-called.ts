@@ -17,7 +17,7 @@ interface Called {
 
 export interface StepHere extends StagedHere {
   readonly key: string;
-  /** With its files as they are now. */
+  /** With its files as somebody last saved them. Where it stands has what is in them now. */
   readonly step: Step;
   readonly title: string;
 }
