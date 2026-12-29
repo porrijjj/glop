@@ -28,6 +28,12 @@ export function givenFor({ given: { files, earlier = {}, values = {} } }: StepWo
   return { files, ...(Object.keys(earlier).length > 0 && { earlier }), ...(to === 'done' && { values }) };
 }
 
+/** What Done is checked for by the rules of now. A stage without a review requires no validation. */
+export function requiredFor({ type, work, step }: StepHere, isReview: boolean): Pick<Moved, 'required'> {
+  const required = isReview ? validationsFor(type, work, step).filter((one) => one.required) : [];
+  return { required: { review: isReview, validations: idsOf(required) } };
+}
+
 /** The IDs of the results that count, which a reviewer sees. */
 export function resultsSeen({ type, work, step }: StepHere, { results }: StepWorkflow): Pick<Moved, 'results'> {
   const ids = idsOf(resultsFor(validationsFor(type, work, step), results));

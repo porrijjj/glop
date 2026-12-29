@@ -1,7 +1,7 @@
 /** What is saved with a status that somebody sets for a step. */
 import type { Before, TakesOf } from '#backend/calls/does.ts';
 import type { Change } from '#backend/files/change.ts';
-import { filesNow, givenFor, type Moved, resultsSeen } from './given-now.ts';
+import { requiredFor, filesNow, givenFor, type Moved, resultsSeen } from './given-now.ts';
 import { ANYBODY, type OwnSetter, reviewerOf } from './reviewer.ts';
 import { shownBy } from './shown-by.ts';
 import { signedBy } from './signed.ts';
@@ -27,6 +27,7 @@ function reviewed(now: Before, own: StepHere, setting: Setting, takes: Takes, al
     to,
     ...(takes.note !== undefined && { note: takes.note }),
     given: givenFor(found, to),
+    ...(to === 'done' && requiredFor(own, true)),
     user_type: kind,
     ...resultsSeen(own, found),
     ...(evidence.length > 0 && { evidence }),
@@ -44,6 +45,7 @@ export function setBy(now: Before, own: StepHere, setting: Setting, takes: Takes
     step: own.key,
     to,
     ...((to === 'in review' || to === 'done') && { given: givenFor(found, to), ...filesNow(found) }),
+    ...(to === 'done' && requiredFor(own, false)),
   };
   return { event, setter: ANYBODY, evidence: [] };
 }

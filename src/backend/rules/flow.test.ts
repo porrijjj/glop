@@ -3,10 +3,13 @@ import { obstaclesTo, type Setting } from './conditions.ts';
 import { type FilesOfStep, fingerprintOf } from './fingerprint.ts';
 import { type Asked, differenceOf, type GivenFor } from './given.ts';
 import { progressOf, type Standing } from './progress.ts';
+import type { GivenStatus, Result } from './shapes.ts';
+import type { User } from './team.ts';
+import { countingProblems } from './counting.ts';
 
 const NOTHING = { files: false, earlier: [], values: [] };
 const VALUES = { ...NOTHING, values: ['tags'] };
-const DONE: Standing = { status: 'done', hasReview: true, isWaiting: false, isOwnReview: false, since: NOTHING };
+const DONE: Standing = { status: 'done', hasReview: true, isWaiting: false, isWrong: false, since: NOTHING };
 
 test.each<[string, Partial<Standing>, string]>([
   ['done, and all is as it was', {}, 'done'],
@@ -14,13 +17,59 @@ test.each<[string, Partial<Standing>, string]>([
   ['done, on another stage before it', { since: { ...NOTHING, earlier: ['mix'] } }, 'changed'],
   ['done, with another value', { since: { ...NOTHING, values: ['tags'] } }, 'changed'],
   ['done, and one before it is open again', { isWaiting: true }, 'waiting'],
-  ['done in a review by its maker', { isOwnReview: true }, 'in review'],
+  ['done, although nobody could have set that', { isWrong: true }, 'in review'],
   ['in review, with other files', { status: 'in review', since: { ...NOTHING, files: true } }, 'in review'],
   ['done without a review, with other files', { hasReview: false, since: { ...NOTHING, files: true } }, 'done'],
-  ['done in a review by its maker, and its stage needs none any more', { hasReview: false, isOwnReview: true }, 'done'],
   ['in review, and its stage needs none any more', { hasReview: false, status: 'in review' }, 'in progress'],
 ])('%s', (_, said, progress) => {
   expect(progressOf({ ...DONE, ...said })).toBe(progress);
+});
+
+const TEAM: User[] = [{ id: 'nn22222222', name: 'Ann', type: 'person' }];
+const LOOKED = { files: 'a', earlier: { mix: 'm' } };
+const TASTED: Result = { id: 't', at: '', validation: 'taste', about: LOOKED, outcome: 'pass', finding: 'Sweet.' };
+const REVIEWED: GivenStatus = {
+  id: 'd',
+  at: '',
+  to: 'done',
+  who: { by: 'Theo' },
+  kind: 'person',
+  given: { ...LOOKED, values: {} },
+  required: { review: true, validations: ['taste'] },
+  makers: [{ by: 'nn22222222' }],
+  results: ['t'],
+};
+const { who: _who, ...ofNobody } = REVIEWED;
+const { kind: _kind, ...withoutType } = REVIEWED;
+const { required: _checked, ...unchecked } = REVIEWED;
+
+test.each<[string, GivenStatus, Partial<Result>, boolean]>([
+  ['with all of it', REVIEWED, {}, true],
+  ['when somebody else made the files', { ...REVIEWED, who: { by: 'Cleo' } }, {}, true],
+  ['when its reviewer made the files', { ...REVIEWED, who: { by: 'Ann' } }, {}, false],
+  ['without who reviewed it', ofNobody, {}, false],
+  ['without whether that was a person or an agent', withoutType, {}, false],
+  ['without what it was checked for', unchecked, {}, false],
+  ['without files', { ...REVIEWED, given: { files: fingerprintOf({}) } }, {}, false],
+  ['without the result of a validation that was required', { ...REVIEWED, results: [] }, {}, false],
+  ['with one that failed', REVIEWED, { outcome: 'fail' }, false],
+  ['with one that was open', REVIEWED, { outcome: 'open' }, false],
+  ['with one about other files', REVIEWED, { about: { files: 'b' } }, false],
+  [
+    'with one that failed, when it was not required',
+    { ...REVIEWED, required: { review: true, validations: [] } },
+    { outcome: 'fail' },
+    true,
+  ],
+  [
+    'by its maker, when its stage needed no review',
+    { ...withoutType, who: { by: 'Ann' }, required: { review: false, validations: [] } },
+    {},
+    true,
+  ],
+])('a Done counts %s', (_, status, result, counts) => {
+  const problems = countingProblems(TEAM, { status, results: [{ ...TASTED, ...result }] });
+  expect(problems.length === 0).toBe(counts);
 });
 
 const THEN: GivenFor = { files: 'a', earlier: { mix: 'm' }, values: { tags: ['x', 'y'], size: null } };

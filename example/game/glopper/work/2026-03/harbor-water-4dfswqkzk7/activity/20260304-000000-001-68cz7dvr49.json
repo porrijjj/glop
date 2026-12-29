@@ -10,6 +10,12 @@
   "given": {
     "files": "aa05546f9b5bff888a0b7ccb7604971b48bd4899c2d96290e1ace120a826d941"
   },
+  "required": {
+    "review": true,
+    "validations": [
+      "listening"
+    ]
+  },
   "user_type": "person",
   "results": [
     "2v8hzwk79k"

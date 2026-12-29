@@ -13,5 +13,9 @@
       "references": "f3319530d3af4e69667add0feaf11aa9211b95a941f5751ec97968c0d27a810a"
     }
   },
+  "required": {
+    "review": true,
+    "validations": []
+  },
   "user_type": "person"
 }

@@ -10,5 +10,9 @@
   "given": {
     "files": "0a473cd3181139ae21f73be61cc712d0e8e21f26fe53e9fbd0a9ebf41ec345dd"
   },
+  "required": {
+    "review": true,
+    "validations": []
+  },
   "user_type": "person"
 }

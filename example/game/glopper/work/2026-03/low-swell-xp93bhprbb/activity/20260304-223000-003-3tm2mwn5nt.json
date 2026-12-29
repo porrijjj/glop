@@ -10,6 +10,14 @@
   "given": {
     "files": "ea6203bd3664625b6b37741b30620cfe9768cbc1bb3d280b55119350933b3edd"
   },
+  "required": {
+    "review": true,
+    "validations": [
+      "listening",
+      "loudest",
+      "seam"
+    ]
+  },
   "user_type": "person",
   "results": [
     "tvp2jzqrhw",

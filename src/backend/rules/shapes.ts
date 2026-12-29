@@ -4,7 +4,7 @@
  */
 import type { IconName } from '#calls/shapes/icons.ts';
 import type { Filter } from './definitions.ts';
-import type { GivenFor } from './given.ts';
+import type { GivenFor, RuledBy } from './given.ts';
 import type { Named } from './lists.ts';
 import type { Made } from './makers.ts';
 import type { StatusOfStep } from './progress.ts';
@@ -211,7 +211,7 @@ export interface Result {
   readonly data?: Data;
 }
 /** What somebody set, and all that they said with it. */
-export interface GivenStatus {
+export interface GivenStatus extends RuledBy {
   /** The ID of the event. */
   readonly id: string;
   readonly at: string;

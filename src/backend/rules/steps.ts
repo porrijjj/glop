@@ -4,7 +4,6 @@ import { stagedProblems } from './check.ts';
 import { fingerprintOf } from './fingerprint.ts';
 import type { GivenFor } from './given.ts';
 import { refuse } from './invalid.ts';
-import { reviewerProblems } from './makers.ts';
 import { belowOf, contentProblems, type Plan, planOf, withMissing } from './plan.ts';
 import type { StagedType, StagedWork } from './shapes.ts';
 import { hasAny, standing, type StepWorkflow } from './step.ts';
@@ -95,8 +94,6 @@ function standingIn(planned: Planned): ReadonlyMap<string, StepWorkflow> {
   );
 }
 
-/** Why a review of a step doesn't count, although somebody set it to done. */
-export const reviewProblems = (steps: ReadonlyMap<string, StepWorkflow>, team: readonly User[]): string[] =>
-  Array.from(steps, ([key, { step }]) =>
-    step.status ? reviewerProblems(team, step.status).map((why) => `${key}: ${why}`) : [],
-  ).flat();
+/** Why the status that somebody set for a step doesn't count. */
+export const wrongStatuses = (steps: ReadonlyMap<string, StepWorkflow>): string[] =>
+  Array.from(steps, ([key, { wrong }]) => wrong.map((why) => `${key}: ${why}`)).flat();

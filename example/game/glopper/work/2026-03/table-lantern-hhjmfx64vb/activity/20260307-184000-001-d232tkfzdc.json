@@ -16,6 +16,12 @@
       "props/camera-distance": "close-up"
     }
   },
+  "required": {
+    "review": true,
+    "validations": [
+      "outline"
+    ]
+  },
   "user_type": "person",
   "results": [
     "cbntmsqkr7"

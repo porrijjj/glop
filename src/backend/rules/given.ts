@@ -11,6 +11,11 @@ export interface GivenFor {
   readonly values?: Readonly<Record<string, Value | null>>;
 }
 
+/** What Done was checked for by the rules of then: whether its stage needed a review, and the validations that were required. */
+export interface RuledBy {
+  readonly required?: { readonly review: boolean; readonly validations: readonly string[] };
+}
+
 export interface Difference {
   readonly files: boolean;
   /** The earlier steps that have other files, or that it is no longer or only now built on. */

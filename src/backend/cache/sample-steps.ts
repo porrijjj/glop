@@ -46,7 +46,8 @@ export function goOn(
   };
   const review = () => {
     const to = random.one(['done', 'done', 'needs changes'] as const);
-    happened({ what: 'moved', who, step, to, note: 'Seen.', given, user_type: 'person', results: [] });
+    const checked = to === 'done' && { required: { review: true, validations: [] } };
+    happened({ what: 'moved', who, step, to, note: 'Seen.', given, ...checked, user_type: 'person', results: [] });
   };
   for (const act of random.one([[], [ask], [ask, validate], [ask, validate, review], [ask, review, validate]])) act();
 }

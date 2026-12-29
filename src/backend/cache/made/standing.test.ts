@@ -45,6 +45,7 @@ const reviewed = (who: Who, ...files: readonly File[]): StagedEvent => ({
   step: 'bake',
   to: 'done',
   given: { files: fingerprintOf({ files }), values: {} },
+  required: { review: true, validations: [] },
   user_type: 'person',
 });
 /** In a stage that needs no review. */
@@ -54,6 +55,7 @@ const finished = (who: Who, ...files: readonly File[]): StagedEvent => ({
   step: 'bake',
   to: 'done',
   given: { files: fingerprintOf({ files }), values: {} },
+  required: { review: false, validations: [] },
   files,
 });
 const tasted = (path: string, ...files: readonly File[]): StagedEvent => ({

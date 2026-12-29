@@ -2,7 +2,7 @@
 import { type Unchosen, unchosenFor } from './asked.ts';
 import { addressOf, attachedTo, withoutLinks } from './files.ts';
 import { type Difference, differenceOf, type GivenFor, isSame } from './given.ts';
-import { reviewerProblems } from './makers.ts';
+import { countingProblems } from './counting.ts';
 import { progressOf, type WorkflowProgress } from './progress.ts';
 import { revisionOf } from './revision.ts';
 import type { Result, StagedType, StagedWork, Step } from './shapes.ts';
@@ -20,6 +20,8 @@ export interface StepWorkflow {
   readonly waiting: readonly string[];
   /** What is different since it was done. */
   readonly since: Difference;
+  /** Why the status that somebody set for it doesn't count. */
+  readonly wrong: readonly string[];
   /** What its stage requires and the record has no value for yet. */
   readonly unchosen: readonly Unchosen[];
   /** What was found about the files as they are, about the same only once. */
@@ -73,11 +75,13 @@ export function standing(
   const { status, made } = step;
   const stage = type.stages.find(({ id }) => id === step.stage);
   const since = status?.given ? differenceOf(status.given, given, askedAt(type, step)) : UNKNOWN;
+  const isReviewed = hasReview(type, step.stage);
+  const wrong = isReviewed ? countingProblems(team, step) : [];
   const workflowProgress = progressOf({
     status: status?.to ?? 'to do',
-    hasReview: hasReview(type, step.stage),
+    hasReview: isReviewed,
     isWaiting: waiting.length > 0,
-    isOwnReview: status !== undefined && reviewerProblems(team, status).length > 0,
+    isWrong: wrong.length > 0,
     since,
   });
   const isOpen = workflowProgress !== 'waiting' && workflowProgress !== 'done';
@@ -88,6 +92,7 @@ export function standing(
     workflowProgress,
     revision: revisionOf(given),
     since: status?.to === 'done' ? since : UNCHANGED,
+    wrong,
     unchosen: stage && isOpen ? unchosenFor(type, work, stage) : [],
     results: resultsAbout(step, given),
     isLocked: made?.asked.at(-1)?.files === given.files,

@@ -30,5 +30,9 @@
       "path": "references/octopus.png",
       "sha256": "12546555f544f5333f2fa8a3bf098583d75f0d9043fdc2531c7a4b19739002be"
     }
-  ]
+  ],
+  "required": {
+    "review": false,
+    "validations": []
+  }
 }

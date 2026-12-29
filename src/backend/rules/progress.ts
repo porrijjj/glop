@@ -17,21 +17,18 @@ export interface Standing {
   readonly hasReview: boolean;
   /** Whether the ones before it are all done. */
   readonly isWaiting: boolean;
-  /**
-   * Whether it was set to done as a review, by whoever had made the files. That goes by what its stage needed then, so it
-   * is never so for one that needed no review yet.
-   */
-  readonly isOwnReview: boolean;
+  /** Whether what was saved with it shows that nobody could have set it, such as a review by whoever had made the files. */
+  readonly isWrong: boolean;
   /** What is different since it was done. */
   readonly since: Difference;
 }
 
-export function progressOf({ status, hasReview, isWaiting, isOwnReview, since }: Standing): WorkflowProgress {
+export function progressOf({ status, hasReview, isWaiting, isWrong, since }: Standing): WorkflowProgress {
   if (isWaiting) return 'waiting';
   // Its stage could have needed a review before
   if (!hasReview) return WITHOUT_REVIEW.includes(status) ? status : 'in progress';
   if (status !== 'done') return status;
   // Nobody can set this here, but Git or an editor can bring it in
-  if (isOwnReview) return 'in review';
+  if (isWrong) return 'in review';
   return isSame(since) ? 'done' : 'changed';
 }

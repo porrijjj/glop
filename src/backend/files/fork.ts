@@ -27,7 +27,8 @@ export interface Inherited {
 /** Everything that was attached, what was found about the files there are now, and each status that was set for them. */
 function isKept(event: Placed<StagedEvent>, found: StepWorkflow): boolean {
   if (event.what === 'attached') return true;
-  if (event.what === 'validated') return found.results.some(({ id }) => id === event.id);
+  if (event.what === 'validated')
+    return found.results.some(({ id }) => id === event.id) || found.step.status?.results?.includes(event.id) === true;
   if (event.what !== 'moved') return false;
   return event.id === found.step.status?.id || (event.to === 'in review' && event.given?.files === found.given.files);
 }

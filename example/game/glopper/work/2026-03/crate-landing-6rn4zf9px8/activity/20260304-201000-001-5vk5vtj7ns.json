@@ -13,6 +13,12 @@
       "listen": "d0cc458c1ba68344fd1510317baefa0455448bce694a80f2ddc197b986f822e6"
     }
   },
+  "required": {
+    "review": true,
+    "validations": [
+      "loudest"
+    ]
+  },
   "user_type": "person",
   "results": [
     "nk23jwtxgw"

@@ -6,7 +6,7 @@ import { type StagedStatus, stagedStatus } from '#backend/rules/staged.ts';
 import { typeWith } from '#backend/rules/staged-type.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
 import { fileProblems } from '#backend/rules/disk.ts';
-import { reviewProblems, workflowOf } from '#backend/rules/steps.ts';
+import { workflowOf, wrongStatuses } from '#backend/rules/steps.ts';
 import { alsoWrong, saidProblems } from './property-problems.ts';
 import { asOnDisk, lookFor, type OnDisk, lostProblems } from './on-disk.ts';
 
@@ -60,7 +60,7 @@ export function standingOf(
       work,
       recorded,
       now: { steps, whole },
-      problems: [...wrong, ...reviewProblems(steps, setup.users), ...lost],
+      problems: [...wrong, ...wrongStatuses(steps), ...lost],
     };
   } catch (error) {
     if (error instanceof Invalid) return { ...nowhere, work, problems: alsoWrong(wrong, error.problems) };

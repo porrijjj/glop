@@ -18,6 +18,13 @@
       "sketch": "d210219c62e20a03825c00f374341e12d46bf5476cb92df348d88dcb25a21ac2"
     }
   },
+  "required": {
+    "review": true,
+    "validations": [
+      "outline",
+      "budget"
+    ]
+  },
   "user_type": "agent",
   "results": [
     "k4wzh8c5xk",
