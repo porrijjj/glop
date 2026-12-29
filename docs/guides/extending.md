@@ -145,6 +145,46 @@ Add this to `extension.json`:
 - `prepare` runs once, and again whenever its `lock` changes.
 - `programs` are ZIP files that Glopper downloads. Find the `uv` files and their SHA256 values at https://pypi.org/project/uv/#files, including `windows-arm64` and `linux-arm64`.
 
+### Tools that decide a validation
+
+With `validate`, the tool of an `automatic` validation decides it by itself: `glopper validate NAME` runs it and saves its answer, and nobody can record that validation by hand. Without `validate`, someone runs the tool and records what it found.
+
+This one verifies that every picture is wide enough. Save it as `flags/tools/wide.py`:
+
+```python
+import json, sys
+from PIL import Image
+question = json.load(open(sys.argv[1], encoding="utf-8"))
+results = []
+for file in question["files"]:
+    width, height = Image.open(file["path"]).size
+    outcome = "pass" if width >= 960 else "fail"
+    results.append({"file": file["name"], "outcome": outcome, "finding": f"{width} x {height} pixels."})
+json.dump({"results": results}, open("answer.json", "w", encoding="utf-8"))
+```
+
+Add the tool and the validation it decides to the lists in `extension.json`:
+
+```json
+"tools": [{
+  "id": "width", "name": "Width", "use": "Measures how wide a picture is.",
+  "stages": ["cloth"], "args": "QUESTION.json",
+  "run": ["uv", "run", "--project", "./tools", "--frozen", "--no-sync", "./tools/wide.py"],
+  "validate": ["uv", "run", "--project", "./tools", "--frozen", "--no-sync", "./tools/wide.py"]
+}],
+"validations": [{
+  "id": "wide", "name": "Wide enough", "proves": "Each picture is at least 960 pixels wide.",
+  "stages": ["cloth"], "on": ["whole", "part"], "method": "automatic", "tools": ["width"], "looks_at": "step",
+  "required": true, "evidence": false
+}]
+```
+
+- `validate` uses the same format as `run`. Glopper appends the path to a JSON file containing `validation`, `stage`, `part`, `files`, and `supporting`. Each file has a `name` and either its full `path` or a `link`. Unless the validation has `"looks_at": "step"`, `below` lists the files of each earlier step.
+- The tool runs in an empty folder and writes `answer.json` there. Each result has an `outcome` (`pass` or `fail`) and a `finding`. Name the `file` it covers, or omit `file` for a single result covering all files.
+- `evidence` lists files the tool made in that folder, such as `["edges.png"]`. Glopper saves them with the result.
+- Exit with code 0, even for a `fail`. On any other exit code, an invalid answer, or a 10-minute timeout, Glopper saves nothing and reports why.
+- A tool that cannot always tell pass from fail belongs to an `assisted` validation.
+
 ## Icons
 
 An extension can define its own icons as line drawings, written as the `d` value of an SVG path. Add this to `extension.json`:
