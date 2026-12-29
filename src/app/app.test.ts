@@ -12,10 +12,8 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { afterAll, expect, test } from 'vitest';
-import { servingOn } from '#backend/calls/at-home.ts';
-import { tell } from '#ways/tell.ts';
-import { command, crash, node, program, sayVersion, start, updates } from './driven.ts';
+import { afterEach, expect, test } from 'vitest';
+import { command, crash, endAll, node, program, sayVersion, start, updates } from './driven.ts';
 import { feed, LAST, OFFLINE, tryFull } from './feed.ts';
 
 const home = mkdtempSync(join(tmpdir(), 'glopper-'));
@@ -38,10 +36,7 @@ const copying = `Promise.all([
 /** Restarts without a click, so nothing happens. */
 const unasked = `(one) => { glopper.restartToUpdate(); return one.version; }`;
 const [project, other] = [join(home, 'Bakery'), join(home, 'Pier')];
-afterAll(async () => {
-  await tell(servingOn(home), 'end');
-  rmSync(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });
-});
+afterEach(endAll);
 
 test('somebody who has only the app sees a project, in one window that nothing else gets into', async () => {
   for (const folder of [project, other]) mkdirSync(folder);

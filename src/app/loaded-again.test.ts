@@ -1,19 +1,14 @@
 /** The page in the packed app when somebody loads it again. */
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, expect, test } from 'vitest';
-import { servingOn } from '#backend/calls/at-home.ts';
-import { tell } from '#ways/tell.ts';
-import { command, start } from './driven.ts';
+import { afterEach, expect, test } from 'vitest';
+import { command, endAll, start } from './driven.ts';
 
 const home = mkdtempSync(join(tmpdir(), 'glopper-'));
 const project = join(home, 'Bakery');
 const link = `[...document.links].find((one) => one.textContent.includes('Bake bread'))`;
-afterAll(async () => {
-  await tell(servingOn(home), 'end');
-  rmSync(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });
-});
+afterEach(endAll);
 
 test('it asks before the page is loaded again while a file is still on its way', async () => {
   mkdirSync(project);
