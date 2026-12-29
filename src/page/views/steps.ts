@@ -49,15 +49,20 @@ function namesFrom(shown: Shown, { steps, stages, parts }: Workflow, from: Step,
 export const waitsFor = (shown: Shown, workflow: Workflow, from: Step) =>
   `Waiting for ${and(namesFrom(shown, workflow, from, from.waiting))} to finish.`;
 
-/** What is different since it was done: its own files, those of earlier steps, or what the record says. */
+/** What is different since it was done: its own files, those of earlier steps, or what the record says. Also when its own are the same. */
 export function changedSince(shown: Shown, workflow: Workflow, from: Step): string | undefined {
-  const { files = false, steps = [], properties = [] } = from.since ?? {};
+  const { files = false } = from.since ?? {};
+  const { steps = [], properties = [] } = from.since ?? from.same ?? {};
   const names = properties.map((id) => shown.byId.properties.get(String(id))?.name ?? String(id));
   const all = [...(files ? ['Files'] : []), ...namesFrom(shown, workflow, from, steps), ...names];
   if (all.length === 0) return undefined;
-  return all.length > 1
-    ? `Changed since this stage was set to Done: ${all.join(', ')}. Review it again.`
-    : `${capital(all.join(''))} changed since this stage was set to Done. Review it again.`;
+  const since = 'since this stage was last set to Done';
+  const says = all.length > 1 ? `Changed ${since}: ${all.join(', ')}.` : `${capital(all.join(''))} changed ${since}.`;
+  return [
+    says,
+    ...(files ? [] : ['This stage’s own files have not changed.']),
+    ...(from.since ? ['Review it again.'] : []),
+  ].join(' ');
 }
 
 const capital = (words: string) => words.slice(0, 1).toUpperCase() + words.slice(1);

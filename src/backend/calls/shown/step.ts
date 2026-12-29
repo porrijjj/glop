@@ -10,19 +10,6 @@ import type { StagedHere } from './saved.ts';
 import type { Step } from './stages.ts';
 import { foundOf } from './validations.ts';
 
-/** Why its status doesn't count, or what is no longer what somebody set it for. */
-function changedIn(key: string, found: StepWorkflow, reviews: Reviews): Pick<Step, 'since' | 'edited' | 'wrong'> {
-  const { workflowProgress, isLocked, since, wrong } = found;
-  if (workflowProgress === 'in review' && wrong.length > 0) return { wrong: [...wrong] };
-  const isEdited = workflowProgress === 'in review' && !isLocked;
-  if (!isEdited && workflowProgress !== 'changed') return {};
-  const { files, earlier, values, others } = since;
-  const now = new Set(found.results.map(({ id }) => id));
-  const results = reviews.results(reviews.seen(key).filter(({ id }) => !now.has(id)));
-  if (isEdited) return { edited: { results } };
-  return { since: { files, steps: [...earlier], others: [...others], properties: [...values], results } };
-}
-
 interface About {
   /** Its stage by the ID that has in the project. */
   readonly stage: string;
@@ -49,7 +36,6 @@ export function stepOf(
     workflowProgress,
     before: [...before],
     waiting: [...waiting],
-    ...changedIn(key, found, reviews),
     open: !work.canceled && workflowProgress !== 'waiting' && workflowProgress !== 'done',
     needs: needsOf({ type, work, found, gone }, isFresh),
     inherited: Object.hasOwn(work.fork?.fixed ?? {}, key),
@@ -58,7 +44,7 @@ export function stepOf(
     tools: toolsFor(type, work, step).map(({ id, name, use, args }) =>
       Object.assign({ id, name, use }, args !== undefined && { args }),
     ),
-    ...foundOf(own, found, reviews),
+    ...foundOf(own, [key, found], reviews),
     earlier: isFresh ? [] : reviews.earlier(key),
   };
 }

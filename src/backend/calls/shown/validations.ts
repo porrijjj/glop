@@ -2,6 +2,7 @@ import { overrideOf } from '#backend/rules/overrides.ts';
 import { methodOf } from '#backend/rules/rows.ts';
 import type { StepWorkflow } from '#backend/rules/step.ts';
 import { outcomeOf, resultsFor, validationsFor } from '#backend/rules/validations.ts';
+import { changedIn } from './changed-in.ts';
 import { isReview, type Reviews } from './reviews.ts';
 import type { StagedHere } from './saved.ts';
 import type { Step } from './stages.ts';
@@ -24,16 +25,16 @@ function validationsOf({ here, type, work }: StagedHere, found: StepWorkflow, re
   });
 }
 
-/** What was found about a step. A review says nothing any more about other files than those it was about. */
+/** What was found about a step, and what changed since. A review says nothing any more about other files than those it was about. */
 export function foundOf(
   own: StagedHere,
-  found: StepWorkflow,
+  [key, found]: readonly [string, StepWorkflow],
   reviews: Reviews,
-): Pick<Step, 'validations' | 'review' | 'outcome'> {
+): Pick<Step, 'validations' | 'review' | 'outcome'> & ReturnType<typeof changedIn> {
   const { step, workflowProgress } = found;
-  const validations = validationsOf(own, found, reviews);
-  if (!isReview(step.status)) return { validations };
+  const known = { ...changedIn(key, found, own, reviews), validations: validationsOf(own, found, reviews) };
+  if (!isReview(step.status)) return known;
   const review = reviews.review(step.status);
-  if (workflowProgress === 'done') return { validations, review, outcome: 'pass' };
-  return { validations, review, ...(workflowProgress === 'needs changes' && { outcome: 'fail' }) };
+  if (workflowProgress === 'done') return { ...known, review, outcome: 'pass' };
+  return { ...known, review, ...(workflowProgress === 'needs changes' && { outcome: 'fail' }) };
 }
