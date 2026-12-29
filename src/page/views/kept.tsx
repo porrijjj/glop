@@ -2,6 +2,7 @@
 import { use, useLayoutEffect, useState } from 'react';
 import { memory, untilLeft } from '#page/data/memory.ts';
 import { useProject } from '#page/data/project.ts';
+import { giveRoom } from '#page/pieces/end-room.ts';
 import { AcrossContext, RoomContext } from '#page/pieces/room.tsx';
 
 interface Props {
@@ -20,6 +21,7 @@ export function Kept({ place, across = false }: Props) {
   useLayoutEffect(() => {
     const come = () => {
       const was = memory.scroll.recall(id, place);
+      if (was && room) giveRoom(room); // or its end would be a little higher than it was
       if (was) room?.scrollTo(across ? { left: was.left } : was);
     };
     const leave = () => {

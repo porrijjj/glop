@@ -192,7 +192,7 @@ function Drag() {
 const Far = () => (
   <Example
     name="Scroll to top"
-    about="Appears at the bottom of any scrollable container once you scroll past two screens, and hides shortly after you stop. Press Home to do the same."
+    about="Appears at the bottom of any scrollable container as soon as you scroll down, and hides shortly after you stop. Press Home to do the same."
   >
     <div className="framed low-room scrolls">
       {Array.from({ length: 8 }, () => CLIPS).map((clips, turn) =>

@@ -1,5 +1,5 @@
 /**
- * The button that goes back to the top of whatever somebody scrolls far down. Everything that scrolls has it by itself. It
+ * The button that goes back to the top of whatever somebody scrolls down. Everything that scrolls has it by itself. It
  * stands there while somebody scrolls and shortly after. Home does the same, so the keyboard doesn't stop at it.
  */
 import { useEffect, useRef, useState, type RefObject } from 'react';

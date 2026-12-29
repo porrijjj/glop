@@ -148,7 +148,7 @@ const only = (
 
 /** The only classes with a number in them. Whether there is such a name is checked by itself. */
 const NUMBERED = [
-  '(?:[mp][xytrbl]?|gap(?:-[xy])?|space-[xy]|inset(?:-[xy])?|top|right|bottom|left|scroll-[mp][xytrbl]?)-[0-6]',
+  '(?:[mp][xytrbl]?|ends|gap(?:-[xy])?|space-[xy]|inset(?:-[xy])?|top|right|bottom|left|scroll-[mp][xytrbl]?)-[0-6]',
   '(?:min-|max-)?[wh]-(?:control-)?[0-6]',
   '(?:min-|max-)?[wh]-[1-5]/[2-5]',
   '(?:text|font|leading|shadow|icon)-[1-4]',
