@@ -18,7 +18,7 @@ export function refuseUnset(own: StepHere, setting: Setting, setter: OwnSetter, 
   const words: Partial<Record<Obstacle, () => string[]>> = {
     'is waiting': () => [waitingFor(own, step, found.waiting)],
     'is not in review': () => [`It is ${nameOf(found.workflowProgress)}. Set it to In review first`],
-    'needs a note': () => ['Say in the note what has to change'],
+    'needs a note': () => ['Include a note explaining what needs to change'],
     'is their own work': () => [...setter.whyOwn],
     'is not theirs to review': () => [`Needs a review by ${type.approval.by.join(' or ')}`],
   };

@@ -98,7 +98,7 @@ test('nobody reviews it, and nobody moves the whole record', async () => {
   const wish = on('Birthday');
   await expect(asking.move({ ...wish, status: 'in review' })).rejects.toThrow('in review is not a status of Wish');
   const review = { ...wish, status: 'done', revision: '12345678', userType: 'person' } as const;
-  await expect(asking.move(review)).rejects.toThrow('Only a review of a stage takes --revision and --user-type');
+  await expect(asking.move(review)).rejects.toThrow('Only a stage review accepts --revision and --user-type');
   const { problems } = installed({ ...more, validations: [{ ...EXTENSION.validations[0], stages: ['wish', 'bake'] }] });
-  expect(problems.join('\n')).toContain('stage wish has no approval');
+  expect(problems.join('\n')).toContain('stage wish needs no review');
 });

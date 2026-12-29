@@ -15,10 +15,10 @@ Assets go through stages, and so do some of the types that extensions add, such 
 - `glopper attach`, `glopper result`, `glopper assign`, and `glopper move` use the only open step. When several steps are open, pick one with `--stage STAGE` and `--part PART`.
 - Set the step to In progress when you start: `glopper move NAME in-progress`.
 - Keep your files in the asset's folder. Work of any other type has its files in `made/` inside its own folder in `glopper/`.
-- `glopper attach NAME FILES` adds files to the step, so everybody sees them on the dashboard. Attach early: it never changes the status. The step keeps the files it had, except that a stage with one main file replaces it.
+- `glopper attach NAME FILES` adds files to the step so everyone sees them on the dashboard. Attach early: it never changes the status. Existing files stay attached, except in a single-file stage where a new file replaces the current one.
 - Add supporting files, such as the working file a model was exported from, with `--supporting`.
 - Record external sources and licenses with `--file-info`. Always credit third-party material.
-- `glopper detach NAME FILES` takes files off the step. The files themselves stay.
+- `glopper detach NAME FILES` removes files from the step without deleting them from disk.
 - `glopper tools ID` shows details for a tool, and `glopper tool ID` runs it.
 - `glopper choices asset-type` and `glopper choices tags` explain when to pick each choice. This works for any property.
 - `glopper add-part NAME PART STAGES` adds a part that is made and reviewed on its own.
@@ -28,7 +28,7 @@ Whoever attaches a file counts as one of its makers, and makers cannot review th
 
 ## Ask for a review
 
-`glopper move NAME in-review NOTE` asks for a review of the files the step has now. Tell the reviewer in NOTE what they need to know, or leave it out.
+`glopper move NAME in-review NOTE` asks for a review of the step's current files. Use `NOTE` to tell the reviewer what they need to know, or omit it.
 
 Do not change the files while the step is In review, or nobody can set it to Done. If something has to change, set it to In progress first.
 
@@ -37,9 +37,9 @@ Do not change the files while the step is In review, or nobody can set it to Don
 Never copy an asset's folder to continue somewhere else. Glopper does not know about the copy, so nobody sees it or can review it.
 
 - **A new version of this asset:** set the stage to In progress with `glopper move NAME in-progress --stage STAGE`, even when it is Done. Earlier files, reviews, and results stay in Activity.
-- **Trying something out:** `glopper fork NAME STAGE FOLDER` makes a separate asset in a new folder. It keeps every stage before STAGE, which have to be Done, and goes its own way from there. The original stays as it is, and you can compare the two side by side.
+- **Trying something out:** `glopper fork NAME STAGE FOLDER` creates a separate copy in a new folder (omit `FOLDER` for non-asset types). It keeps every stage before `STAGE`, which must be Done, and diverges from there. The original stays unchanged, and you can compare the two side by side.
 
-When the files of a Done stage change, or those of an earlier stage, it shows as Changed and needs another review.
+When the files of a Done stage or an earlier stage change, the stage shows as Changed and needs another review.
 
 ## Stages without a review
 
@@ -53,6 +53,6 @@ Some stages need no review, and `glopper show` says so. Attach their files as us
 - Record the outcome you saw, including `fail`. Use `open` when a reviewer has to settle it.
 - A result never changes the status, not even a `fail`.
 - Write how you ran the validation and what you saw or measured, and add a file showing it with `--evidence` so a reviewer can judge the result.
-- Different files make a new revision, so results for earlier files do not count for it.
+- Changing the files creates a new revision, so results for earlier files do not count for it.
 
 You cannot review your own work. Report that it is In review and leave the review to someone else.

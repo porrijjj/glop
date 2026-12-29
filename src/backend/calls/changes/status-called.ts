@@ -26,7 +26,8 @@ const OPTIONS = { revision: '--revision', evidence: '--evidence', userType: '--u
 /** Refuses what nobody would find again, instead of leaving it out without a word. */
 export function refuseReviewing(takes: Takes): void {
   const said = REVIEWING.filter((one) => takes[one] !== undefined).map((one) => OPTIONS[one]);
-  if (said.length > 0) throw new Refused(`Only a review of a stage takes ${said.join(' and ')}. Omit it`);
+  if (said.length > 0)
+    throw new Refused(`Only a stage review accepts ${said.join(' and ')}. Omit ${said.length > 1 ? 'them' : 'it'}`);
 }
 
 /** Whether the step has this status already, for the same files. Then there is nothing to save. */

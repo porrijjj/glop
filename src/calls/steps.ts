@@ -35,12 +35,12 @@ const attaching = (file: typeof path) =>
       .array(file)
       .optional()
       .describe(
-        'Main files to add. Files that are attached already stay, but in a stage with one main file a new one replaces it. May include web links when the stage allows them',
+        'Main files to attach. Existing files stay attached, except in a single-file stage where a new file replaces the current one. May include web links when the stage allows them',
       ),
     supporting: z
       .array(file)
       .optional()
-      .describe('Supporting files to add, such as the working file that a main file was exported from'),
+      .describe('Supporting files to attach, such as the working file a main file was exported from'),
     fileInfo: z
       .record(file, fileInfo)
       .optional()
@@ -65,14 +65,11 @@ export const attach = call({
 
 export const detach = call({
   kind: 'change',
-  help: 'Take attached files off a stage or part (the files themselves stay)',
+  help: 'Detach files from a stage or part (the files themselves stay)',
   words: ['name', 'files...'],
   takes: z.strictObject({
     ...onStep,
-    files: z
-      .array(words)
-      .min(1, 'provide at least one file')
-      .describe('Files to take off, by path or unique file name'),
+    files: z.array(words).min(1, 'provide at least one file').describe('Files to detach, by path or unique file name'),
   }),
   gives: gives.extend({ removed: z.array(path) }),
 });

@@ -60,10 +60,15 @@ test('files that are In review and change anyway need another review', async () 
   await working.taste(base, revision);
   put(root, FILE, 'Burnt');
   await here.look('bakery');
-  expect(await stepNow()).toMatchObject({ workflowProgress: 'in review', edited: true });
+  expect(await stepNow()).toMatchObject({
+    workflowProgress: 'in review',
+    edited: { results: [{ validation: 'taste' }] },
+  });
   await expect(working.taste(base, revision)).rejects.toThrow('Look at the current files first');
   const now = await working.revision(CAKE, 'base.bake');
-  await expect(working.review(base, now)).rejects.toThrow('- Files changed since In review\n- Needs Taste');
+  await expect(working.review(base, now)).rejects.toThrow(
+    '- Files changed since it was set to In review\n- Needs Taste',
+  );
   await asking.move({ ...base, status: 'in review', by: 'ann' });
   await working.taste(base, now);
   await working.review(base, now);
@@ -209,13 +214,8 @@ test.each([
   ['a review of their own work', 'move', { ...done, by: 'ann', userType: undefined }, 'their own work'],
   ['a reviewer nobody knows', 'move', { ...done, userType: undefined }, 'is a person or an agent'],
   ['a reviewer who may not', 'move', { ...done, userType: 'agent' }, 'Needs a review by person'],
-  ['Needs changes without a word', 'move', { ...done, status: 'needs changes', note: undefined }, 'Say in the note'],
-  [
-    'a review from who asks for one',
-    'move',
-    { status: 'in review', by: 'ann' },
-    'Only a review of a stage takes --rev',
-  ],
+  ['Needs changes without a word', 'move', { ...done, status: 'needs changes', note: undefined }, 'Include a note'],
+  ['a review from who asks for one', 'move', { status: 'in review', by: 'ann' }, 'Only a stage review accepts --rev'],
 ] as const)('%s is refused', async (_, call, takes, why) => {
   const revision = await baked('Oats');
   await asking.move({ ...base, status: 'in progress', by: 'ann' });

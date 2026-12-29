@@ -44,13 +44,13 @@ function othersLines({ waiting, since, edited }: Step, known: Known): string[] {
     ...(files ? ['Files changed since Done'] : []),
     ...(steps.length > 0 ? [`Changed since Done: ${namesOf(steps, known)}`] : []),
     ...(names.length > 0 ? [`Changed since Done: ${names.join(', ')}`] : []),
-    ...(edited === true ? ['Files changed since In review. Restore them, or set it to In review again'] : []),
+    ...(edited ? ['Files changed since it was set to In review. Restore them, or set it to In review again'] : []),
   ];
 }
 
 /** What was found about a step, under a name of its own once that no longer counts. */
-const foundIn = ({ since }: Step, lines: readonly string[]): string[] =>
-  since && lines.length > 0 ? ['Before this change', ...lines.flatMap((line) => inside(line))] : [...lines];
+const foundIn = ({ since, edited }: Step, lines: readonly string[]): string[] =>
+  (since ?? edited) && lines.length > 0 ? ['Before this change', ...lines.flatMap((line) => inside(line))] : [...lines];
 
 /** `above` is the revision that already stands there, so a review says its own only when that is another one. */
 function reviewLines({ revision, who, at, status, note }: Review, words: Words, above: string | undefined) {
@@ -84,7 +84,7 @@ function openStep(step: Step, about: About): string[] {
     ...othersLines(step, about),
     ...badLines(resultsOf(step), words),
     ...foundIn(step, [
-      ...badLines(step.since?.results ?? [], words),
+      ...badLines((step.since ?? step.edited)?.results ?? [], words),
       ...(review ? reviewLines(review, words, revision) : []),
     ]),
     ...needs,
@@ -148,7 +148,10 @@ function wholeStep(step: Step, about: About): string[] {
     ...(note === undefined ? [] : [`Note: ${note}`]),
     ...needs,
     ...(results.length > 0 ? ['Results', ...foundLines(results, words).map((line) => `  ${line}`)] : []),
-    ...foundIn(step, review ? judged({ review, results: step.since?.results ?? [] }, words, revision) : []),
+    ...foundIn(
+      step,
+      review ? judged({ review, results: (step.since ?? step.edited)?.results ?? [] }, words, revision) : [],
+    ),
     ...(same.length > 0 ? ['Previous reviews of this revision'] : []),
     ...same.flatMap((one) => judged(one, words, revision)).map((line) => `  ${line}`),
     ...earlierLines(step, about),

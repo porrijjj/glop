@@ -31,13 +31,13 @@ async function inReview(onDisk = FILE) {
 test('nobody sets a step to Done with a file that a program has written into and still holds open', async () => {
   const { root, approve } = await inReview();
   onTestFinished(holdOpen(root, FILE, 'Sugar'));
-  await expect(approve()).rejects.toThrow('Files changed since In review');
+  await expect(approve()).rejects.toThrow('Files changed since it was set to In review');
 });
 
 test.runIf(process.platform === 'win32')('nor one that has other capitals on the disk', async () => {
   const { root, approve } = await inReview('art/lantern-0/Base.txt');
   put(root, 'art/lantern-0/Base.txt', 'Sugar');
-  await expect(approve()).rejects.toThrow('Files changed since In review');
+  await expect(approve()).rejects.toThrow('Files changed since it was set to In review');
 });
 
 test('a change about a file that is another one each time ends, and nothing is saved', async () => {

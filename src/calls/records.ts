@@ -124,9 +124,11 @@ const moving = (file: typeof path) =>
     ...inProject,
     name: record,
     status: words.describe(
-      'New status, or canceled for a whole record. A stage with a review has To do, In progress, In review, Needs changes and Done, and you cannot review your own work',
+      'New status, or canceled for a whole record. A stage with reviews uses To do, In progress, In review, Needs changes, or Done (you cannot review your own work)',
     ),
-    note: words.optional().describe('Note on the change, in Markdown. Required when canceling and with Needs changes'),
+    note: words
+      .optional()
+      .describe('Note on the change, in Markdown. Required when canceling or setting Needs changes'),
     ...atStep,
     revision: looked(file).revision.optional(),
     evidence: looked(file).evidence,
@@ -139,7 +141,7 @@ const moving = (file: typeof path) =>
 
 export const move = call({
   kind: 'change',
-  help: 'Change the status of an epic, task or stage, or cancel a record',
+  help: 'Change the status of an epic, task, or stage, or cancel a record',
   words: ['name', 'status', 'note'],
   takes: moving(path),
   fromTerminal: moving(anyPath),

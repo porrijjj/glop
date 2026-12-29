@@ -20,5 +20,5 @@ export function refuseLost({ work, saved: { folder = '' }, look }: StepHere, { s
   if (evidenceIn(results).length === 0) return;
   const lost = lostEvidence(results, lookFor({ ...work, steps: [{ ...step, results }] }, folder, { look }));
   if (lost.length > 0)
-    throw new Refused([...lost, 'Restore the file or record a new result before you set it to Done'].join('\n'));
+    throw new Refused([...lost, 'Restore the file or record a new result before setting it to Done'].join('\n'));
 }

@@ -56,11 +56,12 @@ export function changedSince(shown: Shown, workflow: Workflow, from: Step): stri
   const all = [...(files ? ['Files'] : []), ...namesFrom(shown, workflow, from, steps), ...names];
   if (all.length === 0) return undefined;
   return all.length > 1
-    ? `Changed since this stage was Done: ${all.join(', ')}. Review it again.`
-    : `${all.join('')} changed since this stage was Done. Review it again.`;
+    ? `Changed since this stage was set to Done: ${all.join(', ')}. Review it again.`
+    : `${all.join('')} changed since this stage was set to Done. Review it again.`;
 }
 
-export const EDITED = 'Files changed since this stage was In review. Restore them, or set it to In review again.';
+export const EDITED =
+  'Files changed since this stage was set to In review. Restore them, or set it to In review again.';
 
 /** How a validation is decided. The tools of a manual one only help, so they go without saying. */
 export function decidedBy({ method, tools }: Pick<Step['validations'][number], 'method' | 'tools'>): string {

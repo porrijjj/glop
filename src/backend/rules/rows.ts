@@ -95,7 +95,7 @@ function countProblems({ name, method, tools = [] }: Validation): string[] {
 const byHandProblems = ({ stages }: Extension, { name, stages: at }: Validation): string[] =>
   stages
     .filter(({ id, approval }) => approval === null && at.includes(id))
-    .map(({ id }) => `${name}: stage ${id} has no approval, so remove ${id} from its stages`);
+    .map(({ id }) => `${name}: stage ${id} needs no review, so remove ${id} from its stages`);
 
 function methodProblems(extension: Extension, validation: Validation): string[] {
   const { name, method, tools: named = [] } = validation;

@@ -12,7 +12,7 @@ export const goneOf = ({ step, saved: { folder = '' }, look }: StepHere): string
 
 /** Refuses what somebody says about other files than those it has now. */
 export function refuseOther({ title }: StepHere, { revision }: StepWorkflow, looked: string | undefined): void {
-  if (looked === undefined) throw new Refused(`Specify which revision of ${title} you looked at`, 'revision');
+  if (looked === undefined) throw new Refused(`Specify which revision of ${title} you inspected`, 'revision');
   if (!revision.startsWith(looked.toLowerCase()))
     throw new Refused(
       `${title}: revision ${looked} is not the current one (${revision.slice(0, SHORT)}). Look at the current files first`,

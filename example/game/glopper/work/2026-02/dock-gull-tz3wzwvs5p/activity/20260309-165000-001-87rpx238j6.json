@@ -6,7 +6,7 @@
   },
   "step": "paint",
   "to": "done",
-  "note": "Colors approved. Move on to Rehearse.",
+  "note": "The colors work. Move on to Rehearse.",
   "given": {
     "files": "175676e239901b8fd4e576bb95abfeafc11529abc04e4177d60d2cf029ce4c2f",
     "earlier": {
