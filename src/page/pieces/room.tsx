@@ -9,15 +9,15 @@ export const InSectionContext = createContext(false);
 
 const kinds = {
   /** Words and whatever is read. */
-  usual: 'px-side pb-6',
+  usual: 'px-side ends-6',
   /** What a stage of an asset holds, under its tabs. */
-  stage: 'px-side pb-6',
+  stage: 'px-side ends-6',
   /** Files in groups, which bring the room above them. */
-  shelf: 'px-side pb-6',
+  shelf: 'px-side ends-6',
   /** What you read from top to bottom, in one column in the middle. */
-  read: 'keeps-width px-side pb-6',
+  read: 'keeps-width px-side ends-6',
   /** Cards and groups of them, which bring the room above them, and keep their width with or without a scroll bar. */
-  cards: 'keeps-width px-side pb-6',
+  cards: 'keeps-width px-side ends-6',
   /** A table, which reaches all edges. Its rows bring their own room. */
   table: '',
   /** A board, whose columns end at the bottom of the window, and scroll clear of a toast. In a very low one it scrolls instead. */
@@ -27,7 +27,7 @@ const kinds = {
   /** The sections of a record, which bring their own room. */
   sections: 'sections-room',
   /** The list beside a record, whose rows reach further out than their words. */
-  list: 'list-room overflow-x-hidden pb-3 text-2',
+  list: 'list-room overflow-x-hidden ends-3 text-2',
 };
 
 /** The room above comes from what is in it. On what scrolls, it would show the rows above a heading that stays at the top. */

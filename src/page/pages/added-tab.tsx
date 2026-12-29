@@ -33,7 +33,7 @@ export function AddedTab({ tab: one, given, place }: Props) {
         <RecordsIn where={{ asks, place, keeps: `tab/${tab.id}` }} tab={tab} />
       )}
       {lost.length > 0 && (
-        <div className="max-h-2/5 flex-none overflow-auto border-t border-line px-side py-3">
+        <div className="max-h-2/5 flex-none overflow-auto border-t border-line px-side pt-3 ends-3">
           <Lost names={lost} />
         </div>
       )}

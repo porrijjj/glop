@@ -41,7 +41,7 @@ export function FileOver({ link, before, title }: Props) {
       ) : (
         <NoAnswer gone={error !== null && 'file'} isPicture />
       )}
-      {under && <div className="max-h-2/5 flex-none overflow-auto px-side py-3">{under}</div>}
+      {under && <div className="max-h-2/5 flex-none overflow-auto px-side pt-3 ends-3">{under}</div>}
       <NextArrows link={link} known={data} />
     </>
   );
