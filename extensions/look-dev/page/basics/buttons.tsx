@@ -101,7 +101,7 @@ const ALONE = [
     </Button>,
   ],
   [
-    'Button while it saves',
+    'Button while saving',
     <Button key="saves" look="main" going>
       Save
     </Button>,
