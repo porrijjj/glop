@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { placeOver, type Link } from '#page/data/address.ts';
 import { useFile } from '#page/data/file.ts';
-import { FileIn } from './file-in.tsx';
+import { FileSoon } from './file-soon.tsx';
 import { useKept } from '#page/views/file-kept.ts';
 import { useOfStep } from './file-of-step.tsx';
 import { TitleIn } from './file-title-in.tsx';
@@ -36,11 +36,7 @@ export function FileOver({ link, before, title }: Props) {
           <span className="text-2 font-2">{link.path.split('/').at(-1)}</span>
         )}
       </PopupTitle>
-      {data && !error ? (
-        <FileIn place={place} known={data} {...{ kept, above }} />
-      ) : (
-        <NoAnswer gone={error !== null && 'file'} isPicture />
-      )}
+      {error ? <NoAnswer gone="file" /> : <FileSoon place={place} known={data} {...{ kept, above }} />}
       {under && <div className="max-h-2/5 flex-none overflow-auto px-side pt-3 ends-3">{under}</div>}
       <NextArrows link={link} known={data} />
     </>

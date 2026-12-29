@@ -15,7 +15,7 @@ const Place = ({ children }: { children: ReactNode }) => (
 );
 
 /** What stands in for a file whose size is known takes the same room. Any other has some room of its own. */
-export const InsteadOf = ({ file: { width, height }, children }: { file: File; children: ReactNode }) => (
+export const InsteadOf = ({ file: { width, height }, children }: { file: Partial<File>; children: ReactNode }) => (
   <Place>
     {width === undefined || height === undefined ? (
       <div className="file-instead">{children}</div>
@@ -27,10 +27,12 @@ export const InsteadOf = ({ file: { width, height }, children }: { file: File; c
   </Place>
 );
 
-/** Only what stands for the file until its type is there. */
-export const Waiting = (props: { file: File } & Pick<ComponentProps<typeof Coming>, 'icon'>) => (
-  <InsteadOf file={props.file}>
-    <Coming {...props} loading />
+const UNKNOWN = { preview: null };
+
+/** Only what stands for the file until its type is there, or all that is known of it. */
+export const Waiting = ({ file, icon }: { file?: File | undefined } & Pick<ComponentProps<typeof Coming>, 'icon'>) => (
+  <InsteadOf file={file ?? {}}>
+    <Coming file={file ?? UNKNOWN} icon={icon} loading />
   </InsteadOf>
 );
 

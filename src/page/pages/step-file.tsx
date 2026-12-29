@@ -5,8 +5,7 @@ import { useFile } from '#page/data/file.ts';
 import { Says } from '#page/pieces/says.tsx';
 import { useKept } from '#page/views/file-kept.ts';
 import { mainOf, type Step } from '#page/views/steps.ts';
-import { FileIn } from './file-in.tsx';
-import { NoAnswer } from './no-answer.tsx';
+import { FileSoon } from './file-soon.tsx';
 
 interface Props {
   record: RecordId;
@@ -24,11 +23,11 @@ export function StepFile({ step: { id, files }, ...props }: Props) {
 
 type FilledProps = Omit<Props, 'step'> & { file: File; step: Step['id'] };
 
-function Filled({ file: { path }, record, step, place, above }: FilledProps) {
+function Filled({ file, record, step, place, above }: FilledProps) {
+  const { path } = file;
   const { data, error } = useFile({ kind: 'file', path, record, step });
   const own = `${place}/${path}`;
   const kept = useKept(place, own);
   if (error) return <Says alone>This file is no longer available.</Says>;
-  if (!data) return <NoAnswer isPicture />;
-  return <FileIn corner place={own} known={data} {...{ kept, above }} />;
+  return <FileSoon corner place={own} known={data} {...{ file, kept, above }} />;
 }
