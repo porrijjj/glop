@@ -79,10 +79,23 @@ export class Messages {
   /** Whether the folder is another one by now, since what the system says still goes on about the one there was. */
   isElsewhere = (): boolean => identityOf(this.#folder) !== this.#identity;
 
-  /** Whether everything that changed until now is in the heap once this is over. Nobody knows when it says no. */
+  /**
+   * Whether everything that changed until now is in the heap once this is over. Nobody knows when it says no. A sign can only
+   * be late, such as when this thread was busy, so it leaves another one before that.
+   */
   async isUpToDate(): Promise<boolean> {
     this.#canSign ||= canSign(this.#folder);
-    if (!this.#canSign || this.#isOver || this.#isClosed) return false;
+    if (!this.#canSign) return false;
+    try {
+      return (await this.#isNamed()) || (await this.#isNamed());
+    } catch {
+      return false; // such as on a full disk
+    }
+  }
+
+  /** Whether the system names a new sign in time. */
+  async #isNamed(): Promise<boolean> {
+    if (this.#isOver || this.#isClosed) return false;
     const { promise, resolve } = Promise.withResolvers<boolean>();
     const sign = newSign();
     const end = setTimeout(resolve, PATIENCE, false);
@@ -90,8 +103,6 @@ export class Messages {
     try {
       leaveSign(this.#folder, sign);
       return await promise;
-    } catch {
-      return false; // such as on a full disk
     } finally {
       clearTimeout(end);
       this.#signs.delete(sign);
