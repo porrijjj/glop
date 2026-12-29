@@ -6,7 +6,7 @@ import { Calculations } from './calculations.ts';
 import { type Collections, collectionsOf } from './collections.ts';
 import type { Defined } from './defined.ts';
 import type { Declared } from './of-types.ts';
-import { isStatus, type Property } from './properties.ts';
+import { isForTables, isStatus, type Property } from './properties.ts';
 import type { AddedProperties } from './record-properties.ts';
 import type { Fault } from './wrong.ts';
 
@@ -23,9 +23,9 @@ function completed({ all, properties, ids }: Collections, defined: ReadonlyMap<s
     const { color: _, icon: __, ...plain } = whole; // those are for pills
     return plain;
   };
-  const inTable = new Set(
-    properties.filter((one) => isOfOthers(own(one)) && one.detailsOnly !== true).map(({ id }) => id),
-  );
+  const idsOf = (some: readonly Property[], is: (one: Property) => boolean) =>
+    some.filter((one) => one.detailsOnly !== true && is(own(one))).map(({ id }) => id);
+  const ofOthers = new Set(idsOf(properties, isOfOthers));
   const ofEvent = (one: Property): Property => {
     const { ofRecord } = defined.get(one.id) ?? {};
     return ofRecord === undefined ? own(one) : { ...own(one), ofRecord };
@@ -41,10 +41,10 @@ function completed({ all, properties, ids }: Collections, defined: ReadonlyMap<s
           slots: Object.fromEntries(
             Object.entries(one.slots).map(([type, { facts = [], ...slots }]) => [
               type,
-              { ...slots, facts: facts.filter((id) => !inTable.has(id)) },
+              { ...slots, facts: facts.filter((id) => !ofOthers.has(id)) },
             ]),
           ),
-          inTable: [...(one.inTable ?? []), ...one.properties.map(({ id }) => id).filter((id) => inTable.has(id))],
+          inTable: idsOf(one.properties, (property) => isOfOthers(property) || isForTables(property)),
         },
       ] as const,
   );

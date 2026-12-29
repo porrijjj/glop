@@ -69,6 +69,7 @@ function ours(one: OwnProperty): Property {
   const color = ownColorOf(one.id);
   return {
     ...listed(one),
+    ...(one.details_only && { detailsOnly: true }),
     ...(color !== undefined && { color }),
   };
 }

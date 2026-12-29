@@ -65,11 +65,22 @@ export const isSubtype = (id: string): boolean => subtypes.has(id);
 /** Which statuses are over and which are open. It says less than the status, so it is only a heading over them. */
 export const CATEGORY = 'status-category';
 
+/** A record has places of its own for these, as it has for its status. The status category says nothing more than that. */
+export const isElsewhere = ({ id }: Property): boolean => ['name', 'type', CATEGORY].includes(id);
+
 /** Whoever asks, in every filter for a user. It is never an ID, since those are longer and have no vowels. */
 export const ME = { id: 'me', name: 'Me' } as const;
 
 /** Whether its values are users, so one of them can be whoever asks. */
 export const isOfUsers = ({ from, who }: Property): boolean => from === 'user' || who === true;
+
+/** Whether it is of a kind that a card has room for. */
+export const isForCards = (one: Property): boolean =>
+  ['date', 'choice', 'share'].includes(one.kind) && (one.names !== true || isOfUsers(one));
+
+/** Whether only a table has room for it: numbers, which are there to compare, and records, links, moments and plain words. */
+export const isForTables = (one: Property): boolean =>
+  ['number', 'date-time', 'link', 'choice'].includes(one.kind) && !isForCards(one) && !isElsewhere(one);
 
 /** Whether one can filter by it. A menu only offers those with choices, since nothing lists what anybody can react with. */
 export const isFilter = ({ kind }: Property): boolean => kind === 'choice' || kind === 'reaction';

@@ -2,7 +2,7 @@
 import type { Fact } from '#backend/cache/database.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { addressesOf } from '#backend/cache/link-names.ts';
-import { CATEGORY, type Property } from '#backend/cache/properties.ts';
+import { isElsewhere, type Property } from '#backend/cache/properties.ts';
 import { slotsOf, standingOf } from '#backend/rules/definitions.ts';
 import type { Given } from '#calls/call.ts';
 import type { row } from '#calls/shapes/records.ts';
@@ -12,9 +12,6 @@ import { plain, short } from './plain.ts';
 
 type Row = Given<typeof row>;
 export type Value = Row['properties'][string];
-
-/** A row has fields of its own for these, as it has for the status. The status category says nothing more than that. */
-const ELSEWHERE = new Set(['name', 'type', CATEGORY]);
 
 const dateOf = (at: Fact) => new Date(Number(at)).toISOString();
 
@@ -41,7 +38,7 @@ export function rowOf(now: Now, item: number, mentioned: Mentioned): Row {
   const { collections } = now.setup;
   const standing = standingOf(type);
   const properties = collections.properties.flatMap((property): [string, Value][] => {
-    if (ELSEWHERE.has(property.id) || property.id === standing) return [];
+    if (isElsewhere(property) || property.id === standing) return [];
     // What leads others is under itself there, and that goes without saying
     const all = (facts.get(property.id) ?? []).filter((one) => one !== id);
     if (property.kind === 'choice') for (const choice of all) mentioned.add(String(choice));

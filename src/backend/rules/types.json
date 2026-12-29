@@ -3,7 +3,7 @@
     {"id": "epic", "name": "Epic", "many": "epics", "icon": "layers", "picture": "cover", "comments": true, "slots": {"status": "status", "who": "assignee", "strip": "progress", "end": "at"}},
     {"id": "task", "name": "Task", "many": "tasks", "icon": "task", "picture": "cover", "comments": true, "slots": {"status": "status", "who": "assignee", "facts": ["epic"], "end": "at"}},
     {"id": "asset", "name": "Asset", "many": "assets", "icon": "shapes", "picture": "cover", "view": "list", "comments": true, "stages": true, "slots": {"subtype": "asset-type", "status": "status", "beside": "stage", "who": "assignee", "facts": ["epic"], "strip": "progress", "end": "at"}},
-    {"id": "user", "name": "User", "many": "users", "icon": "person", "picture": "face", "slots": {"status": "user-status", "middle": "open-work", "facts": ["user-type", "manager", "guides"]}, "types": [
+    {"id": "user", "name": "User", "many": "users", "icon": "person", "picture": "face", "slots": {"status": "user-status", "middle": "open-work", "facts": ["user-type", "manager"]}, "types": [
       {"id": "person", "name": "Person", "shape": "circle"},
       {"id": "agent", "name": "Agent", "shape": "square"}
     ]},
@@ -86,7 +86,7 @@
       {"id": "comment-action", "name": "Comment action"}
     ]},
     {"id": "requested-by", "name": "Requested by", "kind": "user", "others": true, "none": "No requester", "required": true, "types": {"epic": "saved", "task": "saved", "brought": "saved"}},
-    {"id": "branch", "name": "Branch", "kind": "choice", "choices": "any", "types": {"epic": "saved", "task": "saved", "asset": "saved", "brought": "saved"}},
+    {"id": "branch", "name": "Branch", "kind": "choice", "choices": "any", "details_only": true, "types": {"epic": "saved", "task": "saved", "asset": "saved", "brought": "saved"}},
     {"id": "pull-request", "name": "Pull request", "kind": "link", "types": {"epic": "saved", "task": "saved", "asset": "saved", "brought": "saved"}},
     {"id": "assignee", "name": "Assignee", "kind": "user", "several": ["asset", "brought", "event"], "before": "requested-by", "activity": true, "change": {"event": "assigned", "says": "Assigned to"}, "types": {"epic": "saved", "task": "saved", "asset": {"values": {"in": "steps", "property": "assignee", "filter": {"status-category": "open"}}}, "brought": {"values": {"in": "steps", "property": "assignee", "filter": {"status-category": "open"}}, "without": "saved"}, "event": {"values": {"through": "record", "property": "assignee"}}}},
     {"id": "progress", "name": "Progress", "kind": "share", "types": {
@@ -116,12 +116,12 @@
     {"id": "agent-model", "name": "Agent model", "kind": "choice", "choices": "any", "types": {"event": {"info": {}}}},
     {"id": "agent-effort", "name": "Agent effort", "kind": "choice", "choices": "any", "none": "Unknown", "types": {"event": {"info": {}}}},
     {"id": "at", "name": "Updated", "kind": "date-time", "types": {"epic": "code", "task": "code", "asset": "code", "brought": "code"}},
-    {"id": "created", "name": "Created", "kind": "date-time", "types": {"epic": "code", "task": "code", "asset": "code", "brought": "code"}},
+    {"id": "created", "name": "Created", "kind": "date-time", "details_only": true, "types": {"epic": "code", "task": "code", "asset": "code", "brought": "code"}},
     {"id": "when", "name": "When", "kind": "date-time", "types": {"event": "field"}}
   ],
   "sections": [
-    {"id": "guides", "name": "Guides", "data": "guides", "from": "guides", "views": ["table", "grid"], "sort": "name"},
     {"id": "open-work", "name": "Open work", "data": "work", "by": ["assignee"], "filter": {"status-category": "open"}, "group": "status-category", "nest": ["records"], "views": ["table", "grid"], "sort": "-at"},
+    {"id": "guides", "name": "Guides", "data": "guides", "from": "guides", "views": ["table", "grid"], "sort": "name"},
     {"id": "direct-reports", "name": "Direct reports", "data": "team", "by": ["manager"], "filter": {"not": {"user-status": ["archived"]}}, "nest": ["records"], "views": ["grid", "table"], "sort": "name"},
     {"id": "mentions", "name": "Mentions", "data": "work", "from": "mentions", "views": ["grid", "table"], "sort": "-at"},
     {"id": "activity", "name": "Activity", "data": "activity", "by": ["by"], "views": ["timeline"], "sort": "-when", "log": true}

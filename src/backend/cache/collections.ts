@@ -7,7 +7,7 @@ import { isWork, movedTypes, stagedTypes, workTypes } from '#backend/rules/work.
 import { type Kind, WORK } from './item.ts';
 import { appliesTo, askedBy, finerOf, forStagedOf, hasFiner, stageOf, typeOf, typesOf } from './of-extensions.ts';
 import { addedTo, type Declared, grown, ofStatuses, ofTypes, own, statusOf } from './of-types.ts';
-import { countedLast, Ids, isOfUsers, isStatus, type Property, together } from './properties.ts';
+import { countedLast, Ids, isForCards, isStatus, type Property, together } from './properties.ts';
 
 /** What records are in order of, and what happened to them. */
 const NAME = own('name');
@@ -35,17 +35,8 @@ export interface Collection {
 
 const idsOf = (properties: readonly Property[]) => properties.map(({ id }) => id);
 
-const isOnCards = (one: Property) =>
-  ['date', 'choice', 'share'].includes(one.kind) && (one.names !== true || isOfUsers(one));
 /** Of those that somebody adds, a card shows what looks the same on each: a pill, a user, a date or a bar. */
-const onCards = (added: readonly Property[]) => idsOf(added.filter((one) => !one.detailsOnly && isOnCards(one)));
-/** Numbers are there to compare, so every one is only in a table. Of those that somebody adds it has room for records, links and moments as well. */
-const onlyInTable = (all: readonly Property[], added: readonly Property[]) => [
-  ...idsOf(all.filter(({ kind, detailsOnly }) => kind === 'number' && !detailsOnly)),
-  ...idsOf(
-    added.filter((one) => ['date-time', 'choice', 'link'].includes(one.kind) && !one.detailsOnly && !isOnCards(one)),
-  ),
-];
+const onCards = (added: readonly Property[]) => idsOf(added.filter((one) => !one.detailsOnly && isForCards(one)));
 
 /** Gives the choices of a property the IDs they have in the project. */
 type Naming = (one: Property) => Property;
@@ -101,7 +92,6 @@ function stagedOf({ which, declared, stage, ...its }: Staged, named: Naming): Co
     properties,
     order: NAME,
     slots: slotsFor(types, { added, instead }),
-    inTable: onlyInTable(properties, added),
   };
 }
 
@@ -186,7 +176,7 @@ const factsIn = (all: readonly Collection[], type?: string) => [
       .flatMap(({ facts = [] }) => facts),
   ),
 ];
-/** What a card shows of these types, and a table besides. One that no list is about yet shows what the others do. */
+/** What a card shows of these types. One that no list is about yet shows what the others do. */
 const shownOf = (types: readonly string[], all: readonly Collection[]) => ({
   slots: Object.fromEntries(
     types.map((type) => {
@@ -194,7 +184,6 @@ const shownOf = (types: readonly string[], all: readonly Collection[]) => ({
       return [type, { ...slotsOf(type), facts: factsIn(all, isKnown ? type : undefined) }];
     }),
   ),
-  inTable: [...new Set(all.flatMap(({ inTable = [] }) => inTable))],
 });
 
 /** Those of every extension as one. */
@@ -230,7 +219,6 @@ function tasksOf(declared: Declared, status: Property): Collection {
     properties,
     order: NAME,
     slots: slotsFor(movedTypes, { added }),
-    inTable: onlyInTable(properties, added),
   };
 }
 
@@ -244,7 +232,6 @@ function teamOf(declared: Declared): Collection {
     properties,
     order: NAME,
     slots: slotsFor(['user'], { added }),
-    inTable: onlyInTable(properties, added),
   };
 }
 
