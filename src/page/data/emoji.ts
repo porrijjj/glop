@@ -27,6 +27,9 @@ function withChosen(atHand: AtHand, ahead: readonly Takes<'emoji'>[]): AtHand {
   return { ...atHand, quick, tone };
 }
 
+/** The tone, those for one click, and that one was chosen are each saved apart. */
+const replaces = (one: Takes<'emoji'>, other: Takes<'emoji'>) => Object.keys(other).every((name) => name in one);
+
 export function useEmoji() {
   const { ask, client } = useConnection();
   const { data } = useQuery(ask.projects.queryOptions({}, { select: handOf }));
@@ -36,6 +39,7 @@ export function useEmoji() {
     form: call.takes,
     lost,
     save: async (chosen) => kept(await client.emoji.mutate(chosen)),
+    replaces,
   });
   return { atHand: data && withChosen(data, ahead), change: (chosen: Takes<'emoji'>) => press(() => chosen) };
 }
