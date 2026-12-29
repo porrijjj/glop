@@ -60,6 +60,19 @@ test('a step goes to whoever added it, then back and forth between whoever made 
   expect(await nextOn('Fox')).toEqual(['Ann']);
 });
 
+test('a step stays with whoever was named for it when it starts again, and otherwise goes back to who asked for a review', async () => {
+  const { asking } = its;
+  for (const status of ['in progress', 'to do']) {
+    await review('Cy', await send('Ann', status), 'needs changes');
+    await asking.assign({ ...bake, user: 'Bo', by: 'Cy' });
+    await asking.move({ ...bake, status, by: 'Cy' });
+    expect(await nextOn('Fox', 'bake')).toEqual(['Bo']);
+  }
+  await review('Cy', await send('Ann', 'Rye'), 'needs changes');
+  await asking.move({ ...bake, status: 'in progress', by: 'Bo' });
+  expect(await nextOn('Fox', 'bake')).toEqual(['Ann']);
+});
+
 test('whoever is named for a new asset has its first step', async () => {
   const { asking } = its;
   const owl = { type: 'asset', assetType: 'cake', name: 'Owl', folder: 'art/owl', by: 'Ann' };

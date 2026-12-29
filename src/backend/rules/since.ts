@@ -35,10 +35,16 @@ export function sinceDone({ work, prints }: Printed, { step, given, direct }: No
   const [beside, later] = [inStages([step.stage]), inStages(required?.later ?? [])];
   // The order of the stages says nothing about these, so only somebody who planned the record anew puts one before another
   const isByPlan = (one: string) => beside.has(one) || step.after?.includes(one) === true;
+  // One that came after it then only counts once its files are others than when it was last done there
+  const isAsAfter = (one: string) => {
+    const other = work.steps.find((known) => keyOf(known) === one);
+    const last = other?.finished?.findLast((done) => !done.later.includes(step.stage));
+    return later.has(one) && last?.files === prints.get(one);
+  };
   const isOther = (one: string) =>
     one in before
       ? before[one] !== prints.get(one) || (!(one in today) && isByPlan(one))
-      : !later.has(one) || isByPlan(one);
+      : !isAsAfter(one) || isByPlan(one);
   // A step that has no files any more always counts, and of the new ones the rules of today say which matter
   const matters = (one: string) =>
     required?.steps?.includes(one) !== false || !prints.has(one) || (!(one in before) && direct.includes(one));
