@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { Lock } from '#backend/files/lock.ts';
 import { textsIn } from '#backend/files/look.ts';
 import { busyDisk } from '#backend/files/sample-disk.ts';
 import { setTheme, themeOn } from '#backend/files/settings.ts';
@@ -89,6 +90,21 @@ test('of two saves right after each other the last one stays, and everything els
     disk.letGo();
     here.close();
   }
+});
+
+test('a save gives up and says so when another program never lets go, and the next one works again', async () => {
+  const stuck = new Lock(home, 0, 'settings');
+  vi.useFakeTimers({ toFake: ['performance', 'setTimeout'] });
+  try {
+    await Promise.all([
+      expect(setTheme(home, 'dark')).rejects.toThrow('settings.db'),
+      vi.advanceTimersByTimeAsync(31_000),
+    ]);
+  } finally {
+    vi.useRealTimers();
+    stuck.letGo();
+  }
+  expect(await setTheme(home, 'dark')).toBe('dark');
 });
 
 test('while nobody can read who you are, a project can be read and nobody becomes a new person', async () => {
