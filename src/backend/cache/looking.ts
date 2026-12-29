@@ -2,6 +2,7 @@
 import { heldSays, lookOf, type Says, type Value } from '#backend/rules/calculation.ts';
 import { asksOf, type Calculation, nameIn } from './calculation.ts';
 import { type Database, unpacked } from './database.ts';
+import { type InsideOut, insideOut } from './inside-out.ts';
 import type { Own } from './item.ts';
 import { addressesOf } from './link-names.ts';
 import { HERE, LISTED, listed } from './naming.ts';
@@ -14,6 +15,12 @@ export interface Known {
 type Seen = readonly [item: number, counts?: string | null];
 
 const CATEGORY = 'status-category';
+
+export interface Told {
+  /** What others say themselves, as far as somebody has read it already. */
+  readonly told: ReadonlyMap<string, Own>;
+  readonly inLoop?: InsideOut['inLoop'];
+}
 
 export function pushed<Key, Of>(all: Map<Key, Of[]>, key: Key, one: Of): void {
   const own = all.get(key);
@@ -34,6 +41,8 @@ export class Looking {
     );
     return new Map(rows.map(([item, id, type]) => [item, { id, type }]));
   }
+
+  insideOut = (all: readonly Calculation[], items: Iterable<number>): InsideOut => insideOut(this.#db, all, items);
 
   /** What some items say for a property. */
   valuesOf(property: string, items: Iterable<number>): Map<number, Value[]> {
@@ -81,12 +90,11 @@ export class Looking {
     return all;
   }
 
-  /** What each of some items has to go by: what the records say that it looks at, or what it holds itself. */
-  saysFor(
-    one: Calculation,
-    items: ReadonlyMap<number, Known>,
-    told: ReadonlyMap<string, Own>,
-  ): (item: number) => Says[] {
+  /**
+   * What each of some items has to go by: what the records say that it looks at, or what it holds itself. In a loop nobody
+   * says what is only being worked out there.
+   */
+  saysFor(one: Calculation, items: ReadonlyMap<number, Known>, { told, inLoop }: Told): (item: number) => Says[] {
     if (one.from === 'itself') return () => [];
     const look = lookOf(one.from);
     if ('in' in look) {
@@ -111,6 +119,7 @@ export class Looking {
     );
     return (item) =>
       (seen.get(item) ?? []).map(([other, counts]) => (property) => {
+        if (property === one.property && inLoop?.(item, other) === true) return [];
         if (property === CATEGORY && typeof counts === 'string') return counts === '' ? [] : [counts];
         return said.get(inPlace.get(property) ?? property)?.get(other) ?? [];
       });

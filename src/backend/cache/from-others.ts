@@ -7,11 +7,11 @@
  */
 import { lookOf, type Value, valuesOf } from '#backend/rules/calculation.ts';
 import { hasType } from '#backend/rules/definitions.ts';
-import { asksOf, type Calculation, nameIn } from './calculation.ts';
+import { asksOf, type Calculation, goesOn, nameIn } from './calculation.ts';
 import { type Database, unpacked } from './database.ts';
 import type { Own } from './item.ts';
 import { addressesOf, nameOfLink } from './link-names.ts';
-import { type Known, Looking, pushed } from './looking.ts';
+import { type Known, Looking, pushed, type Told } from './looking.ts';
 import { HERE, LISTED, listed, Naming, OF_TYPE } from './naming.ts';
 import { note, setNote } from './notes.ts';
 import { sortKey } from './order.ts';
@@ -26,6 +26,7 @@ interface Change {
   /** All records that it names, and all that it named at any time before, by the property. */
   readonly named: Map<string, Set<string>>;
 }
+type How = Told & { readonly isAnew: boolean };
 type Said = ReadonlyMap<string, string>;
 const compare = (a: Value, b: Value) => (a === b ? 0 : a < b ? -1 : 1);
 const isSame = (one: readonly Value[], other: readonly Value[]) =>
@@ -83,8 +84,11 @@ export class FromOthers {
       this.#naming.takeOutAll();
       this.#naming.name(this.#names);
     } else this.#compare();
-    for (const one of this.#all)
-      this.#workOut(one, isAnew ? this.#allOf(one.type) : this.#touchedIn(one), told, isAnew);
+    for (const all of Map.groupBy(this.#all, (one) => (goesOn(one) ? one.property : one)).values()) {
+      const items = new Set(all.flatMap((one) => [...(isAnew ? this.#allOf(one.type) : this.#touchedIn(one))]));
+      if (all.some(goesOn)) this.#goOn(all, items, { told, isAnew });
+      else for (const one of all) this.#workOut(one, items, { told, isAnew });
+    }
     if (isAnew) setNote(this.#db, 'calculated', JSON.stringify(this.#all));
     return this.#changed;
   }
@@ -231,12 +235,31 @@ export class FromOthers {
     return values.toSorted((a, b) => compare(keys.get(a) ?? '', keys.get(b) ?? '') || compare(a, b));
   }
 
-  /** The value of each of these items, and what that is another one for. */
-  #workOut(one: Calculation, items: ReadonlySet<number>, told: ReadonlyMap<string, Own>, isAnew: boolean): void {
-    if (items.size === 0) return;
+  /** The same share for all types of records, first of what is inside and then of what holds it, as long as something changes. */
+  #goOn(all: readonly Calculation[], items: ReadonlySet<number>, how: How): void {
+    const { layers, holdersOf, inLoop } = this.#looking.insideOut(all, items);
+    const names = all.flatMap((one) => nameIn(one) ?? []);
+    // Whatever names another one can open or close a loop, which matters to all that are in it
+    const isMoved = [...this.#changes.values()].some(
+      ({ isOther, properties }) => isOther || names.some((name) => properties.has(name)),
+    );
+    const due = new Set(isMoved ? layers.flat() : items);
+    for (const layer of layers) {
+      const known = [...this.#looking.known(layer.filter((item) => due.has(item)))];
+      for (const one of all) {
+        const own = known.flatMap(([item, { type }]) => (type !== null && hasType([one.type], type) ? item : []));
+        for (const item of this.#workOut(one, new Set(own), { ...how, inLoop }))
+          for (const holder of holdersOf(item)) due.add(holder);
+      }
+    }
+  }
+
+  /** The value of each of these items, and what that is another one for. Gives those that have another one now. */
+  #workOut(one: Calculation, items: ReadonlySet<number>, { isAnew, ...how }: How): readonly number[] {
+    if (items.size === 0) return [];
     const { from, property, isLink } = one;
     const known = this.#looking.known(items);
-    const saysFor = this.#looking.saysFor(one, known, told);
+    const saysFor = this.#looking.saysFor(one, known, how);
     const saved = isLink ? addressesOf(property) : property;
     const before = this.#looking.valuesOf(saved, items);
     const changed: number[] = [];
@@ -253,7 +276,7 @@ export class FromOthers {
     const isNaming = this.#names.has(property);
     if (isAnew) {
       if (isNaming && changed.length > 0) this.#naming.again(property);
-      return;
+      return changed;
     }
     this.#note(changed);
     for (const item of changed) {
@@ -261,6 +284,7 @@ export class FromOthers {
       change?.properties.add(property).add(saved);
       if (change && isNaming) this.#nameAgain(item, change, [property]);
     }
+    return changed;
   }
 
   #save(item: number, property: string, values: readonly Value[], isThere: boolean): void {

@@ -55,5 +55,11 @@ export function valuesOf(from: OfOthers, all: readonly Says[]): readonly Value[]
   const seen = all.filter(fitsIn(lookOf(from).filter));
   if ('values' in from) return [...new Set(seen.flatMap((says) => says(from.values.property)))];
   if (seen.length === 0) return [];
-  return ['count' in from ? seen.length : seen.filter(fitsIn(from.share.done)).length / seen.length];
+  if ('count' in from) return [seen.length];
+  const { done, property } = from.share;
+  const isDone = fitsIn(done);
+  const counted = (says: Says) => (property === undefined ? 0 : Number(says(property)[0] ?? 0));
+  const each = seen.map((says) => (isDone(says) ? 1 : counted(says)));
+  // In one order, since the sum of the same numbers can differ a little in another
+  return [each.toSorted((a, b) => a - b).reduce((sum, one) => sum + one, 0) / seen.length];
 }

@@ -68,7 +68,33 @@ test('a step counts for whoever works on it, an asset once, and nothing that is 
     ['next', 'works', 'lantern'],
     ['party', 'comments', 1],
     ['party', 'open-work', 1],
-    ['party', 'progress', 0.5],
+    ['party', 'progress', 0.625],
   ]);
+  db.close();
+});
+
+test('an epic counts how far the work in it is, also when only a step of that moves on', () => {
+  const db = new Database();
+  const boat = (finished: number) =>
+    work(
+      'boat',
+      'asset',
+      'in-progress',
+      { epic: ['party'] },
+      {
+        steps: [...Array.from({ length: finished }, () => 'done'), 'waiting'].map((workflowProgress) => ({
+          workflowProgress,
+        })),
+      },
+    );
+  const progressWith = (...items: Item[]) => {
+    const keep = new Keep(db, SETUP.calculations);
+    for (const one of items) keep.put(one);
+    keep.workOut();
+    return db.all("select value from facts join items using (n) where id = 'party' and property = 'progress'").flat();
+  };
+  const lantern = work('lantern', 'asset', 'done', { epic: ['party'] }, { steps: [{ workflowProgress: 'waiting' }] });
+  expect(progressWith(work('party', 'epic', 'in-progress', {}), lantern, boat(3))).toEqual([0.875]);
+  expect(progressWith(boat(4))).toEqual([0.9]);
   db.close();
 });

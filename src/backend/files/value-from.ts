@@ -23,7 +23,7 @@ const ONE_WAY = 'use exactly one of by, through, or in';
 
 const WAYS = {
   count: z.strictObject(looks).refine(isOneWay, ONE_WAY),
-  share: z.strictObject({ ...looks, done: filter }).refine(isOneWay, ONE_WAY),
+  share: z.strictObject({ ...looks, done: filter, property: anyWord.exactOptional() }).refine(isOneWay, ONE_WAY),
   values: z.strictObject({ ...looks, property: anyWord }).refine(isOneWay, ONE_WAY),
 };
 const NONE = `use "saved", "itself", or an object with ${eitherOf(Object.keys(WAYS))}`;

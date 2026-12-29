@@ -58,7 +58,7 @@
   "approved": "Verdict: the reviewer passed the step. The approvals for its current revision together must cover every validation that was required at the time.",
   "working": "Status: at least one epic, task, or asset step the user works on is in the status category In progress, including steps in review.",
   "free": "Status: no epic, task, or asset step the user works on is in the status category In progress.",
-  "progress": "How much of an asset's or an epic's work is done, shown as a small bar. Canceled work does not count.",
+  "progress": "How much of an asset's or an epic's work is done, shown as a small bar. In an epic, open work counts by its own progress. Canceled work does not count.",
   "open work": "Work in the status category To do or In progress, whatever its type. For an epic, how many such records sit under it. For a user, how many such epics, tasks, and assets they work on, counting each asset once for any open step.",
   "fork": "A new copy of an asset or other work with stages that keeps the original's done steps up to one stage and diverges from there. A forked asset keeps the same asset type and tags.",
   "live": "A working file or web link the maker has not handed in yet. It appears on the dashboard and stays out of review; it moves a To do step to In progress, and leaves any other workflow progress as it is.",

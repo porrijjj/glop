@@ -7,13 +7,14 @@ import { lookOf } from '#backend/rules/calculation.ts';
 import { turns, walk } from '#backend/rules/graph.ts';
 import { joined } from '#backend/rules/lists.ts';
 import { onPage } from '#backend/rules/sentence.ts';
-import { asksOf, type Calculation, nameIn } from './calculation.ts';
+import { asksOf, type Calculation, goesOn, nameIn } from './calculation.ts';
 import { type Defined, define } from './defined.ts';
 import { Defining, isDefined } from './defining.ts';
 import { type Around, OF_GLOPPER } from './known-properties.ts';
 import { type Fault, Wrong } from './wrong.ts';
 
-const keyOf = (property: string, type: string) => `${property} ${type}`;
+/** A share that goes on has one place in the order for all types of records, since those of each can be inside the others. */
+const keyOf = (one: Calculation) => (goesOn(one) ? one.property : `${one.property} ${one.type}`);
 
 type Needed = readonly [property: string, type: string];
 
@@ -30,11 +31,17 @@ function neededFor(one: Calculation): Needed[] {
   ];
 }
 
-function walked(of: ReadonlyMap<string, Calculation>) {
-  const all = Map.groupBy(of.values(), ({ property }) => property);
+type ByKey = ReadonlyMap<string, readonly Calculation[]>;
+
+function walked(of: ByKey) {
+  const all = Map.groupBy([...of.values()].flat(), ({ property }) => property);
   const foundFor = ([property, type]: Needed) =>
-    (all.get(property) ?? []).filter((one) => overlaps(one.type, type)).map((one) => keyOf(property, one.type));
-  return walk(new Map(Array.from(of, ([key, one]) => [key, neededFor(one).flatMap(foundFor)])));
+    (all.get(property) ?? []).filter((one) => overlaps(one.type, type)).map(keyOf);
+  const leadsTo = (one: Calculation) =>
+    neededFor(one)
+      .flatMap(foundFor)
+      .filter((key) => !goesOn(one) || key !== one.property);
+  return walk(new Map(Array.from(of, ([key, own]) => [key, own.flatMap(leadsTo)])));
 }
 
 export class Calculations {
@@ -84,17 +91,18 @@ export class Calculations {
   #nameOf = (property: string): string =>
     this.#defining.known(this.#addedAs.get(property) ?? property)?.name ?? property;
 
-  #all = (): Map<string, Calculation> =>
-    new Map(
-      [...this.defined.values()].flatMap(({ calculations }) =>
-        calculations.map((one) => [keyOf(one.property, one.type), one]),
-      ),
+  #all = (): ByKey =>
+    Map.groupBy(
+      [...this.defined.values()].flatMap(({ calculations }) => calculations),
+      keyOf,
     );
 
   #takeOutLoops(): void {
     const all = this.#all();
     for (const loop of walked(all).loops)
-      for (const [first = '', ...others] of turns([...new Set(loop.flatMap((key) => all.get(key)?.property ?? []))])) {
+      for (const [first = '', ...others] of turns([
+        ...new Set(loop.flatMap((key) => all.get(key)?.[0]?.property ?? [])),
+      ])) {
         const through = others.length > 0 ? ` through ${joined(others.map(this.#nameOf))}` : '';
         this.#takeOut(first, {
           why: `is calculated from itself${through}. Remove ${loop.length > 1 ? 'one of these references' : 'this reference'}`,
@@ -111,7 +119,7 @@ export class Calculations {
 
   /** Whether there was one that asks about a wrong one. Others can ask about that one in turn. */
   #takeOutLost(): boolean {
-    const found = [...this.#all().values()].flatMap((one) => {
+    const found = [...this.#all().values()].flat().flatMap((one) => {
       const lost = neededFor(one).find(this.#isLost);
       return lost === undefined ? [] : [[one.property, lost[0]] as const];
     });

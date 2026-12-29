@@ -96,8 +96,11 @@ export type ValueFrom =
   /** The record that has it. */
   | 'itself'
   | { readonly count: Look }
-  /** How much of them is `done`, from 0 to 1. */
-  | { readonly share: Look & { readonly done: Filter } }
+  /**
+   * How much of them is `done`, from 0 to 1. With a `property`, which is a share too, each of the others counts as what it has
+   * for that.
+   */
+  | { readonly share: Look & { readonly done: Filter; readonly property?: string } }
   /** What they say for a property. An event goes `through` its `record`. */
   | { readonly values: Look & { readonly property: string } }
   /** In a way that no data can say, which only Glopper's own have. */
