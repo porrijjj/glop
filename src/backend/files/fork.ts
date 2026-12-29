@@ -25,13 +25,17 @@ export interface Inherited {
 }
 
 /** Everything that was attached, what was found about the files there are now, and each status that was set for them. */
-function isKept(event: Placed<StagedEvent>, found: StepWorkflow): boolean {
+function isAboutNow(event: Placed<StagedEvent>, found: StepWorkflow): boolean {
   if (event.what === 'attached') return true;
   if (event.what === 'validated')
     return found.results.some(({ id }) => id === event.id) || found.step.status?.results?.includes(event.id) === true;
   if (event.what !== 'moved') return false;
   return event.id === found.step.status?.id || (event.to === 'in review' && event.given?.files === found.given.files);
 }
+
+/** Whoever set it for files that it had before can still be one of its makers, and nobody may review their own work in a fork either. */
+const saysWhoMade = (event: Placed<StagedEvent>) =>
+  event.what === 'moved' && (event.files ?? event.supporting) !== undefined;
 
 /** Whatever finished the first record didn't finish the second. */
 const withoutStages = (event: Placed<StagedEvent>): Placed<StagedEvent> => {
@@ -48,11 +52,13 @@ export function inheritedFrom(
   saved: SavedStaged,
   steps: ReadonlyMap<string, StepWorkflow>,
 ): Inherited {
-  const kept = saved.events.filter((event) => {
+  const isNow = (event: Placed<StagedEvent>) => {
     const found = 'step' in event ? steps.get(event.step) : undefined;
-    return found !== undefined && isKept(event, found);
-  });
-  const files = kept.flatMap(filesIn);
+    return found !== undefined && isAboutNow(event, found);
+  };
+  const isFrom = (event: Placed<StagedEvent>) => 'step' in event && steps.has(event.step);
+  const kept = saved.events.filter((event) => isNow(event) || (isFrom(event) && saysWhoMade(event)));
+  const files = kept.filter(isNow).flatMap(filesIn);
   const own = new Set(files.flatMap((file) => ('path' in file ? [calledOf(file)] : [])));
   const behind = ever.behind(files).filter(({ file }) => !own.has(calledOf(file)));
   const ids = new Map(kept.map(({ id }) => [id, newId()]));

@@ -102,3 +102,22 @@ test('a copied folder becomes an asset of its own, with everything that happened
     'art/lantern-0/copy: nested inside another asset folder (art/lantern-0). Move one of the assets out',
   );
 });
+
+test('nobody can review in a fork what they made in the original', async () => {
+  const base = { stage: 'bake', part: 'base' };
+  put(root, 'art/lantern-0/new/base.txt', 'Bo edited it');
+  // Nothing else says that Bo answers for that, and later it is In review again with another file
+  await asking.move({ ...base, name: CAKE, status: 'in progress', by: 'Bo' });
+  await asking.move({ ...base, name: CAKE, status: 'in review', by: 'Bo' });
+  put(root, 'art/lantern-0/more.txt', 'Butter');
+  await finish({ part: 'base' }, 'more.txt');
+  await finish({}, 'idea.txt');
+  await asking.fork({ ...fork, folder: 'art/tall' });
+  await here.look('bakery');
+  const own = { ...base, name: 'tall', by: 'ann' };
+  await asking.move({ ...own, status: 'in progress' });
+  await asking.move({ ...own, status: 'in review' });
+  const revision = await working.revision('tall', 'base.bake');
+  const review = { ...own, revision, status: 'done', note: 'Good', by: 'Bo', userType: 'person' } as const;
+  await expect(asking.move(review)).rejects.toThrow('cannot review their own work');
+});
