@@ -36,8 +36,8 @@ export const hasReview = ({ stages }: Pick<StagedType, 'stages'>, stage: string)
   stages.every(({ id, approval }) => id !== stage || approval !== null);
 
 /** Everyone who can't review the files it has now. */
-export const makersIn = ({ step: { made }, given }: Pick<StepWorkflow, 'step' | 'given'>): readonly Who[] =>
-  made ? makersOf(made, given.files) : [];
+export const makersIn = (step: Omit<Step, 'stage'>): readonly Who[] =>
+  step.made ? makersOf(step.made, attachedTo(step)) : [];
 
 export const hasFiles = ({ files = [] }: Pick<Step, 'files'>): boolean => files.length > 0;
 export const hasAny = ({ files = [], supporting = [] }: Step) => files.length + supporting.length > 0;
@@ -102,6 +102,6 @@ export function standing(
     wrong,
     unchosen: stage && isOpen ? unchosenFor(type, work, stage) : [],
     results: resultsAbout(step, given),
-    isLocked: made?.asked.at(-1)?.files === given.files,
+    isLocked: made?.locked === given.files,
   };
 }

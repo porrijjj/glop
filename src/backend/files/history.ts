@@ -1,6 +1,6 @@
 /** Goes through what happened to the steps of a record, for what each of them has now. */
-import { addressOf, withoutLinks } from '#backend/rules/files.ts';
-import { makersOf } from '#backend/rules/makers.ts';
+import { addressOf, attachedTo, contentOf, isAddress, withoutLinks } from '#backend/rules/files.ts';
+import { type Made, makersOf } from '#backend/rules/makers.ts';
 import type { FileOfStep, GivenStatus, Result, Step, Who } from '#backend/rules/shapes.ts';
 import type { StagedEvent } from './events.ts';
 import type { Happened } from './read.ts';
@@ -20,8 +20,10 @@ interface Attached {
 interface StepNow {
   /** By the path or address of each, in the order they came. */
   readonly attached: Map<string, Attached>;
-  /** Everyone who made what was once in a file, by its fingerprint. They stay its makers wherever it lies and whoever attaches it. */
+  /** Everyone who made what was once in a file or a link. They stay its makers wherever it lies and whoever attaches it. */
   readonly madeBy: Map<string, readonly Who[]>;
+  /** Whoever first set it to In review with that. */
+  readonly asked: Map<string, Who>;
   /** Everything somebody set, each with whoever had made the files by then. */
   readonly moves: { readonly event: Event<'moved'>; readonly makers: readonly Who[] }[];
   readonly results: Result[];
@@ -34,6 +36,7 @@ interface StepNow {
 const begun = (): StepNow => ({
   attached: new Map(),
   madeBy: new Map(),
+  asked: new Map(),
   moves: [],
   results: [],
   prints: new Map(),
@@ -41,12 +44,23 @@ const begun = (): StepNow => ({
 });
 
 /** Says what is in a file that is attached. Whoever made that and whoever attached the file are makers of both from then on. */
-function filled({ attached, madeBy }: StepNow, address: string, sha256: string | undefined): void {
+function filled({ attached, madeBy }: StepNow, address: string, content: string | undefined): void {
   const one = attached.get(address);
-  if (!one || sha256 === undefined) return;
-  const by = [...new Map([...one.by, ...(madeBy.get(sha256) ?? [])].map((who) => [who.by, who])).values()];
+  if (!one || content === undefined) return;
+  const by = [...new Map([...one.by, ...(madeBy.get(content) ?? [])].map((who) => [who.by, who])).values()];
   attached.set(address, { ...one, by });
-  madeBy.set(sha256, by);
+  madeBy.set(content, by);
+}
+
+/** What it has. A file has the fingerprint it had last, until somebody looks at it. */
+function filesIn({ attached, prints }: StepNow): Pick<Step, 'files' | 'supporting'> {
+  const known = ({ file }: Attached): FileOfStep => {
+    const sha256 = 'path' in file ? prints.get(file.path) : undefined;
+    return sha256 === undefined ? file : { ...file, sha256 };
+  };
+  const all = [...attached.values()];
+  const [files, supporting] = [false, true].map((is) => all.filter((one) => one.isSupporting === is).map(known));
+  return { ...(files && files.length > 0 && { files }), ...(supporting && supporting.length > 0 && { supporting }) };
 }
 
 const resultFrom = ({ id, at, ...event }: Event<'validated'>): Result => {
@@ -72,16 +86,14 @@ function statusFrom({ event, makers }: StepNow['moves'][number]): GivenStatus {
   };
 }
 
-/** Every time somebody set it to In review, so they answer for the files as well. */
-const askedIn = ({ moves }: StepNow) =>
-  moves.flatMap(({ event: { to, who, given } }) =>
-    to === 'in review' && given ? [{ files: given.files, ...(who && { who: whoOf(who) }) }] : [],
-  );
-
-const madeOf = (now: StepNow) => ({
-  attached: Array.from(now.attached.values(), ({ by }) => by).flat(),
-  asked: askedIn(now),
-});
+function madeOf({ attached, asked, moves }: StepNow): Made {
+  const last = moves.findLast(({ event }) => event.to === 'in review')?.event.given;
+  return {
+    attached: Array.from(attached.values(), ({ by }) => by).flat(),
+    asked: Array.from(asked, ([content, who]) => ({ who, content })),
+    ...(last && { locked: last.files }),
+  };
+}
 
 export class History {
   readonly #steps = new Map<string, StepNow>();
@@ -114,8 +126,9 @@ export class History {
 
   #attach({ who, files = [], supporting = [], removed = [], contents = {} }: Event<'attached'>, now: StepNow): void {
     const added = new Set([...files, ...supporting].map(addressOf));
+    const inside = (one: string) => (isAddress(one) ? one : contents[one]);
     for (const one of removed) {
-      if (!added.has(one)) filled(now, one, contents[one]);
+      if (!added.has(one)) filled(now, one, inside(one));
       now.attached.delete(one);
     }
     const add = (file: Listed, isSupporting: boolean) => {
@@ -124,7 +137,7 @@ export class History {
     };
     for (const file of files) add(file, false);
     for (const file of supporting) add(file, true);
-    for (const one of added) filled(now, one, contents[one]);
+    for (const one of added) filled(now, one, inside(one));
     now.prints = new Map([...now.prints, ...Object.entries(contents)]);
     now.assignee = whoOf(who);
   }
@@ -132,9 +145,12 @@ export class History {
   #move(event: Event<'moved'>, now: StepNow): void {
     const { to, who, given, files = [], supporting = [] } = event;
     const listed = [...files, ...supporting];
-    for (const { path, sha256 } of withoutLinks(listed)) filled(now, path, sha256);
-    now.moves.push({ event, makers: given ? makersOf(madeOf(now), given.files) : [] });
+    for (const file of listed) filled(now, addressOf(file), contentOf(file));
     if (listed.length > 0) now.prints = new Map(withoutLinks(listed).map(({ path, sha256 }) => [path, sha256]));
+    now.moves.push({ event, makers: given ? makersOf(madeOf(now), attachedTo(filesIn(now))) : [] });
+    if (to === 'in review' && who)
+      for (const one of listed.map(contentOf))
+        if (one !== undefined && !now.asked.has(one)) now.asked.set(one, whoOf(who));
     // Their order counts too, since the first one is what somebody sees first
     for (const address of listed.map(addressOf)) {
       const one = now.attached.get(address);
@@ -150,21 +166,14 @@ export class History {
   /** Every status that somebody set for a step, oldest first. */
   statuses = (key: string): GivenStatus[] => (this.#steps.get(key)?.moves ?? []).map(statusFrom);
 
-  /** What a step has besides its plan. A file has the fingerprint it had last, until somebody looks at it. */
+  /** What a step has besides its plan. */
   step(key: string): Omit<Step, 'stage'> {
     const now = this.#steps.get(key);
     if (!now) return {};
-    const { attached, moves, results, prints } = now;
-    const known = ({ file }: Attached): FileOfStep => {
-      const sha256 = 'path' in file ? prints.get(file.path) : undefined;
-      return sha256 === undefined ? file : { ...file, sha256 };
-    };
-    const all = [...attached.values()];
-    const [files, supporting] = [false, true].map((is) => all.filter((one) => one.isSupporting === is).map(known));
+    const { moves, results } = now;
     const last = moves.at(-1);
     return {
-      ...(files && files.length > 0 && { files }),
-      ...(supporting && supporting.length > 0 && { supporting }),
+      ...filesIn(now),
       ...(last && { status: statusFrom(last) }),
       ...(results.length > 0 && { results }),
       made: madeOf(now),

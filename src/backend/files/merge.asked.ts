@@ -27,7 +27,7 @@ export const statusOf = (sample: Merged) => [
 /** Whether that is about the files that were set to In review last. */
 export const isForSame = (sample: Merged) => {
   const { made, status } = stepOf(sample) ?? {};
-  return made?.asked.at(-1)?.files === status?.given?.files;
+  return made?.locked === status?.given?.files;
 };
 export const filesOf = (sample: Merged) => stepOf(sample)?.files?.map(addressOf);
 export const folder = (sample: Merged) => read(sample).asset?.folder?.replace(sample.name, '');

@@ -1,7 +1,8 @@
 /** Who counts as a maker of the files of a step, after what happened to it. Nobody ever reviews their own work. */
 import { expect, test } from 'vitest';
 import { fingerprintOf } from '#backend/rules/fingerprint.ts';
-import { isMaker, makersOf } from '#backend/rules/makers.ts';
+import { isMaker } from '#backend/rules/makers.ts';
+import { makersIn } from '#backend/rules/step.ts';
 import type { StagedEvent } from './events.ts';
 import { History } from './history.ts';
 
@@ -9,6 +10,8 @@ const TEAM = [{ id: 'nn22222222', name: 'Ann', type: 'person' as const }];
 const HERS = { path: 's.png', sha256: '1'.repeat(64) };
 const COPY = { ...HERS, path: 'copy.png' };
 const EDITED = { ...HERS, sha256: '2'.repeat(64) };
+const OTHER = { path: 'other.png', sha256: '3'.repeat(64) };
+const LINK = { link: 'https://site.example/board' };
 
 const attached = (who: string, file: typeof HERS, removed: readonly (typeof HERS)[] = []): StagedEvent => ({
   what: 'attached',
@@ -25,13 +28,19 @@ const detached = (who: string, file: typeof HERS): StagedEvent => ({
   removed: [file.path],
   contents: { [file.path]: file.sha256 },
 });
-const asked = (who: string, file: typeof HERS): StagedEvent => ({
+const linked = (who: string, more: object): StagedEvent => ({
+  what: 'attached',
+  who: { name: who },
+  step: 'bake',
+  ...more,
+});
+const asked = (who: string, ...files: (typeof HERS | typeof LINK)[]): StagedEvent => ({
   what: 'moved',
   who: { name: who },
   step: 'bake',
   to: 'in review',
-  given: { files: fingerprintOf({ files: [file] }) },
-  files: [file],
+  given: { files: fingerprintOf({ files }) },
+  files,
 });
 
 test.each<[string, string, StagedEvent[], boolean]>([
@@ -69,15 +78,30 @@ test.each<[string, string, StagedEvent[], boolean]>([
     [attached('Ann', HERS), detached('Theo', HERS), attached('Theo', EDITED), asked('Theo', EDITED)],
     false,
   ],
+  [
+    'whoever attached a link before somebody else attached it again',
+    'Ann',
+    [
+      linked('Ann', { files: [LINK] }),
+      linked('Theo', { removed: [LINK.link] }),
+      linked('Theo', { files: [LINK] }),
+      asked('Theo', LINK),
+    ],
+    true,
+  ],
+  [
+    'whoever edited what somebody else attached, although somebody else asked for the last review',
+    'Bo',
+    [attached('Ann', HERS), asked('Bo', EDITED), attached('Ann', OTHER), asked('Ann', EDITED, OTHER)],
+    true,
+  ],
+  [
+    'whoever only asked again for a review of what others made',
+    'Bo',
+    [attached('Ann', HERS), asked('Ann', HERS), asked('Bo', HERS)],
+    false,
+  ],
 ])('the maker is %s', (_, name, events, isOwn) => {
   const all = events.map((event, n) => ({ ...event, id: String(n), at: new Date(n) }));
-  const { made = { attached: [], asked: [] } } = new History(all).step('bake');
-  const now = made.asked.map(({ files }) => files).slice(-1);
-  expect(
-    isMaker(
-      TEAM,
-      now.flatMap((files) => makersOf(made, files)),
-      name,
-    ),
-  ).toBe(isOwn);
+  expect(isMaker(TEAM, makersIn(new History(all).step('bake')), name)).toBe(isOwn);
 });

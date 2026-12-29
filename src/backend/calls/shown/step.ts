@@ -12,7 +12,7 @@ import { foundOf } from './validations.ts';
 
 /** Whoever can't review its files, each once. */
 function makersOf(found: StepWorkflow, reviews: Reviews): Step['makers'] {
-  const all = new Map(makersIn(found).map((who) => [who.by, who]));
+  const all = new Map(makersIn(found.step).map((who) => [who.by, who]));
   return Array.from(all.values(), (who) => reviews.who(who));
 }
 

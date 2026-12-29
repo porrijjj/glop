@@ -16,11 +16,11 @@ export interface OwnSetter extends Setter {
 /** Of anything but a review nobody asks who sets it. */
 export const ANYBODY: OwnSetter = { hasNote: true, isOwnWork: false, whyOwn: [], mayReview: true };
 
-export function reviewerOf(now: Before, own: StepHere, { found, to }: Setting, takes: TakesOf<'move'>) {
+export function reviewerOf(now: Before, own: StepHere, { to }: Setting, takes: TakesOf<'move'>) {
   const { type, step } = own;
   const who = signedBy(now, takes);
   const kind = userTypeOf(now, who, takes.userType);
-  const makers = makersIn({ step, given: found.given });
+  const makers = makersIn(step);
   const whyOwn = reviewerProblems(now.setup.users, { id: '', at: '', to, who: whoOf(who), kind, makers });
   const setter: OwnSetter = {
     hasNote: takes.note !== undefined,

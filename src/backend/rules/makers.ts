@@ -1,19 +1,22 @@
 /** Who made the files of a step, so they can't review them. */
-import type { GivenStatus, Who } from './shapes.ts';
+import { contentOf } from './files.ts';
+import type { FileOfStep, GivenStatus, Who } from './shapes.ts';
 import { isSame, unclear, type User } from './team.ts';
 
 export interface Made {
   /** Whoever attached one of the files it has. */
   readonly attached: readonly Who[];
-  /** Every time somebody set it to In review, with the fingerprint of the files it had then. */
-  readonly asked: readonly { readonly who?: Who; readonly files: string }[];
+  /** Whoever first set it to In review with something in a file. They answer for that, since nobody else can have changed it. */
+  readonly asked: readonly { readonly who: Who; readonly content: string }[];
+  /** The fingerprint of the files that were last set to In review. */
+  readonly locked?: string;
 }
 
-/** One person can attach files that another one worked on and set to In review, and then both made them. */
-export const makersOf = ({ attached, asked }: Made, files: string): Who[] => [
-  ...attached,
-  ...asked.flatMap(({ who, files: own }) => (own === files && who ? [who] : [])),
-];
+/** Everyone who made these files. Somebody can attach one that another one then works on, and both made it. */
+export function makersOf({ attached, asked }: Made, files: readonly FileOfStep[]): Who[] {
+  const now = new Set(files.map(contentOf));
+  return [...attached, ...asked.flatMap(({ who, content }) => (now.has(content) ? [who] : []))];
+}
 
 export const isMaker = (team: readonly User[], makers: readonly Who[], name: string): boolean =>
   makers.some(({ by }) => isSame(team, name, by));

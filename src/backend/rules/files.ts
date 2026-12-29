@@ -9,6 +9,9 @@ export const isAddress = (called: string): boolean => called.includes('://');
 /** What everything else calls it: its path, or the address of a link. */
 export const addressOf = (file: ListedFile): string => ('link' in file ? file.link : file.path);
 
+/** What is in a file, as its fingerprint. For a link its address stands for that. None while nobody knows it. */
+export const contentOf = (file: FileOfStep): string | undefined => ('link' in file ? file.link : file.sha256);
+
 /** Everything that somebody attached to a step: its main files, with the links among them, and those that support them. */
 export const attachedTo = ({ files = [], supporting = [] }: Pick<Step, 'files' | 'supporting'>): FileOfStep[] => [
   ...files,
