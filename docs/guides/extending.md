@@ -147,7 +147,7 @@ Add this to `extension.json`:
 
 ### Tools that decide a validation
 
-With `validate`, the tool of an `automatic` validation decides it by itself: `glopper validate NAME` runs it and saves its answer, and nobody can record that validation by hand. Without `validate`, someone runs the tool and records what it found.
+With `validate`, the tool of an `automatic` validation decides it by itself: `glopper validate NAME` runs it and saves its answer, and nobody can record that validation by hand. A reviewer can override a fail or a missing result by giving a reason. Without `validate`, someone runs the tool and records what it found.
 
 This one verifies that every picture is wide enough. Save it as `flags/tools/wide.py`:
 

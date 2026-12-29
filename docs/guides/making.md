@@ -55,7 +55,7 @@ Some stages need no review, and `glopper show` says so. Attach their files as us
 `glopper validation ID` explains what a validation proves. Record your finding with `glopper result NAME VALIDATION OUTCOME FINDING --revision REVISION`. `glopper show` gives the revision.
 
 - You can record results yourself or leave them to the reviewer.
-- Where `glopper show` says to run a validation with `glopper validate`, a tool decides it and you cannot record it by hand. Run `glopper validate NAME` once your files are attached, before asking for a review—it runs every missing one at once. Add `VALIDATION` to run or re-run a single validation.
+- Where `glopper show` says to run a validation with `glopper validate`, a tool decides it and you cannot record it by hand. Run `glopper validate NAME` once your files are attached, before asking for a review—it runs every missing one at once. Add `VALIDATION` to run or re-run a single validation. If the tool is wrong about your work, explain why in your note when you set the step to In review. Only a reviewer can override it.
 - Record the outcome you saw, including `fail`. Use `open` when a reviewer has to settle it.
 - A result never changes the status, not even a `fail`.
 - Write how you ran the validation and what you saw or measured, and add a file showing it with `--evidence` so a reviewer can judge the result.
