@@ -3,7 +3,10 @@ import { inLines, inTerminal, onPage, type Sentence } from '#backend/rules/sente
 /** What somebody asked for can't be done. It says why, in words for them. */
 export class Refused extends Error {
   override name = 'Refused';
-  /** What they have to say, or said wrong, as the call has it. Each way in then says how to say it there. */
+  /**
+   * What they have to say, or said wrong, as the call has it. Each way in then adds how to say it there, so there is none when
+   * the sentence names the option itself.
+   */
   readonly field: string | undefined;
   /** The same for a command. */
   readonly typed: string;

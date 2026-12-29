@@ -36,7 +36,7 @@ export function nameNext(
 ): boolean {
   if (called === undefined) return false;
   const next = nextSteps(of.type, left.work, left.stands ?? new Map(), of.key);
-  if (next.length === 0) throw new Refused(`No next step can start after ${of.title}. Omit --assignee`, 'assignee');
+  if (next.length === 0) throw new Refused(`No next step can start after ${of.title}. Omit --assignee`);
   const to = someone(now, called);
   const fresh = next.filter((step) => left.history.named(step)?.by !== calledOf(to));
   for (const step of fresh) all.happened(of.place, { what: 'assigned', ...signedIfKnown(now, signed), step, to });
