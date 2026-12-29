@@ -24,15 +24,11 @@ export function Project({ id, name, you }: Props) {
   if (!project && why !== undefined) return <Start you={you}>{why}</Start>;
   return (
     <BroughtIcons value={setup?.icons ?? NO_ICONS}>
-      <ProjectHeader {...{ id, name, you, setup }} />
-      {project ? (
-        <ProjectContext value={project}>
-          <Frame stopped={stopped} />
-        </ProjectContext>
-      ) : (
-        <ProjectComing {...{ name, read }} />
-      )}
-      <SettingsOver project={id} />
+      <ProjectContext value={project ?? null}>
+        <ProjectHeader {...{ id, name, you, setup }} />
+        {project ? <Frame stopped={stopped} /> : <ProjectComing {...{ name, read }} />}
+        <SettingsOver project={id} />
+      </ProjectContext>
     </BroughtIcons>
   );
 }

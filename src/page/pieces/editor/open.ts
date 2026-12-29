@@ -45,6 +45,7 @@ const attributesOf =
     'aria-label': label,
     'aria-readonly': String(locked),
     'data-says': label,
+    tabindex: '0', // so it keeps the focus while it is locked
     class: `text-box formatted px-3 py-2 outline-none ${isEmpty(doc) ? 'formatted-empty' : ''}`,
   });
 

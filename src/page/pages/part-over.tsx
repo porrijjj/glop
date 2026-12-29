@@ -1,5 +1,5 @@
 /** A part that is open over the page, with all the files it has at one stage. */
-import { placeOver, type LinkInProject } from '#page/data/address.ts';
+import { placeOver, type Link, type LinkInProject } from '#page/data/address.ts';
 import { useRecord, type Known } from '#page/data/record.ts';
 import { Room } from '#page/pieces/room.tsx';
 import { Ahead } from '#page/views/ahead.tsx';
@@ -12,7 +12,7 @@ import { StepHolds } from './step-holds.tsx';
 
 interface Props {
   link: Extract<LinkInProject, { kind: 'part' }>;
-  before: LinkInProject | undefined;
+  before: Link | undefined;
   title: string;
 }
 

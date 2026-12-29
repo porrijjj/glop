@@ -1,5 +1,5 @@
 /** What each kind of link opens in the popup. */
-import type { LinkInProject } from '#page/data/address.ts';
+import type { Link, LinkInProject } from '#page/data/address.ts';
 import { FileOver } from './file-over.tsx';
 import { PartOver } from './part-over.tsx';
 import { HereContext } from './popup-size.ts';
@@ -7,7 +7,7 @@ import { RecordOver } from './record-over.tsx';
 
 interface Props {
   link: LinkInProject;
-  before: LinkInProject | undefined;
+  before: Link | undefined;
   title: string;
   /** Told once what is as high as all it holds is there. */
   onHere: () => void;

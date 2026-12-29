@@ -1,6 +1,6 @@
 /** A file that is open over the page: what Glopper knows about it, and what the page remembers of it there. */
 import { useState } from 'react';
-import type { LinkInProject } from '#page/data/address.ts';
+import type { Link, LinkInProject } from '#page/data/address.ts';
 import { useFileSoFar } from './file-so-far.ts';
 import { FileSoon } from './file-soon.tsx';
 import { useKept } from '#page/views/file-kept.ts';
@@ -12,7 +12,7 @@ import { PopupTitle } from './popup-title.tsx';
 
 interface Props {
   link: Extract<LinkInProject, { kind: 'file' }>;
-  before: LinkInProject | undefined;
+  before: Link | undefined;
   title: string;
 }
 

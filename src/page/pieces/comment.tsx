@@ -80,14 +80,17 @@ function useBox(writes: Writes | undefined, deleted = false) {
   }, [isOpen]);
   const isAnswer = writes?.answers === true && !deleted;
   const box = writes && isOpen && <Replying ref={enter} {...writes} text={writes.text ?? ''} deleted={deleted} />;
-  const onReply = () => {
+  const opening = () => {
     opener.current = document.activeElement;
     press();
+  };
+  const onReply = () => {
+    opening();
     writes?.onStart();
   };
   return {
     answering: {
-      opening: press,
+      opening,
       box: isAnswer && box,
       onReply: writes && !writes.resolved && !deleted ? onReply : undefined,
     },

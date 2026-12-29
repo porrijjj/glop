@@ -1,5 +1,5 @@
 /** A record that is open over the page. */
-import { placeOver, toAddress, usePlace, withInside, type LinkInProject } from '#page/data/address.ts';
+import { placeOver, toAddress, usePlace, withInside, type Link, type LinkInProject } from '#page/data/address.ts';
 import { useRecord } from '#page/data/record.ts';
 import { useLinks } from '#page/views/named.ts';
 import { LinkTo, RecordTitle } from '#page/views/record-title.tsx';
@@ -12,7 +12,7 @@ import { TitleComing } from './title-coming.tsx';
 
 interface Props {
   link: Extract<LinkInProject, { kind: 'record' }>;
-  before: LinkInProject | undefined;
+  before: Link | undefined;
   title: string;
 }
 

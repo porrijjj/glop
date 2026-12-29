@@ -130,3 +130,24 @@ test('a comment that was lost on its way still says so when what another window 
   expect(wrong(one)).toBe('Connection lost. Try again.');
   expect([...saved.values()]).toEqual([]);
 });
+
+test('what is sent stays in its box until it is in the log, and only the log can hold it up', async () => {
+  const { find, updates } = does;
+  vi.spyOn(does, 'updates').mockImplementation(() => new Promise(() => {})); // GitHub says nothing
+  const finding = vi.spyOn(does, 'find');
+  onTestFinished(() => void Object.assign(does, { find, updates }));
+  const { one, other, saved } = await windows();
+  const log = Promise.withResolvers<void>();
+  finding.mockImplementation(async (...asked) => {
+    await log.promise;
+    return find(...asked);
+  });
+  finding.mockClear();
+  enter(one);
+  await soon(() => expect(says(other)).toEqual([''])); // so Glopper has it, and its draft is gone
+  await soon(() => expect(finding).toHaveBeenCalled());
+  expect([...saved.values()]).toEqual(['Hang it higher.']);
+  expect(says(one)).toEqual(['Hang it higher.']);
+  log.resolve();
+  await soon(() => expect(says(one)).toEqual(['']));
+});

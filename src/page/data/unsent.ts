@@ -80,6 +80,8 @@ export class Unsent {
   /** What Glopper doesn't have, or doesn't have yet. */
   readonly #here = new Map<string, Mine>();
   readonly #going = new Set<string>();
+  /** What is being sent, by its place, and nothing yet while files are still on their way into it. */
+  readonly #sending = new Map<string, Draft | undefined>();
   /** What this window has sent. */
   readonly #sent = new Set<string>();
   readonly #changes = new EventTarget();
@@ -101,7 +103,10 @@ export class Unsent {
     addEventListener('beforeunload', this.#stay);
   }
 
-  get = (place: string): Draft | undefined => this.#here.get(place)?.draft ?? this.#kept.get(place)?.draft;
+  get = (place: string): Draft | undefined => this.#sending.get(place) ?? this.#now(place);
+
+  /** Whether what is written there is on its way. Until then it stays there as it was sent. */
+  isSending = (place: string): boolean => this.#sending.has(place);
 
   isWritten = (place: string): boolean => isWritten(this.get(place) ?? {});
 
@@ -132,17 +137,24 @@ export class Unsent {
     return this.get(place)?.id;
   }
 
-  /** So Glopper has what is about to be sent as one draft. */
-  gather(place: string): void {
-    this.#sent.add(saidIn(this.get(place) ?? {}));
-    if (!this.#here.has(place) && (this.#kept.get(place)?.was.length ?? 0) > 1) this.change(place, {});
-  }
-
-  /** Closes the box of what was sent at once, unless somebody wrote something else there meanwhile. */
-  clear(place: string, sent: Draft): void {
-    if (saidIn(this.get(place) ?? {}) !== saidIn(sent)) return;
-    this.adding.leave(place);
-    this.#put(place, {});
+  /**
+   * Sends what is written there with `save`, which is done once the page shows it where it was sent to. Glopper drops the
+   * draft before that, so it is held here until then and its words are never nowhere. It gives back whether it was sent.
+   */
+  async send(place: string, save: (draft: Draft) => Promise<void>): Promise<boolean> {
+    if (this.isSending(place)) return false;
+    this.#hold(place);
+    try {
+      if (!(await this.adding.arrived(place))) return false; // the box says why
+      const sent = this.#gather(place);
+      this.#hold(place, sent);
+      await save(sent);
+      this.#clear(place, sent);
+      return true;
+    } finally {
+      this.#sending.delete(place);
+      this.#tell();
+    }
   }
 
   leave(): void {
@@ -174,6 +186,30 @@ export class Unsent {
       fetch('/drafts', { method: 'PUT', keepalive: true, body }).catch(() => {}); // nobody is left to hear of it
     }
   };
+
+  /** What is written there, also while something else is on its way from there. */
+  #now(place: string): Draft | undefined {
+    return this.#here.get(place)?.draft ?? this.#kept.get(place)?.draft;
+  }
+
+  #hold(place: string, draft?: Draft): void {
+    this.#sending.set(place, draft);
+    this.#tell();
+  }
+
+  /** So Glopper has what is about to be sent as one draft. */
+  #gather(place: string): Draft {
+    this.#sent.add(saidIn(this.#now(place) ?? {}));
+    if (!this.#here.has(place) && (this.#kept.get(place)?.was.length ?? 0) > 1) this.change(place, {});
+    return this.#now(place) ?? {};
+  }
+
+  /** Closes the box of what was sent, unless somebody wrote something else there meanwhile. */
+  #clear(place: string, sent: Draft): void {
+    if (saidIn(this.#now(place) ?? {}) !== saidIn(sent)) return;
+    this.adding.leave(place);
+    this.#put(place, {});
+  }
 
   #said(place: string, { draft, from, was }: Mine) {
     return { ...this.#of, place, draft: keptOf(draft), from, was: [...was] };
