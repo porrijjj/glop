@@ -1,5 +1,5 @@
 /** The frame around every page: which page and which tab, and whether that may be old. */
-import { openIn, usePlace } from '#page/data/address.ts';
+import { BehindContext, openIn, useOver, usePlace } from '#page/data/address.ts';
 import { useProject } from '#page/data/project.ts';
 import { SaysInMiddle } from '#page/pieces/middle.tsx';
 import { BesideName } from './beside-name.tsx';
@@ -11,15 +11,28 @@ import { Popup } from './popup.tsx';
 import { TabView } from './tab-view.tsx';
 
 export function Frame({ stopped }: { stopped: { why?: string } | null }) {
+  useOldData(stopped);
+  return (
+    <BesideName>
+      <BehindContext value>
+        <Page />
+      </BehindContext>
+      <Over />
+    </BesideName>
+  );
+}
+
+const Over = () => <Popup links={useOver()} />;
+
+function Page() {
   const { id: project, setup, you } = useProject();
   const place = usePlace();
   const { pages } = setup;
   const open = openIn(setup, place);
   const { page, tab } = open;
   const home = useHome(setup, open);
-  useOldData(stopped);
   return (
-    <BesideName>
+    <>
       <title>{[setup.name, page?.name].filter(Boolean).join(', ')}</title>
       <Header
         you={you}
@@ -42,7 +55,6 @@ export function Frame({ stopped }: { stopped: { why?: string } | null }) {
           />
         )}
       </main>
-      <Popup links={place.over ?? []} />
-    </BesideName>
+    </>
   );
 }
