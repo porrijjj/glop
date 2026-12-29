@@ -81,9 +81,10 @@ export function validateText(
       readonly finding: string;
     }[];
     readonly why?: string;
+    readonly left: readonly string[];
   }[],
 ): string[] {
-  const lines = ran.flatMap(({ name, results, why }) => [
+  const lines = ran.flatMap(({ name, results, why, left }) => [
     ...(why === undefined ? [] : [`${name}: no result`, ...inside(why)]),
     ...results.flatMap(({ file, outcome, finding }) => {
       const [line = '', ...more] = finding.split('\n');
@@ -92,8 +93,11 @@ export function validateText(
         ...more.flatMap((one) => inside(one)),
       ];
     }),
+    ...(left.length > 0 ? [`${name}: no result for ${left.join(', ')}`] : []),
   ]);
-  const said = ran.length === 0 ? 'every automatic validation already has a result' : 'validated';
+  const isSaved = ran.some(({ results }) => results.length > 0);
+  const said =
+    ran.length === 0 ? 'every automatic validation already has a result' : isSaved ? 'validated' : 'not validated';
   const [first = '', ...others] = told(shown, around, () => said);
   return [first, ...lines, ...others];
 }

@@ -32,7 +32,7 @@ export const validate: Own = {
     try {
       const { ran, shown } = await decide(here, takes.parse(typed), terminal);
       const text = validateText(shown, await aroundIn(here, project, { isUnnamed, takes: {} }), ran).join('\n');
-      if (ran.some(({ why }: Ran) => why !== undefined)) throw new Refused(text);
+      if (ran.some(({ why, left }: Ran) => why !== undefined || left.length > 0)) throw new Refused(text);
       return text;
     } finally {
       here.close();

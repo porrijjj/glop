@@ -50,6 +50,12 @@ export interface Asking {
 
 const nameOf = (one: Asked) => ('link' in one ? one.link : one.name);
 
+/** The files that it said nothing about. One result without a file is about all of them. */
+export function leftOut({ files }: Question, results: readonly Result[]): string[] {
+  const about = new Set(results.map(({ file }) => file));
+  return about.has(undefined) ? [] : files.map(nameOf).filter((one) => !about.has(one));
+}
+
 /** The question as the tool reads it, with the full path of each file. */
 export function written({ question, root }: Asking): string {
   const placed = (_: string, one: unknown) =>

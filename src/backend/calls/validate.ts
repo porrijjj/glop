@@ -1,4 +1,5 @@
 /** Has the tools of a step decide its automatic validations, one after the other, and saves what each of them says. */
+import { leftOut } from '#backend/extensions/question.ts';
 import { answerOf, Stopped, type Watching } from '#backend/extensions/answering.ts';
 import type { Given, Taken } from '#calls/call.ts';
 import type { decide } from '#calls/steps.ts';
@@ -19,6 +20,8 @@ export interface Ran {
   readonly name: string;
   readonly results: readonly Pick<Deciding['results'][number], 'file' | 'outcome' | 'finding'>[];
   readonly why?: string;
+  /** The files that the tool said nothing about, so the validation still needs a result for them. */
+  readonly left: readonly string[];
 }
 
 const save = changing<typeof decide>(decided);
@@ -55,11 +58,11 @@ export async function validate(
           ),
         }),
       );
-      ran.push({ name, results });
+      ran.push({ name, results, left: leftOut(question, results) });
     } catch (error) {
       const why = typedIn(error);
       if (why === undefined || error instanceof Stopped) throw error;
-      ran.push({ name, results: [], why });
+      ran.push({ name, results: [], why, left: [] });
     }
   }
   return { ran, shown: await here.ask(project, shownStep(asked.record, asked.key, false)) };

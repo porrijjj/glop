@@ -95,7 +95,7 @@ export async function answerOf(
     try {
       rmSync(own, { recursive: true, force: true, maxRetries: 5 });
     } catch {
-      // Something still has a file of it open. The system clears that folder by itself
+      // Something still has a file of it open, so it stays among the temporary files until somebody clears those
     }
   }
 }
