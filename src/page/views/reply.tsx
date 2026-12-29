@@ -35,7 +35,9 @@ export function AnsweredEvent({ shown, place, event, thread, children }: Props) 
       reactions={reactions}
       link={link}
       {...(question && {
-        question: ({ opening, box }) => <Asked {...{ shown, record, question, other, start, leave, opening, box }} />,
+        question: ({ opening, box }) => (
+          <Asked {...{ shown, record, question, resolved: settling.resolved, other, start, leave, opening, box }} />
+        ),
       })}
       writes={{
         resolved: settling.resolved,
