@@ -3,10 +3,12 @@
  * behind that. The page is right again by itself once what it reads says the same. A button whose work usually takes a while
  * says so itself instead, with `going`.
  */
-import { useMutationState } from '@tanstack/react-query';
+import { type Mutation, useMutationState } from '@tanstack/react-query';
+import { TRPCClientError } from '@trpc/client';
 import { z } from 'zod';
 import { projectId, recordId } from '#calls/shapes/ids.ts';
 import { useConnection, whyNot } from './connection.ts';
+import { isRefused } from './refused.ts';
 
 /** A line in the activity of a record, by the ID that it has there. */
 const line = z.object({ project: projectId, record: recordId, name: z.string(), at: z.string() });
@@ -16,7 +18,7 @@ interface Pressed<Of> {
   /** What was pressed, the same wherever it stands on the page. */
   readonly what: readonly string[];
   readonly form: z.ZodType<Of>;
-  /** Saves one, and is done once what the page reads has it. */
+  /** Saves one, and is done once what the page reads has it. It says how something should be, so it can be sent twice. */
   readonly save: (pressed: Of) => Promise<unknown>;
   /** What to say when one can't be saved. Without it nobody hears of that. */
   readonly lost: (pressed: Of) => string | undefined;
@@ -28,10 +30,14 @@ interface Pressed<Of> {
 
 const PRESSED = 'pressed';
 
+/** Whether the connection was lost before an answer came, so nobody knows if Glopper has it. */
+const isCutOff = (error: Error) => error instanceof TRPCClientError && !isRefused(error);
+
 /**
  * Every press is sent at once, so none is lost when somebody leaves the page right after it, and Glopper saves them in the
- * order they came. `ahead` are those on their way, the last one last, for whoever draws it. One that can't be saved is no longer
- * among them, and `useNotSaved` has it.
+ * order they came. While the connection is lost, a press waits for it, and is gone when somebody leaves before it is back. One
+ * that was cut off is sent again then. `ahead` are those on their way, the last one last, for whoever draws it. One that can't
+ * be saved is no longer among them, and `useNotSaved` has it.
  */
 export function usePressed<Of>({ what, form, save, lost, about, replaces = () => true }: Pressed<Of>) {
   const { queries } = useConnection();
@@ -40,8 +46,22 @@ export function usePressed<Of>({ what, form, save, lost, about, replaces = () =>
   const going = { ...its, status: 'pending' } as const;
   const all = queries.getMutationCache();
   const start = async (pressed: Of) => {
-    const one = { mutationKey, mutationFn: save, gcTime: Infinity, meta: { lost: lost(pressed), about } };
-    const mutation = all.build<unknown, Error, Of, unknown>(queries, one);
+    const mutation: Mutation<unknown, Error, Of> = all.build<unknown, Error, Of, unknown>(queries, {
+      mutationKey,
+      mutationFn: (one) => (mutation.state.failureCount === 0 || counts() ? save(one) : Promise.resolve()),
+      retry: (_, error) => isCutOff(error) && counts(),
+      retryDelay: 0, // it waits for the connection itself
+      gcTime: Infinity,
+      meta: { lost: lost(pressed), about },
+    });
+    /** Whether nothing pressed later has taken its place, which it would undo when it is sent again. */
+    const counts = (): boolean =>
+      all.getAll().some((other) => other === mutation) &&
+      !all
+        .findAll(going)
+        .some(
+          ({ mutationId, state }) => mutationId > mutation.mutationId && replaces(form.parse(state.variables), pressed),
+        );
     /** Those before it that no longer count. */
     const forget = (which: 'failed' | 'all') => {
       for (const last of all.findAll(which === 'failed' ? { ...its, status: 'error' } : its))
@@ -55,9 +75,7 @@ export function usePressed<Of>({ what, form, save, lost, about, replaces = () =>
       all.remove(mutation);
     } catch {
       forget('failed');
-      // `useNotSaved` has it, unless one after it is still on its way in its place
-      const later = all.findAll(going).filter(({ mutationId }) => mutationId > mutation.mutationId);
-      if (later.some(({ state }) => replaces(form.parse(state.variables), pressed))) all.remove(mutation);
+      if (!counts()) all.remove(mutation); // or `useNotSaved` has it
     }
   };
   return {

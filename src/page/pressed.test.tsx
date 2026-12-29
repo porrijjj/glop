@@ -11,11 +11,18 @@ import { openPage } from './open.tsx';
 // The box with looks is for a real browser
 vi.mock('#page/pieces/editor/open.ts', () => Promise.reject(new Error('not here')));
 
+/** This browser lays nothing out, so everything has the same size. */
+function layOut() {
+  for (const size of ['offsetHeight', 'clientHeight'] as const)
+    vi.spyOn(HTMLElement.prototype, size, 'get').mockReturnValue(1000);
+  onTestFinished(() => void vi.restoreAllMocks());
+}
+
 /** A page with a question for whoever uses it, and all that its options have shown, one after the other. */
 async function asked() {
   const glopper = await glopperWith();
   onTestFinished(glopper.close);
-  const { calls, end } = await glopper.start();
+  const { calls, port, end } = await glopper.start();
   onTestFinished(end);
   const { client, close } = connect(calls);
   onTestFinished(() => void close());
@@ -23,10 +30,7 @@ async function asked() {
   const name = recordId.parse(EXAMPLE.lanterns);
   const question = { project, by, name, text: 'Higher?', options: ['Yes', 'No'], for: [by] };
   const { comment } = await client.comment.mutate(question);
-  // This browser lays nothing out, so everything has the same size
-  for (const size of ['offsetHeight', 'clientHeight'] as const)
-    vi.spyOn(HTMLElement.prototype, size, 'get').mockReturnValue(1000);
-  onTestFinished(() => void vi.restoreAllMocks());
+  layOut();
   location.hash = `#/tasks/all?over=record/${name}`;
   const page = document.createElement('div');
   document.body.replaceChildren(page);
@@ -46,6 +50,9 @@ async function asked() {
   onTestFinished(() => watching.disconnect());
   return {
     shown,
+    end,
+    /** Glopper is there again, until whoever wants that ends it. */
+    back: () => glopper.start(port),
     comment: comment.id,
     press: (text: string) =>
       options()
@@ -119,4 +126,42 @@ test.each([
   // It awaits an answer until the one that is saved is read again
   await soon(() => expect(awaits()).toBe(false));
   await soon(() => expect([shown.at(-1), said]).toEqual([ends, says]));
+});
+
+test('a saved answer whose connection broke before the page heard of it is not taken back, and undoes no later one', async () => {
+  const { answer } = does;
+  const sent: string[] = [];
+  const answering = vi.spyOn(does, 'answer').mockImplementation((here, takes) => {
+    sent.push(takes.option);
+    return answer(here, takes);
+  });
+  const { shown, press, said, awaits, end, back } = await asked();
+  /** Saves the next one, and then nobody is left to hear of it. */
+  const cutOff = (ends: () => void) => {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    answering.mockImplementationOnce(async (here, takes) => {
+      await answer(here, takes);
+      ends();
+      resolve();
+      return new Promise(() => {});
+    });
+    return promise;
+  };
+
+  const first = cutOff(end);
+  press('Yes');
+  await first;
+  const again = await back();
+  onTestFinished(again.end);
+  await soon(() => expect(sent).toEqual(['Yes']));
+  await soon(() => expect(awaits()).toBe(false));
+  expect([shown, said]).toEqual([['', YES], []]);
+
+  const second = cutOff(again.end);
+  press('No');
+  await second;
+  press('Yes');
+  onTestFinished((await back()).end);
+  await soon(() => expect(sent).toEqual(['Yes', 'Yes']));
+  await soon(() => expect([shown, said]).toEqual([['', YES, NO, YES], []]));
 });
