@@ -155,11 +155,14 @@ function hashBehind() {
 }
 
 /** With the page and tab that are open, also when the address names none, so every address made from it names them. */
-export function usePlace(): Place {
-  const { setup } = useProject();
+export const usePlace = (): Place => usePlaceIn(useProject().setup);
+
+/** The same for a project that may not be read yet. Then it is only what the address says. */
+export function usePlaceIn(setup: Pick<Setup, 'pages' | 'opens'> | undefined): Place {
   const hash = useSyncExternalStore(listen, use(BehindContext) ? hashBehind : wholeHash);
   return useMemo(() => {
     const place = readPlace(hash);
+    if (!setup) return place;
     const { page, tab } = openIn(setup, place);
     return { ...place, page: page?.id, tab: tab?.id };
   }, [setup, hash]);

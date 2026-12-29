@@ -139,8 +139,10 @@ export const memory = {
 export type Held<Kind> = Kind extends Memory<infer T> ? T : never;
 
 /** What is remembered at this place, and how to change it. Changed to nothing, it is forgotten. */
-export function useMemory<T>(one: Memory<T>, place = '') {
-  const { id } = useProject();
+export const useMemory = <T>(one: Memory<T>, place = '') => useMemoryIn(useProject().id, one, place);
+
+/** The same for a project that may not be read yet. */
+export function useMemoryIn<T>(id: string, one: Memory<T>, place = '') {
   const value = useSyncExternalStore(listen, () => one.recall(id, place));
   const change = useCallback(
     (to?: T) => (to === undefined ? one.forget(id, place) : one.remember(id, place, to)),
