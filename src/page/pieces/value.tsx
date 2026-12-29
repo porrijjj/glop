@@ -38,7 +38,6 @@ const inWords = (all: readonly (readonly [key: string, drawn: ReactNode])[]) => 
 
 /** Pills go on in another line when there is no room, unless it is `oneLine`, as in a table or a quiet line. */
 export function Value({ value, oneLine = false }: { value: Shown; oneLine?: boolean }) {
-  const row = `inline-flex max-w-full gap-1 ${oneLine ? '' : 'flex-wrap'}`;
   switch (value.kind) {
     case 'text':
       return value.text;
@@ -58,9 +57,12 @@ export function Value({ value, oneLine = false }: { value: Shown; oneLine?: bool
       return <Status {...value.status} />;
     case 'pills':
       return (
-        <span className={row}>
-          {value.pills.map(({ id, ...pill }) => (
-            <Pill key={id} {...pill} />
+        <span className={oneLine ? 'space-x-1 whitespace-nowrap' : 'inline-flex max-w-full flex-wrap gap-1'}>
+          {value.pills.map(({ id, ...pill }, i) => (
+            <Fragment key={id}>
+              {i > 0 && <span className="sr-only">, </span>}
+              <Pill {...pill} />
+            </Fragment>
           ))}
         </span>
       );

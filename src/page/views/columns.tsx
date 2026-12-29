@@ -33,9 +33,13 @@ export function cellOf(shown: Shown, row: Said, property: Property) {
 /** No record at all, which says only what takes the most room. */
 const NOBODY = recordId.parse('');
 
+/** Another date of the same year, with two digits wherever there can be two. */
+const widestDate = (at: string) => `${at.slice(0, 4)}-12-28${at.includes('T') ? 'T22:28' : ''}`;
+
 function widestOf(shown: Shown, { widest = {} }: Found, property: Property) {
-  const value = widest[property.id];
-  if (value === undefined) return {};
+  const own = widest[property.id];
+  if (own === undefined) return {};
+  const value = property.kind.startsWith('date') && typeof own === 'string' ? widestDate(own) : own;
   const [status] = Array.isArray(value) ? value : [];
   const said = { id: NOBODY, properties: { [property.id]: value }, ...(status !== undefined && { status }) };
   return { widest: cellOf(shown, said, property) };

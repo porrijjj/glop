@@ -1,8 +1,8 @@
 {
   "types": [
     {"id": "epic", "name": "Epic", "many": "epics", "icon": "layers", "picture": "cover", "comments": true, "slots": {"status": "status", "who": "assignee", "strip": "progress", "end": "at"}},
-    {"id": "task", "name": "Task", "many": "tasks", "icon": "task", "picture": "cover", "comments": true, "slots": {"status": "status", "who": "assignee", "end": "at"}},
-    {"id": "asset", "name": "Asset", "many": "assets", "icon": "shapes", "picture": "cover", "view": "list", "comments": true, "stages": true, "slots": {"subtype": "asset-type", "status": "status", "beside": "stage", "who": "assignee", "strip": "progress", "end": "at"}},
+    {"id": "task", "name": "Task", "many": "tasks", "icon": "task", "picture": "cover", "comments": true, "slots": {"status": "status", "who": "assignee", "facts": ["epic"], "end": "at"}},
+    {"id": "asset", "name": "Asset", "many": "assets", "icon": "shapes", "picture": "cover", "view": "list", "comments": true, "stages": true, "slots": {"subtype": "asset-type", "status": "status", "beside": "stage", "who": "assignee", "facts": ["epic"], "strip": "progress", "end": "at"}},
     {"id": "user", "name": "User", "many": "users", "icon": "person", "picture": "face", "slots": {"status": "user-status", "middle": "open-work", "facts": ["user-type", "manager"]}, "types": [
       {"id": "person", "name": "Person", "shape": "circle"},
       {"id": "agent", "name": "Agent", "shape": "square"}
@@ -11,7 +11,7 @@
     {"id": "tool", "name": "Tool", "many": "tools", "icon": "wrench", "picture": "cover", "document": true, "slots": {"subtype": "applies-to", "facts": ["applies-to", "stage", "tags"]}},
     {"id": "event", "name": "Event", "many": "events", "icon": "clock", "picture": "cover", "happened": true}
   ],
-  "brought": {"picture": "cover", "view": "list", "comments": true, "stages": true, "slots": {"status": "status", "beside": "stage", "who": "assignee", "strip": "progress", "end": "at"}},
+  "brought": {"picture": "cover", "view": "list", "comments": true, "stages": true, "slots": {"status": "status", "beside": "stage", "who": "assignee", "facts": ["epic"], "strip": "progress", "end": "at"}},
   "parents": [
     {"id": "epic", "parent": "epic", "children": [
       {"type": "task"},

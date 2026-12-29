@@ -5,6 +5,13 @@ import { sayWhole } from './dates.ts';
 const isCut = (words: Element) =>
   words.scrollWidth > words.clientWidth && getComputedStyle(words).textOverflow === 'ellipsis';
 
+/** Without the letters in the picture of a user, which stand beside the name. */
+const wordsOf = (one: Element): string =>
+  Array.from(one.childNodes, (part) => {
+    if (part instanceof SVGElement) return '';
+    return part instanceof Element ? wordsOf(part) : part.textContent;
+  }).join('');
+
 interface Told {
   on: HTMLElement;
   /** What it had before. */
@@ -18,7 +25,7 @@ const titleOf = (one: Element, told: Told | undefined) => (told?.on === one ? to
 function saysOf(one: Element, told: Told | undefined) {
   const title = titleOf(one, told) ?? undefined;
   if (isCut(one)) {
-    const words = one.textContent;
+    const words = wordsOf(one);
     return title?.includes(words) === true ? title : words;
   }
   return title ?? (one instanceof HTMLTimeElement ? sayWhole(one.dateTime) : undefined);
