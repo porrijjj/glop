@@ -78,6 +78,14 @@ export async function endAll(): Promise<void> {
   homes.clear();
 }
 
+/** What tests start the app with: it never shows. */
+const UNSEEN = ['--hidden', '--disable-gpu'];
+
+/** Starts the app without watching it, so it can start itself again. Gives how that one ended. */
+export function startAlone(home: string, ...argv: readonly string[]): Promise<number | null> {
+  return exitOf(spawn(program, [...UNSEEN, ...argv], { cwd: home, env: envOf(home), stdio: 'ignore' }));
+}
+
 /** Starts the app. */
 async function open(home: string, argv: readonly string[]) {
   const child = spawn(program, ['--inspect-brk=0', ...argv], {
@@ -104,7 +112,7 @@ async function open(home: string, argv: readonly string[]) {
 
 /** Starts it, at a project or where it was last. `run` runs code in its main process, where `inPage` runs some in the page. */
 export async function start(home: string, folder?: string, ...more: readonly string[]) {
-  const argv = ['--hidden', '--disable-gpu', ...(folder === undefined ? [] : ['--project', folder]), ...more];
+  const argv = [...UNSEEN, ...(folder === undefined ? [] : ['--project', folder]), ...more];
   const { run, ended, end } = await open(home, argv);
   /** Starts it once more, and gives how that one ended. */
   const again = async () => (await open(home, argv)).ended();

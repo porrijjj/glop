@@ -4,22 +4,31 @@ import { app, type BrowserWindow, dialog, ipcMain, type MessageBoxSyncOptions } 
 import { z } from 'zod';
 import { servedOn, tell } from '#ways/for-app.ts';
 import { UNKEPT } from './bridge.ts';
+import { isUpdating } from './before.ts';
 import type { Keeper } from './keeping.ts';
 
 /** For how long it waits until Glopper has heard it. */
 const PATIENCE = 1000;
+/** For how long it waits until everything of its own is on the disk. What takes longer is left out. */
+const SLOW = 3000;
+
+/** Opens the app again once it has ended, with these words. Without any, it doesn't. */
+export type OpenAgain = (words?: readonly string[]) => void;
 
 /**
  * Tells Glopper, which would go on for a while, and nobody could move, delete or replace the folder of the app. It also waits
- * for `keep`, so that everything of its own is on the disk.
+ * for `keep`, so that everything of its own is on the disk. Whoever opens the app meanwhile gets a new one after that, since
+ * only one can run.
  */
-export function leaveAtEnd(glopper: Keeper, keep: () => Promise<unknown>): void {
+export function leaveAtEnd(glopper: Keeper, keep: () => Promise<unknown>): OpenAgain {
   let isLeaving = false;
   let isOver = false;
+  let next: readonly string[] | undefined;
   const leave = async () => {
     isLeaving = true;
-    await Promise.allSettled([Promise.race([glopper.leave(), pause(PATIENCE)]), keep()]);
+    await Promise.allSettled([Promise.race([glopper.leave(), pause(PATIENCE)]), Promise.race([keep(), pause(SLOW)])]);
     isOver = true;
+    if (next && !isUpdating()) app.relaunch({ args: [...next] }); // an installer opens the next one itself
     app.quit();
   };
   // Several can ask it to quit
@@ -27,6 +36,9 @@ export function leaveAtEnd(glopper: Keeper, keep: () => Promise<unknown>): void 
     if (!isOver) event.preventDefault();
     if (!isLeaving) void leave();
   });
+  return (words) => {
+    next = words;
+  };
 }
 
 const PAUSE = 100;
@@ -96,9 +108,9 @@ async function closing(window: BrowserWindow, glopper: Keeper, said: () => Why |
 
 /**
  * The page doesn't want to go while Glopper doesn't have what somebody wrote there. Gives what closes the window and says
- * whether that worked, since somebody can still keep it open.
+ * whether that worked, since somebody can still keep it open, which `onStay` hears. `isGoing` says whether it closes now.
  */
-export function closeOnceKept(window: BrowserWindow, glopper: Keeper): () => Promise<boolean> {
+export function closeOnceKept(window: BrowserWindow, glopper: Keeper, onStay: () => void) {
   let isClosing = false;
   let isTrying = false;
   let said: Unkept | undefined;
@@ -107,8 +119,12 @@ export function closeOnceKept(window: BrowserWindow, glopper: Keeper): () => Pro
   async function tryAgain(): Promise<void> {
     const why = await closing(window, glopper, () => said && whyOf(said));
     if (why === undefined) return;
-    if (await isMeant(window, why)) window.destroy(); // without asking the page
-    else stays?.();
+    if (await isMeant(window, why)) {
+      window.destroy(); // without asking the page
+      return;
+    }
+    onStay();
+    stays?.();
   }
 
   // The window decides right after this whether the page can go, so nothing here may wait. It arrives before that, since a
@@ -132,8 +148,8 @@ export function closeOnceKept(window: BrowserWindow, glopper: Keeper): () => Pro
       isTrying = false;
     });
   });
-  return () =>
-    new Promise((done) => {
+  const close = () =>
+    new Promise<boolean>((done) => {
       window.once('closed', () => {
         done(true);
       });
@@ -142,6 +158,7 @@ export function closeOnceKept(window: BrowserWindow, glopper: Keeper): () => Pro
       };
       window.close();
     });
+  return { close, isGoing: () => isClosing || isTrying || window.isDestroyed() };
 }
 
 /** What the app that runs gets from another one that was started. */

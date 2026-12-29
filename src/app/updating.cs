@@ -27,6 +27,8 @@ class Updating : Form {
   const string Says = "It will reopen automatically.";
   const int Often = 100;
   const int Longest = 120000; // after the end of the installer, when nothing opens at all
+  const int Hangs = 600000; // an installer that isn't done by then
+  const string Stuck = "The Glopper update is taking too long and may be stuck. Your projects and settings are safe. Restart your computer, then try opening Glopper. If it does not open, download the installer from https://github.com/porrijjj/glopper/releases and run it.";
   const int Largest = 256; // of the pictures in the icon
   const int Shadow = 0x20000; // CS_DROPSHADOW
   const TextFormatFlags Plain = TextFormatFlags.NoPadding;
@@ -40,6 +42,10 @@ class Updating : Form {
 
   [DllImport("shell32", CharSet = CharSet.Unicode)]
   static extern int SetCurrentProcessExplicitAppUserModelID(string id);
+
+  [DllImport("user32", CharSet = CharSet.Unicode, EntryPoint = "MessageBoxW")]
+  static extern int ShowBox(IntPtr owner, string says, string title, uint kind);
+  const uint InFront = 0x10 | 0x10000 | 0x40000; // MB_ICONSTOP, MB_SETFOREGROUND and MB_TOPMOST, as in the installer
 
   readonly float scale;
   readonly Color line, ink, soft;
@@ -113,6 +119,13 @@ class Updating : Form {
     using (Graphics screen = Graphics.FromHwnd(IntPtr.Zero)) return screen.DpiX / 96;
   }
 
+  // Until somebody has read it, Glopper opens after all, or the installer closes the window and says something itself
+  void SayStuck() {
+    Hide();
+    ShowBox(IntPtr.Zero, Stuck, "Glopper", InFront);
+    Close();
+  }
+
   // None when it has ended already, or nobody knows it
   static Process Running(string id) {
     try {
@@ -135,12 +148,21 @@ class Updating : Form {
     string id = isByInstaller ? rest[0] : Console.ReadLine();
     if (id == null) return;
     Process installer = Running(id);
-    var idle = Stopwatch.StartNew();
+    Stopwatch idle = Stopwatch.StartNew(), all = Stopwatch.StartNew();
     var timer = new Timer { Interval = Often };
     timer.Tick += (_, __) => {
-      if (installer != null && !installer.HasExited) idle.Restart();
-      if (idle.ElapsedMilliseconds > Longest || HasWindow(words[0])) window.Close();
+      if (HasWindow(words[0])) {
+        window.Close();
+        return;
+      }
+      if (installer == null || installer.HasExited) {
+        if (idle.ElapsedMilliseconds > Longest) window.Close();
+        return;
+      }
+      idle.Restart();
+      if (all.ElapsedMilliseconds > Hangs && window.Visible) window.SayStuck();
     };
+    window.FormClosed += (_, __) => Environment.Exit(0); // also while the box is open
     timer.Start();
     Application.Run(window);
   }

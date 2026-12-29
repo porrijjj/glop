@@ -19,8 +19,8 @@ interface Begins {
   readonly stopped: string | undefined;
 }
 
-/** Hears what somebody gave another one that they started. */
-export type Again = (given: Given) => void;
+/** Hears what somebody gave another one that they started, and with which words they did. */
+export type Again = (given: Given, words: readonly string[]) => void;
 
 export async function begin({ home, named, isHidden, stopped }: Begins): Promise<Again> {
   const [theme, before, updates] = await Promise.all([themeOn(home), takeBefore(), isInstalled()]);
@@ -28,22 +28,26 @@ export async function begin({ home, named, isHidden, stopped }: Begins): Promise
   const glopper = new Keeper(home);
   const window = makeWindow(home, glopper);
   letAsk(home, window);
-  const close = closeOnceKept(window, glopper);
-  keepUpdated({ home, window, close, before, stopped, isInstalled: updates });
   const { show, keep } = shownBy(window, home, glopper);
-  leaveAtEnd(glopper, () => Promise.all([keep(), isLeft()]));
+  const openAgain = leaveAtEnd(glopper, () => Promise.all([keep(), isLeft()]));
+  const { close, isGoing } = closeOnceKept(window, glopper, openAgain);
+  keepUpdated({ home, window, close, before, stopped, isInstalled: updates });
   app.on('window-all-closed', () => {
     app.quit();
   });
   if (!isHidden) window.show();
   void show(before ? undefined : named); // after an update it goes on where it was
   let quitting: number | undefined;
-  return ({ named: other, quits }) => {
+  return ({ named: other, quits }, words) => {
     if (quits !== undefined) {
+      openAgain();
       if (quits !== quitting) app.quit(); // once for each, so whoever keeps it open isn't asked again
       quitting = quits;
       return;
     }
+    // The folder in them can be one from where that was started, so the whole path comes last, which counts
+    if (isGoing()) openAgain([...words, ...(other === undefined ? [] : ['--project', other])]);
+    if (window.isDestroyed()) return;
     if (other !== undefined) void show(other);
     if (window.isMinimized()) window.restore();
     if (!isHidden) window.focus();
