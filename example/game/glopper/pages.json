@@ -83,6 +83,16 @@
           "sort": "name"
         },
         {
+          "id": "guides",
+          "name": "Guides",
+          "icon": "book",
+          "views": [
+            "table",
+            "grid"
+          ],
+          "data": "guides"
+        },
+        {
           "id": "activity",
           "name": "Activity",
           "icon": "clock",

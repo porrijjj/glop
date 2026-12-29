@@ -11,8 +11,10 @@ import { hasList, type GivenSection } from './section-code.ts';
 export function Properties({ shown, record: row, known, toOrigin }: GivenSection) {
   // Without a log, where it stands is here
   const stands = !shown.byId.setup.sections.some((one) => one.log === true && hasList(shown, known, one));
+  // What a section lists isn't said a second time
+  const listed = new Set(shown.byId.setup.sections.map(({ from }) => from));
   const facts = shown.byId.setup.properties
-    .filter(({ id }) => stands || !shown.byId.standings.has(id))
+    .filter(({ id }) => (stands || !shown.byId.standings.has(id)) && !listed.has(id))
     .flatMap((property) => {
       const { id, name, kind } = property;
       const value = String(id) === 'type' ? typeOf(shown, row) : drawn(shown, row, property);

@@ -2,7 +2,9 @@
 import { z } from 'zod';
 import { eitherOf, joined } from '#backend/rules/lists.ts';
 import { lineProblem } from '#backend/rules/line-drawing.ts';
+import { wholeId } from '#backend/rules/whole-ids.ts';
 import { broughtIcon, chosenIcon, iconName, type IconSize, iconSizes } from '#calls/shapes/icons.ts';
+import type { Entry } from './entries.ts';
 import { word } from './pieces.ts';
 
 /** Nobody can draw a wrong one, so the file can't be used then, as with any other value that isn't one. */
@@ -45,3 +47,14 @@ const orBrought = <Of extends z.ZodEnum>(own: Of) =>
 export const anyIcon = orBrought(iconName);
 /** For a group of pills. */
 export const pillIcon = orBrought(chosenIcon);
+
+export interface BroughtIcon extends Entry {
+  readonly drawings: z.output<typeof icons>[string];
+}
+/** Those that an extension brings, each with its whole ID. */
+export const iconsOf = (brings: { readonly id: string; readonly icons: z.output<typeof icons> }): BroughtIcon[] =>
+  Object.entries(brings.icons).map(([id, drawings]) => ({
+    id: wholeId(brings.id, id),
+    extension: brings.id,
+    drawings,
+  }));

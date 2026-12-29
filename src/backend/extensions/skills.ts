@@ -5,9 +5,11 @@
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { guidesOf } from '#backend/files/guide.ts';
 import { Unreadable } from '#backend/files/json.ts';
 import { whyNot } from '#backend/files/saving.ts';
-import { typedFor, withGuide } from './guides.ts';
+import { joined } from '#backend/rules/lists.ts';
+import { typedFor } from './guides.ts';
 import { findExtensions } from './installed.ts';
 
 const PLACES = ['.agents/skills', '.claude/skills'];
@@ -29,12 +31,13 @@ ${OURS}
 Run \`${typed}\` and follow what it says.
 `;
 
-/** What the skill of an extension is called. */
-const nameFor = (id: string) => `${GLOPPER}-${id}`;
+/** What the skill of a guide is called, which is only one word. */
+const nameFor = (guide: string) => `${GLOPPER}-${guide.replace('/', '-')}`;
 
 /** What each skill says, by its name. */
 function wantedOn(home: string): ReadonlyMap<string, string> {
-  const others = withGuide(findExtensions(home)()).map(({ id, about = '' }): [string, string] => {
+  const guides = findExtensions(home)().flatMap(guidesOf);
+  const others = guides.map(({ id, about }): [string, string] => {
     const name = nameFor(id);
     return [name, textOf(name, about, typedFor(id))];
   });
@@ -51,6 +54,12 @@ function take(folder: string): void {
   if (!isOurs(folder)) return;
   rmSync(join(folder, FILE));
   if (readdirSync(folder).length === 0) rmdirSync(folder);
+}
+
+/** Takes away those of guides that are not here any more. */
+function takeOld(all: string, wanted: ReadonlyMap<string, string>): void {
+  const there = existsSync(all) ? readdirSync(all) : [];
+  for (const name of there) if (name.startsWith(`${GLOPPER}-`) && !wanted.has(name)) take(join(all, name));
 }
 
 /** Whether somebody else has a skill there, or anything. */
@@ -74,8 +83,7 @@ interface Written {
 
 function writeIn(all: string, wanted: ReadonlyMap<string, string>): Written {
   try {
-    const there = existsSync(all) ? readdirSync(all) : [];
-    for (const name of there) if (name.startsWith(`${GLOPPER}-`) && !wanted.has(name)) take(join(all, name));
+    takeOld(all, wanted);
     const { taken = [], free = [] } = Object.groupBy(wanted, ([name]) => (isTaken(join(all, name)) ? 'taken' : 'free'));
     return {
       added: free.filter(([name, text]) => put(join(all, name), text)).map(([name]) => name),
@@ -101,7 +109,7 @@ export function writeSkills(home: string): string[] {
   const all = PLACES.map((place) => join(home, place)).map((place) => ({ place, done: writeIn(place, wanted) }));
   const added = Map.groupBy(
     all.filter(({ done }) => done.added.length > 0),
-    ({ done: { added: names } }) => `${names.length > 1 ? 'skills' : 'skill'} ${names.join(' and ')}`,
+    ({ done: { added: names } }) => `${names.length > 1 ? 'skills' : 'skill'} ${joined(names)}`,
   );
   return [
     ...Array.from(
@@ -112,13 +120,15 @@ export function writeSkills(home: string): string[] {
   ];
 }
 
-/** Takes away the skill of an extension that goes, and writes none. Gives what somebody should know, one sentence each. */
-export const takeSkill = (home: string, id: string): string[] =>
-  PLACES.map((place) => join(home, place)).flatMap((all) => {
+/** Takes away those of an extension that is gone, and writes none. Gives what somebody should know, one sentence each. */
+export function takeSkills(home: string): string[] {
+  const wanted = wantedOn(home);
+  return PLACES.map((place) => join(home, place)).flatMap((all) => {
     try {
-      take(join(all, nameFor(id)));
+      takeOld(all, wanted);
       return [];
     } catch (error) {
-      return [`Could not remove agent skill ${nameFor(id)}: ${whyNot(all, error)}`];
+      return [`Could not remove agent skill: ${whyNot(all, error)}`];
     }
   });
+}

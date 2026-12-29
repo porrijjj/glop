@@ -15,10 +15,8 @@ import { isOlder, RELEASE, VERSION } from './version.ts';
 
 export const EXTENSION = 'extension.json';
 /** It rises when an `extension.json` that somebody wrote already would stop being valid or mean something else. `needs` says the rest. */
-const FORMAT = 4;
+const FORMAT = 5;
 const GLOPPER = 'glopper';
-/** The guides that Glopper brings, which people read by these names. */
-export const OWN_GUIDES: readonly string[] = ['start', 'making', 'reviewing', 'extending'];
 
 /** A program that Glopper gets when a tool needs it. `file` is the one to start in the ZIP at that address. */
 const packed = z.strictObject({ get: address, sha256: hash, file: path }).exactOptional();
@@ -35,7 +33,7 @@ const program = z.strictObject({
 const ONLY_GLOPPER = 'needs can only list glopper; extension dependencies are not supported yet';
 
 const about = {
-  id: word.refine((id) => id !== GLOPPER && !OWN_GUIDES.includes(id), 'reserved by Glopper; choose another ID'),
+  id: word.refine((id) => id !== GLOPPER, 'reserved by Glopper; choose another ID'),
   name: text,
   version,
   /** When to use it, for an agent that looks for something to help. */
@@ -48,8 +46,6 @@ const about = {
 const extension = z
   .strictObject({
     ...about,
-    /** What to read first. It can lead to others beside it. */
-    guide: path.exactOptional(),
     ...forWork,
     ...forPage,
     /** What has to run once, in its folder, before its tools can, and again when the file changes that says what it gets. */
@@ -81,8 +77,6 @@ export interface InstalledExtension extends ForPage {
   readonly about: string | undefined;
   /** Where it came from, which decides how somebody gets a newer one. Settings can only update what is from a repo on GitHub. */
   readonly origin: 'Glopper' | 'elsewhere' | { readonly repo: string };
-  /** What an agent reads first, from its folder. */
-  readonly guide: string | undefined;
   /** What it brings to make records with. None when it has no types, or when nobody can use it. */
   readonly forWork: ForWork | undefined;
   readonly prepare: NonNullable<SavedExtension['prepare']>;
@@ -103,7 +97,6 @@ export const nothingIn = (id: string, folder: string): InstalledExtension => ({
   version: undefined,
   about: undefined,
   origin: 'Glopper',
-  guide: undefined,
   forWork: undefined,
   ...NOTHING_FOR_PAGE,
   prepare: [],
@@ -177,7 +170,7 @@ export function extensionIn(id: string, folder: string, content: string): Instal
   if (said.id !== id) return { ...none, why: `${folder} now contains extension ${said.id} instead of ${id}` };
   const strange = strangeIcons(said);
   if (strange.length > 0) return unread(strange);
-  const { name, version: its, about: when, guide, prepare = [], programs = {} } = said;
+  const { name, version: its, about: when, prepare = [], programs = {} } = said;
   const brings = broughtForWork(said);
   const drawn = broughtForPage(said);
   return {
@@ -185,7 +178,6 @@ export function extensionIn(id: string, folder: string, content: string): Instal
     name,
     version: its,
     about: when,
-    guide,
     forWork: brings.types.length > 0 ? brings : undefined,
     ...drawn,
     prepare,

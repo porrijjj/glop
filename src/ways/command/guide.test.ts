@@ -1,9 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, beforeEach, expect, test } from 'vitest';
-import { EXTENSION, INSTALLED, newProject, put, remove } from '#backend/calls/sample.ts';
+import { afterEach, beforeEach, expect, onTestFinished, test } from 'vitest';
+import { finding } from '#backend/calls/installed.ts';
+import { EXTENSION, newProject, put, remove } from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
 
+const BAKE = { id: 'bake', name: 'Bake cakes', about: 'Bake "round" cakes: all.', file: 'guides/a.md' };
 let [home, folder, guides] = ['', '', ''];
 beforeEach(() => {
   [home, folder, guides] = [newProject(), newProject(), newProject()];
@@ -11,7 +13,10 @@ beforeEach(() => {
   put(
     folder,
     'extension.json',
-    JSON.stringify({ ...EXTENSION, about: 'Bake "round" cakes: all.', guide: 'guides/a.md' }),
+    JSON.stringify({
+      ...EXTENSION,
+      guides: [BAKE, { ...BAKE, id: 'judge', name: 'Judge cakes', about: 'When you judge.' }],
+    }),
   );
   put(folder, 'guides/a.md', 'Bake it.');
 });
@@ -20,12 +25,12 @@ afterEach(() => {
 });
 
 const nothing = () => Promise.reject(new Error('Nothing here needs that'));
-const run = async (...argv: string[]) => {
+const runIn = async (project: string, env: Record<string, string>, ...argv: string[]) => {
   const programs = { page: '', start: () => Promise.resolve(), browse: () => Promise.resolve(false) };
   const terminal = {
     home,
-    folder: home,
-    env: {},
+    folder: project,
+    env,
     input: () => '',
     tell: () => {},
     get: nothing,
@@ -33,20 +38,26 @@ const run = async (...argv: string[]) => {
     watch: nothing,
     own: [],
   };
-  return (await command(argv, { ...terminal, programs, guides }, INSTALLED)).text;
+  return (await command(argv, { ...terminal, programs, guides }, finding(home, []))).text;
 };
-/** What the skill of the extension is called. */
-const NAME = `glopper-${EXTENSION.id}`;
+const run = (...argv: string[]) => runIn(home, {}, ...argv);
+/** What the skill of its first guide is called. */
+const NAME = `glopper-${EXTENSION.id}-bake`;
+const JUDGE = `glopper-${EXTENSION.id}-judge`;
 const skill = (place: string) => join(home, place, 'skills', NAME);
 
-test('an agent finds the guide of an extension as long as that is installed', async () => {
-  expect(await run('install', folder)).toContain(`Installed agent skills glopper and ${NAME} in `);
+test('an agent finds the guides of an extension as long as that is installed', async () => {
+  expect(await run('install', folder)).toContain(`Installed agent skills glopper, ${NAME}, ${JUDGE} in `);
   expect(await run('install', folder)).not.toContain('agent skill'); // since nothing is new
   const said = readFileSync(join(skill('.claude'), 'SKILL.md'), 'utf8');
   expect(said).toContain(`---\nname: ${NAME}\ndescription: "Bake \\"round\\" cakes: all."\n---\n`);
   expect(readFileSync(join(skill('.agents'), 'SKILL.md'), 'utf8')).toBe(said);
-  expect(await run('guide', 'cakes')).toMatch(/^Bake it\.\n\nReferenced files are in .*guides$/u);
-  expect(await run('guide')).toMatch(/^Start here\.[^]*glopper guide cakes/u);
+  expect(await run('guide', 'cakes/bake')).toMatch(/^Bake it\.\n\nReferenced files are in .*guides$/u);
+  expect(await run('guide', 'bake cakes')).toBe(await run('guide', 'cakes/bake'));
+  expect(await run('guide', 'cakes')).toMatch(/is not a guide.*Judge cakes/u);
+  expect(await run('guide')).toMatch(
+    /^Start here\.[^]*glopper guide cakes\/bake`: Bake "round"[^]*cakes\/judge`: When/u,
+  );
   const list = readFileSync(join(home, '.glopper/extensions.json'), 'utf8');
   put(home, '.glopper/extensions.json', '{"format": 2}');
   expect(await run('guide')).toMatch(/^Start here\.[^]*extensions\.json: requires a newer/u);
@@ -76,4 +87,31 @@ test('a skill of the same name that Glopper did not write stays as it is', async
   await run('uninstall', 'cakes');
   expect(readFileSync(join(skill('.claude'), 'SKILL.md'), 'utf8')).toBe('Mine');
   expect(existsSync(skill('.agents'))).toBe(false);
+});
+
+test('an agent gets the guides it works by after its instructions, each once, and is told which one is missing', async () => {
+  const bakery = newProject();
+  onTestFinished(() => {
+    remove(bakery);
+  });
+  await run('you', 'Ann');
+  await runIn(bakery, {}, 'init', '--name', 'Bakery');
+  await runIn(bakery, {}, 'install', folder);
+  const as = (by: string, ...argv: string[]) => runIn(bakery, { GLOPPER_BY: by }, ...argv);
+  await as('Ann', 'add', 'user', 'Baker', '--user-type', 'agent', '--instructions', 'Be quick.');
+  await as('Ann', 'set', 'Baker', '--guides', 'Bake cakes');
+  const said = await as('Baker', 'guide');
+  expect(said).toMatch(
+    /^You are Baker[^]*Be quick\.[^]*Bake cakes \(`glopper guide cakes\/bake`\)[^]*Bake it\.[^]*Start here\./u,
+  );
+  expect(said.match(/cakes\/bake`/gu)).toHaveLength(1);
+  expect(said).toContain('cakes/judge`: When you judge.');
+  expect(await as('Ann', 'guide')).toMatch(/^Start here\.[^]*cakes\/bake`/u);
+  expect(await as('Baker', 'guide', 'judge cakes')).toMatch(/^You are Baker[^]*Be quick\.\n\n---\n\nBake it\./u);
+
+  put(folder, 'extension.json', JSON.stringify({ ...EXTENSION, guides: [{ ...BAKE, id: 'oven' }] }));
+  expect(await as('Baker', 'guide')).toMatch(/Notice: [^\n]*cakes\/bake[^]*Start here\.[^]*cakes\/oven/u);
+  expect(await as('Ann', 'show', 'Baker')).toMatch(/Problem: Guides on Baker references missing guide cakes\/bake/u);
+  await run('install', folder);
+  expect(readdirSync(join(home, '.claude/skills'))).toEqual(['glopper', `glopper-${EXTENSION.id}-oven`]);
 });

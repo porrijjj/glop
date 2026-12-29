@@ -129,6 +129,8 @@ export interface OwnProperty extends Named {
   readonly groups?: readonly (Named & { readonly choices: Ids })[];
   /** Its choices are plain text and no pills. */
   readonly plain?: true;
+  /** Only an open record shows it, and no card and no table. */
+  readonly details_only?: true;
   /** The types of records that it can name. */
   readonly of?: Ids;
   /** It can also have the name of somebody who isn't on the team. */
@@ -151,7 +153,7 @@ export interface SectionOfRecords extends Named {
   /** It gathers the records that have this one as any of these properties. */
   readonly by?: Ids;
   /** It gathers the records this one lists in that field. */
-  readonly from?: 'mentions';
+  readonly from?: string;
   readonly filter?: Filter;
   readonly group?: string;
   readonly nest?: Ids;

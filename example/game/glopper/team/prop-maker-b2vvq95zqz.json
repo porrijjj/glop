@@ -10,7 +10,8 @@
   "instructions": "Work on one step at a time, and stop when it waits for a review.\n\n- Keep the outline readable from across the harbor.\n- Attach your files as soon as there is something to see.\n- Before asking for a review, keep only the files the stage asks for, and include a note on what changed.",
 
   "properties": {
-    "manager": "n2jvrdrb7r"
+    "manager": "n2jvrdrb7r",
+    "guides": ["props/making", "props/rehearsing"]
   },
 
   "color": "olive",

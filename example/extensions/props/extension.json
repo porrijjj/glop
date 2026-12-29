@@ -1,5 +1,5 @@
 {
-  "format": 4,
+  "format": 5,
   "id": "props",
   "name": "Props",
   "version": "0.0.0",
@@ -8,6 +8,26 @@
     {
       "id": "glopper",
       "version": "0.0.0"
+    }
+  ],
+  "guides": [
+    {
+      "id": "making",
+      "name": "Make props",
+      "about": "When you make or change a prop, from its first sketch to its paint.",
+      "file": "guides/making.md"
+    },
+    {
+      "id": "rehearsing",
+      "name": "Rehearse a prop",
+      "about": "When a prop moves, such as a gull or a lantern in the wind.",
+      "file": "guides/rehearsing.md"
+    },
+    {
+      "id": "reviewing",
+      "name": "Review props",
+      "about": "When you review a prop that somebody else made.",
+      "file": "guides/reviewing.md"
     }
   ],
   "types": [

@@ -64,7 +64,7 @@ export const missingOfDrawn = (folder: string, what: Draws, one: Drawn): string[
 function allLost(
   look: Look,
   isReady: boolean,
-  { guide, prepare, forWork, fileTypes, views, sections, recordTabs, propertyKinds }: InstalledExtension,
+  { guides, prepare, forWork, fileTypes, views, sections, recordTabs, propertyKinds }: InstalledExtension,
 ): string[] {
   const { validations = [], tools = [] } = forWork ?? {};
   const lost = lostWith(look);
@@ -73,7 +73,7 @@ function allLost(
   const unstarted = ({ id, run }: (typeof tools)[number]) =>
     say(`Tool ${id}`, isReady ? run.filter((word) => OWN_FILE.test(word) && look(word) === undefined) : []);
   return [
-    ...lost('Guide', guide === undefined ? [] : [guide]),
+    ...guides.flatMap(({ id, file }) => lost(`Guide ${id}`, [file])),
     ...prepare.flatMap(({ lock }) => lost('Prepare lockfile', [lock])),
     ...validations.flatMap((one) => lost(`Validation ${one.id}`, listed(one))),
     ...tools.flatMap((one) => lost(`Tool ${one.id}`, listed(one)).concat(unstarted(one))),

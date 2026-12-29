@@ -1,11 +1,11 @@
-/** What an extension brings to the page, in its `extension.json`: icons, types of files, views, sections and tabs of records, and properties of records. */
+/** What an extension brings to the page, in its `extension.json`: icons, types of files, views, sections and tabs of records, properties of records, and guides. */
 import { z } from 'zod';
 import { duplicates } from '#backend/rules/lists.ts';
 import { addedProblems } from '#backend/rules/properties.ts';
 import { extensionOf, isWhole, wholeId } from '#backend/rules/whole-ids.ts';
-import type { Entry } from './entries.ts';
 import { type FileType, fileType } from './file-type.ts';
-import { icons } from './icon.ts';
+import { type Guide, guide } from './guide.ts';
+import { type BroughtIcon, icons } from './icon.ts';
 import {
   type BroughtChoices,
   type BroughtProperty,
@@ -29,6 +29,7 @@ export const forPage = {
   /** What it adds to the choices of a property of Glopper. */
   choices: z.array(moreChoices).exactOptional(),
   property_kinds: z.array(propertyKind).exactOptional(),
+  guides: z.array(guide).exactOptional(),
 };
 
 type Said = z.output<z.ZodObject<typeof forPage>>;
@@ -41,13 +42,8 @@ export interface ForPage {
   readonly properties: readonly z.output<typeof property>[];
   readonly choices: readonly z.output<typeof moreChoices>[];
   readonly propertyKinds: readonly z.output<typeof propertyKind>[];
+  readonly guides: readonly z.output<typeof guide>[];
 }
-
-export interface BroughtIcon extends Entry {
-  readonly drawings: ForPage['icons'][string];
-}
-export const iconsOf = ({ id: extension, icons: own }: ForPage & { readonly id: string }): BroughtIcon[] =>
-  Object.entries(own).map(([id, drawings]) => ({ id: wholeId(extension, id), extension, drawings }));
 
 /** The same of everything on this computer, with all that Glopper has to know to use it. */
 export interface Brought {
@@ -61,6 +57,7 @@ export interface Brought {
   readonly properties: readonly BroughtProperty[];
   readonly choices: readonly BroughtChoices[];
   readonly propertyKinds: readonly PropertyKind[];
+  readonly guides: readonly Guide[];
 }
 
 /** What Glopper itself brings to the page, besides its types of files, which come with extensions of its own. */
@@ -75,6 +72,7 @@ export const NOTHING_FOR_PAGE: ForPage = {
   properties: [],
   choices: [],
   propertyKinds: [],
+  guides: [],
 };
 /** What an extension says of these, as Glopper uses it. */
 export const broughtForPage = ({
@@ -86,11 +84,22 @@ export const broughtForPage = ({
   properties = [],
   choices = [],
   property_kinds: propertyKinds = [],
-}: Said): ForPage => ({ icons: own, fileTypes, views, sections, recordTabs, properties, choices, propertyKinds });
+  guides = [],
+}: Said): ForPage => ({
+  icons: own,
+  fileTypes,
+  views,
+  sections,
+  recordTabs,
+  properties,
+  choices,
+  propertyKinds,
+  guides,
+});
 
 /** What is wrong with their IDs and with the types that they name, one sentence each. */
 export const pageProblems = (
-  { fileTypes, views, sections, recordTabs, properties, choices: more, propertyKinds }: ForPage,
+  { fileTypes, views, sections, recordTabs, properties, choices: more, propertyKinds, guides }: ForPage,
   typesOf: Parameters<typeof unknownTypes>[1],
 ): string[] => [
   ...duplicates(fileTypes, 'file type'),
@@ -105,6 +114,7 @@ export const pageProblems = (
     .filter(({ id }) => sections.some((one) => one.id === id))
     .map(({ id }) => `${id} is both a section and a tab. Show it as only one of them`),
   ...duplicates(propertyKinds, 'property kind'),
+  ...duplicates(guides, 'guide'),
   ...addedProblems(properties, more),
   ...unknownTypes({ properties, choices: more }, typesOf),
 ];

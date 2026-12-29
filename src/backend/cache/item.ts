@@ -16,6 +16,7 @@ export type Kind =
   | 'team'
   | 'validations'
   | 'tools'
+  | 'guides'
   | 'activity'
   | 'deleted'
   | 'unread';

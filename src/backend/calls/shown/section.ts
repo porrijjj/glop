@@ -12,10 +12,18 @@ type Shown = Given<(typeof project)['gives']>['sections'][number];
 /** One that lists what this project doesn't have is left out. */
 export const sectionsIn = (all: Everything, sections: WholeSetup['sections']): Shown[] => {
   return sections.flatMap((section) => {
-    const { id, name, data, log, types, properties } = section;
+    const { id, name, data, log, from, types, properties } = section;
     if (data !== undefined) {
       const list = all.sections.find(({ tab }) => tab.id === id);
-      return list ? { id, name, tab: tabOf(list.tab, all), ...(log === true && { log }) } : [];
+      return list
+        ? {
+            id,
+            name,
+            tab: tabOf(list.tab, all),
+            ...(log === true && { log }),
+            ...(from !== undefined && { from: propertyId.parse(from) }),
+          }
+        : [];
     }
     return {
       id,

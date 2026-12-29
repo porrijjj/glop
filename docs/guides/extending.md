@@ -1,6 +1,6 @@
 # Writing an extension
 
-An extension is a folder with an `extension.json` file. It can add asset types and custom work types with their stages, tags, validations, and tools. It can also add icons, file types, views, sections, tabs, properties, and a guide, with or without types. Here a made-up `flags` extension grows step by step.
+An extension is a folder with an `extension.json` file. It can add asset types and custom work types with their stages, tags, validations, and tools. It can also add icons, file types, views, sections, tabs, properties, and guides, with or without types. Here a made-up `flags` extension grows step by step.
 
 ## Minimal extension
 
@@ -8,7 +8,7 @@ Make a folder `flags` outside any project, and put this in `flags/extension.json
 
 ```json
 {
-  "format": 4, "id": "flags", "name": "Flags", "version": "0.1.0",
+  "format": 5, "id": "flags", "name": "Flags", "version": "0.1.0",
   "about": "Make, change or review flags. Use it for every banner in a game.",
   "needs": [{ "id": "glopper", "version": "0.0.0" }],
   "types": [{
@@ -106,9 +106,22 @@ glopper add legend "The torn banner"
 - To limit a property to it, use `"types": { "flags/legend": "saved" }`. To limit a validation or tool to it, use `"types": ["legend"]`.
 - A type cannot reuse a name already used by Glopper (such as `Task`). If two extensions add a type with the same name, Glopper shows the extension name beside each.
 
-## A guide
+## Guides
 
-A guide says how to do the work well: in which order, what often goes wrong, and what helps. Write `flags/guides/start.md`, and add `"guide": "guides/start.md"` to `extension.json`. Run `glopper guide flags` to read it. Run `glopper install ../flags` again so agents discover it automatically. Keep it short, and put what only some people need into other files beside it.
+A guide explains how to do one type of work well: in what order, what often goes wrong, and what helps. Write `flags/guides/making.md` in Markdown, and add it to `extension.json`:
+
+```json
+"guides": [{
+  "id": "making", "name": "Make flags", "about": "When you draw or change a flag.",
+  "file": "guides/making.md"
+}]
+```
+
+- `about` says when to read it, so an agent can choose between several.
+- Run `glopper guide flags/making` to read it. Run `glopper install ../flags` again so agents discover it automatically.
+- To add a guide to an agent on the team, run `glopper set NAME --guides "Make flags"`. That agent then gets it from `glopper guide`, after its own instructions.
+- Keep it short, and skip a top heading since its name already appears above it. Put details that only some people need into other files beside it.
+- To show all guides of a project in a tab, use `"data": "guides"` in `pages.json`.
 
 ## Tools
 
@@ -412,7 +425,7 @@ export default function Signals({ record }) {
 
 - **A section with a `page` appears only on records that have one of its `properties`,** so Glopper doesn't load your code just to find nothing to show. Here the project needs a `priority` property with the choices `must` and `nice`.
 - `types` limits it to some types of records: `epic`, `task`, `asset`, `user`, `validation` or `tool`. Leave it out for all of them.
-- `after` or `before` names the section yours stands next to: `problems`, `description`, `open-work`, `work`, `direct-reports`, `mentions`, `properties`, or `activity`, or one from an extension such as `flags/signals`. Without either, yours comes last.
+- `after` or `before` names the section yours stands next to: `problems`, `description`, `open-work`, `guides`, `work`, `direct-reports`, `mentions`, `properties`, or `activity`, or one from an extension such as `flags/signals`. Without either, yours comes last.
 - Your code receives `record`, `files`, and `shown`. `record` has `id`, `name`, and `properties`, and `shown` is passed to widgets from `glopper/page`, such as `RecordLink`.
 - A section can also list records without any code. Leave out `page`, `style` and `properties`, and say what it lists as in a tab of `glopper/pages.json`. `by` names the properties that lead to the record: `"data": "work", "by": ["requested-by"], "types": ["user"]` lists everything that a user asked for.
 - If a project does not have the section's `data` or `properties`, the section is left out without a warning. `glopper extensions` warns only about names that can't work here, not about properties a project might define itself.

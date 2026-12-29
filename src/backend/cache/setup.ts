@@ -29,6 +29,8 @@ export interface Setup {
   readonly properties: AddedProperties;
   /** Its extensions with types, by their ID, also while nobody can use one of them. */
   readonly withTypes: ReadonlyMap<string, ExtensionHere>;
+  /** The guides that its extensions bring. */
+  readonly guides: InstalledHere['guides'];
   /** The extension of a type, whatever a record says there. */
   readonly extensionOf: (type: string) => ExtensionHere;
   readonly collections: ReturnType<typeof listsOf>['collections'];
