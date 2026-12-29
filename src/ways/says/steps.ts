@@ -46,7 +46,7 @@ function othersLines({ waiting, since, edited, wrong }: Step, known: Known): str
     ...(steps.length > 0 ? [`Changed since Done: ${namesOf(steps, known)}`] : []),
     ...(names.length > 0 ? [`Changed since Done: ${names.join(', ')}`] : []),
     ...(edited ? ['Files changed since it was set to In review. Restore them, or set it to In review again'] : []),
-    ...(wrong ? [`Set to Done, but that does not count: ${wrong.join('; ')}. It needs another review`] : []),
+    ...(wrong ? [`Set to Done, but that does not count: ${wrong.join('; ')}. It needs a review`] : []),
   ];
 }
 

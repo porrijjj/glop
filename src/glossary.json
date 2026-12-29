@@ -47,7 +47,7 @@
   "in review": "Status: someone set it to ask for a review of these exact files. A stage without a review is never in review. Work with stages is also in review when a step has changed.",
   "needs changes": "Status: a reviewer inspected the files and asked for changes. A failed validation alone never sets it.",
   "changed": "Workflow progress: the step was Done, and its files, an earlier step, or a value its rules use have changed since. It needs another review.",
-  "done": "Status: a reviewer set it for exactly these files, and every required validation had passed then. In a stage without a review, anyone can set it. It stays Done when only the rules change, or when a later validation fails.",
+  "done": "Status: a reviewer set it for exactly these files, and every required validation had passed at the time. In a stage without a review, anyone can set it. It stays Done when only the rules change, or when a later validation fails.",
   "canceled": "Status: intentionally dropped. Activity records who canceled it, when, and why, and resuming continues it; a task or epic uses a Canceled status. Counts as completed and is excluded from progress.",
   "deleted": "Gone everywhere in Glopper, while its files stay in the project. Only Git brings it back. To decide against something and keep it in sight is to cancel it.",
   "invalid": "Status: the data has a problem, so the status cannot be determined.",

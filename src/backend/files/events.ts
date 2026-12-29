@@ -194,8 +194,8 @@ export const stagedEvent = saved(
       /** The files as they were then. Only In review has them, and Done of a stage without a review. */
       ...files(kept),
       /**
-       * What it was checked for when somebody set it to Done: whether its stage needed a review, and every validation that was
-       * required. The rules can be others later, so without this nobody can say whether it was right.
+       * What the rules asked for when somebody set it to Done: whether its stage needed a review, and every validation that was
+       * required. They can be others later, so without this nobody can say whether it was right.
        */
       required: z.strictObject({ review: z.boolean(), validations: z.array(word).readonly() }).exactOptional(),
       /** What a reviewer was then. None when the stage needed no review. */

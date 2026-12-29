@@ -66,7 +66,7 @@ export const EDITED =
   'Files changed since this stage was set to In review. Restore them, or set it to In review again.';
 
 export const notCounted = (why: readonly string[]) =>
-  `This stage was set to Done, but that does not count: ${why.join('; ')}. It needs another review.`;
+  `This stage was set to Done, but that does not count: ${why.join('; ')}. It needs a review.`;
 
 /** How a validation is decided. The tools of a manual one only help, so they go without saying. */
 export function decidedBy({ method, tools }: Pick<Step['validations'][number], 'method' | 'tools'>): string {

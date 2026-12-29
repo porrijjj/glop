@@ -41,7 +41,7 @@ const REVIEWED: GivenStatus = {
 };
 const { who: _who, ...ofNobody } = REVIEWED;
 const { kind: _kind, ...withoutType } = REVIEWED;
-const { required: _checked, ...unchecked } = REVIEWED;
+const { required: _required, ...withoutRules } = REVIEWED;
 
 test.each<[string, GivenStatus, Partial<Result>, boolean]>([
   ['with all of it', REVIEWED, {}, true],
@@ -49,7 +49,7 @@ test.each<[string, GivenStatus, Partial<Result>, boolean]>([
   ['when its reviewer made the files', { ...REVIEWED, who: { by: 'Ann' } }, {}, false],
   ['without who reviewed it', ofNobody, {}, false],
   ['without whether that was a person or an agent', withoutType, {}, false],
-  ['without what it was checked for', unchecked, {}, false],
+  ['without which rules applied', withoutRules, {}, false],
   ['without files', { ...REVIEWED, given: { files: fingerprintOf({}) } }, {}, false],
   ['without the result of a validation that was required', { ...REVIEWED, results: [] }, {}, false],
   ['with one that failed', REVIEWED, { outcome: 'fail' }, false],

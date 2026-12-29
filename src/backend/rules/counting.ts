@@ -8,7 +8,7 @@ import { outcomeOf } from './validations.ts';
 
 const NO_FILES = fingerprintOf({});
 
-/** The validations it was checked for that hadn't passed, going by the results it names. */
+/** The validations that were required then and hadn't passed, going by the results it names. */
 function notPassed({ results = [], given, required }: GivenStatus, all: readonly Result[]): readonly string[] {
   const isSeen = ({ id, about }: Result) =>
     results.includes(id) && given !== undefined && isSame(differenceOf(about, given));
@@ -28,7 +28,7 @@ export function countingProblems(
   if (!status) return [];
   const own = reviewerProblems(team, status);
   if (status.to !== 'done') return own;
-  if (!status.required) return ['Done does not say what it was checked for'];
+  if (!status.required) return ['Done does not record which rules applied'];
   if (!status.required.review) return [];
   return [
     ...(status.who && status.kind
