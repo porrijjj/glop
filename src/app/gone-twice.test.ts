@@ -10,10 +10,10 @@ const home = mkdtempSync(join(tmpdir(), 'glopper-'));
 const [project, other] = [join(home, 'Bakery'), join(home, 'Pier')];
 afterEach(endAll);
 
-/** What the Glopper that answers now says about the other project. None when there is none. */
-const asked = async () => {
+/** Whether a Glopper answers. */
+const isThere = async () => {
   const serving = await servedOn(home);
-  return serving && tell(serving, 'choose', { folder: other });
+  return serving !== undefined && (await tell(serving, 'find')) !== undefined;
 };
 
 test('it goes to another project also when Glopper crashed twice and somebody else started it again', async () => {
@@ -27,13 +27,12 @@ test('it goes to another project also when Glopper crashed twice and somebody el
   try {
     await expect.poll(() => page('document.title')).toContain('Bakery');
     await crash(home);
-    await expect.poll(asked).toBeDefined(); // the app has started it
+    await expect.poll(isThere).toBe(true); // the app has started it
     await crash(home);
     await command(home, other, 'open', '--address');
-    const id = (await asked())?.id;
     await expect
       .poll(async () => {
-        await page(`location.search.includes('${id}') || (location.href = '/?project=${id}')`);
+        await page(`location.search.includes('Pier') || (location.href = '/?project=Pier')`);
         return page('document.body.innerText');
       })
       .toContain('Mend the nets');

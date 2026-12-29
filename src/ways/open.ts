@@ -1,4 +1,5 @@
 /** Opens the page of a project, and starts a Glopper that answers it when there is none. */
+import { once } from 'node:events';
 import { mkdir, open } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
@@ -61,13 +62,18 @@ export async function startServing(
   await mkdir(dirname(file), { recursive: true }); // it isn't there before the first start
   const log = await open(file, 'w');
   // From the home folder, or nobody could move or delete the one somebody is in
-  spawn(program, [...words, 'serve'], {
+  const started = spawn(program, [...words, 'serve'], {
     cwd: home,
     detached: true,
     stdio: ['ignore', log.fd, log.fd],
     windowsHide: true,
-  }).unref();
-  await log.close();
+  });
+  try {
+    await once(started, 'spawn'); // or it says why the system can't start it
+    started.unref();
+  } finally {
+    await log.close();
+  }
 }
 
 /** What opens an address in the browser somebody uses, on each system. */
