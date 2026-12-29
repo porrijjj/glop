@@ -32,7 +32,8 @@ export function workflowOfRecord(
   const { ids } = now.setup.collections;
   const stageId = (stage: string) => ids.choice(here.extension.id, 'stage', stage);
   const files = new StagedFiles(now, own, mentioned.add);
-  const reviews = new Reviews(own, { now, files: files.all, validations: here.extension.validations, mentioned });
+  const { validations, tools } = here.extension;
+  const reviews = new Reviews(own, { now, files: files.all, validations, tools, mentioned });
   const before = doneBefore(type, work, steps);
   const shown = Array.from(steps, (one) => {
     const [key, { step }] = one;

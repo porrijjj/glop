@@ -19,12 +19,11 @@ export function refuseOther({ title }: StepHere, { revision }: StepWorkflow, loo
     );
 }
 
-/** Refuses a result about files that aren't there. */
-export function refuseUnseen(own: StepHere, found: StepWorkflow, looked: string | undefined): void {
+/** Refuses to say anything about files that aren't there. */
+export function refuseEmpty(own: StepHere): void {
   const { step, title, saved } = own;
   if ((step.files ?? step.supporting) === undefined)
     throw new Refused(`${title} of ${saved.text.name} has no files yet`);
   const gone = goneOf(own);
   if (gone.length > 0) throw new Refused(gone.map((path) => `Missing file ${path}`).join('\n'));
-  refuseOther(own, found, looked);
 }

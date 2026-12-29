@@ -47,7 +47,7 @@ export const Results = ({ shown, results, fold, place }: Props) => (
 
 /** The files that show it: first what was compared, each beside its reference, and then the rest. Whoever recorded it comes last. */
 export function Behind({ shown, result, place }: { shown: Shown; result: Seen; place: string }) {
-  const { evidence, compared = [], who, at } = result;
+  const { evidence, compared = [], who, tool, at } = result;
   const beside = new Set(compared.flatMap(({ reference, files }) => [reference, ...files]).map(({ path }) => path));
   const rest = evidence.filter(({ path }) => !beside.has(path));
   return (
@@ -56,7 +56,7 @@ export function Behind({ shown, result, place }: { shown: Shown; result: Seen; p
         <Against key={one.reference.path} shown={shown} {...one} place={`${place}/${one.reference.path}`} />
       ))}
       {rest.length > 0 && <Files files={rest} />}
-      <ByRecorder shown={shown} who={who} at={at} />
+      <ByRecorder shown={shown} {...(who && { who })} {...(tool && { tool })} at={at} />
     </>
   );
 }

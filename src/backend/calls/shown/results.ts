@@ -1,7 +1,7 @@
 /** What validations found, with the files that show it. */
 import type { Now } from '#backend/cache/now.ts';
 import { whoFrom } from '#backend/files/who.ts';
-import type { ListedFile, Result as Saved, Validation } from '#backend/rules/shapes.ts';
+import type { ListedFile, Result as Saved, Tool, Validation } from '#backend/rules/shapes.ts';
 import type { Given } from '#calls/call.ts';
 import type { result } from '#calls/shapes/activity.ts';
 import { shownSmall } from './cover.ts';
@@ -19,6 +19,7 @@ export interface Around {
   readonly now: Now;
   readonly files: Files;
   readonly validations: readonly Validation[];
+  readonly tools: readonly Tool[];
   readonly mentioned: Mentioned;
 }
 
@@ -51,8 +52,8 @@ function fileOf(
 
 /** `about` are the files that it could be about. */
 export function resultOf(saved: Saved, about: readonly ListedFile[], around: Around): Result {
-  const { now, files, validations, mentioned } = around;
-  const { at, validation, outcome, finding, where, file, who, evidence = [], data } = saved;
+  const { now, files, validations, tools, mentioned } = around;
+  const { at, validation, outcome, finding, where, file, who, tool, evidence = [], data } = saved;
   const compared = comparedIn(evidence, about, files);
   return {
     at,
@@ -63,6 +64,9 @@ export function resultOf(saved: Saved, about: readonly ListedFile[], around: Aro
     ...(where !== undefined && { where }),
     ...(file !== undefined && { file: fileOf(file, saved, about, around) }),
     ...(who && { who: whoIn(now, whoFrom(who), mentioned) }),
+    ...(tool && {
+      tool: { name: tools.find(({ id }) => id === tool.id)?.name ?? tool.id, version: tool.version },
+    }),
     evidence: evidence.map((one) => files.show(one, { isProof: true })),
     ...(compared.length > 0 && { compared }),
     ...(data && { data: jsonOf(data) }),

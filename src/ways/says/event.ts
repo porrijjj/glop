@@ -8,8 +8,10 @@ type Event = Given<typeof event>;
 type Result = Given<typeof result>;
 
 /** What a validation found, where, when, and who says so when that is known. */
-export function resultLine({ name, outcome, finding, where, file, who, at }: Result, words: Words): string {
-  const about = [where ?? [], file ? fileIn(file) : [], who ? `by ${words.who(who)}` : [], dayOf(at)];
+export function resultLine({ name, outcome, finding, where, file, who, tool, at }: Result, words: Words): string {
+  const by = who ? [`by ${words.who(who)}`] : [];
+  const said = tool ? [`by ${tool.name} ${tool.version}`, ...by.map((one) => `run ${one}`)] : by;
+  const about = [where ?? [], file ? fileIn(file) : [], ...said, dayOf(at)];
   return `${name}, ${outcome} (${about.flat().join(', ')}): ${finding}`;
 }
 

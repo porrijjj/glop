@@ -5,7 +5,7 @@ import type { Around } from './around.ts';
 import { leftOutText, recordText } from './changed.ts';
 import { shortOf } from './cut.ts';
 import { nameOf, stepLines } from './steps.ts';
-import { Words } from './words.ts';
+import { inside, Words } from './words.ts';
 
 type Shown = Given<(typeof calls.result)['gives']>;
 type Step = NonNullable<Shown['workflow']>['steps'][number];
@@ -68,3 +68,32 @@ export const resultText = (
     const name = step?.validations.find(({ id }) => id === validation)?.name ?? validation;
     return `${name}, ${outcome}${shown.isNew ? '' : ' (unchanged)'}`;
   });
+
+/** What each tool found, or why that is no result, and then where the step stands. */
+export function validateText(
+  shown: Shown,
+  around: Around,
+  ran: readonly {
+    readonly name: string;
+    readonly results: readonly {
+      readonly file?: string | undefined;
+      readonly outcome: string;
+      readonly finding: string;
+    }[];
+    readonly why?: string;
+  }[],
+): string[] {
+  const lines = ran.flatMap(({ name, results, why }) => [
+    ...(why === undefined ? [] : [`${name}: no result`, ...inside(why)]),
+    ...results.flatMap(({ file, outcome, finding }) => {
+      const [line = '', ...more] = finding.split('\n');
+      return [
+        `${name}, ${outcome}${file === undefined ? '' : ` (${file})`}: ${line}`,
+        ...more.flatMap((one) => inside(one)),
+      ];
+    }),
+  ]);
+  const said = ran.length === 0 ? 'every automatic validation already has a result' : 'validated';
+  const [first = '', ...others] = told(shown, around, () => said);
+  return [first, ...lines, ...others];
+}

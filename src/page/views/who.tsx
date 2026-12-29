@@ -1,5 +1,5 @@
 /** Whoever did something, the same wherever that is named. */
-import type { Review, Who } from '#calls/shapes/activity.ts';
+import type { Result, Review, Who } from '#calls/shapes/activity.ts';
 import { QuietLine } from '#page/pieces/facts.tsx';
 import { RecordName } from '#page/pieces/record-name.tsx';
 import { nameOf, type Shown } from './facts.tsx';
@@ -27,12 +27,19 @@ export const ByReviewer = ({ shown, who, userType }: ReviewerProps) => (
   </div>
 );
 
-/** Whoever recorded a result, when that is known, and when they did. */
-export const ByRecorder = ({ shown, who, at }: { shown: Shown; who: Who | undefined; at: string }) => (
-  <div className="text-1">
-    <QuietLine facts={who ? [{ id: 'who', value: <ByWhom shown={shown} who={who} /> }] : []} at={at} note={who?.note} />
-  </div>
-);
+/** Whoever recorded a result, when that is known, and when they did. What a tool decided says which one before whoever ran it. */
+export function ByRecorder({ shown, who, tool, at }: { shown: Shown } & Pick<Result, 'who' | 'tool' | 'at'>) {
+  const name = who && <ByWhom shown={shown} who={who} />;
+  const facts = [
+    ...(tool ? [{ id: 'tool', value: `Decided by ${tool.name} ${tool.version}` }] : []),
+    ...(name ? [{ id: 'who', value: tool ? <>Run by {name}</> : name }] : []),
+  ];
+  return (
+    <div className="text-1">
+      <QuietLine facts={facts} at={at} note={who?.note} />
+    </div>
+  );
+}
 
 /** What else is known about them, in the order of the properties, and how it was sent. */
 export const moreAbout = ({ byId }: Shown, { info, note }: Who) => ({

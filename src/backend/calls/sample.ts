@@ -1,6 +1,7 @@
 /** A small made-up project with everything there is to ask about it, for tests. */
 import type { Finds } from '#backend/cache/from.ts';
 import { EXTENSION, installed, INSTALLED } from '#backend/cache/sample-extension.ts';
+import { broughtBy } from '#backend/extensions/brought.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import { remove } from '#backend/files/sample.ts';
@@ -15,10 +16,17 @@ export { linkTo, newProject, put, putProject, remove } from '#backend/files/samp
 export { shut } from '#backend/files/sample-shut.ts';
 
 /** The one that brings the asset types, in a folder of its own and with files that its validation shows. */
-export const extensionAt = (folder: string, files: string[]): InstalledExtension => {
-  const validations = EXTENSION.validations.map((one) => Object.assign({}, one, { files }));
-  return { ...installed({ validations }), folder };
-};
+export const extensionAt = (folder: string, files: string[]): InstalledExtension =>
+  extensionWith(folder, { validations: EXTENSION.validations.map((one) => Object.assign({}, one, { files })) });
+
+/** The same with something else in it. */
+const extensionWith = (folder: string, other: object): InstalledExtension => ({ ...installed(other), folder });
+
+/** A computer that has only this extension, for `bakery`. */
+export function findsWith(folder: string, other: object): Finds {
+  const extensions = [extensionWith(folder, other)];
+  return () => ({ ...INSTALLED(), ...broughtBy(extensions, []), extensions });
+}
 
 /** The events in an answer about activity. */
 export const eventsIn = ({ lines }: { readonly lines: readonly object[] }) =>

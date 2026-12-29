@@ -125,6 +125,8 @@ export const result = z.object({
   file: z.object({ path, name: z.string(), state: since.exactOptional() }).exactOptional(),
   /** Whoever recorded it, when that is known, and when they did. */
   who: who.exactOptional(),
+  /** What decided it, when `who` only ran it. */
+  tool: z.object({ name: z.string(), version: z.string() }).exactOptional(),
   at: moment,
   evidence: z.array(file),
   /** Each reference once, with the files that are compared with it. */

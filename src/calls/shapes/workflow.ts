@@ -13,6 +13,8 @@ export const validation = z.object({
   method: z.enum(['automatic', 'assisted', 'manual']),
   /** The tools for that. Those of a manual one only help. */
   tools: z.array(z.object({ id: toolId, name: z.string() })),
+  /** Whether Glopper gets the answer from its tool. Otherwise somebody says what it is. */
+  runs: z.literal(true).exactOptional(),
   required: z.boolean(),
   /** A result counts only with a saved file. */
   evidence: z.boolean(),

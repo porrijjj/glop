@@ -4,7 +4,7 @@ import { withoutLinks } from '#backend/rules/files.ts';
 import type { GivenFor } from '#backend/rules/given.ts';
 import { idsOf } from '#backend/rules/lists.ts';
 import type { StatusOfStep } from '#backend/rules/progress.ts';
-import type { FileOfStep } from '#backend/rules/shapes.ts';
+import type { FileOfStep, Result } from '#backend/rules/shapes.ts';
 import type { StepWorkflow } from '#backend/rules/step.ts';
 import { looksAtStep, resultsFor, validationsFor } from '#backend/rules/validations.ts';
 import type { StepHere } from './step-called.ts';
@@ -23,10 +23,17 @@ export function filesNow({ step }: StepWorkflow): Pick<Moved, 'files' | 'support
   return { ...(files.length > 0 && { files }), ...(supporting.length > 0 && { supporting }) };
 }
 
+/** Its files, and those of all that it is built on. */
+export const aboutNow = ({ given: { files, earlier = {} } }: StepWorkflow): Result['about'] => ({
+  files,
+  ...(Object.keys(earlier).length > 0 && { earlier }),
+});
+
 /** Only Done is also about what the record says, since only that can be no longer so. */
-export function givenFor({ given: { files, earlier = {}, values = {} } }: StepWorkflow, to: StatusOfStep): GivenFor {
-  return { files, ...(Object.keys(earlier).length > 0 && { earlier }), ...(to === 'done' && { values }) };
-}
+export const givenFor = (found: StepWorkflow, to: StatusOfStep): GivenFor => ({
+  ...aboutNow(found),
+  ...(to === 'done' && { values: found.given.values ?? {} }),
+});
 
 /** What the rules of now ask for to set Done. A stage without a review requires no validation. */
 export function rulesFor({ type, work, step }: StepHere, isReview: boolean): Pick<Moved, 'required' | 'looks_at'> {

@@ -98,3 +98,29 @@ export const result = call({
   fromTerminal: validating(anyPath),
   gives,
 });
+
+/** What a tool decided that Glopper ran itself. Nobody else can say that, so it is in no list and nothing outside can ask for it. */
+export const decide = call({
+  kind: 'change',
+  help: 'Save what a tool decided',
+  takes: z.strictObject({
+    ...inProject,
+    name: record,
+    ...atStep,
+    ...signed,
+    /** The one the tool looked at. */
+    revision: z.string(),
+    validation: z.string(),
+    tool: z.object({ id: z.string(), version: z.string() }),
+    results: z.array(
+      z.object({
+        file: z.string().optional(),
+        outcome: z.enum(['pass', 'fail']),
+        finding: z.string(),
+        /** Where the files lie that the tool made. */
+        evidence: z.array(z.string()),
+      }),
+    ),
+  }),
+  gives,
+});
