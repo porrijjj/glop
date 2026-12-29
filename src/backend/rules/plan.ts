@@ -13,6 +13,8 @@ export interface Plan {
   readonly steps: ReadonlyMap<string, Step>;
   /** The steps each one waits for. */
   readonly waits: Graph;
+  /** Every step that each one is built on, also through others. Those of the parts beside its own are left out. */
+  readonly below: Graph;
   /** The step each one goes on from: the same section's previous planned stage. If it has none, the previous one of what it is inside. */
   readonly previous: ReadonlyMap<string, string>;
   /** Every step after all that it waits for. */
@@ -141,6 +143,29 @@ export function around(work: StagedWork, part: string | undefined): (string | un
   return [part, ...around(work, work.parts?.find((one) => one.id === part)?.parent)];
 }
 
+/**
+ * What each step is built on. The whole record waits for its parts, and a part for the whole record, but whoever makes that
+ * part only looks at the whole and not at the other parts in it. So a part doesn't take those along from what it is inside.
+ */
+function belowOf(steps: Steps, work: StagedWork, { waits, order }: Pick<Plan, 'waits' | 'order'>): Graph {
+  const below = new Map<string, readonly string[]>();
+  const sectionsOf = (key: string) => around(work, steps.get(key)?.part);
+  for (const key of order) {
+    const own = sectionsOf(key);
+    const [part] = own;
+    const isBeside = (other: string) => !own.includes(steps.get(other)?.part) && !sectionsOf(other).includes(part);
+    const through = (next: string) => {
+      const outer = steps.get(next)?.part;
+      const all = below.get(next) ?? [];
+      if (outer === part || !own.includes(outer)) return all;
+      return all.filter((other) => !sectionsOf(other).includes(outer) || !isBeside(other));
+    };
+    const next = waits.get(key) ?? [];
+    below.set(key, [...new Set([...next, ...next.flatMap(through)])]);
+  }
+  return below;
+}
+
 /** Refuses a record whose parts or steps can't be planned like this, and names what is wrong with those steps besides. */
 export function planOf(type: StagedType, work: StagedWork, besides: readonly string[] = []): Plan {
   refuse(partProblems(work));
@@ -156,15 +181,5 @@ export function planOf(type: StagedType, work: StagedWork, besides: readonly str
   // In the order they would be done, so the first one comes again at the end
   const [loop] = loops.map((names) => [...names, ...names.slice(0, 1)].toReversed());
   refuse(loop ? [`Circular step dependency: ${loop.join(' -> ')}`] : []);
-  return { steps, waits, previous, order };
-}
-
-/** Every step that each one is built on, also through others. */
-export function belowOf({ waits, order }: Pick<Plan, 'waits' | 'order'>): ReadonlyMap<string, readonly string[]> {
-  const below = new Map<string, readonly string[]>();
-  for (const key of order) {
-    const next = waits.get(key) ?? [];
-    below.set(key, [...new Set([...next, ...next.flatMap((other) => below.get(other) ?? [])])]);
-  }
-  return below;
+  return { steps, waits, below: belowOf(steps, work, { waits, order }), previous, order };
 }

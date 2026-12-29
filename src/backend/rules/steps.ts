@@ -4,7 +4,7 @@ import { stagedProblems } from './check.ts';
 import { fingerprintOf } from './fingerprint.ts';
 import type { GivenFor } from './given.ts';
 import { refuse } from './invalid.ts';
-import { belowOf, contentProblems, type Plan, planOf, withMissing } from './plan.ts';
+import { contentProblems, type Plan, planOf, withMissing } from './plan.ts';
 import type { StagedType, StagedWork } from './shapes.ts';
 import { hasAny, standing, type StepWorkflow } from './step.ts';
 import type { User } from './team.ts';
@@ -56,11 +56,10 @@ function givensIn({ type, work }: Planned, own: Plan, whole: Plan, hasBegun: (ke
   const prints = new Map(
     Array.from(whole.steps).flatMap(([key, step]) => (hasAny(step) ? [[key, fingerprintOf(step)] as const] : [])),
   );
-  const [below, belowAll] = [belowOf(own), belowOf(whole)];
   const values = valuesFor(type, work);
   return new Map(
     Array.from(whole.steps.keys(), (key): [string, GivenFor] => {
-      const built = ((hasBegun(key) ? below : belowAll).get(key) ?? []).flatMap((other) => {
+      const built = ((hasBegun(key) ? own : whole).below.get(key) ?? []).flatMap((other) => {
         const print = prints.get(other);
         return print === undefined ? [] : [[other, print] as const];
       });

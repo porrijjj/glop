@@ -4,7 +4,7 @@ import { Refused } from '#backend/cache/refused.ts';
 import { notDownloaded } from '#backend/files/pointer.ts';
 import { listedBy, withoutLinks } from '#backend/rules/files.ts';
 import { licenseCopies } from '#backend/rules/info.ts';
-import { belowOf, keyOf, planOf } from '#backend/rules/plan.ts';
+import { keyOf, planOf } from '#backend/rules/plan.ts';
 import type { ListedFile } from '#backend/rules/shapes.ts';
 import type { StepWorkflow } from '#backend/rules/step.ts';
 import { notFit } from './checked.ts';
@@ -17,7 +17,7 @@ export function fixedBefore(own: StagedHere, stage: string): Map<string, StepWor
   const stages = type.stages.map(({ id }) => id);
   const before = new Set(stages.slice(0, stages.indexOf(stage)));
   const steps = planned(own);
-  const below = belowOf(planOf(type, work));
+  const { below } = planOf(type, work);
   const called = (key: string) => {
     const step = steps.get(key);
     return titleOf(own, step ?? { stage: key });
