@@ -90,20 +90,26 @@ const mayImport = {
   // It shows all pieces and every name in the stylesheet
   'extensions/look-dev/page': ['#page/for-pieces.ts', '#page/style.css?raw', 'react'],
   'example/extensions/*/page': ['glopper/page', 'react'],
+  // The window stands still for as long as its process waits, so whatever here touches the disk or Glopper gives a promise
   'src/app': [
-    '#backend/calls/**',
     '#calls/app.ts',
     '#page/style.css?raw',
     '#scripts/home.ts',
     '#scripts/made.ts',
     '#scripts/named-colors.ts',
-    '#ways/**',
+    '#ways/for-app.ts',
     'electron',
     'electron-updater',
-    'node:*',
-    'node:*/*',
+    'node:crypto', // which only counts, and opens nothing
+    'node:fs/promises',
+    'node:path',
+    'node:stream/promises',
+    'node:timers/promises',
+    'node:util',
     'zod',
   ],
+  // Drives the packed app from outside
+  'src/app/testing': ['#ways/for-app.ts', 'node:*', 'node:*/*', 'zod'],
   scripts: [
     '#.oxfmtrc.json',
     '#package.json',
@@ -171,7 +177,7 @@ const OUTSIDE = ['fetch', 'WebSocket', 'EventSource', 'XMLHttpRequest', 'localSt
 const inTests = (folder: string) =>
   folder.startsWith('src/page/')
     ? ['vitest', 'node:*', 'react-dom', 'react-dom/client', '#page/testing/*']
-    : ['vitest'];
+    : ['vitest', ...(folder === 'src/app' ? ['node:*'] : [])];
 
 export default defineConfig({
   plugins: ['typescript', 'import', 'unicorn', 'oxc', 'vitest', 'promise', 'react', 'jsx-a11y'],

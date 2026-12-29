@@ -1,8 +1,9 @@
 /** What Settings and every page ask about this computer. */
 import { isBuiltIn, librariesOn } from '#backend/files/libraries.ts';
+import { themeOn } from '#backend/files/settings.ts';
 import { VERSION } from '#backend/files/version.ts';
 import { youOn } from '#backend/files/you.ts';
-import { chosenOn } from './at-hand.ts';
+import { atHand } from './at-hand.ts';
 import type { Does } from './does.ts';
 import { librariesFor, newLibrary, shownLibrary } from './libraries.ts';
 import { faces, people, shownYou } from './people.ts';
@@ -11,14 +12,18 @@ import { updatesFor } from './updates.ts';
 
 type Asks = Does<'ask'>;
 
-const projects: Asks['projects'] = (here) =>
-  Promise.resolve(here.whyLost()).then((why) => ({
+const projects: Asks['projects'] = async (here) => {
+  const theme = await themeOn(here.home);
+  const why = here.whyLost();
+  return {
     you: shownYou(youOn(here.home)),
     projects: here.all(),
-    ...chosenOn(here.home),
+    theme,
+    emoji: atHand(here.home),
     version: VERSION,
     notices: why === undefined ? [] : [why],
-  }));
+  };
+};
 
 const updates: Asks['updates'] = async (here, options) => {
   const { updates: all, why } = await updatesFor(here, here.installed.extensions, options);

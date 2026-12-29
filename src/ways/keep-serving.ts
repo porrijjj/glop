@@ -82,6 +82,24 @@ class Waiters {
   }
 }
 
+/** The projects that are still there, the one that was open last first. */
+const thereIn = (here: Here) => here.ids.filter((id) => isProject(here.folder(id)));
+
+/**
+ * The address for whoever was at this one before, or none when there is no project. It can only lead to one that somebody opened
+ * on this computer already. In one that is gone nobody can go on, so then it is only the last one.
+ */
+function lastAt(here: Here, at: string): Promise<string> | undefined {
+  const { searchParams, hash = '' } = URL.parse(at, 'http://localhost') ?? {};
+  const all = thereIn(here);
+  const was = all.find((id) => id === searchParams?.get('project'));
+  const id = was ?? all[0];
+  return id === undefined ? undefined : addressOf(here, here.folder(id), was === undefined ? '' : hash);
+}
+
+const addressOf = async (here: Here, folder: string, at: string) =>
+  `/?project=${encodeURIComponent(await here.remember(folder))}${at}`;
+
 /** Gives none when another one runs already. `over` resolves once it has ended. */
 export async function keepServing({ home, finds, page, outside = website, rest = REST }: Options) {
   keepLog();
@@ -92,14 +110,14 @@ export async function keepServing({ home, finds, page, outside = website, rest =
   const does: Does = {
     open: async ({ folder, at = '' }, glopper) => {
       clearTimeout(leaving);
-      if (folder === undefined) return { address: glopper.open() };
+      if (folder === undefined) return { address: glopper.open(await lastAt(here, at)) };
       if (!isProject(folder)) return { refused: `No Glopper project found in ${folder}` };
-      return { address: glopper.open(`/?project=${encodeURIComponent(await here.remember(folder))}${at}`) };
+      return { address: glopper.open(await addressOf(here, folder, at)) };
     },
     find: async ({ at = '' }) => ({ file: await fileFor(here, at) }),
     known: async ({ folder = '' }) => ({ known: await here.known(folder) }),
     choose: ({ folder }) => {
-      if (folder === undefined) return {};
+      if (folder === undefined) return { folder: thereIn(here).map((id) => here.folder(id))[0] };
       const id = fresh();
       here.choose({ id, folder });
       return { id };

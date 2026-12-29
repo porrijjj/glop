@@ -13,8 +13,8 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterEach, expect, test } from 'vitest';
-import { command, crash, endAll, node, program, sayVersion, start, updates } from './driven.ts';
-import { feed, FROM, LAST, OFFLINE, tryFull } from './feed.ts';
+import { command, crash, endAll, node, program, sayVersion, start, updates } from './testing/driven.ts';
+import { feed, FROM, LAST, OFFLINE, tryFull } from './testing/feed.ts';
 
 const home = mkdtempSync(join(tmpdir(), 'glopper-'));
 /** What the page is asked for: the link to a task, and where somebody writes a comment. */

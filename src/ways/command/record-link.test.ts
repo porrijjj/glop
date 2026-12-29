@@ -23,7 +23,7 @@ const run = async (...argv: string[]) => {
     tell: () => {},
     get: () => Promise.reject(new Error('Nothing here needs the internet')),
     run: () => Promise.reject(new Error('Nothing here starts a program')),
-    programs: { page: '', start: () => {}, browse: () => Promise.resolve(false) },
+    programs: { page: '', start: () => Promise.resolve(), browse: () => Promise.resolve(false) },
     guides: '',
     own: [],
   };

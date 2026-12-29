@@ -18,8 +18,8 @@ await start({
   page,
   guides: join(import.meta.dirname, '../docs/guides'),
   own: existsSync(built) ? built : OWN, // a browser can only run the built ones
-  start: () => {
+  start: async () => {
     if (!existsSync(join(page, 'index.html'))) throw new Refused('The page is not built yet, so run npm run build');
-    startServing(home);
+    await startServing(home);
   },
 });

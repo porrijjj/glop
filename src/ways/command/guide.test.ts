@@ -21,7 +21,7 @@ afterEach(() => {
 
 const nothing = () => Promise.reject(new Error('Nothing here needs that'));
 const run = async (...argv: string[]) => {
-  const programs = { page: '', start: () => {}, browse: () => Promise.resolve(false) };
+  const programs = { page: '', start: () => Promise.resolve(), browse: () => Promise.resolve(false) };
   const terminal = {
     home,
     folder: home,

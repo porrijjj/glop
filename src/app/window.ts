@@ -5,6 +5,7 @@ import { APP, commit } from '#scripts/made.ts';
 import { PAGE } from './colors.ts';
 import { setMenu } from './menu.ts';
 import { letMove } from './moves.ts';
+import type { Keeper } from './keeping.ts';
 import { isOurs } from './ours.ts';
 import { keepTheme } from './theme.ts';
 import { BAR, keepBar } from './title-bar.ts';
@@ -13,7 +14,8 @@ import { BAR, keepBar } from './title-bar.ts';
 async function openOutside(home: string, address: string): Promise<void> {
   const { protocol } = new URL(address);
   // Any other could start a program
-  if (!isOurs(home, address) && (protocol === 'https:' || protocol === 'http:')) await shell.openExternal(address);
+  if (protocol !== 'https:' && protocol !== 'http:') return;
+  if (!(await isOurs(home, address))) await shell.openExternal(address);
 }
 
 /** A page that crashes again within this long would only go on doing so. */
@@ -29,9 +31,10 @@ function keepUp({ webContents: page }: BrowserWindow): void {
   });
 }
 
-export function makeWindow(home: string): BrowserWindow {
+/** Everything has the theme of the system until `nativeTheme` has another one, so that comes before this. */
+export function makeWindow(home: string, glopper: Keeper): BrowserWindow {
   setMenu();
-  keepTheme(home); // before anything has a color
+  void keepTheme(home);
   // By this Windows knows that it belongs to the shortcuts of the installer
   if (commit !== undefined) app.setAppUserModelId(APP);
   const window = new BrowserWindow({
@@ -65,15 +68,15 @@ export function makeWindow(home: string): BrowserWindow {
     return { action: 'deny' };
   });
   page.on('will-navigate', (event) => {
-    if (isOurs(home, event.url) && new URL(event.url).pathname === '/') return;
+    if (glopper.isAt(event.url) && new URL(event.url).pathname === '/') return;
     event.preventDefault();
     void openOutside(home, event.url);
   });
   // The page only ever asks to fill the screen, and to copy after a click. Without one it would be asked for reading what
   // somebody copied elsewhere, which it never may.
   page.session.setPermissionRequestHandler((_, permission, answer, { requestingUrl, isMainFrame }) => {
-    const copies = permission === 'clipboard-sanitized-write' && isMainFrame && isOurs(home, requestingUrl);
-    answer(permission === 'fullscreen' || copies);
+    if (permission === 'clipboard-sanitized-write' && isMainFrame) void isOurs(home, requestingUrl).then(answer);
+    else answer(permission === 'fullscreen');
   });
   page.session.setPermissionCheckHandler((_, permission) => permission === 'fullscreen');
   return window;

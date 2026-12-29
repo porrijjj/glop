@@ -20,10 +20,10 @@ const serving = new AtHome('serve.json', saved(1, format));
 
 const fresh = (): Serving => ({ port: randomInt(...PORTS), secret: randomBytes(32).toString('base64url') });
 
-/** Where one could be right now. None when none ever was, or nobody can read it. */
-export const servedOn = (home: string): Serving | undefined => serving.tried(home).saved;
+/** Where one could be right now. None when none ever was. */
+export const servedOn = (home: string): Promise<Serving | undefined> => serving.readAside(home);
 
-/** The same for everybody who asks. */
+/** Where the one that starts has to be. Only that one decides it, so whoever looks for it waits until it has. */
 export const servingOn = (home: string): Serving =>
   serving.read(home) ?? serving.change(home, (before) => before ?? fresh());
 
