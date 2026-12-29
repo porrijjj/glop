@@ -56,6 +56,7 @@ export * from './pieces/notice.tsx';
 export * from './pieces/one-plays.ts';
 export * from './pieces/panel.tsx';
 export * from './pieces/pill.tsx';
+export * from './pieces/place-row.tsx';
 export * from './pieces/play-button.tsx';
 export * from './pieces/pointed.ts';
 export * from './pieces/progress.tsx';

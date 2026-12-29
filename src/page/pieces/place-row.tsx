@@ -1,10 +1,10 @@
-/** A row of a menu at the top of the page. */
+/** A row of a menu that leads somewhere, as at the top of the page. */
 import type { MouseEvent } from 'react';
-import { Icon } from '#page/pieces/icon.tsx';
-import type { IconName } from '#page/pieces/icons.ts';
-import { Press, usePress, type Does } from '#page/pieces/press.tsx';
+import { Icon } from './icon.tsx';
+import type { IconName } from './icons.ts';
+import { Press, usePress, type Does } from './press.tsx';
 
-const ROW = 'flex min-h-control-2 items-center gap-2 rounded-2 px-2 py-1';
+const ROW = 'ring-at-end flex min-h-control-2 items-center gap-2 rounded-2 px-2 py-1';
 
 interface Props {
   name: string;
@@ -17,11 +17,13 @@ interface Props {
   isOpen?: boolean;
   /** What to do instead of following the link, unless somebody opens it beside this page. */
   onGo?: Does | undefined;
+  /** What it does is on its way, also when something else than a press began it. */
+  going?: boolean;
 }
 
 /** One place to go to. It is a link, so it can also open beside this page. */
-export function PlaceRow({ name, icon, under, href, isOpen = false, onGo }: Props) {
-  const { press, looks } = usePress(onGo);
+export function PlaceRow({ name, icon, under, href, isOpen = false, onGo, going }: Props) {
+  const { press, looks } = usePress(onGo, going);
   const words = (
     <>
       {icon !== undefined && <Icon name={icon} />}

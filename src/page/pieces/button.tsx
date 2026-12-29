@@ -77,7 +77,7 @@ export function Button({
       aria-label={alone ? label : undefined}
       aria-pressed={on}
       aria-haspopup={opens?.kind}
-      popoverTarget={opens?.id}
+      popoverTarget={going ? undefined : opens?.id}
       disabled={off}
       data-first={first || undefined}
       onClick={onClick}

@@ -2,7 +2,7 @@
 import { addressOf } from '#page/data/address.ts';
 import { useOpening, useProjects } from '#page/data/projects.ts';
 import { Button } from '#page/pieces/button.tsx';
-import { DoesRow, PlaceRow } from './place-row.tsx';
+import { DoesRow, PlaceRow } from '#page/pieces/place-row.tsx';
 
 type Opening = ReturnType<typeof useOpening>;
 
