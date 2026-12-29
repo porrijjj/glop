@@ -25,7 +25,7 @@ export function Details({ known, place, toOrigin, at }: Props) {
   const { sections } = shown.byId.setup;
   // What belongs to it can also be in one of its tabs, which isn't here
   const full = known.sections.filter(({ id, count }) => count > 0 && sections.some((one) => one.id === id));
-  const { areHere, onHere } = useAllHere(full.map(({ id }) => id));
+  const { areHere, isDrawn, onHere } = useAllHere(full.map(({ id }) => id));
   const given = { record: row, files, shown, known, toOrigin };
   // One with nothing in it isn't there
   const all = sections.flatMap((section) => {
@@ -35,12 +35,12 @@ export function Details({ known, place, toOrigin, at }: Props) {
         ? { id, title, holds: <DrawnSection {...{ section, given }} place={`${place}/${id}`} /> }
         : [];
     if (!hasList(shown, known, section)) return [];
-    return drawList(listIn(shown, known, { ...section, tab }), { shown, row, place, at, isDrawn: areHere, onHere });
+    return drawList(listIn(shown, known, { ...section, tab }), { shown, row, place, at, isDrawn, onHere });
   });
   return (
     <Room kind="sections">
-      <UntilHere areHere={areHere} place={place} />
-      <div className={areHere ? '' : 'hidden'}>
+      <UntilHere {...{ areHere, isDrawn, place }} />
+      <div className={isDrawn ? '' : 'hidden'}>
         {all.map(({ id, holds, ...section }, i) => (
           <Section key={id} first={i === 0} {...section}>
             {holds}

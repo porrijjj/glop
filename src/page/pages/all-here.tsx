@@ -1,9 +1,13 @@
 import { use, useCallback, useLayoutEffect, useState } from 'react';
+import { useMoment } from '#page/pieces/skeleton.tsx';
 import { Kept } from '#page/views/kept.tsx';
 import { DetailsComing } from './no-answer.tsx';
 import { HereContext } from './popup-size.ts';
 
-/** Whether each of these has been here once, so all of them are drawn together the first time. The popup hears of it. */
+/**
+ * Whether each of these has been here once, so all of them are drawn together the first time. The popup hears of it. When that
+ * takes longer than a moment, each is drawn as soon as it is here.
+ */
 export function useAllHere(ids: readonly string[]) {
   const [here, setHere] = useState<readonly string[]>([]);
   const [were, setWere] = useState(false);
@@ -14,9 +18,20 @@ export function useAllHere(ids: readonly string[]) {
   useLayoutEffect(() => {
     if (areHere) tell?.();
   }, [areHere, tell]);
-  return { areHere, onHere };
+  const isSlow = useMoment(!areHere);
+  return { areHere, isDrawn: areHere || isSlow, onHere };
+}
+
+interface Props {
+  areHere: boolean;
+  isDrawn: boolean;
+  place: string;
 }
 
 /** Goes back to where you were in `place` once all of them are here. */
-export const UntilHere = ({ areHere, place }: { areHere: boolean; place: string }) =>
-  areHere ? <Kept place={place} /> : <DetailsComing />;
+export const UntilHere = ({ areHere, isDrawn, place }: Props) => (
+  <>
+    {areHere && <Kept place={place} />}
+    {!isDrawn && <DetailsComing />}
+  </>
+);

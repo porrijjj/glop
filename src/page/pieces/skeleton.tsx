@@ -9,12 +9,16 @@ import { MOMENT } from './loading.tsx';
 /** When the last one that showed was taken away. One in its place goes on then and doesn't begin anew. */
 const last = { gone: -MOMENT };
 
-/** Whether this has gone on for a moment, so what comes at once shows nothing. */
+/** Whether this has gone on for a moment, so what comes at once shows nothing. A skeleton that comes now doesn't wait for another one. */
 export function useMoment(isOn: boolean): boolean {
   const [isLong, setLong] = useState(false);
   if (!isOn && isLong) setLong(false);
   useEffect(() => {
-    const timer = isOn ? setTimeout(() => setLong(true), MOMENT) : undefined;
+    const end = () => {
+      last.gone = performance.now();
+      setLong(true);
+    };
+    const timer = isOn ? setTimeout(end, MOMENT) : undefined;
     return () => clearTimeout(timer);
   }, [isOn]);
   return isLong;
