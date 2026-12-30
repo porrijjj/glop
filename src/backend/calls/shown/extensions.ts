@@ -2,8 +2,8 @@
 import { NO_ADDRESS } from '#backend/cache/wanted.ts';
 import { list } from '#backend/extensions/installed.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
-import { extensionsIn, nameIn } from '#backend/files/in-any.ts';
 import { repoIn } from '#backend/files/repo.ts';
+import { aboutOf } from '#backend/storage/single.ts';
 import type { Does } from '#backend/calls/does.ts';
 import { ownIn } from '#backend/calls/from-repo.ts';
 import type { Here } from '#backend/calls/here.ts';
@@ -31,10 +31,14 @@ const saidBy = ({ name, version, about }: InstalledExtension) => ({
 });
 
 /** Gives the names of the other projects on this computer that use an extension. */
-function usedIn(here: Here, open: string | undefined) {
-  const all = here.ids
-    .filter((id) => id !== open)
-    .map((id) => ({ name: nameIn(here.folder(id)) ?? id, uses: extensionsIn(here.folder(id)) }));
+async function usedIn(here: Here, open: string | undefined) {
+  const others = here.ids.filter((id) => id !== open);
+  const all = await Promise.all(
+    others.map(async (id) => {
+      const { name = id, extensions } = await aboutOf(here.folder(id));
+      return { name, uses: extensions };
+    }),
+  );
   return (extension: string) => [...new Set(all.flatMap(({ name, uses }) => (uses.includes(extension) ? [name] : [])))];
 }
 
@@ -42,8 +46,8 @@ export const installed: Asks['installed'] = async (here, { project }) => {
   const all = here.installed;
   const { needed, missing } = project === undefined ? { needed: [], missing: [] } : await extensionsFor(here, project);
   const folder = project === undefined ? undefined : here.folder(project);
-  const wrong = wrongAround(here.home, ownIn(here), { installed: all, project: folder });
-  const others = usedIn(here, project);
+  const wrong = await wrongAround(here.home, ownIn(here), { installed: all, project: folder });
+  const others = await usedIn(here, project);
   const inProject = (id: string) => {
     const lacking = missing.find((one) => one.id === id);
     const its = needed.find((one) => one.id === id);

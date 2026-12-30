@@ -1,9 +1,9 @@
 /** Which projects there are on this computer, and where. */
-import { nameIn, whyOtherIn } from '#backend/files/in-any.ts';
 import { know, knownOn, listedOn } from '#backend/files/known.ts';
 import { isProject } from '#backend/files/around.ts';
 import { realPath } from '#backend/files/real-path.ts';
 import { toUse } from '#backend/rules/lists.ts';
+import { aboutOf } from '#backend/storage/single.ts';
 import { Refused } from './refusal.ts';
 
 export interface Folder {
@@ -83,16 +83,16 @@ export class Folders {
     return this.ids.find((id) => this.#all.get(id) === own);
   }
 
-  all(): Told[] {
-    return Array.from(this.#all, ([id, folder]) => ({
-      id,
-      folder,
-      name: nameIn(folder) ?? id,
-      isMissing: !isProject(folder),
-    }));
-  }
+  all = (): Promise<Told[]> =>
+    Promise.all(
+      Array.from(this.#all, async ([id, folder]) => {
+        const { name = id } = await aboutOf(folder);
+        return { id, folder, name, isMissing: !isProject(folder) };
+      }),
+    );
 
-  whyOther = (id: string): string | undefined => whyOtherIn(this.of(id));
+  /** Why this Glopper can't use it. */
+  whyOther = async (id: string): Promise<string | undefined> => (await aboutOf(this.of(id))).whyOther;
 
   /** Somebody can move or delete one while Glopper runs. */
   refuseMissing(id: string): void {

@@ -125,7 +125,7 @@ export class Kept {
     try {
       this.#lookers.goOn();
       this.#folders.refuseMissing(id);
-      this.#refuseOther(id);
+      await this.#refuseOther(id);
       project ??= this.#open.make(id, folder);
       const open = { project, folder };
       if (this.#isThorough) due.hear(() => this.#lookers.hear(open)); // before the look, so that nothing is missed in between
@@ -172,8 +172,8 @@ export class Kept {
   }
 
   /** One that another Glopper saved is closed as well when it was open, so that nothing is written there any more. */
-  #refuseOther(id: string): void {
-    const why = this.#folders.whyOther(id);
+  async #refuseOther(id: string): Promise<void> {
+    const why = await this.#folders.whyOther(id);
     if (why === undefined) return;
     this.#letGo(id);
     throw new Refused(why);
@@ -230,7 +230,7 @@ export class Kept {
     if (!project || !this.#isThorough || this.#failed.has(id)) return false;
     try {
       this.#folders.refuseMissing(id);
-      this.#refuseOther(id);
+      await this.#refuseOther(id);
       const [open, due] = [{ project, folder: this.#folders.of(id) }, this.#dueOf(id)];
       due.hear(() => this.#lookers.hear(open));
       const version = await besideGit(open.folder, () => patiently(() => this.#seen.named(open, due)));

@@ -30,8 +30,8 @@ const ALWAYS_HERE = [
 const NOT_MOVED = [
   'src/backend/cache/{content,contents,found}.ts',
   'src/backend/extensions/needing.ts',
-  'src/backend/files/{at-home,change,content,copied,file-at,fingerprints,flushed,folders,git,home,ids,in-any,inside,lock}.ts',
-  'src/backend/files/{needed,needs,own-guides,parts,pointer,save,saving,sizes-aside,team,unsent-files,write}.ts',
+  'src/backend/files/{at-home,change,content,copied,file-at,fingerprints,flushed,folders,git,home,ids,inside,lock}.ts',
+  'src/backend/files/{needed,needs,parts,pointer,save,saving,sizes-aside,team,unsent-files,write}.ts',
   'src/ways/{files,send,unsent}.ts',
 ];
 

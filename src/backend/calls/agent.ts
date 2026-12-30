@@ -1,10 +1,9 @@
 /** Whom somebody works as in a project, and what an agent on the team should follow there. */
 import type { Now } from '#backend/cache/now.ts';
-import { whyOtherIn } from '#backend/files/in-any.ts';
 import type { Problem } from '#backend/files/problems.ts';
-import { teamIn } from '#backend/files/team.ts';
 import { triedYou } from '#backend/files/you.ts';
 import { guidesOf } from '#backend/rules/guided.ts';
+import { aboutOf, teamOf } from '#backend/storage/single.ts';
 import { agentNamed, isCalled, unclear, type User, userNamed } from '#backend/rules/team.ts';
 import { lostUsers, whyLost } from './changes/unread-team.ts';
 import { shownUser, shownYou } from './people.ts';
@@ -32,11 +31,11 @@ interface First {
 }
 
 /** What somebody has to follow in the project in this folder, who works as `by` there if they have said so. */
-export function firstFor(root: string, by: string | undefined, home: string): First {
-  const other = whyOtherIn(root);
+export async function firstFor(root: string, by: string | undefined, home: string): Promise<First> {
+  const { whyOther: other } = await aboutOf(root);
   if (other !== undefined) return { says: `Notice: ${other}` }; // or each file of the team would say it
   if (by === undefined) return {};
-  const { users, lost } = teamIn(root);
+  const { users, lost } = await teamOf(root);
   const team = Array.from(users, ([id, { name, type, about, instructions, properties }]): User => ({
     id,
     name,

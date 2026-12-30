@@ -50,12 +50,17 @@ export interface Bringing extends Brings {
   readonly name?: string;
   /** The whole path of the folder that its files are in. */
   readonly folder: string;
+  /** Reads one of its files, for a project. Gives none when it isn't there. Without this, they are on this computer. */
+  readonly textAt?: (file: string) => Promise<string | undefined>;
   /** Why nobody can use what it brings. */
   readonly why: string | undefined;
 }
 
+const textOf = ({ folder, textAt }: Bringing, file: string): Promise<string | undefined> =>
+  textAt ? textAt(file) : Promise.resolve(hasFile(folder, file) ? guideIn(folder, file) : undefined);
+
 /** Reads one that any of these bring. */
-export function readGuide(all: readonly Bringing[], id: string): Read {
+export async function readGuide(all: readonly Bringing[], id: string): Promise<Read> {
   const from = all.find((one) => one.id === extensionOf(id));
   if (!from) return { why: `Extension ${extensionOf(id)} is not installed` };
   const guide = guidesOf(from).find((one) => one.id === id);
@@ -64,7 +69,7 @@ export function readGuide(all: readonly Bringing[], id: string): Read {
     return { why: from.why ?? none ?? `Extension ${from.name ?? from.id} has no such guide` };
   }
   const { name, file } = guide;
-  if (!hasFile(from.folder, file)) return { why: `Its file ${file} is missing in ${from.folder}` };
-  const text = guideIn(from.folder, file);
-  return { name, text: `${text}\n\nReferenced files are in ${dirname(join(from.folder, file))}` };
+  const text = await textOf(from, file);
+  if (text === undefined) return { why: `Its file ${file} is missing in ${from.folder}` };
+  return { name, text: `${text.trim()}\n\nReferenced files are in ${dirname(join(from.folder, file))}` };
 }

@@ -3,7 +3,7 @@ import { tooEarly } from '#backend/files/clock.ts';
 import { whyOther } from '#backend/files/edition.ts';
 import type { Files, Look, Mark } from '#backend/files/look.ts';
 import * as places from '#backend/files/places.ts';
-import type { Problem } from '#backend/files/problems.ts';
+import { type Problem, unread } from '#backend/files/problems.ts';
 import type { Database, Steps } from './database.ts';
 import type { Fetched } from './fetched.ts';
 import { isSame } from './media.ts';
@@ -91,7 +91,7 @@ export class Texts implements Files {
 
   #fail(place: string, code: string): never {
     this.#failed.add(place);
-    throw Object.assign(new Error(`${place} can't be read (${code})`), { code });
+    throw unread(place, code);
   }
 
   /** Remembers what is in a file, so that nobody reads it again before it changes. */
