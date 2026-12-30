@@ -15,7 +15,9 @@ const PAUSE = 100;
 type Asks = Parameters<typeof tell> extends [unknown, ...infer Rest] ? Rest : never;
 
 const failed = (home: string) =>
-  new Refused(`Could not open the dashboard because Glopper failed to start. See ${join(home, LOG)} for details`);
+  new Refused(
+    `Could not open the dashboard because Glopper failed to start. Try again in a moment. If it still does not start, see ${join(home, LOG)} for details`,
+  );
 
 /** Asks again until it has started. It can have gone to another port. None when it takes too long. */
 export async function onceStarted(home: string, ...asks: Asks): Promise<Answered | undefined> {
@@ -61,14 +63,14 @@ export async function startServing(
   const file = join(home, LOG);
   await mkdir(dirname(file), { recursive: true }); // it isn't there before the first start
   const log = await open(file, 'w');
-  // From the home folder, or nobody could move or delete the one somebody is in
-  const started = spawn(program, [...words, 'serve'], {
-    cwd: home,
-    detached: true,
-    stdio: ['ignore', log.fd, log.fd],
-    windowsHide: true,
-  });
   try {
+    // It can also throw at once, such as while an update holds the program
+    const started = spawn(program, [...words, 'serve'], {
+      cwd: home, // or nobody could move or delete the folder somebody is in
+      detached: true,
+      stdio: ['ignore', log.fd, log.fd],
+      windowsHide: true,
+    });
     await once(started, 'spawn');
     started.unref();
   } catch (error) {
