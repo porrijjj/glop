@@ -1,4 +1,5 @@
 /** The extension of a record as it is on this computer, also while nobody here can use it. */
+import type { InstalledExtension } from '#backend/files/extension.ts';
 import type { ForWork } from '#backend/files/for-work.ts';
 import { type TypesById, stagedTypesOf } from '#backend/rules/staged-type.ts';
 import { typesOf } from '#backend/rules/extension.ts';
@@ -14,6 +15,8 @@ export interface ExtensionHere {
   readonly types: TypesById;
   /** Why nobody can change its records, one sentence each. */
   readonly problems: readonly Sentence[];
+  /** What else is wrong with the extension. */
+  readonly others: readonly Sentence[];
   /** Set while nobody can use its extension: why nobody knows where its records stand. Then it has a name and no rules. */
   readonly unknown?: Sentence;
 }
@@ -22,6 +25,18 @@ const whyFixed =
   ({ name }: Pick<ForWork, 'name'>) =>
   (why: Sentence): Sentence =>
     within(why, (one) => `Cannot change work from ${name} until this is fixed: ${one}`);
+
+/** What is wrong with it that keeps nobody from working, or only from setting some steps to Done. */
+function othersOf({ name, problems, stopping, wrong }: InstalledExtension): string[] {
+  const required = new Set(wrong.filter((one) => one.required).flatMap(({ why }) => why));
+  return problems
+    .filter((one) => !stopping.includes(one))
+    .map((one) =>
+      required.has(one)
+        ? `Some steps from ${name} cannot be set to Done until this is fixed: ${one}`
+        : `${name}: ${one}`,
+    );
+}
 
 export const withoutRules = (id: string, name: string): ForWork => ({
   id,
@@ -37,15 +52,16 @@ const NO_TYPES: TypesById = new Map();
 
 /** One that the project needs. None when it brings no types. */
 function extensionOfWanted({ id, found, why }: WantedHere): ExtensionHere | undefined {
-  const { forWork, name = id, version, problems = [] } = found ?? {};
+  const { forWork, name = id, version } = found ?? {};
   // Without a version nobody could read it, so it can be one with types
   if (!forWork && version !== undefined) return undefined;
-  if (!forWork || why !== undefined) {
+  if (!found || !forWork || why !== undefined) {
     const own = withoutRules(id, name);
     const unknown = `Status is unavailable while extension ${name} cannot be loaded`;
-    return { extension: own, types: NO_TYPES, problems: [whyFixed(own)(why ?? unknown)], unknown };
+    return { extension: own, types: NO_TYPES, problems: [whyFixed(own)(why ?? unknown)], others: [], unknown };
   }
-  return { extension: forWork, types: stagedTypesOf(forWork), problems: problems.map(whyFixed(forWork)) };
+  const problems = found.stopping.map(whyFixed(forWork));
+  return { extension: forWork, types: stagedTypesOf(forWork, found.wrong), problems, others: othersOf(found) };
 }
 
 /** All that a project needs, with the IDs of those that can be used here, and of the others with the reason. */
@@ -63,7 +79,8 @@ export function neededBy(wanted: readonly WantedHere[]) {
   const all = wanted.map((one) => {
     const here = extensionOfWanted(one);
     const { found, why, whyOther, ...needed } = one;
-    const own = here?.problems ?? (why === undefined ? (found?.problems ?? []) : [why]);
+    const without: readonly Sentence[] = why === undefined ? (found?.problems ?? []) : [why];
+    const own = here ? [...here.problems, ...here.others] : without;
     // One that is too old says it already
     const problems = whyOther === undefined || why !== undefined ? own : [...own, whyOther];
     const isOther = whyOther !== undefined;
@@ -85,7 +102,7 @@ export const typesHere =
 
 /** That of a record whose extension the project doesn't even need, or that brings no types. */
 function strange(id: string, unknown: Sentence): ExtensionHere {
-  return { extension: withoutRules(id, id), types: NO_TYPES, problems: [unknown], unknown };
+  return { extension: withoutRules(id, id), types: NO_TYPES, problems: [unknown], others: [], unknown };
 }
 
 /** Finds the extension of a type, whatever a record says there. `why` says why nobody here can use one. */

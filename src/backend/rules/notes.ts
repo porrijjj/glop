@@ -3,7 +3,7 @@ import { type Obstacle, obstaclesTo, type Setting } from './conditions.ts';
 import type { StatusOfStep } from './progress.ts';
 import type { StagedType, StagedWork } from './shapes.ts';
 import { hasFiles, hasReview, type StepWorkflow } from './step.ts';
-import { resultsFor, unsettledIn, type Unsettled, validationsFor } from './validations.ts';
+import { resultsFor, unsettledIn, type Unsettled, validationsFor, whyWrong, wrongAt } from './validations.ts';
 
 /** A step with what the rules go by. */
 export interface Asked {
@@ -19,7 +19,9 @@ export interface Asked {
 export type Setter = Pick<Setting, 'hasNote' | 'isOwnWork' | 'mayReview'>;
 
 const unsettled = ({ type, work, found: { step, results }, overridden = [] }: Asked): Unsettled => {
-  const validations = validationsFor(type, work, step).filter(({ id }) => !overridden.includes(id));
+  const validations = validationsFor(type, work, step).filter(
+    (one) => !overridden.includes(one.id) && whyWrong(type, one) === undefined,
+  );
   return unsettledIn(type, validations, step, resultsFor(validations, results));
 };
 
@@ -34,7 +36,12 @@ export function whyNot(to: StatusOfStep, asked: Asked, setter: Setter): Obstacle
     isLacking: gone.length > 0,
     isLocked: found.isLocked && gone.length === 0,
     isUnchosen: found.unchosen.length > 0,
-    validations: { isLacking: lacking.length > 0, isFailed: failed.length > 0, isOpen: open.length > 0 },
+    validations: {
+      isWrong: wrongAt(type, found.step).length > 0,
+      isLacking: lacking.length > 0,
+      isFailed: failed.length > 0,
+      isOpen: open.length > 0,
+    },
   });
 }
 
@@ -47,6 +54,7 @@ const WORDS: Partial<Record<Obstacle, (asked: Asked) => string[]>> = {
   'has other files': ({ found }) => [
     found.step.made?.locked === undefined ? 'Set it to In review first' : 'Files changed since it was set to In review',
   ],
+  'has a mistake': ({ type, found }) => wrongAt(type, found.step).flatMap((one) => whyWrong(type, one) ?? []),
   'needs results': (asked) =>
     unsettled(asked).lacking.map(({ name, evidence }) => `Needs ${name}${evidence ? ', with evidence' : ''}`),
   'has failed': (asked) => unsettled(asked).failed.map(({ name }) => `${name} failed`),
@@ -72,7 +80,7 @@ export function needsOf(asked: Asked, isFresh = false): string[] {
   const all = new Set([
     ...whyNot(next, asked, SOMEBODY),
     // Whoever makes the files can find that out before they ask for a review
-    ...(next === 'in review' && hasFiles(step) ? (['needs results', 'has failed'] as const) : []),
+    ...(next === 'in review' && hasFiles(step) ? (['has a mistake', 'needs results', 'has failed'] as const) : []),
   ]);
   return [...all]
     .filter((one) => !isFresh || !['needs results', 'has failed', 'is open'].includes(one))

@@ -15,7 +15,7 @@ export interface Named {
   readonly saved: SavedRecord;
 }
 
-/** None of it can be changed while nobody can read it, and nothing of a record with stages while something is wrong with its extension. */
+/** None of it can be changed while nobody can read it, and nothing of a record with stages while its extension can't say what it has to be. */
 function savedIn(now: Now, record: StoredRecord): Named {
   const saved = savedRecord(now, record);
   if (saved && goesThroughStages(saved)) extensionFor(now, saved);

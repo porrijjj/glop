@@ -10,6 +10,8 @@ export type Obstacle =
   | 'has no files'
   | 'lacks files'
   | 'needs a choice'
+  /** Nobody can go by a validation that it requires. */
+  | 'has a mistake'
   /** Nobody set it to In review with the files it has now. */
   | 'is not in review'
   | 'has other files'
@@ -37,7 +39,12 @@ export interface Setting {
   readonly isOwnWork: boolean;
   readonly mayReview: boolean;
   /** What the validations of today come to that are required. An open one that isn't only counts where the type says that it blocks. */
-  readonly validations: { readonly isLacking: boolean; readonly isFailed: boolean; readonly isOpen: boolean };
+  readonly validations: {
+    readonly isWrong: boolean;
+    readonly isLacking: boolean;
+    readonly isFailed: boolean;
+    readonly isOpen: boolean;
+  };
 }
 
 type Rows = readonly (readonly [what: Obstacle, isThere: boolean])[];
@@ -69,6 +76,7 @@ const NEEDS: Readonly<Record<StatusOfStep, (at: Setting) => Rows>> = {
     ...reviewing(at),
     ['has other files', isReviewable(at) && !at.isLocked],
     ['needs a choice', at.isUnchosen],
+    ['has a mistake', at.validations.isWrong],
     ['needs results', at.validations.isLacking],
     ['has failed', at.validations.isFailed],
     ['is open', at.validations.isOpen],

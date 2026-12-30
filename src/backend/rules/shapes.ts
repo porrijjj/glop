@@ -290,6 +290,8 @@ export interface StagedType {
   /** Those that a stage, a validation or a tool names, also for other types. */
   readonly asked: readonly ChoiceProperty[];
   readonly validations: readonly Validation[];
+  /** Those of them that nobody can go by until somebody corrects what `why` says. */
+  readonly wrong: readonly (Validation & { readonly why: readonly string[] })[];
   readonly tools: readonly Tool[];
   readonly approval: Approval;
   readonly file_properties: NonNullable<Extension['file_properties']>;

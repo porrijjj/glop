@@ -9,13 +9,13 @@ const suits = (one: Validation | Tool, work: StagedWork, step: Step) =>
   one.stages.includes(step.stage) && suitsWork(one, work);
 
 /** Those for its stage, whatever the record says. */
-const validationsAt = ({ validations }: StagedType, { stage, part }: Step): Validation[] =>
+const atStep = (validations: readonly Validation[], { stage, part }: Step): Validation[] =>
   validations.filter((one) => one.stages.includes(stage) && one.on.includes(part === undefined ? 'whole' : 'part'));
 
 /** What the rules of today ask the record for a step: what its stage requires, and for a review what decides which validations apply. */
 export function askedAt(type: StagedType, step: Step, isReview: boolean): Asked {
   const required = type.stages.flatMap(({ id, requires = [] }) => (id === step.stage ? requires : []));
-  const filters = isReview ? validationsAt(type, step).flatMap(({ filter }) => asksIn(filter)) : [];
+  const filters = isReview ? atStep(type.validations, step).flatMap(({ filter }) => asksIn(filter)) : [];
   const all = Map.groupBy(filters, ([property]) => property);
   const choices = Array.from(all, ([property, those]): [string, string[] | null] => [
     property,
@@ -26,7 +26,7 @@ export function askedAt(type: StagedType, step: Step, isReview: boolean): Asked 
 }
 
 export const validationsFor = (type: StagedType, work: StagedWork, step: Step): Validation[] =>
-  validationsAt(type, step).filter((one) => suits(one, work, step));
+  atStep(type.validations, step).filter((one) => suits(one, work, step));
 
 /** Whether these are only about the files of a step itself. With none of them nobody can say that. */
 export const looksAtStep = (validations: readonly Validation[]): boolean =>
@@ -51,6 +51,16 @@ export const worst = (results: readonly Result[]): Outcome | undefined =>
 
 export const outcomeOf = ({ id }: Pick<Validation, 'id'>, results: readonly Result[]): Outcome | undefined =>
   worst(results.filter((result) => result.validation === id));
+
+/** What somebody has to correct before a validation can have a result. None for one that is fine. */
+export function whyWrong({ wrong, extension }: StagedType, { id }: Pick<Validation, 'id'>): string | undefined {
+  const why = wrong.find((one) => one.id === id)?.why;
+  return why && `Fix this in ${extension.name} first: ${why.join('; ')}`;
+}
+
+/** The required ones that can be for a step while something is wrong with them. */
+export const wrongAt = ({ wrong }: StagedType, step: Step): Validation[] =>
+  atStep(wrong, step).filter(({ required }) => required);
 
 /** What a reviewer has to deal with first. */
 export interface Unsettled {

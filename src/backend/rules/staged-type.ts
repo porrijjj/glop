@@ -16,7 +16,7 @@ export const recordOf = (extension: string, { id, of }: Pick<TypeOfExtension, 'i
 export const withStages = (types: readonly TypeOfExtension[]): TypeWithStages[] =>
   types.flatMap((type) => (type.stages === undefined ? [] : type));
 
-function gathered(extension: Extension, type: TypeWithStages): StagedType {
+function gathered(extension: Extension, type: TypeWithStages, wrong: StagedType['wrong']): StagedType {
   const { id, name, stages, optional = [], approval } = type;
   const { file_properties = [], data = {} } = extension;
   const fits = ({ types }: { readonly types: readonly string[] }) => types.includes(id);
@@ -31,6 +31,7 @@ function gathered(extension: Extension, type: TypeWithStages): StagedType {
     optional,
     asked: askedIn(extension),
     validations: extension.validations.filter(fits),
+    wrong: wrong.filter(fits),
     tools: extension.tools.filter(fits),
     approval,
     file_properties,
@@ -38,9 +39,11 @@ function gathered(extension: Extension, type: TypeWithStages): StagedType {
   };
 }
 
-/** Everything there is for each type of an extension that goes through stages. */
-export const stagedTypesOf = (extension: Extension): TypesById =>
-  new Map(withStages(extension.types).map((type) => [wholeId(extension.id, type.id), gathered(extension, type)]));
+/** Everything there is for each type of an extension that goes through stages. `wrong` are its validations with a mistake. */
+export const stagedTypesOf = (extension: Extension, wrong: StagedType['wrong'] = []): TypesById =>
+  new Map(
+    withStages(extension.types).map((type) => [wholeId(extension.id, type.id), gathered(extension, type, wrong)]),
+  );
 
 /** The type with this ID. Every record began with one that was there, so when it isn't, its extension changed. */
 export function typeWith(
