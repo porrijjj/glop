@@ -16,6 +16,8 @@ export interface Toolbox extends Starting {
   readonly tools: readonly Pick<ForWork['tools'][number], 'id' | 'name' | 'run' | 'validate'>[];
   /** The file that says them, as somebody finds it. */
   readonly place: string;
+  /** What it would start behind a link, as it says it, with that link. */
+  readonly links: ReadonlyMap<string, string>;
   readonly kept: Kept;
   /** Why nobody can use any of them. */
   readonly why?: string | undefined;
@@ -38,6 +40,7 @@ export const toolboxOf = (home: string, extension: InstalledExtension): Toolbox 
     why,
     tools,
     place: join(folder, EXTENSION),
+    links: new Map(),
     kept: keptAtHome(home, extension),
     wrong: (called) =>
       forWork ? tools.filter((one) => one.id === called).flatMap((one) => rowProblems(forWork, one)) : [],

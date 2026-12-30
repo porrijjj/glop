@@ -6,7 +6,7 @@ import { realPlace } from '#backend/files/inside.ts';
 import { HOME, isIn } from '#backend/files/places.ts';
 import { foldersTo, isOthers, isSkipped, rowsIn } from './walk.ts';
 
-const isOther = (file: string) => lstatSync(file, { throwIfNoEntry: false })?.isDirectory() === false;
+const rowAt = (file: string) => lstatSync(file, { throwIfNoEntry: false });
 
 const isListed = (root: string, folder: string): boolean =>
   !isIn(folder.toLowerCase(), HOME) &&
@@ -17,10 +17,11 @@ const isListed = (root: string, folder: string): boolean =>
   });
 
 function spotAt(root: string, folder: string): Spot {
-  const other = foldersTo(folder).find((one) => isOther(join(root, one)));
+  const other = foldersTo(folder).find((one) => rowAt(join(root, one))?.isDirectory() === false);
   return {
     isThere: statSync(join(root, folder), { throwIfNoEntry: false }) !== undefined,
     other,
+    isLink: other !== undefined && rowAt(join(root, other))?.isSymbolicLink() === true,
     isListed: other === undefined && isListed(root, realPlace(root, folder)),
   };
 }

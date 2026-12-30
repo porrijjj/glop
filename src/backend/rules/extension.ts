@@ -61,7 +61,7 @@ export function unusedIn(extension: Extension): string[] {
     extension.types.length === 0
       ? ['types', 'a type or remove them']
       : ['types with stages', `stages to a type or remove the ${joined(unused)}`];
-  return [`${extension.name} has no ${types}, so nothing can use ${joined(unused)}. Add ${add}`];
+  return [`${extension.name} has no ${types}, so no work can use its ${joined(unused)}. Add ${add}`];
 }
 
 /** What nobody can work with its records before it is corrected, since they don't know what those have to be. */
