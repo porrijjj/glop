@@ -9,12 +9,13 @@ import type { Step } from './stages.ts';
 
 /** The validations that apply to a step, each with what it found. */
 function validationsOf({ here, type, work }: StagedHere, found: StepWorkflow, reviews: Reviews) {
+  const tools = [...here.extension.tools, ...reviews.setup.own.named.tools];
   const { step, results } = found;
   return validationsFor(type, work, step).map((validation) => {
     const { id, name, proves, required, evidence } = validation;
     const outcome = outcomeOf(validation, results);
     const own = reviews.results(resultsFor([validation], results));
-    const decided = methodOf(validation, here.extension.tools);
+    const decided = methodOf(validation, tools);
     const overridden = overrideOf(found, id);
     return Object.assign(
       { id, name, proves, required, evidence, results: own },

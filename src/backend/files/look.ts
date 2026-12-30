@@ -1,8 +1,10 @@
 /** Sorts the saved files of a project by what they are about, without opening them. */
+import { posix } from 'node:path';
 import * as formats from './formats.ts';
 import { idIn } from './ids.ts';
+import type { Format } from './json.ts';
+import { lostOfGuides, lostOfTools, lostOfValidations } from './lost.ts';
 import { type Problem, Problems } from './problems.ts';
-import { addressOf, asFile, isAddress } from '#backend/rules/files.ts';
 import { hasFolder } from '#backend/rules/work.ts';
 import * as places from './places.ts';
 import { canBeIts, tellShut } from './tell-shut.ts';
@@ -143,29 +145,32 @@ function lacksFolder(files: Files, { place }: Found): boolean {
   return type === undefined || hasFolder(type);
 }
 
+/** What the lists of the project name and nobody has, each with the file that names it. */
+function lostIn(files: Files): (readonly [place: string, why: string])[] {
+  const saved = <Of>(format: Format<Of>, place: string) =>
+    files.places.has(place) ? new Problems().read(format, files, place) : undefined;
+  const look = (path: string) => {
+    const place = posix.join(places.HOME, path);
+    if (files.places.has(place)) return 'file';
+    return [...files.places.keys()].some((one) => one.startsWith(place.replace(/\/?$/u, '/'))) ? 'folder' : undefined;
+  };
+  const { guides = [] } = saved(formats.guides, places.GUIDES) ?? {};
+  const { validations = [] } = saved(formats.validations, places.VALIDATIONS) ?? {};
+  const { tools = [], prepare = [] } = saved(formats.tools, places.TOOLS) ?? {};
+  const all = {
+    [places.GUIDES]: lostOfGuides(look, guides),
+    [places.VALIDATIONS]: lostOfValidations(look, validations),
+    [places.TOOLS]: lostOfTools(look, { tools, prepare }, prepare.length === 0),
+  };
+  return Object.entries(all).flatMap(([place, whys]) => whys.map((why) => [place, why] as const));
+}
+
 export function outline(files: Files): Outline {
   const problems = new Problems();
   const records = recordsIn(files, problems);
   for (const folder of new Set(Array.from(files.places.keys(), places.strangeFolder)))
     if (folder !== undefined) problems.add(folder, 'Glopper does not use this folder; move it elsewhere');
-  // With what an extension says about one that it lacks
-  const guides = files.places.has(places.GUIDES)
-    ? new Problems().read(formats.guides, files, places.GUIDES)
-    : undefined;
-  const missing = (place: string, what: string, listed: readonly string[]) => {
-    for (const file of listed)
-      if (!files.places.has(`${places.HOME}/${file}`)) problems.add(place, `${what}: missing ${file}`);
-  };
-  for (const { id, file } of guides?.guides ?? []) missing(places.GUIDES, `Guide ${id}`, [file]);
-  const validations = files.places.has(places.VALIDATIONS)
-    ? new Problems().read(formats.validations, files, places.VALIDATIONS)
-    : undefined;
-  for (const { id, files: listed = [] } of validations?.validations ?? [])
-    missing(
-      places.VALIDATIONS,
-      `Validation ${id}`,
-      listed.map((file) => addressOf(asFile(file))).filter((one) => !isAddress(one)),
-    );
+  for (const [place, why] of lostIn(files)) problems.add(place, why);
   const isWhole = ![...files.shut.keys()].some((place) => places.isAlong(place, places.WORK));
   const folders = new Map<string, string[]>();
   for (const place of files.places.keys()) {

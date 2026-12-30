@@ -34,7 +34,8 @@ export function differences(known: Marks, { files, shut }: Pick<Whole, 'files' |
  * are now, or a folder that only changed its capitals would count twice. Says whether anybody can tell.
  */
 export async function askAgain({ storage }: Taking, found: Found): Promise<boolean> {
-  const now = await storage.now(new Map(Array.from(found.keys(), (place) => [place, false])));
+  const seen = await storage.now(new Map(Array.from(found.keys(), (place) => [place, false])));
+  const now = seen?.shut.size === 0 ? seen : undefined;
   for (const place of found.keys()) found.set(place, now?.files.get(place));
   return now !== undefined;
 }

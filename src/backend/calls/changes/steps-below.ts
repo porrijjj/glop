@@ -6,16 +6,18 @@ import type { Sentence } from '#backend/rules/sentence.ts';
 import { keyOf } from '#backend/rules/plan.ts';
 import { lookedAtBelow } from '#backend/rules/stands-on.ts';
 import type { StepWorkflow } from '#backend/rules/step.ts';
+import { extensionOf } from '#backend/rules/whole-ids.ts';
 import { type StepHere, waitingFor } from './step-called.ts';
 
-/** Each with the folder that its files are in. */
-export function stepsBelow({ work, saved: { folder }, others }: StepHere, { given }: StepWorkflow) {
-  const own = lookedAtBelow(work, given).map((step) => ({ step, folder }));
+/** Each with the folder that its files are in, and the extension that brings its stage. */
+export function stepsBelow({ type, work, saved: { folder }, others }: StepHere, { given }: StepWorkflow) {
+  const own = lookedAtBelow(work, given).map((step) => ({ step, folder, extension: type.extension.id }));
   const { builds_on: on } = work;
   const below = on && Object.hasOwn(given.earlier ?? {}, keyBelow(on)) ? others.record(on.id)?.value : undefined;
   if (!on || !below || isDeleted(below) || !goesThroughStages(below)) return own;
   const found = currentStaged(below).work.steps.filter((step) => keyOf(step) === on.step);
-  return [...own, ...found.map((step) => ({ step, folder: below.folder }))];
+  const extension = extensionOf(below.stagedType);
+  return [...own, ...found.map((step) => ({ step, folder: below.folder, extension }))];
 }
 
 /** What a step waits for, and why the step below a layer can't go on. `after` ends the first of these. */

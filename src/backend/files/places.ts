@@ -22,6 +22,9 @@ const GUIDE_TEXTS = `${HOME}/guides`;
 /** The validations that it brings, whose files are in a folder beside it too. */
 export const VALIDATIONS = `${HOME}/validations.json`;
 const VALIDATION_FILES = `${HOME}/validations`;
+/** The tools that it brings, with what they need. */
+export const TOOLS = `${HOME}/tools.json`;
+export const TOOL_FILES = `${HOME}/tools`;
 /** The files that say what all records share, each only once. */
 export const SETTINGS = {
   project: PROJECT,
@@ -30,6 +33,7 @@ export const SETTINGS = {
   pages: PAGES,
   guides: GUIDES,
   validations: VALIDATIONS,
+  tools: TOOLS,
 };
 /** The one of them that has this name, however that is written. */
 export const settingAt = (place: string): string | undefined =>
@@ -64,7 +68,7 @@ export function recordOf(place: string): string | undefined {
 export function strangeFolder(place: string): string | undefined {
   const [home, folder, file] = place.split('/');
   const own = `${home}/${folder}`;
-  return home !== HOME || file === undefined || [WORK, TEAM, GUIDE_TEXTS, VALIDATION_FILES].includes(own)
+  return home !== HOME || file === undefined || [WORK, TEAM, GUIDE_TEXTS, VALIDATION_FILES, TOOL_FILES].includes(own)
     ? undefined
     : own;
 }

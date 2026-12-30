@@ -3,32 +3,19 @@
  * the files of a project it leaves out what isn't there. Every path in it starts at that folder.
  */
 import { z } from 'zod';
-import { address } from '#calls/shapes/address.ts';
 import { type ExtensionProblems, problemsIn } from './extension-problems.ts';
 import { broughtForWork, forWork, type ForWork } from './for-work.ts';
 import { broughtForPage, type ForPage, forPage, NOTHING_FOR_PAGE, strangeIcons } from './for-page.ts';
 import { parsed, saved, Unreadable, withoutNumber } from './json.ts';
-import { extensionId, hash, ownVersion, path, text, version, word } from './pieces.ts';
+import { extensionId, ownVersion, text, version } from './pieces.ts';
 import { Problems } from './problems.ts';
-import { command } from './run.ts';
+import { forTools, type Starting } from './run.ts';
 import { isOlder, VERSION } from './version.ts';
 
 export const EXTENSION = 'extension.json';
 /** It rises when an `extension.json` that somebody wrote already would stop being valid or mean something else. `needs` says the rest. */
 const FORMAT = 5;
 const GLOPPER = 'glopper';
-
-/** A program that Glopper gets when a tool needs it. `file` is the one to start in the ZIP at that address. */
-const packed = z.strictObject({ get: address, sha256: hash, file: path }).exactOptional();
-const program = z.strictObject({
-  version,
-  'windows-x64': packed,
-  'windows-arm64': packed,
-  'mac-x64': packed,
-  'mac-arm64': packed,
-  'linux-x64': packed,
-  'linux-arm64': packed,
-});
 
 const ONLY_GLOPPER = 'needs can only list glopper; extension dependencies are not supported yet';
 
@@ -47,27 +34,20 @@ const extension = z.strictObject({
   ...about,
   ...forWork,
   ...forPage,
-  /** What has to run once, in its folder, before its tools can, and again when the file changes that says what it gets. */
-  prepare: z.array(z.strictObject({ run: command, lock: path })).exactOptional(),
-  programs: z.record(word, program).exactOptional(),
+  ...forTools,
 });
 export type SavedExtension = z.infer<typeof extension>;
 const extensionFormat = saved(FORMAT, extension);
 
 /** An extension on this computer. */
-export interface InstalledExtension extends ForPage, ExtensionProblems {
+export interface InstalledExtension extends ForPage, ExtensionProblems, Starting {
   readonly id: string;
-  /** Where it is, as a whole path. */
-  readonly folder: string;
-  readonly name: string;
   readonly version: string | undefined;
   readonly about: string | undefined;
   /** Where it came from, which decides how somebody gets a newer one. Settings can only update what is from a repo on GitHub. */
   readonly origin: 'Glopper' | 'elsewhere' | { readonly repo: string };
   /** What it brings to make records with. None when it has no types, or when nobody can use it. */
   readonly forWork: ForWork | undefined;
-  readonly prepare: NonNullable<SavedExtension['prepare']>;
-  readonly programs: NonNullable<SavedExtension['programs']>;
   /** Why nobody can use it, in one sentence. */
   readonly why: string | undefined;
   /** Set when that is only its format, so a newer version of it can work. */

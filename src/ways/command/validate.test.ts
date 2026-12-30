@@ -3,6 +3,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { bakery, EXTENSION, findsWith, INSTALLED, newProject, put, remove } from '#backend/calls/sample.ts';
+
+const [TOOLS, VALIDATIONS] = ['glopper/tools.json', 'glopper/validations.json'];
 import { command } from '#ways/command.ts';
 import { TERMINAL } from './sample.ts';
 import { watch } from '#ways/watch.ts';
@@ -159,6 +161,35 @@ test('a tool that has to look at more from now on is no longer believed for what
   put(project.root, 'art/pie/pie.txt', 'golden too');
   await project.asking.attach({ name: 'Pie', stage: 'bake', files: ['art/pie/pie.txt'], by: 'ann' });
   expect(await colour()).toEqual([]);
+});
+
+test('a tool of the project decides for its validations by the same rules', async () => {
+  const cakes = { types: ['cakes/cake'], stages: ['cakes/bake'] };
+  const own = { ...oven, ...cakes, run: ['./tools/oven.mjs'], validate: ['./tools/oven.mjs'] };
+  const saidOf = ['validation, files', 'validation, stage, files'] as const;
+  const asks = TOOL.replace(...saidOf).replace("'Golden' }]);\n`", "''");
+  put(project.root, 'glopper/tools/oven.mjs', asks.replaceAll("'Golden'", '`${validation} in ${stage}`'));
+  const tools = (other: object) => JSON.stringify({ format: 1, tools: [{ ...own, ...other }] });
+  const validation = { ...byTool, ...cakes, id: 'colour', name: 'Ours' };
+  put(project.root, VALIDATIONS, JSON.stringify({ format: 1, validations: [validation] }));
+  put(project.root, TOOLS, tools({}));
+  await newPie('golden');
+  const { text } = await run('validate', 'Pie', 'project.validations/colour');
+  expect(text).toContain('Ours, pass: colour in cakes/bake');
+  expect((await run('show', 'Pie', '--stage', 'bake')).text).toMatch(/Ours, pass \(by Oven, run by/u);
+
+  put(project.root, TOOLS, tools({ stages: ['cakes/bare'] }));
+  await attach('golden too');
+  await run('validate', 'Pie');
+  expect(await outcomes()).toEqual(['pass', 'pass', undefined]);
+  await project.asking.move({ name: 'Pie', status: 'in review', by: 'ann' });
+  const done = { name: 'Pie', status: 'done', note: 'Good', by: 'Theo', userType: 'person' } as const;
+  const move = async () => project.asking.move({ ...done, revision: await revisionNow() });
+  await expect(move()).rejects.toThrow(`Fix this in ${TOOLS} first: Oven: unknown stage cakes/bare`);
+  put(project.root, TOOLS, tools({ run: ['oven'] }));
+  await expect(move()).rejects.toThrow(`Fix this in ${TOOLS} first: programs: unknown program oven`);
+  put(project.root, TOOLS, '{');
+  await expect(move()).rejects.toThrow(`Fix this in ${TOOLS} first`);
 });
 
 test('a reviewer overrides a fail for one Done, and nothing shows it as passed', async () => {

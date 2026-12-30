@@ -66,9 +66,10 @@ export interface Shared {
   readonly statuses: formats.Statuses | undefined;
   readonly properties: formats.Properties | undefined;
   readonly pages: formats.Pages | undefined;
-  /** None as well for a project without the file, and the same for its validations. */
+  /** None as well for a project without the file, and the same for its validations and its tools. */
   readonly guides: formats.Guides | undefined;
   readonly validations: formats.Validations | undefined;
+  readonly tools: formats.Tools | undefined;
   /** Also those that somebody deleted, since what they did still names them. */
   readonly users: ReadonlyMap<string, formats.User>;
   /** The files of these that are there and that nobody can read. What they say can't count as missing, only as unknown. */
@@ -189,7 +190,7 @@ export const userOf = (place: string): string | undefined =>
 export function readShared(files: Files): Read<Shared> {
   const reader = new Reader(files);
   const all = [...files.places.keys()];
-  const { project, statuses, properties, pages, guides, validations } = places.SETTINGS;
+  const { project, statuses, properties, pages, guides, validations, tools } = places.SETTINGS;
   const isThere = (place: string) => files.places.has(place) || files.shut.has(place);
   const shared = {
     project: reader.one(formats.project, project),
@@ -198,6 +199,7 @@ export function readShared(files: Files): Read<Shared> {
     pages: reader.one(formats.pages, pages),
     guides: isThere(guides) ? reader.one(formats.guides, guides) : undefined,
     validations: isThere(validations) ? reader.one(formats.validations, validations) : undefined,
+    tools: isThere(tools) ? reader.one(formats.tools, tools) : undefined,
     users: new Map(reader.many(formats.user, inFolder(all, places.TEAM), userOf).map(([id, , one]) => [id, one])),
   };
   return reader.read({ ...shared, lost: reader.problems.lost.filter(({ place }) => isThere(place)) });

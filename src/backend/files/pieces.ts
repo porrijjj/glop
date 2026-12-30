@@ -38,6 +38,8 @@ export const validationNamed = z.union([
   word,
   z.string().regex(/^project\.validations\/[a-z0-9][a-z0-9-]*$/u, 'use ID or project.validations/ID'),
 ]);
+/** The same for a tool of the project. */
+export const toolOfProject = z.string().regex(/^project\.tools\/[a-z0-9][a-z0-9-]*$/u, 'use project.tools/ID');
 export const id = z.string().regex(ID, 'not a valid ID');
 export const version = z.string().regex(/^\d+\.\d+\.\d+$/u, 'use a version such as 1.2.0');
 /** One of Glopper, which also has betas. */

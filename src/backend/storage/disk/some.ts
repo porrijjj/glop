@@ -8,7 +8,7 @@ import * as places from '#backend/files/places.ts';
 import { whyShut } from '#backend/files/shut.ts';
 import type { Now } from '#backend/storage/storage.ts';
 import { Rows } from './rows.ts';
-import { foldersTo, isSkipped, markOf, walking, whyNoSetting } from './walk.ts';
+import { foldersTo, isSkipped, markOf, shutSettings, walking } from './walk.ts';
 
 /** Windows can call what is gone by the short name it had for old programs, and nobody knows what that was. */
 const SHORT_NAME = /~\d/u;
@@ -23,6 +23,7 @@ class Places {
   readonly #rows: Rows;
   readonly #files = new Map<string, Mark>();
   readonly #gone = new Set<string>();
+  readonly #shut = new Map<string, string>();
   /** Whether only a look at everything can tell. */
   #isUnsure = false;
 
@@ -32,16 +33,16 @@ class Places {
   }
 
   get now(): Now | undefined {
-    return this.#isUnsure || this.#rows.isAnyShut ? undefined : { files: this.#files, gone: this.#gone };
+    return this.#isUnsure || this.#rows.isAnyShut
+      ? undefined
+      : { files: this.#files, gone: this.#gone, shut: this.#shut };
   }
 
   look = async ([place, isMoved]: readonly [string, boolean]): Promise<void> => {
     this.#isUnsure ||= isOfOthers(place);
     if (this.#isUnsure) return;
     const row = await this.#rows.of(place);
-    // Such a file can also be there with other capitals, or be none
-    this.#isUnsure ||= places.settingAt(place) !== undefined && (!row || whyNoSetting(place, row) !== undefined);
-    if (this.#isUnsure) return;
+    if (await this.#isShut(places.settingAt(place))) return;
     const isFolder = row?.isDirectory() === true;
     if (isFolder && !isMoved) return;
     if (!row || isMoved) this.#gone.add(place);
@@ -51,6 +52,15 @@ class Places {
       else if (row.isFile() && isOurs(place)) await this.#file(place);
     }
   };
+
+  /** Whether this is one of the files that all records share, and nobody can read it. */
+  async #isShut(setting: string | undefined): Promise<boolean> {
+    if (setting === undefined || (await this.#rows.of(places.HOME))?.isDirectory() !== true) return false;
+    const rows = await this.#rows.in(places.HOME);
+    const code = new Map(shutSettings([...rows.values()])).get(setting);
+    if (code !== undefined) this.#shut.set(setting, code);
+    return code !== undefined;
+  }
 
   async #isOurs(folder: string): Promise<boolean> {
     if (folder === '' || isAtHome(folder)) return true;

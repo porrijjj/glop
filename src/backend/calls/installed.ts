@@ -3,14 +3,14 @@ import { extensionsIn, finding } from '#backend/extensions/file-types.ts';
 import { findExtensions, placesOn } from '#backend/extensions/installed.ts';
 import { uninstall } from '#backend/extensions/installing.ts';
 import { refuseOwn } from '#backend/extensions/replacing.ts';
-import { runTool } from '#backend/extensions/running.ts';
 import { takeSkills, writeSkills } from '#backend/extensions/skills.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import { aboutOf } from '#backend/storage/single.ts';
 import { Refused } from './refusal.ts';
 
 export { guide } from './guide.ts';
-export { extensionsIn, findExtensions, finding, placesOn, runTool, takeSkills, writeSkills };
+export { runTool } from './run-tool.ts';
+export { extensionsIn, findExtensions, finding, placesOn, takeSkills, writeSkills };
 
 /** The IDs of the extensions that the project in this folder uses. */
 export const usedIn = async (project: string): Promise<readonly string[]> => (await aboutOf(project)).extensions;

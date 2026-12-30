@@ -1,5 +1,4 @@
 /** Has the tools of a step decide its automatic validations, one after the other, and saves what each of them says. */
-import { leftOut } from '#backend/extensions/question.ts';
 import { answerOf, Stopped, type Watching } from '#backend/extensions/answering.ts';
 import type { Given, Taken } from '#calls/call.ts';
 import type { decide } from '#calls/steps.ts';
@@ -9,6 +8,7 @@ import { shownStep } from './changes/shown-step.ts';
 import { toDecide } from './changes/to-decide.ts';
 import type { Here } from './here.ts';
 import { Refused, typedIn } from './refusal.ts';
+import { toolboxesFor, toolIn } from './toolboxes.ts';
 
 export type { Watching };
 
@@ -34,31 +34,28 @@ export async function validate(
 ): Promise<{ readonly ran: readonly Ran[]; readonly shown: Given<(typeof decide)['gives']> }> {
   const asked = await here.ask(project, (now) => toDecide(now, takes));
   const root = here.folder(project);
-  const extension = here.installed.extensions.find(({ id }) => id === asked.extension);
+  const all = await toolboxesFor(here.home, here.installed.extensions, root);
   const ran: Ran[] = [];
   for (const { validation, tool: id, question, unanswerable } of asked.all) {
     const { name } = validation;
-    const tool = extension?.forWork?.tools.find((one) => one.id === id);
-    const version = extension?.version;
-    if (!extension || !tool || version === undefined)
-      throw new Refused(`${asked.extension} is not installed on this computer`);
+    const { said, ...asks } = toolIn(all, asked.extension, id);
     try {
       if (unanswerable !== '') throw new Refused(unanswerable);
-      const asking = { extension, tool, validation, question, root };
-      const results = await answerOf(here.home, asking, world, (found) =>
+      const asking = { ...asks, validation, question, root };
+      const { results, left } = await answerOf(here.home, asking, world, (found) =>
         save(here, {
           project,
           ...asked.at,
           by,
           info,
           validation: validation.id,
-          tool: { id, version },
+          tool: said,
           results: found.map(({ file, ...one }) =>
             Object.assign(one, file !== undefined && { file: asked.addresses.get(file) }),
           ),
         }),
       );
-      ran.push({ name, results, left: leftOut(question, results) });
+      ran.push({ name, results, left });
     } catch (error) {
       const why = typedIn(error);
       if (why === undefined || error instanceof Stopped) throw error;

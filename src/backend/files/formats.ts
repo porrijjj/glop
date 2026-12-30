@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { isWhole } from '#backend/rules/whole-ids.ts';
 import { movedTypes, stagedTypes } from '#backend/rules/work.ts';
 import { address, alone, pullRequest } from '#calls/shapes/address.ts';
-import type { guides, validations } from './brings.ts';
+import type { guides, tools, validations } from './brings.ts';
 import { EDITION } from './edition.ts';
 import { filterOf } from './filter.ts';
 import { type Format, saved } from './json.ts';
@@ -72,7 +72,7 @@ export const properties = saved(
   }),
 );
 
-export { guides, validations } from './brings.ts';
+export { guides, tools, validations } from './brings.ts';
 
 const data = z.string().regex(/^(?:[a-z0-9-]+\.)?[a-z0-9-]+$/u, 'use NAME or EXTENSION.NAME');
 const choice = z.union([z.string(), z.number()]);
@@ -271,6 +271,7 @@ export type Properties = Says<typeof properties>;
 export type Pages = Says<typeof pages>;
 export type Guides = Says<typeof guides>;
 export type Validations = Says<typeof validations>;
+export type Tools = Says<typeof tools>;
 export type User = Says<typeof user>;
 export type Task = Says<typeof task>;
 export type Part = Says<typeof part>;

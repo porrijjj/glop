@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { bakery, EXTENSION, INSTALLED, newProject, putProject, remove, zipOf } from '#backend/calls/sample.ts';
+import { bakery, EXTENSION, INSTALLED, newProject, put, putProject, remove, zipOf } from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
 import { TERMINAL } from './sample.ts';
 
@@ -119,7 +119,9 @@ test('while somebody works on an extension, only a tool that is wrong does not r
   const steal = { ...slice, id: 'steal', name: 'Steal', run: ['./../oven/steal'] };
   const { prepare: _, ...without } = PIES;
   writeFileSync(join(folder, 'extension.json'), JSON.stringify({ ...without, tools: [slice, steal] }));
-  expect((await run('install', folder)).text).toContain('use a relative path inside the extension folder');
+  expect((await run('install', folder)).text).toContain(
+    'use a relative path starting with ./ inside the extension folder',
+  );
   expect((await run('tool', 'steal')).text).toMatch(/^Steal cannot run until this is fixed in .*\n\.\/\.\./u);
   expect(started).toEqual([]);
   await run('tool', 'slice');
@@ -150,7 +152,32 @@ test('an extension that can be used stays when the tools of the next one can not
   expect((await run('extensions')).text).toContain('Pies 1.0.0');
 });
 
-test('a tool that a project brings is never started', async () => {
+test('a project has tools too, prepared once in each copy of it', async () => {
+  const { tools, prepare, programs: needs } = PIES;
+  const says = { format: 1, tools: [{ ...tools[0], stages: ['pies/burn'] }], prepare, programs: needs };
+  put(project.root, 'glopper/tools.json', JSON.stringify(says));
+  put(project.root, 'glopper/knife.lock', 'one');
+  const inside = join(project.root, 'glopper');
+  expect((await run('tool', 'slice', 'pie')).code).toBe(0);
+  expect(started).toEqual([
+    { words: ['knife', 'sharpen'], folder: inside },
+    { words: ['knife', 'cut', '--on', join(inside, 'board.txt'), 'pie'], folder: project.root },
+  ]);
+  started = [];
+  await run('tool', 'project.tools/slice');
+  expect(commands()).toEqual(['cut']);
+
+  // By hand it runs whatever is wrong with its stages, and says so
+  await run('install', folder);
+  [started, told] = [[], []];
+  expect((await run('tool', 'slice')).text).toContain('Use project.tools/slice or pies/slice');
+  putProject(project.root, { extensions: [{ id: 'pies', version: '1.0.0', from: KNIFE }] });
+  await run('tool', 'project.tools/slice');
+  expect(commands()).toEqual(['cut']);
+  expect(told[0]).toMatch(/^Notice: glopper\/tools\.json: Slice: unknown stage pies\/burn/u);
+});
+
+test('an extension that lies in a project is never started', async () => {
   writeFileSync(join(project.root, 'extension.json'), JSON.stringify(PIES));
   writeFileSync(join(project.root, 'knife.lock'), 'one');
   putProject(project.root, { extensions: [{ id: 'pies', version: '1.0.0', from: KNIFE }] });

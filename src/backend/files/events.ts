@@ -22,6 +22,7 @@ import {
   somebody,
   step,
   text,
+  toolOfProject,
   validationNamed,
   valueOfRecord,
   valueThen,
@@ -245,10 +246,12 @@ export const stagedEvent = saved(
       where: text.exactOptional(),
       evidence: z.array(evidence).min(1).readonly().exactOptional(),
       /**
-       * The tool that decided it, and the version of its extension. Only Glopper says that, after it ran the tool itself. All
+       * The tool that decided it, and the version of its extension, which a project has none of. Only Glopper says that, after it ran the tool itself. All
        * that it said at once has the same run, and takes the place of what it said before.
        */
-      tool: z.strictObject({ id: word, version, run: id }).exactOptional(),
+      tool: z
+        .union([z.strictObject({ id: word, version, run: id }), z.strictObject({ id: toolOfProject, run: id })])
+        .exactOptional(),
       data: anything.exactOptional(),
     }),
     commentOnStaged,

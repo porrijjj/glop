@@ -11,10 +11,14 @@ type Result = Given<typeof result>;
 export const overriddenLines = ({ overridden = [] }: Pick<Event, 'overridden'>): string[] =>
   overridden.flatMap(({ name, reason }) => `${name} overridden: ${reason}`.split('\n'));
 
+/** What decided it. A tool of the project has no version. */
+const toolLine = ({ name, version }: NonNullable<Result['tool']>) =>
+  version === undefined ? name : `${name} ${version}`;
+
 /** What a validation found, where, when, and who says so when that is known. */
 export function resultLine({ name, outcome, finding, where, file, who, tool, at }: Result, words: Words): string {
   const by = who ? [`by ${words.who(who)}`] : [];
-  const said = tool ? [`by ${tool.name} ${tool.version}`, ...by.map((one) => `run ${one}`)] : by;
+  const said = tool ? [`by ${toolLine(tool)}`, ...by.map((one) => `run ${one}`)] : by;
   const about = [where ?? [], file ? fileIn(file) : [], ...said, dayOf(at)];
   return `${name}, ${outcome} (${about.flat().join(', ')}): ${finding}`;
 }
