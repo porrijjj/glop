@@ -54,7 +54,7 @@
       {"id": "canceled", "name": "Canceled", "tone": "green", "hollow": true}
     ], "groups": [{"id": "open", "name": "Open", "choices": ["to-do", "in-progress"]}]},
     {"id": "epic", "name": "Epic", "kind": "record", "of": ["epic"], "several": ["asset"], "types": {"epic": "itself", "task": "saved", "asset": "saved", "brought": "saved"}},
-    {"id": "depends-on", "name": "Depends on", "kind": "record", "of": ["epic", "task", "asset", "brought"], "about": "Other work that should finish before this. It does not change any status or stop anyone from starting", "none": "No dependencies", "details_only": true, "several": ["epic", "task", "asset", "brought"], "types": {"epic": "saved", "task": "saved", "asset": "saved", "brought": "saved"}},
+    {"id": "blocked-by", "name": "Blocked by", "kind": "record", "of": ["epic", "task", "asset", "brought"], "about": "Other work that should finish before this. It does not change any status or stop anyone from starting", "none": "No blockers", "details_only": true, "several": ["epic", "task", "asset", "brought"], "types": {"epic": "saved", "task": "saved", "asset": "saved", "brought": "saved"}},
     {"id": "asset-type", "name": "Asset type", "kind": "choice", "icon": "type", "choices": "added", "types": {"asset": "field", "event": "code"}},
     {"id": "applies-to", "name": "Applies to", "kind": "choice", "icon": "type", "choices": "added", "none": "No type", "several": ["validation", "tool"], "types": {"validation": "field", "tool": "field"}},
     {"id": "tags", "name": "Tags", "kind": "choice", "icon": "tag", "choices": "added", "several": ["asset", "validation", "tool"], "types": {"asset": "saved", "validation": "field", "tool": "field"}},
@@ -124,8 +124,8 @@
   ],
   "sections": [
     {"id": "open-work", "name": "Open work", "data": "work", "by": ["assignee"], "filter": {"status-category": "open"}, "group": "status-category", "nest": ["records"], "views": ["table", "grid"], "sort": "-at"},
-    {"id": "depends-on", "name": "Depends on", "data": "work", "from": "depends-on", "views": ["table", "grid"], "sort": "-at"},
-    {"id": "needed-by", "name": "Needed by", "data": "work", "by": ["depends-on"], "views": ["table", "grid"], "sort": "-at"},
+    {"id": "blocked-by", "name": "Blocked by", "data": "work", "from": "blocked-by", "views": ["table", "grid"], "sort": "-at"},
+    {"id": "blocks", "name": "Blocks", "data": "work", "by": ["blocked-by"], "views": ["table", "grid"], "sort": "-at"},
     {"id": "guides", "name": "Guides", "data": "guides", "from": "guides", "views": ["table", "grid"], "sort": "name"},
     {"id": "direct-reports", "name": "Direct reports", "data": "team", "by": ["manager"], "filter": {"not": {"user-status": ["archived"]}}, "nest": ["records"], "views": ["grid", "table"], "sort": "name"},
     {"id": "mentions", "name": "Mentions", "data": "work", "from": "mentions", "views": ["table", "grid"], "sort": "-at"},

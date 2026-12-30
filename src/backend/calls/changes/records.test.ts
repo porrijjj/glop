@@ -52,15 +52,15 @@ test('an epic is added with its assets, and a task in it with all it says', asyn
   expect(await labels(LANTERN)).toContain(epic.row.id);
 });
 
-test('work says what it depends on, which both sides show, and it can be started anyway', async () => {
-  await asking.set({ name: EGGS, properties: { 'depends-on': [MILK, LANTERN] }, ...by });
+test('work says what blocks it, which both sides show, and it can be started anyway', async () => {
+  await asking.set({ name: EGGS, properties: { 'blocked-by': [MILK, LANTERN] }, ...by });
   const { row } = await asking.move({ name: EGGS, status: 'doing', ...by });
   expect(row.status).toBe('doing');
   const listed = async (name: string, section: string) =>
     (await asking.show({ name })).sections.find(({ id }) => id === section)?.count;
-  expect(await listed(EGGS, 'depends-on')).toBe(2);
-  expect(await listed(MILK, 'needed-by')).toBe(1);
-  expect(await listed(LANTERN, 'needed-by')).toBe(1);
+  expect(await listed(EGGS, 'blocked-by')).toBe(2);
+  expect(await listed(MILK, 'blocks')).toBe(1);
+  expect(await listed(LANTERN, 'blocks')).toBe(1);
 });
 
 test('an asset is added with the stages of its type, in a folder that can be there already', async () => {
