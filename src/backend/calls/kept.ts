@@ -10,16 +10,8 @@ import { besideGit, isBusy, isDamaged, patiently, StillReading } from './patienc
 import { Refused } from './refusal.ts';
 import { Uses } from './uses.ts';
 
-/** A project that nobody could look at the last time. */
-interface Failed {
-  readonly error: Error;
-  readonly due: number;
-}
-
-/** After a look that failed, it rests at least this long. */
-const REST = 2000;
-/** How much longer it rests after it couldn't look at all. */
-const CALMER = 10;
+/** Somebody closed the project during a look. */
+const LET_GO = new Error('The project was closed');
 
 export interface KeptOptions extends LookersOptions, Speaking {
   readonly asksOther?: AsksOther;
@@ -29,7 +21,6 @@ export class Kept {
   readonly #folders: Folders;
   readonly #open: Opened;
   readonly #due = new Map<string, Due>();
-  readonly #failed = new Map<string, Failed>();
   /** The looks that are going on. */
   readonly #looks = new Map<string, Promise<string>>();
   /** The first look at each project that somebody opens. */
@@ -57,12 +48,28 @@ export class Kept {
     return this.#open.ids;
   }
 
+  /** Those that only show what was known last. */
+  get early(): Opened['early'] {
+    return this.#open.early;
+  }
   has = (id: string): boolean => this.#open.has(id);
 
   of(id: string): Open {
     const project = this.#open.get(id);
     if (!project) throw new Refused(`Project not found: ${id}`);
     return { project, folder: this.#folders.of(id) };
+  }
+
+  /** What there is to show of one. That can be what was known last, so nothing may be decided by it. */
+  shown = (id: string): Promise<Open['project']> => this.#open.shown(id, () => this.#looks.get(id) ?? this.look(id));
+
+  /** Looks at the files of a record that somebody opens before all others, while only what was known last shows. */
+  first(id: string, name: string): void {
+    const look = async () => {
+      const first = this.early.first(id, name);
+      if (first) await this.#lookers.some({ ...first, folder: this.#folders.of(id) }, first.names);
+    };
+    this.#uses.during(id, look).catch(() => {}); // the look at everything finds it too, and says what is wrong
   }
 
   /** How much of it is read, while that is the first time. */
@@ -104,11 +111,10 @@ export class Kept {
 
   /** The first look at a project is for everybody, since nobody may open it twice. */
   #takeIn(id: string, folder: string): Promise<string> {
-    const known = this.#open.get(id);
-    if (known) return this.#lookAgain({ project: known, folder });
-    const opens = async () => {
+    if (this.#open.has(id)) return this.#lookAgain(id, folder);
+    const opens = async (): Promise<string> => {
       await this.#open.ready(id);
-      return this.#lookAt(id, folder);
+      return this.#lookAgain(id, folder, opens);
     };
     const opening = this.#opening.get(id) ?? opens().finally(() => this.#opening.delete(id));
     this.#opening.set(id, opening);
@@ -128,32 +134,29 @@ export class Kept {
       await this.#refuseOther(id);
       project ??= this.#open.make(id, folder);
       const open = { project, folder };
+      // A command never goes by that, and there is nothing in a new cache
+      if (!known && this.#isThorough && !project.isNew()) this.#open.early.put(id, project);
       if (this.#isThorough) due.hear(() => this.#lookers.hear(open)); // before the look, so that nothing is missed in between
       began = due.begin();
       const last = known?.version();
       const tell = known ? undefined : (share: number) => this.#read.set(id, share);
       const version = await this.#seen.all(open, { ...began.heard, tell });
       this.#lookers.goOn();
-      if (project.isClosed) throw new Refused('The project was closed'); // see `lookAgain`
+      if (project.isClosed) throw LET_GO;
       due.end(began, version !== last);
       if (!known) this.#open.put(id, project);
-      this.#failed.delete(id);
       this.#measures.start(project, version);
       return version;
     } catch (error) {
       due.missed(began); // whatever the system said counts again
-      if (known?.isClosed === true) throw error; // see `lookAgain`
+      if (project?.isClosed === true) throw LET_GO; // or it was, before this hears of it
       if (!known) {
-        project?.close();
-        await this.#seen.leave(id);
+        if (project && this.#open.early.of(id) !== project) project.close();
+        await this.#open.leave(id);
       }
-      const rest = Math.max(REST, (performance.now() - at) * CALMER);
       // A damaged cache is made again at once, and nobody may hear of the old one after that
       if (!(error instanceof Error) || isBusy(error) || isDamaged(error)) due.put();
-      else {
-        this.#failed.set(id, { error, due: performance.now() + rest });
-        due.quiet(); // its folder can be gone, and another one come back
-      }
+      else this.#dueOf(id).fail(error, performance.now() - at); // another one than before when somebody let go of it
       throw error;
     } finally {
       this.#read.delete(id);
@@ -161,15 +164,11 @@ export class Kept {
   }
 
   /** Somebody can close it during the look, such as to make its cache again. Then this opens it anew. */
-  async #lookAgain({ project, folder }: Open): Promise<string> {
-    const { id } = project;
-    try {
-      return await this.#lookAt(id, folder);
-    } catch (error) {
-      if (!project.isClosed) throw error;
-      return this.#takeIn(id, folder);
-    }
-  }
+  #lookAgain = (id: string, folder: string, opens = () => this.#takeIn(id, folder)): Promise<string> =>
+    this.#lookAt(id, folder).catch((error: unknown) => {
+      if (error !== LET_GO) throw error;
+      return opens();
+    });
 
   /** One that another Glopper saved is closed as well when it was open, so that nothing is written there any more. */
   async #refuseOther(id: string): Promise<void> {
@@ -179,12 +178,13 @@ export class Kept {
     throw new Refused(why);
   }
 
-  /** Whoever asks for a project that is open never waits for a look, and hears of what that finds the next time. */
+  /** Whoever asks for a project that there is something to show of never waits for a look, and hears of what that finds the next time. */
   version(id: string): Promise<string> {
-    const [project, failed] = [this.#open.get(id), this.#failed.get(id)];
-    if (failed && performance.now() < failed.due) return Promise.reject(failed.error);
-    if (!project || failed) return this.#looks.get(id) ?? this.look(id);
-    const [open, due] = [{ project, folder: this.#folders.of(id) }, this.#dueOf(id)];
+    const [project, due] = [this.#open.get(id), this.#dueOf(id)];
+    if (due.why) return Promise.reject(due.why);
+    if (due.hasFailed) return this.#looks.get(id) ?? this.look(id);
+    if (!project) return this.shown(id).then((shown) => shown.version());
+    const open = { project, folder: this.#folders.of(id) };
     due.hear(() => this.#lookers.hear(open));
     const next = due.next(() => this.#open.isOther(id));
     if (next === 'some') void this.#uses.during(id, () => this.#some(open));
@@ -227,7 +227,7 @@ export class Kept {
   /** Whether what the system named was enough. When something is wrong, a look at everything says what. */
   async #named(id: string): Promise<boolean> {
     const project = this.#open.get(id);
-    if (!project || !this.#isThorough || this.#failed.has(id)) return false;
+    if (!project || !this.#isThorough || this.#dueOf(id).hasFailed) return false;
     try {
       this.#folders.refuseMissing(id);
       await this.#refuseOther(id);

@@ -17,6 +17,7 @@ const NO_ICONS = {};
 export function Project({ id, name, you }: Props) {
   const { setup, stopped, read, why, isLost } = useLoading(id, name);
   const project = useMemo(() => setup && { id, setup, you }, [id, setup, you]);
+  const frame = useMemo(() => <Frame stopped={stopped} />, [stopped]); // or all of it is drawn again with each percent
   if (!project && isLost) return <LostAlone />;
   // The app begins with the last project, so there has to be a way to the others from here
   if (!project && why !== undefined) return <Start you={you}>{why}</Start>;
@@ -24,7 +25,7 @@ export function Project({ id, name, you }: Props) {
     <BroughtIcons value={setup?.icons ?? NO_ICONS}>
       <ProjectContext value={project ?? null}>
         <ProjectHeader {...{ id, name, you, setup }} />
-        {project ? <Frame stopped={stopped} /> : <ProjectComing {...{ name, read }} />}
+        {project ? frame : <ProjectComing {...{ name, read }} />}
         <SettingsOver project={id} />
       </ProjectContext>
     </BroughtIcons>

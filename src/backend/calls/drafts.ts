@@ -14,7 +14,7 @@ const PAUSE = 200;
 /** Asks something that depends on which drafts were sent. In a project that nobody has opened yet, none was. */
 const besides = <Of>(here: Here, project: string, question: (isSaved: IsSaved) => Of): Promise<Of> =>
   here.open.includes(project)
-    ? here.ask(project, ({ db, items }) => {
+    ? here.show(project, ({ db, items }) => {
         const folderOf = (place: string) => items.named(place.split('/')[1] ?? '')?.row.place;
         return question((place, id) => isSavedAs(db, folderOf(place) ?? '', id));
       })

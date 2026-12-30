@@ -38,7 +38,7 @@ export interface Wanted {
 export async function inProject(here: Here, [project = '', ...names]: readonly string[]): Promise<Wanted | undefined> {
   const place = names.join('/');
   if (!here.ids.includes(project) || inExtension(place) !== undefined) return undefined;
-  const file = await here.ask(project, ({ folders }) => folders.file(place));
+  const file = await here.show(project, ({ folders }) => folders.file(place));
   return { project, place, file };
 }
 
@@ -46,7 +46,7 @@ export async function inProject(here: Here, [project = '', ...names]: readonly s
 export async function inInstalled(here: Here, [id = '', ...names]: readonly string[]): Promise<Wanted | undefined> {
   const place = `${placeOfExtension(id)}/${names.join('/')}`;
   for (const project of here.open.filter((one) => isProject(here.folder(one)))) {
-    const file = await here.ask(project, ({ db, folders }) =>
+    const file = await here.show(project, ({ db, folders }) =>
       listing(db, place).length > 0 ? folders.file(place) : undefined,
     );
     if (file !== undefined) return { project, place, file };
@@ -73,9 +73,9 @@ export async function served(
   { project, place }: Wanted,
   isSame: (known: Served) => boolean,
 ): Promise<Served | undefined> {
-  const known = await here.ask(project, (now) => servedIn(now, place));
+  const known = await here.show(project, (now) => servedIn(now, place));
   if (known && isSame(known)) return known;
   await here.look(project);
-  const again = await here.ask(project, (now) => servedIn(now, place));
+  const again = await here.show(project, (now) => servedIn(now, place));
   return again && isSame(again) ? again : undefined;
 }

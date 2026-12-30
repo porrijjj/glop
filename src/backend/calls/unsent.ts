@@ -13,7 +13,7 @@ interface Added {
 /** Keeps one, and says of which type it is. Gives nothing when that ID is taken or the file is too large. */
 export async function keepAdded(here: Here, { project, id, name }: Added, content: Coming['content']) {
   const isKept = await keepUnsent(here.home, id, { name, content, most: LARGEST });
-  return isKept ? here.ask(project, ({ types }) => ({ type: typeOf(types, name)?.id ?? null })) : null;
+  return isKept ? here.show(project, ({ types }) => ({ type: typeOf(types, name)?.id ?? null })) : null;
 }
 
 /** Where one is, and what a browser has to know of it. Nothing when it isn't there. */
@@ -21,5 +21,5 @@ export async function addedAt(here: Here, { project, id, name }: Added) {
   const place = unsentAt(here.home, id);
   return place === undefined
     ? null
-    : { place, mediaType: await here.ask(project, ({ types }) => mediaTypeOf(types, name)) };
+    : { place, mediaType: await here.show(project, ({ types }) => mediaTypeOf(types, name)) };
 }

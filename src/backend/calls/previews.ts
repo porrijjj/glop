@@ -10,11 +10,11 @@ const isWebp = (content: Buffer): boolean =>
 
 /** Where one is on this computer. */
 export const previewAt = (here: Here, project: string, drawn: string): Promise<string> =>
-  here.ask(project, ({ previews }) => previews.placeOf(drawn));
+  here.show(project, ({ previews }) => previews.placeOf(drawn));
 
 /** Keeps one. Not for a file that no record lists, or when it isn't a WebP picture. Gives whether it did. */
 export const keepPreview = (here: Here, project: string, drawn: string, content: Buffer): Promise<boolean> =>
-  here.ask(project, ({ db, previews }) => {
+  here.show(project, ({ db, previews }) => {
     if (!isWebp(content) || !isListed(db, markIn(drawn))) return false;
     if (!previews.has(drawn)) previews.keep(drawn, content);
     return true;
