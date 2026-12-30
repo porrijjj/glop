@@ -19,7 +19,7 @@ export interface StepWorkflow {
   readonly direct: readonly string[];
   /** All steps that it is built on. */
   readonly below: readonly string[];
-  /** Those of them that it is only built on since its extension has parts wait for the whole. */
+  /** Those of them that it is only built on because its extension has parts wait for the whole, also through others. */
   readonly byExtension: readonly string[];
   /** One fingerprint for its files and those of all it is built on. */
   readonly revision: string;

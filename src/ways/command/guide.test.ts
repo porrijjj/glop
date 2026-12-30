@@ -235,7 +235,9 @@ test('the short ID of a guide hides no record, and what a guide cannot take neve
   expect(await there('show', 'release')).toMatch(/^project\.guides\/release Send cakes out/u);
   expect(await there('move', 'release', 'done')).toMatch(/^Send cakes out is a guide;/u);
   const notes = ['add', 'task', 'Release notes', '--requested-by', 'Ann'];
-  expect(await there(...notes, '--mentions', 'release')).toMatch(/^Send cakes out is not [^\n]* or other work$/u);
+  expect(await there(...notes, '--mentions', 'release')).toBe(
+    'Send cakes out is not an epic, task, asset, or other work',
+  );
   await there(...notes);
   expect(await there('show', 'release')).toMatch(/^release matches 2 records\.[^]*project\.guides\/release /u);
   expect(await there('show', 'project.guides/release')).toMatch(/^project\.guides\/release Send cakes out/u);
@@ -250,9 +252,14 @@ test('while nobody can read the guides of a project, no message calls them missi
   put(bakery, 'glopper/guides.json', '<<<<<<< HEAD\n{ "format": 1, "guides": [] }\n=======\n');
   const why = /glopper\/guides\.json[^]*Git/u;
   const add = ['add', 'user', 'Theo', '--user-type', 'agent'];
-  const said = [await there('show', 'Baker'), await there(...add), await there(...add, '--guides', 'release')];
+  const said = [
+    await there('show', 'Baker'),
+    await there(...add),
+    await there(...add, '--guides', 'release'),
+    await there('guide', 'release'),
+  ];
   for (const one of said) {
     expect(one).toMatch(why);
-    expect(one).not.toMatch(/missing guide|has none yet|remove it/u);
+    expect(one).not.toMatch(/missing guide|has none yet|remove it|none available/u);
   }
 });

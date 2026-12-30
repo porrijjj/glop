@@ -1,13 +1,12 @@
 /** Finds a record by what somebody calls it. */
 import { plain, wordsIn } from '#backend/rules/names.ts';
-import { BROUGHT, hasType } from '#backend/rules/definitions.ts';
-import { aRecord } from '#backend/rules/type-names.ts';
+import { hasType } from '#backend/rules/definitions.ts';
 import { isWhole, ownId } from '#backend/rules/whole-ids.ts';
 import { type Sentence, within } from '#backend/rules/sentence.ts';
 import { recordIn } from '#calls/shapes/record-link.ts';
 import type { Database } from './database.ts';
 import { couldBe, type Kind } from './item.ts';
-import { noneFound } from './none-found.ts';
+import { isNoneOf, noneFound } from './none-found.ts';
 import { Refused } from './refused.ts';
 
 interface Unread {
@@ -26,9 +25,6 @@ const isOne = (types: readonly string[] | undefined, [, , , type, kind]: Row) =>
 /** What to say of one that nobody can read. */
 export const whyUnread = ({ name, row }: Unread): Sentence =>
   within(row.problems?.[0] ?? '', (why) => `${name} cannot be read. Fix this first: ${why}`);
-
-const isNoneOf = (name: string, types: readonly string[] = []) =>
-  `${name} is not ${types.map((type) => (type === BROUGHT ? 'other work' : aRecord(type))).join(' or ')}`;
 
 /** The number of the one record with this ID or name, or of the only one that has all these words in them. `whyNot` says why another one with that name can't be it, by its type if anybody can read that. */
 export function recordNamed(
