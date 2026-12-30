@@ -1,7 +1,7 @@
 /** What answers each question about a project, from one version of it. */
 import { about } from './about.ts';
 import { choices } from './choices.ts';
-import type { All, Does } from './does.ts';
+import type { Does } from './does.ts';
 import type { Here } from './here.ts';
 import { file } from './file.ts';
 import { find } from './find.ts';
@@ -26,11 +26,11 @@ const opening =
 
 export const asks: Does<'ask'> = {
   ...ofComputer,
-  project: (here, takes) => about<All['project']>(projectFor(here.home))(here, takes),
-  find: about<All['find']>(find),
-  choices: about<All['choices']>(choices),
-  tools: about<All['tools']>(tools),
-  validation: about<All['validation']>(validation),
-  show: opening(about<All['show']>(show)),
-  file: opening(about<All['file']>(file)),
+  project: (here, takes) => about(projectFor(here.home))(here, takes),
+  find: about(find),
+  choices: about(choices),
+  tools: about(tools),
+  validation: about(validation),
+  show: opening(about(show)),
+  file: opening(about(file)),
 };
