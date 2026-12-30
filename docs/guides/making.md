@@ -10,12 +10,15 @@ Assets go through stages, and so do some of the types that extensions add, such 
 4. Read the open comments and the last review. They tell you what to change first.
 5. Run `glopper assign NAME USER` to assign yourself to the step if it is not already assigned to you.
 
+Start the description with the request in the requester's own words (without personal details), and add later requests there too—reviewers do not see comments at first.
+
 The assignee of a step is whoever acts next. When set to In review, that is whoever last reviewed the step; with Needs changes, it goes back to whoever set it to In review. If no one has done that yet, it defaults to whoever added the record.
 
 ## While you work
 
-- `glopper attach`, `glopper result`, `glopper assign`, and `glopper move` use the only open step. When several steps are open, pick one with `--stage STAGE` and `--part PART`.
+- `glopper attach`, `glopper result`, `glopper assign`, and `glopper move` use the only open step of the whole record. Pick another with `--stage STAGE`, and always name a part with `--part PART`.
 - Set the step to In progress when you start: `glopper move NAME in-progress`.
+- If only a looser rule or validation would let your work pass, stop and ask.
 - Keep your files in the asset's folder. Work of any other type has its files in `made/` inside its own folder in `glopper/`.
 - `glopper attach NAME FILES` adds files to the step so everyone sees them on the dashboard. Attach early: it never changes the status. Existing files stay attached, except in a single-file stage where a new file replaces the current one.
 - Add supporting files, such as the working file a model was exported from, with `--supporting`.
@@ -31,7 +34,7 @@ Whoever attaches a file counts as one of its makers, and so does whoever edits i
 
 ## Ask for a review
 
-`glopper move NAME in-review NOTE` asks for a review of the step's current files. Use `NOTE` to tell the reviewer what they need to know, or omit it.
+`glopper move NAME in-review NOTE` asks for a review of the step's current files. Fix every fault you can see first. In `NOTE`, say what you ran, what you only read, and what you skipped. If you skipped an optional validation or fitting tool, say why and what you used instead.
 
 Name the reviewer with `--assignee USER` (you can omit it if someone else has already reviewed the step). `glopper show` tells you when a reviewer must be named, such as when you added the record yourself. If nobody on the team can review the step, leave it In review—a person or a separate agent (never the maker under another name) can review it under their own `GLOPPER_BY` name without being on the team.
 
@@ -41,7 +44,7 @@ Do not change the files while the step is In review, or nobody can set it to Don
 
 Never copy an asset's folder to continue somewhere else. Glopper does not know about the copy, so nobody sees it or can review it.
 
-- **A new version of this asset:** set the stage to In progress with `glopper move NAME in-progress --stage STAGE`, even when it is Done. If someone else last set it to In review, add `--assignee USER` with your own name, or the step goes to them. Earlier files, reviews, and results stay in Activity.
+- **A new version or new request:** set each affected stage to In progress with `glopper move NAME in-progress --stage STAGE` (a new request does not reopen a Done stage by itself). If someone else last set it to In review, add `--assignee USER` with your own name, or the step goes to them. Earlier files, reviews, and results stay in Activity.
 - **Trying something out:** `glopper fork NAME STAGE FOLDER` creates a separate copy in a new folder (omit `FOLDER` for non-asset types). It keeps every stage before `STAGE`, which must be Done, and diverges from there. The original stays unchanged, and you can compare the two side by side.
 
 When the files of a Done stage or an earlier stage change, the stage shows as Changed and needs another review. If its own files have not changed since it was last Done, `glopper show` says so. See whether they need updating before you set it to In review. Some stages depend only on the stage directly before them, so changes further back do not mark them Changed.
@@ -56,7 +59,7 @@ Some stages need no review, and `glopper show` says so. Attach their files as us
 
 - You can record results yourself or leave them to the reviewer.
 - Where `glopper show` says to run a validation with `glopper validate`, a tool decides it and you cannot record it by hand. Run `glopper validate NAME` once your files are attached, before asking for a review—it runs every missing one at once. Add `VALIDATION` to run or re-run a single validation. If the tool is wrong about your work, explain why in your note when you set the step to In review. Only a reviewer can override it.
-- Record the outcome you saw, including `fail`. Use `open` when a reviewer has to settle it.
+- Record the outcome you saw, including `fail`. Use `open` only for what you cannot settle yourself, never for a fault you can see. A crash or no output is never a `pass`.
 - A result never changes the status, not even a `fail`.
 - Write how you ran the validation and what you saw or measured, and add a file showing it with `--evidence` so a reviewer can judge the result.
 - A result counts as long as the files it covers stay the same. Changing a step's own files always requires new results.

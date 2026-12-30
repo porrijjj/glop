@@ -100,7 +100,7 @@ export const newId = call({
 
 export const set = call({
   kind: 'change',
-  help: 'Edit work or a user',
+  help: 'Edit work or a user. New values replace existing ones in full, including descriptions and lists such as tags',
   words: ['name'],
   others: 'properties',
   takes: z.strictObject({
