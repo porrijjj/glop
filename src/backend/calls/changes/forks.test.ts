@@ -1,7 +1,7 @@
 /** Forks: work that goes on from a step of other work, which answers for everything below it. */
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { Project } from '#backend/cache/project.ts';
-import { remove } from '#backend/files/sample.ts';
+import { ANN, remove } from '#backend/files/sample.ts';
 import { FINDS, type Robots, robotsMade, STATUS } from './sample-robots.ts';
 import { stepCalled } from './step-called.ts';
 
@@ -70,6 +70,18 @@ test('a fork begins with what its origin has, except for what is about that alon
   expect(taken).toEqual({ from: 'robot', properties: ['tags'], stages: ['smooth'], parts: ['Arm'] });
   const { workflow } = await asking.show({ name: row.id });
   expect(workflow).toMatchObject({ steps: [{ id: 'shape' }, { id: 'smooth' }, { id: 'arm.smooth' }] });
+});
+
+test('a fork goes to whoever is named for it, or else to whoever makes it, as added work does', async () => {
+  const { asking } = robots;
+  const { name } = robots.at('robot');
+  await asking.addPart({ name, part: 'Arm', stages: ['shape'] });
+  await asking.assign({ name, stage: 'shape', part: 'Arm', user: 'Bo' });
+  const assignee = async (id: string) => (await asking.show({ name: id })).workflow?.steps.at(-1)?.assignee;
+  const fork = async (folder: string, properties: object) =>
+    assignee((await asking.fork({ name, stage: 'shape', folder, properties, by: 'ann' })).row.id);
+  const all = [await assignee(name), await fork('art/own', {}), await fork('art/named', { assignee: 'Cy' })];
+  expect(all).toMatchObject([{ name: 'Bo' }, { user: ANN }, { name: 'Cy' }]);
 });
 
 test('a fork goes on from the stage before unless somebody names one, and only from one that its origin has', async () => {
