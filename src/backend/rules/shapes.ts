@@ -1,14 +1,14 @@
 /** What the rules are about. How it is saved is in `#backend/files/formats.ts`, and `now.ts` there makes these out of it. */
 import type { IconName } from '#calls/shapes/icons.ts';
 import type { Filter } from './definitions.ts';
-import type { ForkedFrom } from './fork.ts';
-import type { GivenDone, Looked, Required } from './given.ts';
+import type { GivenDone, GivenFor, Looked, Required } from './given.ts';
 import type { Named } from './lists.ts';
 import type { Made } from './makers.ts';
 import type { Origin } from './origin.ts';
 import type { StatusOfStep } from './progress.ts';
 import type { Sentence } from './sentence.ts';
 import type { Approval } from './team.ts';
+import type { Used } from './uses.ts';
 
 type Ids = readonly string[];
 type Data = Readonly<Record<string, unknown>>;
@@ -235,6 +235,8 @@ export interface Step {
   readonly stage: string;
   /** What has to be done first besides what the rules say anyway, each as `stage` or `part.stage`. */
   readonly after?: Ids;
+  /** Steps of other work whose files it uses. */
+  readonly uses?: readonly Used[];
   readonly files?: readonly FileOfStep[];
   /** Such as the working file that a main file was made from. */
   readonly supporting?: readonly FileOfStep[];
@@ -243,8 +245,8 @@ export interface Step {
   readonly status?: GivenStatus;
   /** Every Needs changes that nobody knew of who set Done, by its ID. */
   readonly needed?: Ids;
-  /** What its files were each time somebody set it to Done, and the stages that came after its own then, oldest first. */
-  readonly finished?: readonly { readonly place: number; readonly files: string; readonly later: Ids }[];
+  /** What it was given for each time somebody set it to Done, and the stages that came after its own then, oldest first. */
+  readonly finished?: readonly (GivenFor & { readonly place: number; readonly later: Ids })[];
   /** Everything that was found, whatever it is about. Of several about the same the last one counts. */
   readonly results?: readonly Result[];
   readonly data?: Data;
@@ -256,7 +258,6 @@ export interface StagedWork extends Named {
   readonly about?: string;
   readonly properties?: Readonly<Record<string, string | number | readonly (string | number)[]>>;
   readonly canceled?: { readonly who: Who; readonly at: string; readonly why: string };
-  readonly forked_from?: ForkedFrom;
   readonly parts?: readonly (Named & { readonly parent?: string })[];
   readonly steps: readonly Step[];
   /** Its stages when the last step that was done finished it, and the files that all of them had. None when it didn't. */

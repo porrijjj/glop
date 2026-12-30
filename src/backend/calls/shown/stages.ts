@@ -1,5 +1,4 @@
 /** The stages of a record with what is in them, and why there is no file where somebody looks for one. */
-import { keyBelow, nameBelow } from '#backend/rules/fork.ts';
 import { idsOf } from '#backend/rules/lists.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { takenBy } from '#backend/files/stage-file-types.ts';
@@ -31,11 +30,11 @@ const isReviewable = (here: readonly Step[], isUnchosen: boolean) =>
 
 /** `steps` are those of all stages, which only say what is in them so far. */
 export function stagesOf(
-  { here: { extension }, work: { forked_from: on }, stages }: StagedHere,
+  { here: { extension }, stages }: StagedHere,
   { stages: rows = [] }: StoredRecord['row'],
   steps: readonly Step[],
   types: Now['types'],
-): Pick<Workflow, 'forkedFrom' | 'opens' | 'stages' | 'steps'> {
+): Pick<Workflow, 'opens' | 'stages' | 'steps'> {
   const all = rows.map((row, i) => {
     const { id, started = false, unchosen = [] } = stages[i] ?? {};
     const own = extension.stages.find((one) => one.id === id);
@@ -58,9 +57,6 @@ export function stagesOf(
   });
   const opens = all.findLast(({ here }) => here.some(isSeen))?.stage.id;
   return {
-    ...(on && {
-      forkedFrom: { step: keyBelow(on), record: on.says?.id ?? on.origin.id, at: on.step, name: nameBelow(on) },
-    }),
     ...(opens !== undefined && { opens }),
     stages: all.map(({ stage }) => stage),
     steps: steps.map((step) => {

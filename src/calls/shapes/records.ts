@@ -45,13 +45,6 @@ export const stage = z.object({
   finished: z.number(),
 });
 
-export const fork = z.object({
-  /** Left out when the origin isn't in this project. */
-  origin: recordId.exactOptional(),
-  name: z.string(),
-  stage: choiceId,
-});
-
 export const row = name.extend({
   id: recordId,
   /** Short and without Markdown. Where it is a column of its own it is all there. */
@@ -60,7 +53,6 @@ export const row = name.extend({
   properties: z.record(propertyId, value),
   cover: cover.exactOptional(),
   stages: z.array(stage).exactOptional(),
-  fork: fork.exactOptional(),
   /** The open work of a user: the first few, and how many more there are. */
   works: z.object({ records: z.array(recordId), more: z.number() }).exactOptional(),
   problems: z.object({ first: z.string(), count: z.number() }).exactOptional(),

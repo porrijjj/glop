@@ -21,7 +21,7 @@ afterAll(() => {
   remove();
 });
 
-/** The names of its assets with a problem, its statuses, how many forks it has and the types of its files. */
+/** The names of its assets with a problem, its statuses, how many use files of others and the types of its files. */
 async function shownIn() {
   const { lines } = await asking.find({ tab: 'overview/assets', take: 200 });
   const rows = lines.flatMap((line) => ('row' in line ? [line.row] : []));
@@ -33,7 +33,7 @@ async function shownIn() {
   return {
     wrong: rows.filter(({ problems }) => problems !== undefined).map(({ name }) => name),
     statuses: new Set(rows.map(({ status }) => status)),
-    forks: rows.filter(({ fork }) => fork !== undefined).length,
+    using: rows.filter(({ properties }) => Object.hasOwn(properties, 'uses')).length,
     types: new Set(files.map(({ type }) => type)),
   };
 }
@@ -46,7 +46,7 @@ test('only one asset in the example is wrong, and it has every status and type o
   expect(await shownIn()).toEqual({
     wrong: ['Old barrel'],
     statuses: new Set(['to-do', 'in-progress', 'in-review', 'needs changes', 'done', 'canceled', 'invalid']),
-    forks: 2,
+    using: 2,
     types: new Set([...own.flatMap(({ fileTypes }) => fileTypes.map(({ id }) => id)), null]), // the last one is a link
   });
 });

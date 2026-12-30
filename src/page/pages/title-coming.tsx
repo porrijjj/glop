@@ -6,7 +6,7 @@ import { RecordTitle } from '#page/views/record-title.tsx';
 
 export function TitleComing({ record }: { record: RecordId }) {
   const known = useRowSoFar(record);
-  return known ? <RecordTitle {...known} /> : <NameComing />;
+  return known ? <RecordTitle row={known.row} /> : <NameComing />;
 }
 
 const NameComing = () => (

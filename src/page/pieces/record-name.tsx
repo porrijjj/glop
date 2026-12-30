@@ -40,22 +40,14 @@ export const RecordName = ({ name, record }: Props) =>
   );
 
 interface MarksProps {
-  /** What it was forked from, in words. */
-  fork?: string;
   /** The first thing that is wrong with its data, and how many more there are. */
   problem?: string;
 }
 
-/** What follows the name of a record, each saying more when you point at it. */
-export const Marks = ({ fork, problem }: MarksProps): ReactNode => (
-  <>
-    {fork !== undefined && <Mark icon="fork" says={fork} className="text-blue" />}
-    {problem !== undefined && <Mark icon="failed" says={problem} className="text-red" />}
-  </>
-);
-
-const Mark = ({ icon, says, className }: { icon: IconName; says: string; className: string }) => (
-  <span title={says} className={`above ml-1 flex-none ${className}`}>
-    <Icon name={icon} label={says} />
-  </span>
-);
+/** What follows the name of a record with a problem. It says more when you point at it. */
+export const Marks = ({ problem }: MarksProps): ReactNode =>
+  problem !== undefined && (
+    <span title={problem} className="above ml-1 flex-none text-red">
+      <Icon name="failed" label={problem} />
+    </span>
+  );

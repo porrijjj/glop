@@ -1,41 +1,61 @@
-/** The earlier steps that a review of a step also looks at. In a fork, one of them is in other work. */
+/** The earlier steps that a review of a step also looks at. Some of them can be of other work whose files it uses. */
 import { currentStaged } from '#backend/files/current.ts';
 import { goesThroughStages, isDeleted } from '#backend/files/read.ts';
-import { belowProblems, keyBelow } from '#backend/rules/fork.ts';
 import type { Sentence } from '#backend/rules/sentence.ts';
 import { keyOf } from '#backend/rules/plan.ts';
+import type { Step } from '#backend/rules/shapes.ts';
 import { lookedAtBelow } from '#backend/rules/stands-on.ts';
 import type { StepWorkflow } from '#backend/rules/step.ts';
+import { keyUsed, problemsInUsed, type Used, usedIn } from '#backend/rules/uses.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 import { type StepHere, waitingFor } from './step-called.ts';
 
-/** Each with the folder that its files are in, and the extension that brings its stage. */
-export function stepsBelow({ type, work, saved: { folder }, others }: StepHere, { given }: StepWorkflow) {
-  const own = lookedAtBelow(work, given).map((step) => ({ step, folder, extension: type.extension.id }));
-  const { forked_from: on } = work;
-  const below =
-    on && Object.hasOwn(given.earlier ?? {}, keyBelow(on))
-      ? others.record(on.says?.id ?? on.origin.id)?.value
-      : undefined;
-  if (!on || !below || isDeleted(below) || !goesThroughStages(below)) return own;
-  const found = currentStaged(below).work.steps.filter((step) => keyOf(step) === on.step);
-  const extension = extensionOf(below.stagedType);
-  return [...own, ...found.map((step) => ({ step, folder: below.folder, extension }))];
+interface Below {
+  readonly step: Step;
+  /** The folder that its files are in. */
+  readonly folder: string | undefined;
+  /** The one that brings its stage. */
+  readonly extension: string;
 }
 
-/** What a step waits for, and why the step below a fork can't go on. `after` ends the first of these. */
+/** What others have at the steps that are used. Where one of those only uses files itself, they are where these are from. */
+function* usedSteps({ others }: StepHere, used: readonly Used[]): Generator<Below> {
+  const all = new Map(used.map((one) => [keyUsed(one), one]));
+  // A map also goes through what is added on the way
+  for (const { id, step: key } of all.values()) {
+    const saved = others.record(id)?.value;
+    if (!saved || isDeleted(saved) || !goesThroughStages(saved)) continue;
+    const extension = extensionOf(saved.stagedType);
+    for (const step of currentStaged(saved).work.steps) {
+      if (keyOf(step) !== key) continue;
+      yield { step, folder: saved.folder, extension };
+      for (const one of step.uses ?? []) if (one.step.split('.').at(-1) === step.stage) all.set(keyUsed(one), one);
+    }
+  }
+}
+
+export function stepsBelow(own: StepHere, { given }: StepWorkflow): Below[] {
+  const { type, work, saved } = own;
+  const { folder } = saved;
+  const used = [...usedIn(work).values()].filter((one) => Object.hasOwn(given.earlier ?? {}, keyUsed(one)));
+  return [
+    ...lookedAtBelow(work, given).map((step) => ({ step, folder, extension: type.extension.id })),
+    ...usedSteps(own, used),
+  ];
+}
+
+/** What a step waits for, and why what it uses can't go on. `after` ends the first of these. */
 export const whyWaiting = (own: StepHere, { waiting }: StepWorkflow, after: string): Sentence[] => [
   `${waitingFor(own, own.step, waiting)}${after}`,
-  ...belowProblems(own.work),
+  ...problemsInUsed(own.work),
 ];
 
 /**
- * Why nobody can say anything yet that is also about the step below a fork. While that isn't Done, its files can be others than
- * those that the fork uses.
+ * Why nobody can say anything yet that is also about what it uses. While that isn't Done, its files can be others than those
+ * that this one stands on.
  */
 export function whyNotYet(own: StepHere, { on }: StepWorkflow): string | undefined {
-  const { forked_from: below } = own.work;
-  if (!below || below.says?.step?.isDone === true) return undefined;
-  const key = keyBelow(below);
-  return on.below.includes(key) ? waitingFor(own, own.step, [key]) : undefined;
+  const used = usedIn(own.work);
+  const open = on.below.filter((key) => used.has(key) && used.get(key)?.says?.step?.isDone !== true);
+  return open.length > 0 ? waitingFor(own, own.step, open) : undefined;
 }

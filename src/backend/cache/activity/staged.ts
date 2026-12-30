@@ -42,10 +42,8 @@ class Told {
     const { event } = moment;
     const own = { id: event.id, at: event.at, order: event.order, ...(event.who && { who: event.who }) };
     switch (event.what) {
-      case 'created': {
-        const { forked_from: from, type } = this.#saved.text;
-        return { ...own, kind: 'plan', says: from ? `Forked from ${from.origin.name}` : addedAs(type) };
-      }
+      case 'created':
+        return { ...own, kind: 'plan', says: addedAs(this.#saved.text.type) };
       case 'canceled':
         return { ...own, kind: 'moved', says: 'Canceled', text: event.why, status: this.#statusId('canceled') };
       case 'resumed':
@@ -157,7 +155,7 @@ export function stagedEvents(
   setup: Setup,
 ): ReturnType<typeof eventItem>[] {
   const told = new Told(saved, now, here, setup);
-  return Array.from(replay(saved, here, setup), (moment) => [told.itself(moment) ?? [], told.consequences(moment)])
+  return Array.from(replay(saved, now, here, setup), (moment) => [told.itself(moment) ?? [], told.consequences(moment)])
     .flat(2)
     .map((one) => eventItem(saved, one));
 }

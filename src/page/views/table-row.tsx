@@ -37,7 +37,7 @@ interface RecordProps extends Props, ReturnType<typeof standingOf> {
 
 /** A click on it opens the record over the page. */
 function Record({ shown, found, facts, row, ...standing }: RecordProps) {
-  const { byId, names, hrefOf } = shown;
+  const { hrefOf } = shown;
   const own = usePicture(shown, row);
   return (
     <TableRow
@@ -45,7 +45,7 @@ function Record({ shown, found, facts, row, ...standing }: RecordProps) {
       name={row.name}
       href={hrefOf(row.id)}
       picture={{ widest: found.picture, ...own }}
-      marks={marksOf(byId, names, row)}
+      marks={marksOf(row)}
       cells={facts.map((fact) =>
         fact.kind === 'words'
           ? { id: fact.id, reads: true, value: row.about }

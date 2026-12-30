@@ -4,7 +4,6 @@
  */
 import type { ComponentType } from 'react';
 import type { File } from '#calls/shapes/files.ts';
-import type { RecordId } from '#calls/shapes/ids.ts';
 import type { Row } from '#calls/shapes/records.ts';
 import type { Setup } from '#page/data/project.ts';
 import type { Known } from '#page/data/record.ts';
@@ -21,8 +20,6 @@ export interface GivenSection {
   readonly shown: Shown;
   /** Everything Glopper knows of the record. */
   readonly known: Known;
-  /** Where the record it was forked from opens. */
-  readonly toOrigin: (record: RecordId) => string;
 }
 
 /** It draws everything under the name of the section, or under the row of tabs. */

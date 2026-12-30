@@ -1,16 +1,16 @@
-/** Has the forks taken in that are due because the work below them changed, while nobody waits for it. */
+/** Has the records taken in that are due because something they use changed, while nobody waits for it. */
 import type { Project } from '#backend/cache/project.ts';
-import { takeForks } from '#backend/cache/take-forks.ts';
+import { takeUsing } from '#backend/cache/take-using.ts';
 import type { OneLine } from './one-line.ts';
 
-export class ForksDue {
+export class UsingDue {
   readonly #project: Project;
   readonly #line: OneLine;
-  readonly #tell: Parameters<typeof takeForks>[2];
+  readonly #tell: Parameters<typeof takeUsing>[2];
   #last: Promise<unknown> = Promise.resolve();
   #isClosed = false;
 
-  constructor(project: Project, line: OneLine, tell: Parameters<typeof takeForks>[2]) {
+  constructor(project: Project, line: OneLine, tell: Parameters<typeof takeUsing>[2]) {
     this.#project = project;
     this.#line = line;
     this.#tell = tell;
@@ -20,7 +20,7 @@ export class ForksDue {
   async all(): Promise<string | undefined> {
     let version: string | undefined;
     while (!this.#isClosed) {
-      const next = await takeForks(this.#project.taking, this.#line.for('forks'), this.#tell);
+      const next = await takeUsing(this.#project.taking, this.#line.for('using'), this.#tell);
       if (next === undefined) break;
       version = next;
     }

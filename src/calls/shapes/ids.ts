@@ -36,7 +36,7 @@ export const stepId = z
   .string()
   .regex(/^[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)?$/u, 'use STAGE or PART.STAGE')
   .brand<'Step'>();
-/** One that another step is built on. In a fork that can be a step of its origin, which is ID/STAGE or ID/PART.STAGE. */
+/** One that another step is built on. That can be one of other work whose files it uses, which is ID/STAGE or ID/PART.STAGE. */
 export const earlierStepId = z
   .string()
   .regex(/^(?:[a-z0-9]+\/)?[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)?$/u, 'use STAGE, PART.STAGE or ID/STAGE')

@@ -36,6 +36,16 @@
 
   "steps": [
     {
+      "stage": "sketch",
+      "uses": [
+        {
+          "id": "rtkd8mqsnp",
+          "name": "Glowcap",
+          "step": "sketch"
+        }
+      ]
+    },
+    {
       "stage": "build"
     },
     {
@@ -46,16 +56,5 @@
     }
   ],
 
-  "data": null,
-
-  "forked_from": {
-    "origin": {
-      "id": "rtkd8mqsnp",
-      "name": "Glowcap"
-    },
-
-    "step": "sketch",
-
-    "stage": "build"
-  }
+  "data": null
 }

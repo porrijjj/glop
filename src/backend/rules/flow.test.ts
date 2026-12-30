@@ -8,7 +8,14 @@ import type { User } from './team.ts';
 import { countingProblems } from './counting.ts';
 
 const NOTHING = { files: false, earlier: [], values: [] };
-const DONE: Standing = { status: 'done', hasReview: true, isWaiting: false, isWrong: false, since: NOTHING };
+const DONE: Standing = {
+  status: 'done',
+  hasReview: true,
+  onlyUses: false,
+  isWaiting: false,
+  isWrong: false,
+  since: NOTHING,
+};
 
 test.each<[string, Partial<Standing>, string]>([
   ['done, and all is as it was', {}, 'done'],
@@ -16,6 +23,7 @@ test.each<[string, Partial<Standing>, string]>([
   ['done, on another stage before it', { since: { ...NOTHING, earlier: ['mix'] } }, 'changed'],
   ['done, with another value', { since: { ...NOTHING, values: ['tags'] } }, 'changed'],
   ['done, and one before it is open again', { isWaiting: true }, 'waiting'],
+  ['to do, with only files of others that are Done', { status: 'to do', onlyUses: true }, 'done'],
   ['done, although nobody could have set that', { isWrong: true }, 'in review'],
   ['in review, with other files', { status: 'in review', since: { ...NOTHING, files: true } }, 'in review'],
   ['done without a review, with other files', { hasReview: false, since: { ...NOTHING, files: true } }, 'done'],
@@ -94,6 +102,7 @@ test.each<[string, Asked, Parameters<typeof otherValues>[2], string[]]>([
 const FINE: Setting = {
   progress: 'in review',
   hasReview: true,
+  onlyUses: false,
   hasFiles: true,
   isLacking: false,
   isLocked: true,

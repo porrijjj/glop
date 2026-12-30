@@ -1,6 +1,6 @@
 import { expect, onTestFinished, test } from 'vitest';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
-import { RandomForks } from '#backend/cache/sample-forks.ts';
+import { RandomUses } from '#backend/cache/sample-uses.ts';
 import { staged } from '#backend/files/formats.ts';
 import { textOf } from '#backend/files/places.ts';
 import { changeAlone } from '#backend/files/sample-change.ts';
@@ -8,12 +8,12 @@ import { remove } from '#backend/files/sample.ts';
 import { Here } from './here.ts';
 import { THREAD } from './looking-program.ts';
 
-/** The work that others are forked from, and that is no fork itself. */
+/** The work that others use, and that uses nothing itself. */
 const LOWEST =
-  "select row ->> '$.place' from items where id in (select named from forks) and id not in (select id from forks)";
+  "select row ->> '$.place' from items where id in (select named from uses) and id not in (select id from uses)";
 
-test('the forks of a project that is open follow by themselves once somebody changed the work below them', async () => {
-  const { root } = new RandomForks(1);
+test('the records of a project that is open follow by themselves once somebody changed what they use', async () => {
+  const { root } = new RandomUses(1);
   const here = new Here([{ id: 'bakery', folder: root }], INSTALLED, root, { isThorough: true, thread: THREAD });
   onTestFinished(() => {
     here.close();
@@ -27,7 +27,7 @@ test('the forks of a project that is open follow by themselves once somebody cha
   await expect
     .poll(async () => {
       await here.version('bakery');
-      return here.ask('bakery', ({ db }) => db.all("select due from forks where says like '%Rye%'"));
+      return here.ask('bakery', ({ db }) => db.all("select distinct due from uses where says like '%Rye%'"));
     })
     .toEqual([[0]]);
 });

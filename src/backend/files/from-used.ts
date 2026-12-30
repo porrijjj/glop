@@ -1,7 +1,7 @@
-/** Finds the files that a fork can name besides its own: those of the stages that it has from other work. */
+/** Finds the files that a record can name besides its own: those of the steps that it uses of other work. */
 import { nameOfOther } from '#backend/rules/files.ts';
-import { hadBelow } from '#backend/rules/fork.ts';
 import { eitherOf } from '#backend/rules/lists.ts';
+import { hadUsed } from '#backend/rules/uses.ts';
 import type { CurrentStaged } from './current.ts';
 import type { SavedStaged } from './read.ts';
 import { NotSaved } from './write.ts';
@@ -21,17 +21,19 @@ export function ownListed({ saved, ever }: Its, place: string, more: readonly st
 }
 
 /**
- * A file from below, with whose it is. None for any other. By its path from the folder of the project it is always that one.
- * By the path in the folder of its work it has to be the only one below.
+ * A file of what the record uses, with whose it is. None for any other. By its path from the folder of the project it is always that one.
+ * By the path in the folder of its work it has to be the only one.
  */
-export function fileBelow({ work }: Its, place: string): string | undefined {
-  const all = hadBelow(work).flatMap(({ id, folder, paths }) =>
+export function fileUsed({ work }: Its, place: string): string | undefined {
+  const all = hadUsed(work).flatMap(({ id, folder, paths }) =>
     paths.map((path) => ({ path, place: placeIn(folder, path), name: nameOfOther(id, path) })),
   );
   const inFull = all.find((one) => one.place === place);
   if (inFull) return inFull.name;
   const [found, ...others] = all.filter(({ path }) => path === place);
   if (found && others.length > 0)
-    throw new NotSaved(`${place} is in several origins. Use ${eitherOf([found, ...others].map((one) => one.place))}`);
+    throw new NotSaved(
+      `${place} is in several records this one uses. Use ${eitherOf([found, ...others].map((one) => one.place))}`,
+    );
   return found?.name;
 }

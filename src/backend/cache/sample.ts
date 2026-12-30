@@ -48,8 +48,8 @@ export class RandomProject {
       this.#discuss,
       this.#rename,
       this.#gather,
-      this.#build,
-      this.#build,
+      this.#use,
+      this.#use,
       this.#attach,
       this.#attach,
       this.#attach,
@@ -159,21 +159,19 @@ export class RandomProject {
     });
   };
 
-  /** On any other work, on itself, on what isn't there, or on nothing any more. */
-  readonly #build = (): void => {
+  /** Uses a step of any other work, of itself, of what isn't there, or nothing any more. */
+  readonly #use = (): void => {
     const others = this.#samples.map(({ lantern }) => lantern.id);
     const id = this.#random.one([...others, ...others, newId(), null]);
     const step = this.#random.one(['pack', 'pack', 'bake', 'base.bake', 'gone']);
-    const stage = this.#random.one(['bake', 'bake', 'pack', 'gone']);
+    const stage = this.#random.one(['bake', 'pack']);
     fill(this.root, (all) => {
-      all.edit(
-        formats.staged('asset'),
-        places.textOf(this.#sample().lantern.place),
-        ({ forked_from: _on, ...now }) => ({
-          ...now,
-          ...(id !== null && { forked_from: { origin: { id, name: 'Lantern' }, step, stage } }),
-        }),
-      );
+      all.edit(formats.staged('asset'), places.textOf(this.#sample().lantern.place), (now) => ({
+        ...now,
+        steps: now.steps.map(({ uses: _uses, ...one }) =>
+          Object.assign(one, id !== null && one.stage === stage && { uses: [{ id, name: 'Lantern', step }] }),
+        ),
+      }));
     });
   };
 

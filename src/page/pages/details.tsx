@@ -1,5 +1,4 @@
 /** All there is to know about a record, in sections of the same rank, whatever its type is. */
-import type { RecordId } from '#calls/shapes/ids.ts';
 import type { Known } from '#page/data/record.ts';
 import { Room } from '#page/pieces/room.tsx';
 import { Section } from '#page/pieces/section.tsx';
@@ -13,13 +12,11 @@ interface Props {
   known: Known;
   /** Where the page remembers what somebody did in it. */
   place: string;
-  /** Where the record it was forked from opens. */
-  toOrigin: (record: RecordId) => string;
   /** The line of its own Activity that has to be seen. */
   at: string | undefined;
 }
 
-export function Details({ known, place, toOrigin, at }: Props) {
+export function Details({ known, place, at }: Props) {
   const shown = useShown()(known.names);
   const { row, files = [] } = known;
   const { sections } = shown.byId.setup;
@@ -29,7 +26,7 @@ export function Details({ known, place, toOrigin, at }: Props) {
     full.map(({ id }) => id),
     at !== undefined,
   );
-  const given = { record: row, files, shown, known, toOrigin };
+  const given = { record: row, files, shown, known };
   // One with nothing in it isn't there
   const all = sections.flatMap((section) => {
     const { id, name: title, tab } = section;

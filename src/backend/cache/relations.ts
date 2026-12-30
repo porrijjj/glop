@@ -9,7 +9,7 @@ type Row = [id: string, type: string | null, own: string];
 
 const toldIn = ([id, type, own]: Row): Told => ({ id, type: type ?? undefined, ...unpacked<Own>(own) });
 
-const namedBy = ({ names, origin }: Own): Set<string> => new Set([...Object.values(names).flat(), origin ?? []].flat());
+const namedBy = ({ names, uses = [] }: Own): Set<string> => new Set([...Object.values(names).flat(), ...uses]);
 
 const heldBy = ({ refers = [] }: Own): Set<string> => new Set(refers.flatMap(({ all }) => all));
 

@@ -1,6 +1,5 @@
 /** Where the steps of a record stand. */
 import { askedProblems } from './asked.ts';
-import { forkProblems } from './fork.ts';
 import { stagedProblems } from './check.ts';
 import { fingerprintOf } from './fingerprint.ts';
 import { refuse } from './invalid.ts';
@@ -9,6 +8,7 @@ import type { StagedType, StagedWork } from './shapes.ts';
 import { foundationOf } from './stands-on.ts';
 import { standing, type StepWorkflow } from './step.ts';
 import type { User } from './team.ts';
+import { usedProblems } from './uses.ts';
 
 /** A record with a plan that can be followed. */
 interface Planned {
@@ -28,7 +28,7 @@ export function workflowOf(
   team: readonly User[],
   earlier: ReadonlySet<string> = new Set(),
 ): ReadonlyMap<string, StepWorkflow> {
-  refuse([...askedProblems(type, work), ...forkProblems(type, work)]);
+  refuse([...askedProblems(type, work), ...usedProblems(work)]);
   const plan = planOf(type, work, contentProblems(type, work));
   const found = standingIn({ type, work, plan, team });
   refuse(stagedProblems(type, work, found, earlier));
@@ -75,7 +75,7 @@ export const standingAlone = (
 ): StepWorkflow =>
   standing(
     { type, work, team, prints: new Map() },
-    { step, given: { files: fingerprintOf(step) }, on: { direct: [], below: [] } },
+    { step, given: { files: fingerprintOf(step) }, on: { direct: [], below: [] }, onlyUses: false },
     () => [],
   );
 

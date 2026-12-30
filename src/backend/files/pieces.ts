@@ -65,7 +65,7 @@ export const path = reachable
   .regex(/^(?!\.?\/)(?!.*\/\.?(?:\/|$))(?!\.$)/su, 'write this path without . or empty folder names')
   .regex(new RegExp(`^(?!(?:.*/)?${RESERVED} *(?:[./]|$))`, 'isu'), KEPT_BY_WINDOWS)
   .regex(/^(?!.*[<>"|?*])(?!.*[ .](?:\/|$))/su, 'invalid file name on Windows; choose another');
-/** A file of the record, or one of the work below a fork, with the ID of that work in front. */
+/** A file of the record, or one of other work that it uses, with the ID of that work in front. */
 const anyPath = z.string().check(({ value, issues }) => {
   const other = otherFile(value);
   const { error } = path.safeParse(other && ID.test(other.id) ? other.path : value);
@@ -79,7 +79,7 @@ export const about = z.string().check(({ value, issues }) => {
   if (first) issues.push({ code: 'custom', input: value, message: first.message, ...alone });
 });
 export const step = z.string().regex(/^[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)?$/u, 'use STAGE or PART.STAGE');
-/** The same with the ID of other work in front, whose step a fork goes on from. */
+/** The same with the ID of other work in front, whose files a step uses. */
 export const anyStep = z
   .string()
   .regex(

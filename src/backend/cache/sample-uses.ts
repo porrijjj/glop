@@ -1,4 +1,4 @@
-/** Cakes that are forks on each other, and that somebody changes again and again, for tests. */
+/** Cakes that use files of each other, and that somebody changes again and again, for tests. */
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import * as formats from '#backend/files/formats.ts';
@@ -19,20 +19,20 @@ interface Cake {
   readonly folder: string;
 }
 
-export class RandomForks {
+export class RandomUses {
   readonly root = newProject();
   readonly #random: Random;
   readonly #cakes: Cake[] = [];
   #count = 0;
 
-  /** The same number makes the same changes. Each cake is a fork on the one before. */
+  /** The same number makes the same changes. Each cake uses the one before. */
   constructor(seed: number) {
     this.#random = new Random(seed);
     addProject(this.root, EXTENSION.id);
     for (let n = 0; n < MANY; n += 1) this.#add();
   }
 
-  /** Everything that can matter to the forks on a cake, and mostly somebody finishes one. */
+  /** Everything that can matter to whatever uses a cake, and mostly somebody finishes one. */
   change(): void {
     this.#count += 1;
     this.#random.one([
@@ -43,7 +43,9 @@ export class RandomForks {
       this.#goOn,
       this.#edit,
       this.#edit,
-      this.#build,
+      this.#use,
+      this.#use,
+      this.#only,
       this.#loop,
       this.#cancel,
       this.#lose,
@@ -53,7 +55,7 @@ export class RandomForks {
 
   #cake = (): Cake => this.#random.one(this.#cakes);
 
-  /** From the first one that isn't Done, so that those on it can be Done too. */
+  /** From the first one that isn't Done, so that those that use it can be Done too. */
   readonly #finish = (): void => {
     const last = this.#random.below(MANY);
     for (const cake of this.#cakes.slice(0, last + 1)) for (const step of STEPS) setTo(this.root, cake, step, 'done');
@@ -68,27 +70,41 @@ export class RandomForks {
     put(this.root, `${this.#cake().folder}/${this.#random.one(STEPS)}.txt`, `Number ${this.#count}`);
   };
 
-  /** On one before it. */
-  readonly #build = (): void => {
+  /** Uses some of those before it. */
+  readonly #use = (): void => {
     const at = 1 + this.#random.below(MANY - 1);
-    this.#forkFrom(at, this.#random.below(at));
+    this.#choose(at, [...new Set([this.#random.below(at), this.#random.below(at)])]);
   };
 
-  /** On one after it or on itself, so that some often come from themselves. */
+  /** Takes away its own files, so that it only has those that it uses. They come back once somebody attaches them. */
+  readonly #only = (): void => {
+    const step = this.#random.one(STEPS);
+    const files = [`${step}.txt`];
+    const change = this.#random.one([{ removed: files }, { removed: files }, { files: [{ path: `${step}.txt` }] }]);
+    const { place } = this.#cake();
+    fill(this.root, (all) => all.happened(place, { what: 'attached', who: WHO, step, ...change }));
+  };
+
+  /** Uses one after it or itself, so that some often use themselves. */
   readonly #loop = (): void => {
     const at = this.#random.below(MANY);
-    this.#forkFrom(at, at + this.#random.below(MANY - at));
+    this.#choose(at, [at + this.#random.below(MANY - at)]);
   };
 
-  #forkFrom(at: number, below: number): void {
-    const [own, other] = [this.#cakes[at], this.#cakes[below]];
-    if (!own || !other) return;
-    const step = this.#random.one([...STEPS, 'pack', 'gone']);
+  /** One step of it uses a step of each of these. */
+  #choose(at: number, others: readonly number[]): void {
+    const own = this.#cakes[at];
+    if (!own) return;
+    const stage = this.#random.one(STEPS);
+    const uses = others.flatMap((other) => {
+      const { id } = this.#cakes[other] ?? {};
+      return id === undefined ? [] : [{ id, name: 'Cake', step: this.#random.one([stage, stage, ...STEPS, 'gone']) }];
+    });
     fill(this.root, (all) => {
       all.edit(formats.staged('asset'), places.textOf(own.place), (now) => ({
         ...now,
         name: `Cake ${this.#count}`,
-        forked_from: { origin: { id: other.id, name: 'Cake' }, step, stage: 'bake' },
+        steps: now.steps.map((one) => (one.stage === stage ? { ...one, uses } : one)),
       }));
     });
   }
@@ -122,8 +138,10 @@ export class RandomForks {
       const { id, place } = all.record(
         {
           ...assetNamed(`Cake ${this.#count}`),
-          steps: STEPS.map((stage) => ({ stage })),
-          ...(below && { forked_from: { origin: { id: below.id, name: 'Cake' }, step: 'pack', stage: 'bake' } }),
+          steps: STEPS.map((stage) => ({
+            stage,
+            ...(below && { uses: [{ id: below.id, name: 'Cake', step: stage }] }),
+          })),
         },
         { what: 'created' },
       );

@@ -36,7 +36,12 @@ function stageWorkflow(id: string, steps: readonly StepWorkflow[]): StageWorkflo
     workflowProgress: least(steps),
     planned: steps.length,
     finished: steps.filter((one) => one.workflowProgress === 'done').length,
-    started: steps.some((one) => hasFiles(one.step) || (one.workflowProgress !== 'waiting' && one.unchosen.length > 0)),
+    started: steps.some(
+      (one) =>
+        hasFiles(one.step) ||
+        one.step.uses !== undefined ||
+        (one.workflowProgress !== 'waiting' && one.unchosen.length > 0),
+    ),
     unchosen: steps.find((one) => one.unchosen.length > 0)?.unchosen ?? [],
   };
 }

@@ -3,6 +3,7 @@ import type { Given } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import { commandFor, few, FEW, shortOf } from './cut.ts';
 import { overriddenLines, resultLine } from './event.ts';
+import { type Known, nameOf, namesOf, usesLines } from './step-names.ts';
 import { count, dayOf, decidedBy, fileIn, inside, type Words } from './words.ts';
 
 type Shown = Given<(typeof calls.show)['gives']>;
@@ -19,22 +20,6 @@ export interface About {
   /** Only of the one step that somebody asks for. */
   readonly earlierFiles?: Shown['earlierFiles'];
 }
-
-/** Its stage, after the part it belongs to if it has one. */
-export const nameOf = ({ stage, part }: Step, { parts }: Workflow, words: Words): string =>
-  [parts.find(({ id }) => id === part)?.name ?? part ?? [], words.choice('stage', stage)].flat().join(', ');
-
-type Known = Pick<About, 'workflow' | 'words'>;
-
-const namesOf = (ids: readonly string[], { workflow, words }: Known) =>
-  ids
-    .map((id) => {
-      const step = workflow.steps.find((one) => one.id === id);
-      if (step) return nameOf(step, workflow, words);
-      if (id === workflow.forkedFrom?.step) return workflow.forkedFrom.name;
-      return id.includes('.') ? 'a removed part' : 'a removed stage';
-    })
-    .join('; ');
 
 /** The steps it waits for, and what is different since somebody set its status. */
 function othersLines({ waiting, since, same, edited, wrong }: Step, known: Known): string[] {
@@ -272,7 +257,7 @@ export const stepLines = (id: string, step: Step, workflow: Workflow, words: Wor
 /** `asked` is the only step that somebody wants to know about, if there is one. */
 export function workflowBlocks(about: About, asked: string | undefined): string[][] {
   const { id, workflow, words } = about;
-  const { canceled, steps, forkedFrom } = workflow;
+  const { canceled, steps } = workflow;
   if (canceled && asked === undefined) {
     const { who, at, why } = canceled;
     return [[`Canceled by ${words.who(who)}, ${dayOf(at)}: ${why}`, `Resume with: glopper resume ${id}`]];
@@ -285,9 +270,8 @@ export function workflowBlocks(about: About, asked: string | undefined): string[
     ),
   ).map(([name, all = []]) => `${name}: ${all.map((step) => nameOf(step, workflow, words)).join('; ')}`);
   const lines = shown.flatMap((step) => (asked === undefined ? openStep(step, about) : wholeStep(step, about)));
-  const below = forkedFrom ? [`Forked from ${forkedFrom.name}: glopper show ${forkedFrom.record}`] : [];
   return [
-    below,
+    usesLines(steps, asked, about),
     [...lines, ...others],
     stepsBefore(shown, about),
     toChoose(id, workflow, words),

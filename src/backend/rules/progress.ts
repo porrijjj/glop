@@ -38,6 +38,8 @@ export interface Standing {
   readonly status: StatusOfStep;
   /** Whether its stage needs a review. */
   readonly hasReview: boolean;
+  /** Whether it only has files of other work, with none of its own. */
+  readonly onlyUses: boolean;
   /** Whether the ones before it are all done. */
   readonly isWaiting: boolean;
   /** Whether what was saved with it shows that nobody could have set it, such as a review by whoever had made the files. */
@@ -46,8 +48,10 @@ export interface Standing {
   readonly since: Difference;
 }
 
-export function progressOf({ status, hasReview, isWaiting, isWrong, since }: Standing): WorkflowProgress {
+export function progressOf({ status, hasReview, onlyUses, isWaiting, isWrong, since }: Standing): WorkflowProgress {
   if (isWaiting) return 'waiting';
+  // Its files were reviewed where they are from
+  if (onlyUses) return 'done';
   // Its stage could have needed a review before
   if (!hasReview) return WITHOUT_REVIEW.includes(status) ? status : 'in progress';
   if (status !== 'done') return status;

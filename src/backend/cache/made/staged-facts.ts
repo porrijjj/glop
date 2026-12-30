@@ -5,6 +5,7 @@ import { heldSays, isOfOthers, valuesOf } from '#backend/rules/calculation.ts';
 import type { Category } from '#backend/rules/category.ts';
 import { ownProperty } from '#backend/rules/definitions.ts';
 import { keyOf } from '#backend/rules/plan.ts';
+import { type Used, usedIn } from '#backend/rules/uses.ts';
 import type { Standing } from './standing.ts';
 import { turnAt } from './turn.ts';
 
@@ -17,6 +18,9 @@ interface StepOf {
 export const factsOf = ({ now }: Standing, { extension }: ExtensionHere, setup: Setup): Facts => ({
   ...(now && { stage: setup.collections.ids.choice(extension.id, 'stage', now.whole.stage) }),
 });
+
+/** The steps of others that it uses, each once. */
+export const usesOf = ({ recorded }: Standing): Used[] => [...usedIn(recorded).values()];
 
 export const stagesOf = ({ now }: Standing, extension: string, { collections: { ids } }: Setup) =>
   now?.whole.stages.map(({ id, workflowProgress, planned, finished }) =>

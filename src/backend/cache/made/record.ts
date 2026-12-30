@@ -13,7 +13,7 @@ import { addedFacts, addedWords, namesIn, parentsOf, refersOf, subtypeFacts } fr
 type Status = NonNullable<Own['row']['status']>;
 
 /** What only a task or only a record with stages can say. */
-interface Said extends Pick<Item, 'row'>, Pick<Own, 'origin'> {
+interface Said extends Pick<Item, 'row'>, Pick<Own, 'uses'> {
   /** What it sits under besides what its properties say. */
   readonly names: Own['names'];
   readonly status: Status;
@@ -29,7 +29,7 @@ interface Said extends Pick<Item, 'row'>, Pick<Own, 'origin'> {
 export function recordItem(saved: SavedRecord, said: Said, setup: Setup): Item {
   const { id, type, subtype, events } = saved;
   const { name, about } = saved.text;
-  const { status, choice, facts, row, names, origin, steps, problems } = said;
+  const { status, choice, facts, row, names, uses, steps, problems } = said;
   const [created, at] = [events.at(0), events.at(-1)].map((event) => event?.at.getTime());
   const comments = commentsOf(saved);
   const values = valuesOf(saved);
@@ -69,7 +69,7 @@ export function recordItem(saved: SavedRecord, said: Said, setup: Setup): Item {
       },
       names: { ...parentsOf(values, saved, setup), ...names },
       ...(refers.length > 0 && { refers }),
-      ...(origin !== undefined && { origin }),
+      ...(uses && { uses }),
     },
   };
 }
