@@ -1,8 +1,9 @@
 /** Hears from the system when something in a project changed, so that nobody has to look at all of its files again and again. */
 import { promises, statSync, watch } from 'node:fs';
-import { isAbsolute } from 'node:path';
+import { extname, isAbsolute, join } from 'node:path';
 import { SKIP } from '#backend/files/look.ts';
 import { HOME, isIn, TOOL_FILES } from '#backend/files/places.ts';
+import { asked } from '#backend/files/shut.ts';
 import type { Listener, Listening } from '#backend/storage/storage.ts';
 import { canSign, isSign, leaveSign, newSign } from './sign.ts';
 
@@ -48,7 +49,7 @@ export class Messages implements Listening {
       else if (isAbsolute(name)) {
         onLost();
         all.close();
-      } else onNews(name.replaceAll('\\', '/'), what === 'rename');
+      } else if (what === 'rename' || !this.#isFolder(name)) onNews(name.replaceAll('\\', '/'), what === 'rename');
     });
     const over = () => {
       if (this.#isClosed) return;
@@ -60,6 +61,15 @@ export class Messages implements Listening {
       all.close();
     };
   }
+
+  /**
+   * That a folder changed says nothing, since whatever is new in it has a name of its own. The system says it for thousands of
+   * them after Git brought changes, once somebody looks there. One with a dot in its name is only told like a file.
+   */
+  readonly #isFolder = (name: string): boolean => {
+    const now = extname(name) === '' ? asked(() => statSync(join(this.#folder, name))) : undefined;
+    return typeof now === 'object' && now.isDirectory();
+  };
 
   /** One that is gone counts as another one too. */
   isElsewhere = async (): Promise<boolean> => {

@@ -7,7 +7,8 @@ import { eventsOf, wholeOf } from '#backend/storage/whole.ts';
 import { type Done, expectAll, firstDone } from './first-look.ts';
 import { Hearing, type Hears } from './hearing.ts';
 import { ForksDue } from './forks-due.ts';
-import { OneLine } from './one-line.ts';
+import { type Job, OneLine } from './one-line.ts';
+import { portionsOf } from './portions.ts';
 
 /** How often it looks again because a Glopper changed something meanwhile. After that it takes in what it saw. */
 const TRIES = 3;
@@ -40,8 +41,11 @@ export interface Wants {
 export interface Looker {
   /** Takes in everything that changed. */
   all: (wants?: Wants) => Promise<Looked>;
-  /** Takes in only what changed at these places, and gives the version with that. None when only `all` can tell. */
-  some: (names: Names) => Promise<string | undefined>;
+  /**
+   * Takes in only what changed at these places, and gives the version with that. None when only `all` can tell. What somebody
+   * has on the screen `isShown` goes before everything else, unless it matters to more than that.
+   */
+  some: (names: Names, isShown?: boolean) => Promise<string | undefined>;
   /** Hears what changes from now on. A look waits until that has begun, so it misses nothing. */
   hear: () => Hears;
   /** Resolves once nothing here holds the project any more. */
@@ -106,17 +110,21 @@ export class Looking implements Looker {
     return going;
   }
 
-  some = (names: Names): Promise<string | undefined> =>
+  some = (names: Names, isShown = false): Promise<string | undefined> =>
+    this.#some(names, isShown ? 'shown' : 'named', isShown);
+
+  /** With `isFew`, also none when it matters to more than the records there. */
+  #some = (names: Names, job: Job, isFew = false): Promise<string | undefined> =>
     this.#during(async () => {
       await this.#project.storage.settle();
-      const taken = await takeSome(this.#project.taking, names, this.#line, this.#tell);
+      const taken = await takeSome(this.#project.taking, names, this.#line.for(job), { onTaken: this.#tell, isFew });
       for (const place of await this.#project.storage.left(names)) this.#left.add(place);
       if (this.#options.isThorough) this.#forks.soon();
       return taken?.version;
     });
 
   /** Where something changed that the system never names. None when only `all` can tell. */
-  unsaid = (): Promise<Names | undefined> => this.#line.ask(() => this.#project.unsaid(this.#left));
+  unsaid = (): Promise<Names | undefined> => this.#line.for('named').ask(() => this.#project.unsaid(this.#left));
 
   all = ({ names, tell, ...how }: Wants = {}): Promise<Looked> =>
     this.#during(async () => {
@@ -152,7 +160,7 @@ export class Looking implements Looker {
     const count = () => (isLocked ? Promise.resolve(-1) : this.#project.storage.changes());
     const changes = await count();
     const began = performance.now();
-    const walk = await this.#line.ask(() => {
+    const walk = await this.#line.for('look').ask(() => {
       const begun: Walk = { since: this.#project.version(), names: new Map(), newer: undefined };
       this.#walks.add(begun); // at once, so that it hears of whatever anybody takes in from here on
       return begun;
@@ -167,7 +175,7 @@ export class Looking implements Looker {
         : undefined;
       const isOld = (await count()) !== changes;
       const all = { ...seen, ...(events && { events }) };
-      const version = done ? undefined : await this.#only(all); // looks again at each place, so it can be old
+      const version = await (done ? this.#inPortions(all, done) : this.#only(all)); // looks again at each place, so it can be old
       // Otherwise half of what is there can be from before that change. Whoever counts knows, also after the last time
       if (version === undefined && isOld && !isLast) return undefined;
       const looked = version === undefined ? await this.#take(walk, all, changes, done) : { version, changes };
@@ -182,14 +190,32 @@ export class Looking implements Looker {
 
   /** Takes in only what isn't what was known, so that others have a turn in between. None when that isn't enough. */
   async #only(look: Parameters<Project['differing']>[0]): Promise<string | undefined> {
-    const names = await this.#line.inTurns(this.#project.differing(look));
-    return names?.size === 0 ? this.#line.ask(this.#project.version) : names && this.some(names);
+    const names = await this.#line.for('look').inTurns(this.#project.differing(look));
+    return names?.size === 0 ? this.#line.for('look').ask(this.#project.version) : names && this.#some(names, 'found');
+  }
+
+  /**
+   * The same for a first look, while everybody sees what was known last. So nobody minds seeing some of it before the rest, and
+   * whatever is on the screen can be taken in between two portions. None for a new cache, where there is nothing to see yet, and
+   * for a command, since a Glopper that is up to date can have the same cache and would show half of it.
+   */
+  async #inPortions(look: Parameters<Project['differing']>[0], done: Done): Promise<string | undefined> {
+    if (this.#project.isNew() || !this.#options.isThorough) return undefined;
+    const names = await this.#line.for('look').inTurns(this.#project.differing(look, Infinity));
+    if (!names) return undefined;
+    const portions = portionsOf(names);
+    done.expect({ record: portions.reduce((sum, { count }) => sum + count, 0) });
+    for (const { names: some, count } of portions) {
+      if ((await this.#some(some, 'found', true)) === undefined) return undefined;
+      done.did('record', count);
+    }
+    return this.#line.for('look').ask(this.#project.version);
   }
 
   async #take(walk: Walk, seen: Seen, changes: number, done: Done | undefined): Promise<Looked> {
     if (walk.newer) return walk.newer;
     // Until a first look is over, this project shows at most what was known last, so it reads large files at once
-    const how = done ? this.#line.atFirst(done) : this.#line;
+    const how = done ? this.#line.atFirst(done) : this.#line.for('found');
     const { before, version, again } = await takeWhole(this.#project.taking, seen, { looks: walk, how }, (many) =>
       done?.did('read', many),
     );
@@ -205,7 +231,7 @@ export class Looking implements Looker {
   /** Asks for these again. When others take in something newer there all the time, somebody looks again as soon as it is time. */
   async #onceMore(again: ReadonlySet<string>, looked: Looked): Promise<Looked> {
     if (again.size === 0) return looked;
-    const version = await this.some(new Map(Array.from(again, (place) => [place, true])));
+    const version = await this.#some(new Map(Array.from(again, (place) => [place, true])), 'found');
     if (version !== undefined) return { ...looked, version };
     this.#hearing?.lose();
     return { ...looked, changes: -1 }; // so the next change looks again too

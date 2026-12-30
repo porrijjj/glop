@@ -11,7 +11,7 @@ import { isMore } from './unsaid.ts';
 
 /** So many are compared before somebody else has a turn. */
 const PAGE = 1000;
-/** With more, it takes less time to take in everything. */
+/** With more, it takes less time to take in everything, unless somebody takes them in a few at a time. */
 const MOST = 2000;
 
 type Rows = (after: string) => Row[];
@@ -30,10 +30,11 @@ interface Around {
   readonly db: Database;
   readonly root: string;
   readonly names: Map<string, boolean>;
+  readonly most: number;
 }
 
 /** Those that aren't what somebody saw, and those that aren't known yet. Stops once there are too many. */
-function* unlike({ db, names }: Around, seen: ReadonlyMap<string, Mark>): Steps<void> {
+function* unlike({ db, names, most }: Around, seen: ReadonlyMap<string, Mark>): Steps<void> {
   let known = 0;
   for (const page of pages(textsOf(db))) {
     for (const [place, size, changed] of page) {
@@ -42,19 +43,19 @@ function* unlike({ db, names }: Around, seen: ReadonlyMap<string, Mark>): Steps<
       const before = { size: size ?? 0, changed: changed ?? 0 };
       if (!isSame(before, now)) names.set(place, true);
     }
-    if (names.size > MOST) return;
+    if (names.size > most) return;
     yield;
   }
   if (known === seen.size) return;
   for (const place of seen.keys()) {
     if (db.one('select 1 from texts where place = ?', place) === undefined) names.set(place, true);
-    if (names.size > MOST) return;
+    if (names.size > most) return;
     yield;
   }
 }
 
 /** The events that have other real marks than when somebody last made sure what they say. */
-function* corrected({ db, names }: Around, events: ReadonlyMap<string, Mark>): Steps<void> {
+function* corrected({ db, names, most }: Around, events: ReadonlyMap<string, Mark>): Steps<void> {
   const sql =
     'select place, real_size, real_changed from texts where place > ? and text is not null order by place limit ?';
   for (const page of pages((after) => db.all<Row>(sql, after, PAGE))) {
@@ -62,7 +63,7 @@ function* corrected({ db, names }: Around, events: ReadonlyMap<string, Mark>): S
       const now = events.get(place);
       if (now && !isSame({ size: size ?? 0, changed: changed ?? 0 }, now)) names.set(place, true);
     }
-    if (names.size > MOST) return;
+    if (names.size > most) return;
     yield;
   }
 }
@@ -87,11 +88,12 @@ export function* differing(
   root: string,
   installed: Installed,
   { files, shut, events }: Seen,
+  most = MOST,
 ): Steps<Names | undefined> {
   if (shut.size > 0 || isMore(db, root, installed)) return undefined;
-  const around = { db, root, names: new Map<string, boolean>() };
+  const around = { db, root, names: new Map<string, boolean>(), most };
   yield* unlike(around, files);
-  if (events && around.names.size <= MOST) yield* corrected(around, events);
-  if (around.names.size <= MOST) yield* listed(around, installed);
-  return around.names.size <= MOST ? around.names : undefined;
+  if (events && around.names.size <= most) yield* corrected(around, events);
+  if (around.names.size <= most) yield* listed(around, installed);
+  return around.names.size <= most ? around.names : undefined;
 }

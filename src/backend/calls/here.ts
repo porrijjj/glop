@@ -135,9 +135,9 @@ export class Here {
     return this.#kept.early.changed;
   }
 
-  /** Has the files of a record that somebody opens looked at before all others. */
-  first(id: string, name: string): void {
-    this.#kept.first(id, name);
+  /** Has the files of records that somebody has on the screen looked at before all others. */
+  first(id: string, records: readonly string[]): void {
+    this.#kept.first(id, records);
   }
 
   /** Keeps what websites say, by the links that lead there. */

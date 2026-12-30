@@ -50,14 +50,15 @@ export class Early {
     await Promise.race([look, coming.promise]);
   }
 
-  /** Where the files of a record are that somebody opens, so that they are looked at before all others. None from the second time on. */
-  first(id: string, name: string): { readonly project: Project; readonly names: Names } | undefined {
+  /** Where the files of records are that somebody has on the screen, so that they are looked at before all others. Each is only once. */
+  first(id: string, records: readonly string[]): { readonly project: Project; readonly names: Names } | undefined {
     const project = this.#all.get(id);
-    const place = project?.ask(({ items }) => items.named(name)?.row.place);
-    if (!project || place === undefined) return undefined;
+    if (!project) return undefined;
     const before = this.#first.get(project) ?? new Set();
-    if (before.has(place)) return undefined;
-    this.#first.set(project, before.add(place));
-    return { project, names: new Map([[place, true]]) };
+    this.#first.set(project, before);
+    const places = project.ask(({ items }) => records.flatMap((record) => items.named(record)?.row.place ?? []));
+    const names = new Map(places.filter((place) => !before.has(place)).map((place) => [place, true]));
+    for (const place of names.keys()) before.add(place);
+    return names.size === 0 ? undefined : { project, names };
   }
 }
