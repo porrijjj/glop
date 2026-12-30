@@ -1,11 +1,9 @@
 /** A tab whose records aren't there yet, in the shape of the view it is in. */
 import type { ComponentProps, ReactNode } from 'react';
 import type { View } from '#page/data/views.ts';
-import { Room } from '#page/pieces/room.tsx';
 import { SkeletonBox, Skeleton } from '#page/pieces/skeleton.tsx';
-import { columnsIn, useWidth } from './lay-out.ts';
-import { CardShape, LineShape, RowShape } from './line-coming.tsx';
-import { ListSide } from './list-side.tsx';
+import { useWidth } from './lay-out.ts';
+import { OWN_VIEWS, ownView } from './own-views.ts';
 
 interface Props {
   view: View | undefined;
@@ -46,42 +44,11 @@ export const ShapeComing = (props: ComponentProps<typeof Shape>) => (
   </Skeleton>
 );
 
-const some = Array.from({ length: 10 }, (_, i) => i);
+/** That of an extension has the shape of the one of ours that is most like it. */
+const likeOf = (view: View | undefined) =>
+  view?.opens === 'beside' ? OWN_VIEWS.list : view?.lines === 'days' ? OWN_VIEWS.timeline : OWN_VIEWS.grid;
 
 function Shape({ view, width }: { view: View | undefined; width: number }) {
-  const { across, look } = columnsIn(width);
-  if (view?.opens === 'beside')
-    return (
-      <div className="flex min-h-0 flex-1">
-        <ListSide name="" isAlone={false}>
-          {() => <Rows />}
-        </ListSide>
-      </div>
-    );
-  if (view?.id === 'table')
-    return (
-      <div className="grid">
-        {some.map((one) => (
-          <LineShape key={one} />
-        ))}
-      </div>
-    );
-  if (view?.lines === 'days') return <Rows />;
-  return (
-    <Room kind="cards">
-      <div className={`grid items-start gap-y-4 pt-4 ${look}`}>
-        {some.slice(0, 2 * across).map((one) => (
-          <CardShape key={one} />
-        ))}
-      </div>
-    </Room>
-  );
+  const { Coming } = (view && ownView(view.id)) ?? likeOf(view);
+  return <Coming width={width} />;
 }
-
-const Rows = () => (
-  <div className="grid gap-1 px-side pt-2 text-2">
-    {some.slice(0, 6).map((one) => (
-      <RowShape key={one} />
-    ))}
-  </div>
-);

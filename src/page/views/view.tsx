@@ -4,7 +4,7 @@ import { NOTHING_INSIDE, readPlace, toAddress, usePlace } from '#page/data/addre
 import { Beside } from './beside.tsx';
 import { DrawnView } from './drawn-view.tsx';
 import { Empty, InPlaceOf, isEmpty } from './empty.tsx';
-import { useWidth } from './lay-out.ts';
+import { isTooNarrow, useWidth } from './lay-out.ts';
 import { Toolbar } from './toolbar.tsx';
 import { useChosen } from './chosen-view.ts';
 import type { GivenView } from './view-code.ts';
@@ -21,9 +21,6 @@ interface Props extends Pick<GivenView, 'list' | 'place' | 'keeps'> {
 
 const NO_OPTIONS = {};
 
-/** From how wide on there is room for a record beside a view. */
-const WIDE = 821;
-
 const withoutOpen = () => toAddress({ ...readPlace(location.hash), on: undefined, ...NOTHING_INSIDE });
 
 export function View({ place, keeps, tab, list, offers, beside }: Props) {
@@ -32,7 +29,7 @@ export function View({ place, keeps, tab, list, offers, beside }: Props) {
   const { on } = usePlace();
   const { views, view, next, isShape, isPale, setView } = useChosen(list, { tab, keeps });
   if (!view || !next) return null;
-  const isNarrow = width !== null && width < WIDE;
+  const isNarrow = width !== null && isTooNarrow(width);
   const isBeside = view.opens === 'beside' && beside !== undefined;
   const onView = (to: string) => {
     setView(to);

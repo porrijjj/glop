@@ -8,6 +8,7 @@ import {
   memory,
   Toolbar,
   useMemory,
+  isTooNarrow,
   useWidth,
   View,
 } from '#page/for-pieces.ts';
@@ -82,9 +83,6 @@ export function Whole({ name, start, scrolls }: Props) {
   );
 }
 
-/** From how wide on a record stands beside its list. */
-const WIDE = 821;
-
 /** The list with the first record beside it, as in a tab. */
 export function WithRecord({ name, start }: Props) {
   const place = `look-dev/${name}`;
@@ -95,7 +93,7 @@ export function WithRecord({ name, start }: Props) {
     <Box>
       <div ref={ref} className="as-high">
         {width !== null && (
-          <Beside list={list} name={name} isNarrow={width < WIDE} beside={(record) => <Details of={record} />}>
+          <Beside list={list} name={name} isNarrow={isTooNarrow(width)} beside={(record) => <Details of={record} />}>
             {(open, room) => <DrawnView {...given} view={viewOf('list')} open={open} width={room} />}
           </Beside>
         )}

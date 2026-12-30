@@ -1,16 +1,10 @@
 /** A sound on a card and in a text. It is played there, and always from its start. */
 import { useEffect, useEffectEvent, useMemo, useState, useSyncExternalStore, type ComponentProps } from 'react';
-import { PlayButton, TimeBar, useFailed, type FileType } from '#page/for-extensions.ts';
+import { PlayButton, sayClock, TimeBar, useFailed, type FileType } from '#page/for-extensions.ts';
 import { waveOf } from './more.ts';
 import { Voice } from './voice.ts';
 
 type Props = ComponentProps<NonNullable<FileType['Small']>>;
-
-/** Its length, as minutes, seconds and tenths. */
-function sayClock(seconds: number): string {
-  const tenths = Math.round(seconds * 10);
-  return `${Math.floor(tenths / 600)}:${((tenths % 600) / 10).toFixed(1).padStart(4, '0')}`;
-}
 
 /** A new save is another sound. */
 export const Small = (props: Props) => <OnCard key={props.file.url} {...props} />;

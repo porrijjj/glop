@@ -1,11 +1,11 @@
 import type { RefObject } from 'react';
 import type { Cover } from '#calls/shapes/files.ts';
-import { usePreview } from '#page/data/previews.ts';
 import { useAgain } from '#page/pieces/again.ts';
 import type { FileType } from '#page/pieces/file-type.ts';
 import { useNear } from '#page/pieces/near.ts';
 import { usePointed } from '#page/pieces/pointed.ts';
 import { sayBroken } from '#page/pieces/words.ts';
+import { usePreview } from './previews.ts';
 
 /** Where the small picture of a file is, why nobody can see it, and whether somebody sees it or points at it. */
 export function useSmallPicture(file: Cover, look: FileType, box: RefObject<Element | null>) {

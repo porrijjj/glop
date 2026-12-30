@@ -96,9 +96,9 @@
   --shadow-2: 0 5px 24px #16263724; /* Menus, popups, and hover cards */
   --shadow-3: 0 1px 5px #0006; /* Pins and comparison handles over media */
   /* Layers and limits: stacking order, aspect ratios, line clamps, and opacity. */
-  --z-index-above: 1; /* Interactive controls layered above a full-card or full-row link */
+  --z-index-above: 1; /* Controls above a card or row link, and elements that must cover their neighbors */
   --z-index-beside: 2; /* Interactive 3D previews on cards and sticky table columns */
-  --z-index-over: 3; /* Expand arrows and sticky headers above scrolled rows */
+  --z-index-over: 3; /* Expand arrows, sticky headers, file name badges, and hints above surrounding content */
   --aspect-card: 2.05; /* Card cover aspect ratio */
   --aspect-tile: 1.5; /* File shelf tile aspect ratio */
   --line-clamp-about: 4; /* Max description lines on a card */
@@ -1219,7 +1219,7 @@
   }
 }
 /* The frame a picture is seen through. It is as high as all of the picture needs, or fills a place with a height. */
-@utility lens {
+@utility fitted {
   position: relative;
   width: 100%;
   height: 100%;
@@ -1228,7 +1228,7 @@
   &::before {
     content: '';
     display: block;
-    width: min(100%, var(--wide) * 1px, var(--spacing-tall) * var(--wide) / var(--high));
+    width: min(100%, var(--wide) * 1px, var(--tallest, 100vh) * var(--wide) / var(--high));
     aspect-ratio: var(--wide) / var(--high);
   }
 }
@@ -1243,7 +1243,7 @@
 }
 /* The chosen one lies over its neighbors. */
 @utility on-top {
-  z-index: 1;
+  z-index: var(--z-index-above);
 }
 /* Its edge sets it off from any picture. */
 @utility pin {
@@ -1467,7 +1467,7 @@
 }
 /* The name of a file lies over its corner, and isn't cut or faded with it. */
 @utility twin-corner {
-  z-index: 3;
+  z-index: var(--z-index-over);
   place-self: start;
   max-width: calc(100% - 2 * var(--spacing-2));
   margin: var(--spacing-2);
@@ -1478,7 +1478,7 @@
 /* Where one of the two ends and the other begins. */
 @utility divider {
   position: absolute;
-  z-index: 1;
+  z-index: var(--z-index-above);
   inset-block: 0;
   width: var(--spacing-4);
   margin-left: calc(var(--spacing-4) / -2);
@@ -1537,7 +1537,7 @@
 /* The name of a file on the file itself, in its corner. */
 @utility file-corner {
   position: absolute;
-  z-index: 3;
+  z-index: var(--z-index-over);
   top: var(--spacing-2);
   left: var(--spacing-2);
   max-width: calc(100% - 2 * var(--spacing-2));
@@ -1550,7 +1550,7 @@
 /* Says how to point at a spot, over the middle of the file. */
 @utility hint {
   position: absolute;
-  z-index: 3;
+  z-index: var(--z-index-over);
   top: var(--hint-at, var(--spacing-2));
   left: 50%;
   translate: -50%;

@@ -56,7 +56,6 @@ export class Lens {
     const controller = new AbortController();
     const { signal } = controller;
     this.#frames.set(frame, sheet);
-    this.#give(frame);
     this.#resized.observe(frame);
     frame.addEventListener('wheel', this.#turn, { signal, passive: false }); // React's own can't keep the page from scrolling
     frame.addEventListener('pointerdown', this.#hold, { signal });
@@ -83,15 +82,7 @@ export class Lens {
   /** How large the picture is. A new save keeps the view. */
   load(size: Point): void {
     this.#size = size;
-    for (const frame of this.#frames.keys()) this.#give(frame);
     this.#fit();
-  }
-
-  /** The frame is as high as all of the picture needs. */
-  #give(frame: HTMLElement): void {
-    if (!this.#size) return;
-    frame.style.setProperty('--wide', String(this.#size[0]));
-    frame.style.setProperty('--high', String(this.#size[1]));
   }
 
   /** Shows all of it. */

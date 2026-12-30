@@ -4,7 +4,7 @@ import { Coming } from '#page/pieces/coming.tsx';
 import { useElsewhere } from '#page/pieces/elsewhere.ts';
 import { Buttons } from './buttons.tsx';
 import type { Drawn } from './drawn.tsx';
-import { InsteadOf } from './file-place.tsx';
+import { InsteadOf } from './instead-of.tsx';
 import { IfDrawn } from './if-drawn.tsx';
 import { Instead } from './instead.tsx';
 import { OpenFile } from './open-file.tsx';

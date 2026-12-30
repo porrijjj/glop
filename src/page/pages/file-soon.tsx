@@ -4,7 +4,7 @@ import type { File } from '#calls/shapes/files.ts';
 import { useLost } from '#page/data/connection.ts';
 import { LoadingPlace } from '#page/pieces/loading.tsx';
 import { Says } from '#page/pieces/says.tsx';
-import { Waiting } from '#page/viewer/file-place.tsx';
+import { Waiting } from '#page/viewer/instead-of.tsx';
 import { useFileIcon } from '#page/views/file-icon.ts';
 import { FileIn } from './file-in.tsx';
 import { LOST } from './no-answer.tsx';

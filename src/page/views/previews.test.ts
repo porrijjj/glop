@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, expect, onTestFinished, test, vi } from 'vitest';
 import { cover, type Cover } from '#calls/shapes/files.ts';
-import type { load as bring } from './load.ts';
+import type { load as bring } from '#page/data/load.ts';
 import { Previews } from './previews.ts';
 
 const { fetch: fetching } = globalThis;

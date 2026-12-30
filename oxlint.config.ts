@@ -238,19 +238,19 @@ export default defineConfig({
       files: ['src/backend/files/starting.ts'],
       rules: only('src/backend/files', mayImport['src/backend/files'], { startsPrograms: true }),
     },
-    // How far down or in a row is, how much of a bar is filled and where a spot is can't have a name
+    // How far down or in a row is, how large a file is, how much of a bar is filled and where a spot is can't have a name
     {
       files: ['src/page/**/*.tsx', 'extensions/**/*.tsx'],
       excludeFiles: [
         'src/page/views/lines.tsx',
         'src/page/views/list-side.tsx',
+        'src/page/pieces/fitted.tsx',
         'src/page/pieces/progress.tsx',
         'src/page/pieces/row.tsx',
         'src/page/pieces/spots.tsx',
         'src/page/pieces/table.tsx',
         'src/page/pieces/time-bar.tsx',
         'src/page/pieces/to-top.tsx',
-        'src/page/viewer/file-place.tsx',
         'src/page/viewer/side-bar.tsx',
         'src/page/viewer/twin.tsx',
         'extensions/look-dev/page/styles.tsx',
