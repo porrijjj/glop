@@ -58,7 +58,7 @@ test('a comment is saved, answered, resolved and opened again', async () => {
 });
 
 test('only what an agent sent for a person says what sent it', async () => {
-  await asking.add({ type: 'user', name: 'Baker', userType: 'agent' });
+  await asking.add({ type: 'user', name: 'Baker', userType: 'agent', properties: { guides: 'Bake cakes' } });
   const noteOf = async (who: { by: string; info?: Record<string, string> }) =>
     (await asking.comment({ name: EGGS, text: 'How many?', ...who })).comment.who?.note;
   expect(await noteOf(byAnn)).toBe('Sent by Oven');

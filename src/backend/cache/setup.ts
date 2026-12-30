@@ -106,7 +106,7 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
     ...forPage,
     notices: [
       ...listProblems(
-        { statuses, ...own, guides },
+        { statuses, ...own, guides, users },
         { typesOf: typesHere(withTypes, uses), ofProperties: [...ofProperties, ...ofProject(lists)] },
       ),
       ...ofIcons,

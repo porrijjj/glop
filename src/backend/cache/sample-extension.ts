@@ -97,7 +97,16 @@ const all: Installed = {
   properties: [],
   choices: installed().choices.map((more) => Object.assign({}, more, { extension: EXTENSION.id, by: EXTENSION.name })),
   propertyKinds: [],
-  guides: [],
+  guides: [
+    {
+      id: 'cakes/bake',
+      extension: EXTENSION.id,
+      name: 'Bake cakes',
+      about: 'When you bake.',
+      file: 'guides/bake.md',
+      folder: '/made-up/cakes',
+    },
+  ],
 };
 
 /** With a type of files that takes a second to read a byte. */

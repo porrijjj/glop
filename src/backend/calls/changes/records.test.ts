@@ -66,8 +66,10 @@ test('an asset is added with the stages of its type, in a folder that can be the
     await expect(asking.add({ ...asset, folder })).rejects.toThrow('overlaps with another asset folder');
 });
 
+const user = { type: 'user', name: 'New', userType: 'agent', properties: { guides: 'Bake cakes' } };
+
 test('an agent joins the team, and can work on a task from then on', async () => {
-  const joins = { type: 'user', name: 'Whisk', userType: 'agent', description: 'Beats eggs.', id: newId() };
+  const joins = { ...user, name: 'Whisk', description: 'Beats eggs.', id: newId() };
   const { row } = await asking.add(joins);
   expect(await asking.add(joins)).toMatchObject({ row });
   expect((await asking.project()).users).toContainEqual(expect.objectContaining({ id: row.id, userType: 'agent' }));
@@ -136,7 +138,6 @@ test('an asset is only canceled with a reason, and can go on', async () => {
 });
 
 const task = { type: 'task', name: 'New', properties: { 'requested-by': 'Theo' } };
-const user = { type: 'user', name: 'New', userType: 'agent' };
 const cake = { type: 'asset', name: 'New', assetType: 'cake', folder: 'art/new' };
 test.each([
   ['a task nobody asked for', { ...task, properties: {} }, 'Specify Requested by for New'],

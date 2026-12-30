@@ -98,8 +98,8 @@ test('an agent gets the guides it works by after its instructions, each once, an
   await runIn(bakery, {}, 'init', '--name', 'Bakery');
   await runIn(bakery, {}, 'install', folder);
   const as = (by: string, ...argv: string[]) => runIn(bakery, { GLOPPER_BY: by }, ...argv);
-  await as('Ann', 'add', 'user', 'Baker', '--user-type', 'agent', '--instructions', 'Be quick.');
-  await as('Ann', 'set', 'Baker', '--guides', 'Bake cakes');
+  await as('Ann', 'add', 'user', 'Baker', '--user-type', 'agent', '--guides', 'Bake cakes');
+  await as('Ann', 'set', 'Baker', '--instructions', 'Be quick.');
   const said = await as('Baker', 'guide');
   expect(said).toMatch(
     /^You are Baker[^]*Be quick\.[^]*Bake cakes \(`glopper guide cakes\/bake`\)[^]*Bake it\.[^]*Start here\./u,
@@ -137,6 +137,40 @@ test('every guide a user can be given is listed with when to read it, before any
   const many = await there('choices', 'guides');
   expect(many).toMatch(/ {2}Tart 49: [^\n]*\n {2}10 more: --matching WORDS$/u);
   expect(await there('choices', 'guides', '--matching', 'tart 59')).toMatch(/^Guides: [^\n]*\n {2}Tart 59: [^\n]*$/u);
+});
+
+test('an agent needs a guide to join the team and keeps its last one, and one without any is a problem that stops nothing', async () => {
+  const bakery = newProject();
+  onTestFinished(() => {
+    remove(bakery);
+  });
+  const there = (...argv: string[]) => runIn(bakery, {}, ...argv);
+  await run('you', 'Ann');
+  await there('init', '--name', 'Bakery');
+  const baker = ['add', 'user', 'Baker', '--user-type', 'agent'];
+  expect(await there(...baker)).toMatch(/^Baker needs at least one guide, but this project has none yet\./u);
+  await there('install', folder);
+  expect(await there(...baker)).toMatch(/^Specify --guides for Baker\./u);
+  const [id = ''] = (await there(...baker, '--guides', 'Bake cakes')).split(' ');
+  expect(await there('set', 'Baker', '--guides', 'none')).toMatch(/^Baker needs at least one guide\./u);
+  expect(await there('add', 'user', 'Theo', '--user-type', 'person')).toContain('Theo');
+  await there('uninstall', 'cakes');
+  expect(await there('project')).not.toContain('without a guide'); // one that isn't here has a problem of its own
+
+  const file = join(bakery, `glopper/team/baker-${id}.json`);
+  put(
+    bakery,
+    `glopper/team/baker-${id}.json`,
+    readFileSync(file, 'utf8').replace(/"guides": \[[^\]]*\]/u, '"guides": null'),
+  );
+  expect(await there('project')).toMatch(/Notice: Agents without a guide: Baker\. Give/u);
+  expect(await there('show', 'Baker')).toContain(
+    `Problem: Baker has no guide. Every agent needs at least one: glopper set ${id} `,
+  );
+  expect(await there('set', 'Baker', '--description', 'Bakes.')).toMatch(/^\w+ Baker \(User/u);
+  await there('archive-user', 'Baker');
+  expect(await there('project')).not.toContain('without a guide');
+  expect(await there('show', 'Baker')).not.toContain('Problem');
 });
 
 test('a guide of the project goes by its own ID, and nothing else of that name is taken for it', async () => {

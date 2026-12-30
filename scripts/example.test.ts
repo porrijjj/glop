@@ -42,6 +42,7 @@ test('only one asset in the example is wrong, and it has every status and type o
   expect(extensions.map(({ why, problems }) => ({ why, problems }))).toEqual(extensions.map(() => ({ problems: [] })));
   expect([...wrongFiles(home, own).values()].flat()).toEqual([]);
   expect((await asking.everything()).wrong).toEqual([]);
+  expect((await asking.project()).notices).toEqual([]);
   expect(await shownIn()).toEqual({
     wrong: ['Old barrel'],
     statuses: new Set(['to-do', 'in-progress', 'in-review', 'needs changes', 'done', 'canceled', 'invalid']),

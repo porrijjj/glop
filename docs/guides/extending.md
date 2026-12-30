@@ -123,6 +123,7 @@ A guide explains how to do one type of work well: in what order, what often goes
 - To add a guide to an agent on the team, run `glopper set NAME --guides "Make flags"`. That agent then gets it from `glopper guide`, after its own instructions.
 - In your extension's start guide, say which guide to read for which work, and suggest adding team users only where they are really needed.
 - Keep it short, and skip a top heading since its name already appears above it. Put details that only some people need into other files beside it.
+- A project can also have guides of its own, without an extension. List them the same way in `glopper/guides.json`, with `"format": 1` at the top and the Markdown files in `glopper/guides/`.
 - To show all guides of a project in a tab, use `"data": "guides"` in `pages.json`.
 
 ## Tools

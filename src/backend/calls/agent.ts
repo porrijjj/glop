@@ -4,20 +4,16 @@ import { whyOtherIn } from '#backend/files/in-any.ts';
 import type { Problem } from '#backend/files/problems.ts';
 import { teamIn } from '#backend/files/team.ts';
 import { triedYou } from '#backend/files/you.ts';
+import { guidesOf } from '#backend/rules/guided.ts';
 import { agentNamed, isCalled, unclear, type User, userNamed } from '#backend/rules/team.ts';
 import { lostUsers, whyLost } from './changes/unread-team.ts';
 import { shownUser, shownYou } from './people.ts';
-
-/** The property of a user that names the guides they work by. */
-const GUIDES = 'guides';
 
 interface Team {
   readonly team: readonly User[];
   /** The files of users that nobody can read. */
   readonly lost: readonly Problem[];
 }
-
-const guidesOf = ({ properties }: User): string[] => [properties?.[GUIDES] ?? []].flat().map(String);
 
 /** Why a name stands for nobody on the team. That of whoever uses this computer joins with their first change, so it is fine. */
 function whyNobody({ team, lost }: Team, by: string, you?: Pick<User, 'id' | 'name'>): string | undefined {

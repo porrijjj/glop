@@ -32,7 +32,7 @@ An agent user is mostly the guides for a role (Reviewer, Writer), not a model, h
 - Reuse one across models, harnesses, chats, and subagents; several agents can share it.
 - Read any guide with `glopper guide NAME`.
 - Add another only when one would get too many or long guides.
-- Give it the guides for its work—not only a start guide—with `--guides NAME` on `add user` or `set` (`glopper choices guides` lists names).
+- Every agent needs at least one guide. Give it the ones for its work, not only a start guide, with `--guides NAME` on `add user` or `set` (`glopper choices guides` lists names).
 - Makers cannot review their own files; a person or separate agent reviews them under their own `GLOPPER_BY` name (no team user needed).
 - Tell a person if a team agent has no guides; archive only when a person asks.
 

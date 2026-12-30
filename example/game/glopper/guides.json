@@ -1,0 +1,12 @@
+{
+  "format": 1,
+
+  "guides": [
+    {
+      "id": "placing",
+      "name": "Place props in the harbor",
+      "about": "When you place, move, or light a finished asset in the harbor.",
+      "file": "guides/placing.md"
+    }
+  ]
+}

@@ -8,7 +8,8 @@
   "about": "Places finished assets in the levels.",
 
   "properties": {
-    "manager": "n2jvrdrb7r"
+    "manager": "n2jvrdrb7r",
+    "guides": ["project.guides/placing"]
   },
 
   "color": "teal",
