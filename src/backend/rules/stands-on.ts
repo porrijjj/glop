@@ -2,7 +2,7 @@
  * What each step of a record stands on: what it waits for, which files a review of it covers besides its own, and what can
  * open it again.
  */
-import { keyBelow } from './builds-on.ts';
+import { keyBelow } from './fork.ts';
 import { fingerprintOf } from './fingerprint.ts';
 import type { GivenFor } from './given.ts';
 import { keyOf, type Plan, planOf, withMissing } from './plan.ts';
@@ -36,7 +36,7 @@ const rightBefore = (waitsFor: WaitsFor, key: string, has: Is, isJudged: Is): st
     isJudged(other) ? other : rightBefore(waitsFor, other, has, isJudged).concat(has(other) ? other : []),
   );
 
-/** What each step waits for. In a layer, whatever would begin at once stands on the step below. */
+/** What each step waits for. In a fork, whatever would begin at once stands on the step below. */
 const waitsIn =
   ({ waits }: Plan, below: string | undefined): WaitsFor =>
   (key) => {
@@ -52,15 +52,15 @@ export function foundationOf(type: StagedType, work: StagedWork, plan: Plan): Fo
     const step = plan.steps.get(key);
     return step !== undefined && (hasAny(step) || step.status !== undefined) ? plan : whole;
   };
-  const { builds_on: on } = work;
-  const layerOn = on && keyBelow(on);
+  const { forked_from: on } = work;
+  const forkedOn = on && keyBelow(on);
   const saysBelow = on?.says?.step;
   const prints = new Map(
     Array.from(steps).flatMap(([key, step]) => (hasAny(step) ? [[key, fingerprintOf(step)] as const] : [])),
   );
-  if (layerOn !== undefined && saysBelow?.files !== undefined) prints.set(layerOn, saysBelow.files);
+  if (forkedOn !== undefined && saysBelow?.files !== undefined) prints.set(forkedOn, saysBelow.files);
   const has = (key: string) => prints.has(key);
-  const isJudged = (key: string) => key === layerOn || (has(key) && hasReview(type, steps.get(key)?.stage ?? ''));
+  const isJudged = (key: string) => key === forkedOn || (has(key) && hasReview(type, steps.get(key)?.stage ?? ''));
   return {
     inOrder: whole.order.flatMap((key) => {
       const step = steps.get(key);
@@ -70,9 +70,9 @@ export function foundationOf(type: StagedType, work: StagedWork, plan: Plan): Fo
     prints,
     of: (key) => {
       const own = planFor(key);
-      const direct = rightBefore(waitsIn(own, layerOn), key, has, isJudged);
+      const direct = rightBefore(waitsIn(own, forkedOn), key, has, isJudged);
       const byExtension = own.byExtension.get(key) ?? [];
-      const below = [...(own.below.get(key) ?? []), ...direct.filter((one) => one === layerOn)];
+      const below = [...(own.below.get(key) ?? []), ...direct.filter((one) => one === forkedOn)];
       const earlier = below.flatMap((other) => {
         const print = prints.get(other);
         return print === undefined ? [] : [[other, print] as const];
@@ -83,8 +83,8 @@ export function foundationOf(type: StagedType, work: StagedWork, plan: Plan): Fo
       };
     },
     openBefore: (key, isOpen, counts) => {
-      const waitsFor = waitsIn(planFor(key), layerOn);
-      const isLeft = (one: string) => (one === layerOn ? saysBelow?.isDone !== true : isOpen(one));
+      const waitsFor = waitsIn(planFor(key), forkedOn);
+      const isLeft = (one: string) => (one === forkedOn ? saysBelow?.isDone !== true : isOpen(one));
       const before = (one: string): string[] =>
         waitsFor(one)
           .filter(isLeft)

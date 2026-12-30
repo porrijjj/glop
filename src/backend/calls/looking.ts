@@ -6,7 +6,7 @@ import { type Looks, type Seen, takeWhole } from '#backend/cache/take-whole.ts';
 import { eventsOf, wholeOf } from '#backend/storage/whole.ts';
 import { type Done, expectAll, firstDone } from './first-look.ts';
 import { Hearing, type Hears } from './hearing.ts';
-import { LayersDue } from './layers-due.ts';
+import { ForksDue } from './forks-due.ts';
 import { OneLine } from './one-line.ts';
 
 /** How often it looks again because a Glopper changed something meanwhile. After that it takes in what it saw. */
@@ -71,7 +71,7 @@ export class Looking implements Looker {
   /** In the order they began. */
   readonly #walks = new Set<Walk>();
   readonly #line: OneLine;
-  readonly #layers: LayersDue;
+  readonly #forks: ForksDue;
   /** When it last looked at the events too. */
   #compared = -RARELY;
   readonly #going = new Set<Promise<unknown>>();
@@ -83,7 +83,7 @@ export class Looking implements Looker {
     this.#folder = folder;
     this.#options = options;
     this.#line = new OneLine(options.isAlone);
-    this.#layers = new LayersDue(project, this.#line, this.#tell);
+    this.#forks = new ForksDue(project, this.#line, this.#tell);
   }
 
   hear(wants?: ConstructorParameters<typeof Hearing>[1]): Hearing {
@@ -111,7 +111,7 @@ export class Looking implements Looker {
       await this.#project.storage.settle();
       const taken = await takeSome(this.#project.taking, names, this.#line, this.#tell);
       for (const place of await this.#project.storage.left(names)) this.#left.add(place);
-      if (this.#options.isThorough) this.#layers.soon();
+      if (this.#options.isThorough) this.#forks.soon();
       return taken?.version;
     });
 
@@ -125,14 +125,14 @@ export class Looking implements Looker {
       const done = firstDone(tell); // one for all tries, so that it never falls
       for (let tries = 1; ; tries += 1) {
         const looked = await this.#once(how, { done, isLast: tries === TRIES });
-        if (looked) return how.isLocked === true ? looked : this.#withLayers(looked); // others wait for the lock
+        if (looked) return how.isLocked === true ? looked : this.#withForks(looked); // others wait for the lock
       }
     });
 
   /** One that stays takes them in once it has answered. Any other would leave them to whoever asks next. */
-  async #withLayers(looked: Looked): Promise<Looked> {
-    if (this.#options.isThorough) this.#layers.soon();
-    else return { ...looked, version: (await this.#layers.all()) ?? looked.version };
+  async #withForks(looked: Looked): Promise<Looked> {
+    if (this.#options.isThorough) this.#forks.soon();
+    else return { ...looked, version: (await this.#forks.all()) ?? looked.version };
     return looked;
   }
 
@@ -212,7 +212,7 @@ export class Looking implements Looker {
   }
 
   async close(): Promise<void> {
-    await this.#layers.close();
+    await this.#forks.close();
     await Promise.allSettled(this.#going);
     await this.#line.isDone();
   }

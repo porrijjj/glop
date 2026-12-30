@@ -3,7 +3,7 @@ import type { Media } from '#backend/cache/media.ts';
 import type { ExtensionHere } from '#backend/cache/setup.ts';
 import { type CurrentStaged, currentStaged } from '#backend/files/current.ts';
 import { goesThroughStages, isDeleted, type SavedStaged } from '#backend/files/read.ts';
-import type { WorkSays } from '#backend/rules/builds-on.ts';
+import type { WorkSays } from '#backend/rules/fork.ts';
 import { isInLoop, type OthersSaved, stepsSay, withBelow } from './below.ts';
 import { type Judged, judged } from './judged.ts';
 import { asOnDisk, filesNow } from './on-disk.ts';
@@ -23,7 +23,7 @@ export interface Standing extends Pick<CurrentStaged, 'history' | 'ever'> {
 
 /** What it takes to tell where a record stands. */
 export interface Reads extends Pick<Media, 'look'> {
-  /** Any other record, since a layer goes by the work below it. */
+  /** Any other record, since a fork goes by the work below it. */
   readonly others: Others;
 }
 interface Others extends Pick<Media, 'look'>, OthersSaved {}
@@ -55,24 +55,27 @@ function standingBy(saved: SavedStaged, { setup, ...here }: Around, reads: Reads
 /** Only the first, since the record itself says all of them. */
 const because = ([why = '']: Standing['problems']): Pick<WorkSays, 'why'> => ({ why });
 
-/** What a record says to the layers on it, by all that is saved right now. None when it is gone. */
+/** What a record says to the forks on it, by all that is saved right now. None when it is gone. */
 export function saysOf(id: string, setup: SetupHere, others: Others): WorkSays | undefined {
   const read = others.record(id);
   if (!read) return undefined;
   const { value: saved, problems } = read;
-  if (!saved) return { ...because(told(problems)), steps: {} };
+  if (!saved) return { id, ...because(told(problems)), steps: {} };
   if (isDeleted(saved)) return undefined;
   const { name } = saved.text;
-  if (!goesThroughStages(saved)) return { name, steps: {} };
+  if (!goesThroughStages(saved)) return { id, name, steps: {} };
   const hidden = hiddenIn(others.shut, saved.place);
-  if (hidden.length > 0) return { name, ...because(hidden), steps: {} };
-  if (isInLoop(id, others)) return { name, ...because([`${name} is built on itself`]), steps: {} };
+  if (hidden.length > 0) return { id, name, ...because(hidden), steps: {} };
+  if (isInLoop(id, others)) return { id, name, ...because([`${name} is forked from itself`]), steps: {} };
   const here = setup.extensionOf(saved.stagedType);
   const { work, now, problems: wrong } = standingOf(saved, { ...here, setup }, { look: others.look, others });
-  if (!now) return { name, ...because(wrong), steps: {} };
+  if (!now) return { id, name, ...because(wrong), steps: {} };
+  const { forked_from: on } = work;
   return {
+    id,
     name,
     ...(work.canceled && { isCanceled: true }),
     steps: stepsSay({ extension: here.extension, work, steps: now.steps }, saved.folder, others),
+    ...(on && { below: { key: on.step, ...(on.says && { says: on.says }) } }),
   };
 }

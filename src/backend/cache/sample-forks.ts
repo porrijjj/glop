@@ -1,4 +1,4 @@
-/** Cakes that are layers on each other, and that somebody changes again and again, for tests. */
+/** Cakes that are forks on each other, and that somebody changes again and again, for tests. */
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import * as formats from '#backend/files/formats.ts';
@@ -19,20 +19,20 @@ interface Cake {
   readonly folder: string;
 }
 
-export class RandomLayers {
+export class RandomForks {
   readonly root = newProject();
   readonly #random: Random;
   readonly #cakes: Cake[] = [];
   #count = 0;
 
-  /** The same number makes the same changes. Each cake is a layer on the one before. */
+  /** The same number makes the same changes. Each cake is a fork on the one before. */
   constructor(seed: number) {
     this.#random = new Random(seed);
     addProject(this.root, EXTENSION.id);
     for (let n = 0; n < MANY; n += 1) this.#add();
   }
 
-  /** Everything that can matter to the layers on a cake, and mostly somebody finishes one. */
+  /** Everything that can matter to the forks on a cake, and mostly somebody finishes one. */
   change(): void {
     this.#count += 1;
     this.#random.one([
@@ -71,16 +71,16 @@ export class RandomLayers {
   /** On one before it. */
   readonly #build = (): void => {
     const at = 1 + this.#random.below(MANY - 1);
-    this.#buildOn(at, this.#random.below(at));
+    this.#forkFrom(at, this.#random.below(at));
   };
 
-  /** On one after it or on itself, so that some are often built on themselves. */
+  /** On one after it or on itself, so that some often come from themselves. */
   readonly #loop = (): void => {
     const at = this.#random.below(MANY);
-    this.#buildOn(at, at + this.#random.below(MANY - at));
+    this.#forkFrom(at, at + this.#random.below(MANY - at));
   };
 
-  #buildOn(at: number, below: number): void {
+  #forkFrom(at: number, below: number): void {
     const [own, other] = [this.#cakes[at], this.#cakes[below]];
     if (!own || !other) return;
     const step = this.#random.one([...STEPS, 'pack', 'gone']);
@@ -88,7 +88,7 @@ export class RandomLayers {
       all.edit(formats.staged('asset'), places.textOf(own.place), (now) => ({
         ...now,
         name: `Cake ${this.#count}`,
-        builds_on: { id: other.id, name: 'Cake', step, stage: 'bake' },
+        forked_from: { origin: { id: other.id, name: 'Cake' }, step, stage: 'bake' },
       }));
     });
   }
@@ -123,7 +123,7 @@ export class RandomLayers {
         {
           ...assetNamed(`Cake ${this.#count}`),
           steps: STEPS.map((stage) => ({ stage })),
-          ...(below && { builds_on: { id: below.id, name: 'Cake', step: 'pack', stage: 'bake' } }),
+          ...(below && { forked_from: { origin: { id: below.id, name: 'Cake' }, step: 'pack', stage: 'bake' } }),
         },
         { what: 'created' },
       );

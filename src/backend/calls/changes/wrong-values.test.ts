@@ -53,7 +53,6 @@ test('whatever goes on from what was said before names each wrong value that it 
   const leftOut = [{ file: 'art/lantern-0/base.txt', why }];
   const before = placesWith(WRONG);
   expect(before).toHaveLength(1);
-  expect(await asking.fork({ name: CAKE, stage: 'pack', folder: 'art/round' })).toMatchObject({ leftOut });
   copyFolder(root, 'art/lantern-0', 'art/copy');
   await here.look('bakery');
   expect(await asking.newId({ folder: 'art/copy' })).toMatchObject({

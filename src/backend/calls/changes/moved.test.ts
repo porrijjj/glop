@@ -84,15 +84,6 @@ test('it is never in review, also while something has to be chosen, and only don
   expect(await stepsOf('Parcel')).toEqual(['in progress', 'gift: done', 'wish: to do']);
 });
 
-test('a fork has it as it was, also without files', async () => {
-  await add('Picnic');
-  await asking.move({ ...on('Picnic'), status: 'done' });
-  await asking.fork({ ...on('Picnic', 'bake'), called: 'Party' });
-  expect(await stepsOf('Party')).toEqual(['in progress', 'wish: done', 'bake: to do']);
-  const { row, problems } = await asking.show({ name: 'Party' });
-  expect({ problems, ...(await asking.find({ tab: `${row.id}/activity` })) }).toMatchObject({ problems: [], count: 1 });
-});
-
 test('nobody reviews it, and nobody moves the whole record', async () => {
   await add('Birthday');
   const wish = on('Birthday');

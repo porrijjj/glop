@@ -21,16 +21,14 @@ export function stagedItem(
   standing: Standing,
   { here, setup, ...by }: Around,
 ): Item {
-  const { text } = saved;
-  const { fork } = text;
-  const { now } = standing;
+  const { now, recorded } = standing;
+  const { forked_from: on } = recorded;
   const { ids } = setup.collections;
   const { id, category } = statusOfStaged(standing.work, now?.whole);
   const { id: owner } = here.extension;
   const cover = coverOfStaged(standing, saved.folder, by);
   const stages = stagesOf(standing, owner, setup);
   const steps = stepsOf(standing, setup);
-  const { builds_on: on } = standing.recorded;
   const item = recordItem(
     saved,
     {
@@ -40,10 +38,10 @@ export function stagedItem(
       row: {
         ...(stages && { stages }),
         ...(cover && { cover }),
-        ...(fork && now && { fork: { name: fork.origin.name, stage: ids.choice(owner, 'stage', fork.stage) } }),
+        ...(on && now && { fork: { name: on.origin.name, stage: ids.choice(owner, 'stage', on.stage) } }),
       },
       names: { assignee: workersIn(steps, category) },
-      ...(fork && now && { origin: fork.origin.id }),
+      ...(on && now && { origin: on.origin.id }),
       ...(now && { steps: [...steps.values()] }),
       problems: eachOnce([...told(problems), ...standing.problems]),
     },

@@ -44,7 +44,6 @@ export const assetNamed = (name: string): formats.StagedWork => ({
   properties: { epic: null, tags: ['cakes/small'] },
   steps: [{ stage: 'pack' }],
   data: null,
-  fork: null,
 });
 
 export const newProject = (): string => mkdtempSync(join(tmpdir(), 'glopper-'));

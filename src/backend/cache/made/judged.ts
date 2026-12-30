@@ -1,7 +1,7 @@
 /** Goes through the rules for work with its files as they are now. */
 import type { ExtensionHere, Setup } from '#backend/cache/setup.ts';
 import type { CurrentStaged } from '#backend/files/current.ts';
-import { belowProblems, typeFrom } from '#backend/rules/builds-on.ts';
+import { belowProblems, typeFrom } from '#backend/rules/fork.ts';
 import { fileProblems } from '#backend/rules/disk.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
 import { type StagedStatus, stagedStatus } from '#backend/rules/staged.ts';

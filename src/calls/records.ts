@@ -62,30 +62,6 @@ export const add = call({
   gives,
 });
 
-/** What it has, except for what is wrong there. */
-const givesSecond = gives.extend({ leftOut: z.array(leftOut) });
-
-/** A record that begins with what another one has. */
-const second = {
-  called: words.optional().describe('Name. Uses the folder name if left out'),
-  id: newRecordId.optional().describe('Optional idempotency ID so retries do not duplicate the fork'),
-};
-
-export const fork = call({
-  kind: 'change',
-  help: 'Fork a record from a stage into a new one without changing the original',
-  words: ['name', 'stage', 'folder'],
-  takes: z.strictObject({
-    ...inProject,
-    name: record,
-    stage: words.describe('Stage ID or name to diverge from. Earlier stages must be Done and stay fixed in the fork'),
-    folder: path.optional().describe('New folder path relative to the project folder (assets only)'),
-    ...second,
-    ...signed,
-  }),
-  gives: givesSecond,
-});
-
 export const newId = call({
   kind: 'change',
   help: 'Turn a copied asset folder into its own separate asset',
@@ -93,9 +69,11 @@ export const newId = call({
   takes: z.strictObject({
     ...inProject,
     folder: path.describe('Copied asset folder path, relative to the project folder'),
-    ...second,
+    called: words.optional().describe('Name. Uses the folder name if left out'),
+    id: newRecordId.optional().describe('Optional idempotency ID so retries do not duplicate the asset'),
   }),
-  gives: givesSecond,
+  /** What it has, except for what is wrong there. */
+  gives: gives.extend({ leftOut: z.array(leftOut) }),
 });
 
 export const set = call({

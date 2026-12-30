@@ -1,7 +1,6 @@
 /** What only several records together can say: what sits under what, and who has what to do. */
 import { calculate, type Row, type Rows } from '#backend/rules/calculated.ts';
 import { ID } from '#backend/files/ids.ts';
-import { leadsBack, turns, walk } from '#backend/rules/graph.ts';
 import { type Known, nest, whyNotHeld } from '#backend/rules/nesting.ts';
 import { PROJECT_GUIDES } from '#backend/files/guide.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
@@ -23,17 +22,6 @@ export interface Worked {
 export interface Works {
   readonly newest: readonly string[];
   readonly isWorking: boolean;
-}
-
-/** What each fork comes from, as long as that doesn't lead back to it. */
-function originsOf(records: ReadonlyMap<string, Told>, refuse: (id: string, why: string) => void) {
-  const origins = new Map([...records].flatMap(([id, { origin }]) => (origin === undefined ? [] : [[id, origin]])));
-  for (const turn of walk(new Map(Array.from(origins, ([id, origin]) => [id, [origin]]))).loops.flatMap(turns)) {
-    const [id = ''] = turn;
-    refuse(id, leadsBack(turn.map((one) => records.get(one)?.name ?? one)));
-    origins.delete(id);
-  }
-  return origins;
 }
 
 /** The users and records that a record holds for its properties, and what is wrong with the others. */
@@ -75,17 +63,15 @@ export function workedOut(
     ]),
   );
   const values = calculate(rows, under, wanted, (user) => worksOf(user).isWorking);
-  const origins = originsOf(records, (id, why) => refused.set(id, [...(refused.get(id) ?? []), why]));
   return new Map(
     Array.from(values, ([id, own]) => {
-      const origin = origins.get(id);
       const [told, itself] = [records.get(id), known.get(id)];
       const held = told && itself ? heldBy(told, itself, known) : { facts: {}, refused: [] };
       const facts = {
         ...held.facts,
         ...own,
         works: told?.type === 'user' ? worksOf(id).newest : [],
-        ...(origin !== undefined && { origin }),
+        ...(told?.origin !== undefined && { origin: told.origin }),
       };
       return [id, { facts, refused: [...(refused.get(id) ?? []), ...held.refused] }];
     }),

@@ -39,7 +39,6 @@ export function stepOf(
     waiting: [...waiting],
     open: !work.canceled && workflowProgress !== 'waiting' && workflowProgress !== 'done',
     needs: needsOf({ type, work, found, gone }, isHiding),
-    inherited: Object.hasOwn(work.fork?.fixed ?? {}, key),
     ...files,
     ...madeOf(own, key, found, reviews),
     tools: toolsFor(type, work, step).map(({ id, name, use, args }) =>

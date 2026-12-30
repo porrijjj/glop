@@ -4,7 +4,7 @@ import type { CurrentStaged } from '#backend/files/current.ts';
 import { History } from '#backend/files/history.ts';
 import { stagedNow } from '#backend/files/now.ts';
 import type { SavedStaged } from '#backend/files/read.ts';
-import { typeFrom, withDoneBelow } from '#backend/rules/builds-on.ts';
+import { typeFrom, withDoneBelow } from '#backend/rules/fork.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
 import type { WorkflowProgress } from '#backend/rules/progress.ts';
 import { stagedStatus } from '#backend/rules/staged.ts';
@@ -46,7 +46,7 @@ export function* replay(
   const type = own && typeFrom(own, saved.text);
   const history = new History();
   let before = NOTHING;
-  /** What somebody last set a status for. Of the work below a layer, nothing here says more. */
+  /** What somebody last set a status for. Of the origin of a fork, nothing here says more. */
   let given: Event<'moved'>['given'];
   for (const event of saved.events) {
     history.add(event);

@@ -1,8 +1,8 @@
-/** Finds what is below a layer, and what the steps of that work say to it. */
+/** Finds what is below a fork, and what the steps of that work say to it. */
 import type { Media } from '#backend/cache/media.ts';
 import type { ExtensionHere } from '#backend/cache/setup.ts';
 import { goesThroughStages, isDeleted, type Read, type SavedRecord } from '#backend/files/read.ts';
-import { saysFor, titleIn, type WorkSays } from '#backend/rules/builds-on.ts';
+import { saysFor, titleIn, type WorkSays } from '#backend/rules/fork.ts';
 import type { StagedWork } from '#backend/rules/shapes.ts';
 import type { Judged } from './judged.ts';
 import { goneFrom, placeIn } from './on-disk.ts';
@@ -15,13 +15,13 @@ export interface OthersSaved {
   readonly record: (id: string) => Read<SavedRecord | undefined> | undefined;
 }
 
-/** The work that a record is built on. */
+/** The work that a record is forked from. */
 function belowOf(id: string, { record }: Pick<OthersSaved, 'record'>): string | undefined {
   const saved = record(id)?.value;
-  return saved && goesThroughStages(saved) && !isDeleted(saved) ? saved.text.builds_on?.id : undefined;
+  return saved && goesThroughStages(saved) && !isDeleted(saved) ? saved.text.forked_from?.origin.id : undefined;
 }
 
-/** Whether a record is this one, or is built on it through as many others as it takes. */
+/** Whether a record is this one, or comes from it through as many others as it takes. */
 export function leadsTo(from: string | undefined, id: string, others: OthersSaved): boolean {
   const seen = new Set<string>();
   let below = from;
@@ -32,22 +32,22 @@ export function leadsTo(from: string | undefined, id: string, others: OthersSave
   return below === id;
 }
 
-/** Whether a record is built on itself. One on top of such a loop isn't. */
+/** Whether a record comes from itself. One on top of such a loop isn't. */
 export const isInLoop = (id: string, others: OthersSaved): boolean => leadsTo(belowOf(id, others), id, others);
 
-/** Work with what the one below it says, if it is a layer. */
+/** Work with what the one below it says, if it is a fork. */
 export function withBelow(
   work: StagedWork,
   others: OthersSaved,
   saysOf: (id: string) => WorkSays | undefined,
 ): StagedWork {
-  const { builds_on: on } = work;
+  const { forked_from: on } = work;
   if (!on) return work;
-  const says = saysOf(on.id);
-  const isLoop = leadsTo(on.id, work.id, others);
+  const says = saysOf(on.origin.id);
+  const isLoop = leadsTo(on.origin.id, work.id, others);
   return {
     ...work,
-    builds_on: { ...on, ...(says && { says: saysFor(says, on.step) }), ...(isLoop && { isLoop }) },
+    forked_from: { ...on, ...(says && { says: saysFor(says, on.step) }), ...(isLoop && { isLoop }) },
   };
 }
 
@@ -56,7 +56,7 @@ interface Stands extends Pick<ExtensionHere, 'extension'> {
   readonly steps: NonNullable<Judged['now']>['steps'];
 }
 
-/** What each step says to the layers on it. */
+/** What each step says to the forks on it. */
 export function stepsSay(
   { extension, work, steps }: Stands,
   folder: string | undefined,

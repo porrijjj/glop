@@ -1,16 +1,16 @@
-/** Has the layers taken in that are due because the work below them changed, while nobody waits for it. */
+/** Has the forks taken in that are due because the work below them changed, while nobody waits for it. */
 import type { Project } from '#backend/cache/project.ts';
-import { takeLayers } from '#backend/cache/take-layers.ts';
+import { takeForks } from '#backend/cache/take-forks.ts';
 import type { OneLine } from './one-line.ts';
 
-export class LayersDue {
+export class ForksDue {
   readonly #project: Project;
   readonly #line: OneLine;
-  readonly #tell: Parameters<typeof takeLayers>[2];
+  readonly #tell: Parameters<typeof takeForks>[2];
   #last: Promise<unknown> = Promise.resolve();
   #isClosed = false;
 
-  constructor(project: Project, line: OneLine, tell: Parameters<typeof takeLayers>[2]) {
+  constructor(project: Project, line: OneLine, tell: Parameters<typeof takeForks>[2]) {
     this.#project = project;
     this.#line = line;
     this.#tell = tell;
@@ -20,7 +20,7 @@ export class LayersDue {
   async all(): Promise<string | undefined> {
     let version: string | undefined;
     while (!this.#isClosed) {
-      const next = await takeLayers(this.#project.taking, this.#line, this.#tell);
+      const next = await takeForks(this.#project.taking, this.#line, this.#tell);
       if (next === undefined) break;
       version = next;
     }

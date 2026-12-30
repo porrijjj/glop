@@ -5,7 +5,7 @@ import type { Now } from '#backend/cache/now.ts';
 import { type ExtensionHere, userWith } from '#backend/cache/setup.ts';
 import { type StoredRecord } from '#backend/cache/stored.ts';
 import { currentStaged } from '#backend/files/current.ts';
-import { typeFrom } from '#backend/rules/builds-on.ts';
+import { typeFrom } from '#backend/rules/fork.ts';
 import { addressOf, asFile, listedBy } from '#backend/rules/files.ts';
 import type { StagedType, ListedFile } from '#backend/rules/shapes.ts';
 import { goesThroughStages, readRecord, userOf, type SavedStaged, type SavedRecord } from '#backend/files/read.ts';

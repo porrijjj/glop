@@ -94,7 +94,6 @@ function standsBy(type: Parameters<typeof workflowOf>[0], ...events: readonly St
       properties: {},
       steps: [{ stage: 'bake' }],
       data: null,
-      fork: null,
     },
     parts: new Map(),
     folder: undefined,

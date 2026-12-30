@@ -166,10 +166,14 @@ export class RandomProject {
     const step = this.#random.one(['pack', 'pack', 'bake', 'base.bake', 'gone']);
     const stage = this.#random.one(['bake', 'bake', 'pack', 'gone']);
     fill(this.root, (all) => {
-      all.edit(formats.staged('asset'), places.textOf(this.#sample().lantern.place), ({ builds_on: _on, ...now }) => ({
-        ...now,
-        ...(id !== null && { builds_on: { id, name: 'Lantern', step, stage } }),
-      }));
+      all.edit(
+        formats.staged('asset'),
+        places.textOf(this.#sample().lantern.place),
+        ({ forked_from: _on, ...now }) => ({
+          ...now,
+          ...(id !== null && { forked_from: { origin: { id, name: 'Lantern' }, step, stage } }),
+        }),
+      );
     });
   };
 

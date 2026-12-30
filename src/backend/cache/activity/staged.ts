@@ -1,6 +1,5 @@
 /** Everything that happened to a record with stages. */
 import type { ExtensionHere, Setup } from '#backend/cache/setup.ts';
-import { isFromOrigin } from '#backend/files/from-origin.ts';
 import type { SavedStaged } from '#backend/files/read.ts';
 import type { WorkflowProgress } from '#backend/rules/progress.ts';
 import { filesThen } from './beside.ts';
@@ -44,8 +43,8 @@ class Told {
     const own = { id: event.id, at: event.at, order: event.order, ...(event.who && { who: event.who }) };
     switch (event.what) {
       case 'created': {
-        const { fork, type } = this.#saved.text;
-        return { ...own, kind: 'plan', says: fork ? `Forked from ${fork.origin.name}` : addedAs(type) };
+        const { forked_from: from, type } = this.#saved.text;
+        return { ...own, kind: 'plan', says: from ? `Forked from ${from.origin.name}` : addedAs(type) };
       }
       case 'canceled':
         return { ...own, kind: 'moved', says: 'Canceled', text: event.why, status: this.#statusId('canceled') };
@@ -158,10 +157,7 @@ export function stagedEvents(
   setup: Setup,
 ): ReturnType<typeof eventItem>[] {
   const told = new Told(saved, now, here, setup);
-  const isThere = isFromOrigin(saved);
-  return Array.from(replay(saved, here, setup), (moment) =>
-    isThere(moment.event) ? [] : [told.itself(moment) ?? [], told.consequences(moment)],
-  )
+  return Array.from(replay(saved, here, setup), (moment) => [told.itself(moment) ?? [], told.consequences(moment)])
     .flat(2)
     .map((one) => eventItem(saved, one));
 }

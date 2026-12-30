@@ -64,10 +64,10 @@ export const archivedText = (
 };
 
 /** What was wrong and isn't saved again, one line each. */
-export const leftOutText = ({ leftOut }: Pick<Given<(typeof calls.fork)['gives']>, 'leftOut'>): string[] =>
+export const leftOutText = ({ leftOut }: Pick<Given<(typeof calls.newId)['gives']>, 'leftOut'>): string[] =>
   leftOut.map(({ file, why }) => `Skipped${file === undefined ? '' : ` for ${file}`}: ${why}`);
 /** An asset that begins with what another one has. */
-export const secondText = (changed: Given<(typeof calls.fork)['gives']>, around: Around): string[] => [
+export const secondText = (changed: Given<(typeof calls.newId)['gives']>, around: Around): string[] => [
   ...recordText(changed, around),
   ...leftOutText(changed),
 ];

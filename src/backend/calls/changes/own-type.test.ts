@@ -67,21 +67,6 @@ test('it takes nothing that only assets have, and only its stages have a status'
   );
 });
 
-test('its fork has files of its own, and a task can mention both', async () => {
-  const { asking, root } = project;
-  const folder = await bake('Wedding');
-  const fork = { name: 'Wedding', stage: 'pack', by: 'ann' };
-  await expect(asking.fork(fork)).rejects.toThrow('name');
-  await asking.fork({ ...fork, called: 'Birthday' });
-  put(root, `${folder}/list.txt`, 'One tier');
-  await project.here.look('bakery');
-  expect(await stepsOf('Birthday')).toEqual(['bake: done', 'pack: to do']);
-  expect(await stepsOf('Wedding')).not.toEqual(await stepsOf('Birthday'));
-  const task = { type: 'task', name: 'Call them', properties: { 'requested-by': 'Ann' }, by: 'ann' };
-  const { row } = await asking.add({ ...task, mentions: ['Wedding', 'Birthday'] });
-  expect((await asking.find({ tab: `${row.id}/mentions` })).count).toBe(2);
-});
-
 test('without its extension it stays in sight as what it is, and nobody changes it', async () => {
   const { asking } = project;
   here = [];

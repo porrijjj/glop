@@ -71,7 +71,7 @@ export const about = z.string().check(({ value, issues }) => {
   if (first) issues.push({ code: 'custom', input: value, message: first.message, ...alone });
 });
 export const step = z.string().regex(/^[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)?$/u, 'use STAGE or PART.STAGE');
-/** The same with the ID of other work in front, whose step a layer is built on. */
+/** The same with the ID of other work in front, whose step a fork goes on from. */
 export const anyStep = z
   .string()
   .regex(

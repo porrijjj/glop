@@ -64,17 +64,6 @@ export function homeFor(all: Change, called: string, isDeleted: (work: string) =
 /** What a record is called whose files are in this folder, until somebody gives it a name. */
 export const nameFor = (folder: string): string => posix.basename(posix.normalize(folder));
 
-/**
- * The same for files that Glopper copies from the folder of another record. It is a new one, so nothing in it can be in
- * the way.
- */
-export function homeBeside(all: Change, called: string, other: string | undefined): string {
-  const folder = homeFor(all, called, () => false);
-  if (all.known.spot(folder)?.isThere === true) throw new NotSaved(`${folder} already exists. Choose a new folder`);
-  if (other === undefined) throw new NotSaved('Cannot find the folder of the original asset');
-  return folder;
-}
-
 /** The record whose files are in a folder. Refuses when no other folder says that too, since then it isn't a copy. */
 export function whoseCopy(all: Change, called: string): { folder: string; work: string } {
   const folder = posix.normalize(called).replace(/\/$/u, '');

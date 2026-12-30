@@ -1,7 +1,7 @@
 /** What the rules are about. How it is saved is in `#backend/files/formats.ts`, and `now.ts` there makes these out of it. */
 import type { IconName } from '#calls/shapes/icons.ts';
-import type { ComesFrom } from './comes-from.ts';
 import type { Filter } from './definitions.ts';
+import type { ForkedFrom } from './fork.ts';
 import type { GivenDone, Looked, Required } from './given.ts';
 import type { Named } from './lists.ts';
 import type { Made } from './makers.ts';
@@ -250,12 +250,13 @@ export interface Step {
   readonly data?: Data;
 }
 
-export interface StagedWork extends Named, ComesFrom {
+export interface StagedWork extends Named {
   /** That of the type whose stages it goes through, such as `flags/banner`. */
   readonly type: string;
   readonly about?: string;
   readonly properties?: Readonly<Record<string, string | number | readonly (string | number)[]>>;
   readonly canceled?: { readonly who: Who; readonly at: string; readonly why: string };
+  readonly forked_from?: ForkedFrom;
   readonly parts?: readonly (Named & { readonly parent?: string })[];
   readonly steps: readonly Step[];
   /** Its stages when the last step that was done finished it, and the files that all of them had. None when it didn't. */
