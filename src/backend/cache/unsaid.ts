@@ -1,6 +1,6 @@
 /** Finds what is another one now without the system ever naming it. There is little of that, so it takes a moment. */
 import { Folders } from '#backend/files/folders.ts';
-import type { Names } from '#backend/files/look-some.ts';
+import type { Names } from '#backend/files/names.ts';
 import { type Mark, SKIP } from '#backend/files/look.ts';
 import { isAddress } from '#backend/rules/files.ts';
 import { type Database, folded } from './database.ts';

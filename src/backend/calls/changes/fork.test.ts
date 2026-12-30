@@ -1,7 +1,7 @@
 import { afterAll, expect, test, vi } from 'vitest';
 import { bakery } from '#backend/calls/sample.ts';
 import { Working } from '#backend/calls/sample-steps.ts';
-import { look } from '#backend/files/look.ts';
+import { lookAtOnce } from '#backend/storage/disk/at-once.ts';
 import { copyFolder, put, rename } from '#backend/files/sample.ts';
 
 const { root, here, asking, end } = bakery();
@@ -84,9 +84,9 @@ test.each([
   ['into the original', { folder: 'art/lantern-0/round' }, 'overlaps with another asset folder'],
 ])('nobody forks %s', async (_, takes, why) => {
   put(root, 'notes/a.txt', 'Hot');
-  const before = [...look(root).files.keys()];
+  const before = [...lookAtOnce(root).files.keys()];
   await expect(asking.fork({ ...fork, ...takes })).rejects.toThrow(why);
-  expect([...look(root).files.keys()]).toEqual(before);
+  expect([...lookAtOnce(root).files.keys()]).toEqual(before);
 });
 
 test('a copied folder becomes an asset of its own, with everything that happened', async () => {

@@ -14,7 +14,7 @@ import { tell } from './on-team.ts';
  */
 export async function you(here: Here, takes: Taken<typeof definition>): Promise<Given<(typeof definition)['gives']>> {
   const { name, color, project } = takes;
-  const next = becomes(here, takes);
+  const next = await becomes(here, takes);
   // First, because it can be refused, and then nothing is saved
   if (project !== undefined && (name ?? color) !== undefined) await tell(here, project, next(youOn(here.home)));
   let skills: string[] = [];

@@ -2,7 +2,7 @@
 import { afterAll, expect, test } from 'vitest';
 import { bakery, put } from '#backend/calls/sample.ts';
 import * as formats from '#backend/files/formats.ts';
-import { look, textsIn } from '#backend/files/look.ts';
+import { lookAtOnce, textsIn } from '#backend/storage/disk/at-once.ts';
 import * as places from '#backend/files/places.ts';
 import { fill } from '#backend/files/sample.ts';
 
@@ -29,7 +29,8 @@ put(
 const give = async (properties: Readonly<Record<string, string | string[]>>, name = EGGS) =>
   (await asking.set({ name, properties })).row.properties;
 const idOf = async (name: string) => String((await asking.show({ name })).row.id);
-const textAt = (id: string) => [...look(root).files.keys()].find((place) => place.endsWith(`-${id}/work.json`)) ?? '';
+const textAt = (id: string) =>
+  [...lookAtOnce(root).files.keys()].find((place) => place.endsWith(`-${id}/work.json`)) ?? '';
 const problems = async () => (await asking.show({ name: EGGS })).problems;
 
 test('a property takes users, records, links and moments however somebody names them, and nothing else', async () => {

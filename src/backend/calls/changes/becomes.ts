@@ -11,8 +11,8 @@ import { userColor } from '#calls/shapes/records.ts';
 import { refuseLost } from './unread-team.ts';
 
 /** Somebody who is on the team of a project here, or was set up on this computer. */
-function personCalled(here: Here, called: string) {
-  const { people, lost } = peopleOn(here);
+async function personCalled(here: Here, called: string) {
+  const { people, lost } = await peopleOn(here);
   const [why] = unclear(people, called);
   if (why !== undefined) throw new Refused(why);
   const person = userNamed(people, called);
@@ -27,8 +27,11 @@ function personCalled(here: Here, called: string) {
 }
 
 /** Gives how to tell it from who they were before. */
-export function becomes(here: Here, { name, color, as }: Taken<typeof definition>): (before: You | undefined) => You {
-  const person = as === undefined ? undefined : personCalled(here, as);
+export async function becomes(
+  here: Here,
+  { name, color, as }: Taken<typeof definition>,
+): Promise<(before: You | undefined) => You> {
+  const person = as === undefined ? undefined : await personCalled(here, as);
   return (before) => {
     const known = person ?? before;
     const [id, called] = [known?.id ?? newId(), name ?? known?.name];

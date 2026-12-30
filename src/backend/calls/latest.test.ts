@@ -1,7 +1,7 @@
 import { expect, onTestFinished, test } from 'vitest';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
-import { look } from '#backend/files/look.ts';
+import { lookAtOnce } from '#backend/storage/disk/at-once.ts';
 import { holdOpen, put, remove, rename } from '#backend/files/sample.ts';
 import { Asking } from './ask-all.ts';
 import { Here } from './here.ts';
@@ -42,7 +42,7 @@ test.runIf(process.platform === 'win32')('nor one that has other capitals on the
 
 test('a change about a file that is another one each time ends, and nothing is saved', async () => {
   const { root, here } = await inReview();
-  const before = [...look(root).files.keys()];
+  const before = [...lookAtOnce(root).files.keys()];
   let words = 'Flour';
   const change = here.change('bakery', (now, all) => {
     words += ' and more';
@@ -52,5 +52,5 @@ test('a change about a file that is another one each time ends, and nothing is s
     return () => {};
   });
   await expect(change).rejects.toThrow('still being written');
-  expect([...look(root).files.keys()]).toEqual(before);
+  expect([...lookAtOnce(root).files.keys()]).toEqual(before);
 });

@@ -6,7 +6,7 @@ import { RandomProject } from '#backend/cache/sample.ts';
 import type { Change } from '#backend/files/change.ts';
 import { changeAlone } from '#backend/files/sample-change.ts';
 import { put, putHalf, remove, taskNamed } from '#backend/files/sample.ts';
-import { look } from '#backend/files/look.ts';
+import { lookAtOnce } from '#backend/storage/disk/at-once.ts';
 import { looksOf } from './sample-looks.ts';
 
 const { root } = new RandomProject(1);
@@ -16,20 +16,6 @@ afterAll(() => {
 const add = (name: string) => (all: Change) => all.record(taskNamed(name), { what: 'created', to: 'to-do' });
 const says = ({ db }: Now) => db.all<[string]>("select said from items where kind = 'activity'").join();
 const names = ({ db }: Now) => db.all<[string]>("select name from items where kind <> 'activity'").flat();
-
-test('a first look that is stopped halfway leaves nothing behind', () => {
-  const project = new Project('bakery', root, INSTALLED);
-  try {
-    const steps = project.lookInSteps({ ...look(root), since: project.version() });
-    expect(steps.next().done).toBe(false);
-    expect(() => steps.throw(new Error('Stop'))).toThrow('Stop');
-    expect(project.ask(names)).toEqual([]);
-    project.look();
-    expect(project.ask(names)).toContain('Ann');
-  } finally {
-    project.close();
-  }
-});
 
 test('a change knows what another program saved right before it, and what it saved itself shows at once', async () => {
   const project = new Project('bakery', root, INSTALLED);
@@ -72,10 +58,10 @@ test('a change that a program left halfway is undone before anybody sees it', as
   try {
     const place = 'glopper/work/half-hhhhhhhhhh/work.json';
     putHalf(root, place, JSON.stringify(taskNamed('Half')));
-    expect([...look(root).files.keys()]).toContain(place);
+    expect([...lookAtOnce(root).files.keys()]).toContain(place);
     await looksOf().all({ project, folder: root });
     expect(project.ask(names)).not.toContain('Half');
-    expect([...look(root).files.keys()]).not.toContain(place);
+    expect([...lookAtOnce(root).files.keys()]).not.toContain(place);
   } finally {
     project.close();
   }
@@ -91,7 +77,7 @@ test('an event corrected by hand is found by the first look of the Glopper that 
     });
     await first(looksOf());
     await first(looksOf({ isThorough: true }));
-    for (const event of [...look(root).files.keys()].filter((place) => place.includes(id)))
+    for (const event of [...lookAtOnce(root).files.keys()].filter((place) => place.includes(id)))
       put(root, event, JSON.stringify({ format: 3, what: 'commented', text: 'Sweetened' }));
     await first(looksOf());
     expect(project.ask(says)).toContain('salty');

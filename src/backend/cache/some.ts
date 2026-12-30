@@ -1,5 +1,5 @@
 /** Says which records a few changed files matter to, when they matter to nothing else. */
-import { type Differences, type Names } from '#backend/files/look-some.ts';
+import { type Differences, type Names } from '#backend/files/names.ts';
 import type { Mark } from '#backend/files/look.ts';
 import { idIn } from '#backend/files/ids.ts';
 import * as places from '#backend/files/places.ts';
@@ -16,17 +16,6 @@ function together(all: readonly ReadonlyMap<string, Mark>[]): Map<string, Mark> 
   const files = new Map<string, Mark>();
   for (const some of all) for (const [place, mark] of some) files.set(place, mark);
   return files;
-}
-
-/** The files that somebody saw at these places and in them before. */
-export function* knownIn(db: Database, folders: Iterable<string>): Iterable<string> {
-  for (const folder of folders)
-    for (const [place] of db.all<[string]>(
-      `select place from texts where place = ? union all select place from texts ${IN}`,
-      folder,
-      ...inside(folder),
-    ))
-      yield place;
 }
 
 /** The files that all records share, so everything in the folder of Glopper between and around the folder of records. */

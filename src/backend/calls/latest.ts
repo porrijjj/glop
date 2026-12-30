@@ -1,7 +1,7 @@
 /** Lets a change go only by files as they are now. The system names some of them late, such as one that a program still holds open. */
 import type { Now } from '#backend/cache/now.ts';
 import { isOther } from '#backend/cache/unsaid.ts';
-import type { Names } from '#backend/files/look-some.ts';
+import type { Names } from '#backend/files/names.ts';
 
 /** Nothing was saved, because these files are others than what was taken in. */
 export class Outdated extends Error {

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { RandomProject } from '#backend/cache/sample.ts';
 import { newId } from '#backend/files/ids.ts';
-import { look } from '#backend/files/look.ts';
+import { lookAtOnce } from '#backend/storage/disk/at-once.ts';
 import * as places from '#backend/files/places.ts';
 import { ANN, linkOut, put, remove } from '#backend/files/sample.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
@@ -31,7 +31,7 @@ afterAll(() => {
 const LANTERN = 'Lantern lantern-0';
 const EGGS = 'Buy eggs lantern-0';
 const idOf = async (name: string) => (await asking.show({ name })).row.id;
-const saved = () => [...look(root).files.keys()];
+const saved = () => [...lookAtOnce(root).files.keys()];
 const byAnn = { by: 'ann', info: { 'agent-harness': 'Oven' } };
 
 test('a comment is saved, answered, resolved and opened again', async () => {

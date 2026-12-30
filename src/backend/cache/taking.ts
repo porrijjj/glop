@@ -1,23 +1,14 @@
 /** What taking in a few records and taking in all of them have in common. */
 import { readShared, type Shared } from '#backend/files/read.ts';
 import { hashOf } from './content.ts';
-import type { Contents } from './contents.ts';
 import type { Database, Steps } from './database.ts';
 import { type Installed, typesFor } from './from.ts';
+import type { Around } from './how.ts';
 import { Media } from './media.ts';
 import { newVersionOf, versionOf } from './notes.ts';
 import { Records, type Source } from './records.ts';
 import { setupOf } from './setup.ts';
 import type { Texts } from './texts.ts';
-
-export interface Around {
-  readonly db: Database;
-  readonly root: string;
-  readonly installed: Installed;
-  readonly contents: Contents | undefined;
-  /** What somebody has read by now. Each text is taken out once it is used. */
-  readonly read?: Map<string, string>;
-}
 
 /** The same as long as the `Setup` that comes of it is, given the same extensions on this computer. */
 const markOf = ({ project, statuses, properties, users, lost }: Shared): string =>

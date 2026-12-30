@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import { ANN, addProject, newProject, put, remove } from '#backend/files/sample.ts';
-import { look, textsIn } from '#backend/files/look.ts';
+import { lookAtOnce, textsIn } from '#backend/storage/disk/at-once.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
 
@@ -35,7 +35,8 @@ afterEach(() => {
 /** For who somebody is, said outside of any project. */
 const IN_NONE = { project: undefined };
 
-const teamOf = (root: string) => [...look(root).files.keys()].filter((place) => place.startsWith('glopper/team/'));
+const teamOf = (root: string) =>
+  [...lookAtOnce(root).files.keys()].filter((place) => place.startsWith('glopper/team/'));
 
 test('you are the same user in every project, and on a team from the first thing you write there', async () => {
   const { bakery, cafe, folders } = its;

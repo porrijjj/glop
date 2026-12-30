@@ -1,17 +1,15 @@
 /** The guides of a project, without looking at anything else in it. */
 import { join } from 'node:path';
-import { hasFile } from './file-at.ts';
 import * as formats from './formats.ts';
 import { PROJECT_GUIDES } from './guide.ts';
-import { textsIn } from './look.ts';
+import type { Files } from './look.ts';
 import { GUIDES, HOME } from './places.ts';
 import { Problems } from './problems.ts';
 
-/** The guides that a project brings, or why nobody can read which there are. The same as those of an extension. */
-export function guidesIn(root: string) {
+/** The guides that a project brings, or why nobody can read which there are. The same as those of an extension. None of `files` is for one without the file. */
+export function guidesIn(root: string, files: Pick<Files, 'text'> | undefined) {
   const problems = new Problems();
-  const isThere = hasFile(root, GUIDES);
-  const all = isThere ? problems.read(formats.guides, textsIn(root), GUIDES) : undefined;
+  const all = files && problems.read(formats.guides, files, GUIDES);
   const [lost] = problems.lost;
   return {
     id: PROJECT_GUIDES,

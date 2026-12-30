@@ -15,6 +15,10 @@ export interface Problem {
 
 export const notOpen = (code: string): string => `could not be opened (${code})`;
 
+/** For whoever wants to read a file that nobody can read now, with the code that says why. */
+export const unread = (place: string, code: string): Error =>
+  Object.assign(new Error(`${place} can't be read (${code})`), { code });
+
 export class Problems {
   readonly all: Problem[] = [];
 

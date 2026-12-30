@@ -1,6 +1,6 @@
 /** What opens a project, or begins one. */
 import { begin } from '#backend/files/begin.ts';
-import { isProject } from '#backend/files/look.ts';
+import { isProject } from '#backend/files/around.ts';
 import { settleFirst } from '#backend/files/save.ts';
 import { whyNoProject } from '#backend/files/why-no-project.ts';
 import type { Does } from '#backend/calls/does.ts';

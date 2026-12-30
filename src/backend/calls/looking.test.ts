@@ -4,7 +4,7 @@ import { Project } from '#backend/cache/project.ts';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { noticed } from '#backend/cache/sample-noticed.ts';
 import { everything, RandomProject } from '#backend/cache/sample.ts';
-import { takeIn } from '#backend/cache/take-in.ts';
+import { takeIn } from '#backend/cache/sample-take.ts';
 import { changeAlone } from '#backend/files/sample-change.ts';
 import { fill, put, remove, taskNamed } from '#backend/files/sample.ts';
 import { Looking } from './looking.ts';
@@ -53,7 +53,7 @@ test('nothing is lost that somebody changes while a look at everything goes on',
   for (const wants of Array.from({ length: Number(GLOPPER_ROUNDS) / 5 }, () => looks).flat()) {
     await changeDuring(looking, looking.all(wants));
     const fresh = new Database();
-    takeIn(fresh, root, INSTALLED());
+    await takeIn(fresh, root, INSTALLED());
     expect(everything(known)).toEqual(everything(fresh));
     fresh.close();
   }

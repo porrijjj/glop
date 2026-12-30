@@ -5,7 +5,7 @@ import type { Folders } from './folders.ts';
 import { Lookers, type LookersOptions, type Open } from './lookers.ts';
 import { type AsksOther, Looks, type Saved, type Saving, type Work } from './looks.ts';
 import { Measures } from './measures.ts';
-import { Opened, type OpenedOptions } from './opened.ts';
+import { Opened, type Speaking } from './opened.ts';
 import { besideGit, isBusy, isDamaged, patiently, StillReading } from './patience.ts';
 import { Refused } from './refusal.ts';
 import { Uses } from './uses.ts';
@@ -21,7 +21,7 @@ const REST = 2000;
 /** How much longer it rests after it couldn't look at all. */
 const CALMER = 10;
 
-export interface KeptOptions extends LookersOptions, Pick<OpenedOptions, 'say'> {
+export interface KeptOptions extends LookersOptions, Speaking {
   readonly asksOther?: AsksOther;
 }
 
@@ -50,7 +50,7 @@ export class Kept {
     this.#isThorough = isThorough;
     this.#lookers = new Lookers(finds, { isThorough, thread });
     this.#seen = new Looks(this.#lookers, asksOther);
-    this.#open = new Opened(finds, this.#seen, this.#measures, { say, isShared: thread !== undefined });
+    this.#open = new Opened(finds, this.#seen, this.#measures, say);
   }
 
   get ids(): string[] {
@@ -125,7 +125,7 @@ export class Kept {
     try {
       this.#lookers.goOn();
       this.#folders.refuseMissing(id);
-      this.#refuseOther(id);
+      await this.#refuseOther(id);
       project ??= this.#open.make(id, folder);
       const open = { project, folder };
       if (this.#isThorough) due.hear(() => this.#lookers.hear(open)); // before the look, so that nothing is missed in between
@@ -172,8 +172,8 @@ export class Kept {
   }
 
   /** One that another Glopper saved is closed as well when it was open, so that nothing is written there any more. */
-  #refuseOther(id: string): void {
-    const why = this.#folders.whyOther(id);
+  async #refuseOther(id: string): Promise<void> {
+    const why = await this.#folders.whyOther(id);
     if (why === undefined) return;
     this.#letGo(id);
     throw new Refused(why);
@@ -230,7 +230,7 @@ export class Kept {
     if (!project || !this.#isThorough || this.#failed.has(id)) return false;
     try {
       this.#folders.refuseMissing(id);
-      this.#refuseOther(id);
+      await this.#refuseOther(id);
       const [open, due] = [{ project, folder: this.#folders.of(id) }, this.#dueOf(id)];
       due.hear(() => this.#lookers.hear(open));
       const version = await besideGit(open.folder, () => patiently(() => this.#seen.named(open, due)));

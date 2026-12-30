@@ -4,9 +4,14 @@ const GONE = new Set(['ENOENT', 'ENOTDIR']);
 /** What the system says about something, or its code for why nobody may look. Nothing when it was just deleted. */
 export type Answer<Of> = Of | string | undefined;
 
-export function whyShut(error: unknown): string | undefined {
+/** The code that the system gave. Anything else that went wrong is thrown again. */
+export function codeOf(error: unknown): string {
   if (!(error instanceof Error && 'code' in error)) throw error;
-  const code = String(error.code);
+  return String(error.code);
+}
+
+export function whyShut(error: unknown): string | undefined {
+  const code = codeOf(error);
   return GONE.has(code) ? undefined : code;
 }
 

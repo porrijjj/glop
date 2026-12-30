@@ -3,19 +3,19 @@ import type { Installed } from '#backend/cache/from.ts';
 import { sameNames, wrongCalculations, wrongInSections, wrongKinds } from '#backend/cache/wrong-names.ts';
 import { wrongFiles } from '#backend/extensions/file-types.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
-import { propertiesIn } from '#backend/files/read.ts';
+import { propertiesOf } from '#backend/storage/single.ts';
 
 /**
  * Gives it for each by its ID, one sentence each. `own` are those that come with Glopper, `installed` is all there is,
  * and `project` the one somebody is in.
  */
-export function wrongAround(
+export async function wrongAround(
   home: string,
   own: readonly InstalledExtension[],
   { installed, project }: { readonly installed: Installed; readonly project: string | undefined },
 ) {
   const files = wrongFiles(home, own);
-  const properties = project === undefined ? [] : propertiesIn(project);
+  const properties = project === undefined ? [] : await propertiesOf(project);
   const names = [
     ...wrongInSections(installed),
     ...wrongKinds(installed),

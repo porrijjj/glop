@@ -5,7 +5,7 @@ import { stagedEvent, taskEvent, type StagedEvent, type TaskEvent } from './even
 import * as formats from './formats.ts';
 import { idIn } from './ids.ts';
 import type { Format } from './json.ts';
-import { type Files, type Found, textsIn } from './look.ts';
+import type { Files, Found } from './look.ts';
 import * as places from './places.ts';
 import { saidNow } from './said.ts';
 import { type LeftOut, notOpen, type Problem, Problems } from './problems.ts';
@@ -172,10 +172,6 @@ class Reader {
     return { value, problems: this.problems.all };
   }
 }
-
-/** The properties that a project adds to records, without looking at anything else in it. */
-export const propertiesIn = (root: string): formats.Properties['properties'] =>
-  new Problems().read(formats.properties, textsIn(root), places.PROPERTIES)?.properties ?? [];
 
 /** The ID of the user whose file this is. */
 export const userOf = (place: string): string | undefined =>

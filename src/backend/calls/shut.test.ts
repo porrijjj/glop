@@ -72,7 +72,7 @@ test('nobody is told that the files of an asset are gone while nobody can open t
   const first = await closed();
   expect(first).toContain('art/lantern-0: could not be opened');
   expect(first).not.toContain('Could not locate');
-  project.look();
+  await looksOf().all({ project, folder: other });
   expect(project.ask(problems)).not.toContain('could not be opened');
   expect(await closed()).toContain('art/lantern-0: could not be opened');
   project.close();

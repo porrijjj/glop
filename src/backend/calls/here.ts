@@ -81,8 +81,8 @@ export class Here {
     return this.#kept.ids;
   }
 
-  all(): (Folder & { readonly name: string; readonly state: State })[] {
-    return this.#folders.all().map(({ id, folder, name, isMissing }) => {
+  async all(): Promise<(Folder & { readonly name: string; readonly state: State })[]> {
+    return (await this.#folders.all()).map(({ id, folder, name, isMissing }) => {
       const state = this.#kept.has(id) ? 'ready' : 'reading';
       return { id, folder, name, state: isMissing ? 'missing' : state };
     });

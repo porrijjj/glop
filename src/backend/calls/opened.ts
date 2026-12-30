@@ -7,10 +7,9 @@ import { isDamaged } from '#backend/files/sqlite.ts';
 import type { Looks } from './looks.ts';
 import type { Measures } from './measures.ts';
 
-export interface OpenedOptions {
+export interface Speaking {
+  /** How it speaks to whoever asks. */
   readonly say?: Now['say'] | undefined;
-  /** Whether another thread looks at them, so that no thread can make a cache again while the other one has it. */
-  readonly isShared: boolean;
 }
 
 export class Opened {
@@ -21,13 +20,13 @@ export class Opened {
   readonly #finds: Finds;
   readonly #looks: Looks;
   readonly #measures: Measures;
-  readonly #options: OpenedOptions;
+  readonly #say: Speaking['say'];
 
-  constructor(finds: Finds, looks: Looks, measures: Measures, options: OpenedOptions) {
+  constructor(finds: Finds, looks: Looks, measures: Measures, say?: Speaking['say']) {
     this.#finds = finds;
     this.#looks = looks;
     this.#measures = measures;
-    this.#options = options;
+    this.#say = say;
   }
 
   get ids(): string[] {
@@ -47,10 +46,7 @@ export class Opened {
   }
 
   /** One that nobody can ask before it is `put` in. */
-  make(id: string, folder: string): Project {
-    const { say, isShared } = this.#options;
-    return new Project(id, folder, this.#finds, { ...(say && { say }), isShared });
-  }
+  make = (id: string, folder: string): Project => new Project(id, folder, this.#finds, this.#say);
 
   put(id: string, project: Project): void {
     this.#all.set(id, project);
@@ -75,7 +71,7 @@ export class Opened {
     try {
       return await work();
     } catch (error) {
-      if (!this.#options.isShared || !isDamaged(error)) throw error;
+      if (!isDamaged(error)) throw error;
       // Several can find out at once, and what the first one opened after that is a new one
       if (this.#renewals.get(id) === renewals) await this.#renew(id, folder);
       else await this.ready(id);

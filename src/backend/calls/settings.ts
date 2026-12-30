@@ -17,7 +17,7 @@ const projects: Asks['projects'] = async (here) => {
   const why = here.whyLost();
   return {
     you: shownYou(youOn(here.home)),
-    projects: here.all(),
+    projects: await here.all(),
     theme,
     emoji: atHand(here.home),
     version: VERSION,

@@ -117,7 +117,7 @@ export const extensions: Readonly<Record<string, Own>> = {
     }),
     does: ({ terminal: { home, guides }, around: project, takes }) => {
       const { id: name, by } = guided.parse(takes);
-      return Promise.resolve(guide(home, guides, name, { project, by }));
+      return guide(home, guides, name, { project, by });
     },
   },
   tool: {

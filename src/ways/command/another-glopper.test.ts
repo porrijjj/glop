@@ -46,7 +46,7 @@ test.each([
   expect(await run('install', 'cakes')).toContain(why);
   expect(await run('init')).toContain('already exists');
   await expect(here.look('other')).rejects.toThrow(why);
-  expect(here.all().map(({ name }) => name)).toEqual(['Other', 'Bakery']);
+  expect((await here.all()).map(({ name }) => name)).toEqual(['Other', 'Bakery']);
   expect(await here.ask('bakery', ({ setup }) => setup.name)).toBe('Bakery');
   expect(readdirSync(folder, { recursive: true })).toEqual(['glopper', join('glopper', 'project.json')]);
   expect(readFileSync(file, 'utf8')).toBe(before);

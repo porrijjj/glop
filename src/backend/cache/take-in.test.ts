@@ -7,7 +7,7 @@ import { List } from './list.ts';
 import { everything, RandomProject } from './sample.ts';
 import { INSTALLED, collections } from './sample-extension.ts';
 import { tabFrom } from './tabs.ts';
-import { takeIn } from './take-in.ts';
+import { takeIn } from './sample-take.ts';
 
 /** Other numbers try more: `GLOPPER_SEED=3 GLOPPER_ROUNDS=80 npx vitest run src/backend/cache`. */
 const { GLOPPER_SEED = '7', GLOPPER_ROUNDS = '10' } = process.env;
@@ -39,15 +39,15 @@ const lists = (columns: Columns) =>
     }));
   });
 
-test('after any changes a cache is the same as one made from nothing', () => {
-  takeIn(db, project.root, INSTALLED());
+test('after any changes a cache is the same as one made from nothing', async () => {
+  await takeIn(db, project.root, INSTALLED());
   const columns = new Columns(db);
   for (let n = 1; n <= Number(GLOPPER_ROUNDS); n += 1) {
     for (let more = n % 3; more >= 0; more -= 1) project.change();
-    const version = takeIn(db, project.root, INSTALLED());
-    expect(takeIn(db, project.root, INSTALLED())).toBe(version); // nothing changed
+    const version = await takeIn(db, project.root, INSTALLED());
+    expect(await takeIn(db, project.root, INSTALLED())).toBe(version); // nothing changed
     const fresh = new Database();
-    takeIn(fresh, project.root, INSTALLED());
+    await takeIn(fresh, project.root, INSTALLED());
     expect(everything(db)).toEqual(everything(fresh));
     columns.refresh();
     expect(lists(columns)).toEqual(lists(new Columns(fresh)));

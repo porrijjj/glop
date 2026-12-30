@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { newId } from '#backend/files/ids.ts';
-import { look } from '#backend/files/look.ts';
+import { lookAtOnce } from '#backend/storage/disk/at-once.ts';
 import { ANN, put } from '#backend/files/sample.ts';
 import { bakery, eventsIn } from '#backend/calls/sample.ts';
 
@@ -23,7 +23,7 @@ const LANTERN = 'Lantern lantern-0';
 const EGGS = 'Buy eggs lantern-0';
 const MILK = 'Buy milk lantern-0';
 const by = { by: 'ann' };
-const saved = () => [...look(root).files.keys()];
+const saved = () => [...lookAtOnce(root).files.keys()];
 const labels = async (name: string) => {
   const { row, workflow, sections, names } = await asking.show({ name });
   return JSON.stringify([row.properties, workflow?.canceled, sections, names]);

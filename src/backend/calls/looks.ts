@@ -123,7 +123,7 @@ export class Looks {
       folder,
       (all, changes) => {
         if (isOld(changes) && !isLast) return null;
-        const answer = project.askOnce((now) => {
+        const answer = project.ask((now) => {
           all.refuseShut(now.shut); // or the work is refused for what only seems to be missing
           const saved = byLatest(now, (latest) => work(latest, all));
           all.refuseShut(now.shut);

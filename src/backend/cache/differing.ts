@@ -1,12 +1,12 @@
 /** Finds where the files of a project aren't what they were, and keeps nobody from the cache meanwhile. */
 import { Folders } from '#backend/files/folders.ts';
 import type { Mark } from '#backend/files/look.ts';
-import type { Names } from '#backend/files/look-some.ts';
+import type { Names } from '#backend/files/names.ts';
 import { isAddress } from '#backend/rules/files.ts';
 import type { Database, Steps } from './database.ts';
-import type { Installed, Seen } from './from.ts';
+import type { Installed } from './from.ts';
+import type { Seen } from './take-whole.ts';
 import { isAnother as isAnotherListed, isSame, type Row } from './media.ts';
-import { isAnother } from './texts.ts';
 import { isMore } from './unsaid.ts';
 
 /** So many are compared before somebody else has a turn. */
@@ -34,19 +34,14 @@ interface Around {
 }
 
 /** Those of a table that aren't what somebody saw, and those that aren't in it yet. Stops once there are too many. */
-function* unlike(
-  { db, root, names }: Around,
-  table: 'texts' | 'compared',
-  seen: ReadonlyMap<string, Mark>,
-): Steps<void> {
+function* unlike({ db, names }: Around, table: 'texts' | 'compared', seen: ReadonlyMap<string, Mark>): Steps<void> {
   let known = 0;
   for (const page of pages(rowsOf(db, table))) {
     for (const [place, size, changed] of page) {
       const now = seen.get(place);
       if (now) known += 1;
       const before = { size: size ?? 0, changed: changed ?? 0 };
-      const isGone = now === undefined; // `texts` says so of events too
-      const isOther = table === 'texts' ? isAnother(root, place, before, now) : !isGone && !isSame(before, now);
+      const isOther = now ? !isSame(before, now) : table === 'texts'; // which says of events too that they are gone
       if (isOther) names.set(place, true);
     }
     if (names.size > MOST) return;
@@ -79,7 +74,7 @@ export function* differing(
   db: Database,
   root: string,
   installed: Installed,
-  { files, shut, events }: Pick<Seen, 'files' | 'shut' | 'events'>,
+  { files, shut, events }: Seen,
 ): Steps<Names | undefined> {
   if (shut.size > 0 || isMore(db, root, installed)) return undefined;
   const around = { db, root, names: new Map<string, boolean>() };

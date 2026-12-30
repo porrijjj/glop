@@ -1,13 +1,9 @@
-/** Finds the saved files of a project without opening them, and sorts them by what they are about. */
-import { type Dirent, promises, readdirSync, readFileSync, type Stats, statSync } from 'node:fs';
-import { join } from 'node:path';
+/** Sorts the saved files of a project by what they are about, without opening them. */
 import * as formats from './formats.ts';
 import { idIn } from './ids.ts';
-import { fewAtATime } from './few.ts';
 import { type Problem, Problems } from './problems.ts';
 import { hasFolder } from '#backend/rules/work.ts';
 import * as places from './places.ts';
-import { type Answer, asked, whyShut } from './shut.ts';
 import { canBeIts, tellShut } from './tell-shut.ts';
 
 /** As long as both are the same, nobody changed the file: Glopper and Git put a new one in its place. */
@@ -19,7 +15,7 @@ export interface Mark {
 /**
  * The same for every event. Most files are events and none of them ever changes, so asking each for its size and date would
  * more than double the time a look takes. Whoever keeps one has to have read it without a problem first, since Git could have
- * been in the middle of writing it. Somebody can still correct one by hand, or Git bring another one, which `eventsAside` is for.
+ * been in the middle of writing it. Somebody can still correct one by hand, or Git bring another one, which `eventsOf` is for.
  */
 export const NEVER_CHANGES: Mark = { size: 0, changed: 0 };
 
@@ -69,151 +65,35 @@ export const SKIP = new Set(['.git', places.MADE, 'dist', '.venv', 'venv', 'node
 /** What a system puts into any folder by itself. */
 const FROM_SYSTEMS = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini']);
 
-const rowsIn = (folder: string) => asked((): readonly Dirent[] => readdirSync(folder, { withFileTypes: true }));
-
-/** Whether a folder is another project or another checkout, whose files are not ours. */
-const isOthers = (root: string, folder: string, rows: readonly Dirent[]) =>
-  rows.some((row) => row.name === '.git' || (row.name === places.HOME && isProject(join(root, folder))));
-
-/** Whether Glopper looks into a folder of a project, also when that isn't there yet. */
-export function isLookedInto(root: string, folder: string): boolean {
-  // Windows finds a folder however its name is written
-  const names = folder.toLowerCase().split('/');
-  const above = names.map((_, at) =>
-    folder
-      .split('/')
-      .slice(0, at + 1)
-      .join('/'),
-  );
-  return (
-    names[0] !== places.HOME &&
-    !names.some((name) => SKIP.has(name)) &&
-    !above.some((one) => {
-      const rows = rowsIn(join(root, one));
-      return typeof rows === 'object' && isOthers(root, one, rows);
-    })
-  );
-}
-
 /** Whether a file of a project is one of Glopper, by its place. */
 export function isOurs(place: string): boolean {
   const name = place.slice(place.lastIndexOf('/') + 1);
   return place.startsWith(`${places.HOME}/`) ? !FROM_SYSTEMS.has(name) : name === places.MARKER;
 }
 
-/** Goes through the folders of a project. A link, another project and another checkout are left out. */
-class Walk {
-  readonly #root: string;
+/** Some of what there is, in no order. */
+export interface Portion {
+  readonly files: readonly (readonly [place: string, mark: Mark])[];
+  readonly shut: readonly (readonly [place: string, code: string])[];
+  readonly left: readonly string[];
+}
+
+/** Puts together what somebody saw a portion at a time. */
+export class Gathering {
   readonly #files = new Map<string, Mark>();
   readonly #shut = new Map<string, string>();
-  /** The files whose size and date tell whether they changed. */
-  readonly others: string[] = [];
   readonly #left: string[] = [];
 
-  constructor(root: string) {
-    this.#root = root;
+  add({ files, shut, left }: Portion): void {
+    for (const [place, mark] of files) this.#files.set(place, mark);
+    for (const [place, code] of shut) this.#shut.set(place, code);
+    this.#left.push(...left);
   }
 
-  /** What there is to say about a place, unless nobody may look there. */
-  #open<Of extends object>(place: string, answer: Answer<Of>): Of | undefined {
-    if (typeof answer !== 'string') return answer;
-    this.#shut.set(place, answer);
-    return undefined;
-  }
-
-  /** Takes what is in a folder. Gives the folders in it to go on with. */
-  take(folder: string, answer: Answer<readonly Dirent[]>): string[] {
-    const rows = this.#open(folder, answer) ?? [];
-    const inside = folder === '' ? '' : `${folder}/`;
-    const isAtHome = inside.startsWith(`${places.HOME}/`);
-    if (folder !== '' && !isAtHome && isOthers(this.#root, folder, rows)) {
-      this.#left.push(folder);
-      return [];
-    }
-    for (const { name } of rows.filter((row) => row.isSymbolicLink())) this.#left.push(inside + name);
-    for (const { name } of rows.filter((row) => row.isFile())) {
-      const place = inside + name;
-      if (!isOurs(place)) continue;
-      if (places.isEvent(place)) this.#files.set(place, NEVER_CHANGES);
-      else this.others.push(place);
-    }
-    return rows.filter((row) => row.isDirectory() && (isAtHome || !SKIP.has(row.name))).map((row) => inside + row.name);
-  }
-
-  /** Takes what the system says about one of the others. One that was just deleted has nothing. */
-  mark(place: string, answer: Answer<Stats>): void {
-    const file = this.#open(place, answer);
-    if (file) this.#files.set(place, { size: file.size, changed: file.mtimeMs });
-  }
-
-  get seen(): Whole {
+  get whole(): Whole {
     const shut = new Map([...this.#shut].toSorted(([a], [b]) => (a < b ? -1 : 1)));
     return { files: this.#files, shut, left: this.#left };
   }
-}
-
-/** Every file of Glopper in a project, or only in these folders of it, while everything else in this program waits. */
-export function look(root: string, from: readonly string[] = ['']): Whole {
-  const walk = new Walk(root);
-  for (let folders = from; folders.length > 0;)
-    folders = folders.flatMap((folder) => walk.take(folder, rowsIn(join(root, folder))));
-  for (const place of walk.others)
-    walk.mark(
-      place,
-      asked(() => statSync(join(root, place))),
-    );
-  return walk.seen;
-}
-
-/**
- * The same, while everything else goes on. The system also answers several such questions at once, so it is over sooner.
- * `onFound` hears of each folder and file.
- */
-export async function lookAside(root: string, onFound = () => {}): Promise<Whole> {
-  const walk = new Walk(root);
-  for (let folders = ['']; folders.length > 0;) {
-    const next: string[] = [];
-    await fewAtATime(folders, async (folder) => {
-      next.push(
-        ...walk.take(folder, await promises.readdir(join(root, folder), { withFileTypes: true }).catch(whyShut)),
-      );
-      onFound();
-    });
-    folders = next;
-  }
-  await fewAtATime(walk.others, async (place) => {
-    walk.mark(place, await promises.stat(join(root, place)).catch(whyShut));
-    onFound();
-  });
-  return walk.seen;
-}
-
-/** The real size and date of every event in what somebody saw. One that nobody can ask for it now is asked the next time. */
-export async function eventsAside(
-  root: string,
-  seen: ReadonlyMap<string, Mark>,
-  onAsked = () => {},
-): Promise<ReadonlyMap<string, Mark>> {
-  const events = new Map<string, Mark>();
-  await fewAtATime([...seen.keys()].filter(places.isEvent), async (place) => {
-    const file = await promises.stat(join(root, place), { throwIfNoEntry: false }).catch(() => null);
-    if (file) events.set(place, { size: file.size, changed: file.mtimeMs });
-    onAsked();
-  });
-  return events;
-}
-
-export const isProject = (folder: string) =>
-  statSync(join(folder, places.PROJECT), { throwIfNoEntry: false }) !== undefined;
-
-export const textsIn = (root: string): Pick<Files, 'text'> => ({
-  text: (place) => readFileSync(join(root, place), 'utf8'),
-});
-
-/** The files as they are now. */
-export function onDisk(root: string): Files {
-  const { files, shut } = look(root);
-  return { places: files, shut, ...textsIn(root) };
 }
 
 /** The files of each record, by its own folder. */

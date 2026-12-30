@@ -2,14 +2,17 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { Project } from '#backend/cache/project.ts';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { newProject, put, remove } from './sample.ts';
-import { Messages } from '#backend/files/messages.ts';
+import { storageOf } from '#backend/storage/storage-of.ts';
 import { Due } from './due.ts';
+import { Hearing } from './hearing.ts';
 import { looksOf } from './sample-looks.ts';
 
 const own = { root: '', due: new Due() };
 const next = (isOther = false) => own.due.next(() => isOther);
-const hear = (folder: string) => {
-  own.due.hear(() => new Messages(folder));
+const hear = async (folder: string) => {
+  const hearing = new Hearing(storageOf(folder));
+  own.due.hear(() => hearing);
+  await hearing.begun;
 };
 const look = () => {
   own.due.end(own.due.begin(), true);
@@ -27,7 +30,7 @@ afterEach(() => {
 });
 
 test('where the system names what changed is looked at first, and everything when that was not enough or after a minute', async () => {
-  hear(own.root);
+  await hear(own.root);
   look();
   vi.advanceTimersByTime(50_000);
   expect(next()).toBeUndefined();
@@ -51,23 +54,23 @@ test('where the system names what changed is looked at first, and everything whe
   expect(next()).toBe('all');
 });
 
-test('what lies outside of the project is asked for every two seconds', () => {
-  hear(own.root);
+test('what lies outside of the project is asked for every two seconds', async () => {
+  await hear(own.root);
   look();
   expect([next(true), next(true)]).toEqual(['all', undefined]);
   vi.advanceTimersByTime(2000);
   expect(next(true)).toBe('all');
 });
 
-test('where the system says nothing, it is time every two seconds, until it does again', () => {
+test('where the system says nothing, it is time every two seconds, until it does again', async () => {
   const later = `${own.root}/later`;
-  hear(later);
+  await hear(later);
   look();
   vi.advanceTimersByTime(2000);
   expect(next()).toBe('all');
   put(later, 'a.txt', 'back');
   vi.advanceTimersByTime(60_000);
-  hear(later);
+  await hear(later);
   look();
   vi.advanceTimersByTime(50_000);
   expect(next()).toBeUndefined();
@@ -77,7 +80,7 @@ test('whoever asks while somebody looks at everything never makes another look n
   const project = new Project('bakery', own.root, INSTALLED);
   const looks = looksOf();
   vi.spyOn(looks.lookers, 'untilNow').mockResolvedValue(0);
-  hear(own.root);
+  await hear(own.root);
   const began = own.due.begin();
   expect(await looks.named({ project, folder: own.root }, own.due)).toBeUndefined();
   own.due.end(began, true);

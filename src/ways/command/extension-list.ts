@@ -52,9 +52,9 @@ export const extensionList: Own = {
     const { terminal, finds, around: project, takes } = typed;
     const { home, own } = terminal;
     const [all, places] = [findExtensions(home)(), placesOn(home)];
-    const wrong = wrongAround(home, own, { installed: finds(), project });
+    const wrong = await wrongAround(home, own, { installed: finds(), project });
     const { missing, lost } = await missingFrom(typed);
-    const used = new Set(project === undefined ? [] : usedIn(project));
+    const used = new Set(project === undefined ? [] : await usedIn(project));
     const rowOf = (one: Extension) => {
       const from = `from ${places.get(one.id) ?? one.folder}`;
       const lacking = missing.find(({ id }) => id === one.id);

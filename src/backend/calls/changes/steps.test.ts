@@ -3,7 +3,7 @@ import { hashOf } from '#backend/cache/content.ts';
 import { bakery } from '#backend/calls/sample.ts';
 import { THEO, Working } from '#backend/calls/sample-steps.ts';
 import { newId } from '#backend/files/ids.ts';
-import { look } from '#backend/files/look.ts';
+import { lookAtOnce } from '#backend/storage/disk/at-once.ts';
 import { linkOut, put, remove, rename } from '#backend/files/sample.ts';
 
 const { root, here, asking, end } = bakery();
@@ -18,7 +18,7 @@ beforeAll(() => {
 });
 afterAll(end);
 
-const saved = () => [...look(root).files.keys()];
+const saved = () => [...lookAtOnce(root).files.keys()];
 /** Asks for a review of the base with these words in it, and gives its revision. */
 const baked = (words: string) => {
   put(root, FILE, words);

@@ -1,7 +1,7 @@
 /** What the system says about a project of a test while something changes it. */
 import { readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import type { Names } from '#backend/files/look-some.ts';
+import type { Names } from '#backend/files/names.ts';
 
 /** All that is in a project, with what the system would notice of each. */
 const there = (root: string) =>

@@ -1,6 +1,11 @@
-import { dirname, relative } from 'node:path';
+import { statSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
 import { inMainCopy, outsideSubmodules } from './git.ts';
-import { isProject } from './look.ts';
+import { PROJECT } from './places.ts';
+
+/** Whether a folder of this computer has a project in it. */
+export const isProject = (folder: string): boolean =>
+  statSync(join(folder, PROJECT), { throwIfNoEntry: false }) !== undefined;
 
 /** The folder of the project that somebody is in, in whatever checkout that is. */
 function nearest(folder: string): string | undefined {
