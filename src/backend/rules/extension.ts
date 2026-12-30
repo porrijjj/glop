@@ -5,12 +5,8 @@ import { duplicates, idsOf, joined } from './lists.ts';
 import { schemaProblems } from './own-data.ts';
 import { propertyProblems } from './properties.ts';
 import { listedProblems, rowProblems } from './rows.ts';
-import type { Extension, Stage, TypeOfExtension, TypeWithStages, Whose } from './shapes.ts';
-import { recordOf, recordsIn, withStages } from './staged-type.ts';
-
-/** What the records of all its types are. */
-export const typesOf = ({ id, types }: Pick<Extension, 'id' | 'types'>): Whose[] =>
-  types.map((type) => recordOf(id, type));
+import type { Extension, Stage, TypeOfExtension, TypeWithStages } from './shapes.ts';
+import { recordsIn, withStages } from './staged-type.ts';
 
 /** The names of Glopper's own types, which nobody could tell from another with the same one. */
 const NAMES = new Set(definitions.types.map(({ name }) => name.toLowerCase()));

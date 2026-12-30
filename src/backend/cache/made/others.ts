@@ -1,11 +1,11 @@
-/** What the cache keeps of the validations and tools that extensions bring, and of guides. */
+/** What the cache keeps of the validations and tools that extensions and the project bring, and of guides. */
 import type { Item, Kind } from '#backend/cache/item.ts';
 import type { Setup } from '#backend/cache/setup.ts';
-import { placeOfExtension } from '#backend/files/folders.ts';
+import { placeOfRows } from '#backend/files/folders.ts';
 import type { Guide } from '#backend/files/guide.ts';
 import { partsOf } from '#backend/rules/filters.ts';
 import type { Extension, Tool, Validation } from '#backend/rules/shapes.ts';
-import { wholeId } from '#backend/rules/whole-ids.ts';
+import { wholeIn } from '#backend/rules/whole-ids.ts';
 import { type Choosing, coverAmong } from './cover.ts';
 import { shownIn } from './shown.ts';
 import { itemOf } from './users.ts';
@@ -26,12 +26,12 @@ interface Help {
 const idOf = (extension: string, kind: Help['kind'], id: string) => `${extension}.${kind}/${id}`;
 
 /** Every validation and tool there is. */
-export const helpIn = ({ withTypes }: Setup): Help[] =>
-  Array.from(withTypes.values(), ({ extension }) =>
+export const helpIn = ({ withTypes, own }: Setup): Help[] =>
+  [...Array.from(withTypes.values(), ({ extension }) => extension), own.rows].flatMap((extension) =>
     (['validations', 'tools'] as const).flatMap((kind) =>
       extension[kind].map((one) => ({ id: idOf(extension.id, kind, one.id), kind, extension, one })),
     ),
-  ).flat();
+  );
 
 /** Its text is that of its file, so all that is kept is when to read it. */
 export function guideItem({ id, name, about, file, folder }: Guide, { media }: Choosing): Item {
@@ -49,7 +49,7 @@ export function helpItem({ id, kind, extension, one }: Help, { ids }: Setup['col
   const choices = (property: string, own: readonly string[]) =>
     own.map((choice) => ids.choice(extension.id, property, choice));
   const about = 'proves' in one ? one.proves : one.use;
-  const folder = placeOfExtension(extension.id);
+  const folder = placeOfRows(extension.id);
   const { files = [] } = one;
   by.media.know(shownIn(folder, [], files));
   const cover = coverAmong(files, folder, by);
@@ -57,7 +57,7 @@ export function helpItem({ id, kind, extension, one }: Help, { ids }: Setup['col
     kind,
     type: TYPES[kind],
     facts: {
-      'applies-to': one.types.map((type) => wholeId(extension.id, type)),
+      'applies-to': one.types.map((type) => wholeIn(extension.id, type)),
       ...Object.fromEntries(partsOf(one.filter).has),
       stage: choices('stage', one.stages),
       type: TYPES[kind],

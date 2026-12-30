@@ -2,19 +2,30 @@
 import { askedIn } from './asked.ts';
 import { Invalid } from './invalid.ts';
 import type { StagedType, Extension, Stage, TypeOfExtension, TypeWithStages, Whose } from './shapes.ts';
+import { idsOf } from './lists.ts';
 import { recordsOf } from './type-names.ts';
-import { wholeId } from './whole-ids.ts';
+import { wholeId, wholeIn } from './whole-ids.ts';
 
 /** By the whole ID of each. */
 export type TypesById = ReadonlyMap<string, StagedType>;
 
 /** What a record of this type is. */
-export const recordOf = (extension: string, { id, of }: Pick<TypeOfExtension, 'id' | 'of'>): Whose =>
-  of === undefined ? { type: wholeId(extension, id) } : { type: of, subtype: wholeId(extension, id) };
+const recordOf = (extension: string, { id, of }: Pick<TypeOfExtension, 'id' | 'of'>): Whose =>
+  of === undefined ? { type: wholeIn(extension, id) } : { type: of, subtype: wholeIn(extension, id) };
 
 /** Those that go through stages. Any other works like a task. */
 export const withStages = (types: readonly TypeOfExtension[]): TypeWithStages[] =>
   types.flatMap((type) => (type.stages === undefined ? [] : type));
+
+/** Validations or tools with their types. One that names none gets all that go through one of its stages. */
+export const withTypes = <Of extends { readonly types?: readonly string[]; readonly stages: readonly string[] }>(
+  types: readonly TypeOfExtension[],
+  some: readonly Of[],
+) =>
+  some.map((one) => {
+    const through = types.filter((type) => type.stages?.some((stage) => one.stages.includes(stage)) === true);
+    return Object.assign({ types: idsOf(through) }, one);
+  });
 
 function gathered(extension: Extension, type: TypeWithStages, wrong: StagedType['wrong']): StagedType {
   const { id, name, stages, optional = [], approval } = type;
@@ -30,6 +41,7 @@ function gathered(extension: Extension, type: TypeWithStages, wrong: StagedType[
     stages: stages.flatMap((stage) => extension.stages.find((one) => one.id === stage) ?? []),
     optional,
     asked: askedIn(extension),
+    also: [],
     validations: extension.validations.filter(fits),
     wrong,
     tools: extension.tools.filter(fits),
@@ -69,6 +81,8 @@ export function firstOf(type: StagedType): Stage[] {
   return needed.length > 0 ? needed : type.stages.slice(0, 1);
 }
 
-/** What the records of some of them are. */
-export const recordsIn = ({ id, types }: Extension, some: readonly string[]) =>
-  types.filter((type) => some.includes(type.id)).map((type) => recordOf(id, type));
+/** What the records of all its types are, or of some. */
+export const recordsIn = (
+  { id, types }: Pick<Extension, 'id' | 'types'>,
+  some: readonly string[] = idsOf(types),
+): Whose[] => types.filter((type) => some.includes(type.id)).map((type) => recordOf(id, type));

@@ -2,7 +2,7 @@
 import type { Now } from '#backend/cache/now.ts';
 import { fileAt } from '#backend/cache/stored.ts';
 import { typeOf } from '#backend/files/file-type.ts';
-import { inExtension, placeOfExtension } from '#backend/files/folders.ts';
+import { inExtension, placeOfRows } from '#backend/files/folders.ts';
 import { placeBeside } from '#backend/files/needed.ts';
 import { addressOf, asFile, isAddress } from '#backend/rules/files.ts';
 import type { ListedFile } from '#backend/rules/shapes.ts';
@@ -46,9 +46,11 @@ export const isWaiting = ({ db }: Now, path: string, names: readonly string[]): 
 export const fullOf = ({ folders }: Now, place: string): string | undefined =>
   inExtension(place) === undefined ? undefined : folders.file(place)?.replaceAll('\\', '/');
 
-/** Where somebody finds the files that the validation or tool of an extension lists: their full paths, and the addresses of links. */
+/** Where somebody finds the files that a validation or a tool lists: the full paths of those of an extension, the places of those in the project, and the addresses of links. */
 export const whereIn = (now: Now, extension: string, files: readonly (string | ListedFile)[] = []): string[] =>
   files.map((file) => {
     const own = addressOf(asFile(file));
-    return isAddress(own) ? own : (fullOf(now, `${placeOfExtension(extension)}/${own}`) ?? own);
+    const place = `${placeOfRows(extension)}/${own}`;
+    if (isAddress(own)) return own;
+    return inExtension(place) === undefined ? place : (fullOf(now, place) ?? own);
   });

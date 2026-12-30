@@ -1,12 +1,12 @@
 /** The extension of a record as it is on this computer, also while nobody here can use it. */
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import type { ForWork } from '#backend/files/for-work.ts';
-import { type TypesById, stagedTypesOf } from '#backend/rules/staged-type.ts';
-import { typesOf } from '#backend/rules/extension.ts';
+import { recordsIn, type TypesById, stagedTypesOf } from '#backend/rules/staged-type.ts';
 import { type Sentence, within } from '#backend/rules/sentence.ts';
 import type { Whose } from '#backend/rules/shapes.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 import { type AllInstalled, type Wanted, type WantedHere, wantedOf } from './wanted.ts';
+import { type Own, withOwn } from './with-own.ts';
 
 /** An extension of the project, whether anybody can use it here or not. */
 export interface ExtensionHere {
@@ -72,8 +72,11 @@ export function wantedBy(needs: readonly Wanted[], installed: AllInstalled) {
   };
 }
 
-/** Each of them with its address if it has one, and what somebody has to correct about it first. */
-export function neededBy(wanted: readonly WantedHere[]) {
+/**
+ * Each of them with its address if it has one, and what somebody has to correct about it first. Their types have what the
+ * project brings itself for them.
+ */
+export function neededBy(wanted: readonly WantedHere[], project: Own) {
   const all = wanted.map((one) => {
     const here = extensionOfWanted(one);
     const { found, why, whyOther, ...needed } = one;
@@ -84,9 +87,14 @@ export function neededBy(wanted: readonly WantedHere[]) {
     const isOther = whyOther !== undefined;
     return { here, extension: Object.assign(needed, { name: found?.name ?? one.id, problems, isOther }) };
   });
+  const without = new Set(wanted.flatMap(({ id, why }) => (why === undefined ? [] : id)));
   return {
     extensions: all.map(({ extension }) => extension),
-    withTypes: new Map(all.flatMap(({ here }) => (here ? [[here.extension.id, here] as const] : []))),
+    ...withOwn(
+      all.flatMap(({ here }) => here ?? []),
+      without,
+      project,
+    ),
   };
 }
 
@@ -95,7 +103,7 @@ export const typesHere =
   (withTypes: ReadonlyMap<string, ExtensionHere>, uses: ReadonlySet<string>) =>
   (id: string): Whose[] | undefined => {
     const { extension = withoutRules(id, id) } = withTypes.get(id) ?? {};
-    return uses.has(id) ? typesOf(extension) : undefined;
+    return uses.has(id) ? recordsIn(extension) : undefined;
   };
 
 /** That of a record whose extension the project doesn't even need, or that brings no types. */

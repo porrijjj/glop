@@ -19,8 +19,18 @@ export const PAGES = `${HOME}/pages.json`;
 /** The guides that the project brings, whose texts are in a folder beside it. */
 export const GUIDES = `${HOME}/guides.json`;
 const GUIDE_TEXTS = `${HOME}/guides`;
+/** The validations that it brings, whose files are in a folder beside it too. */
+export const VALIDATIONS = `${HOME}/validations.json`;
+const VALIDATION_FILES = `${HOME}/validations`;
 /** The files that say what all records share, each only once. */
-export const SETTINGS = { project: PROJECT, statuses: STATUSES, properties: PROPERTIES, pages: PAGES, guides: GUIDES };
+export const SETTINGS = {
+  project: PROJECT,
+  statuses: STATUSES,
+  properties: PROPERTIES,
+  pages: PAGES,
+  guides: GUIDES,
+  validations: VALIDATIONS,
+};
 export const TEAM = `${HOME}/team`;
 /** In the folder with a record's own files, which can be anywhere. */
 export const MARKER = 'glopper.json';
@@ -51,7 +61,9 @@ export function recordOf(place: string): string | undefined {
 export function strangeFolder(place: string): string | undefined {
   const [home, folder, file] = place.split('/');
   const own = `${home}/${folder}`;
-  return home !== HOME || file === undefined || [WORK, TEAM, GUIDE_TEXTS].includes(own) ? undefined : own;
+  return home !== HOME || file === undefined || [WORK, TEAM, GUIDE_TEXTS, VALIDATION_FILES].includes(own)
+    ? undefined
+    : own;
 }
 export const newUser = (name: string, id: string): string => `${TEAM}/${called(name, id)}.json`;
 /** One who added themselves, always at the same place. */

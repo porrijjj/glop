@@ -4,11 +4,11 @@ import { Refused } from '#backend/cache/refused.ts';
 import type { Tool, Validation } from '#backend/rules/shapes.ts';
 import type { StepWorkflow } from '#backend/rules/step.ts';
 import { deciding, lacksResult, validationsFor, whyWrong } from '#backend/rules/validations.ts';
-import { choose } from './choose.ts';
 import { whyUnseen } from './looked-at.ts';
 import { addressesOf, questionFor } from './question-for.ts';
 import type { StepHere } from './step-called.ts';
 import { stepValidated } from './step-validated.ts';
+import { validationMeant } from './validation-meant.ts';
 
 type AtStep = Parameters<typeof stepValidated>[1];
 interface Takes extends AtStep {
@@ -31,7 +31,7 @@ function wanted(own: StepHere, { results }: StepWorkflow, called: string | undef
     return tool ? [{ validation, tool }] : [];
   });
   if (called !== undefined) {
-    const { id, name } = choose(all, called, `a validation for ${about}`);
+    const { id, name } = validationMeant(own, called);
     const named = decisions.filter(({ validation }) => validation.id === id);
     if (named.length === 0)
       throw new Refused(`${name} is not decided automatically by a tool. Record your finding with glopper result`);

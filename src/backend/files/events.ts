@@ -22,6 +22,7 @@ import {
   somebody,
   step,
   text,
+  validationNamed,
   valueOfRecord,
   valueThen,
   version,
@@ -160,7 +161,7 @@ const required = z.strictObject({
   /** Whether its stage needed a review. */
   review: z.boolean(),
   /** Every one that was required. */
-  validations: z.array(word).readonly(),
+  validations: z.array(validationNamed).readonly(),
   /** The choices of each property that made a difference to them, or `null` when any did. */
   properties: z.record(anyWord, z.array(z.string()).readonly().nullable()),
   /** The stages that came after its own. Other rules can put one of them before it, and then none of its steps is new. */
@@ -218,7 +219,7 @@ export const stagedEvent = saved(
       /** The results that the reviewer saw. */
       results: z.array(id).readonly().exactOptional(),
       /** The validations that this Done needed no pass for although a tool decides them, each with the reason of the reviewer. */
-      overridden: z.record(word, text).exactOptional(),
+      overridden: z.record(validationNamed, text).exactOptional(),
       evidence: z.array(kept).min(1).readonly().exactOptional(),
       /** All stages of the record when this finished it, since its type can get others. None while anything was still open. */
       stages: z.array(word).min(1).readonly().exactOptional(),
@@ -231,7 +232,7 @@ export const stagedEvent = saved(
       step,
       about: z.strictObject(looked),
       looks_at: looksAt,
-      validation: word,
+      validation: validationNamed,
       outcome: z.enum(['pass', 'fail', 'open']),
       finding: text,
       file: about.exactOptional(),

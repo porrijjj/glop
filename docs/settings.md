@@ -8,6 +8,7 @@ You can edit these files in `glopper/` directly. Run `glopper project` afterward
 | `pages.json` | Pages, their tabs, and which page opens first. |
 | `statuses.json` | Statuses for epics, tasks, and other work without stages. |
 | `properties.json` | Custom properties, saved or calculated, and custom tags. |
+| `validations.json` | Validations this project adds to those of its extensions. |
 | `guides.json` | Project guides for agents. |
 
 ## Pages and tabs
@@ -84,6 +85,31 @@ Tags are choices in the **Tags** property, which every asset has. Extensions add
 
 - `about` explains when to pick a choice. Any choice of any property can include one.
 - Add `"filter": { "asset-type": "flags/banner" }` to an individual tag or to the whole list to limit it to specific asset types.
+
+## Validations
+
+Extensions bring their own validations. If your project needs more, list them in `glopper/validations.json`. Create that file if the project has none:
+
+```json
+{
+  "format": 1,
+  "validations": [{
+    "id": "harbor-colors", "name": "Harbor colors",
+    "proves": "It uses only the colors in the harbor palette.",
+    "types": ["flags/banner"], "stages": ["flags/cloth"], "on": ["whole"],
+    "method": "manual", "required": true, "evidence": false,
+    "files": ["validations/palette.png"]
+  }]
+}
+```
+
+- `types` and `stages` always name the extension too, such as `flags/banner`. Without `types`, the validation applies to every type with one of those stages. A stage that needs no review cannot have validations.
+- `filter` can match any saved choice, including your project's own properties, such as `"filter": { "flags/size": "large" }`.
+- `files` lists images or documents that explain the validation. Put them in `glopper/validations/`.
+- See [Asset types, stages, tags and validations](guides/extending.md#asset-types-stages-tags-and-validations) for all other fields.
+- A project can only add validations. It cannot change or turn off those of an extension.
+- Steps that are already Done stay Done. A new validation applies to them once the work itself changes.
+- While one of these validations has an error, or Glopper cannot read `validations.json`, no step in this project can be set to Done. Run `glopper project` to see what to fix.
 
 ## Guides
 

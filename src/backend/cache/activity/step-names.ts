@@ -2,11 +2,11 @@ import { nameOf } from '#backend/cache/said-names.ts';
 import type { ExtensionHere } from '#backend/cache/setup.ts';
 import type { SavedStaged } from '#backend/files/read.ts';
 import { nameOf as typeName, sentence } from '#backend/rules/type-names.ts';
-import { wholeId } from '#backend/rules/whole-ids.ts';
+import { wholeId, wholeIn } from '#backend/rules/whole-ids.ts';
 
-/** What says which validation of an extension failed. */
+/** What says which validation failed. */
 export const failed = ({ extension }: ExtensionHere, validation: string): string =>
-  `${nameOf('validation', wholeId(extension.id, validation))} failed`;
+  `${nameOf('validation', wholeIn(extension.id, validation))} failed`;
 
 /** What the first event of a record says, such as Story added. */
 export const addedAs = (type: string): string => `${sentence(typeName(type))} added`;

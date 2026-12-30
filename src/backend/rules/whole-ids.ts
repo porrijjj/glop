@@ -3,14 +3,19 @@ import { allCalled } from './names.ts';
 
 export const isWhole = (id: string): boolean => id.includes('/');
 export const wholeId = (extension: string, id: string): string => `${extension}/${id}`;
+/** The same for one that can be whole already. */
+export const wholeIn = (extension: string, id: string): string => (isWhole(id) ? id : wholeId(extension, id));
+
+/** What stands for the project wherever an extension has its ID, so no extension can have this one. */
+export const PROJECT = 'project';
 
 /**
  * What stands there for what a project brings itself, such as `project.guides/baking`. No extension can have a dot in its ID,
  * and with one of its own no record is taken for a branch, a user or another record that somebody calls the same.
  */
-export const ofProject = (kind: 'guides'): string => `project.${kind}`;
+export const ofProject = (kind: 'guides' | 'validations' | 'tools'): string => `${PROJECT}.${kind}`;
 /** What people type for it. They leave out what stands before the ID of something their project brings. */
-export const typedId = (whole: string): string => (extensionOf(whole).startsWith('project.') ? ownId(whole) : whole);
+export const typedId = (whole: string): string => (extensionOf(whole).startsWith(`${PROJECT}.`) ? ownId(whole) : whole);
 
 /** The ID of its extension. */
 export const extensionOf = (whole: string): string => whole.slice(0, Math.max(whole.indexOf('/'), 0));

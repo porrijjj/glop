@@ -1,8 +1,10 @@
 /** Finds files by their place, those of a project and those that extensions bring. */
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
+import { PROJECT } from '#backend/rules/whole-ids.ts';
 import { isInside } from './inside.ts';
 import type { Mark } from './look.ts';
+import { HOME } from './places.ts';
 import { type Answer, asked } from './shut.ts';
 
 const EXTENSIONS = '.glopper/extensions/';
@@ -11,6 +13,8 @@ const EXTENSIONS = '.glopper/extensions/';
  * one of a project comes from an extension.
  */
 export const placeOfExtension = (id: string): string => EXTENSIONS + id;
+/** The same for what a project brings itself, which has no such ID. */
+export const placeOfRows = (id: string): string => (id === PROJECT ? HOME : placeOfExtension(id));
 /** The ID of its extension and its path from there, as in `cakes/files/good.png`. None for a file of a project. */
 export const inExtension = (place: string): string | undefined =>
   place.startsWith(EXTENSIONS) ? place.slice(EXTENSIONS.length) : undefined;

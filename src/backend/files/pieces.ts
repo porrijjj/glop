@@ -1,6 +1,7 @@
 /** What several formats of saved files have in common. */
 import { z } from 'zod';
 import { address, alone } from '#calls/shapes/address.ts';
+import { PROJECT } from '#backend/rules/whole-ids.ts';
 import { ID } from './ids.ts';
 
 export const text = z.string().regex(/\S/u, 'cannot be empty');
@@ -12,6 +13,11 @@ const asWord = (start: z.ZodString) =>
     .regex(/^[a-z0-9][a-z0-9-]*$/u, 'use lowercase letters, digits, and hyphens')
     .regex(new RegExp(`^(?!${RESERVED}$)`, 'u'), KEPT_BY_WINDOWS);
 export const word = asWord(z.string());
+/** The one of an extension. Glopper and a project stand in its place for what they bring themselves. */
+export const extensionId = word.refine(
+  (id) => !['glopper', PROJECT].includes(id),
+  'reserved by Glopper; choose another ID',
+);
 /** Where an extension names something that only it can have, so nobody has to say whose that is. */
 export const ownWord = asWord(
   z.string().regex(/^[^/]*$/u, {
@@ -27,6 +33,11 @@ export const whole = z
 export const anyWord = z
   .string()
   .regex(/^(?:[a-z0-9][a-z0-9-]*\/)?[a-z0-9][a-z0-9-]*$/u, 'use ID, or EXTENSION/ID if it comes from an extension');
+/** A validation as the event of a step names it: as its extension does, or one of the project, such as `project.validations/colors`. */
+export const validationNamed = z.union([
+  word,
+  z.string().regex(/^project\.validations\/[a-z0-9][a-z0-9-]*$/u, 'use ID or project.validations/ID'),
+]);
 export const id = z.string().regex(ID, 'not a valid ID');
 export const version = z.string().regex(/^\d+\.\d+\.\d+$/u, 'use a version such as 1.2.0');
 /** One of Glopper, which also has betas. */

@@ -2,6 +2,7 @@
 import { Refused } from '#backend/cache/refused.ts';
 import { calledIn } from '#backend/calls/meant.ts';
 import { joined, toUse } from '#backend/rules/lists.ts';
+import { allBrought } from '#backend/rules/whole-ids.ts';
 
 interface Choice {
   readonly id: string;
@@ -12,9 +13,14 @@ export type Value = string | number;
 export type Given = Value | readonly Value[] | null;
 
 /** `what` is what they choose, such as a status, and `field` what the call has it as, when somebody could mean another one. */
-export function choose<Of extends Choice>(choices: readonly Of[], text: string, what: string, field?: string): Of {
-  const found = calledIn(choices, text);
-  if (found) return found;
+export const choose = <Of extends Choice>(choices: readonly Of[], text: string, what: string, field?: string): Of =>
+  calledIn(choices, text) ?? refuse(choices, text, what, field);
+
+/** The same among what extensions and the project bring, each with its whole ID. Somebody can also leave out whose it is. */
+export const chooseBrought = <Of extends Choice>(choices: readonly Of[], text: string, what: string): Of =>
+  calledIn(choices, text, allBrought) ?? refuse(choices, text, what);
+
+function refuse(choices: readonly Choice[], text: string, what: string, field?: string): never {
   const instead = toUse(choices.map(({ name }) => name)) || ' (none available)';
   throw new Refused(`${text} is not ${what}${instead}`, field);
 }

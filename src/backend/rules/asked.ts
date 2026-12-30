@@ -49,21 +49,21 @@ export function unchosenFor({ record, asked }: StagedType, work: StagedWork, { r
 
 /**
  * What is wrong with the values that its rules ask about. A validation could stop applying without a word if Glopper only
- * skipped such a value. Of a property that others add choices to, only those of its own extension matter to its rules.
+ * skipped such a value. Of a property that several add choices to, only those of whoever added these matter to the rules.
  */
-export function askedProblems({ record, extension, asked }: StagedType, work: StagedWork): string[] {
-  const isOwn = (value: string | number) => extensionOf(String(value)) === extension.id;
-  const values = asked.flatMap((one) => {
-    const said = saidOf(work, one.id);
-    const own = one.grows ? said.filter(isOwn) : said;
-    return own.length > 0 ? [[one.id, own] as const] : [];
-  });
-  return valueProblems(Object.fromEntries(values), {
-    ...record,
-    properties: asked,
-    isHere: () => true,
-    lacksChoices: true,
-  });
+export function askedProblems({ record, asked, also }: StagedType, work: StagedWork): string[] {
+  const problemsOf = (properties: readonly ChoiceProperty[]) => {
+    const values = properties.flatMap((one) => {
+      const from = new Set(one.choices.map(({ id }) => extensionOf(id)));
+      const said = saidOf(work, one.id);
+      const own = one.grows ? said.filter((value) => from.has(extensionOf(String(value)))) : said;
+      return own.length > 0 ? [[one.id, own] as const] : [];
+    });
+    const known = { ...record, properties, isHere: () => true, lacksChoices: true } as const;
+    return valueProblems(Object.fromEntries(values), known);
+  };
+  const own = problemsOf(asked);
+  return [...own, ...problemsOf(also).filter((one) => !own.includes(one))];
 }
 
 /** Those of these types that have a choice for it. */

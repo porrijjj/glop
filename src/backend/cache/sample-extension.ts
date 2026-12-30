@@ -126,6 +126,7 @@ const nothing = {
   project: undefined,
   pages: undefined,
   guides: undefined,
+  validations: undefined,
   users: new Map(),
   lost: [],
 };

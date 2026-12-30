@@ -29,6 +29,8 @@ export interface Setup {
   readonly properties: AddedProperties;
   /** Its extensions with types, by their ID, also while nobody can use one of them. */
   readonly withTypes: ReadonlyMap<string, ExtensionHere>;
+  /** The validations that it brings itself. Each type in `withTypes` has those for it already. */
+  readonly own: ReturnType<typeof neededBy>['own'];
   /** The guides that it brings itself, and those of its extensions. */
   readonly guides: InstalledHere['guides'];
   /** Set while nobody can read which it brings itself. */
@@ -77,8 +79,7 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
   const icons = iconsFor(installed, uses);
   const { notices: ofIcons, pages, properties } = iconsIn(shared, { icons, uses, without });
   const own = { properties, choices: shared.properties?.choices ?? [] };
-  const { extensions, withTypes } = neededBy(wanted);
-  const all = Array.from(withTypes.values(), ({ extension }) => extension);
+  const { extensions, withTypes, ...brought } = neededBy(wanted, { shared, added: own });
   const { notices: ofProperties, ...added } = addedBy(own, installed, {
     uses,
     without,
@@ -86,11 +87,12 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
   });
   const guides = shared.guides?.guides ?? [];
   const { notices: ofPage, ...forPage } = forPageOf(installed, uses, guides);
-  const lists = listsOf({ statuses, extensions: all }, added);
+  const lists = listsOf({ statuses, ...brought.toList }, added);
   return {
     name: shared.project?.name ?? '',
     extensions,
     withTypes,
+    own: brought.own,
     uses,
     without,
     users,
@@ -112,6 +114,7 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
         { statuses, ...own, guides, users },
         { typesOf: typesHere(withTypes, uses), ofProperties: [...ofProperties, ...ofProject(lists)] },
       ),
+      ...brought.own.notices,
       ...ofIcons,
       ...extensions.flatMap(({ problems }) => problems),
       ...ofPage,

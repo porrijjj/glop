@@ -2,7 +2,7 @@
 import { askedIn } from '#backend/rules/asked.ts';
 import { idsOf } from '#backend/rules/lists.ts';
 import type { Extension, RecordProperty } from '#backend/rules/shapes.ts';
-import { extensionOf, wholeId } from '#backend/rules/whole-ids.ts';
+import { extensionOf, isWhole, wholeId, wholeIn } from '#backend/rules/whole-ids.ts';
 import { withStages } from '#backend/rules/staged-type.ts';
 import { stagedTypes } from '#backend/rules/work.ts';
 import type { Added } from './added.ts';
@@ -24,7 +24,7 @@ const isFiner = ({ of }: Extension['types'][number]) => of !== undefined;
 /** The types that an extension brings and that are no finer ones of one of Glopper: those with stages, and those without. */
 export function typesOf({ id, types }: Extension): Record<'staged' | 'moved', string[]> {
   const of = (hasStages: boolean) =>
-    types.filter((one) => !isFiner(one) && (one.stages !== undefined) === hasStages).map((one) => wholeId(id, one.id));
+    types.filter((one) => !isFiner(one) && (one.stages !== undefined) === hasStages).map((one) => wholeIn(id, one.id));
   return { staged: of(true), moved: of(false) };
 }
 /** Whether it has any finer types of one of Glopper, or can have some while nobody can use it. */
@@ -46,10 +46,14 @@ export const typeOf = (extension: Extension, declared: Declared): Property => ({
   ),
 });
 
-/** Which of its types its validations and tools are for. */
+/** Which of its types its validations and tools are for. The project has only those of others, which say them already. */
 export const appliesTo = (extension: Extension, declared: Declared): Property => ({
   ...own('applies-to'),
-  choices: choicesOf(extension, withStages(extension.types), declared),
+  choices: choicesOf(
+    extension,
+    withStages(extension.types).filter(({ id }) => !isWhole(id)),
+    declared,
+  ),
 });
 
 export const stageOf = ({ stages }: Extension, types: Extension['types']): Property => ({

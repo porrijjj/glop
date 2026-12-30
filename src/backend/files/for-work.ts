@@ -1,9 +1,10 @@
 /** What an extension says about records with stages, in the lists at the top of its `extension.json`. */
 import { z } from 'zod';
 import type { ChoiceProperty, TypeOfExtension } from '#backend/rules/shapes.ts';
+import { recordsIn, withTypes } from '#backend/rules/staged-type.ts';
 import { filterOf } from './filter.ts';
 import { anyIcon } from './icon.ts';
-import { anything, anyWord, file, link, path, text, ownWord, word } from './pieces.ts';
+import { anything, anyWord, file, link, path, text, ownWord, whole, word } from './pieces.ts';
 import { askableIn, fileProperty } from './property.ts';
 import { command } from './run.ts';
 
@@ -14,14 +15,18 @@ const some = <Of extends z.ZodType>(one: Of) => z.array(one).min(1).refine(isOnc
 const owns = some(ownWord);
 const named = { id: word, name: text };
 const choice = z.string();
-/** What a validation or a tool fits. Without `types` it is for every type with one of its stages. */
-const fits = {
-  types: owns.exactOptional(),
-  stages: owns,
+/**
+ * What a validation or a tool fits, by the IDs that its file has for types and stages. Without `types` it is for every type with
+ * one of its stages.
+ */
+const fitting = (ids: typeof owns) => ({
+  types: ids.exactOptional(),
+  stages: ids,
   /** The choices a record needs for it: any of these of a property, and one of every property. In `not` those it must not have. */
   filter: filterOf(z.union([choice, some(choice)])).exactOptional(),
   files: once(z.union([path, link, file])).exactOptional(),
-};
+});
+const fits = fitting(owns);
 
 const described = { ...named, about: text };
 const approval = z.strictObject({
@@ -68,9 +73,8 @@ const stage = z.strictObject({
   approval: z.null('must be null, or remove it').exactOptional(),
 });
 const METHODS = ['automatic', 'assisted', 'manual'] as const;
-const validation = z.strictObject({
-  ...named,
-  ...fits,
+/** What a validation is about, and how somebody decides it. */
+const deciding = {
   proves: text,
   on: some(z.enum(['whole', 'part'])),
   method: z.enum(METHODS, {
@@ -81,6 +85,17 @@ const validation = z.strictObject({
   evidence: z.boolean(),
   /** What a result is about: the files of its own step, or also those of every earlier one. Without it, it is all of them. */
   looks_at: z.enum(['step', 'below']).exactOptional(),
+};
+const validation = z.strictObject({
+  ...named,
+  ...fits,
+  ...deciding,
+});
+/** One of a project. It names the types and stages of every extension by their whole IDs. */
+export const ownValidation = z.strictObject({
+  ...named,
+  ...fitting(some(whole)),
+  ...deciding,
 });
 const tool = z.strictObject({
   ...named,
@@ -139,16 +154,15 @@ export function broughtForWork({
   const { stages = [], validations = [], tools = [] } = said;
   const types = (said.types ?? []).map(typeFrom);
   const { file_properties, data } = said;
-  const withStage = (wanted: readonly string[]) =>
-    types.filter((its) => its.stages?.some((one) => wanted.includes(one)) === true).map(({ id: own }) => own);
+  const records = [...new Set(recordsIn({ id, types }).map(({ type: one }) => one))];
   return {
     id,
     name,
     types,
     stages,
-    validations: validations.map((one) => Object.assign({ types: withStage(one.stages) }, one)),
-    tools: tools.map((one) => Object.assign({ types: withStage(one.stages) }, one)),
-    properties: askableIn(id, types, { ...(properties && { properties }), ...(choices && { choices }) }),
+    validations: withTypes(types, validations),
+    tools: withTypes(types, tools),
+    properties: askableIn(id, records, { ...(properties && { properties }), ...(choices && { choices }) }),
     ...(file_properties && { file_properties }),
     ...(data && { data }),
   };
