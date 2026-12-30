@@ -1,8 +1,8 @@
 /** The small pictures of files, at `/previews/PROJECT/DRAWN.webp`. */
-import { open } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Here } from '#backend/calls/here.ts';
 import { keepPreview, previewAt } from '#backend/calls/previews.ts';
+import { openAt } from '#backend/storage/disk/opened.ts';
 import { drawn } from '#calls/shapes/ids.ts';
 import { bodyOf } from './body.ts';
 import { namesIn } from './names.ts';
@@ -27,7 +27,7 @@ export async function sendPreview(
 ): Promise<boolean> {
   const wanted = named(here, url);
   const place = wanted && (await previewAt(here, wanted.project, wanted.own));
-  const file = place === undefined ? null : await open(place).catch(() => null);
+  const file = place === undefined ? null : await openAt(place).catch(() => null);
   if (!file) return false;
   try {
     await send(file, 'image/webp', request, response, FOREVER);

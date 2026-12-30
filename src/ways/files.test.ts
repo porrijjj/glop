@@ -1,10 +1,13 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { type IncomingMessage, request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, expect, test } from 'vitest';
+import { afterAll, expect, onTestFinished, test } from 'vitest';
 import { z } from 'zod';
 import { bakery, extensionAt, INSTALLED } from '#backend/calls/sample.ts';
 import { fileFor } from './files.ts';
+import { askAt, cookieFrom } from './sample.ts';
+import { serve } from './server.ts';
 
 const file = z.object({ url: z.string(), path: z.string() });
 
@@ -34,4 +37,26 @@ test('the app shows where a file lies, but only one that the page can have, as l
   rmSync(join(root, path));
   expect(await fileFor(here, url)).toBeUndefined();
   expect((await asking.file({ path })).file.state).toBe('missing'); // so the page says it
+});
+
+test('a file can be replaced as soon as somebody got it, all of it, only the start or nothing', async () => {
+  const glopper = await serve(here, { page: { send: (_, response) => response.end('The page') } });
+  onTestFinished(glopper.end);
+  const cookie = await cookieFrom(glopper.open());
+  writeFileSync(join(root, 'bake.webm'), Buffer.alloc(30_000_000));
+  const { comment } = await asking.comment({ name: 'Buy eggs lantern-0', by: 'Ann', files: ['bake.webm'] });
+  const { url, path } = file.parse(comment.files?.[0]);
+  for (const method of ['GET', 'HEAD'])
+    expect(await askAt(glopper.port, url, { method, headers: { cookie } })).toMatchObject({ code: 200 });
+  const { promise, resolve } = Promise.withResolvers<IncomingMessage>();
+  request(`http://127.0.0.1:${glopper.port}${url}`, { headers: { cookie }, agent: false }, resolve).end();
+  const film = await promise;
+  expect(film.statusCode).toBe(200);
+  film.destroy();
+  const replaced = () => {
+    writeFileSync(join(root, 'other.webm'), 'Another film');
+    renameSync(join(root, 'other.webm'), join(root, path));
+    return true;
+  };
+  await expect.poll(replaced, { timeout: 1000 }).toBe(true); // Node closes a forgotten one too, but only much later
 });

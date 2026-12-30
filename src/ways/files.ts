@@ -1,8 +1,8 @@
 /** The files that the page shows, of projects and of extensions. */
-import { open } from 'node:fs/promises';
 import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:http';
 import type { Here } from '#backend/calls/here.ts';
-import { inInstalled, inProject, realOf, served, type Wanted } from '#backend/calls/served.ts';
+import { openIn, realOf } from '#backend/calls/open-files.ts';
+import { inInstalled, inProject, served, type Wanted } from '#backend/calls/served.ts';
 import { path as inside } from '#calls/shapes/ids.ts';
 import { namesIn } from './names.ts';
 import { FOREVER, mediaTypeFor, send } from './send.ts';
@@ -30,11 +30,11 @@ async function sendFile(
 ): Promise<boolean> {
   const { place } = found;
   if (!isPlace(place)) return false;
-  const file = await open(found.file ?? '').catch(() => null);
+  const file = await openIn(here, found);
   if (!file) return false;
   try {
-    const { size, mtimeMs } = await file.stat();
-    const known = await served(here, found, ({ bytes, changed }) => bytes === size && changed === mtimeMs);
+    const { mark } = file;
+    const known = await served(here, found, ({ bytes, changed }) => bytes === mark.size && changed === mark.changed);
     if (!known || (wanted !== null && wanted !== known.mark)) return false;
     const headers = kept(wanted, known.mark);
     if (known.mark !== undefined && request.headers['if-none-match'] === headers['etag'])

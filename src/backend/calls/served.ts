@@ -4,8 +4,6 @@ import { mediaTypeOf } from '#backend/files/file-type.ts';
 import { Folders, inExtension, placeOfExtension } from '#backend/files/folders.ts';
 import { foundIn } from '#backend/files/around.ts';
 import { folderOf } from '#backend/files/places.ts';
-import { withBrought } from '#backend/storage/brought.ts';
-import { storageOf } from '#backend/storage/storage-of.ts';
 import type { Here } from './here.ts';
 import { isSent } from './shown/address.ts';
 
@@ -32,26 +30,21 @@ export interface Wanted {
   readonly project: string;
   /** Where it is for everything that knows files by their place. */
   readonly place: string;
-  /** Its full path. None for one of an extension that isn't here. */
-  readonly file: string | undefined;
 }
 
 /** Where a file of a project is. What an extension brings has another address. */
 export async function inProject(here: Here, [project = '', ...names]: readonly string[]): Promise<Wanted | undefined> {
   const place = names.join('/');
   if (!here.ids.includes(project) || inExtension(place) !== undefined) return undefined;
-  const file = await here.show(project, ({ folders }) => folders.file(place));
-  return { project, place, file };
+  await here.show(project, ({ version }) => version); // a first look takes long, and no file should be open meanwhile
+  return { project, place };
 }
 
 /** Where a file of an extension is. Any project that is open can list it, unless nobody can open its folder now. */
 export async function inInstalled(here: Here, [id = '', ...names]: readonly string[]): Promise<Wanted | undefined> {
   const place = `${placeOfExtension(id)}/${names.join('/')}`;
   for (const project of here.open.filter((one) => foundIn(here.folder(one)) === 'there')) {
-    const file = await here.show(project, ({ db, folders }) =>
-      listing(db, place).length > 0 ? folders.file(place) : undefined,
-    );
-    if (file !== undefined) return { project, place, file };
+    if (await here.show(project, ({ db }) => listing(db, place).length > 0)) return { project, place };
   }
   return undefined;
 }
@@ -80,16 +73,4 @@ export async function served(
   await here.look(project);
   const again = await here.show(project, (now) => servedIn(now, place));
   return again && isSame(again) ? again : undefined;
-}
-
-/** The full path on this computer of a file that a record lists, as it is now. None when nobody can open it. */
-export async function realOf(here: Here, wanted: Wanted): Promise<string | undefined> {
-  const { project, place } = wanted;
-  const files = withBrought(storageOf(here.folder(project)), here.installed.extensions);
-  const now = (await files.listed([place])).get(place);
-  const mark = now && !('code' in now) ? now : undefined;
-  const known = await served(here, wanted, ({ bytes, changed }) => bytes === mark?.size && changed === mark.changed);
-  if (!known) return undefined;
-  const real = (await files.real([place])).get(place);
-  return typeof real === 'string' ? real : undefined;
 }

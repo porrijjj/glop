@@ -3,7 +3,7 @@ import { inExtension } from '#backend/files/folders.ts';
 import { Disk } from './disk/disk.ts';
 import type { Storage } from './storage.ts';
 
-export type Listed = Pick<Storage, 'listed' | 'read' | 'real'>;
+export type Listed = Pick<Storage, 'listed' | 'open' | 'read' | 'real'>;
 
 export function withBrought(
   storage: Listed,
@@ -39,6 +39,10 @@ export function withBrought(
   return {
     listed: (places) => each(places, (from, own) => from.listed(own)),
     real: (places) => each(places, (from, own) => from.real(own)),
+    open: (place) => {
+      const [from, own] = find(place);
+      return from ? from.open(own) : Promise.resolve({ code: 'ENOENT' });
+    },
     read: (place, onPiece) => {
       const [from, own] = find(place);
       return from ? from.read(own, onPiece) : Promise.resolve({ code: 'ENOENT' });
