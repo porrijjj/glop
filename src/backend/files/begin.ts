@@ -12,7 +12,9 @@ import { flushingInWords, isUnfinished, NotSaved, settle, writeAll } from './wri
 
 /** Where agents look first, whoever made them. */
 const AGENTS = 'AGENTS.md';
-const LINE = `This project uses Glopper for its tasks and assets, so start with \`glopper guide\`. If \`glopper\` is missing, https://github.com/porrijjj/glopper says how to get it. Then run \`glopper install\`.`;
+/** Follows wherever an agent is told to run `glopper guide`, or it misses its own instructions and guides. */
+export const WITH_NAME = 'If you were given a role or name (such as Reviewer), add `--by NAME`.';
+const LINE = `This project uses Glopper for its tasks and assets, so start with \`glopper guide\`. ${WITH_NAME} If \`glopper\` is missing, https://github.com/porrijjj/glopper says how to get it. Then run \`glopper install\`.`;
 
 /** What a task goes through. A project can change these like any other of its lists. */
 const STATUSES: formats.Statuses['statuses'] = [

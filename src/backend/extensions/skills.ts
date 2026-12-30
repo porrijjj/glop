@@ -5,6 +5,7 @@
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { WITH_NAME } from '#backend/files/begin.ts';
 import { guidesOf } from '#backend/files/guide.ts';
 import { Unreadable } from '#backend/files/json.ts';
 import { whyNot } from '#backend/files/saving.ts';
@@ -28,7 +29,7 @@ description: ${JSON.stringify(about)}
 
 ${OURS}
 
-Run \`${typed}\` and follow what it says.
+Run \`${typed}\` and follow what it says. ${WITH_NAME}
 `;
 
 /** What the skill of a guide is called, which is only one word. */
