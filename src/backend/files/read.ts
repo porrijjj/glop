@@ -83,6 +83,12 @@ export const unread = (what: string, place: string): string => `${what} unavaila
 export const whyNoStatus = (lost: readonly Problem[]): string | undefined =>
   isLostIn(lost, places.STATUSES) ? unread('Status is', places.STATUSES) : undefined;
 
+/** What somebody has to correct before anybody can tell which guides the project brings. */
+export const whyNoGuides = (lost: readonly Problem[]): string | undefined =>
+  lost
+    .filter((one) => one.place === places.GUIDES)
+    .map(({ place, why }) => `this project's guides cannot be read. Fix this first: ${place}: ${why}`)[0];
+
 const inFolder = (all: Iterable<string>, folder: string) => [...all].filter((place) => place.startsWith(`${folder}/`));
 
 class Reader {

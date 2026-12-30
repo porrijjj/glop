@@ -49,6 +49,8 @@ export interface Refers {
   /** Whether it can also be the name of somebody who isn't on the team. */
   readonly others: boolean;
   readonly all: readonly string[];
+  /** Why nobody can tell which guides the project has, while that is so. */
+  readonly whyNoGuides?: string;
 }
 
 /** What a record says that others are worked out from. */

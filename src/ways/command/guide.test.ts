@@ -213,3 +213,46 @@ test('a guide of the project goes by its own ID, and nothing else of that name i
   expect(await there('show', 'Baker')).toMatch(/Guides on Baker references missing guide project\.guides\/release/u);
   expect(await as('Baker', 'guide')).toMatch(/Notice: [^\n]*release[^]*Start here\./u);
 });
+
+const RELEASE = { id: 'release', name: 'Send cakes out', about: 'When you release.', file: 'guides/release.md' };
+/** A bakery with a guide of its own and an agent who works by it. */
+async function guided() {
+  const bakery = newProject();
+  onTestFinished(() => {
+    remove(bakery);
+  });
+  const there = (...argv: string[]) => runIn(bakery, { GLOPPER_BY: 'Ann' }, ...argv);
+  await run('you', 'Ann');
+  await there('init', '--name', 'Bakery');
+  put(bakery, 'glopper/guides.json', JSON.stringify({ format: 1, guides: [RELEASE] }));
+  put(bakery, 'glopper/guides/release.md', 'Box it.');
+  await there('add', 'user', 'Baker', '--user-type', 'agent', '--guides', 'release');
+  return { bakery, there };
+}
+
+test('the short ID of a guide hides no record, and what a guide cannot take never means one', async () => {
+  const { there } = await guided();
+  expect(await there('show', 'release')).toMatch(/^project\.guides\/release Send cakes out/u);
+  expect(await there('move', 'release', 'done')).toMatch(/^Send cakes out is a guide;/u);
+  const notes = ['add', 'task', 'Release notes', '--requested-by', 'Ann'];
+  expect(await there(...notes, '--mentions', 'release')).toMatch(/^Send cakes out is not [^\n]* or other work$/u);
+  await there(...notes);
+  expect(await there('show', 'release')).toMatch(/^release matches 2 records\.[^]*project\.guides\/release /u);
+  expect(await there('show', 'project.guides/release')).toMatch(/^project\.guides\/release Send cakes out/u);
+  expect(await there('comment', 'release', 'Boxed.')).toMatch(/Ann[^]*Boxed\./u);
+  expect(await there('assign', 'release', 'Ann')).toContain('Release notes (Task');
+  expect(await there('move', 'release', 'done')).toContain('Release notes (Task');
+  expect(await there('set', 'release', '--branch', 'oven')).toContain('Release notes (Task');
+});
+
+test('while nobody can read the guides of a project, no message calls them missing', async () => {
+  const { bakery, there } = await guided();
+  put(bakery, 'glopper/guides.json', '<<<<<<< HEAD\n{ "format": 1, "guides": [] }\n=======\n');
+  const why = /glopper\/guides\.json[^]*Git/u;
+  const add = ['add', 'user', 'Theo', '--user-type', 'agent'];
+  const said = [await there('show', 'Baker'), await there(...add), await there(...add, '--guides', 'release')];
+  for (const one of said) {
+    expect(one).toMatch(why);
+    expect(one).not.toMatch(/missing guide|has none yet|remove it/u);
+  }
+});

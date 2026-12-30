@@ -72,16 +72,19 @@ export const refersOf = (values: Values, whose: Whose, setup: Setup): Refers[] =
   addedRefers(values, whose, setup).filter(({ property }) => !WAYS.has(property));
 
 /** All of them. */
-export const addedRefers = (values: Values, whose: Whose, { properties }: Pick<Setup, 'properties'>): Refers[] =>
+export const addedRefers = (
+  values: Values,
+  whose: Whose,
+  { properties, whyNoGuides }: Pick<Setup, 'properties'> & Partial<Pick<Setup, 'whyNoGuides'>>,
+): Refers[] =>
   valuesIn(values, whose, properties)
     .filter(([property]) => isOfRecords(property))
-    .map(([{ id, name, of = ['user'], others }, all]) => ({
-      property: id,
-      called: name,
-      of,
-      others: others === true,
-      all: all.map(String),
-    }));
+    .map(([{ id, name, of = ['user'], others }, all]) =>
+      Object.assign(
+        { property: id, called: name, of, others: others === true, all: all.map(String) },
+        whyNoGuides !== undefined && of.includes('guide') && { whyNoGuides },
+      ),
+    );
 
 /** Whoever looks for something can't see how a date is saved. */
 const WORDS: ReadonlySet<Added['kind']> = new Set(['text', 'number', 'share', 'link']);

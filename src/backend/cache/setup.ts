@@ -1,5 +1,5 @@
 /** What the shared files of a project say, in the shapes the rules take. */
-import { readShared, type Shared, whyNoStatus } from '#backend/files/read.ts';
+import { readShared, type Shared, whyNoGuides, whyNoStatus } from '#backend/files/read.ts';
 import { type ExtensionHere, extensionIn, neededBy, typesHere, wantedBy } from './extension-here.ts';
 import type { Database } from './database.ts';
 import { forPageOf, type InstalledHere } from './for-page.ts';
@@ -31,6 +31,8 @@ export interface Setup {
   readonly withTypes: ReadonlyMap<string, ExtensionHere>;
   /** The guides that it brings itself, and those of its extensions. */
   readonly guides: InstalledHere['guides'];
+  /** Set while nobody can read which it brings itself. */
+  readonly whyNoGuides: string | undefined;
   /** The extension of a type, whatever a record says there. */
   readonly extensionOf: (type: string) => ExtensionHere;
   readonly collections: ReturnType<typeof listsOf>['collections'];
@@ -96,6 +98,7 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
     lost: shared.lost,
     statuses,
     whyNoStatus: whyNoStatus(shared.lost),
+    whyNoGuides: whyNoGuides(shared.lost),
     properties: added,
     extensionOf: extensionIn(withTypes, added.whyWithout),
     collections: lists.collections,
