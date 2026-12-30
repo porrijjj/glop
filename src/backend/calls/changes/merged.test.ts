@@ -147,3 +147,16 @@ test('whoever reviews once more without knowing that somebody asked for changes 
   await on(root).review('smooth');
   expect(await on(root).progress()).toContain('smooth: done');
 });
+
+test('whoever sets Done after two people asked for changes on two branches has to know of both', async () => {
+  const { root, other, merge } = await twoBranches();
+  await on(root).review('smooth', 'needs changes');
+  const own = on(other);
+  await own.review('smooth', 'needs changes');
+  await own.asking.move({ name: 'Fox', stage: 'smooth', status: 'in review', by: 'ann' });
+  await own.review('smooth');
+  merge();
+  expect(await on(root).progress()).toContain('smooth: in review');
+  await on(root).review('smooth');
+  expect(await on(root).progress()).toContain('smooth: done');
+});

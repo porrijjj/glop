@@ -221,8 +221,8 @@ export const stagedEvent = saved(
       results: z.array(id).readonly().exactOptional(),
       /** The validations that this Done needed no pass for although a tool decides them, each with the reason of the reviewer. */
       overridden: z.record(validationNamed, text).exactOptional(),
-      /** The last Needs changes of this step that whoever reviewed it to Done knew of, or `null` for none. */
-      needed_changes: id.nullable().exactOptional(),
+      /** Every Needs changes of this step that whoever reviewed it to Done knew of, without those that an earlier Done has. */
+      needed_changes: z.array(id).readonly().exactOptional(),
       evidence: z.array(kept).min(1).readonly().exactOptional(),
       /** All stages of the record when this finished it, since its type can get others. None while anything was still open. */
       stages: z.array(word).min(1).readonly().exactOptional(),

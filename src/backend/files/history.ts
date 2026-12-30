@@ -108,18 +108,19 @@ const finishedOf = ({ moves }: StepNow): NonNullable<Step['finished']> =>
   );
 
 /**
- * Whether nobody who set Done since the last Needs changes knew of that. Somebody can have set it on another branch, and then
- * also In review before it says nothing. A Done that doesn't say what they knew counts after an In review or another Done.
+ * Every Needs changes that no Done knew of, oldest first, since somebody can have set it on another branch. A Done that doesn't
+ * say what they knew counts for each that has an In review or another Done in between.
  */
-function isOverlooking({ moves }: StepNow): boolean {
-  const at = moves.findLastIndex(({ event }) => event.to === 'needs changes');
-  const since = moves.slice(at + 1).map(({ event }) => event);
-  const isKnown = ({ to, needed_changes: known }: Event<'moved'>, n: number) =>
-    to === 'done' &&
-    (known === undefined
-      ? since.slice(0, n).some((one) => one.to === 'in review' || one.to === 'done')
-      : known === moves[at]?.event.id);
-  return at !== -1 && !since.some(isKnown);
+function neededIn({ moves }: StepNow): string[] {
+  const all = moves.map(({ event }) => event);
+  const known = new Set(all.flatMap(({ needed_changes: ids = [] }) => ids));
+  const isPassed = (since: typeof all) => {
+    const again = since.findIndex(({ to }) => to === 'in review' || to === 'done');
+    return again !== -1 && since.slice(again + 1).some((one) => one.to === 'done' && !one.needed_changes);
+  };
+  return all.flatMap(({ id, to }, at) =>
+    to === 'needs changes' && !known.has(id) && !isPassed(all.slice(at + 1)) ? [id] : [],
+  );
 }
 
 /** What a step that is done says about the whole record, if that finished it. */
@@ -226,10 +227,11 @@ export class History {
     const { moves, results } = now;
     const last = moves.at(-1);
     const finished = finishedOf(now);
+    const needed = neededIn(now);
     return {
       ...filesIn(now),
       ...(last && { status: statusFrom(last) }),
-      ...(isOverlooking(now) && { overlooks: true }),
+      ...(needed.length > 0 && { needed }),
       ...(finished.length > 0 && { finished }),
       ...(results.length > 0 && { results }),
       made: madeOf(now),
