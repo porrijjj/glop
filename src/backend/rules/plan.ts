@@ -12,12 +12,12 @@ export const keyOf = ({ part, stage }: Pick<Step, 'part' | 'stage'>): string =>
 
 export interface Plan {
   readonly steps: ReadonlyMap<string, Step>;
-  /** The steps each one waits for. */
+  /** The steps each one waits for before somebody can begin it or go on with it. */
   readonly waits: Graph;
+  /** Those of them that it goes on from. A whole that its extension has parts wait for isn't one. */
+  readonly standsOn: Graph;
   /** Every step that each one is built on, also through others. Those of the parts beside its own are left out. */
   readonly below: Graph;
-  /** Those of them that it is only built on because its extension has parts wait for the whole, also through others. */
-  readonly byExtension: Graph;
   /** The step each one goes on from: the same section's previous planned stage. If it has none, the previous one of what it is inside. */
   readonly previous: ReadonlyMap<string, string>;
   /** Every step after all that it waits for. */
@@ -204,10 +204,10 @@ export function around(work: StagedWork, part: string | undefined): (string | un
 }
 
 /**
- * What each step is built on. The whole record waits for its parts, and a part for the whole record, but whoever makes that
- * part only looks at the whole and not at the other parts in it. So a part doesn't take those along from what it is inside.
+ * What each step is built on. The whole record waits for its parts, and a part can go on from the whole record, but whoever makes
+ * that part only looks at the whole and not at the other parts in it. So a part doesn't take those along from what it is inside.
  */
-function belowOf(steps: Steps, work: StagedWork, { waits, order }: Pick<Plan, 'waits' | 'order'>): Graph {
+function belowOf(steps: Steps, work: StagedWork, { standsOn, order }: Pick<Plan, 'standsOn' | 'order'>): Graph {
   const below = new Map<string, readonly string[]>();
   const sectionsOf = (key: string) => around(work, steps.get(key)?.part);
   for (const key of order) {
@@ -220,7 +220,7 @@ function belowOf(steps: Steps, work: StagedWork, { waits, order }: Pick<Plan, 'w
       if (outer === part || !own.includes(outer)) return all;
       return all.filter((other) => !sectionsOf(other).includes(outer) || !isBeside(other));
     };
-    const next = waits.get(key) ?? [];
+    const next = standsOn.get(key) ?? [];
     below.set(key, [...new Set([...next, ...next.flatMap(through)])]);
   }
   return below;
@@ -236,15 +236,10 @@ export function planOf(type: StagedType, work: StagedWork, besides: readonly str
     ...besides,
   ]);
   const previous = previousOf(steps, work, idsOf(type.stages));
-  const own = waitsOf(steps, work, previous);
-  const whole = withoutCircles(steps, own, wholeOf(steps, previous, type.stages));
-  const waits = withWhole(own, whole);
+  const standsOn = waitsOf(steps, work, previous);
+  const whole = withoutCircles(steps, standsOn, wholeOf(steps, previous, type.stages));
+  const waits = withWhole(standsOn, whole);
   const { order, loops } = walk(waits);
   refuse(loops.slice(0, 1).map((loop) => circleProblem(loop, { steps, whole }, work.id)));
-  const below = belowOf(steps, work, { waits, order });
-  const without = whole.size > 0 ? belowOf(steps, work, { waits: own, order }) : below;
-  const byExtension = new Map(
-    Array.from(below, ([key, others]) => [key, others.filter((one) => without.get(key)?.includes(one) !== true)]),
-  );
-  return { steps, waits, below, byExtension, previous, order };
+  return { steps, waits, standsOn, below: belowOf(steps, work, { standsOn, order }), previous, order };
 }

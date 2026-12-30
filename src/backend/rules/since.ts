@@ -14,8 +14,6 @@ export interface StandsOn {
   readonly direct: readonly string[];
   /** All steps that it is built on. */
   readonly below: readonly string[];
-  /** Those of them that it is only built on because its extension has parts wait for the whole, also through others. */
-  readonly byExtension: readonly string[];
 }
 
 /** What a step has now. */
@@ -45,12 +43,11 @@ interface Seen {
 }
 
 /**
- * Those count that came before it when it was done and still do, and those that somebody finished before it since. So nothing
- * counts only because an update of the extension put it before or after. Nobody can say whether a file changed before the update
- * or after it, and that is why such a step only counts once it is done again. One of the whole that parts wait for since then
- * doesn't even count then, since nothing says whether that was done after the update.
+ * Of those that it is built on, those count that came before it when it was done, and those that somebody finished before it
+ * since. So nothing counts only because an update of the extension put it before or after. Nobody can say whether a file changed
+ * before the update or after it, and that is why such a step only counts once it is done again.
  */
-export function seenFrom(steps: StagedWork['steps'], { step, on: { below, byExtension } }: Pick<Now, 'step' | 'on'>) {
+export function seenFrom(steps: StagedWork['steps'], { step, on: { below } }: Pick<Now, 'step' | 'on'>) {
   const { given, required } = step.status ?? {};
   const own = step.finished?.at(-1)?.place ?? 0;
   return (key: string): Seen => {
@@ -61,8 +58,7 @@ export function seenFrom(steps: StagedWork['steps'], { step, on: { below, byExte
     const wasBefore = key in (given?.earlier ?? {});
     const wasAfter = !wasBefore && (after !== undefined || required?.later.includes(stage) === true);
     const isSince = finished.some(({ place, later }) => place > own && later.includes(step.stage));
-    const isNew = byExtension.includes(key) && !wasBefore;
-    const counts = !other || (!isNew && (isByPlan || isSince || (below.includes(key) && !wasAfter)));
+    const counts = !other || isByPlan || (below.includes(key) && (isSince || !wasAfter));
     return { counts, isByPlan, after };
   };
 }

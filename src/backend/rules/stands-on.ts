@@ -36,11 +36,11 @@ const rightBefore = (waitsFor: WaitsFor, key: string, has: Is, isJudged: Is): st
     isJudged(other) ? other : rightBefore(waitsFor, other, has, isJudged).concat(has(other) ? other : []),
   );
 
-/** What each step waits for. In a fork, whatever would begin at once stands on the step below. */
-const waitsIn =
-  ({ waits }: Plan, below: string | undefined): WaitsFor =>
+/** What each step has there. In a fork, whatever would begin at once has the step below. */
+const inFork =
+  (all: Plan['waits'], below: string | undefined): WaitsFor =>
   (key) => {
-    const own = waits.get(key) ?? [];
+    const own = all.get(key) ?? [];
     return below === undefined || own.length > 0 || key === below ? own : [below];
   };
 
@@ -70,8 +70,7 @@ export function foundationOf(type: StagedType, work: StagedWork, plan: Plan): Fo
     prints,
     of: (key) => {
       const own = planFor(key);
-      const direct = rightBefore(waitsIn(own, forkedOn), key, has, isJudged);
-      const byExtension = own.byExtension.get(key) ?? [];
+      const direct = rightBefore(inFork(own.standsOn, forkedOn), key, has, isJudged);
       const below = [...(own.below.get(key) ?? []), ...direct.filter((one) => one === forkedOn)];
       const earlier = below.flatMap((other) => {
         const print = prints.get(other);
@@ -79,11 +78,11 @@ export function foundationOf(type: StagedType, work: StagedWork, plan: Plan): Fo
       });
       return {
         given: { files: prints.get(key) ?? fingerprintOf({}), earlier: Object.fromEntries(earlier) },
-        on: { direct, below, byExtension },
+        on: { direct, below },
       };
     },
     openBefore: (key, isOpen, counts) => {
-      const waitsFor = waitsIn(planFor(key), forkedOn);
+      const waitsFor = inFork(planFor(key).waits, forkedOn);
       const isLeft = (one: string) => (one === forkedOn ? saysBelow?.isDone !== true : isOpen(one));
       const before = (one: string): string[] =>
         waitsFor(one)
