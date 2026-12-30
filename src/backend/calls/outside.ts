@@ -14,6 +14,8 @@ export class Outside {
   readonly #world: Pick<World, 'get' | 'run'>;
   readonly #libraries = new Said<Library>(MINUTE);
   readonly #newest = new Said<Newest>(60 * MINUTE);
+  /** What each library listed last. */
+  readonly #listed = new Map<string, Library>();
   /** What each repo said last, which still counts while nobody can ask it. */
   readonly #known = new Map<string, Newest>();
   readonly #inLine = oneAtATime();
@@ -25,7 +27,9 @@ export class Outside {
   /** What is wrong in the file of a library stays so, however often somebody reads it. */
   #read = async (address: string): Promise<Library> => {
     try {
-      return await libraryAt(address, this.#world.get);
+      const library = await libraryAt(address, this.#world.get);
+      this.#listed.set(address, library);
+      return library;
     } catch (error) {
       throw error instanceof Unreadable ? new Refused(error.message, undefined, { isFinal: true }) : error;
     }
@@ -34,6 +38,8 @@ export class Outside {
   /** `retries` is for whoever pressed something for it, so it never says only that it failed a moment ago. */
   library = (address: string, options?: { readonly retries: boolean }): Promise<Library> =>
     this.#libraries.get(address, () => this.#read(address), options);
+
+  lastLibrary = (address: string): Library | undefined => this.#listed.get(address);
 
   /** As it is right now, for whoever decides whether to trust it. */
   libraryNow = (address: string): Promise<Library> => this.#libraries.again(address, () => this.#read(address));

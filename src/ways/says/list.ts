@@ -79,5 +79,6 @@ export const says: { readonly [Name in keyof All]: Text<All[Name]> | null } = {
   deleteReaction: (answer, around) => settledText(answer, around),
   drafts: null, // only the page has a place to write them
   keepDraft: null,
+  notifications: null, // what a command does takes as long as the command
   watch: null, // the page needs it, and a command is over once it has answered
 };

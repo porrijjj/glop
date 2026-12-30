@@ -2,6 +2,7 @@
 import { useId, type ReactNode } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
 import { usePlaceIn } from '#page/data/address.ts';
+import { useChanges } from '#page/data/changes.ts';
 import { toLine } from '#page/data/line-link.ts';
 import { type Job, type Past, useEarlier, useNow } from '#page/data/notifications.ts';
 import { Button } from '#page/pieces/button.tsx';
@@ -10,9 +11,10 @@ import { Panel, useOpen } from '#page/pieces/panel.tsx';
 
 const LABEL = 'Notifications';
 
-export const Notifications = ({ project }: { project: ProjectId | undefined }) => (
-  <NotificationsButton now={useNow()} earlier={useEarlier(project)} />
-);
+export function Notifications({ project }: { project: ProjectId | undefined }) {
+  useChanges(project);
+  return <NotificationsButton now={useNow()} earlier={useEarlier(project)} />;
+}
 
 interface Props {
   now: readonly Pick<Job, 'id' | 'title' | 'says' | 'share'>[];

@@ -4,6 +4,7 @@ import type { Project } from '#backend/cache/project.ts';
 import { type Folder, Folders } from './folders.ts';
 import { Kept, type KeptOptions } from './kept.ts';
 import type { Question, Work } from './looks.ts';
+import { Notifications } from './notifications.ts';
 import { NOWHERE, type Outside } from './outside.ts';
 import { onceRead, oneAtATime, patiently, StillReading } from './patience.ts';
 import { refusalIn, Unseen } from './refusal.ts';
@@ -26,6 +27,8 @@ export class Here {
   readonly home: string;
   /** What the page can get from GitHub. */
   readonly outside: Outside;
+  /** What it does for the page that takes long. */
+  readonly notifications = new Notifications();
 
   constructor(folders: readonly Folder[], finds: Finds, home: string, options: HereOptions = {}) {
     const { outside = NOWHERE, ...how } = options;

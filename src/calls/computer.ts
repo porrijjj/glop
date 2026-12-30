@@ -12,6 +12,7 @@ import {
   updates,
   addExtension,
 } from './extensions.ts';
+import { notifications } from './notifications.ts';
 import { emoji, faces, init, open, people, projects, settings, watch, you } from './projects.ts';
 
 export const ofComputer = {
@@ -34,5 +35,6 @@ export const ofComputer = {
   addExtension,
   leaveExtension,
   uninstallExtension,
+  notifications,
   watch,
 };
