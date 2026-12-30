@@ -1,6 +1,7 @@
 /** What several formats of saved files have in common. */
 import { z } from 'zod';
 import { address, alone } from '#calls/shapes/address.ts';
+import { otherFile } from '#backend/rules/files.ts';
 import { PROJECT } from '#backend/rules/whole-ids.ts';
 import { ID } from './ids.ts';
 
@@ -64,6 +65,13 @@ export const path = reachable
   .regex(/^(?!\.?\/)(?!.*\/\.?(?:\/|$))(?!\.$)/su, 'write this path without . or empty folder names')
   .regex(new RegExp(`^(?!(?:.*/)?${RESERVED} *(?:[./]|$))`, 'isu'), KEPT_BY_WINDOWS)
   .regex(/^(?!.*[<>"|?*])(?!.*[ .](?:\/|$))/su, 'invalid file name on Windows; choose another');
+/** A file of the record, or one of the work below a fork, with the ID of that work in front. */
+const anyPath = z.string().check(({ value, issues }) => {
+  const other = otherFile(value);
+  const { error } = path.safeParse(other && ID.test(other.id) ? other.path : value);
+  const [first] = error?.issues ?? [];
+  if (first) issues.push({ code: 'custom', input: value, message: first.message, ...alone });
+});
 /** A file or a link that something is about. What it says about that still counts when nobody can tell where it is. */
 export const about = z.string().check(({ value, issues }) => {
   const { error } = (value.includes('://') ? address : path).safeParse(value);
@@ -114,7 +122,7 @@ const origin = z
   .strictObject({
     name: text.exactOptional(),
     link: address.exactOptional(),
-    path: path.exactOptional(),
+    path: anyPath.exactOptional(),
     author: text.exactOptional(),
     version: text.exactOptional(),
     changed: z.boolean().exactOptional(),
@@ -145,4 +153,4 @@ export const link = z.strictObject({ link: address, ...said });
 export const file = z.strictObject({ path, ...said });
 /** A file as it was at that moment. */
 export const kept = z.strictObject({ path, sha256: hash, ...said });
-export const evidence = z.strictObject({ path, sha256: hash, against: path.exactOptional(), ...said });
+export const evidence = z.strictObject({ path, sha256: hash, against: anyPath.exactOptional(), ...said });

@@ -3,7 +3,7 @@ import { placeIn } from '#backend/cache/made/on-disk.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { fileAt, type SeenFile } from '#backend/cache/stored.ts';
 import { typeOf } from '#backend/files/file-type.ts';
-import { addressOf, isAddress, withoutLinks } from '#backend/rules/files.ts';
+import { addressOf, isAddress, otherFile, withoutLinks } from '#backend/rules/files.ts';
 import type { ListedFile, Property } from '#backend/rules/shapes.ts';
 import { shownSmall } from './cover.ts';
 import { type Fact, type File, recordedFacts, typeFact, updated } from './facts.ts';
@@ -36,7 +36,7 @@ export class Files {
   readonly #past: (() => Past | undefined) | undefined;
   #paths: ReadonlySet<string> | undefined;
   readonly #origins: Origins;
-  #below: Files | undefined;
+  readonly #others = new Map<string, Files | undefined>();
 
   constructor(
     now: Now,
@@ -61,16 +61,14 @@ export class Files {
   seen = (path: string): SeenFile | undefined =>
     this.#folder === undefined ? undefined : fileAt(this.#now.db, this.placeOf(path));
 
-  /** The files of the work below a fork, when only that has one at this path. */
-  #onlyBelow(path: string): Files | undefined {
-    const own = this.seen(path) ? undefined : this.#past?.()?.below(path);
-    if (!own) return undefined;
-    const { saved, files, here } = own;
-    this.#below ??= new Files(this.#now, saved.folder, files, {
-      properties: here.extension.file_properties,
-      past: () => own,
-    });
-    return this.#below;
+  /** The files of other work, which a fork can name. None when that is gone. */
+  #of(id: string): Files | undefined {
+    if (!this.#others.has(id)) {
+      const own = this.#past?.()?.other(id);
+      const properties = own?.here.extension.file_properties;
+      this.#others.set(id, own && new Files(this.#now, own.saved.folder, own.files, { properties, past: () => own }));
+    }
+    return this.#others.get(id);
   }
 
   /** Whether a file is still what it was. Git can change how its lines end. */
@@ -80,8 +78,12 @@ export class Files {
 
   /** A file that another one was made from or with, as it was then. */
   #named = (origin: Origin, path: string): Named => {
-    const below = this.#onlyBelow(path);
-    if (below) return { of: below.#origins, ...below.#named(origin, path) };
+    const other = otherFile(path);
+    if (other) {
+      const its = this.#of(other.id);
+      if (!its) return { path: other.path, file: undefined, isThere: false, state: 'missing' };
+      return { of: its.#origins, ...its.#named({ ...origin, path: other.path }, other.path) };
+    }
     const file = this.#past?.()?.ever.named(origin) ?? this.#known.get(path);
     const state = this.since(path, file?.sha256);
     return { path, file, isThere: state === undefined || state === 'replaced', ...(state && { state }) };
@@ -155,8 +157,9 @@ export class Files {
 
   /** What others are compared with: one of `all`, or one that a fork has from below. */
   compared(path: string, all: readonly ListedFile[]): File {
-    const below = all.some((one) => addressOf(one) === path) ? undefined : this.#onlyBelow(path);
-    if (below) return below.compared(path, below.#past?.()?.files ?? []);
+    const other = otherFile(path);
+    const its = other && this.#of(other.id);
+    if (its) return its.compared(other.path, its.#past?.()?.files ?? []);
     return this.show(this.listed(path, all), { isProof: true });
   }
 
