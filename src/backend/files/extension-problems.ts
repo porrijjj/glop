@@ -11,7 +11,7 @@ export interface ExtensionProblems {
   readonly problems: readonly string[];
   /** Those that keep everybody from changing a record of its types. */
   readonly stopping: readonly string[];
-  /** The validations that nobody can go by. A required one keeps its steps from being set to Done. */
+  /** The validations that nobody can go by. With any of them, no step from the extension can be set to Done. */
   readonly wrong: StagedType['wrong'];
 }
 
