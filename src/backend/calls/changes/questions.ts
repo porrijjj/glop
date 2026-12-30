@@ -42,9 +42,9 @@ export const answer: Changes<typeof calls.answer> = (now, takes, all) => {
   if (option !== null && (text ?? rest.added) !== undefined)
     throw new Refused('Text is only allowed with other. Use glopper reply to say more');
   if (option !== before || option === null) refuseClosed(own);
-  if (option === null) say(now, { ...rest, text }, all, { answers: thread }, () => ({}));
+  const said = option === null ? say(now, { ...rest, text }, all, { answers: thread }, () => ({})) : shown;
   if (option !== before) all.happened(saved.place, { what: 'answered', ...event, option });
-  return settledComment(shown, all);
+  return settledComment(said, all);
 };
 
 export const deleteAnswer: Changes<typeof calls.deleteAnswer> = (now, takes, all) => {

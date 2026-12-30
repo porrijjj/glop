@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import type { Event } from '#calls/shapes/activity.ts';
 import { useSettling } from '#page/data/clicks.ts';
-import { replyTo, useCommentLink } from '#page/data/comments.ts';
+import { replyTo, useCommentLink, useOnPage } from '#page/data/comments.ts';
 import { useReplyUnder } from '#page/data/replying.ts';
 import { Answered } from '#page/pieces/comment.tsx';
 import { useAttached } from './attached.tsx';
@@ -23,6 +23,7 @@ interface Props {
 export function AnsweredEvent({ shown, place, event, thread, children }: Props) {
   const { record, deleted: gone, question } = event;
   const { own: said, comment, resolved, deleted, first } = thread;
+  useOnPage(said);
   const { text, write, start, answers, other, leave, failed, sending, reply } = useReplyUnder(place, event, thread);
   const attached = useAttached(replyTo(record, comment));
   const settling = useSettling(calledIn(shown, record), { id: comment, resolved });
