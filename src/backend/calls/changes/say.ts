@@ -81,7 +81,7 @@ export function say(now: Before, takes: Said, all: Change, answering: Answering,
   const id =
     sentBefore(one, wanted, { text, files, added, isDraft }, { ...answering, ...(question && { question }) }, all) ??
     save();
-  const shown = shownComment(record.id, answering.answers ?? id);
+  const shown = shownComment(record.id, answering.answers ?? id, id);
   return (after: Parameters<typeof shown>[0]) => {
     if (ids && wanted !== undefined) forgetSent(now.home, wanted, ids);
     return shown(after);

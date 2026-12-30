@@ -1,6 +1,6 @@
 /** Sends what somebody writes about a record. */
 import { useMutation } from '@tanstack/react-query';
-import { useState, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { knownSpot, type Comment, type Question, type Reply, type Spot } from '#calls/shapes/activity.ts';
 import type { CommentId, DraftId, RecordId } from '#calls/shapes/ids.ts';
 import { useConnection, whyNot } from './connection.ts';
@@ -44,12 +44,18 @@ interface From {
   draft: DraftId | undefined;
   added?: DraftId[];
 }
+/** `said` is the comment or the reply that is new with it. */
+interface Saved {
+  version: string;
+  said?: CommentId;
+}
 /** Only files need no words. */
 const inWords = (text: string) => (text === '' ? {} : { text });
 
 /**
  * Says what was wrong when it could not be sent. `place` is where it is written, and nothing is left there once it is sent.
  * What is sent says which draft it is, so Glopper saves it only once, also when nobody heard of it the first time.
+ * A comment or a reply is never there twice: its draft goes in the moment the page shows it, whatever else it still waits for.
  */
 function useSending(place: string) {
   const { refresh } = useConnection();
@@ -57,13 +63,14 @@ function useSending(place: string) {
   const unsent = useUnsent();
   const { id, ids = [id], failed: unkept } = useDraft(place);
   const sending = useSyncExternalStore(unsent.listen, () => unsent.isSending(place));
-  const send = async (change: (from: From) => Promise<{ version: string }>) => {
+  const send = async (change: (from: From) => Promise<Saved>) => {
     try {
       return await unsent.send(place, async ({ id: draft, files = [] }) => {
         const added = files.map((file) => file.id);
-        const { version } = await change({ draft, ...(added.length > 0 && { added }) });
+        const { version, said } = await change({ draft, ...(added.length > 0 && { added }) });
         setFailed(undefined);
-        await refresh(version);
+        const all = refresh(version);
+        await (said === undefined ? all : unsent.onPage.shows(said, all));
       });
     } catch (error) {
       setFailed({ why: error instanceof Error ? whyNot(error) : String(error), id });
@@ -72,6 +79,12 @@ function useSending(place: string) {
   };
   // When its draft is gone, it was sent after all
   return { failed: failed && ids.some((one) => one === failed.id) ? failed.why : unkept, sending, send };
+}
+
+/** For whatever draws a comment or a reply. Its draft goes before anybody sees both. */
+export function useOnPage(id: CommentId) {
+  const { onPage } = useUnsent();
+  useLayoutEffect(() => onPage.put(id), [onPage, id]);
 }
 
 /** The file somebody comments on, as they see it, and where in it. */

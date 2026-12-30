@@ -79,7 +79,12 @@ const answering = {
 };
 
 /** The comment with all its replies, also when only one of those changed. */
-const gives = z.object({ version, comment: written });
+const gives = z.object({
+  version,
+  comment: written,
+  /** The comment or the reply that is new with this. */
+  said: commentId.exactOptional(),
+});
 /** The same from what says how something should be. `isNew` is whether that changed anything, or it was so already. */
 const settled = gives.extend({ isNew: z.boolean() });
 

@@ -149,7 +149,8 @@ test('a question waits until everyone it is for has chosen an option, whatever o
   const answer = async (by: string, option: string, text?: string) =>
     (await asking.answer({ ...one, option, by, text })).comment;
   expect(stands(comment)).toEqual(['awaiting', [ANN, mia], [[], []], []]);
-  const { comment: replied } = await asking.reply({ ...one, text: '👍 lgtm', by: 'Ann' });
+  const { comment: replied, said: isNew } = await asking.reply({ ...one, text: '👍 lgtm', by: 'Ann' });
+  expect(replied.replies.map(({ id }) => id)).toEqual([isNew]);
   expect(stands(replied)).toEqual(stands(comment));
   const baker = await idOf('Baker');
   expect(stands(await answer('Baker', 'too sweet'))).toEqual(['awaiting', [ANN, mia], [[], [baker]], []]);

@@ -7,6 +7,7 @@ import type { Draft as Kept } from '#calls/comments.ts';
 import type { DraftId, ProjectId, RecordId } from '#calls/shapes/ids.ts';
 import { Adding } from './adding.ts';
 import { newDraftId as newId } from './draft-id.ts';
+import { OnPage } from './on-page.ts';
 import { isRefused } from './refused.ts';
 import type { Router } from './router.ts';
 
@@ -87,6 +88,8 @@ export class Unsent {
   readonly #changes = new EventTarget();
   /** The files that are on their way into a draft. */
   readonly adding: Adding;
+  /** Where what is sent from here can turn up. */
+  readonly onPage = new OnPage();
   #failed: string | undefined;
   #isHeard = false;
   #isLeft = false;
