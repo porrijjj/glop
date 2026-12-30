@@ -24,7 +24,7 @@ export class OneLine implements How {
   change = <Of>(steps: (contents: Contents) => Steps<Of>): Promise<Of> =>
     besideLarge((contents) => this.ask(() => (this.#isAlone ? inTurns(steps(contents)) : atOnce(steps(contents)))));
 
-  /** The same for a first look. Nobody asks the project anything before that is over, so it reads large files at once. */
+  /** The same for a first look. Until that is over, the project shows at most what was known last, so it reads large files at once. */
   atFirst = (done: Done): How => ({
     ask: this.ask,
     change: (steps) => this.ask(() => inTurns(steps(new Contents({ done })))),

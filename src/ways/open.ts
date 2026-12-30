@@ -11,6 +11,8 @@ const LOG = '.glopper/serve.log';
 /** For how long somebody waits until it has started. */
 const PATIENCE = 15_000;
 const PAUSE = 100;
+/** For how long an older Glopper can take to save what the page changed last. */
+const SAVING = 5 * 60_000;
 
 type Asks = Parameters<typeof tell> extends [unknown, ...infer Rest] ? Rest : never;
 
@@ -39,7 +41,7 @@ export async function addressFor(home: string, asks: Asked, start: () => Promise
   const serving = await servedOn(home);
   const known = serving && (await tell(serving, 'open', asks));
   const isOld = known !== undefined && isNewerThan(known.version);
-  if (serving && isOld) await tell(serving, 'end');
+  if (serving && isOld) await tell(serving, 'end', {}, SAVING);
   if (!known || isOld) await start();
   const answer = known && !isOld ? known : await onceStarted(home, 'open', asks);
   if (!answer) throw failed(home);

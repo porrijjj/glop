@@ -44,14 +44,15 @@ const UNSAID: ReadonlySet<string> = new Set<Change>(['keepDraft']);
 
 type Loosely<Table> = Readonly<Record<string, Table | undefined>>;
 
-/** Does it, and lists it when that takes long. */
+/** Does it before Glopper can end, and lists it when that takes long. */
 export function followed<Gives>(
   here: Here,
   what: string,
   takes: { readonly project?: string },
   work: () => Promise<Gives>,
 ): Promise<Gives> {
-  if (UNSAID.has(what)) return work();
+  const saving = () => here.unsaved.during(work);
+  if (UNSAID.has(what)) return saving();
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- both only forget what the call takes and gives
   const [about, came] = [ABOUT, CAME] as unknown as [
     Loosely<(here: Here, takes: object) => About>,
@@ -59,5 +60,5 @@ export function followed<Gives>(
   ];
   const project = FOR_ALL.has(what) ? undefined : takes.project;
   const known = { about: about[what]?.(here, takes) ?? {}, came: came[what] ?? (() => ({})) };
-  return here.notifications.follow({ what, project, ...known }, work);
+  return here.notifications.follow({ what, project, ...known }, saving);
 }
