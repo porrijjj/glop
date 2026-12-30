@@ -77,10 +77,14 @@ export const plan = call({
     after: allOf(words)
       .optional()
       .describe(
-        'Steps that must finish first (STAGE or PART.STAGE), replacing previous ones. Built-in stage order is already included',
+        'Steps that must finish first (STAGE or PART.STAGE), replacing previous ones. Built-in stage order is already included. Use none to let a part start without waiting for the whole where the extension requires it',
       ),
   }),
-  gives: gives.extend({ step: stepId }),
+  gives: gives.extend({
+    step: stepId,
+    /** Whether it waits for the whole because its extension says so. Left out where that says nothing about it. */
+    waitsForWhole: z.boolean().exactOptional(),
+  }),
 });
 
 export const unplan = call({

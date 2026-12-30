@@ -68,7 +68,8 @@ function givensIn(type: StagedType, own: Plan, whole: Plan, prints: Prints, hasB
       files: prints.get(key) ?? fingerprintOf({}),
       earlier: Object.fromEntries(built),
     };
-    return { given, direct: rightBefore(plan, key), below: plan.below.get(key) ?? [] };
+    const [below = [], byExtension = []] = [plan.below.get(key), plan.byExtension.get(key)];
+    return { given, direct: rightBefore(plan, key), below, byExtension };
   };
 }
 
@@ -114,7 +115,7 @@ export const standingAlone = (
 ): StepWorkflow =>
   standing(
     { type, work, team, prints: new Map() },
-    { step, given: { files: fingerprintOf(step) }, direct: [], below: [] },
+    { step, given: { files: fingerprintOf(step) }, direct: [], below: [], byExtension: [] },
     () => [],
   );
 

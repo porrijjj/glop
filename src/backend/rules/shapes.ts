@@ -109,6 +109,8 @@ export interface Stage extends Named {
   readonly links?: boolean;
   /** The properties a record needs a value for before this stage can be in review. */
   readonly requires?: Ids;
+  /** What a part waits for besides its own stage before: the whole, done with the stage that it goes on from itself. */
+  readonly parts_wait_for?: 'whole';
   /** Null when it needs no review. Otherwise that of the type counts. */
   readonly approval?: null;
 }
