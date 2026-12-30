@@ -4,12 +4,13 @@ import type { CurrentStaged } from '#backend/files/current.ts';
 import { History } from '#backend/files/history.ts';
 import { stagedNow } from '#backend/files/now.ts';
 import type { SavedStaged } from '#backend/files/read.ts';
+import { typeFrom, withDoneBelow } from '#backend/rules/builds-on.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
 import type { WorkflowProgress } from '#backend/rules/progress.ts';
 import { stagedStatus } from '#backend/rules/staged.ts';
 import { workflowThen } from '#backend/rules/steps.ts';
 
-type Event = SavedStaged['events'][number];
+type Event<What = unknown> = Extract<SavedStaged['events'][number], { readonly what: What }>;
 
 /** Where a record stood. */
 interface Then {
@@ -41,11 +42,15 @@ export function* replay(
   { types }: ExtensionHere,
   { users }: Pick<Setup, 'users'>,
 ): Generator<Moment> {
-  const type = types.get(saved.stagedType);
+  const own = types.get(saved.stagedType);
+  const type = own && typeFrom(own, saved.text);
   const history = new History();
   let before = NOTHING;
+  /** What somebody last set a status for. Of the work below a layer, nothing here says more. */
+  let given: Event<'moved'>['given'];
   for (const event of saved.events) {
     history.add(event);
+    if (event.what === 'moved') given = event.given ?? given;
     const after = MOVES.has(event.what) ? standing() : before;
     yield { event, before, after, history };
     before = after;
@@ -55,13 +60,13 @@ export function* replay(
   function standing(): Then {
     if (!type) return NOTHING;
     try {
-      const work = stagedNow(saved, history);
+      const work = withDoneBelow(stagedNow(saved, history), given);
       const steps = workflowThen(type, work, users);
-      const own = Array.from(steps);
+      const all = Array.from(steps);
       return {
         status: stagedStatus(type, work, steps).status,
-        steps: new Map(own.map(([key, { workflowProgress }]) => [key, workflowProgress])),
-        begun: new Set(own.flatMap(([key, { step }]) => (step.files || step.status ? [key] : []))),
+        steps: new Map(all.map(([key, { workflowProgress }]) => [key, workflowProgress])),
+        begun: new Set(all.flatMap(([key, { step }]) => (step.files || step.status ? [key] : []))),
       };
     } catch (error) {
       if (error instanceof Invalid) return NOTHING;

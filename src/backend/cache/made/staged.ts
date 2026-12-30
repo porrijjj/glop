@@ -31,7 +31,8 @@ export function stagedItem(
   const cover = coverOfStaged(standing, saved.folder, by);
   const stages = stagesOf(standing, owner, setup);
   const steps = stepsOf(standing, setup);
-  return recordItem(
+  const { builds_on: on } = standing.recorded;
+  const item = recordItem(
     saved,
     {
       status: { id, category },
@@ -49,4 +50,5 @@ export function stagedItem(
     },
     setup,
   );
+  return on ? { ...item, on } : item;
 }

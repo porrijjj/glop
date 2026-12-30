@@ -2,12 +2,12 @@
 import { readShared, type Shared } from '#backend/files/read.ts';
 import { hashOf } from './content.ts';
 import type { Database, Steps } from './database.ts';
-import { type Installed, typesFor } from './from.ts';
+import type { Installed } from './from.ts';
+import { fromFor } from './from-for.ts';
 import type { Around } from './how.ts';
 import { Media } from './media.ts';
 import { newVersionOf, versionOf } from './notes.ts';
-import { Records, type Source } from './records.ts';
-import { setupOf } from './setup.ts';
+import { type Its, Records } from './records.ts';
 import type { Texts } from './texts.ts';
 
 /** The same as long as the `Setup` that comes of it is, given the same extensions on this computer. */
@@ -19,20 +19,18 @@ export const hashOfInstalled = (installed: Installed): string => hashOf(JSON.str
 export const mediaIn = ({ db, root, installed, contents }: Around): Media => new Media(root, installed, db, contents);
 
 /** What the records that somebody takes in are made from. */
-interface Of {
+interface Of extends Its {
   readonly texts: Texts;
   readonly media: Media;
-  /** What there is of them by now. */
-  readonly before: ReadonlyMap<string, Source>;
 }
 
 /** The records that somebody takes in. `shared` stays the same as long as all that they share does. */
-export function making({ db, installed }: Around, { texts, media, before }: Of) {
+export function making({ db, installed }: Around, { texts, media, ...its }: Of) {
   const { value, problems } = readShared(texts);
-  const setup = setupOf(value, installed);
-  const records = new Records(db, { texts, media, setup, types: typesFor(installed, setup) }, before);
+  const from = fromFor({ db, installed }, value, { texts, media, ...its });
+  const records = new Records(db, from, its);
   const shared = `${hashOfInstalled(installed)} ${markOf(value)}`;
-  return { records, shared, problems, notices: setup.notices };
+  return { records, shared, problems, notices: from.setup.notices };
 }
 
 /** Saves what was found out about the files, once all records are taken in. */

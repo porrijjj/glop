@@ -2,7 +2,7 @@
 import { type Graph, leadsBack, together, turns, walk } from './graph.ts';
 import { refuse } from './invalid.ts';
 import { byCharacter, duplicates, idsOf } from './lists.ts';
-import { neededIn } from './staged-type.ts';
+import { firstOf, neededIn } from './staged-type.ts';
 import type { Sentence } from './sentence.ts';
 import type { ListedFile, StagedWork, StagedType, Stage, Step } from './shapes.ts';
 
@@ -29,7 +29,8 @@ export interface Plan {
  * in. Nothing is written to the record's file. A stage its type calls optional is left out until it has a step.
  */
 export function withMissing(type: StagedType, work: StagedWork): StagedWork {
-  const missing = idsOf(neededIn(type)).filter((stage) => !work.steps.some((step) => step.stage === stage));
+  const needed = work.steps.length === 0 ? firstOf(type) : neededIn(type); // one without any stands nowhere
+  const missing = idsOf(needed).filter((stage) => !work.steps.some((step) => step.stage === stage));
   return { ...work, steps: [...work.steps, ...missing.map((stage) => ({ stage }))] };
 }
 

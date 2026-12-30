@@ -1,6 +1,6 @@
 /** What only the first look at a project does: it reads a lot at once, and somebody waits for it. */
 import type { Project } from '#backend/cache/project.ts';
-import type { Done } from '#backend/files/done.ts';
+import { Done } from '#backend/files/done.ts';
 import type { Look } from '#backend/files/look.ts';
 import { isEvent, isRead, recordOf } from '#backend/files/places.ts';
 import { sizesAside } from '#backend/files/sizes-aside.ts';
@@ -11,6 +11,11 @@ interface First {
   readonly files: Look['files'];
   readonly done: Done;
 }
+
+export type { Done } from '#backend/files/done.ts';
+
+/** Hears how much of a first look is done. None for any other look, where nobody wants to know. */
+export const firstDone = (tell: ((share: number) => void) | undefined): Done | undefined => tell && new Done(tell);
 
 /** Says how much there is to do, once somebody went through the folders. `isEach` is whether that asks for each event. */
 export async function expectAll({ project, folder, files, done }: First, isEach: boolean): Promise<void> {

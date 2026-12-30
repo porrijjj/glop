@@ -213,6 +213,8 @@ const throughStages = {
         .exactOptional(),
     })
     .nullable(),
+  /** The step of other work that this is a layer on, and its own first stage. Everything before that comes from below. */
+  builds_on: z.strictObject({ id, name: text, step, stage: word }).exactOptional(),
 };
 const asset = saved(
   STAGED,

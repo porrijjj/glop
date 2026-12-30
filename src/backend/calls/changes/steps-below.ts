@@ -1,0 +1,29 @@
+/** The earlier steps that a review of a step also looks at. In a layer, one of them is in other work. */
+import { currentStaged } from '#backend/files/current.ts';
+import { goesThroughStages, isDeleted } from '#backend/files/read.ts';
+import { keyBelow } from '#backend/rules/builds-on.ts';
+import { keyOf } from '#backend/rules/plan.ts';
+import { lookedAtBelow } from '#backend/rules/stands-on.ts';
+import type { StepWorkflow } from '#backend/rules/step.ts';
+import { type StepHere, waitingFor } from './step-called.ts';
+
+/** Each with the folder that its files are in. */
+export function stepsBelow({ work, saved: { folder }, others }: StepHere, { given }: StepWorkflow) {
+  const own = lookedAtBelow(work, given).map((step) => ({ step, folder }));
+  const { builds_on: on } = work;
+  const below = on && Object.hasOwn(given.earlier ?? {}, keyBelow(on)) ? others.record(on.id)?.value : undefined;
+  if (!on || !below || isDeleted(below) || !goesThroughStages(below)) return own;
+  const found = currentStaged(below).work.steps.filter((step) => keyOf(step) === on.step);
+  return [...own, ...found.map((step) => ({ step, folder: below.folder }))];
+}
+
+/**
+ * Why nobody can say anything yet that is also about the step below a layer. While that isn't Done, its files can be others than
+ * those that the layer is built on.
+ */
+export function whyNotYet(own: StepHere, { on }: StepWorkflow): string | undefined {
+  const { builds_on: below } = own.work;
+  if (!below || below.says?.step?.isDone === true) return undefined;
+  const key = keyBelow(below);
+  return on.below.includes(key) ? waitingFor(own, own.step, [key]) : undefined;
+}

@@ -58,6 +58,14 @@ export const about = z.string().check(({ value, issues }) => {
   if (first) issues.push({ code: 'custom', input: value, message: first.message, ...alone });
 });
 export const step = z.string().regex(/^[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)?$/u, 'use STAGE or PART.STAGE');
+/** The same with the ID of other work in front, whose step a layer is built on. */
+export const anyStep = z
+  .string()
+  .regex(
+    /^(?:[^/]+\/)?[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)?$/u,
+    'use STAGE or PART.STAGE, or ID/STAGE for a step of other work',
+  )
+  .refine((one) => !one.includes('/') || ID.test(one.split('/')[0] ?? ''), 'not a valid ID');
 export const anything = z.record(z.string(), z.json());
 const value = z.union([z.string(), z.number()]);
 const values = z.record(word, value);

@@ -36,6 +36,11 @@ export const stepId = z
   .string()
   .regex(/^[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)?$/u, 'use STAGE or PART.STAGE')
   .brand<'Step'>();
+/** One that another step is built on. In a layer that can be a step of the work below, which is ID/STAGE or ID/PART.STAGE. */
+export const earlierStepId = z
+  .string()
+  .regex(/^(?:[a-z0-9]+\/)?[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)?$/u, 'use STAGE, PART.STAGE or ID/STAGE')
+  .brand<'Step'>();
 /** The workflow progress of a step. Never the status of a record. */
 export const workflowId = closed<'Workflow progress'>();
 export const validationId = z.string().brand<'Validation'>();

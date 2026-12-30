@@ -129,6 +129,9 @@ export class Media {
     }
   }
 
+  /** What is known of a file that belongs to another record. It is no reason to take in anything when that changes. */
+  known = (place: string): Found | undefined => (this.#now.get(place) ?? this.#before(place))?.found;
+
   /** Looks into files that are only shown. One that nobody can open right now is no reason to refuse anything. */
   know(places: readonly string[]): void {
     for (const place of places)

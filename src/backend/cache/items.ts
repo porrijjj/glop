@@ -5,6 +5,7 @@
 import type { Database, Fact } from './database.ts';
 import type { Found } from '#backend/rules/disk.ts';
 import { inSql, type Kind, WORK } from './item.ts';
+import { othersKept } from './others.ts';
 import { fileAt, RECORD_COLUMNS, recordFrom, type RecordRow, type StoredRecord } from './stored.ts';
 
 /** More than any answer needs. */
@@ -20,6 +21,7 @@ export class Items {
 
   constructor(db: Database) {
     this.#db = db;
+    this.others = othersKept(db, this.look);
   }
 
   fetch(items: Iterable<number>): void {
@@ -48,6 +50,9 @@ export class Items {
 
   /** What is in a file that one of them lists. None when it isn't there. */
   look = (place: string): Found | undefined => fileAt(this.#db, place)?.found;
+
+  /** Every other record that one goes by. */
+  readonly others: ReturnType<typeof othersKept>;
 
   /** One that a list has, by its number. */
   record(item: number): StoredRecord {

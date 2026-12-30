@@ -23,10 +23,15 @@ export function* takingAll(around: Around, known: ReadonlyMap<string, Mark>, fil
   const isOtherShut = note(db, 'shut') !== shut;
   if (!isNew && !isOtherShut && texts.changed.size === 0 && ![...before.values()].some(isOld)) return versionOf(db);
 
-  const { records, shared, problems, notices: ofSetup } = making(around, { texts, media, before });
+  const {
+    records,
+    shared,
+    problems,
+    notices: ofSetup,
+  } = making(around, { texts, media, outlined: outline(texts), before });
   const isOther = note(db, 'shared') !== shared;
   if (isOther) records.users();
-  const wrong = yield* records.take(outline(texts), shared);
+  const wrong = yield* records.take(shared);
   const between = JSON.stringify(wrong);
   const notices = JSON.stringify([...told(problems), ...ofSetup, ...wrong]);
   const isOtherNotice = note(db, 'notices') !== notices;

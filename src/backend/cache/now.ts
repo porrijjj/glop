@@ -30,6 +30,8 @@ export interface Now {
   readonly items: Items;
   /** What is in a file that a record lists. None when it isn't there. */
   readonly look: Items['look'];
+  /** Every other record that one goes by. */
+  readonly others: Items['others'];
   /** The small ones of files, which the page draws. */
   readonly previews: Pictures;
   /** Those that websites have for links. */
@@ -73,6 +75,7 @@ export function nowOf(version: string, columns: Columns, installed: Installed, {
     lists: new Lists(all),
     items,
     look: items.look,
+    others: items.others,
     notices,
     shutNotices: shutNotices(db),
     shut: shutIn(db),

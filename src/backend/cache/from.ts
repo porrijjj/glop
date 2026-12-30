@@ -1,6 +1,7 @@
 import { entriesFor } from '#backend/files/entries.ts';
 import type { FileType } from '#backend/files/file-type.ts';
 import type { Brought } from '#backend/files/for-page.ts';
+import type { Reads } from './made/standing.ts';
 import type { Media } from './media.ts';
 import type { Setup } from './setup.ts';
 import type { Texts } from './texts.ts';
@@ -18,6 +19,7 @@ export interface From {
   /** The types of files that the project has. */
   readonly types: readonly FileType[];
   readonly setup: Setup;
+  readonly others: Reads['others'];
 }
 
 /** The types of files of a project. */

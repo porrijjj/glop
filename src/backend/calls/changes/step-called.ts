@@ -1,6 +1,7 @@
 /** Finds the step of a record that somebody goes on with, by the stage and the part they name. */
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
+import { keyBelow, nameBelow } from '#backend/rules/builds-on.ts';
 import { toUse } from '#backend/rules/lists.ts';
 import { keyOf } from '#backend/rules/plan.ts';
 import type { Step } from '#backend/rules/shapes.ts';
@@ -64,7 +65,12 @@ type Doing = keyof typeof CANT;
 /** What a step waits for, in a sentence. */
 export function waitingFor(own: StagedHere, step: Step, others: readonly string[]): string {
   const steps = planned(own);
-  const names = others.flatMap((one) => steps.get(one) ?? []).map((one) => titleOf(own, one));
+  const { builds_on: on } = own.work;
+  const names = others.flatMap((one) => {
+    if (on && one === keyBelow(on)) return nameBelow(on);
+    const other = steps.get(one);
+    return other ? titleOf(own, other) : [];
+  });
   return `${titleOf(own, step)} is waiting for ${names.join('; ')}`;
 }
 

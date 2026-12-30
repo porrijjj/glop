@@ -2,10 +2,10 @@
 import { goneFrom, placeIn } from '#backend/cache/made/on-disk.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Validation } from '#backend/rules/shapes.ts';
-import { lookedAtBelow } from '#backend/rules/stands-on.ts';
 import type { StepWorkflow } from '#backend/rules/step.ts';
 import { looksAtStep, validationsFor } from '#backend/rules/validations.ts';
 import type { StepHere } from './step-called.ts';
+import { stepsBelow, whyNotYet } from './steps-below.ts';
 
 const SHORT = 8;
 
@@ -22,26 +22,25 @@ export function refuseOther({ title }: StepHere, { revision }: StepWorkflow, loo
     );
 }
 
-/** Those of the files that validations look at in earlier steps and that are gone, by their names in the project. */
-export function goneBelow(
-  { work, saved: { folder = '' }, look }: StepHere,
-  { given }: StepWorkflow,
-  validations: readonly Validation[],
-): string[] {
-  if (looksAtStep(validations)) return [];
-  return lookedAtBelow(work, given)
-    .flatMap((one) => goneFrom(one, { has: (path) => look(placeIn(folder, path)) !== undefined }))
-    .map((path) => placeIn(folder, path));
+/** Why nobody can say anything about the earlier files that these validations look at, such as that one is gone. Empty when everybody can. */
+export function whyUnseen(own: StepHere, found: StepWorkflow, validations: readonly Validation[]): string {
+  if (looksAtStep(validations)) return '';
+  const gone = stepsBelow(own, found).flatMap(({ step, folder = '' }) =>
+    goneFrom(step, { has: (path) => own.look(placeIn(folder, path)) !== undefined }).map((path) =>
+      placeIn(folder, path),
+    ),
+  );
+  return whyNotYet(own, found) ?? missing(gone);
 }
 
 /** Refuses a result about earlier files that aren't there. */
 export function refuseGone(own: StepHere, found: StepWorkflow, validation: string): void {
   const all = validationsFor(own.type, own.work, own.step).filter(({ id }) => id === validation);
-  const gone = goneBelow(own, found, all);
-  if (gone.length > 0) throw new Refused(missing(gone));
+  const why = whyUnseen(own, found, all);
+  if (why !== '') throw new Refused(why);
 }
 
-export const missing = (files: readonly string[]): string => files.map((path) => `Missing file ${path}`).join('\n');
+const missing = (files: readonly string[]): string => files.map((path) => `Missing file ${path}`).join('\n');
 
 /** Refuses to say anything about files that aren't there. */
 export function refuseEmpty(own: StepHere): void {

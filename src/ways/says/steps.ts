@@ -32,6 +32,7 @@ const namesOf = (ids: readonly string[], { workflow, words }: Known) =>
     .map((id) => {
       const step = workflow.steps.find((one) => one.id === id);
       if (step) return nameOf(step, workflow, words);
+      if (id === workflow.buildsOn?.step) return workflow.buildsOn.name;
       return id.includes('.') ? 'a removed part' : 'a removed stage';
     })
     .join('; ');
@@ -272,7 +273,7 @@ export const stepLines = (id: string, step: Step, workflow: Workflow, words: Wor
 /** `asked` is the only step that somebody wants to know about, if there is one. */
 export function workflowBlocks(about: About, asked: string | undefined): string[][] {
   const { id, workflow, words } = about;
-  const { canceled, steps } = workflow;
+  const { canceled, steps, buildsOn } = workflow;
   if (canceled && asked === undefined) {
     const { who, at, why } = canceled;
     return [[`Canceled by ${words.who(who)}, ${dayOf(at)}: ${why}`, `Resume with: glopper resume ${id}`]];
@@ -285,7 +286,9 @@ export function workflowBlocks(about: About, asked: string | undefined): string[
     ),
   ).map(([name, all = []]) => `${name}: ${all.map((step) => nameOf(step, workflow, words)).join('; ')}`);
   const lines = shown.flatMap((step) => (asked === undefined ? openStep(step, about) : wholeStep(step, about)));
+  const below = buildsOn ? [`Built on ${buildsOn.name}: glopper show ${buildsOn.record}`] : [];
   return [
+    below,
     [...lines, ...others],
     stepsBefore(shown, about),
     toChoose(id, workflow, words),

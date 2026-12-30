@@ -34,7 +34,7 @@ export const taskNamed = (name: string): formats.Task => ({
   files: [],
   properties: { cost: null, due: null, epic: null, 'requested-by': ANN, branch: null, 'pull-request': null },
 });
-const assetNamed = (name: string): formats.StagedWork => ({
+export const assetNamed = (name: string): formats.StagedWork => ({
   type: 'asset',
   subtype: 'cakes/cake',
   name,

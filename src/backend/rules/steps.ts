@@ -1,5 +1,6 @@
 /** Where the steps of a record stand. */
 import { askedProblems } from './asked.ts';
+import { layerProblems } from './builds-on.ts';
 import { stagedProblems } from './check.ts';
 import { fingerprintOf } from './fingerprint.ts';
 import { refuse } from './invalid.ts';
@@ -27,7 +28,7 @@ export function workflowOf(
   team: readonly User[],
   earlier: ReadonlySet<string> = new Set(),
 ): ReadonlyMap<string, StepWorkflow> {
-  refuse(askedProblems(type, work));
+  refuse([...askedProblems(type, work), ...layerProblems(type, work)]);
   const plan = planOf(type, work, contentProblems(type, work));
   const found = standingIn({ type, work, plan, team });
   refuse(stagedProblems(type, work, found, earlier));

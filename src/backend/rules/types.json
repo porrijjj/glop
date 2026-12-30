@@ -35,7 +35,7 @@
     {"id": "in review", "name": "In review", "tone": "blue", "weak": true, "status": "in review"},
     {"id": "in progress", "name": "In progress", "tone": "blue", "status": "in progress"},
     {"id": "to do", "name": "To do", "tone": "plain", "status": "to do"},
-    {"id": "waiting", "name": "Waiting", "tone": "plain", "weak": true},
+    {"id": "waiting", "name": "Waiting", "tone": "plain", "weak": true, "status": "to do"},
     {"id": "done", "name": "Done", "tone": "green", "status": "done"}
   ],
   "properties": [

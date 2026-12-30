@@ -14,7 +14,7 @@ export type { ExtensionHere };
 
 /** Gives where it would then stand. `fresh` are files that this change lists for the first time, so nobody has looked at them yet. */
 export function checkStaged(
-  { look: lookAt, setup }: Now,
+  { look: lookAt, others, setup }: Now,
   here: ExtensionHere,
   after: SavedStaged,
   before?: SavedStaged,
@@ -24,7 +24,7 @@ export function checkStaged(
     fresh.map(({ path, sha256 }) => [placeIn(after.folder ?? '', path), { sha256, lineEndings: [] }]),
   );
   const look = (file: string) => known.get(file) ?? lookAt(file);
-  const standsAs = (saved: SavedStaged) => standingOf(saved, { ...here, setup }, { look });
+  const standsAs = (saved: SavedStaged) => standingOf(saved, { ...here, setup }, { look, others });
   const wrongBefore = before ? standsAs(before).problems.map(onPage) : [];
   const stands = standsAs(after);
   const wrong = stands.problems.filter((problem) => !wrongBefore.includes(onPage(problem)));
