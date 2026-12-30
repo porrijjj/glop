@@ -302,6 +302,11 @@ Var heldApp
           ${endIf}
         ${endIf}
         ; The app comes first, or somebody could open one that can't start what runs behind it
+        !ifndef BUILD_UNINSTALLER
+          ${if} ${isUpdated}
+            Call holdOnceClosed ; the small window has gone when somebody opened Glopper meanwhile
+          ${endIf}
+        !endif
         !insertmacro hold $heldApp "${APP_EXECUTABLE_FILENAME}"
         ${if} $R0 != -1
           !insertmacro hold $heldCommand "bin\glopper.exe"
