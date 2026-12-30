@@ -96,6 +96,16 @@ test('an agent gets the guides it works by after its instructions, each once, an
   expect(await as('Ann', 'guide')).toMatch(/^Start here\.[^]*cakes\/bake`/u);
   expect(await as('Baker', 'guide', 'judge cakes')).toMatch(/^You are Baker[^]*Be quick\.\n\n---\n\nBake it\./u);
 
+  put(guides, 'making.md', 'Attach it.');
+  const made = { ...BAKE, with: ['making'] };
+  const both = [made, { ...made, id: 'judge', name: 'Judge cakes' }];
+  put(folder, 'extension.json', JSON.stringify({ ...EXTENSION, guides: both }));
+  expect(await as('Baker', 'guide', 'judge cakes')).toMatch(/Be quick\.\n\n---\n\nAttach it\.\n\n---\n\nBake it\./u);
+  await as('Ann', 'set', 'Baker', '--guides', 'Bake cakes', '--guides', 'Judge cakes');
+  const all = await as('Baker', 'guide');
+  expect(all).toMatch(/Attach it\.[^]*Your guide Bake cakes[^]*Your guide Judge cakes/u);
+  expect(all.match(/Attach it\./gu)).toHaveLength(1);
+
   put(folder, 'extension.json', JSON.stringify({ ...EXTENSION, guides: [{ ...BAKE, id: 'oven' }] }));
   expect(await as('Baker', 'guide')).toMatch(/Notice: [^\n]*cakes\/bake[^]*Start here\.[^]*cakes\/oven/u);
   expect(await as('Ann', 'show', 'Baker')).toMatch(/Problem: Guides on Baker references missing guide cakes\/bake/u);

@@ -40,7 +40,7 @@ An agent user is mostly the guides for a role (Reviewer, Writer), not a model, h
 
 - Give the request in the requester's own words, without your opinion or expected result.
 - Say what not to open (other agents' threads, notes, or earlier attempts).
-- Say which folders are off limits and what must not change on this computer.
+- Say which folders are off limits and what must not happen on this computer.
 - Tell a reviewer what is already settled, and that they did not make the work.
 
 ## Next guides

@@ -7,8 +7,10 @@ import { placeOfExtension } from './folders.ts';
 import { path, text, word } from './pieces.ts';
 import { HOME } from './places.ts';
 
+/** Those about a job that every type of work with stages has. */
+const JOBS = ['making', 'reviewing'] as const;
 /** Those that Glopper brings, which people read by these names. */
-export const GLOPPERS: ReadonlySet<string> = new Set(['start', 'making', 'reviewing', 'extending']);
+export const GLOPPERS: ReadonlySet<string> = new Set(['start', ...JOBS, 'extending']);
 
 export const guide = z.strictObject({
   id: word,
@@ -17,6 +19,11 @@ export const guide = z.strictObject({
   about: text.max(1000, 'use at most 1000 characters'),
   /** Where its text is. It can lead to other files beside it. */
   file: path.regex(/\.md$/iu, 'use a Markdown file (.md)'),
+  /** The guides of Glopper that it goes on from. Whoever reads it gets those first. */
+  with: z
+    .array(z.enum(JOBS, `use ${JOBS.join(' or ')}`))
+    .min(1, 'cannot be empty')
+    .exactOptional(),
 });
 
 type Said = z.output<typeof guide>;

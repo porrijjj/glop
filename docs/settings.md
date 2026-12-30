@@ -100,6 +100,7 @@ A guide explains how to do one type of work well. Write it in Markdown in `glopp
 ```
 
 - `about` says when to read it, so an agent can choose between several.
+- Add `"with"` (`["making"]`, `["reviewing"]`, or `["making", "reviewing"]`) to a guide about work with stages so whoever opens it gets Glopper's built-in guide first.
 - Run `glopper guide bread` to read it. `glopper guide` lists it for every agent in the project.
 - To give it to an agent on the team, run `glopper set NAME --guides bread`. That agent then gets its full text from `glopper guide`, after its own instructions.
 - Its ID cannot match a built-in guide: `start`, `making`, `reviewing`, or `extending`.
