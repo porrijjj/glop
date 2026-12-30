@@ -15,11 +15,15 @@ interface Adding {
   readonly fresh: Parameters<typeof checkStaged>[4];
 }
 
-/** The same with all stages of the record, when this finishes it. Only `after` it can anybody say so. */
+/** The same with all stages of the record and what its other steps have, when this finishes it. Only `after` it can anybody say so. */
 function withStages(event: StagedEvent, own: StepHere, { now: after }: Standing): StagedEvent {
   if (event.what !== 'moved' || event.to !== 'done' || !after) return event;
   const stages = [...new Set([...countedStages(own.type, own.work, own.stands), own.step.stage])];
-  return areDone(stages, after.steps) ? { ...event, stages } : event;
+  if (!areDone(stages, after.steps)) return event;
+  const said = new Set([own.key, ...Object.keys(event.given?.earlier ?? {})]);
+  const prints = after.steps.get(own.key)?.prints ?? new Map<string, string>();
+  const others = Object.fromEntries([...prints].filter(([key]) => after.steps.has(key) && !said.has(key)));
+  return { ...event, stages, ...(Object.keys(others).length > 0 && { others }) };
 }
 
 /** Gives where the record then stands. */

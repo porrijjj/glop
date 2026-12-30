@@ -257,7 +257,7 @@ export interface StagedWork extends Named, ComesFrom {
   readonly canceled?: { readonly who: Who; readonly at: string; readonly why: string };
   readonly parts?: readonly (Named & { readonly parent?: string })[];
   readonly steps: readonly Step[];
-  /** Its stages when the last step that was done finished it, and the files that one was about. None when it didn't. */
+  /** Its stages when the last step that was done finished it, and the files that all of them had. None when it didn't. */
   readonly had?: { readonly stages: Ids; readonly files: Readonly<Record<string, string>> };
   readonly data?: Data;
 }

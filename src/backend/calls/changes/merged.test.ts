@@ -101,3 +101,35 @@ test('whoever sets Done without knowing that somebody asked for changes finishes
   await merged.review('smooth');
   expect(await merged.progress()).toContain('smooth: done');
 });
+
+test('whoever finishes a record with an earlier step says which files the later ones had', async () => {
+  const { root, other, merge } = await twoBranches();
+  await on(root).review('smooth');
+  copyFolder('', root, other);
+  const newer = on(other, NEWER);
+  await newer.asking.move({ name: 'Fox', stage: 'sketch', status: 'in review', by: 'ann' });
+  await newer.review('sketch');
+  await newer.send('smooth', 'Second');
+  await newer.review('smooth');
+  const older = on(root);
+  await older.asking.move({ name: 'Fox', stage: 'sketch', status: 'in review', by: 'ann' });
+  await older.review('sketch');
+  expect((await older.progress())[0]).toBe('done');
+  merge();
+  const done = ['shape: done', 'sketch: done', 'smooth: done'];
+  expect(await on(root, NEWER).progress()).toEqual(['in progress', done[0], 'ship: to do', ...done.slice(1)]);
+});
+
+test('whoever sets Done twice without knowing that somebody asked for changes finishes nothing', async () => {
+  const { root, other, merge } = await twoBranches();
+  const own = on(other);
+  await on(root).review('smooth', 'needs changes');
+  await own.review('smooth');
+  await own.send('sketch', 'Second');
+  for (const stage of ['sketch', 'shape', 'smooth']) await own.review(stage);
+  expect((await own.progress())[0]).toBe('done');
+  merge();
+  expect(await on(root).progress()).toContain('smooth: in review');
+  await on(root).review('smooth');
+  expect(await on(root).progress()).toContain('smooth: done');
+});
