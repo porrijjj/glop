@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
+import { shut } from '#backend/files/sample-shut.ts';
 import { ANN, addProject, newProject, put, remove } from '#backend/files/sample.ts';
 import { lookAtOnce, textsIn } from '#backend/storage/disk/at-once.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
@@ -103,6 +104,24 @@ test('whoever comes back has the name that others gave them in a project meanwhi
   const file = String(teamOf(folders.bakery).find((place) => place.includes(ANN)));
   put(folders.bakery, file, textsIn(folders.bakery).text(file).replace('"Ann"', '"Ann Miller"'));
   expect((await bakery.you({ as: 'ann miller' })).you).toMatchObject({ id: ANN, name: 'Ann Miller' });
+});
+
+test('a project that nobody can open hides no other, and nobody is said to be on no team because of it', async () => {
+  const { bakery, folders } = its;
+  const ann = String(teamOf(folders.bakery)[0]);
+  put(folders.cafe, ann, textsIn(folders.bakery).text(ann));
+  const open = ['glopper/project.json', 'glopper/team', 'glopper'].map((place) => shut(folders.cafe, place));
+  try {
+    const { projects } = await bakery.projects();
+    expect(projects.map(({ id, state }) => [id, state])).toEqual([
+      ['bakery', 'reading'],
+      ['cafe', 'closed'],
+    ]);
+    expect((await bakery.people()).people.map(({ name }) => name)).toEqual(['Ann']);
+    await expect(bakery.you({ as: 'Zoe' })).rejects.toThrow('could not be opened');
+  } finally {
+    for (const one of open.toReversed()) one();
+  }
 });
 
 test('with a new name you are still the one a project knows by another name', async () => {

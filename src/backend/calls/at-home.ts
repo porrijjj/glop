@@ -1,6 +1,6 @@
 /** What a way in needs to know of this computer before it opens a project. */
 export { know, knownOn } from '#backend/files/known.ts';
-export { isProject } from '#backend/files/around.ts';
+export { foundIn, isProject } from '#backend/files/around.ts';
 export { type Serving, servedOn, servingElsewhere, servingOn } from '#backend/files/serving.ts';
 export { themeOn } from '#backend/files/settings.ts';
 export { spawn } from '#backend/files/starting.ts';

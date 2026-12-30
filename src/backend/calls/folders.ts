@@ -1,6 +1,6 @@
 /** Which projects there are on this computer, and where. */
 import { know, knownOn, listedOn } from '#backend/files/known.ts';
-import { isProject } from '#backend/files/around.ts';
+import { type Found, foundIn, isProject } from '#backend/files/around.ts';
 import { realPath } from '#backend/files/real-path.ts';
 import { toUse } from '#backend/rules/lists.ts';
 import { aboutOf } from '#backend/storage/single.ts';
@@ -13,7 +13,7 @@ export interface Folder {
 }
 interface Told extends Folder {
   readonly name: string;
-  readonly isMissing: boolean;
+  readonly found: Found;
 }
 
 export class Folders {
@@ -87,7 +87,7 @@ export class Folders {
     Promise.all(
       Array.from(this.#all, async ([id, folder]) => {
         const { name = id } = await aboutOf(folder);
-        return { id, folder, name, isMissing: !isProject(folder) };
+        return { id, folder, name, found: foundIn(folder) };
       }),
     );
 

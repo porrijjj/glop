@@ -2,11 +2,21 @@ import { statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { inMainCopy, outsideSubmodules } from './git.ts';
 import { PROJECT } from './places.ts';
+import { asked } from './shut.ts';
 import { wordedAt } from './write.ts';
 
 /** Whether a folder of this computer has a project in it. */
 export const isProject = (folder: string): boolean =>
   wordedAt(folder, () => statSync(join(folder, PROJECT), { throwIfNoEntry: false })) !== undefined;
+
+export type Found = 'there' | 'missing' | 'closed';
+
+/** The same for a list of projects, where one that nobody can open right now must not hide the others. */
+export function foundIn(folder: string): Found {
+  const found = asked(() => statSync(join(folder, PROJECT)));
+  if (typeof found === 'string') return 'closed';
+  return found ? 'there' : 'missing';
+}
 
 /** The folder of the project that somebody is in, in whatever checkout that is. */
 function nearest(folder: string): string | undefined {

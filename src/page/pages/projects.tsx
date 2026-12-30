@@ -11,6 +11,12 @@ export const NO_PROJECTS = 'No projects yet.';
 const NEW = 'New project';
 const OPEN = 'Open project';
 
+/** Why nobody can go to one. */
+const WHY_NOT: { readonly [State in ReturnType<typeof useProjects>[number]['state']]?: string } = {
+  missing: 'Folder not found',
+  closed: 'Can’t open folder',
+};
+
 interface Props {
   /** The one that is open, and where its row leads. */
   open?: { id: string; href: string } | undefined;
@@ -24,15 +30,15 @@ export function ProjectMenu({ open }: Props) {
     <div className="max-w-glance">
       {projects.length === 0 && <p className="px-2 py-1 text-soft">{NO_PROJECTS}</p>}
       {projects.map(({ id, name, folder, state }) => {
-        const isMissing = state === 'missing';
-        const under = [...(isMissing ? ['Folder not found'] : []), ...(isTwice(name) ? [folder] : [])];
+        const why = WHY_NOT[state];
+        const under = [...(why === undefined ? [] : [why]), ...(isTwice(name) ? [folder] : [])];
         const isOpen = id === open?.id;
         return (
           <PlaceRow
             key={id}
             name={name}
             under={under.length > 0 ? under.join(': ') : undefined}
-            href={isMissing ? undefined : isOpen ? open.href : addressOf(id)}
+            href={why === undefined ? (isOpen ? open.href : addressOf(id)) : undefined}
             isOpen={isOpen}
             onGo={isOpen ? undefined : () => pick(id)}
           />
