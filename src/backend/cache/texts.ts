@@ -1,34 +1,14 @@
 /** The saved files of a project, each only read when it changed. */
-import { tooEarly } from '#backend/files/clock.ts';
 import { whyOther } from '#backend/files/edition.ts';
-import type { Files, Look, Mark } from '#backend/files/look.ts';
+import { type Files, type Look, type Mark, NEVER_CHANGES } from '#backend/files/look.ts';
 import * as places from '#backend/files/places.ts';
 import { type Problem, unread } from '#backend/files/problems.ts';
+import { markOfEvent } from './correcting.ts';
 import type { Database, Steps } from './database.ts';
 import type { Fetched } from './fetched.ts';
 import { isSame } from './media.ts';
 import { NotFetched } from './not-fetched.ts';
 import { Refused } from './refused.ts';
-
-/** What tells whether an event with a problem was corrected. One from the future is another one once its time has come. */
-function markOfEvent(place: string, { size, changed }: Mark): Mark {
-  const at = places.eventNamed(place)?.at;
-  return { size: at && tooEarly(at) !== undefined ? 0 : size, changed };
-}
-
-interface Known {
-  readonly before: Mark | undefined;
-  /** What a storage says of it now. */
-  readonly mark: Mark | undefined;
-  readonly fetched: Fetched;
-}
-
-/** The mark that counts. An event that had a problem, or that somebody corrected, has its real one, so that everybody sees it change. */
-export function realOf(place: string, { before, mark, fetched }: Known): Mark | undefined {
-  if (!mark || !before || !places.isEvent(place) || isSame(before, mark)) return mark;
-  const real = fetched.mark(place);
-  return real ? markOfEvent(place, real) : mark;
-}
 
 type Marks = ReadonlyMap<string, Mark>;
 
@@ -53,6 +33,8 @@ export class Texts implements Files {
   readonly #fetched: Fetched;
   readonly #read = new Set<string>();
   readonly #failed = new Set<string>();
+  /** Events with a problem whose real marks nobody has asked for. */
+  readonly #unasked = new Set<string>();
 
   /** `before` are the files there were, and `files` those there are now, of all that somebody wants to know about. */
   constructor(db: Database, before: Marks, { files, shut }: Look, fetched: Fetched) {
@@ -82,7 +64,7 @@ export class Texts implements Files {
       place,
     );
     if (typeof kept?.[0] === 'string' && isSame(mark, { size: kept[1], changed: kept[2] })) return kept[0];
-    throw new NotFetched(place);
+    throw new NotFetched([place]);
   };
 
   /** The code for why there is no such file, as a system says it. */
@@ -96,7 +78,16 @@ export class Texts implements Files {
 
   /** Remembers what is in a file, so that nobody reads it again before it changes. */
   #keep(place: string, { size, changed }: Mark, text: string): string {
-    this.#db.run('insert or replace into texts values (?, ?, ?, ?)', place, size, changed, text);
+    const real = this.#fetched.mark(place); // from right before it was read, and only events have one
+    this.#db.run(
+      'insert or replace into texts values (?, ?, ?, ?, ?, ?)',
+      place,
+      size,
+      changed,
+      real?.size ?? null,
+      real?.changed ?? null,
+      text,
+    );
     this.#read.add(place);
     return text;
   }
@@ -104,9 +95,14 @@ export class Texts implements Files {
   /** From now on an event with a problem has its real mark, since somebody can correct it, or Git finish it. */
   doubt(problems: readonly Problem[]): void {
     for (const { place } of problems) {
-      if (!places.isEvent(place) || !this.places.has(place) || this.#failed.has(place)) continue;
+      const before = this.places.get(place);
+      if (!places.isEvent(place) || !before || this.#failed.has(place)) continue;
       const real = this.#fetched.mark(place);
-      if (real === undefined) throw new NotFetched(place);
+      if (real === undefined) {
+        // One that had a problem before has it already. All others are asked for together, since everything begins again then
+        if (isSame(before, NEVER_CHANGES) || before.size < 0) this.#unasked.add(place);
+        continue;
+      }
       if (real === null) {
         this.#failed.add(place); // it is gone just now
         this.#db.run('delete from texts where place = ?', place);
@@ -137,12 +133,13 @@ export class Texts implements Files {
 
   /** Remembers which files there were, also those that nobody read. */
   *save(): Steps<void> {
+    if (this.#unasked.size > 0) throw new NotFetched([...this.#unasked]);
     for (const place of this.changed) {
       yield;
       const mark = this.places.get(place);
       if (!mark) this.#db.run('delete from texts where place = ?', place);
       else if (!this.#read.has(place) && !this.#failed.has(place))
-        this.#db.run('insert or replace into texts values (?, ?, ?, null)', place, mark.size, mark.changed);
+        this.#db.run('insert or replace into texts values (?, ?, ?, null, null, null)', place, mark.size, mark.changed);
     }
   }
 }

@@ -51,7 +51,7 @@ export async function onceRead<Of>(
       return await how.change(steps);
     } catch (error) {
       if (!(error instanceof NotFetched)) throw error;
-      await fetched.read([error.place]);
+      await fetched.read(error.places);
       await fetched.read(await how.ask(() => neverRead(db)));
       await fetched.read(needed); // some can be forgotten by now
     }

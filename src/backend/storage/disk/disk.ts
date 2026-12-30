@@ -4,11 +4,13 @@ import { join } from 'node:path';
 import { fewAtATime } from '#backend/files/few.ts';
 import type { Mark, Portion } from '#backend/files/look.ts';
 import type { Names } from '#backend/files/names.ts';
-import { codeOf } from '#backend/files/shut.ts';
+import { codeOf, isGone } from '#backend/files/shut.ts';
 import type { Listener, Listening, NotRead, Now, Storage } from '#backend/storage/storage.ts';
 import { Messages } from './messages.ts';
 import { leftAt, nowAt } from './some.ts';
 import { markOf, walking } from './walk.ts';
+
+const notRead = (error: unknown): NotRead => ({ code: codeOf(error) });
 
 export class Disk implements Storage {
   readonly #root: string;
@@ -28,11 +30,11 @@ export class Disk implements Storage {
     return marks;
   }
 
-  async inside(folders: readonly string[]): Promise<ReadonlyMap<string, readonly string[]>> {
-    const inside = new Map<string, readonly string[]>();
+  async inside(folders: readonly string[]): Promise<ReadonlyMap<string, readonly string[] | NotRead>> {
+    const inside = new Map<string, readonly string[] | NotRead>();
     await fewAtATime(folders, async (folder) => {
-      const names = await promises.readdir(join(this.#root, folder)).catch(() => null);
-      if (names) inside.set(folder, names);
+      const names = await promises.readdir(join(this.#root, folder)).catch(notRead);
+      if (!('code' in names && isGone(names))) inside.set(folder, names);
     });
     return inside;
   }
@@ -42,10 +44,7 @@ export class Disk implements Storage {
   async texts(places: readonly string[]): Promise<ReadonlyMap<string, string | NotRead>> {
     const texts = new Map<string, string | NotRead>();
     await fewAtATime(places, async (place) => {
-      texts.set(
-        place,
-        await promises.readFile(join(this.#root, place), 'utf8').catch((error) => ({ code: codeOf(error) })),
-      );
+      texts.set(place, await promises.readFile(join(this.#root, place), 'utf8').catch(notRead));
     });
     return texts;
   }

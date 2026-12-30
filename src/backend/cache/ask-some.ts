@@ -1,13 +1,12 @@
 /** Asks a storage about a few places, and says what of it counts once somebody takes it in. */
 import type { Mark } from '#backend/files/look.ts';
-import type { Differences, Names } from '#backend/files/names.ts';
+import type { Names } from '#backend/files/names.ts';
 import { isEvent } from '#backend/files/places.ts';
 import { compare } from './correcting.ts';
 import type { Database } from './database.ts';
 import { Fetched } from './fetched.ts';
 import type { How, Taking } from './how.ts';
 import { foldersIn, foundAt, isStill, keptAt, unreadIn, withFolders } from './named-places.ts';
-import { realOf } from './texts.ts';
 
 /** A few places, with all that somebody asked about them. */
 export interface Asked {
@@ -44,10 +43,6 @@ export async function asked(
   await fetched.read(needed);
   return fetched.gone.length > 0 ? { late: fetched.gone } : { names, before, found, fetched, needed };
 }
-
-/** What there is now at these places, with the real mark of each event that was known by one. */
-export const withReal = ({ before, found, fetched }: Asked): Differences =>
-  new Map(Array.from(found, ([place, mark]) => [place, realOf(place, { before: before.get(place), mark, fetched })]));
 
 /** Whether nobody took in anything newer at these places since somebody asked. */
 export const isStillSo = (db: Database, { names, before }: Asked): boolean => isStill(before, keptAt(db, names));

@@ -48,8 +48,9 @@ const filesOf = (list: string[]): string[] =>
     return files;
   });
 
-/** All of both in a folder, and what only tests use there. */
+/** All of both in a folder, the storage itself, and what only tests use there. */
 export const diskUsers = (folder: string): string[] => [
+  ...(folder === 'src/backend/storage' ? [`${folder}/disk/**`] : []),
   ...filesOf([...ALWAYS_HERE, ...NOT_MOVED]).filter((file) => file.startsWith(`${folder}/`)),
   `${folder}/**/{sample*,merge.{asked,rows}}.ts`,
 ];
@@ -62,4 +63,4 @@ export const DISK = ['node:fs', 'node:fs/promises'].map((name) => ({
 }));
 
 /** Which folders that is about. The page and the app have rules of their own. */
-export const isStored = (folder: string) => /^src\/(?:backend|ways)/u.test(folder) && folder !== 'src/backend/storage';
+export const isStored = (folder: string) => /^src\/(?:backend|ways)/u.test(folder);

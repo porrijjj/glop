@@ -1,10 +1,10 @@
-/** Nothing was taken in, because somebody has to read this file first. */
+/** Nothing was taken in, because somebody has to read these files first. */
 export class NotFetched extends Error {
   override name = 'NotFetched';
-  readonly place: string;
+  readonly places: readonly string[];
 
-  constructor(place: string) {
-    super(`${place} has to be read first`);
-    this.place = place;
+  constructor(places: readonly string[]) {
+    super(`${places.join(' and ')} have to be read first`);
+    this.places = places;
   }
 }
