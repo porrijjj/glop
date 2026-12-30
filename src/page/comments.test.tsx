@@ -90,7 +90,7 @@ test('what was saved is in no box any more when nobody heard of it, and what was
   await back();
   const third = open(calls);
   await soon(() => expect(new Set(says(one, other, third))).toEqual(new Set(['Hang it higher. And turn it.'])));
-  expect([...saved.values()]).toEqual(['Hang it higher.']);
+  await soon(() => expect([...saved.values()]).toEqual(['Hang it higher.']));
 });
 
 test('of different words that two windows wrote while Glopper was away, only those that were not sent are left', async () => {
