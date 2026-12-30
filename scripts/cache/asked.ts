@@ -5,11 +5,11 @@ import { own } from '#scripts/own.ts';
 import { installedOf, open } from './open.ts';
 
 /** Asks about everything in the project, which has something of every kind. */
-export async function askedAbout(name: string) {
-  const folder = open(name);
-  const installed = { ...finding(folder, own)(), ...installedOf(name) };
-  const here = new Here([{ id: name, folder }], () => installed, folder);
-  const asking = new Asking(here, name);
+export async function askedAbout() {
+  const folder = open();
+  const installed = { ...finding(folder, own)(), ...installedOf() };
+  const here = new Here([{ id: 'project', folder }], () => installed, folder);
+  const asking = new Asking(here, 'project');
   const { wrong } = await asking.everything();
   here.close();
   const { answers, read } = asking;
