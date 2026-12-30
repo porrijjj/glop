@@ -70,25 +70,34 @@ function unusedIn(extension: Extension): string[] {
   return [`${extension.name} has no ${types}, so nothing can use ${joined(unused)}. Add ${add}`];
 }
 
+/** What nobody can work with its records before it is corrected, since they don't know what those have to be. */
 export function extensionProblems(extension: Extension): string[] {
-  const { types, stages, validations, tools, file_properties: files = [] } = extension;
+  const { types, stages, file_properties: files = [] } = extension;
   const ofTypes = [...duplicates(types, 'type'), ...types.flatMap(nameProblems)];
   const staged = withStages(types);
-  if (staged.length === 0) return [...ofTypes, ...unusedIn(extension)];
-  const rows = [...validations, ...tools];
+  if (staged.length === 0) return ofTypes;
   return [
     ...ofTypes,
     ...duplicates(stages, 'stage'),
-    ...duplicates(validations, 'validation'),
-    ...duplicates(tools, 'tool'),
     ...staged.flatMap((type) => typeProblems(extension, type)),
     ...stages.flatMap((stage) => stageProblems(extension, stage)),
-    ...rows.flatMap((row) => rowProblems(extension, row)),
     ...propertyProblems(files),
+    ...schemaProblems(extension),
+  ];
+}
+
+/** What is wrong with its validations and tools, and with everything that nothing uses. */
+export function rowsProblems(extension: Extension): string[] {
+  const { types, validations, tools, file_properties: files = [] } = extension;
+  if (withStages(types).length === 0) return unusedIn(extension);
+  const rows = [...validations, ...tools];
+  return [
+    ...duplicates(validations, 'validation'),
+    ...duplicates(tools, 'tool'),
+    ...rows.flatMap((row) => rowProblems(extension, row)),
     ...infoProblems(
       rows.flatMap(({ name, files: shown = [] }) => shown.map((file) => ({ place: name, file: asFile(file) }))),
       { kind: 'extension', definedBy: extension.name, properties: files },
     ),
-    ...schemaProblems(extension),
   ];
 }

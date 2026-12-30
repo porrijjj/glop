@@ -26,7 +26,7 @@ function bakeryWith(other: object) {
 
 test.each([
   [{ stages: [...EXTENSION.stages, { ...EXTENSION.stages[0], id: 'fry' }] }, 'Stage fry is not used by any type'],
-  [{ tools: [{ ...EXTENSION.tools[0], run: ['oven'] }] }, 'programs: unknown program oven'],
+  [{ stages: [{ ...EXTENSION.stages[0], requires: ['size'] }, EXTENSION.stages[1]] }, 'Stage bake: '],
 ])(
   'the assets of an extension with a mistake are shown, but nobody changes them before it is corrected: %j',
   async (other, wrong) => {

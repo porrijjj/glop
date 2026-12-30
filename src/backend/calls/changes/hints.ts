@@ -1,6 +1,6 @@
 /** What to do when a validation keeps somebody from setting Done. */
 import { idsOf } from '#backend/rules/lists.ts';
-import { deciding, lacksResult, outcomeOf, validationsFor } from '#backend/rules/validations.ts';
+import { deciding, lacksResult, outcomeOf, validationsFor, whyWrong } from '#backend/rules/validations.ts';
 import type { OwnSetter } from './reviewer.ts';
 import type { Setting } from './status-called.ts';
 import type { StepHere } from './step-called.ts';
@@ -14,7 +14,7 @@ export function hintsFor(own: StepHere, setting: Setting, { isOwnWork, mayReview
   const ofTools = validationsFor(type, work, step).filter(
     (one) => one.required && deciding(one, type.tools) !== undefined && !Object.hasOwn(overridden, one.id),
   );
-  const isToRun = ofTools.some((one) => lacksResult(one, step, found.results));
+  const isToRun = ofTools.some((one) => whyWrong(type, one) === undefined && lacksResult(one, step, found.results));
   const failed = ofTools.filter((one) => outcomeOf(one, found.results) === 'fail');
   const options = idsOf(failed).map((id) => `--override "${id}=REASON"`);
   return [

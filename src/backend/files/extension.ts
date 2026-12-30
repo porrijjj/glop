@@ -4,21 +4,13 @@
  */
 import { z } from 'zod';
 import { address } from '#calls/shapes/address.ts';
-import { extensionProblems, typesOf } from '#backend/rules/extension.ts';
+import { type ExtensionProblems, problemsIn } from './extension-problems.ts';
 import { broughtForWork, forWork, type ForWork } from './for-work.ts';
-import {
-  broughtForPage,
-  type ForPage,
-  forPage,
-  NOTHING_FOR_PAGE,
-  pageProblems,
-  strangeFileTypes,
-  strangeIcons,
-} from './for-page.ts';
+import { broughtForPage, type ForPage, forPage, NOTHING_FOR_PAGE, strangeIcons } from './for-page.ts';
 import { parsed, saved, Unreadable, withoutNumber } from './json.ts';
 import { hash, ownVersion, path, text, version, word } from './pieces.ts';
 import { Problems } from './problems.ts';
-import { command, OWN_FILE } from './run.ts';
+import { command } from './run.ts';
 import { isOlder, VERSION } from './version.ts';
 
 export const EXTENSION = 'extension.json';
@@ -51,32 +43,19 @@ const about = {
     error: ({ code }) => (code === 'too_big' ? ONLY_GLOPPER : undefined),
   }),
 };
-const extension = z
-  .strictObject({
-    ...about,
-    ...forWork,
-    ...forPage,
-    /** What has to run once, in its folder, before its tools can, and again when the file changes that says what it gets. */
-    prepare: z.array(z.strictObject({ run: command, lock: path })).exactOptional(),
-    programs: z.record(word, program).exactOptional(),
-  })
-  .check(({ value: { tools = [], prepare = [], programs = {} }, issues }) => {
-    const all = [...prepare, ...tools];
-    const starts = new Set(all.map(({ run: [first = ''] }) => first));
-    for (const one of starts)
-      if (!OWN_FILE.test(one) && !Object.hasOwn(programs, one))
-        issues.push({
-          code: 'custom',
-          input: one,
-          path: ['programs'],
-          message: `unknown program ${one}; add it to programs or prefix an extension file with ./`,
-        });
-  });
+const extension = z.strictObject({
+  ...about,
+  ...forWork,
+  ...forPage,
+  /** What has to run once, in its folder, before its tools can, and again when the file changes that says what it gets. */
+  prepare: z.array(z.strictObject({ run: command, lock: path })).exactOptional(),
+  programs: z.record(word, program).exactOptional(),
+});
 export type SavedExtension = z.infer<typeof extension>;
 const extensionFormat = saved(FORMAT, extension);
 
 /** An extension on this computer. */
-export interface InstalledExtension extends ForPage {
+export interface InstalledExtension extends ForPage, ExtensionProblems {
   readonly id: string;
   /** Where it is, as a whole path. */
   readonly folder: string;
@@ -93,8 +72,6 @@ export interface InstalledExtension extends ForPage {
   readonly why: string | undefined;
   /** Set when that is only its format, so a newer version of it can work. */
   readonly isOutdated: boolean;
-  /** What has to be corrected before anybody changes a record of its types. */
-  readonly problems: readonly string[];
 }
 
 /** What is known of one that nobody can use. */
@@ -112,6 +89,8 @@ export const nothingIn = (id: string, folder: string): InstalledExtension => ({
   why: undefined,
   isOutdated: false,
   problems: [],
+  stopping: [],
+  wrong: [],
 });
 
 /** Only this, since anything else can be newer than this Glopper. */
@@ -190,11 +169,6 @@ export function extensionIn(id: string, folder: string, content: string): Instal
     ...drawn,
     prepare,
     programs,
-    problems: [
-      ...all,
-      ...pageProblems(drawn, (one) => (one === id ? typesOf(brings) : undefined)),
-      ...extensionProblems(brings),
-      ...strangeFileTypes(brings, drawn),
-    ],
+    ...problemsIn(said, { forWork: brings, forPage: drawn }, all),
   };
 }

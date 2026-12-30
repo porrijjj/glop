@@ -36,7 +36,7 @@ export function checkStaged(
 export const notFit = ({ problems }: Pick<Standing, 'problems'>, words: (why: string) => string): Refused =>
   new Refused(within(inLines(problems), words));
 
-/** Nobody knows what its records have to be while something is wrong with an extension. */
+/** Nobody knows what its records have to be while something is wrong with the types or stages of an extension. */
 export function usable(here: ExtensionHere): ExtensionHere {
   if (here.problems.length > 0) throw new Refused(here.problems);
   return here;

@@ -97,9 +97,9 @@ export const broughtForPage = ({
   guides,
 });
 
-/** What is wrong with their IDs and with the types that they name, one sentence each. */
+/** What is wrong with the types of files and the properties, which records need, one sentence each. */
 export const pageProblems = (
-  { fileTypes, views, sections, recordTabs, properties, choices: more, propertyKinds, guides }: ForPage,
+  { fileTypes, properties, choices: more }: ForPage,
   typesOf: Parameters<typeof unknownTypes>[1],
 ): string[] => [
   ...duplicates(fileTypes, 'file type'),
@@ -107,6 +107,12 @@ export const pageProblems = (
     fileTypes.flatMap(({ endings }) => Object.keys(endings).map((id) => ({ id }))),
     'file ending',
   ),
+  ...addedProblems(properties, more),
+  ...unknownTypes({ properties, choices: more }, typesOf),
+];
+
+/** The same for what only shows records, and for guides. */
+export const drawnProblems = ({ views, sections, recordTabs, propertyKinds, guides }: ForPage): string[] => [
   ...duplicates(views, 'view'),
   ...duplicates(sections, 'section'),
   ...duplicates(recordTabs, 'tab'),
@@ -115,8 +121,6 @@ export const pageProblems = (
     .map(({ id }) => `${id} is both a section and a tab. Show it as only one of them`),
   ...duplicates(propertyKinds, 'property kind'),
   ...duplicates(guides, 'guide'),
-  ...addedProblems(properties, more),
-  ...unknownTypes({ properties, choices: more }, typesOf),
 ];
 
 interface WithStages {

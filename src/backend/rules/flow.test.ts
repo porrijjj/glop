@@ -101,7 +101,7 @@ const FINE: Setting = {
   hasNote: true,
   isOwnWork: false,
   mayReview: true,
-  validations: { isLacking: false, isFailed: false, isOpen: false },
+  validations: { isWrong: false, isLacking: false, isFailed: false, isOpen: false },
 };
 const { validations } = FINE;
 

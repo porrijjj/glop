@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { extensionProblems } from '#backend/rules/extension.ts';
+import { extensionProblems, rowsProblems } from '#backend/rules/extension.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
 import { addedProblems } from '#backend/rules/properties.ts';
 import { faceOf } from '#backend/rules/team.ts';
@@ -18,7 +18,7 @@ const ask = {
   asset,
   calculated,
   comments,
-  extension: extensionProblems,
+  extension: (one: Parameters<typeof rowsProblems>[0]) => [...extensionProblems(one), ...rowsProblems(one)],
   face: faceOf,
   files,
   properties: (all: Parameters<typeof addedProblems>[0]) => addedProblems(all, []),

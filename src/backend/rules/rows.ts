@@ -1,8 +1,8 @@
 /** What can be wrong with a validation or a tool of an extension: with what it is for, and with how it is decided. */
 import { askable, choicesFor, unaskable } from './asked.ts';
 import { asksIn } from './filters.ts';
-import { byCharacter, idsOf, joined, orUse } from './lists.ts';
-import type { Extension, Tool, Validation } from './shapes.ts';
+import { byCharacter, duplicates, idsOf, joined, orUse } from './lists.ts';
+import type { Extension, StagedType, Tool, Validation } from './shapes.ts';
 import { recordsIn, withStages } from './staged-type.ts';
 import { deciding } from './validations.ts';
 
@@ -136,3 +136,32 @@ export const rowProblems = (extension: Extension, row: Validation | Tool): strin
   ...unusableIn(extension, row),
   ...('method' in row ? [...byHandProblems(extension, row), ...methodProblems(extension, row)] : []),
 ];
+
+const alike = <Of extends Validation | Tool>(rows: readonly Of[], { id }: Pick<Of, 'id'>) =>
+  rows.filter((one) => one.id === id);
+
+const isIn = (named: readonly string[], known: readonly string[]) =>
+  named.length > 0 && named.every((one) => known.includes(one));
+
+/**
+ * The validations that nobody can go by, since something is wrong with one or with a tool that it names. When it names a type
+ * or a stage that isn't there, nobody knows which one is meant, so it can be for any.
+ */
+export function wrongValidations(extension: Extension): StagedType['wrong'] {
+  const { validations, tools, stages } = extension;
+  const types = idsOf(withStages(extension.types));
+  return validations.flatMap((one) => {
+    const its = tools.filter(({ id }) => one.tools?.includes(id) === true);
+    const why = [
+      ...duplicates(alike(validations, one), 'validation'),
+      ...duplicates(its, 'tool'),
+      ...[one, ...its].flatMap((row) => rowProblems(extension, row)),
+    ];
+    if (why.length === 0) return [];
+    return Object.assign({}, one, {
+      types: isIn(one.types, types) ? one.types : types,
+      stages: isIn(one.stages, idsOf(stages)) ? one.stages : idsOf(stages),
+      why,
+    });
+  });
+}
