@@ -50,3 +50,13 @@ test('a step that is done says what is different since', async () => {
   await finish('third/base.txt');
   expect(await working.step(NAME, 'bake')).toMatchObject({ since: { ...nothing, steps: ['base.bake'] } });
 });
+
+test('whoever asks for a review with the files of the last Done hears what changed since', async () => {
+  const same = { steps: ['base.bake'], properties: [] };
+  const bake = { name: NAME, stage: 'bake' };
+  await asking.move({ ...bake, status: 'in review', by: 'ann' });
+  expect(await working.step(NAME, 'bake')).toMatchObject({ workflowProgress: 'in review', same });
+  put(root, 'art/lantern-0/idea.txt', 'With the third base');
+  await asking.move({ ...bake, status: 'in progress', by: 'ann' });
+  expect(await working.step(NAME, 'bake')).not.toHaveProperty('same');
+});

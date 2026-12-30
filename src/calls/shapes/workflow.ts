@@ -69,6 +69,11 @@ const step = z.object({
       results: z.array(result),
     })
     .exactOptional(),
+  /**
+   * What is different since it was last done, while its files are still those of then. Only a remark, since they can still
+   * be right. Left out when nothing is, while it waits and while it is Changed, where `since` says it.
+   */
+  same: z.object({ steps: z.array(stepId), properties: z.array(propertyId) }).exactOptional(),
   /** Only while it is In review and its files are no longer those that somebody set that for. */
   edited: z
     .object({
