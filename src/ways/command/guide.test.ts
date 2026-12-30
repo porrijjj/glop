@@ -115,3 +115,26 @@ test('an agent gets the guides it works by after its instructions, each once, an
   await run('install', folder);
   expect(readdirSync(join(home, '.claude/skills'))).toEqual(['glopper', `glopper-${EXTENSION.id}-oven`]);
 });
+
+test('every guide a user can be given is listed with when to read it, before anybody has one', async () => {
+  const bakery = newProject();
+  onTestFinished(() => {
+    remove(bakery);
+  });
+  const there = (...argv: string[]) => runIn(bakery, {}, ...argv);
+  await run('you', 'Ann');
+  await there('init', '--name', 'Bakery');
+  await there('install', folder);
+  expect(await there('choices', 'guides')).toMatch(
+    /^Guides: .*\n {2}Bake cakes: Bake "round" cakes: all\.\n {2}Judge cakes: When you judge\.$/u,
+  );
+  await there('add', 'user', 'Baker', '--user-type', 'agent', '--guides', 'Judge cakes');
+  expect(await there('show', 'Baker')).toContain('cakes/judge Judge cakes');
+
+  const tarts = Array.from({ length: 60 }, (_, i) => ({ ...BAKE, id: `tart-${i}`, name: `Tart ${i}` }));
+  put(folder, 'extension.json', JSON.stringify({ ...EXTENSION, guides: tarts }));
+  await run('install', folder);
+  const many = await there('choices', 'guides');
+  expect(many).toMatch(/ {2}Tart 49: [^\n]*\n {2}10 more: --matching WORDS$/u);
+  expect(await there('choices', 'guides', '--matching', 'tart 59')).toMatch(/^Guides: [^\n]*\n {2}Tart 59: [^\n]*$/u);
+});

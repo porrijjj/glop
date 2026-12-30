@@ -68,6 +68,9 @@ const place = {
   open: z.boolean(),
 };
 
+/** How many of a list an answer has, unless somebody asks for more or fewer. */
+export const TAKEN = 50;
+
 /** The most lines one question can name in its stretches. */
 const MOST = 1000;
 
@@ -111,7 +114,7 @@ export const find = call({
       .describe(
         'What to fold or open, one after another. All means everything under it too, and an empty key is the whole list',
       ),
-    take: z.int().min(1).max(200).default(50).describe('Maximum results per group (at most 200 total)'),
+    take: z.int().min(1).max(200).default(TAKEN).describe('Maximum results per group (at most 200 total)'),
     under: key.optional().describe('Continue listing under this heading only'),
     from: z
       .union([z.int().min(0), z.string()])

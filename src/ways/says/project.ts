@@ -45,34 +45,39 @@ export function projectText(project: Project): string[] {
 }
 
 /** The choices of a property, each with when to choose it if somebody has written that down. */
-function choiceLines(id: string, some: readonly unknown[], words: Words): string[] {
+function choiceLines(id: string, { choices: all, more: others, abouts }: Choices, words: Words): string[] {
   const { name = id, about, choices = [] } = words.property(id) ?? {};
+  const some = all[id] ?? [];
+  if (some.length === 0) return [`No choices found for ${id}`];
+  const named = Map.groupBy(some, (one) => words.choice(id, one));
   const lines = some.map((one) => {
     const known = choices.find((choice) => choice.id === one);
     const fits = known?.types
       ? ` (only for ${known.types.map((type) => words.choice('asset-type', type)).join(', ')})`
       : '';
-    return { said: `${words.choice(id, one)}${fits}`, about: known?.about };
+    const called = words.choice(id, one);
+    const isShared = (named.get(called)?.length ?? 0) > 1; // then only its ID says which one it is
+    return {
+      said: `${called}${isShared ? ` (${String(one)})` : ''}${fits}`,
+      about: known?.about ?? abouts[String(one)],
+    };
   });
+  const more = others[id];
+  const rest = more === undefined ? [] : [`${more} more: --matching WORDS`];
   if (about === undefined && lines.every((line) => line.about === undefined))
-    return [`${name}: ${lines.map(({ said }) => said).join(', ')}`];
+    return [`${name}: ${lines.map(({ said }) => said).join(', ')}`, ...rest];
   return [
     `${name}${about === undefined ? '' : `: ${about}`}`,
     ...lines.map((line) => `  ${line.said}${line.about === undefined ? '' : `: ${line.about}`}`),
+    ...rest.map((line) => `  ${line}`),
   ];
 }
 
-/** Without a list that somebody asks about, all choices of a property, also those that no record has yet. */
-export function choicesText(
-  { filters, groups, sorts, choices, all: declared, names }: Choices,
-  { project }: Around,
-  { tab, words: searched, filters: picked, not }: Taken<typeof calls.choices>,
-): string[] {
+export function choicesText(answer: Choices, { project }: Around): string[] {
+  const { filters, groups, sorts, choices, names } = answer;
   const words = new Words(project, names);
-  const isList = [tab, searched, picked, not].some((one) => one !== undefined);
-  const own = Object.entries(choices);
-  if (own.length > 0)
-    return own.flatMap(([id, some]) => choiceLines(id, isList ? some : (declared[id] ?? some), words));
+  const own = Object.keys(choices);
+  if (own.length > 0) return own.flatMap((id) => choiceLines(id, answer, words));
   const all = (ids: readonly string[]) => ids.map((id) => words.property(id)?.name ?? id).join(', ');
   return [`Filter by: ${all(filters)}`, `Group by: ${all(groups)}`, `Sort by: ${all(sorts)}`];
 }

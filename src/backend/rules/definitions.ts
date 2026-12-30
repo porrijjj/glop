@@ -119,6 +119,8 @@ type OwnChoice = Named & { readonly tone?: Tone; readonly hollow?: true };
 /** A property that every project has. Those that a project or an extension adds say the same things in the same words. */
 export interface OwnProperty extends Named {
   readonly kind: 'text' | 'number' | 'share' | 'date-time' | 'choice' | 'link' | 'user' | 'record' | 'reaction';
+  /** What it is for, when its name doesn't say enough. */
+  readonly about?: string;
   /** The types of records that have it, each with where its value comes from. */
   readonly types: Readonly<Record<string, ValueFrom>>;
   /** Those of them that can have several values. */

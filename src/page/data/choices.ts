@@ -11,7 +11,7 @@ import { useProject } from './project.ts';
 export function useOffers(tab: string, { filters, not }: { [Way in keyof Picks]: Picks[Way] | undefined }) {
   const { ask } = useConnection();
   const { id: project } = useProject();
-  const asked = { project, tab, ...(filters && { filters }), ...(not && { not }) };
+  const asked = { project, tab, take: 'all' as const, ...(filters && { filters }), ...(not && { not }) };
   const kept = { placeholderData: keepPreviousData };
   const { data: some } = useQuery(ask.choices.queryOptions(asked, kept));
   const properties = some?.filters ?? [];

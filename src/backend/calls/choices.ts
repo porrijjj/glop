@@ -1,39 +1,33 @@
-import type { Gathered } from '#backend/cache/gathered.ts';
-import { CATEGORY, ME, type Property } from '#backend/cache/properties.ts';
-import { Refused } from '#backend/cache/refused.ts';
+import { CATEGORY, type Property } from '#backend/cache/properties.ts';
 import { startsOf, usedIn } from '#backend/cache/starts.ts';
-import type { Picks } from '#backend/cache/tabs.ts';
+import { searched } from '#backend/cache/words.ts';
+import type { Taken } from '#calls/call.ts';
 import type { choices as definition } from '#calls/choices.ts';
 import { meantBy, tabCalled } from './asked.ts';
-import { calledIn } from './meant.ts';
 import type { Answers } from './does.ts';
+import { aboutsOf, choicesOf, propertiesOf, someOf } from './offered.ts';
 import { Mentioned } from './shown/names.ts';
-
-/** The choices to filter by. What goes with other types than those picked is left out, unless it is on itself. */
-function choicesOf(gathered: Gathered, property: Property, picks: Picks): string[] {
-  const on = [picks.filters, picks.not].flatMap((all) => all.get(property.id) ?? []);
-  const me = gathered.isForMe(property) ? [ME.id] : [];
-  const offered = new Set([...me, ...gathered.filterable(property, picks), ...on]);
-  const all = new Set([...me, ...gathered.inMenu(property, on).map(({ id }) => id), '']);
-  return [...all].filter((id) => offered.has(id));
-}
 
 const idsOf = (properties: readonly Property[]) => properties.map(({ id }) => id);
 
-export const choices: Answers<typeof definition> = (now, { properties = [], ...asked }) => {
+const isAsked = ({ tab, words, filters, not }: Partial<Taken<typeof definition>>) =>
+  [tab, words, filters, not].some((one) => one !== undefined);
+
+export const choices: Answers<typeof definition> = (now, { properties = [], matching = '', take, ...asked }) => {
   const gathered = now.all.gathered({ tab: tabCalled(now, asked.tab), me: now.me.id });
   const { ignored, ...meant } = meantBy(gathered, asked, now.me);
   const picks = usedIn(gathered, startsOf(gathered), meant);
   const on = [...picks.filters, ...picks.not];
   const mentioned = new Mentioned(now);
   for (const [, named] of on) for (const choice of named) mentioned.add(choice);
-  const all = gathered.collection.properties.filter(({ kind }) => kind === 'choice');
-  const own = properties.map((called) => {
-    const property = calledIn(all, called);
-    if (!property) throw new Refused(`No choices found for ${called}`);
-    return property;
-  });
-  const declared = own.filter((property) => property.choices);
+  const wanted = {
+    picks: isAsked(asked) ? picks : undefined,
+    words: searched(matching),
+    take: take === 'all' ? Number.MAX_SAFE_INTEGER : take,
+  };
+  const some = propertiesOf(now, gathered, properties, asked.tab !== undefined).map(
+    (one) => [one.id, someOf(now, gathered, one, wanted)] as const,
+  );
   const { group } = gathered.tab;
   return {
     version: now.version,
@@ -44,8 +38,14 @@ export const choices: Answers<typeof definition> = (now, { properties = [], ...a
     ),
     groups: idsOf(gathered.offers(group === undefined ? [] : [group])),
     sorts: idsOf(gathered.sortable()),
-    choices: Object.fromEntries(own.map((one) => [one.id, choicesOf(gathered, one, picks).map(mentioned.add)])),
-    all: Object.fromEntries(declared.map((one) => [one.id, gathered.inMenu(one).map(({ id }) => id)])),
+    choices: Object.fromEntries(some.map(([id, { ids }]) => [id, ids.map(mentioned.add)])),
+    more: Object.fromEntries(
+      some.flatMap(([id, { ids, count }]) => (count > ids.length ? [[id, count - ids.length]] : [])),
+    ),
+    abouts: aboutsOf(
+      now,
+      some.flatMap(([, { ids }]) => ids),
+    ),
     ...(ignored.length > 0 && { ignored }),
     names: mentioned.all(),
   };
