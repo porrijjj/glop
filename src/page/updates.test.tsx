@@ -40,13 +40,13 @@ async function open(lookForUpdate: () => Promise<string | undefined>) {
     now = update;
     for (const hear of hearing) hear(update);
   };
-  const panel = () => page.querySelector('[popover][aria-label="Updates"]');
-  const press = (label: string) =>
+  const panel = (name = 'Updates') => page.querySelector(`[popover][aria-label="${name}"]`);
+  const press = (label: string, opens = 'Updates') =>
     soon(() => {
       const button = page.querySelector<HTMLElement>(`button[aria-label="${label}"]`);
       expect(button).not.toBeNull();
       button?.click();
-      panel()?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }));
+      panel(opens)?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }));
     });
   const close = () => panel()?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'closed' }));
   return { page, updates, panel, press, close, tell };
@@ -105,4 +105,32 @@ test('an update that failed says so at once until somebody knows, stays in the l
   await soon(() => expect(toast()).not.toBeNull());
   await press('Updates');
   await soon(() => expect(toast()).toBeNull());
+});
+
+const NOTES = 'Notifications';
+
+test('closing a toast leaves its line in Notifications', async () => {
+  const { page, panel, press, tell } = await open(() => Promise.resolve(void 0));
+  const toast = () => page.querySelector('.toast');
+  tell({ version: '901.0.0', is: 'ready' });
+  await soon(() => expect(page.querySelector('button[aria-label="Updates"]')).not.toBeNull());
+  tell({ version: '901.0.0', is: 'ready', stopped: { version: '901.0.0', why: 'The disk is full.' } });
+  await soon(() => expect(toast()).not.toBeNull());
+  toast()?.querySelector('button')?.click();
+  await soon(() => expect(toast()).toBeNull());
+  await press(NOTES, NOTES);
+  await soon(() =>
+    expect(panel(NOTES)?.textContent).toContain('EarlierCouldn’t update Glopper to 901.0.0The disk is full.'),
+  );
+});
+
+test('a download that takes long is under Now with how far it is, and then under Earlier', async () => {
+  const { page, panel, press, tell } = await open(() => Promise.resolve(void 0));
+  await press(NOTES, NOTES);
+  tell({ version: '902.0.0', is: 'coming', got: { bytes: 48 * 2 ** 20, of: 96 * 2 ** 20 } });
+  await soon(() => expect(panel(NOTES)?.textContent).toContain('NowDownloading Glopper 902.0.048 of 96 MB'));
+  expect(page.querySelector(`button[title="${NOTES}"]`)?.textContent).toContain('50%');
+  tell({ version: '902.0.0', is: 'ready' });
+  await soon(() => expect(panel(NOTES)?.textContent).toContain('EarlierGlopper 902.0.0 downloaded'));
+  expect(panel(NOTES)?.textContent).not.toContain('Now');
 });

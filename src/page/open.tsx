@@ -4,9 +4,9 @@ import { createRoot } from 'react-dom/client';
 import { connect, ConnectionContext } from './data/connection.ts';
 import { reach } from './data/reach.ts';
 import { App } from './pages/app.tsx';
+import { Telling } from './pages/telling.tsx';
 import { ReachContext } from './pieces/again.ts';
 import { InTextContext } from './pieces/emoji.tsx';
-import { Toasts } from './pieces/toast.tsx';
 import { drawInText } from './views/reactions.tsx';
 
 /** Draws the page in here, with what Glopper answers at this address. Gives back how to close it. */
@@ -21,7 +21,7 @@ export function openPage(page: Element, calls: string) {
             <InTextContext value={drawInText}>
               <App />
             </InTextContext>
-            <Toasts />
+            <Telling />
           </ReachContext>
         </ConnectionContext>
       </QueryClientProvider>

@@ -2,22 +2,15 @@
 import { useId, useLayoutEffect, useState } from 'react';
 import { Button } from './button.tsx';
 import { Icon } from './icon.tsx';
+import { ToldWords } from './notification.tsx';
 import { ToTop } from './to-top.tsx';
 import { hideToast, takePlace, type ToastWords, useIsLast, useToasts } from './toasts.ts';
 
-export const Toast = ({ title, about, says, onClose }: ToastWords) => (
+export const Toast = ({ onClose, ...told }: ToastWords) => (
   <div className="flex max-w-full gap-2 rounded-3 border border-line bg-raised px-4 py-2 text-2 text-ink shadow-2">
     <Icon name="warning" className="mt-hair text-amber" />
     <div className="min-w-0 wrap-anywhere">
-      <p className="font-2">{title}</p>
-      {about && (
-        <p className="truncate">
-          <a href={about.href} onClick={about.onClick} className="text-blue underline">
-            {about.name}
-          </a>
-        </p>
-      )}
-      {says !== undefined && <p className="text-soft">{says}</p>}
+      <ToldWords {...told} />
     </div>
     {onClose && (
       <span className="-mr-2 ml-1 flex-none text-soft">

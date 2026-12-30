@@ -4,6 +4,7 @@ import type { User } from '#calls/shapes/records.ts';
 import { Skeleton, SkeletonLine } from '#page/pieces/skeleton.tsx';
 import { HeaderEnd } from './header-end.tsx';
 import { HeaderMenu } from './header-menu.tsx';
+import { Notifications } from './notifications.tsx';
 import { type Page, PageMenu } from './page-menu.tsx';
 import { ProjectMenu } from './projects.tsx';
 import { UserMenu } from './user-menu.tsx';
@@ -53,6 +54,7 @@ export function Header({ you, project, pages = NONE, page, notices = NONE, isCom
           <PageMenu pages={pages} page={page} />
         </span>
       )}
+      <Notifications project={project?.id} />
       <Warnings inProject={notices} />
       <HeaderEnd project={project?.id} />
     </header>

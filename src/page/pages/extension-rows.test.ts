@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { expect, test } from 'vitest';
 import type { Failure } from '#page/data/failure.ts';
 import { leftOf, type Deed } from './extension-row.tsx';

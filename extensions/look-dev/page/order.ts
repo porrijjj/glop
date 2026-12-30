@@ -24,7 +24,7 @@ export const BASICS: Sections = {
   entries: ['entry'],
   skeletons: ['skeleton', 'entry-coming'],
   overlays: ['menu', 'menu-head', 'panel', 'emoji', 'emoji-picker', 'fold', 'edge', 'to-top'],
-  messages: ['notice', 'toast', 'says', 'middle'],
+  messages: ['notice', 'toast', 'notification', 'turning', 'says', 'middle'],
 };
 
 export const MEDIA: Sections = {

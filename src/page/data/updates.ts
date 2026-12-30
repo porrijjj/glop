@@ -15,6 +15,7 @@ import type { Update } from '#calls/app.ts';
 import type { ProjectId } from '#calls/shapes/ids.ts';
 import { type Connection, useConnection, whyNot } from './connection.ts';
 import { failureOf, type Failure } from './failure.ts';
+import { follow } from './notifications.ts';
 import { isFinal } from './refused.ts';
 import type { Gives } from './router.ts';
 
@@ -100,19 +101,36 @@ export function forgetUpdate(queries: QueryClient, id: string): void {
   for (const one of all.findAll({ ...keyOf(id), predicate: isOver })) all.remove(one);
 }
 
-/** An extension and the version that somebody updates it to. After a restart nobody knows that any more. */
-type One = Pick<Newer, 'id'> & Partial<Pick<Newer, 'version'>>;
+/** An extension and the version that somebody updates it to. After a restart nobody knows more than its ID. */
+type One = Pick<Newer, 'id'> & Partial<Pick<Newer, 'name' | 'version'>>;
+
+const WORDS = { install: ['Installing', 'installed'], update: ['Updating', 'updated'] } as const;
+
+/** Notifications says how that goes with one. */
+export function followOne<T>(does: keyof typeof WORDS, { id, name = id, version }: One, work: Promise<T>): Promise<T> {
+  const [goesOn, done] = WORDS[does];
+  const to = version === undefined ? '' : ` to ${version}`;
+  const job = {
+    id: `${does} ${id}`,
+    title: `${goesOn} ${name}${to}`,
+    done: `${name} ${done}${to}`,
+    failed: `Couldn’t ${does} ${name}${to}`,
+  };
+  return follow(job, work);
+}
 
 /** Glopper itself updates one after the other, however many it is asked for, and also when the page is gone meanwhile. */
-function start(connection: Connection, { id, version }: One, project: ProjectId | undefined): Promise<unknown> {
+function start(connection: Connection, one: One, project: ProjectId | undefined): Promise<unknown> {
+  const { id, version } = one;
   const { ask, queries } = connection;
   forgetUpdate(queries, id);
   const { mutationKey } = keyOf(id);
   const options = ask.updateExtension.mutationOptions({ onSettled: () => askAgain(connection) });
-  return queries
+  const work = queries
     .getMutationCache()
     .build(queries, { ...options, mutationKey, gcTime: Infinity, meta: { version } })
     .execute({ id, project });
+  return followOne('update', one, work);
 }
 
 /** Whether somebody updates all there is, right now. A page that was loaded since then only knows it of Glopper. */

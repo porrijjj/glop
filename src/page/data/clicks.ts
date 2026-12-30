@@ -3,7 +3,8 @@ import { z } from 'zod';
 import type { Comment, Question, Reaction, Reply } from '#calls/shapes/activity.ts';
 import { choiceId, type ChoiceId } from '#calls/shapes/ids.ts';
 import { useConnection } from './connection.ts';
-import { type OneLine, usePressed } from './pressed.ts';
+import type { OneLine } from './one-line.ts';
+import { usePressed } from './pressed.ts';
 import { useSigned } from './project.ts';
 
 /** The record that somebody wrote about. */

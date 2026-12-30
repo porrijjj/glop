@@ -52,9 +52,7 @@ export function MissingRow({ one, listed, isSure, isReading, project, moved, set
       running={running}
       isBusy={running !== undefined}
       deeds={
-        listed
-          ? [{ ...deedOf.install, look: 'main', onChoose: moving(install(listed.library, id, telling(id, setNotes))) }]
-          : []
+        listed ? [{ ...deedOf.install, look: 'main', onChoose: moving(install(listed, telling(id, setNotes))) }] : []
       }
       instead={
         isReading ? (

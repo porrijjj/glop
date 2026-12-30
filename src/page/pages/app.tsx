@@ -4,7 +4,6 @@ import { useLost } from '#page/data/connection.ts';
 import { useComputer } from '#page/data/settings.ts';
 import { Alone, LostAlone } from './alone.tsx';
 import { Project } from './project.tsx';
-import { useNotSavedToasts } from './not-saved.ts';
 import { WindowComing } from './page-coming.tsx';
 import { NO_PROJECTS } from './projects.tsx';
 import { SetUp } from './set-up.tsx';
@@ -14,7 +13,6 @@ export function App() {
   const lost = useLost();
   const wanted = readProject();
   const { data, error } = useComputer();
-  useNotSavedToasts();
   if (error) return <Alone says={error.message} />;
   if (!data) return lost ? <LostAlone /> : <WindowComing />;
   if (!data.you) return <SetUp />;

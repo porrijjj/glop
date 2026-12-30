@@ -1,16 +1,13 @@
 /**
- * What the page says for a while about all of itself, over whatever is open. Anything can say something and take it back,
- * and `Toasts` draws it. The same one is never there twice. What is so for a while goes by itself, and what has happened stays
- * until somebody closes it.
+ * What the page says for a while about all of itself, over whatever is open, and `Toasts` draws. The same one is never there
+ * twice. What is so for a while goes by itself, and what has happened stays until somebody closes it. Glopper says nothing
+ * here by itself: a toast is the loud form of a notification, and those are what brings them here.
  */
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { FADE } from './fade.ts';
+import type { Told } from './notification.tsx';
 
-export interface ToastWords {
-  title: string;
-  /** What it happened to, with a line of its own that leads there. */
-  about?: { readonly name: string; readonly href: string; readonly onClick: () => void } | undefined;
-  says?: string | undefined;
+export interface ToastWords extends Told {
   /** Only for something that has happened. It has a button to close it then, and this is told once somebody did. */
   onClose?: (() => void) | undefined;
 }
@@ -62,24 +59,3 @@ export function takePlace(place: string): () => void {
   };
 }
 export const useIsLast = (place: string) => useSyncExternalStore(listen, () => places.at(-1) === place);
-
-/** What is over sooner is no news: Glopper is back after 1.8 s when it was only updated. */
-const LASTING = 2000;
-
-/** Says it for as long as it is so. */
-export function useToastWhile(id: string, toast: ToastWords | null) {
-  const isSo = toast !== null;
-  const { title = '', says } = toast ?? {};
-  const [isLasting, setLasting] = useState(false);
-  useEffect(() => {
-    const timer = isSo ? setTimeout(() => setLasting(true), LASTING) : undefined;
-    return () => {
-      clearTimeout(timer);
-      setLasting(false);
-      hideToast(id);
-    };
-  }, [id, isSo]);
-  useEffect(() => {
-    if (isSo && isLasting) showToast(id, { title, says });
-  }, [id, isSo, isLasting, title, says]);
-}
