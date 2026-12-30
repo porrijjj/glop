@@ -11,7 +11,19 @@ import type { Format } from './json.ts';
 const RELEASED = {
   edition: 5,
   says: '4c3d696bd2c5905e8e614bf4f77f6d9feb00379ebce3517366ac689b25fcd090',
-  kinds: ['guides', 'marker', 'pages', 'part', 'project', 'properties', 'stagedEvent', 'statuses', 'task', 'taskEvent', 'user'],
+  kinds: [
+    'guides',
+    'marker',
+    'pages',
+    'part',
+    'project',
+    'properties',
+    'stagedEvent',
+    'statuses',
+    'task',
+    'taskEvent',
+    'user',
+  ],
 };
 /**
  * Whole new kinds of files that the last release ignores, each with what it does in a project that has one, as somebody
