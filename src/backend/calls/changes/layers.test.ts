@@ -2,11 +2,11 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
 import { Project } from '#backend/cache/project.ts';
-import { bakery } from '#backend/calls/sample.ts';
+import { bakery, shut } from '#backend/calls/sample.ts';
 import { THEO, Working } from '#backend/calls/sample-steps.ts';
 import { broughtBy } from '#backend/extensions/brought.ts';
 import { staged } from '#backend/files/formats.ts';
-import { put, remove } from '#backend/files/sample.ts';
+import { fill, put, remove } from '#backend/files/sample.ts';
 import { stagedThere } from './staged-here.ts';
 import { stepCalled } from './step-called.ts';
 
@@ -51,11 +51,26 @@ class Robots {
     await this.asking.move({ name, stage, revision, status: 'done', note: 'Good', ...THEO });
   }
 
-  async make(called: string, text: string): Promise<void> {
+  async send(called: string, text: string): Promise<void> {
     const file = `art/${called.replace(' ', '/')}.txt`;
     put(this.root, file, text);
     await this.#working.send(this.at(called), [file]);
+  }
+
+  async make(called: string, text: string): Promise<void> {
+    await this.send(called, text);
     await this.approve(called);
+  }
+
+  /** As somebody else does, whose event another program still holds. Gives how it lets go. */
+  async openHeld(called: string): Promise<() => void> {
+    const [name = '', step = ''] = called.split(' ');
+    const place = await this.placeOf(name);
+    const [event] = fill(this.root, (all) => {
+      all.happened(place, { what: 'moved', who: { name: 'Bo' }, step, to: 'in progress', note: 'Again' });
+      return all.writes;
+    });
+    return shut(this.root, event?.place ?? '');
   }
 
   open = (called: string) => this.asking.move({ ...this.at(called), status: 'in progress', note: 'Again', by: 'Theo' });
@@ -187,3 +202,17 @@ test.each<[string, () => Promise<unknown>, string, string[]]>([
   expect(await robots.stand()).toBe(now);
   expect((await robots.asking.show({ name: robots.at('bare').name })).problems).toEqual(problems);
 });
+
+test.each(['robot shape', 'bare smooth'])(
+  'nobody sets a layer to Done while nobody can read that %s is open again',
+  async (called) => {
+    await robots.send('bare smooth', 'Smaller');
+    const letGo = await robots.openHeld(called);
+    try {
+      await expect(robots.approve('bare smooth')).rejects.toThrow('could not be opened');
+    } finally {
+      letGo();
+    }
+    expect((await robots.stand()).split(', ')[1]).toBe('in progress');
+  },
+);

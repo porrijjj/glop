@@ -1,6 +1,7 @@
 /** What the cache keeps of a record that stands nowhere, because nobody can read it or somebody deleted it. */
 import type { Found } from '#backend/files/look.ts';
-import type { Problem } from '#backend/files/problems.ts';
+import { isAlong } from '#backend/files/places.ts';
+import { notOpen, type Problem } from '#backend/files/problems.ts';
 import type { SavedRecord } from '#backend/files/read.ts';
 import type { Item, Kind } from '#backend/cache/item.ts';
 import { sortKey } from '#backend/cache/order.ts';
@@ -20,6 +21,12 @@ const wordsOf = ({ id, place }: Placed) =>
 export const isLost = (problems: readonly Problem[]): boolean => problems.some((one) => one.isLost === true);
 
 export const told = (problems: readonly Problem[]): string[] => problems.map(({ place, why }) => `${place}: ${why}`);
+
+/** What of a record nobody can look into, so there can be more of it than anybody knows. */
+export const hiddenIn = (shut: ReadonlyMap<string, string>, record: string): string[] =>
+  told(
+    Array.from(shut, ([place, code]) => ({ place, why: notOpen(code) })).filter(({ place }) => isAlong(place, record)),
+  );
 
 interface Known {
   readonly name: string | undefined;

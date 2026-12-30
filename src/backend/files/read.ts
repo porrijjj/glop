@@ -46,6 +46,8 @@ export interface SavedStaged extends Saved<formats.StagedWork, StagedEvent> {
   readonly folder: string | undefined;
   /** As in `Found`. */
   readonly shut?: readonly string[];
+  /** What nobody can read could say where it stands. */
+  readonly lost?: readonly Problem[];
 }
 export type SavedRecord = SavedTask | SavedStaged;
 
@@ -254,5 +256,6 @@ export function readRecord(files: Files, found: Found): Read<SavedRecord | undef
     );
   const saved = text && (formats.isStaged(text) ? readStaged(reader, found, text) : readTask(reader, found, text));
   reader.shut(found);
-  return reader.read(saved);
+  const { lost } = reader.problems;
+  return reader.read(saved && goesThroughStages(saved) && lost.length > 0 ? { ...saved, lost } : saved);
 }

@@ -1,12 +1,13 @@
 /** What somebody has to correct in a project, as far as it was found out before anybody asks. */
 import { type FileType, wrongWith } from '#backend/files/file-type.ts';
-import type { Look } from '#backend/files/look.ts';
 import { sayFolder } from '#backend/files/places.ts';
 import { notOpen } from '#backend/files/problems.ts';
 import { onPage, type Sentence } from '#backend/rules/sentence.ts';
 import { type Database, unpacked } from './database.ts';
 import { told } from './made/unreadable.ts';
-import { newVersion, note, setNote } from './notes.ts';
+import { newVersion, note, setNote, shutIn } from './notes.ts';
+
+export { shutIn };
 
 interface Wrong {
   /** The ID of the type. */
@@ -25,9 +26,6 @@ export const unreadNotices = (db: Database): Sentence[] =>
   db
     .all<[string]>("select row from items where kind = 'unread' order by sort, id")
     .flatMap(([row]) => unpacked<{ readonly problems: readonly Sentence[] }>(row).problems);
-
-/** What nobody could look into when the project was taken in, with the code the system gave. */
-export const shutIn = (db: Database): Look['shut'] => new Map(unpacked<[string, string][]>(note(db, 'shut') ?? '[]'));
 
 /** The notices about that. Until it can be opened, nobody knows what else is in there. */
 export function shutNotices(db: Database): string[] {

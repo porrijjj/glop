@@ -1,11 +1,13 @@
 /** Finds the other records that one goes by, such as the work below a layer. */
-import type { Found, Outline } from '#backend/files/look.ts';
 import { type Read, readRecord, type SavedRecord } from '#backend/files/read.ts';
 import type { Database } from './database.ts';
 import { inSql, WORK } from './item.ts';
 import { Kept } from './kept.ts';
 import type { Reads } from './made/standing.ts';
 import type { Media } from './media.ts';
+import { shutIn } from './notes.ts';
+import type { Its } from './records.ts';
+import { foldersIn, several, severalKept } from './several.ts';
 import type { Texts } from './texts.ts';
 
 type Saved = Read<SavedRecord | undefined>;
@@ -17,7 +19,7 @@ function keptAs(db: Database, id: string): Saved | undefined {
     id,
   );
   const [place, folder] = row ?? [];
-  if (typeof place !== 'string') return undefined;
+  if (typeof place !== 'string') return severalKept(db, id);
   const files = Kept.of(db, place);
   return readRecord(files, { id, place, files: [...files.places.keys()], folder: folder ?? undefined });
 }
@@ -34,6 +36,7 @@ function once(read: (id: string) => Saved | undefined): Reads['others']['record'
 /** As everything was taken in last. */
 export const othersKept = (db: Database, look: Reads['look']): Reads['others'] => ({
   look,
+  shut: shutIn(db),
   record: once((id) => keptAs(db, id)),
 });
 
@@ -41,14 +44,18 @@ export const othersKept = (db: Database, look: Reads['look']): Reads['others'] =
 export function othersTaken(
   db: Database,
   { texts, media }: { readonly texts: Texts; readonly media: Media },
-  { records }: Pick<Outline, 'records'>,
+  { outlined: { records }, before }: Its,
 ): Reads['others'] {
-  const read = (found: Found) => readRecord(texts, found);
+  let all: Map<string, string[]> | undefined;
+  const folders = () => (all ??= foldersIn(texts.places.keys()));
   return {
     look: media.known,
+    shut: texts.shut,
     record: once((id) => {
       const found = records.get(id);
-      return found ? read(found) : keptAs(db, id);
+      if (found) return readRecord(texts, found);
+      const wrong = several(id, folders().get(id) ?? []);
+      return wrong ?? (before.has(id) ? undefined : keptAs(db, id)); // the cache still has one that is gone just now
     }),
   };
 }

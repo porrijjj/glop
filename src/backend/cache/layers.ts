@@ -6,9 +6,10 @@
 import { type BuildsOn, saysFor } from '#backend/rules/builds-on.ts';
 import type { Database } from './database.ts';
 import type { From } from './from.ts';
+import { leadsTo } from './made/below.ts';
 import { saysOf } from './made/standing.ts';
 
-const written = (says: BuildsOn['says']): string => JSON.stringify(says ?? null);
+const written = ({ says, isLoop }: Pick<BuildsOn, 'says' | 'isLoop'>): string => JSON.stringify({ says, isLoop });
 
 export class Layers {
   readonly #db: Database;
@@ -21,18 +22,37 @@ export class Layers {
 
   /** Remembers what a record is built on, or that it is no layer. It has just been taken in, so it isn't due any more. */
   keep(id: string, on?: BuildsOn): void {
-    if (on) this.#db.run('insert or replace into layers values (?, ?, ?, ?, 0)', id, on.id, on.step, written(on.says));
+    const [before] = this.#db.all<[string]>('select named from layers where id = ?', id).flat();
+    if (on) this.#db.run('insert or replace into layers values (?, ?, ?, ?, 0)', id, on.id, on.step, written(on));
     else this.#db.run('delete from layers where id = ?', id);
-    this.#compare(id);
+    // Whether a layer is built on itself can depend on any work below it, and only another place for one changes that
+    for (const one of before === on?.id ? [id] : [id, ...this.#above(id)]) this.#compare(one);
   }
+
+  /** Every layer on a record, and on those. */
+  #above = (id: string): string[] =>
+    this.#db
+      .all<[string]>(
+        `with recursive above (id) as (
+          select id from layers where named = ? union select layers.id from layers join above on named = above.id
+        ) select id from above where id <> ?`,
+        id,
+        id,
+      )
+      .flat();
 
   /** Has every layer on a record taken in again that this one says something else to by now. */
   #compare(id: string): void {
     const layers = this.#db.all<[string, string, string]>('select id, step, says from layers where named = ?', id);
     if (layers.length === 0) return;
-    const now = saysOf(id, this.#from.setup, this.#from.others);
+    const { setup, others } = this.#from;
+    const now = saysOf(id, setup, others);
     for (const [layer, step, before] of layers)
-      if (written(now && saysFor(now, step)) !== before) this.#db.run('update layers set due = 1 where id = ?', layer);
+      if (
+        written({ ...(now && { says: saysFor(now, step) }), ...(leadsTo(id, layer, others) && { isLoop: true }) }) !==
+        before
+      )
+        this.#db.run('update layers set due = 1 where id = ?', layer);
   }
 }
 

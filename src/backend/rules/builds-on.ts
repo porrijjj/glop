@@ -4,7 +4,7 @@
  */
 import type { GivenFor } from './given.ts';
 import type { Named } from './lists.ts';
-import type { Sentence } from './sentence.ts';
+import { type Sentence, within } from './sentence.ts';
 import type { StagedType, StagedWork, Step } from './shapes.ts';
 
 /** What a step says to the layers on it. */
@@ -20,12 +20,11 @@ interface StepSays {
 
 /** What work says to the layers on it. */
 export interface WorkSays {
-  readonly name: string;
+  /** None while nobody can read it. */
+  readonly name?: string;
   readonly isCanceled?: true;
-  /** Nobody can say where its steps stand. */
-  readonly isInvalid?: true;
-  /** Because it is built on itself, through others or not. */
-  readonly isLoop?: true;
+  /** What somebody has to correct before anybody can say where its steps stand. */
+  readonly why?: Sentence;
   /** By their keys. */
   readonly steps: Readonly<Record<string, StepSays>>;
 }
@@ -101,14 +100,17 @@ export function layerProblems(
       `${name} starts at stage ${on.stage}, which is not in type ${own}. Install a version of its extension that includes that stage`,
     ];
   if (!says) return [`${name} is built on ${on.name}, which is missing. Restore ${on.name} from Git`];
-  if (on.isLoop) return [`${name} is built on itself through ${says.name}. Change what one of them is built on`];
-  if (says.isInvalid || says.step) return [];
-  return [`${name} is built on ${says.name}, which has no step ${on.step}. Restore that step`];
+  if (on.isLoop)
+    return [`${name} is built on itself through ${says.name ?? on.name}. Change what one of them is built on`];
+  if (says.why !== undefined || says.step) return [];
+  return [`${name} is built on ${says.name ?? on.name}, which has no step ${on.step}. Restore that step`];
 }
 
 /** What is wrong below, while everybody can still say where the layer stands. */
 export function belowProblems({ builds_on: on }: Layer): Sentence[] {
-  const { name, isCanceled, step } = on?.says ?? {};
+  const { name = on?.name ?? '', isCanceled, why, step } = on?.says ?? {};
+  if (why !== undefined)
+    return [within(why, (one) => `${name} is Invalid, so this layer cannot continue. Fix this first: ${one}`)];
   if (!step) return [];
   return [
     ...(isCanceled && !step.isDone
