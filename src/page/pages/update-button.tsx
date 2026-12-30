@@ -12,7 +12,7 @@ import { Retry } from './with-retry.tsx';
 
 const LABEL = 'Updates';
 
-/** Looks for updates while there are none, and has the list of them once there are. */
+/** Looks for updates while there are none, and has the list of them once there are. Its label says which of the two, or only its color would. */
 export function Updates({ project }: { project: ProjectId | undefined }) {
   const id = useId();
   const panel = useOpen();
@@ -31,10 +31,10 @@ export function Updates({ project }: { project: ProjectId | undefined }) {
     if (isDone) look();
   };
   return (
-    <span ref={around} className={isDone ? '' : 'text-blue'}>
+    <span ref={around} className={isDone ? '' : 'text-green-fill'}>
       <Button
         look="plain"
-        icon={isDone ? 'refresh' : 'update'}
+        icon="update"
         label={isDone ? 'Check for updates' : LABEL}
         opens={{ id, kind: 'dialog', open: panel.open }}
         onClick={press}

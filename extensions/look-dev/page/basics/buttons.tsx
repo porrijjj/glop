@@ -72,7 +72,7 @@ const ALONE = [
       <Toggle start />
     </span>,
   ],
-  ['Icon button', <Button key="icon" icon="refresh" label="Refresh" />],
+  ['Icon button', <Button key="icon" icon="gear" label="Settings" />],
   [
     'Small button',
     <Button key="small" look="small" icon="react">
