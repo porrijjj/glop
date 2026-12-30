@@ -8,7 +8,7 @@ import { failureOf, type Doing } from './failure.ts';
 import { usePressed } from './pressed.ts';
 import type { Gives } from './router.ts';
 import { showTheme, theme as form, type Theme } from './theme.ts';
-import { askAgain, followOne, forgetUpdate } from './updates.ts';
+import { askAgain, forgetUpdate } from './updates.ts';
 
 export type Installed = Gives<'installed'>['extensions'][number];
 export type OneLibrary = Gives<'libraries'>['libraries'][number];
@@ -141,11 +141,8 @@ export function useDoing(project: ProjectId | undefined) {
     /** Why the last one failed no longer matters, since somebody updates it now. */
     forget,
     /** `told` hears why its tools can't run yet. */
-    install: ({ library, id, name }: Pick<InLibrary, 'library' | 'id' | 'name'>, told: (why?: string) => void) =>
-      from(id, () => {
-        const work = install.mutateAsync({ library, id, project }, { onSuccess: ({ why }) => told(why) });
-        followOne('install', { id, name }, work).catch(() => {}); // its row says it
-      }),
+    install: ({ library, id }: Pick<InLibrary, 'library' | 'id'>, told: (why?: string) => void) =>
+      from(id, () => install.mutate({ library, id, project }, { onSuccess: ({ why }) => told(why) })),
     add: (id: string) => from(id, () => project !== undefined && add.mutate({ id, project })),
     leave: (id: string) => from(id, () => project !== undefined && leave.mutate({ id, project })),
     uninstall: (id: string) => from(id, () => uninstall.mutate({ id })),

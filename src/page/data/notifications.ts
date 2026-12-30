@@ -1,7 +1,8 @@
 /**
  * All that the page says about what Glopper does: what takes a while, and what came of it. Notifications lists it, and a toast
  * is only the loud form of a line there. Whatever has something to say tells it here with one call, and is known nowhere else:
- * `follow` for what gives a promise, `useGoesOn` for what is so for a while, and `say` for what has just happened.
+ * `follow` for what gives a promise, `useGoesOn` for what is so for a while, and `say` for what has just happened. What the page
+ * has Glopper change is told by itself, in `changes.ts`.
  */
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
@@ -22,10 +23,10 @@ export interface Job {
   readonly share?: number | undefined;
   /** The one it is about. Without it, it is about all of them. */
   readonly project?: ProjectId | undefined;
-  /** What to say once it is over, after how many seconds. */
-  readonly done: string | ((seconds: number) => string);
-  /** What to say instead when it went wrong. */
-  readonly failed?: string;
+  /** What to say once it is over, after how many seconds, if there is anything. */
+  readonly done: string | ((seconds: number) => string | undefined);
+  /** What to say instead when it went wrong. Without it, something else on the page says that. */
+  readonly failed?: string | undefined;
   /** Whether something is wrong as long as it goes on. */
   readonly isLoud?: boolean;
 }
@@ -102,8 +103,8 @@ export function hush(id: string): void {
   tell();
 }
 
-/** Something goes on from now on. */
-function begin(job: Job) {
+/** Something goes on from now on. `update` says it anew, and `end` that it is over. */
+export function begin(job: Job) {
   const since = new Date();
   let its: Going = { ...job, isLasting: false };
   going = [...going, its];
@@ -123,9 +124,10 @@ function begin(job: Job) {
       change();
       if (!how || !(its.isLasting || how.isFailed)) return;
       const { id, project, done, failed } = its;
-      const said = typeof done === 'string' ? done : done((Date.now() - since.getTime()) / 1000);
       const { isFailed, why } = how;
-      say({ id, project, title: isFailed ? (failed ?? said) : said, says: why, isProblem: isFailed }, since);
+      const said = typeof done === 'string' ? done : done((Date.now() - since.getTime()) / 1000);
+      const title = isFailed ? failed : said;
+      if (title !== undefined) say({ id, project, title, says: why, isProblem: isFailed }, since);
     },
   };
 }

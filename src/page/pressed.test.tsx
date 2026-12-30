@@ -5,7 +5,7 @@ import { does, EXAMPLE, glopperWith, project, Refused } from '#page/testing/glop
 import { soon } from '#page/testing/soon.ts';
 import { THEO } from '#page/testing/you.ts';
 import { readPlace } from './data/address.ts';
-import { connect } from './data/connection.ts';
+import { connect } from './data/connect.ts';
 import { openPage } from './open.tsx';
 
 // The box with looks is for a real browser

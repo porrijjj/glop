@@ -3,7 +3,7 @@ import { QueryObserver } from '@tanstack/react-query';
 import { afterAll, afterEach, expect, test, vi } from 'vitest';
 import { does, glopperWith, project } from '#page/testing/glopper.ts';
 import { soon } from '#page/testing/soon.ts';
-import { connect } from './connection.ts';
+import { connect } from './connect.ts';
 import { askList, movedBetween, type Found, type Group } from './lines.ts';
 
 type Key = Group['key'];

@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { expect, onTestFinished, test, vi } from 'vitest';
-import { does, glopperWith } from '#page/testing/glopper.ts';
+import { does, glopperWith, project, Refused } from '#page/testing/glopper.ts';
 import { soon } from '#page/testing/soon.ts';
+import { connect } from './data/connect.ts';
 import { openPage } from './open.tsx';
 
 type App = NonNullable<Window['glopper']>;
@@ -49,7 +50,7 @@ async function open(lookForUpdate: () => Promise<string | undefined>) {
       panel(opens)?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }));
     });
   const close = () => panel()?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'closed' }));
-  return { page, updates, panel, press, close, tell };
+  return { page, calls, updates, panel, press, close, tell };
 }
 
 test('looking for updates starts once, says that Glopper is still downloading, and has the list once it is there', async () => {
@@ -133,4 +134,29 @@ test('a download that takes long is under Now with how far it is, and then under
   tell({ version: '902.0.0', is: 'ready' });
   await soon(() => expect(panel(NOTES)?.textContent).toContain('EarlierGlopper 902.0.0 downloaded'));
   expect(panel(NOTES)?.textContent).not.toContain('Now');
+});
+
+test('any change that takes long is under Now, with words of its own or not, and then under Earlier with how it went', async () => {
+  const [leaving, theme] = [Promise.withResolvers<never>(), Promise.withResolvers<{ theme: 'dark' }>()];
+  vi.spyOn(does, 'leaveExtension').mockReturnValue(leaving.promise);
+  vi.spyOn(does, 'settings').mockReturnValue(theme.promise);
+  const { calls, updates, panel, press } = await open(() => Promise.resolve(void 0));
+  updates.mockResolvedValue({ updates: [FLAGS] });
+  const { client, ask, queries, close } = connect(calls);
+  onTestFinished(() => void close());
+  await queries.query(ask.updates.queryOptions({}));
+  const left = client.leaveExtension.mutate({ id: 'flags', project });
+  const themed = client.settings.mutate({ theme: 'dark' });
+  await press(NOTES, NOTES);
+  await soon(() =>
+    expect(panel(NOTES)?.textContent).toMatch(/^Now.*Removing Flags from the project.*Saving your change/u),
+  );
+  leaving.reject(new Refused('The disk is full.'));
+  await expect(left).rejects.toThrow('The disk is full.');
+  theme.resolve({ theme: 'dark' });
+  await themed;
+  await soon(() => {
+    expect(panel(NOTES)?.textContent).toContain('Couldn’t remove Flags from the projectThe disk is full.');
+    expect(panel(NOTES)?.textContent).toMatch(/^Earlier.*Change saved/u);
+  });
 });

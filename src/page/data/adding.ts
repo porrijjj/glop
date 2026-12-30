@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { LARGEST, type Added } from '#calls/comments.ts';
 import { fileTypeId, url, type DraftId, type ProjectId } from '#calls/shapes/ids.ts';
 import { newDraftId } from './draft-id.ts';
+import { follow } from './notifications.ts';
 
 /** One that is on its way. */
 export type Coming = Pick<Added, 'id' | 'name'>;
@@ -81,9 +82,9 @@ export class Adding {
     const isWanted = () => this.coming(place).includes(one);
     if (!isWanted()) return;
     try {
-      const response = await fetch(unsentAt(this.#project, one), { method: 'PUT', body: file });
-      if (!response.ok) throw new Error(`${response.status} for ${one.name}`);
-      const { type } = answer.parse(await response.json());
+      const { id, name } = one;
+      const job = { id, project: this.#project, title: `Attaching ${name}`, done: `${name} attached` };
+      const { type } = await follow(job, this.#send(one, file));
       if (isWanted()) this.#into.put(place, { ...one, bytes: file.size, type });
     } catch {
       if (isWanted()) this.#failed.set(place, `Could not attach ${one.name}. Try again.`);
@@ -92,6 +93,12 @@ export class Adding {
       place,
       this.coming(place).filter((other) => other !== one),
     );
+  }
+
+  async #send(one: Coming, file: File) {
+    const response = await fetch(unsentAt(this.#project, one), { method: 'PUT', body: file });
+    if (!response.ok) throw new Error(`${response.status} for ${one.name}`);
+    return answer.parse(await response.json());
   }
 
   #set(place: string, all: readonly Coming[]): void {

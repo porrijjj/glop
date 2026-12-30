@@ -5,7 +5,7 @@ import { recordId } from '#calls/shapes/ids.ts';
 import { glopperWith, project } from '#page/testing/glopper.ts';
 import { soon } from '#page/testing/soon.ts';
 import { THEO } from '#page/testing/you.ts';
-import { connect } from './connection.ts';
+import { connect } from './connect.ts';
 
 test('nothing is lost when two windows write in the same place while Glopper is away', async () => {
   const glopper = await glopperWith();
