@@ -16,6 +16,10 @@ interface Set {
   readonly evidence: ReturnType<typeof shownBy>;
 }
 
+/** The last time that a reviewer asked to change this step. */
+const lastNeeded = ({ saved, key }: StepHere) =>
+  saved.events.findLast((one) => one.what === 'moved' && one.step === key && one.to === 'needs changes')?.id ?? null;
+
 function reviewed(now: Before, own: StepHere, setting: Setting, takes: Takes, all: Change): Set {
   const { found, to, overridden } = setting;
   const { who, kind, setter } = reviewerOf(now, own, setting, takes);
@@ -26,7 +30,7 @@ function reviewed(now: Before, own: StepHere, setting: Setting, takes: Takes, al
     step: own.key,
     to,
     ...(takes.note !== undefined && { note: takes.note }),
-    ...(to === 'done' ? doneFor(own, found, true) : { given: aboutNow(found) }),
+    ...(to === 'done' ? { ...doneFor(own, found, true), needed_changes: lastNeeded(own) } : { given: aboutNow(found) }),
     user_type: kind,
     ...resultsSeen(own, found),
     ...(overridden && { overridden }),

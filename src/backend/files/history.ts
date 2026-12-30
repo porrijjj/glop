@@ -107,14 +107,20 @@ const finishedOf = ({ moves }: StepNow): NonNullable<Step['finished']> =>
     to === 'done' && given && required ? [{ place, files: given.files, later: required.later }] : [],
   );
 
-/** The first Done after Needs changes needs an In review in between. Whoever sets another one after it can see what happened. */
-const isOverlooking = ({ moves }: StepNow): boolean =>
-  moves.slice(0, -1).findLast(({ event: { to } }) => ['in review', 'needs changes', 'done'].includes(to))?.event.to ===
-  'needs changes';
+/**
+ * Done after Needs changes needs an In review in between, unless whoever set it knew of that. One that doesn't say what they
+ * knew can only be the first one, since whoever sets another one after it can see what happened.
+ */
+function isOverlooking({ moves }: StepNow): boolean {
+  const known = moves.at(-1)?.event.needed_changes;
+  const ends = new Set(['in review', 'needs changes', ...(known === undefined ? ['done'] : [])]);
+  const before = moves.slice(0, -1).findLast(({ event }) => ends.has(event.to))?.event;
+  return before?.to === 'needs changes' && before.id !== known;
+}
 
 /** What a step that is done says about the whole record, if that finished it. */
-const finishedBy = ({ step, stages, given }: Event<'moved'>): StagedWork['had'] =>
-  stages && { stages, files: { ...given?.earlier, ...(given && { [step]: given.files }) } };
+const finishedBy = ({ step, stages, given, others }: Event<'moved'>): StagedWork['had'] =>
+  stages && { stages, files: { ...others, ...given?.earlier, ...(given && { [step]: given.files }) } };
 
 /** Whoever last set it to In review, if anybody ever did. */
 function askedLast({ moves }: StepNow): Who | undefined {
