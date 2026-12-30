@@ -64,8 +64,9 @@ export interface Shared {
   readonly statuses: formats.Statuses | undefined;
   readonly properties: formats.Properties | undefined;
   readonly pages: formats.Pages | undefined;
-  /** None as well for a project without the file. */
+  /** None as well for a project without the file, and the same for its validations. */
   readonly guides: formats.Guides | undefined;
+  readonly validations: formats.Validations | undefined;
   /** Also those that somebody deleted, since what they did still names them. */
   readonly users: ReadonlyMap<string, formats.User>;
   /** The files of these that are there and that nobody can read. What they say can't count as missing, only as unknown. */
@@ -83,11 +84,17 @@ export const unread = (what: string, place: string): string => `${what} unavaila
 export const whyNoStatus = (lost: readonly Problem[]): string | undefined =>
   isLostIn(lost, places.STATUSES) ? unread('Status is', places.STATUSES) : undefined;
 
+/** What is wrong with this file, when nobody can read it. */
+export const whyLost = (lost: readonly Problem[], place: string): string | undefined =>
+  lost.find((one) => one.place === place)?.why;
+
 /** What somebody has to correct before anybody can tell which guides the project brings. */
-export const whyNoGuides = (lost: readonly Problem[]): string | undefined =>
-  lost
-    .filter((one) => one.place === places.GUIDES)
-    .map(({ place, why }) => `this project's guides cannot be read. Fix this first: ${place}: ${why}`)[0];
+export function whyNoGuides(lost: readonly Problem[]): string | undefined {
+  const why = whyLost(lost, places.GUIDES);
+  return why === undefined
+    ? undefined
+    : `this project's guides cannot be read. Fix this first: ${places.GUIDES}: ${why}`;
+}
 
 const inFolder = (all: Iterable<string>, folder: string) => [...all].filter((place) => place.startsWith(`${folder}/`));
 
@@ -180,13 +187,14 @@ export const userOf = (place: string): string | undefined =>
 export function readShared(files: Files): Read<Shared> {
   const reader = new Reader(files);
   const all = [...files.places.keys()];
-  const { project, statuses, properties, pages, guides } = places.SETTINGS;
+  const { project, statuses, properties, pages, guides, validations } = places.SETTINGS;
   const shared = {
     project: reader.one(formats.project, project),
     statuses: reader.one(formats.statuses, statuses),
     properties: reader.one(formats.properties, properties),
     pages: reader.one(formats.pages, pages),
     guides: files.places.has(guides) ? reader.one(formats.guides, guides) : undefined,
+    validations: files.places.has(validations) ? reader.one(formats.validations, validations) : undefined,
     users: new Map(reader.many(formats.user, inFolder(all, places.TEAM), userOf).map(([id, , one]) => [id, one])),
   };
   return reader.read({ ...shared, lost: reader.problems.lost.filter(({ place }) => files.places.has(place)) });

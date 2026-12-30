@@ -2,22 +2,23 @@
  * The names in what an event says. It has only their IDs, as in `Moved to` and the ID of a status, and whoever shows it or
  * looks through it puts the names in. So another name for something never changes an event.
  */
-import { extensionOf, ownId } from '#backend/rules/whole-ids.ts';
-import type { ExtensionHere } from './extension-here.ts';
+import { extensionOf, ofProject, ownId } from '#backend/rules/whole-ids.ts';
+import type { OwnRows } from './own-rows.ts';
 import { type Setup, userWith } from './setup.ts';
 
-type Named = Pick<Setup, 'statuses' | 'users' | 'properties' | 'withTypes'>;
-type Extension = ExtensionHere['extension'];
+type Named = Pick<Setup, 'statuses' | 'users' | 'properties' | 'withTypes' | 'own'>;
+type Extension = OwnRows['rows'];
 type Rows = readonly { readonly id: string; readonly name: string }[];
 
 const nameIn = (all: Rows | undefined, id: string) => all?.find((one) => one.id === id)?.name;
 
-/** That of something an extension brings, by its whole ID. */
+/** That of something an extension or the project brings, by its whole ID. */
 const broughtIn =
   (rowsOf: (extension: Extension) => Rows) =>
-  ({ withTypes }: Named, whole: string) => {
-    const here = withTypes.get(extensionOf(whole));
-    return nameIn(here && rowsOf(here.extension), ownId(whole)) ?? ownId(whole);
+  ({ withTypes, own }: Named, whole: string) => {
+    const from = extensionOf(whole);
+    const rows = from === ofProject('validations') ? own.rows : withTypes.get(from)?.extension;
+    return nameIn(rows && rowsOf(rows), ownId(whole)) ?? ownId(whole);
   };
 
 const propertyIn = ({ properties }: Named, id: string) => properties.withOwn.find((one) => one.id === id);

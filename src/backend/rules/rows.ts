@@ -23,7 +23,7 @@ function unknownIn(extension: Extension, { name, types, stages, filter }: Valida
       .filter((stage) => !known.stages.includes(stage))
       .map(
         (stage) =>
-          `${name}: unknown stage ${stage}${orUse(allStages, `, because ${extension.id} has no stages. Add ${stage} to stages`)}`,
+          `${name}: unknown stage ${stage}${orUse(allStages, `, because ${extension.name} has no stages. Add ${stage} to stages`)}`,
       ),
     ...asksIn(filter).flatMap(([id, wanted]) => {
       const property = askable(extension, id);
@@ -154,11 +154,13 @@ export function listedProblems(extension: Extension, some: readonly (Validation 
 
 /**
  * The validations with a mistake, or with one in a tool that they name. Nobody can say for sure what such a one was meant for,
- * so with any of them no step from the extension can be set to Done. `whyNotRun` says why a tool can't start.
+ * so with any of them no step from the extension can be set to Done. `whyNotRun` says why a tool can't start, and `where` is what
+ * somebody has to correct.
  */
 export function wrongValidations<Of extends Tool>(
   extension: Extension & { readonly tools: readonly Of[] },
   whyNotRun: (tool: Of) => readonly string[],
+  where = extension.name,
 ): StagedType['wrong'] {
   const { validations }: Extension = extension;
   const tools: readonly Of[] = extension.tools;
@@ -171,6 +173,6 @@ export function wrongValidations<Of extends Tool>(
       ...listedProblems(extension, [one, ...its]),
       ...new Set(its.flatMap(whyNotRun)),
     ];
-    return why.length === 0 ? [] : { id: one.id, why };
+    return why.length === 0 ? [] : { id: one.id, why, where };
   });
 }

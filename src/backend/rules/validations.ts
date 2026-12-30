@@ -52,18 +52,24 @@ export const worst = (results: readonly Result[]): Outcome | undefined =>
 export const outcomeOf = ({ id }: Pick<Validation, 'id'>, results: readonly Result[]): Outcome | undefined =>
   worst(results.filter((result) => result.validation === id));
 
-const toFix = ({ extension }: StagedType, why: Iterable<string>) =>
-  `Fix this in ${extension.name} first: ${[...why].join('; ')}`;
+const toFix = (where: string, why: readonly string[]) => `Fix this in ${where} first: ${[...new Set(why)].join('; ')}`;
 
 /** What somebody has to correct before a validation can have a result. None for one that is fine. */
-export function whyWrong(type: StagedType, { id }: Pick<Validation, 'id'>): string | undefined {
-  const why = type.wrong.find((one) => one.id === id)?.why;
-  return why && toFix(type, why);
+export function whyWrong({ wrong }: StagedType, { id }: Pick<Validation, 'id'>): string | undefined {
+  const its = wrong.find((one) => one.id === id);
+  return its && toFix(its.where, its.why);
 }
 
 /** What somebody has to correct before any step of this type can be Done. */
-export const whyNoneDone = (type: StagedType): string[] =>
-  type.wrong.length === 0 ? [] : [toFix(type, new Set(type.wrong.flatMap(({ why }) => why)))];
+export const whyNoneDone = ({ wrong }: StagedType): string[] =>
+  Array.from(
+    Map.groupBy(wrong, ({ where }) => where),
+    ([where, all]) =>
+      toFix(
+        where,
+        all.flatMap(({ why }) => why),
+      ),
+  );
 
 /** What a reviewer has to deal with first. */
 export interface Unsettled {

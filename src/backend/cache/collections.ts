@@ -274,7 +274,9 @@ export function collectionsOf(declared: Declared): Collections {
   const team = teamOf(declared);
   const assets = declared.extensions.flatMap((one) => assetsOf(one, declared, naming(one.id)));
   const brought = declared.extensions.flatMap((one) => broughtBy(one, declared, naming(one.id), status));
-  const help = declared.extensions.flatMap((one) => helpOf(one, declared, naming(one.id)));
+  const help = [...declared.extensions, ...(declared.own ?? [])].flatMap((one) =>
+    helpOf(one, declared, naming(one.id)),
+  );
   const ofKind = (kind: Kind) => help.filter(({ kinds }) => kinds.includes(kind));
   const types = assets.map((one) => one.properties.filter(({ id }) => subtypes.has(id)));
   const activity = activityOf(declared);

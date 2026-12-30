@@ -1,7 +1,8 @@
 /** What is wrong with what an extension says, by what nobody can do before somebody corrects it. */
-import { extensionProblems, rowsProblems, typesOf } from '#backend/rules/extension.ts';
+import { extensionProblems, rowsProblems } from '#backend/rules/extension.ts';
 import { wrongValidations } from '#backend/rules/rows.ts';
 import type { StagedType } from '#backend/rules/shapes.ts';
+import { recordsIn } from '#backend/rules/staged-type.ts';
 import { drawnProblems, type ForPage, pageProblems, strangeFileTypes } from './for-page.ts';
 import type { ForWork } from './for-work.ts';
 import { OWN_FILE } from './run.ts';
@@ -40,7 +41,7 @@ export function problemsIn(
 ): ExtensionProblems {
   const stopping = [
     ...unfit,
-    ...pageProblems(forPage, (one) => (one === forWork.id ? typesOf(forWork) : undefined)),
+    ...pageProblems(forPage, (one) => (one === forWork.id ? recordsIn(forWork) : undefined)),
     ...extensionProblems(forWork),
     ...strangeFileTypes(forWork, forPage),
   ];

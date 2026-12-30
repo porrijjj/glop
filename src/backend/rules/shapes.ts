@@ -33,9 +33,7 @@ interface Linked extends Known {
 interface Placed extends Known {
   readonly path: string;
 }
-interface Fixed extends Placed {
-  readonly sha256: string;
-}
+type Fixed = Placed & { readonly sha256: string };
 /** A file, or a link to another website, with what is known about it. */
 export type ListedFile = Linked | Placed;
 /** One that nothing is known about can be its path alone. */
@@ -281,11 +279,16 @@ export interface StagedType {
   readonly stages: readonly Stage[];
   /** The IDs of the stages it can do without. */
   readonly optional: readonly string[];
-  /** Those that a stage, a validation or a tool names, also for other types. */
+  /** Those that a stage, a validation or a tool of its extension names, also for other types. */
   readonly asked: readonly ChoiceProperty[];
+  /** Those that a validation of the project names. */
+  readonly also: StagedType['asked'];
   readonly validations: readonly Validation[];
-  /** Every validation of the extension that nobody can go by until somebody corrects what `why` says, also those for other types. */
-  readonly wrong: readonly { readonly id: string; readonly why: readonly string[] }[];
+  /**
+   * Every validation that nobody can go by until somebody corrects what `why` says, also those for other types: of its extension,
+   * and of the project. `where` is what a sentence calls the place for that.
+   */
+  readonly wrong: readonly { readonly id: string; readonly why: readonly string[]; readonly where: string }[];
   readonly tools: readonly Tool[];
   readonly approval: Approval;
   readonly file_properties: NonNullable<Extension['file_properties']>;

@@ -2,6 +2,7 @@
 import * as formats from './formats.ts';
 import { idIn } from './ids.ts';
 import { type Problem, Problems } from './problems.ts';
+import { addressOf, asFile, isAddress } from '#backend/rules/files.ts';
 import { hasFolder } from '#backend/rules/work.ts';
 import * as places from './places.ts';
 import { canBeIts, tellShut } from './tell-shut.ts';
@@ -151,8 +152,20 @@ export function outline(files: Files): Outline {
   const guides = files.places.has(places.GUIDES)
     ? new Problems().read(formats.guides, files, places.GUIDES)
     : undefined;
-  for (const { id, file } of guides?.guides ?? [])
-    if (!files.places.has(`${places.HOME}/${file}`)) problems.add(places.GUIDES, `Guide ${id}: missing ${file}`);
+  const missing = (place: string, what: string, listed: readonly string[]) => {
+    for (const file of listed)
+      if (!files.places.has(`${places.HOME}/${file}`)) problems.add(place, `${what}: missing ${file}`);
+  };
+  for (const { id, file } of guides?.guides ?? []) missing(places.GUIDES, `Guide ${id}`, [file]);
+  const validations = files.places.has(places.VALIDATIONS)
+    ? new Problems().read(formats.validations, files, places.VALIDATIONS)
+    : undefined;
+  for (const { id, files: listed = [] } of validations?.validations ?? [])
+    missing(
+      places.VALIDATIONS,
+      `Validation ${id}`,
+      listed.map((file) => addressOf(asFile(file))).filter((one) => !isAddress(one)),
+    );
   const isWhole = ![...files.shut.keys()].some((place) => places.isAlong(place, places.WORK));
   const folders = new Map<string, string[]>();
   for (const place of files.places.keys()) {

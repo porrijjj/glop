@@ -8,7 +8,7 @@ import { type ExtensionProblems, problemsIn } from './extension-problems.ts';
 import { broughtForWork, forWork, type ForWork } from './for-work.ts';
 import { broughtForPage, type ForPage, forPage, NOTHING_FOR_PAGE, strangeIcons } from './for-page.ts';
 import { parsed, saved, Unreadable, withoutNumber } from './json.ts';
-import { hash, ownVersion, path, text, version, word } from './pieces.ts';
+import { extensionId, hash, ownVersion, path, text, version, word } from './pieces.ts';
 import { Problems } from './problems.ts';
 import { command } from './run.ts';
 import { isOlder, VERSION } from './version.ts';
@@ -33,7 +33,7 @@ const program = z.strictObject({
 const ONLY_GLOPPER = 'needs can only list glopper; extension dependencies are not supported yet';
 
 const about = {
-  id: word.refine((id) => id !== GLOPPER, 'reserved by Glopper; choose another ID'),
+  id: extensionId,
   name: text,
   version,
   /** When to use it, for an agent that looks for something to help. */

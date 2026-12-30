@@ -5,7 +5,7 @@
 import { z } from 'zod';
 import { definitions, ownProperty, slotsOf } from '#backend/rules/definitions.ts';
 import { type Drawing, inFolder, isInOneFolder, notInOneFolder } from './drawn.ts';
-import type { Choice, ChoiceProperty, TypeOfExtension, Whose } from '#backend/rules/shapes.ts';
+import type { Choice, ChoiceProperty, Whose } from '#backend/rules/shapes.ts';
 import { eitherOf, toUse } from '#backend/rules/lists.ts';
 import { extensionOf, isWhole, wholeId } from '#backend/rules/whole-ids.ts';
 import { workTypes } from '#backend/rules/work.ts';
@@ -238,13 +238,12 @@ export const choicesIn = (
     ...forSubtypes(together, own),
   }));
 
-/** The choice properties that the rules of an extension can ask its records about: what its records say, and not what is calculated. */
+/** The choice properties that the rules of an extension, or of a project without one, can ask these types of records about: what records say, and not what is calculated. */
 export function askableIn(
   extension: string,
-  brought: readonly Pick<TypeOfExtension, 'id' | 'of'>[],
+  records: readonly string[],
   { properties = [], choices: more = [] }: Declares,
 ): ChoiceProperty[] {
-  const records = [...new Set(brought.map(({ id, of = wholeId(extension, id) }) => of))];
   const savedIn = ({ types }: { readonly types: Readonly<Record<string, unknown>> }) =>
     records.filter((one) => types[one] === 'saved');
   return [
@@ -258,7 +257,7 @@ export function askableIn(
       .map((one): ChoiceProperty =>
         Object.assign(
           {
-            id: wholeId(extension, one.id),
+            id: extension === '' ? one.id : wholeId(extension, one.id),
             name: one.name,
             kind: 'choice' as const,
             types: savedIn(one),

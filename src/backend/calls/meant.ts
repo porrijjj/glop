@@ -33,8 +33,12 @@ export const instead = (all: readonly Named[]) =>
   );
 
 /** An exact ID wins. A name that several have is refused with their IDs, so nobody gets another one than they mean. */
-export function calledIn<Of extends Named>(all: readonly Of[], called: string): Of | undefined {
-  const found = new Map(allCalled(all, recordIn(called)).map((one) => [one.id, one]));
+export function calledIn<Of extends Named>(
+  all: readonly Of[],
+  called: string,
+  find: (all: readonly Of[], text: string) => Of[] = allCalled,
+): Of | undefined {
+  const found = new Map(find(all, recordIn(called)).map((one) => [one.id, one]));
   if (found.size < 2) return found.values().next().value;
   const ids = [...found.keys()];
   const more = ids.length > MOST ? `, and ${ids.length - MOST} more` : '';
