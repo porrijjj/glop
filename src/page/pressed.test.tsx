@@ -107,7 +107,7 @@ test('what you press shows at once, the last one stays, and it goes back when it
   goesOn.resolve();
   await soon(() => expect(toasts()).toEqual([NOT_SAVED]));
   expect(leads()).toMatchObject([[{ kind: 'record', record: EXAMPLE.lanterns, at: comment }]]);
-  expect(shown).toEqual(['', YES, NO, YES, NO]);
+  await soon(() => expect(shown).toEqual(['', YES, NO, YES, NO])); // the toast can be there first
 });
 
 test.each([
