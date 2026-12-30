@@ -1,17 +1,18 @@
 /** All there is to know about one step of a record. */
-import type { Now } from '#backend/cache/now.ts';
+import type { Asking, TakesOf } from '#backend/calls/does.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
 import { type Called, stepAsked } from './asked-step.ts';
 import type { Mentioned } from './names.ts';
 import { earlierFilesOf } from './earlier-files.ts';
+import { hiddenFrom, hiddenSaid, NOTHING, withoutHidden } from './first-look.ts';
 import type { StagedHere } from './saved.ts';
 import type { Workflow } from './stages.ts';
+import { workflowOfRecord } from './workflow.ts';
 
 interface Shown {
   readonly record: StoredRecord;
-  /** Both are there only for a record whose steps are known. */
+  /** Only of a record whose steps are known. */
   readonly own: StagedHere | undefined;
-  readonly workflow: Workflow | undefined;
   readonly mentioned: Mentioned;
 }
 
@@ -22,14 +23,18 @@ function onlyStep(workflow: Workflow, id: string): Workflow {
   return { ...workflow, steps: workflow.steps.filter((step) => kept.has(step.id)) };
 }
 
-/** Its workflow, or what somebody asks for of it. */
+/** Its workflow, or what somebody asks for of it. Without `all`, a reviewer doesn't get what they should only read after looking. */
 export function askedOf(
-  now: Now,
-  { record, own, workflow, mentioned }: Shown,
-  { fresh = false, ...called }: Called & { readonly fresh?: boolean | undefined },
+  now: Asking,
+  { record, own: all, mentioned }: Shown,
+  { all: isAll = false, me, ...called }: Called & Pick<TakesOf<'show'>, 'all' | 'me'>,
 ) {
-  const step = stepAsked(now, own, record, called);
-  if (!own || !workflow) return {};
-  if (step === undefined) return { workflow };
-  return { workflow: onlyStep(workflow, step), step, earlierFiles: earlierFilesOf(now, own, step, mentioned, fresh) };
+  const step = stepAsked(now, all, record, called);
+  if (!all) return {};
+  const hidden = isAll ? NOTHING : hiddenFrom(now, all, { me, step });
+  const own = withoutHidden(all, hidden);
+  const workflow = workflowOfRecord(now, own, record, mentioned, hidden.results);
+  const said = hiddenSaid(hidden);
+  if (step === undefined) return { workflow, ...said };
+  return { workflow: onlyStep(workflow, step), step, earlierFiles: earlierFilesOf(now, own, step, mentioned), ...said };
 }

@@ -67,10 +67,10 @@ export const inWords = (obstacle: Obstacle, asked: Asked): string[] => WORDS[obs
 const SOMEBODY: Setter = { hasNote: true, isOwnWork: false, mayReview: true };
 
 /**
- * What it needs before it can go on, also while it waits. With `isFresh` it says nothing about validations, since that would
- * give away what others found.
+ * What it needs before it can go on, also while it waits. With `isHiding` it says nothing about validations, since that
+ * would give away what others found.
  */
-export function needsOf(asked: Asked, isFresh = false): string[] {
+export function needsOf(asked: Asked, isHiding = false): string[] {
   const { type, found } = asked;
   const { workflowProgress, step } = found;
   if (workflowProgress === 'done') return [];
@@ -83,6 +83,6 @@ export function needsOf(asked: Asked, isFresh = false): string[] {
     ...(next === 'in review' && hasFiles(step) ? (['has a mistake', 'needs results', 'has failed'] as const) : []),
   ]);
   return [...all]
-    .filter((one) => !isFresh || !['needs results', 'has failed', 'is open'].includes(one))
+    .filter((one) => !isHiding || !['needs results', 'has failed', 'is open'].includes(one))
     .flatMap((one) => inWords(one, asked));
 }

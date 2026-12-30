@@ -82,6 +82,17 @@ function replyLines(reply: Reply, words: Words): string[] {
   ];
 }
 
+/** What is left of them, as if nobody had written those that are hidden. */
+export function withoutHidden(all: readonly Comment[], hidden: readonly string[]): Comment[] {
+  const left = <Of extends { readonly id: string }>(those: readonly Of[]) =>
+    those.filter(({ id }) => !hidden.includes(id));
+  return left(all).map((one) => {
+    const replies = left(one.replies);
+    const resolved = replies.findLast((reply) => reply.resolved !== undefined)?.resolved ?? false;
+    return Object.assign({}, one, { replies, resolved });
+  });
+}
+
 /** A comment with its replies. Each begins with the ID to answer or change it with. */
 export function commentLines(comment: Comment, words: Words): string[] {
   const { id, at, who, resolved, edited, deleted, replies } = comment;

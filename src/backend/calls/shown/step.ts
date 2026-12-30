@@ -15,14 +15,15 @@ interface About {
   readonly stage: string;
   /** The done steps that matter to it. */
   readonly before: readonly string[];
-  readonly isFresh: boolean;
+  /** Whether some of its results are left out. */
+  readonly isHiding: boolean;
 }
 
 export function stepOf(
   { look }: Pick<Now, 'look'>,
   own: StagedHere,
   [key, found]: readonly [string, StepWorkflow],
-  { stage, before, isFresh }: About,
+  { stage, before, isHiding }: About,
   files: Pick<Step, 'files' | 'supporting'>,
   reviews: Reviews,
 ): Step {
@@ -37,14 +38,14 @@ export function stepOf(
     before: [...before],
     waiting: [...waiting],
     open: !work.canceled && workflowProgress !== 'waiting' && workflowProgress !== 'done',
-    needs: needsOf({ type, work, found, gone }, isFresh),
+    needs: needsOf({ type, work, found, gone }, isHiding),
     inherited: Object.hasOwn(work.fork?.fixed ?? {}, key),
     ...files,
-    ...madeOf(own, key, found, reviews, isFresh),
+    ...madeOf(own, key, found, reviews),
     tools: toolsFor(type, work, step).map(({ id, name, use, args }) =>
       Object.assign({ id, name, use }, args !== undefined && { args }),
     ),
     ...foundOf(own, [key, found], reviews),
-    earlier: isFresh ? [] : reviews.earlier(key),
+    earlier: reviews.earlier(key),
   };
 }

@@ -113,9 +113,6 @@ test('whoever makes or reviews a step sees the files before it and what was said
     /\n\nPrevious completed steps\n {2}base, bake \(before lid, bake; top, bake\)\n {4}\w{8} by Ann: art\/lantern-0\/base\.txt\n {4}Review by .*, Done: Good\.\n {4}Glaze the edge later\.\n {6}Taste, pass \(art\/lantern-0\/base\.txt, by Ann, \w{3} \d+\): Sweet\n\n/u,
   );
   expect((await run(...step, 'base')).text).toMatch(/\n {2}Files\n {4}art\/lantern-0\/base\.txt\n[^]*Sweet[^]*Good\./u);
-  const { text: fresh } = await run(...step, 'lid', '--fresh');
-  expect(fresh).toContain('art/lantern-0/base.txt');
-  expect(fresh).not.toMatch(/Sweet|Good|Glaze|Needs Taste/u);
   expect((await run('attach', cake, 'lantern-0/base.txt')).text).toMatch(/\nbake is waiting for .*lid, bake/u);
 
   writeFileSync(join(root, 'art/lantern-0/more.txt'), 'Glaze');
@@ -126,9 +123,6 @@ test('whoever makes or reviews a step sees the files before it and what was said
   const { text: changed } = await run(...step, 'base');
   expect(changed).toMatch(earlier);
   expect(changed).toMatch(/Before this change\n {4}Review of .*Good\.\n[^]*base\.txt, by Ann, \w{3} \d+\): Sweet/u);
-  const { text: again } = await run(...step, 'base', '--fresh');
-  expect(again).toMatch(earlier);
-  expect(again).not.toMatch(/Sweet|Good|Glaze the|Needs Taste/u);
 });
 
 test('what a choice is for is there before any record has it', async () => {
