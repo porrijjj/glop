@@ -115,7 +115,8 @@ const OFFERS = choices.gives.parse({
     'asset-type': ['still', 'moving'],
     tags: ['metal', 'handheld'],
   },
-  all: {},
+  more: {},
+  abouts: {},
   names,
 });
 interface TabProps extends Props {
