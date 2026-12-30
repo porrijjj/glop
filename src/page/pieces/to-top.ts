@@ -83,6 +83,7 @@ export function whileScrolled(tell: () => void): () => void {
     'scroll',
     ({ target }) => {
       if (!(target instanceof HTMLElement) || target.closest(WITHOUT) !== null) return;
+      makeRoom(target); // the page can scroll by itself, wherever the mouse is
       const now = performance.now();
       const isByHand = target === held || now <= until;
       if (isByHand) until = now + BECAUSE; // it goes on by itself for a while
