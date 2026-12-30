@@ -10,7 +10,7 @@ import type { StepHere } from './step-called.ts';
 
 /** The files somebody attaches, with what they say about them. Also gives the copies of licenses that they name, and which files that was about. */
 export function withInfo(
-  own: Pick<StepHere, 'saved' | 'ever'>,
+  own: Pick<StepHere, 'saved' | 'work' | 'ever'>,
   files: Files,
   info: Readonly<Record<string, FileInfo>>,
   all: Change,

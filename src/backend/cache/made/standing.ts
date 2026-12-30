@@ -75,7 +75,7 @@ export function saysOf(id: string, setup: SetupHere, others: Others): WorkSays |
     id,
     name,
     ...(work.canceled && { isCanceled: true }),
-    steps: stepsSay({ extension: here.extension, work, steps: now.steps }, saved.folder, others),
+    steps: stepsSay({ ...here, work, steps: now.steps }, saved, others),
     ...(on && { below: { key: on.step, ...(on.says && { says: on.says }) } }),
   };
 }

@@ -1,5 +1,6 @@
 /** What can be wrong with a record whose steps can be planned. */
 import { attachedTo, evidenceIn } from './files.ts';
+import { hadBelow } from './fork.ts';
 import { infoProblems, pathsOf } from './info.ts';
 import { dataProblems } from './own-data.ts';
 import type { StagedWork, StagedType } from './shapes.ts';
@@ -41,10 +42,13 @@ function filesProblems(type: StagedType, steps: Steps, earlier: ReadonlySet<stri
   return [...new Set(lists.flatMap((list) => infoProblems(list, owner, known)))];
 }
 
-/** `earlier` are the files it ever had. */
+/** `earlier` are the files it ever had. A fork can also name those that it has from below. */
 export const stagedProblems = (
   type: StagedType,
   work: StagedWork,
   steps: Steps,
   earlier: ReadonlySet<string>,
-): string[] => [...ownDataProblems(type, work, steps), ...filesProblems(type, steps, earlier)];
+): string[] => {
+  const known = earlier.union(new Set(hadBelow(work).flatMap(({ paths }) => paths)));
+  return [...ownDataProblems(type, work, steps), ...filesProblems(type, steps, known)];
+};

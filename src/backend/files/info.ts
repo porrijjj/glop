@@ -5,6 +5,7 @@ import { listedWithStaged, pathIn } from './staged-files.ts';
 import type { Files } from './attach.ts';
 import type { Change } from './change.ts';
 import type { CurrentStaged } from './current.ts';
+import { pathBelow } from './from-below.ts';
 import type { kept } from './pieces.ts';
 import type { SavedStaged } from './read.ts';
 
@@ -21,24 +22,25 @@ export interface ToldInfo extends Omit<Info, 'sources' | 'tools'> {
   readonly tools?: readonly Told[];
 }
 
-/** The path of a source or a tool. An `earlier` file of the record can be gone by now, and any other has to be there. */
-function namedIn(saved: SavedStaged, place: string, root: string, earlier: ReadonlySet<string>): string {
-  const start = `${saved.folder ?? ''}/`;
-  const own = place.startsWith(start) ? place.slice(start.length) : place;
-  return [place, own].find((path) => earlier.has(path)) ?? pathIn(saved, place, root);
+/** The record whose files somebody says something about. */
+interface Its extends Pick<CurrentStaged, 'work' | 'ever'> {
+  readonly saved: SavedStaged;
 }
 
-function infoOf(
-  saved: SavedStaged,
-  { sources, tools, ...said }: ToldInfo,
-  root: string,
-  earlier: ReadonlySet<string>,
-): Info {
+/** The path of a source or a tool. An earlier file of the record can be gone by now, and any other has to be there. */
+function namedIn({ saved, work, ever }: Its, place: string, root: string): string {
+  const start = `${saved.folder ?? ''}/`;
+  const own = place.startsWith(start) ? place.slice(start.length) : place;
+  const earlier = [place, own].find((path) => ever.paths.has(path));
+  return earlier ?? pathBelow(saved, work, place, root) ?? pathIn(saved, place, root);
+}
+
+function infoOf(its: Its, { sources, tools, ...said }: ToldInfo, root: string): Info {
   const origin = ({ file, license, ...one }: Told): Origin => {
-    const copy = license?.copy === undefined ? {} : { copy: pathIn(saved, license.copy, root) };
+    const copy = license?.copy === undefined ? {} : { copy: pathIn(its.saved, license.copy, root) };
     return {
       ...one,
-      ...(file !== undefined && { path: namedIn(saved, file, root, earlier) }),
+      ...(file !== undefined && { path: namedIn(its, file, root) }),
       ...(license && { license: { ...license, ...copy } }),
     };
   };
@@ -51,12 +53,12 @@ function infoOf(
 
 /** The files with this said about them, in place of all that was, and the copies of licenses that names. */
 export function saying(
-  { saved, ever }: Pick<CurrentStaged, 'ever'> & { readonly saved: SavedStaged },
+  its: Its,
   { files, supporting }: Files,
   told: ReadonlyMap<string, ToldInfo>,
   all: Change,
 ): { files: Files; copies: ReturnType<typeof listedWithStaged>[] } {
-  const said = new Map(Array.from(told, ([called, info]) => [called, infoOf(saved, info, all.root, ever.paths)]));
+  const said = new Map(Array.from(told, ([called, info]) => [called, infoOf(its, info, all.root)]));
   const copies = Array.from(said, ([path, info]) => licenseCopies({ path, ...info })).flat();
   const main = files?.map((file) =>
     'link' in file
@@ -66,6 +68,6 @@ export function saying(
   const others = supporting?.map((file) => ({ ...(said.get(file.path) ?? file), path: file.path }));
   return {
     files: { ...(main && { files: main }), ...(others && { supporting: others }) },
-    copies: copies.map((copy) => listedWithStaged(saved, copy, all)),
+    copies: copies.map((copy) => listedWithStaged(its.saved, copy, all)),
   };
 }

@@ -36,6 +36,7 @@ export class Files {
   readonly #past: (() => Past | undefined) | undefined;
   #paths: ReadonlySet<string> | undefined;
   readonly #origins: Origins;
+  #below: Files | undefined;
 
   constructor(
     now: Now,
@@ -60,6 +61,18 @@ export class Files {
   seen = (path: string): SeenFile | undefined =>
     this.#folder === undefined ? undefined : fileAt(this.#now.db, this.placeOf(path));
 
+  /** The files of the work below a fork, when only that has one at this path. */
+  #onlyBelow(path: string): Files | undefined {
+    const own = this.seen(path) ? undefined : this.#past?.()?.below(path);
+    if (!own) return undefined;
+    const { saved, files, here } = own;
+    this.#below ??= new Files(this.#now, saved.folder, files, {
+      properties: here.extension.file_properties,
+      past: () => own,
+    });
+    return this.#below;
+  }
+
   /** Whether a file is still what it was. Git can change how its lines end. */
   #isStill(seen: SeenFile | undefined, sha256: string | undefined): boolean {
     return seen?.found?.sha256 === sha256 || seen?.found?.lineEndings.includes(sha256 ?? '') === true;
@@ -67,8 +80,9 @@ export class Files {
 
   /** A file that another one was made from or with, as it was then. */
   #named = (origin: Origin, path: string): Named => {
-    const past = this.#past?.();
-    const file = past?.ever.named(origin) ?? this.#known.get(path);
+    const below = this.#onlyBelow(path);
+    if (below) return { of: below.#origins, ...below.#named(origin, path) };
+    const file = this.#past?.()?.ever.named(origin) ?? this.#known.get(path);
     const state = this.since(path, file?.sha256);
     return { path, file, isThere: state === undefined || state === 'replaced', ...(state && { state }) };
   };
@@ -137,6 +151,13 @@ export class Files {
       at: new Date(seen.changed).toISOString(),
       info: this.#info(listed, path, known, [...typeFact(this.#now, place), size, ...facts]),
     };
+  }
+
+  /** What others are compared with: one of `all`, or one that a fork has from below. */
+  compared(path: string, all: readonly ListedFile[]): File {
+    const below = all.some((one) => addressOf(one) === path) ? undefined : this.#onlyBelow(path);
+    if (below) return below.compared(path, below.#past?.()?.files ?? []);
+    return this.show(this.listed(path, all), { isProof: true });
   }
 
   /** Finds one by what a result calls it. */

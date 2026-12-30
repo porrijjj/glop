@@ -7,6 +7,12 @@ import type { Named } from './lists.ts';
 import { type Sentence, within } from './sentence.ts';
 import type { StagedType, StagedWork, Step } from './shapes.ts';
 
+/** Files that work listed at some time, by their paths in its folder. */
+export interface Had {
+  readonly folder: string;
+  readonly paths: readonly string[];
+}
+
 /** What a step says to the forks on it. */
 interface StepSays {
   /** What people call it, such as "Base, Bake". */
@@ -16,6 +22,8 @@ interface StepSays {
   readonly files?: string;
   /** Whether one of its files is gone. */
   readonly isLacking?: true;
+  /** What a fork can say its own files were made from: those of its stage and of all before it, and then those that this work has from below itself. */
+  readonly had?: readonly Had[];
 }
 
 /** What work says to the forks on it. */
@@ -90,6 +98,9 @@ export function withDoneBelow(work: StagedWork, { earlier = {} }: Partial<GivenF
   const says = { id, name: on.origin.name, step: { title: step, isDone: true, ...(files !== undefined && { files }) } };
   return { ...work, forked_from: { ...on, origin: { ...on.origin, id }, step, says } };
 }
+
+/** The files of others that a fork can name, the nearest first. One of its own with the same path comes before them. */
+export const hadBelow = ({ forked_from: on }: Fork): readonly Had[] => on?.says?.step?.had ?? [];
 
 /** Why nobody can say where the steps of a fork stand. */
 export function forkProblems(
