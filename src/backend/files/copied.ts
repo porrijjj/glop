@@ -1,10 +1,10 @@
 /** Makes a record of its own out of the copied folder of another one. */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { type Change, saysIn } from './change.ts';
+import type { Change } from './change.ts';
+import { saysIn } from './says.ts';
 import { stagedEvent } from './events.ts';
 import * as formats from './formats.ts';
-import { newId } from './ids.ts';
 import { usableText, writtenAfter } from './json.ts';
 import * as places from './places.ts';
 import type { SavedStaged } from './read.ts';
@@ -26,7 +26,7 @@ export function copyRecord(all: Change, { place, type }: SavedStaged, name: stri
   };
   const events = filesIn(places.eventsOf(place)).flatMap((file) => {
     const event = places.eventNamed(file);
-    return event ? [{ ...event, file, now: newId() }] : [];
+    return event ? [{ ...event, file, now: all.newId() }] : [];
   });
   const ids = new Map(events.map((event) => [event.id, event.now]));
   const newOf = (one: string) => ids.get(one) ?? one;

@@ -19,7 +19,7 @@ import { EDITION } from './edition.ts';
 import { fingerprint, newId } from './ids.ts';
 import * as places from './places.ts';
 import { goesThroughStages, readRecord, type SavedStaged, type SavedRecord, type SavedTask } from './read.ts';
-import { lookAt, type Project } from './sample-look.ts';
+import { knownAt, lookAt, type Project } from './sample-look.ts';
 
 export { lookAt, type Project } from './sample-look.ts';
 
@@ -53,7 +53,7 @@ export const remove = (root: string): void => {
 };
 /** Makes many files at once. Nobody else knows the project yet, so nothing has to be safe. */
 export function fill<Of>(root: string, work: (all: Change) => Of): Of {
-  const all = new Change(root);
+  const all = new Change(root, knownAt(root));
   const result = work(all);
   for (const { place, content } of all.writes) put(root, place, content);
   return result;

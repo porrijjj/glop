@@ -2,8 +2,8 @@
 import * as formats from '#backend/files/formats.ts';
 import { type Adding, isElsewhere, needing, type New, type Wanted } from '#backend/files/needs.ts';
 import { PROJECT } from '#backend/files/places.ts';
-import { change } from '#backend/files/save.ts';
 import { within } from '#backend/rules/sentence.ts';
+import { changeAt } from '#backend/storage/change-at.ts';
 import type { Installing } from './extensions.ts';
 import type { Here } from './here.ts';
 import { whyNeeded } from './missing.ts';
@@ -50,14 +50,16 @@ export async function leave(here: Here, project: string, id: string): Promise<vo
  * Whether the project needs something else once this one is installed. Refuses when that couldn't be saved, before anything of it
  * is here. It goes by the file alone, so whatever keeps Glopper from looking at the project doesn't matter.
  */
-export const refuseUnsaved = (here: Here, project: string, installing: New, adding: Adding): Promise<boolean> =>
-  lineUp(here.folder(project), (line) =>
-    change(
-      here.folder(project),
+export function refuseUnsaved(here: Here, project: string, installing: New, adding: Adding): Promise<boolean> {
+  const root = here.folder(project);
+  return lineUp(root, (line) =>
+    changeAt(
+      root,
       (all) => all.again(formats.project, PROJECT, (now) => needing(now, installing, adding) !== undefined),
       line,
     ),
   );
+}
 
 /** The same as `need` for one that was only now installed. Something can still have happened to the project since it was tried. */
 export async function needNew(here: Here, project: string, installing: Installing, adding: Adding): Promise<boolean> {

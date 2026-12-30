@@ -6,7 +6,6 @@ import { ownFile } from './staged-files.ts';
 import type { Change } from './change.ts';
 import type { TaskEvent } from './events.ts';
 import { anyFileAt, placeInside } from './file-at.ts';
-import { newId } from './ids.ts';
 import { filesOf, formerly, hasRoom } from './places.ts';
 import { goesThroughStages, type SavedRecord as Saved, withPlace } from './read.ts';
 
@@ -77,9 +76,10 @@ function shownWith(saved: Saved, { files, added = [] }: Shows, id: string, chang
 /** Adds a comment with these files, and returns its ID. */
 export function commented(
   saved: Saved,
-  { files: places, added, id = newId(), ...said }: Said & Shows & { readonly id?: string },
+  { files: places, added, id: own, ...said }: Said & Shows & { readonly id?: string },
   all: Change,
 ): string {
+  const id = own ?? all.newId();
   const files = (places ?? added) && shownWith(saved, { files: places, added }, id, all);
   return all.happened(saved.place, { ...said, ...(files && { files }) }, id);
 }

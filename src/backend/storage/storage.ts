@@ -5,6 +5,7 @@
 import type { Mark, Portion } from '#backend/files/look.ts';
 import type { Names } from '#backend/files/names.ts';
 import type { NotRead } from '#backend/files/shut.ts';
+import type { Asks } from '#backend/files/asked-for.ts';
 
 export type { NotRead } from '#backend/files/shut.ts';
 
@@ -34,7 +35,7 @@ export interface Now {
   readonly gone: ReadonlySet<string>;
 }
 
-export interface Storage {
+export interface Storage extends Asks {
   /**
    * Every file of Glopper with its mark, or only those in these folders, some at a time and in no order. An event only says
    * that it never changes, as `NEVER_CHANGES` explains.
@@ -42,8 +43,6 @@ export interface Storage {
   readonly list: (folders?: readonly string[]) => AsyncIterable<Portion>;
   /** The real marks, also of events. What is gone, or nobody can ask for right now, has none. */
   readonly marks: (places: readonly string[]) => Promise<ReadonlyMap<string, Mark>>;
-  /** The names of all that is right in each of these folders, or why nobody may look into one. One that is none isn't there. */
-  readonly inside: (folders: readonly string[]) => Promise<ReadonlyMap<string, readonly string[] | NotRead>>;
   /** None when only `list` can tell. */
   readonly now: (names: Names) => Promise<Now | undefined>;
   /** What is in each of these files. */

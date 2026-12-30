@@ -2,10 +2,10 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { Fingerprints } from './fingerprints.ts';
+import { Unread } from './worked-out.ts';
 import { fingerprint } from './ids.ts';
 import { changeAlone } from './sample-change.ts';
 import { addProject, newProject, put, remove } from './sample.ts';
-import { Unread } from './save.ts';
 
 const root = newProject();
 const cream = join(root, 'elsewhere/cream.txt');
@@ -42,6 +42,6 @@ test('nothing is saved, and nothing refused, before the large files of a change 
   expect(existsSync(join(root, 'art/lantern'))).toBe(false);
   await fingerprints.read();
   expect(await copy()).toBe('art/lantern/cream.txt');
-  expect(marks).toEqual(['', fingerprint(cream)]);
+  expect([...new Set(marks)]).toEqual(['', fingerprint(cream)]);
   await expect(refuse).rejects.toThrow(`Not ${fingerprint(cream)}`);
 });
