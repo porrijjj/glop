@@ -3,7 +3,7 @@
  * same of themselves, and nothing else in Glopper knows one by its name to find out how it works.
  */
 import { z } from 'zod';
-import { type Drawing, inFolder, isInOneFolder, notInOneFolder } from './drawn.ts';
+import { type Drawing, gloppers, inFolder, isInOneFolder, notInOneFolder } from './drawn.ts';
 import type { Entry } from './entries.ts';
 import { anyIcon } from './icon.ts';
 import { anyWord, text, word } from './pieces.ts';
@@ -57,7 +57,6 @@ export interface RecordView extends View {
 }
 export const hasRecords = (one: View): one is RecordView => one.lines !== 'none';
 
-const gloppers = { extension: '', drawing: '', missing: [], folder: () => '' };
 /** Those of Glopper, in the order they are always offered. */
 export const VIEWS: readonly RecordView[] = [
   { ...gloppers, id: 'list', name: 'List', icon: 'list', lines: 'groups', nests: true, opens: 'beside' },

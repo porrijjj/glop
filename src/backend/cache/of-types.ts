@@ -3,6 +3,7 @@ import { placed } from '#backend/files/entries.ts';
 import { definitions, hasType, type OwnProperty, ownProperty, saysFor } from '#backend/rules/definitions.ts';
 import type { Named } from '#backend/rules/lists.ts';
 import { ownColorOf } from '#backend/rules/pills.ts';
+import { RESERVED } from '#backend/rules/properties.ts';
 import type { Extension } from '#backend/rules/shapes.ts';
 import { INVALID, statusLike } from '#backend/rules/statuses.ts';
 import type { Status } from '#backend/rules/tasks.ts';
@@ -80,10 +81,9 @@ function ours(one: OwnProperty): Property {
 
 export const own = (id: string): Property => ours(ownProperty(id));
 
-const OURS = new Set(definitions.properties.map(({ id }) => id));
 /** The properties that records of these types can have besides those of Glopper. */
 export const addedTo = ({ properties }: Declared, ...types: readonly string[]): readonly Property[] =>
-  properties.filter((one) => !OURS.has(one.id) && types.some((type) => hasType(one.types, type))).map(listed);
+  properties.filter((one) => !RESERVED.has(one.id) && types.some((type) => hasType(one.types, type))).map(listed);
 
 /** Those of Glopper that the project and its extensions add choices to, by their IDs. */
 export const grown = ({ properties }: Declared): Readonly<Record<string, readonly Property[]>> =>

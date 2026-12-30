@@ -1,5 +1,5 @@
 /** What a reviewer looked at, in one fingerprint that says whether it is still the same. */
-import { createHash } from 'node:crypto';
+import { hashOf } from './hash.ts';
 import type { GivenFor } from './given.ts';
 import { byCharacter } from './lists.ts';
 
@@ -7,5 +7,5 @@ import { byCharacter } from './lists.ts';
 export function revisionOf({ files, earlier = {} }: GivenFor): string {
   const before = Object.entries(earlier).toSorted(([a], [b]) => byCharacter(a, b));
   const lines = [files, ...before.map(([step, print]) => `${step} ${print}`)];
-  return createHash('sha256').update(lines.join('\n')).digest('hex');
+  return hashOf(lines.join('\n'));
 }

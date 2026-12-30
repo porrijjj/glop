@@ -1,5 +1,5 @@
 /** Says what the files of a step are, in one fingerprint. The same files always have the same one, whatever they are called. */
-import { createHash } from 'node:crypto';
+import { hashOf } from './hash.ts';
 import { withoutLinks } from './files.ts';
 import { byCharacter } from './lists.ts';
 import type { ListedFile } from './shapes.ts';
@@ -55,5 +55,5 @@ export function fingerprintOf({ files = [], supporting = [] }: FilesOfStep): str
   const linesOf = (all: readonly Listed[]) =>
     all.map((file) => lineOf(withOrigins(file, (path) => known.get(path) ?? path))).toSorted(byCharacter);
   const lines = [...linesOf(files), ...linesOf(supporting).map((line) => `supporting ${line}`)];
-  return createHash('sha256').update(lines.join('\n')).digest('hex');
+  return hashOf(lines.join('\n'));
 }

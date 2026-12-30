@@ -6,7 +6,7 @@
 import { z } from 'zod';
 import { definitions, type SectionOfRecords } from '#backend/rules/definitions.ts';
 import { eitherOf } from '#backend/rules/lists.ts';
-import { type Drawing, inFolder, isInOneFolder, notInOneFolder } from './drawn.ts';
+import { type Drawing, gloppers, inFolder, isInOneFolder, notInOneFolder } from './drawn.ts';
 import { type Entry, placed } from './entries.ts';
 import { tab } from './formats.ts';
 import { anyWord, text, whole, word } from './pieces.ts';
@@ -84,7 +84,6 @@ export interface Section extends Partial<Omit<SectionOfRecords, 'id' | 'name' | 
   readonly properties?: readonly string[];
 }
 
-const gloppers = { extension: '', drawing: '', missing: [], folder: () => '' };
 const ownOf = (all: typeof definitions.sections) => all.map((one): Section => Object.assign({}, gloppers, one));
 /** The sections of Glopper, in the order they always stand in. */
 export const SECTIONS: readonly Section[] = placed([

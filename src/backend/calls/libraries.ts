@@ -1,6 +1,6 @@
 /** The libraries that somebody trusts, and what each lists. */
 import type { Library } from '#backend/extensions/library.ts';
-import { hashOf } from '#backend/extensions/source.ts';
+import { hashOf } from '#backend/rules/hash.ts';
 import { distrust, isBuiltIn, librariesOn, OURS, trust } from '#backend/files/libraries.ts';
 import { isSameRepo, nameOf, repo } from '#backend/files/repo.ts';
 import type { Here } from './here.ts';

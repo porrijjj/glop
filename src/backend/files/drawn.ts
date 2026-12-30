@@ -28,3 +28,6 @@ export interface Drawing extends Named {
   /** Where its extension is. It is no part of what is said, since the same one can be anywhere. */
   readonly folder: () => string;
 }
+
+/** What all of Glopper itself has, whose code is in the page already. */
+export const gloppers = { extension: '', drawing: '', missing: [], folder: () => '' };

@@ -1,6 +1,6 @@
 /** Makes the items of every record whose files changed, and takes out those of records that are gone. */
 import { type Found, nested, type Outline } from '#backend/files/look.ts';
-import { hashOf } from './content.ts';
+import { hashOf } from '#backend/rules/hash.ts';
 import { type Database, folded, type Steps } from './database.ts';
 import type { From } from './from.ts';
 import type { Item } from './item.ts';

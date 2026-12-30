@@ -1,6 +1,6 @@
 /** What taking in a few records and taking in all of them have in common. */
 import { readShared, type Shared } from '#backend/files/read.ts';
-import { hashOf } from './content.ts';
+import { hashOf } from '#backend/rules/hash.ts';
 import type { Database, Steps } from './database.ts';
 import type { Installed } from './from.ts';
 import { fromFor } from './from-for.ts';

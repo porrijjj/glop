@@ -1,5 +1,5 @@
 /** What somebody can do to a sample, for the rows of the merge test. */
-import { createHash } from 'node:crypto';
+import { hashOf } from '#backend/rules/hash.ts';
 import { join } from 'node:path';
 import { fingerprintOf } from '#backend/rules/fingerprint.ts';
 import type { Change } from './change.ts';
@@ -35,7 +35,7 @@ export const makeAgain = (step: Step, name: string, text: string) =>
     },
     saving((all, { lantern: { place } }) => {
       const path = `${name}.txt`;
-      const files = [{ path, sha256: createHash('sha256').update(text).digest('hex') }];
+      const files = [{ path, sha256: hashOf(text) }];
       all.happened(place, { what: 'attached', who, step, files: [{ path }] });
       all.happened(place, {
         what: 'moved',

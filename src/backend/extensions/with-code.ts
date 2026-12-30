@@ -6,7 +6,7 @@ import type { InstalledExtension } from '#backend/files/extension.ts';
 import type { FileType } from '#backend/files/file-type.ts';
 import { wholeId } from '#backend/rules/whole-ids.ts';
 import { type Drawn, type Draws, isFile, missingOf, missingOfDrawn } from './missing.ts';
-import { hashOf } from './source.ts';
+import { hashOf } from '#backend/rules/hash.ts';
 import { codeOf } from './type-code.ts';
 
 /** What was in a file when it had this size and date. */

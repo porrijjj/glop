@@ -1,5 +1,5 @@
 /** What websites say about the pages that records link to. Whoever keeps a project open looks, and only once for each link. */
-import { createHash } from 'node:crypto';
+import { hashOf } from '#backend/rules/hash.ts';
 import { type Database, unpacked } from './database.ts';
 import { newVersion } from './notes.ts';
 import { Pictures } from './pictures.ts';
@@ -24,7 +24,7 @@ export function websiteAt(db: Database, link: string): Known | undefined {
 export function keepWebsites(db: Database, root: string, all: ReadonlyMap<string, Website>): void {
   const pictures = new Pictures(root, 'websites');
   const kept = (content: Uint8Array) => {
-    const mark = createHash('sha256').update(content).digest('hex');
+    const mark = hashOf(content);
     if (!pictures.has(mark)) pictures.keep(mark, content);
     return mark;
   };
