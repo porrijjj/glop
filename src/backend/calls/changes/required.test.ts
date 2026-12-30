@@ -18,6 +18,7 @@ const look = { ...taste, id: 'look', name: 'Look' };
 const cream = { id: 'cream', name: 'Cream', about: 'White.' };
 const topping = { id: 'topping', name: 'Topping', kind: 'choice', types: { asset: 'saved' }, choices: [cream] };
 const topped = EXTENSION.stages.map((one) => Object.assign({ requires: ['cakes/topping'] }, one));
+const onlyImages = EXTENSION.stages.map((one) => Object.assign({ file_types: ['image'] }, one));
 
 const ends: (() => void)[] = [];
 afterEach(() => {
@@ -63,6 +64,7 @@ test.each([
   ['requires another one', { validations: [taste, look] }],
   ['removes one', { validations: [] }],
   ['requires a property', { properties: [topping], stages: topped }],
+  ['takes other types of files', { stages: onlyImages }],
   ['takes no open results', typeWith({ by: ['person'], open_results: 'block' })],
   ['needs a review by an agent', typeWith({ by: ['agent'], open_results: 'block' })],
 ])('an extension that %s from now on opens nothing', async (_, other) => {
@@ -77,6 +79,16 @@ test('a step that is done meets the rules of today once its files change', async
   await working.taste(BASE, revision);
   await expect(working.review(BASE, revision)).rejects.toThrow('- Needs Look');
   expect((await show())?.needs).toEqual(['Needs Look']);
+});
+
+test('a step can go on with a file that its stage takes no more, and gets no other one', async () => {
+  const { root, working } = await finishedBefore({ stages: onlyImages });
+  put(root, 'art/lantern-0/base.txt', 'Rye');
+  expect(await working.send(BASE, ['art/lantern-0/base.txt'])).not.toBe('');
+  put(root, 'art/lantern-0/more.txt', 'Salt');
+  await expect(working.send(BASE, ['art/lantern-0/more.txt'])).rejects.toThrow(
+    'more.txt can only be a supporting file',
+  );
 });
 
 test('a step that was done while its stage needed no review stays done once it needs one again', async () => {

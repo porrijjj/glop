@@ -143,6 +143,8 @@ export const workflow = z.object({
       /** What it is for, and when it is done. Left out when its extension no longer has it. */
       goal: z.string().exactOptional(),
       done: z.string().exactOptional(),
+      /** What its main files can be, such as "Markdown or Text files". Left out when that is anything. */
+      takes: z.string().exactOptional(),
       /** Something has been made for it. */
       started: z.boolean(),
       /** Something is said about it besides its files: a note, something to choose or a validation. */

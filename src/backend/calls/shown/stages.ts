@@ -1,5 +1,7 @@
 /** The stages of a record with what is in them, and why there is no file where somebody looks for one. */
 import { idsOf } from '#backend/rules/lists.ts';
+import type { Now } from '#backend/cache/now.ts';
+import { takenBy } from '#backend/files/stage-file-types.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
 import type { Given } from '#calls/call.ts';
 import type { show } from '#calls/show.ts';
@@ -31,16 +33,19 @@ export function stagesOf(
   { here: { extension }, stages }: StagedHere,
   { stages: rows = [] }: StoredRecord['row'],
   steps: readonly Step[],
+  types: Now['types'],
 ): Pick<Workflow, 'opens' | 'stages' | 'steps'> {
   const all = rows.map((row, i) => {
     const { id, started = false, unchosen = [] } = stages[i] ?? {};
     const own = extension.stages.find((one) => one.id === id);
     const here = steps.filter(({ stage }) => stage === row.id);
     const isUnchosen = unchosen.length > 0;
+    const takes = own && takenBy(own, types);
     const asked = unchosen.map(({ property, choices }) => ({ property: property.id, choices: idsOf(choices) }));
     const stage = {
       ...row,
       ...(own && { goal: own.goal, done: own.done }),
+      ...(takes !== undefined && { takes }),
       started,
       reviewable: isReviewable(here, isUnchosen),
       ...whyEmpty(here, undefined, isUnchosen),

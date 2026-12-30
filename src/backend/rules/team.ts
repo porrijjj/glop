@@ -16,6 +16,12 @@ export interface User extends Named {
   readonly archived?: true;
 }
 
+/** Who can set a step to Done after a review, and whether they can while a validation has no result. */
+export interface Approval {
+  readonly by: readonly User['type'][];
+  readonly open_results: 'allowed' | 'block';
+}
+
 /** A letter without its case. Through its capital ẞ and ß are the same, and ı without a dot stays another letter than i. */
 const folded = (letter: string) => (letter === 'ı' ? letter : letter.toLowerCase().toUpperCase().toLowerCase());
 

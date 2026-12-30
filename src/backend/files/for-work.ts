@@ -60,6 +60,7 @@ const stage = z.strictObject({
   goal: text,
   done: text,
   holds: z.enum(['one', 'several']),
+  file_types: some(anyWord).exactOptional(),
   requires: some(anyWord).exactOptional(),
   /** A part begins it only once the whole is done with the stage that it goes on from itself. */
   parts_wait_for: z.literal('whole', 'must be whole, or remove it').exactOptional(),

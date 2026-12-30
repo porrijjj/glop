@@ -1,9 +1,9 @@
 /** What an extension brings to the page, in its `extension.json`: icons, types of files, views, sections and tabs of records, properties of records, and guides. */
 import { z } from 'zod';
-import { duplicates } from '#backend/rules/lists.ts';
+import { duplicates, joined } from '#backend/rules/lists.ts';
 import { addedProblems } from '#backend/rules/properties.ts';
 import { extensionOf, isWhole, wholeId } from '#backend/rules/whole-ids.ts';
-import { type FileType, fileType } from './file-type.ts';
+import { type FileType, fileType, OWN_FILE_TYPES } from './file-type.ts';
 import { type Guide, guide } from './guide.ts';
 import { type BroughtIcon, icons } from './icon.ts';
 import {
@@ -118,6 +118,25 @@ export const pageProblems = (
   ...addedProblems(properties, more),
   ...unknownTypes({ properties, choices: more }, typesOf),
 ];
+
+interface WithStages {
+  readonly id: string;
+  readonly stages: readonly { readonly id: string; readonly file_types?: readonly string[] }[];
+}
+
+/** An extension only knows the types of files of Glopper and its own. One sentence for each other that a stage names. */
+export function strangeFileTypes({ id: extension, stages }: WithStages, { fileTypes }: ForPage): string[] {
+  const own = fileTypes.map(({ id }) => wholeId(extension, id));
+  const known = new Set<string>([...OWN_FILE_TYPES, ...own]);
+  const orOwn = own[0] === undefined ? '' : ` or one this extension adds, such as ${own[0]}`;
+  return stages.flatMap(({ id, file_types: named = [] }) =>
+    named
+      .filter((one) => !known.has(one))
+      .map(
+        (one) => `Stage ${id}: unknown file type ${one}. Use a built-in file type (${joined(OWN_FILE_TYPES)})${orOwn}`,
+      ),
+  );
+}
 
 /** What it names an icon for. */
 interface Naming {

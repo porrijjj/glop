@@ -30,6 +30,10 @@ export const joined = (names: Iterable<string>): string => [...names].join(', ')
 export const eitherOf = (names: Iterable<string>): string =>
   new Intl.ListFormat('en-US', { type: 'disjunction' }).format(names);
 
+/** Names that all count. */
+export const allOf = (names: Iterable<string>): string =>
+  new Intl.ListFormat('en-US', { type: 'conjunction' }).format(names);
+
 /** What follows a sentence about something unknown: what to use instead, or nothing when there is nothing. */
 export const toUse = (names: readonly string[], between = ', '): string =>
   names.length === 0 ? '' : `. Use ${names.join(between)}`;

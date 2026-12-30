@@ -7,6 +7,7 @@ import type { Made } from './makers.ts';
 import type { Origin } from './origin.ts';
 import type { StatusOfStep } from './progress.ts';
 import type { Sentence } from './sentence.ts';
+import type { Approval } from './team.ts';
 
 type Ids = readonly string[];
 type Data = Readonly<Record<string, unknown>>;
@@ -107,6 +108,8 @@ export interface Stage extends Named {
   readonly holds: 'one' | 'several';
   /** Whether links count as files here. */
   readonly links?: boolean;
+  /** The types its main files can have when somebody attaches them. Without it, that is any. */
+  readonly file_types?: Ids;
   /** The properties a record needs a value for before this stage can be in review. */
   readonly requires?: Ids;
   /** What a part waits for besides its own stage before: the whole, done with the stage that it goes on from itself. */
@@ -142,11 +145,6 @@ export interface Tool extends Fitting {
   readonly args?: string;
   /** What starts it when it has to decide a validation. Without it, somebody runs it and records what it says. */
   readonly validate?: readonly string[];
-}
-
-interface Approval {
-  readonly by: readonly ('person' | 'agent')[];
-  readonly open_results: 'allowed' | 'block';
 }
 
 interface Described extends Named {

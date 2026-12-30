@@ -14,6 +14,19 @@ import type { TypeCode } from './type-code.ts';
 /** Of one that is coming, somebody can ask again. `broken` says why nobody can use it. */
 export type Code = TypeCode | 'coming' | { readonly broken: string };
 
+/** Those that come with Glopper, by their IDs, so an extension can name them wherever Glopper isn't there to ask. */
+export const OWN_FILE_TYPES = [
+  'image',
+  'video',
+  'sound',
+  'model',
+  'markdown',
+  'text',
+  'code',
+  'json',
+  'table',
+] as const;
+
 export const fileType = z
   .strictObject({
     id: word,

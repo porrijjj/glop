@@ -43,14 +43,16 @@
       "name": "Script",
       "goal": "Write what happens, shot by shot.",
       "done": "Somebody who doesn't know the game can retell it after reading it once.",
-      "holds": "one"
+      "holds": "one",
+      "file_types": ["markdown", "text"]
     },
     {
       "id": "storyboard",
       "name": "Storyboard",
       "goal": "Draw one frame for each shot of the script.",
       "done": "The frames tell the scene in order without the script beside them.",
-      "holds": "several"
+      "holds": "several",
+      "file_types": ["image", "markdown"]
     }
   ],
   "validations": [
