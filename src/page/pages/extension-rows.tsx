@@ -174,7 +174,7 @@ export function ListedRow({ library, one, standing, note, project, setNotes }: L
       failures={[failure]}
       running={running}
       isBusy={running !== undefined}
-      deeds={can ? [{ ...deedOf.install, onChoose: install({ library, id, name }, telling(id, setNotes)) }] : []}
+      deeds={can ? [{ ...deedOf.install, onChoose: install({ library, id }, telling(id, setNotes)) }] : []}
       links={[whatsNew(repo), openRepo(repo)]}
       instead={isInstalled ? <span className="text-soft">Installed</span> : undefined}
     />
