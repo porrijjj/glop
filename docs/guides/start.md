@@ -34,7 +34,7 @@ An agent user is mostly the guides for a role (Reviewer, Writer), not a model, h
 - Add another only when one would get too many or long guides.
 - Give it the guides for its work—not only a start guide—with `--guides NAME` on `add user` or `set` (`glopper choices guides` lists names).
 - Makers cannot review their own files; a person or separate agent reviews them under their own `GLOPPER_BY` name (no team user needed).
-- Tell a person if a team agent has no instructions or guides; archive only when a person asks.
+- Tell a person if a team agent has no guides; archive only when a person asks.
 
 ## Next guides
 
