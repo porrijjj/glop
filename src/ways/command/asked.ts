@@ -38,6 +38,8 @@ function whoIn(shape: AnyCall['takes']['shape'], takes: Parameters<typeof signed
   return 'me' in shape && by !== undefined ? { me: by } : {};
 }
 
+const byIn = ({ by }: Readonly<Record<string, unknown>>) => (typeof by === 'string' ? by : undefined);
+
 /** `folder` is that of the project, when somebody names it. */
 export function asked(name: string, call: AnyCall, argv: readonly string[], { folder, env, input }: Terminal) {
   const options = optionsOf(call);
@@ -61,6 +63,8 @@ export function asked(name: string, call: AnyCall, argv: readonly string[], { fo
     /** The ID of the project that the record is in, when they name it by a link. */
     linked: linkedIn(options, takes),
     isJson: json === true,
+    /** Whom they work as, also for a call that has no use for that. */
+    by: byIn(who) ?? byIn(namedIn({}, env)),
     /** A project has its folder as its ID here. None for what isn't about one. */
     takes: (root: string | undefined) => {
       if (root === undefined) return typed(() => checked(call, { ...takes, ...who }, options));
