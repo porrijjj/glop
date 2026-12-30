@@ -59,10 +59,11 @@ export async function readAt(
   let file: promises.FileHandle | undefined;
   try {
     file = await promises.open(join(root, place));
-    for (let piece = Buffer.allocUnsafe(FIRST); ; piece = piece.length < PIECE ? Buffer.allocUnsafe(PIECE) : piece) {
+    for (let piece = Buffer.allocUnsafe(FIRST); ;) {
       const { bytesRead } = await file.read(piece, 0, piece.length);
       if (bytesRead === 0) return undefined;
       onPiece(piece.subarray(0, bytesRead));
+      if (bytesRead === FIRST) piece = Buffer.allocUnsafe(PIECE); // most files end before that
     }
   } catch (error) {
     return { code: codeOf(error) };
