@@ -1,0 +1,85 @@
+/** Lets only one program at a time change a project. */
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { BRIEFLY, countIn, folderFor, PATIENCE, refuseDamaged } from '#backend/files/lock.ts';
+import { NotSaved } from '#backend/files/write.ts';
+
+function opened(root: string, patience: number, name: 'lock' | 'next' = 'lock'): DatabaseSync {
+  const place = join(folderFor(root), `${name}.db`);
+  const database = new DatabaseSync(place, { timeout: patience });
+  try {
+    refuseDamaged(database, place);
+    // Nobody needs the count once every program has ended, so it doesn't have to outlive the computer losing its power
+    database.exec('PRAGMA synchronous = OFF');
+    return database;
+  } catch (error) {
+    database.close();
+    throw error;
+  }
+}
+
+/** How often a Glopper was done with changing a project. While it stays the same, none has changed anything. */
+export function changesOf(root: string): number {
+  const database = opened(root, BRIEFLY);
+  try {
+    return countIn(database);
+  } finally {
+    database.close();
+  }
+}
+
+/** Says that somebody was done with a change, and lets go. By now it can be saved, so this must not look like it was too busy. */
+function count(database: DatabaseSync, changes: number): void {
+  try {
+    database.exec(`PRAGMA busy_timeout = ${PATIENCE}; PRAGMA user_version = ${changes}; COMMIT`);
+  } catch (error) {
+    throw new NotSaved(
+      'Another process interrupted Glopper. Close all Glopper instances and verify whether your change was saved before retrying',
+      { cause: String(error) },
+    );
+  }
+}
+
+/**
+ * While somebody has it, nobody else can change the project. The system lets go by itself when a program ends, also when it
+ * is stopped in the middle.
+ *
+ * It is not for waiting inside for anything but the disk, so whatever takes long, such as looking at a large file, comes
+ * before. While somebody else has it, all of this program stands still for as long as `patience`. That is `BRIEFLY` wherever
+ * something else in the same program can have it, or both would wait for each other.
+ */
+export class Lock {
+  readonly #database: DatabaseSync;
+  /** How often others were done before. */
+  readonly changes: number;
+
+  constructor(root: string, patience: number, name?: 'next') {
+    this.#database = opened(root, patience, name);
+    try {
+      this.#database.exec('BEGIN IMMEDIATE');
+      this.changes = countIn(this.#database);
+    } catch (error) {
+      this.#database.close();
+      throw error;
+    }
+  }
+
+  /** Whoever changed nothing isn't counted, or everybody else would look at all files again for nothing. */
+  letGo(isChanged = true): void {
+    try {
+      if (isChanged) count(this.#database, this.changes + 1);
+    } finally {
+      this.#database.close();
+    }
+  }
+}
+
+/** Does something while nobody else can change the project, without a stop. */
+export function locked<Of>(root: string, work: () => Of, patience: number): Of {
+  const lock = new Lock(root, patience);
+  try {
+    return work();
+  } finally {
+    lock.letGo();
+  }
+}

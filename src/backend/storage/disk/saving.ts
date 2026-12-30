@@ -11,67 +11,20 @@ import {
   linkSync,
   mkdirSync,
   readFileSync,
-  renameSync,
   rmdirSync,
   rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { basename, dirname, isAbsolute, join, relative } from 'node:path';
+import { dirname, join } from 'node:path';
 import { z } from 'zod';
-import type { Flushing } from './flushed.ts';
-import { fingerprint } from './ids.ts';
-import { staysInside } from './inside.ts';
-import { MADE } from './places.ts';
-import { isBusy } from './sqlite.ts';
-
-/** A file as people know it: its place in the project, or its name when it is somewhere else. */
-export function placeOf(root: string, file: string): string {
-  const place = relative(root, file).replaceAll('\\', '/');
-  return place.startsWith('..') || isAbsolute(place) ? basename(file) : place;
-}
-
-/** Why the system refused something, in words for people. None for a mistake in Glopper itself. */
-export function whyRefused(root: string, error: unknown): string | undefined {
-  if (!(error instanceof Error)) return undefined;
-  if ('errcode' in error) return isBusy(error) ? 'another program is changing the project' : error.message;
-  if (!('syscall' in error)) return undefined;
-  return whyNot('path' in error ? placeOf(root, String(error.path)) : 'a file', error);
-}
-
-const codeOf = (error: unknown) => (error instanceof Error && 'code' in error ? String(error.code) : undefined);
-
-/** Why a file could not be written, in words that help. */
-export const whyNot = (place: string, error: unknown): string => whyCode(place, codeOf(error) ?? String(error));
-
-/** The same for the code that the system gave. */
-export function whyCode(place: string, code: string): string {
-  if (code === 'ENOSPC') return 'the disk is full';
-  if (code === 'EEXIST') return `${place} already exists`;
-  if (['EPERM', 'EACCES', 'EBUSY'].includes(code))
-    return `${place} cannot be accessed (another program may have it open)`;
-  if (code === 'EISDIR') return `${place} is a folder, not a file`;
-  return `${place} cannot be read or written (${code})`;
-}
-
-const TRIES = 20;
-const PAUSE = 50;
-
-/**
- * Moves something to a place, and takes that of a file which is there. It asks right before each try whether it still may,
- * since whoever keeps it waiting can be writing there. Says whether it did.
- */
-export function moveTo(from: string, to: string, isFree = () => true): boolean {
-  for (let attempt = 1; ; attempt += 1)
-    try {
-      if (!isFree()) return false;
-      renameSync(from, to);
-      return true;
-    } catch (error) {
-      if (attempt === TRIES) throw error;
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, PAUSE); // Windows refuses while someone has it open
-    }
-}
+import { flush } from '#backend/files/flushed.ts';
+import { fingerprint } from '#backend/files/ids.ts';
+import { staysInside } from '#backend/files/inside.ts';
+import { moveTo } from '#backend/files/move.ts';
+import { MADE } from '#backend/files/places.ts';
+import { codeOf } from '#backend/files/shut.ts';
+import { whyNot } from '#backend/files/why-not.ts';
 
 /** Copies a file, also one that nobody may write to. */
 export function copied(source: string, file: string): void {
@@ -80,12 +33,12 @@ export function copied(source: string, file: string): void {
 }
 
 /** Keeps a file under another name too. */
-function* kept(file: string, name: string): Flushing<void> {
+async function kept(file: string, name: string): Promise<void> {
   try {
     linkSync(file, name);
   } catch {
     copied(file, name); // some disks can't give one file two names
-    yield name;
+    await flush(name);
   }
 }
 
@@ -109,7 +62,7 @@ const row = z.object({
 export type Row = z.infer<typeof row>;
 
 /** The folders a file is in, from the closest one upwards. */
-function foldersOf(place: string): string[] {
+export function foldersOf(place: string): string[] {
   const names = place.split('/').slice(0, -1);
   return names.map((_, at) => names.slice(0, names.length - at).join('/'));
 }
@@ -147,18 +100,18 @@ export class Saving {
    * Finishes a file before anything changes, so that it is whole even when the power goes out, and keeps the one whose place
    * it takes.
    */
-  *prepare(n: number, place: string, fill: (draft: string) => void, isNew: boolean): Flushing<Row> {
+  async prepare(n: number, place: string, fill: (draft: string) => void, isNew: boolean): Promise<Row> {
     const [draft, old] = [`${n}.new`, `${n}.old`];
     fill(this.#in(draft));
-    yield this.#in(draft);
-    if (!isNew) yield* kept(this.#at(place), this.#in(old));
+    await flush(this.#in(draft));
+    if (!isNew) await kept(this.#at(place), this.#in(old));
     const made = foldersOf(place).filter((folder) => !existsSync(this.#at(folder))).length;
     return { place, draft, ...(!isNew && { old }), ...(made > 0 && { made }), sha256: fingerprint(this.#in(draft)) };
   }
 
-  *note(rows: readonly Row[]): Flushing<void> {
+  async note(rows: readonly Row[]): Promise<void> {
     writeFileSync(this.#in('note.tmp'), JSON.stringify(rows));
-    yield this.#in('note.tmp');
+    await flush(this.#in('note.tmp'));
     moveTo(this.#in('note.tmp'), this.#in(NOTE));
   }
 

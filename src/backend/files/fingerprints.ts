@@ -4,7 +4,7 @@ import { createReadStream, statSync } from 'node:fs';
 import { promises } from 'node:stream';
 import { fingerprint } from './ids.ts';
 import { notDownloaded, pointerAt } from './pointer.ts';
-import { placeOf } from './saving.ts';
+import { placeOf } from './why-not.ts';
 import { NotSaved } from './write.ts';
 
 /** A file as it was when it was read. */

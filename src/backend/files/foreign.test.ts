@@ -4,11 +4,11 @@ import { appendFileSync, copyFileSync, existsSync, readdirSync, rmSync } from 'n
 import { basename, join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { projectAround } from './around.ts';
+import { Disk } from '#backend/storage/disk/disk.ts';
 import { fingerprint } from './ids.ts';
 import { MADE, PROJECT } from './places.ts';
 import { changeAlone } from './sample-change.ts';
 import { addProject, addUser, linkOut, newProject, put, remove } from './sample.ts';
-import { settleFirst } from './settled.ts';
 
 let root: string;
 let outside: string;
@@ -76,10 +76,10 @@ test.each([
   ['leads out through a link', () => noted({ place: 'out/secret.txt', draft: '0.new' })],
   ['moves a file from outside', () => noted({ place: 'copy.txt', draft: '0.new', old: '../../out/secret.txt' })],
   ['nobody can read', () => 'cut'],
-])('a note about a stopped change that %s is refused', (_, note) => {
+])('a note about a stopped change that %s is refused', async (_, note) => {
   put(root, 'copy.txt', 'Hidden');
   put(root, `${MADE}/saving/note.json`, note());
-  expect(() => settleFirst(root)).toThrow('Delete that folder');
+  await expect(new Disk(root).settle()).rejects.toThrow('Delete that folder');
   expect(readdirSync(outside)).toEqual(['secret.txt']);
 });
 

@@ -6,6 +6,7 @@ import type { Mark, Portion } from '#backend/files/look.ts';
 import type { Names } from '#backend/files/names.ts';
 import type { NotRead } from '#backend/files/shut.ts';
 import type { Asks } from '#backend/files/asked-for.ts';
+import type { Line } from '#backend/files/turn.ts';
 
 export type { NotRead } from '#backend/files/shut.ts';
 
@@ -49,6 +50,15 @@ export interface Storage extends Asks {
   readonly texts: (places: readonly string[]) => Promise<ReadonlyMap<string, string | NotRead>>;
   /** What `list` would leave out of what came at these places. */
   readonly left: (names: Names) => Promise<readonly string[]>;
+  /** A place in line for whoever wants to change the project. */
+  readonly line: () => Line;
+  /**
+   * Undoes what a program left halfway when it was stopped, so that nobody ever sees half of a change. While another program
+   * is in the middle of one, the project is busy.
+   */
+  readonly settle: () => Promise<void>;
+  /** The same, and then how often a Glopper was done with a change. While it stays the same, none has changed anything. */
+  readonly changes: () => Promise<number>;
   /** Tells what changes from then on. Fails where nobody can tell. */
   readonly listen: (listener: Listener) => Promise<Listening>;
 }

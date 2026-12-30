@@ -9,6 +9,8 @@ const ALWAYS_HERE = [
   // What Glopper keeps to be faster, and makes again at any time
   'src/backend/cache/{database,ours,pictures}.ts',
   'src/ways/{previews,websites/send}.ts',
+  // How it writes that, and lets only one program at a time do so
+  'src/backend/files/{flushed,lock,move}.ts',
   // Extensions and the programs they need are installed on it
   'src/backend/extensions/{file-types,guides,installed,installing,missing,preparing,programs,skills,source,unpacked,with-code}.ts',
   'src/ways/drawn.ts',
@@ -30,8 +32,8 @@ const ALWAYS_HERE = [
 const NOT_MOVED = [
   'src/backend/cache/{content,contents,found}.ts',
   'src/backend/extensions/needing.ts',
-  'src/backend/files/{at-home,content,copied,file-at,fingerprints,flushed,folders,git,home,ids,inside,lock}.ts',
-  'src/backend/files/{needed,needs,parts,pointer,save,saving,sizes-aside,team,unsent-files,write}.ts',
+  'src/backend/files/{at-home,content,copied,file-at,fingerprints,folders,git,home,ids,inside}.ts',
+  'src/backend/files/{needed,needs,parts,pointer,sizes-aside,team,unsent-files}.ts',
   'src/ways/{files,send,unsent}.ts',
 ];
 
