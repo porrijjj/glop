@@ -5,7 +5,7 @@ import type { Drawing } from '#backend/files/drawn.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import type { FileType } from '#backend/files/file-type.ts';
 import { wholeId } from '#backend/rules/whole-ids.ts';
-import { type Draws, isFile, missingOf, missingOfDrawn } from './missing.ts';
+import { type Drawn, type Draws, isFile, missingOf, missingOfDrawn } from './missing.ts';
 import { hashOf } from './source.ts';
 import { codeOf } from './type-code.ts';
 
@@ -61,7 +61,7 @@ export function typesIn({ id: extension, folder, version, fileTypes }: Brings, i
 }
 
 /** The views, the sections, the tabs or the kinds of properties of one, which only the page has code for. */
-export const drawnIn = <Of extends InstalledExtension['views' | 'sections' | 'recordTabs' | 'propertyKinds'][number]>(
+export const drawnIn = <Of extends Drawn>(
   { id: extension, folder, version }: Brings,
   what: Draws,
   all: readonly Of[],
