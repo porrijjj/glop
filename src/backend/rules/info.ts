@@ -1,6 +1,6 @@
 /** What is written with a file about where it came from: its sources, tools and properties. */
 import { addressOf, withoutLinks } from './files.ts';
-import { walk } from './graph.ts';
+import { together, walk } from './graph.ts';
 import { joined } from './lists.ts';
 import { fits, quoted, whyNoValue } from './properties.ts';
 import type { ListedFile, Property } from './shapes.ts';
@@ -62,14 +62,22 @@ function pathsByFile(places: readonly Place[]): Map<string, string[]> {
   return new Map([...known].map(([path, file]) => [path, pathsIn({ path, ...file }).filter((to) => to !== path)]));
 }
 
-/** Every loop with one of the files in `some`. */
-const loopProblems = (some: readonly Place[], all: readonly Place[]): string[] =>
-  walk(pathsByFile(all))
-    .loops.filter((loop) => some.some(({ file }) => loop.includes(addressOf(file))))
-    .map(([own = '', ...others]) => {
-      const place = all.find(({ file }) => addressOf(file) === own)?.place ?? '';
-      return `${place}: ${own} references itself through ${others.join(' -> ')}, so remove the loop in its sources or tools`;
+/** Every loop that one of the files in `some` is in, or that shares a file with such a one. */
+function loopProblems(some: readonly Place[], all: readonly Place[]): string[] {
+  const paths = pathsByFile(all);
+  const own = new Set(some.map(({ file }) => addressOf(file)));
+  const reached = new Set(
+    together(paths)
+      .filter((group) => group.some((path) => own.has(path)))
+      .flat(),
+  );
+  return walk(paths)
+    .loops.filter(([path = '']) => reached.has(path))
+    .map(([path = '', ...others]) => {
+      const place = all.find(({ file }) => addressOf(file) === path)?.place ?? '';
+      return `${place}: ${path} references itself through ${others.join(' -> ')}, so remove the loop in its sources or tools`;
     });
+}
 
 export const pathsOf = (places: readonly Place[]): ReadonlySet<string> =>
   new Set(withoutLinks(places.map(({ file }) => file)).map((file) => file.path));

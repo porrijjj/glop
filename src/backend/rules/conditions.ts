@@ -87,6 +87,7 @@ const doneByHand = (at: Setting): Rows => [
   ['is waiting', isWaiting(at)],
   ['lacks files', at.isLacking],
   ['needs a choice', at.isUnchosen],
+  ['has a mistake', at.validations.isWrong],
 ];
 
 export function obstaclesTo(to: StatusOfStep, at: Setting): Obstacle[] {

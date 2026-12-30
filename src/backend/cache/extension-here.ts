@@ -26,15 +26,13 @@ const whyFixed =
   (why: Sentence): Sentence =>
     within(why, (one) => `Cannot change work from ${name} until this is fixed: ${one}`);
 
-/** What is wrong with it that keeps nobody from working, or only from setting some steps to Done. */
+/** What is wrong with it that keeps nobody from working, or only from setting steps to Done. */
 function othersOf({ name, problems, stopping, wrong }: InstalledExtension): string[] {
-  const required = new Set(wrong.filter((one) => one.required).flatMap(({ why }) => why));
+  const noneDone = new Set(wrong.flatMap(({ why }) => why));
   return problems
     .filter((one) => !stopping.includes(one))
     .map((one) =>
-      required.has(one)
-        ? `Some steps from ${name} cannot be set to Done until this is fixed: ${one}`
-        : `${name}: ${one}`,
+      noneDone.has(one) ? `Steps from ${name} cannot be set to Done until this is fixed: ${one}` : `${name}: ${one}`,
     );
 }
 

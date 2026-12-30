@@ -52,15 +52,18 @@ export const worst = (results: readonly Result[]): Outcome | undefined =>
 export const outcomeOf = ({ id }: Pick<Validation, 'id'>, results: readonly Result[]): Outcome | undefined =>
   worst(results.filter((result) => result.validation === id));
 
+const toFix = ({ extension }: StagedType, why: Iterable<string>) =>
+  `Fix this in ${extension.name} first: ${[...why].join('; ')}`;
+
 /** What somebody has to correct before a validation can have a result. None for one that is fine. */
-export function whyWrong({ wrong, extension }: StagedType, { id }: Pick<Validation, 'id'>): string | undefined {
-  const why = wrong.find((one) => one.id === id)?.why;
-  return why && `Fix this in ${extension.name} first: ${why.join('; ')}`;
+export function whyWrong(type: StagedType, { id }: Pick<Validation, 'id'>): string | undefined {
+  const why = type.wrong.find((one) => one.id === id)?.why;
+  return why && toFix(type, why);
 }
 
-/** The required ones that can be for a step while something is wrong with them. */
-export const wrongAt = ({ wrong }: StagedType, step: Step): Validation[] =>
-  atStep(wrong, step).filter(({ required }) => required);
+/** What somebody has to correct before any step of this type can be Done. */
+export const whyNoneDone = (type: StagedType): string[] =>
+  type.wrong.length === 0 ? [] : [toFix(type, new Set(type.wrong.flatMap(({ why }) => why)))];
 
 /** What a reviewer has to deal with first. */
 export interface Unsettled {

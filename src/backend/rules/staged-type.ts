@@ -31,7 +31,7 @@ function gathered(extension: Extension, type: TypeWithStages, wrong: StagedType[
     optional,
     asked: askedIn(extension),
     validations: extension.validations.filter(fits),
-    wrong: wrong.filter(fits),
+    wrong,
     tools: extension.tools.filter(fits),
     approval,
     file_properties,
@@ -39,7 +39,7 @@ function gathered(extension: Extension, type: TypeWithStages, wrong: StagedType[
   };
 }
 
-/** Everything there is for each type of an extension that goes through stages. `wrong` are its validations with a mistake. */
+/** Everything there is for each type of an extension that goes through stages. `wrong` are those of its validations with a mistake. */
 export const stagedTypesOf = (extension: Extension, wrong: StagedType['wrong'] = []): TypesById =>
   new Map(
     withStages(extension.types).map((type) => [wholeId(extension.id, type.id), gathered(extension, type, wrong)]),
