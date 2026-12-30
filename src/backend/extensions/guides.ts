@@ -42,7 +42,9 @@ export function firstGuide(
 }
 
 /** What is known of the guide with this ID, or why nobody can read it. */
-type Read = { readonly name: string; readonly text: string } | { readonly why: string };
+type Read =
+  | { readonly name: string; readonly text: string; readonly with: readonly string[] }
+  | { readonly why: string };
 
 /** An extension, or the project itself. */
 export interface Bringing extends Brings {
@@ -68,8 +70,8 @@ export async function readGuide(all: readonly Bringing[], id: string): Promise<R
     const none = from.id === PROJECT_GUIDES ? `This project has no guide ${ownId(id)}` : undefined;
     return { why: from.why ?? none ?? `Extension ${from.name ?? from.id} has no such guide` };
   }
-  const { name, file } = guide;
+  const { name, file, with: before = [] } = guide;
   const text = await textOf(from, file);
   if (text === undefined) return { why: `Its file ${file} is missing in ${from.folder}` };
-  return { name, text: `${text.trim()}\n\nReferenced files are in ${dirname(join(from.folder, file))}` };
+  return { name, with: before, text: `${text.trim()}\n\nReferenced files are in ${dirname(join(from.folder, file))}` };
 }

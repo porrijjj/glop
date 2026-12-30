@@ -118,11 +118,12 @@ A guide explains how to do one type of work well: in what order, what often goes
 ```json
 "guides": [{
   "id": "making", "name": "Make flags", "about": "When you draw or change a flag.",
-  "file": "guides/making.md"
+  "file": "guides/making.md", "with": ["making"]
 }]
 ```
 
 - `about` says when to read it, so an agent can choose between several.
+- With `"with": ["making"]`, whoever opens this guide gets Glopper's built-in `making` guide first, so yours only needs to cover what is specific to flags. Use `"reviewing"` for reviews, or both together. Set `needs` to at least `0.1.0-beta.8` so older Glopper versions tell people to update instead of refusing the field.
 - Run `glopper guide flags/making` to read it. Run `glopper install ../flags` again so agents discover it automatically.
 - To add a guide to an agent on the team, run `glopper set NAME --guides "Make flags"`. That agent then gets it from `glopper guide`, after its own instructions.
 - In your extension's start guide, say which guide to read for which work, and suggest adding team users only where they are really needed.

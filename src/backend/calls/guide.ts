@@ -14,25 +14,35 @@ const LINE = '---';
 const BELOW =
   'Your guides follow. If your instructions differ on how to work, your instructions win. Neither replaces required validations or decides who may review.';
 
+/** What Glopper itself says about the same work, each once. */
+const goneOnFrom = (folder: string, reads: readonly { readonly with: readonly string[] }[]): string[] =>
+  [...new Set(reads.flatMap((one) => one.with))].flatMap((id) => ownGuide(folder, id) ?? []);
+
 /** One of an extension or the project by its ID, its name or its link. */
-async function called(all: readonly Bringing[], name: string): Promise<string> {
+async function called(all: readonly Bringing[], folder: string, name: string): Promise<string> {
   const id = guideCalled(all.flatMap(guidesOf), name, all.find((one) => one.id === PROJECT_GUIDES)?.why);
   const read = await readGuide(all, id);
   if ('why' in read) throw new Refused(`Cannot read guide ${id}. ${read.why}`);
-  return read.text;
+  return [...goneOnFrom(folder, [read]), read.text].join(`\n\n${LINE}\n\n`);
 }
 
 /** All that an agent works by in a project that uses these extensions. One that is missing stops none of the others. */
-async function ownOf(all: readonly Bringing[], ids: readonly string[], uses: ReadonlySet<string>): Promise<string[]> {
+async function ownOf(
+  all: readonly Bringing[],
+  { folder, ids }: { readonly folder: string; readonly ids: readonly string[] },
+  uses: ReadonlySet<string>,
+): Promise<string[]> {
   const guides = all.flatMap(guidesOf);
-  const texts = await Promise.all(
+  const reads = await Promise.all(
     ids.map(async (id) => {
       const from = extensionOf(id);
       const read = uses.has(from) ? await readGuide(all, id) : { why: `Extension ${from} is not in this project` };
-      if ('why' in read) return `Notice: Cannot read your guide ${id}. ${read.why}`;
-      return `Your guide ${read.name} (\`${typedFor(id, guides)}\`):\n\n${read.text}`;
+      return 'why' in read
+        ? { with: [], text: `Notice: Cannot read your guide ${id}. ${read.why}` }
+        : { with: read.with, text: `Your guide ${read.name} (\`${typedFor(id, guides)}\`):\n\n${read.text}` };
     }),
   );
+  const texts = [...goneOnFrom(folder, reads), ...reads.map(({ text }) => text)];
   return texts.length === 0 ? [] : [BELOW, ...texts.flatMap((text) => [LINE, text])];
 }
 
@@ -62,7 +72,7 @@ export async function guide(
   if (name !== undefined)
     return [
       ...after(...first),
-      ownGuide(folder, name) ?? (await called([...its, ...findExtensions(home)()], name)),
+      ownGuide(folder, name) ?? (await called([...its, ...findExtensions(home)()], folder, name)),
     ].join('\n\n');
   const { extensions, why } = triedExtensions(home);
   const uses = new Set(project === undefined ? extensions.map(({ id }) => id) : (await aboutOf(project)).extensions);
@@ -71,5 +81,8 @@ export async function guide(
   const guides = all.flatMap(guidesOf);
   const others = guides.filter(({ id, extension }) => uses.has(extension) && !own.includes(id));
   const whys = [...its.map((one) => one.why), why].filter((one) => one !== undefined);
-  return [...after(...first, ...(await ownOf(all, own, uses))), firstGuide(folder, others, guides, whys)].join('\n\n');
+  return [
+    ...after(...first, ...(await ownOf(all, { folder, ids: own }, uses))),
+    firstGuide(folder, others, guides, whys),
+  ].join('\n\n');
 }
