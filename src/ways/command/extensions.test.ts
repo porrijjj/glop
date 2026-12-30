@@ -6,6 +6,7 @@ import { findExtensions } from '#backend/calls/installed.ts';
 import { Here } from '#backend/calls/here.ts';
 import { bakery, EXTENSION, INSTALLED, newProject, put, putProject, remove, zipOf } from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
+import { TERMINAL } from './sample.ts';
 
 const REPO = 'https://github.com/bakers/pies';
 const [OLD, NEW] = ['a'.repeat(40), 'b'.repeat(40)];
@@ -30,7 +31,6 @@ const get = (address: string) => {
   return file ? Promise.resolve(file) : Promise.reject(new Error(`Nobody expected ${address}`));
 };
 const finds = () => ({ ...INSTALLED(), extensions: findExtensions(home)(), types: [] });
-const programs = { page: '', start: () => Promise.resolve(), browse: () => Promise.resolve(false) };
 /** What happens while a program runs. */
 let begin: () => Promise<unknown> = () => Promise.resolve();
 const starts = async (program: string) => {
@@ -39,15 +39,10 @@ const starts = async (program: string) => {
   return 0;
 };
 const terminal = {
-  env: {},
-  input: () => '',
+  ...TERMINAL,
   tell: (line: string) => told.push(line),
   get,
   run: starts,
-  watch: () => Promise.reject(new Error('Not here')),
-  programs,
-  guides: '',
-  own: [],
 };
 const run = async (...argv: string[]) => (await command(argv, { ...terminal, folder: project.root, home }, finds)).text;
 /** What the list says under the extension, since none of these brings the file of its tool. */

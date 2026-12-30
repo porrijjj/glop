@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { bakery, EXTENSION, findsWith, INSTALLED, newProject, put, remove } from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
+import { TERMINAL } from './sample.ts';
 import { watch } from '#ways/watch.ts';
 
 /** Does what the file says that it is asked about. */
@@ -54,19 +55,13 @@ afterEach(() => {
 });
 
 let finds = INSTALLED;
-const nothing = () => Promise.reject(new Error('Nothing here needs that'));
 const terminal = {
+  ...TERMINAL,
   env: { GLOPPER_BY: 'ann' },
-  input: () => '',
   tell: (line: string) => told.push(line),
-  get: nothing,
-  run: nothing,
   /** An extension would bring what runs it. */
   watch: (program: string, args: readonly string[], options: Parameters<typeof watch>[2]) =>
     watch(process.execPath, [program, ...args], options),
-  guides: '',
-  own: [],
-  programs: { page: '', start: () => Promise.resolve(), browse: () => Promise.resolve(false) },
 };
 const run = (...argv: string[]) => command(argv, { ...terminal, folder: project.root, home }, finds);
 const step = async () => (await project.asking.show({ name: 'Pie' })).workflow?.steps[0];

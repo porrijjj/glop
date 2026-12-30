@@ -4,6 +4,7 @@ import { know } from '#backend/calls/at-home.ts';
 import { bakery, INSTALLED } from '#backend/calls/sample.ts';
 import { hostFor } from '#calls/shapes/record-link.ts';
 import { command } from '#ways/command.ts';
+import { TERMINAL } from './sample.ts';
 
 const { root, end } = bakery();
 /** A folder that is in no project. */
@@ -14,22 +15,8 @@ afterAll(() => {
   rmSync(elsewhere, { recursive: true, force: true });
 });
 
-const run = async (...argv: string[]) => {
-  const terminal = {
-    folder: elsewhere,
-    home: root,
-    env: { GLOPPER_BY: 'Ann' },
-    input: () => '',
-    tell: () => {},
-    get: () => Promise.reject(new Error('Nothing here needs the internet')),
-    run: () => Promise.reject(new Error('Nothing here starts a program')),
-    watch: () => Promise.reject(new Error('Nothing here starts a program')),
-    programs: { page: '', start: () => Promise.resolve(), browse: () => Promise.resolve(false) },
-    guides: '',
-    own: [],
-  };
-  return (await command(argv, terminal, INSTALLED)).text;
-};
+const terminal = { ...TERMINAL, folder: elsewhere, home: root, env: { GLOPPER_BY: 'Ann' } };
+const run = async (...argv: string[]) => (await command(argv, terminal, INSTALLED)).text;
 
 test('a record link leads from any folder to the one comment it names, and nowhere else', async () => {
   const host = hostFor((await know(root, root)).id);

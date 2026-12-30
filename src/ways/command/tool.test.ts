@@ -4,6 +4,7 @@ import { basename, join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { bakery, EXTENSION, INSTALLED, newProject, putProject, remove, zipOf } from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
+import { TERMINAL } from './sample.ts';
 
 const KNIFE = 'https://example.com/knife.zip';
 const zip = zipOf({ 'bin/knife': 'Sharp.' });
@@ -51,8 +52,7 @@ afterEach(() => {
 });
 
 const terminal = {
-  env: {},
-  input: () => '',
+  ...TERMINAL,
   tell: (line: string) => told.push(line),
   get: (address: string) => {
     const file = web.get(address);
@@ -62,10 +62,6 @@ const terminal = {
     started.push({ words: [basename(program), ...args], folder: options.folder });
     return Promise.resolve(code);
   },
-  watch: () => Promise.reject(new Error('Nothing here decides a validation')),
-  guides: '',
-  own: [],
-  programs: { page: '', start: () => Promise.resolve(), browse: () => Promise.resolve(false) },
 };
 const run = (...argv: string[]) => command(argv, { ...terminal, folder: project.root, home }, INSTALLED);
 const commands = () => started.splice(0).map(({ words }) => words[1]);
