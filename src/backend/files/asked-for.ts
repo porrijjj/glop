@@ -12,6 +12,8 @@ export interface Spot {
   readonly isThere: boolean;
   /** The first on the way there that isn't a folder. A link is none, since nothing is looked for behind one. */
   readonly other: string | undefined;
+  /** Whether that is a link. */
+  readonly isLink: boolean;
   /** Whether `list` looks into it, also when it isn't there yet. */
   readonly isListed: boolean;
 }
@@ -68,7 +70,7 @@ export class AskedFor implements Known {
     this.#contents = new Answers(contents, { code: 'ENOENT' });
     this.#names = new Answers<readonly string[] | NotRead>(inside, []);
     this.#found = new Answers((folders) => foundIn(asks, folders), new Gathering().whole);
-    this.#spots = new Answers(spots, { isThere: false, other: undefined, isListed: true });
+    this.#spots = new Answers(spots, { isThere: false, other: undefined, isLink: false, isListed: true });
   }
 
   content = (place: string): Buffer | NotRead | undefined => this.#contents.of(place);

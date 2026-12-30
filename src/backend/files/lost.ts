@@ -11,7 +11,7 @@ interface Row {
   readonly id: string;
   readonly files?: readonly (string | ListedFile)[];
 }
-type Tool = Row & { readonly run: readonly string[] };
+type Tool = Row & { readonly run: readonly string[]; readonly validate?: readonly string[] };
 
 /** Each in one sentence, with what names it. */
 const say = (what: string, paths: readonly string[]): string[] =>
@@ -43,8 +43,11 @@ export function lostOfTools(
   { tools, prepare }: Pick<Starting, 'prepare'> & { readonly tools: readonly Tool[] },
   isReady: boolean,
 ): string[] {
-  const unstarted = ({ id, run }: Tool) =>
-    say(`Tool ${id}`, isReady ? run.filter((word) => OWN_FILE.test(word) && look(word) === undefined) : []);
+  const unstarted = ({ id, run, validate = [] }: Tool) =>
+    say(
+      `Tool ${id}`,
+      isReady ? [...run, ...validate].filter((word) => OWN_FILE.test(word) && look(word) === undefined) : [],
+    );
   return [
     ...prepare.flatMap(({ lock }) => lostWith(look)('Prepare lockfile', [lock])),
     ...tools.flatMap((one) => lostOf(look, 'Tool', one).concat(unstarted(one))),

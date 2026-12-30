@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { bakery, EXTENSION, INSTALLED, newProject, put, putProject, remove, zipOf } from '#backend/calls/sample.ts';
@@ -175,6 +175,15 @@ test('a project has tools too, prepared once in each copy of it', async () => {
   await run('tool', 'project.tools/slice');
   expect(commands()).toEqual(['cut']);
   expect(told[0]).toMatch(/^Notice: glopper\/tools\.json: Slice: unknown stage pies\/burn/u);
+});
+
+test('a tool of a project never starts what a link leads to', async () => {
+  const slice = { ...PIES.tools[0], run: ['./tools/out/slice'], stages: ['pies/bake'] };
+  put(project.root, 'glopper/tools.json', JSON.stringify({ format: 1, tools: [slice] }));
+  mkdirSync(join(project.root, 'glopper/tools'));
+  symlinkSync(folder, join(project.root, 'glopper/tools/out'), 'junction');
+  expect((await run('tool', 'slice')).text).toContain('./tools/out/slice: glopper/tools/out is a symbolic link');
+  expect(started).toEqual([]);
 });
 
 test('an extension that lies in a project is never started', async () => {

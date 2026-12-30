@@ -108,14 +108,18 @@ const finishedOf = ({ moves }: StepNow): NonNullable<Step['finished']> =>
   );
 
 /**
- * Done after Needs changes needs an In review in between, unless whoever set it knew of that. One that doesn't say what they
- * knew can only be the first one, since whoever sets another one after it can see what happened.
+ * Whether nobody who set Done since the last Needs changes knew of that. Somebody can have set it on another branch, and then
+ * also In review before it says nothing. A Done that doesn't say what they knew counts after an In review or another Done.
  */
 function isOverlooking({ moves }: StepNow): boolean {
-  const known = moves.at(-1)?.event.needed_changes;
-  const ends = new Set(['in review', 'needs changes', ...(known === undefined ? ['done'] : [])]);
-  const before = moves.slice(0, -1).findLast(({ event }) => ends.has(event.to))?.event;
-  return before?.to === 'needs changes' && before.id !== known;
+  const at = moves.findLastIndex(({ event }) => event.to === 'needs changes');
+  const since = moves.slice(at + 1).map(({ event }) => event);
+  const isKnown = ({ to, needed_changes: known }: Event<'moved'>, n: number) =>
+    to === 'done' &&
+    (known === undefined
+      ? since.slice(0, n).some((one) => one.to === 'in review' || one.to === 'done')
+      : known === moves[at]?.event.id);
+  return at !== -1 && !since.some(isKnown);
 }
 
 /** What a step that is done says about the whole record, if that finished it. */

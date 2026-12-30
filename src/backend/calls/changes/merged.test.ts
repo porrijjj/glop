@@ -133,3 +133,17 @@ test('whoever sets Done twice without knowing that somebody asked for changes fi
   await on(root).review('smooth');
   expect(await on(root).progress()).toContain('smooth: done');
 });
+
+test('whoever reviews once more without knowing that somebody asked for changes finishes nothing', async () => {
+  const { root, other, merge } = await twoBranches();
+  const own = on(other);
+  await on(root).review('smooth', 'needs changes');
+  await own.review('smooth');
+  for (const status of ['in progress', 'in review'])
+    await own.asking.move({ name: 'Fox', stage: 'smooth', status, note: 'Once more', by: 'ann' });
+  await own.review('smooth');
+  merge();
+  expect(await on(root).progress()).toContain('smooth: in review');
+  await on(root).review('smooth');
+  expect(await on(root).progress()).toContain('smooth: done');
+});

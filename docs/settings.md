@@ -132,6 +132,7 @@ Your project can also have tools of its own, for validations or general use. Lis
 - This one is written in Python, so it also needs `uv` under `programs`. Copy that from [Tools](guides/extending.md#tools), which shows how to set up a tool step by step. Everything there works the same way here, except that a path starting with `./` refers to a file in `glopper/`.
 - `types` and `stages` name the extension too, as in a validation.
 - Project validations can only name tools defined in this project. With `validate` on the tool, `glopper validate NAME` lets it decide an `automatic` validation.
+- If a tool's file is missing, `glopper project` warns about it without stopping steps from being set to Done, since the file may only be missing on this computer. Project tools never run files through symbolic links.
 - Only `glopper tool` and `glopper validate` ever run a project's tools. Each copy of the project prepares its tools the first time someone runs one, and again whenever the `lock` file changes. Read `tools.json` before running a tool in a project from someone else.
 
 ## Guides
