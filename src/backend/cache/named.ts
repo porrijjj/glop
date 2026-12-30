@@ -2,14 +2,18 @@
 import { plain, wordsIn } from '#backend/rules/names.ts';
 import { hasType } from '#backend/rules/definitions.ts';
 import { aRecord } from '#backend/rules/type-names.ts';
+import { isWhole, ownId } from '#backend/rules/whole-ids.ts';
 import { type Sentence, within } from '#backend/rules/sentence.ts';
 import { recordIn } from '#calls/shapes/record-link.ts';
 import type { Database } from './database.ts';
 import { couldBe, type Kind } from './item.ts';
 import { shutNotices } from './notices.ts';
 import { Refused } from './refused.ts';
-import type { StoredRecord } from './stored.ts';
 
+interface Unread {
+  readonly name: string;
+  readonly row: { readonly problems?: readonly Sentence[] };
+}
 type Row = readonly [item: number, id: string, name: string, type: string | null, kind: Kind];
 
 /** More would not help anybody to choose. */
@@ -20,7 +24,7 @@ const isOne = (types: readonly string[] | undefined, [, , , type, kind]: Row) =>
   types === undefined || (type === null ? couldBe(kind) : [type]).some((one) => hasType(types, one));
 
 /** What to say of one that nobody can read. */
-export const whyUnread = ({ name, row }: Pick<StoredRecord, 'name' | 'row'>): Sentence =>
+export const whyUnread = ({ name, row }: Unread): Sentence =>
   within(row.problems?.[0] ?? '', (why) => `${name} cannot be read. Fix this first: ${why}`);
 
 const isNoneOf = (name: string, types: readonly string[] = []) => `${name} is not ${types.map(aRecord).join(' or ')}`;
@@ -46,7 +50,9 @@ export function recordNamed(
     words.length > 0 && words.every((word) => plain(`${id} ${name}`).includes(word));
   const isNamed = ([, , name]: Row) => words.length > 0 && plain(name) === plain(called);
   const named = rows.filter(isNamed);
-  const found = named.length > 0 ? named : rows.filter(isLike);
+  // What an extension or the project brings can go by its own ID, unless something else has that name
+  const own = named.length > 0 ? named : rows.filter(([, id]) => isWhole(id) && ownId(id) === called);
+  const found = own.length > 0 ? own : rows.filter(isLike);
   const [first, ...others] = found;
   if (!first) {
     const other = exact ?? all.find(isNamed);

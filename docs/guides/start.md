@@ -2,7 +2,7 @@
 
 A project with a `glopper` folder stores its epics, tasks, assets, and other work there. Use the `glopper` command for all of it, and never edit their files directly. The CLI catches errors and suggests how to fix them.
 
-Edit only the project's settings files directly: its name in `project.json`, plus `statuses.json`, `properties.json`, and `pages.json`. Run `glopper project` afterward to list any problems.
+Edit only the project's settings files directly: its name in `project.json`, plus `statuses.json`, `properties.json`, `pages.json`, and `guides.json`. Run `glopper project` afterward to list any problems.
 
 Every file starts with a `format` number that tells Glopper how to read it. Keep it unchanged when editing existing files, and include it at the top of any new file, such as `glopper/properties.json`:
 
@@ -19,7 +19,7 @@ Every file starts with a `format` number that tells Glopper how to read it. Keep
 ## Getting started
 
 1. Identify yourself by setting `GLOPPER_BY` to your name (or passing `--by NAME` to commands). Agents also set `GLOPPER_INFO` with event details, such as `agent-model=NAME, agent-effort=NAME`.
-   Once `GLOPPER_BY` is set, every `glopper guide` (including `making`, `reviewing`, and extension guides) starts with your agent's instructions, and plain `glopper guide` includes its guides. Run `glopper guide` again and follow them. Only edit an agent's instructions or guides when a person asks.
+   Once `GLOPPER_BY` is set, every `glopper guide` (including `making`, `reviewing`, and project or extension guides) starts with your agent's instructions, and plain `glopper guide` includes its guides. Run `glopper guide` again and follow them. Only edit an agent's instructions or guides when a person asks.
 2. Run `glopper project` to view the project configuration, statuses, and properties.
 3. Run `glopper find` to list the work, and `glopper show NAME` to see everything about one of them, including its open comments. Read those before you start.
    When given a `glopper://` link (such as `glopper://PROJECT/RECORD/COMMENT`), run `glopper show LINK` from any folder to view that exact record, comment, or reply. Other commands also accept it in place of the record and comment.
@@ -40,7 +40,7 @@ An agent user is mostly the guides for a role (Reviewer, Writer), not a model, h
 
 - **Make or change an asset, or other work with stages:** `glopper guide making`
 - **Review it:** `glopper guide reviewing`
-- **Work on a specific type:** any guides from its extension that fit your work. The list below names the ones on this computer and when to read each.
+- **Work on a specific type:** any project or extension guides that fit your work. The list below names them and says when to read each.
 
 A task about anything else needs no other guide.
 

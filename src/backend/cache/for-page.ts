@@ -1,6 +1,8 @@
 /** What a project has for its page, from what there is on this computer. */
 import type { Drawing } from '#backend/files/drawn.ts';
 import { entriesFor, placed } from '#backend/files/entries.ts';
+import type { Guides } from '#backend/files/formats.ts';
+import { guidesOf, PROJECT_GUIDES } from '#backend/files/guide.ts';
 import type { PropertyKind } from '#backend/files/property.ts';
 import type { Section } from '#backend/files/section.ts';
 import type { View } from '#backend/files/view.ts';
@@ -34,15 +36,15 @@ export const lacking = (
     missing.map((why) => `Extension ${extension} cannot display ${what} ${name}. ${why}`),
   );
 
-/** What a tab and an open record can have, and what somebody has to correct before all of it shows. */
-export function forPageOf(installed: InstalledHere, uses: ReadonlySet<string>) {
+/** What a tab and an open record can have, with these `guides` of the project, and what somebody has to correct before all of it shows. */
+export function forPageOf(installed: InstalledHere, uses: ReadonlySet<string>, guides: Guides['guides']) {
   const sections = sectionsFor(installed, uses);
   const recordTabs = recordTabsFor(installed, uses);
   return {
     views: viewsFor(installed, uses),
     sections,
     recordTabs,
-    guides: entriesFor(installed.guides, uses),
+    guides: [...guidesOf({ id: PROJECT_GUIDES, guides }), ...entriesFor(installed.guides, uses)],
     notices: [
       ...lacking('section', sections),
       ...lacking('tab', recordTabs),

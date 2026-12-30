@@ -6,6 +6,9 @@
  * release, when the format of any kind of file does, and also when an older Glopper would refuse what this one writes, such
  * as a new field.
  *
+ * A whole new kind of file doesn't raise it when the last release ignores that and still works in the project. Somebody has to
+ * try that with the last release first, and `edition.test.ts` lists each of them until the next one.
+ *
  * Whoever raises a number keeps to three rules, since Git can bring an old file into a new project at any time:
  *
  * 1. A new format never gives a field or a value that was there before another meaning. It uses another name. Git can mix an

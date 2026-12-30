@@ -1,8 +1,14 @@
-/** What an extension says of each guide it brings, in the `guides` of its `extension.json`. */
+/** What an extension says of each guide it brings, in the `guides` of its `extension.json`, and a project in its `guides.json`. */
 import { z } from 'zod';
-import { wholeId } from '#backend/rules/whole-ids.ts';
+import { duplicates } from '#backend/rules/lists.ts';
+import { ofProject, wholeId } from '#backend/rules/whole-ids.ts';
 import type { Entry } from './entries.ts';
+import { placeOfExtension } from './folders.ts';
 import { path, text, word } from './pieces.ts';
+import { HOME } from './places.ts';
+
+/** Those that Glopper brings, which people read by these names. */
+export const GLOPPERS: ReadonlySet<string> = new Set(['start', 'making', 'reviewing', 'extending']);
 
 export const guide = z.strictObject({
   id: word,
@@ -13,11 +19,31 @@ export const guide = z.strictObject({
   file: path.regex(/\.md$/iu, 'use a Markdown file (.md)'),
 });
 
+type Said = z.output<typeof guide>;
+
 /** One that somebody can read, by its whole ID such as `flags/making`. */
-export type Guide = z.output<typeof guide> & Entry;
-/** Those that an extension brings. */
-export const guidesOf = (brings: {
+export type Guide = Said &
+  Entry & {
+    /** The place of the folder that its file is in. */
+    readonly folder: string;
+  };
+export interface Brings {
   readonly id: string;
-  readonly guides: readonly z.output<typeof guide>[];
-}): Guide[] =>
-  brings.guides.map((one) => Object.assign({}, one, { id: wholeId(brings.id, one.id), extension: brings.id }));
+  readonly guides: readonly Said[];
+}
+/** What stands in its guides for the extension. */
+export const PROJECT_GUIDES = ofProject('guides');
+/** Those that an extension brings, or a project. Of two with one ID it is the first, until somebody corrects that. */
+export const guidesOf = ({ id, guides }: Brings): Guide[] => {
+  const folder = id === PROJECT_GUIDES ? HOME : placeOfExtension(id);
+  const only = guides.filter(({ id: own }, at) => guides.findIndex((one) => one.id === own) === at);
+  return only.map((one) => Object.assign({}, one, { id: wholeId(id, one.id), extension: id, folder }));
+};
+
+/** What is wrong with the IDs of those that a project brings, one sentence each. */
+export const guideProblems = (guides: readonly Said[]): string[] => [
+  ...duplicates(guides, 'guide'),
+  ...guides
+    .filter(({ id }) => GLOPPERS.has(id))
+    .map(({ id }) => `Guide ID ${id} is reserved for a built-in guide. Choose another ID`),
+];

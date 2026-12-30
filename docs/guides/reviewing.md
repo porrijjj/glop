@@ -2,7 +2,7 @@
 
 Only review work made by someone else. Whoever attached any of the files or links, or was the first to set the step to In review with their current contents, counts as a maker.
 
-1. Run `glopper show NAME --stage STAGE --fresh` (add `--part PART` for a part) to view the stage's goal, completion criteria, files, revision, previous files, and earlier step files without maker notes or comments. If the extension has guides that apply to reviewing, read them for review criteria.
+1. Run `glopper show NAME --stage STAGE --fresh` (add `--part PART` for a part) to view the stage's goal, completion criteria, files, revision, previous files, and earlier step files without maker notes or comments. If the project or extension has guides that apply to reviewing, read them for review criteria.
 2. Open the files yourself. Compare them with what the stage is for and with its references.
 3. Run the same command without `--fresh` to read the maker's note, validation results, earlier reviews, and comments.
 4. Review every required validation result (`glopper validation ID` shows what each proves). You can trust a pass that a tool decided. A result is tied to the files' fingerprint and counts whoever recorded it, so judge how it was run and open its evidence yourself instead of repeating it: would you have done it the same way, and does the evidence support the outcome?
