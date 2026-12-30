@@ -80,7 +80,7 @@ test('it is listed with what it is for and the files that explain it', async () 
   const [found] = (await asking.validation({ name: 'colors' })).validations;
   expect(found).toMatchObject({
     id: 'colors',
-    properties: { 'applies-to': ['cakes/cake'], stage: ['bake'], method: ['manual'] },
+    properties: { 'applies-to': ['cakes/cake'], stage: ['bake'], method: ['manual'], 'comes-from': ['project'] },
     files: [picture],
   });
   const { choices } = await asking.choices({ properties: ['applies-to'] });

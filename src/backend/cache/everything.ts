@@ -1,5 +1,5 @@
 /** Every page, tab and section of a project with the records in it, as long as nothing changes. */
-import type { Collection } from './collections.ts';
+import type { Collection } from './collection.ts';
 import { Columns } from './columns.ts';
 import { Gathered } from './gathered.ts';
 import { Lately } from './lately.ts';

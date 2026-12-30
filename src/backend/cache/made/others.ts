@@ -2,7 +2,7 @@
 import type { Item, Kind } from '#backend/cache/item.ts';
 import type { Setup } from '#backend/cache/setup.ts';
 import { placeOfRows } from '#backend/files/folders.ts';
-import type { Guide } from '#backend/files/guide.ts';
+import { broughtBy, type Guide } from '#backend/files/guide.ts';
 import { partsOf } from '#backend/rules/filters.ts';
 import type { Extension, Tool, Validation } from '#backend/rules/shapes.ts';
 import { wholeIn } from '#backend/rules/whole-ids.ts';
@@ -34,12 +34,12 @@ export const helpIn = ({ withTypes, own }: Setup): Help[] =>
   );
 
 /** Its text is that of its file, so all that is kept is when to read it. */
-export function guideItem({ id, name, about, file, folder }: Guide, { media }: Choosing): Item {
+export function guideItem({ id, name, about, file, folder, extension }: Guide, { media }: Choosing): Item {
   media.know(shownIn(folder, [], [file]));
   return Object.assign(itemOf(id, name, about), {
     kind: 'guides' as const,
     type: 'guide',
-    facts: {},
+    facts: { 'comes-from': broughtBy({ extension }) },
     row: { about, folder, files: [file] },
     own: { name, row: {}, names: {} }, // since users name it
   });
@@ -61,6 +61,7 @@ export function helpItem({ id, kind, extension, one }: Help, { ids }: Setup['col
       ...Object.fromEntries(partsOf(one.filter).has),
       stage: choices('stage', one.stages),
       type: TYPES[kind],
+      'comes-from': extension.id,
       ...('required' in one && {
         needed: one.required ? 'yes' : 'no',
         method: one.method,

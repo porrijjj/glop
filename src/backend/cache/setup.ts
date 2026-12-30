@@ -2,7 +2,7 @@
 import { readShared, type Shared, whyNoGuides, whyNoStatus } from '#backend/files/read.ts';
 import { type ExtensionHere, extensionIn, neededBy, typesHere, wantedBy } from './extension-here.ts';
 import type { Database } from './database.ts';
-import { forPageOf, type InstalledHere } from './for-page.ts';
+import { forPageOf, guidingIn, type InstalledHere } from './for-page.ts';
 import { type DrawnPage, iconsFor, iconsIn } from './icons.ts';
 import { Kept } from './kept.ts';
 import { listProblems } from './list-problems.ts';
@@ -87,7 +87,7 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
   });
   const guides = shared.guides?.guides ?? [];
   const { notices: ofPage, ...forPage } = forPageOf(installed, uses, guides);
-  const lists = listsOf({ statuses, ...brought.toList }, added);
+  const lists = listsOf({ statuses, ...brought.toList, guiding: guidingIn(forPage.guides, installed) }, added);
   return {
     name: shared.project?.name ?? '',
     extensions,

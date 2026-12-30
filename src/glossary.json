@@ -27,6 +27,7 @@
   "validation": "A standard a step must meet, such as matching its reference, applied to the types, stages, choices and kind of step (whole, parts, or both) it covers.",
   "method": "How a validation is decided: Automatic when one tool decides the outcome; Assisted when tools measure and someone decides; Manual when someone decides by looking, listening, or reading. Tools listed on a manual validation only assist.",
   "applies to": "The types of work a validation or tool covers. Shown as a property on both.",
+  "comes from": "Whether a validation, tool, or guide comes from an extension or from this project. Shown as a property on each.",
   "result": "What one validation found on one revision.",
   "outcome": "How a result ended: pass, fail or open. Open means a reviewer still has to settle it.",
   "finding": "A short statement of what was seen, heard or measured.",

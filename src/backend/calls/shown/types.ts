@@ -1,5 +1,5 @@
 /** What the page knows of each type of record. */
-import type { Collection } from '#backend/cache/collections.ts';
+import type { Collection } from '#backend/cache/collection.ts';
 import type { Everything } from '#backend/cache/everything.ts';
 import { definitions, slotsOf } from '#backend/rules/definitions.ts';
 import { hasComments } from '#backend/rules/comments.ts';

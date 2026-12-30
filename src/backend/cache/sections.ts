@@ -1,7 +1,8 @@
 /** The records and events that belong to a record. Each section of Details is a tab that gathers only those, and so is each tab beside it. */
 import type { Section as Said } from '#backend/files/section.ts';
 import { isWhole } from '#backend/rules/whole-ids.ts';
-import type { Collection, Collections } from './collections.ts';
+import type { Collection } from './collection.ts';
+import type { Collections } from './collections.ts';
 import type { Columns } from './columns.ts';
 import type { Database } from './database.ts';
 import { isOfUsers } from './properties.ts';
