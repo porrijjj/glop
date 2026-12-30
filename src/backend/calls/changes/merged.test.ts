@@ -90,7 +90,9 @@ test('whoever finishes a record on one branch says nothing about files that came
 
 test('whoever sets Done without knowing that somebody asked for changes finishes nothing', async () => {
   const { root, other, merge } = await twoBranches();
-  await on(other).review('smooth', 'needs changes');
+  const asks = on(other);
+  await asks.review('smooth', 'needs changes');
+  await asks.asking.move({ name: 'Fox', stage: 'smooth', status: 'in progress', by: 'ann' });
   await on(root).review('smooth');
   merge();
   const merged = on(root);

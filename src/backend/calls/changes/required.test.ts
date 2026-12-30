@@ -79,6 +79,19 @@ test('a step that is done meets the rules of today once its files change', async
   expect((await show())?.needs).toEqual(['Needs Look']);
 });
 
+test('a step that was done while its stage needed no review stays done once it needs one again', async () => {
+  const { root, asking, end } = bakery();
+  ends.push(end);
+  const base = { ...BASE, stage: 'bake' };
+  put(root, 'art/lantern-0/base.txt', 'Flour');
+  const working = new Working(asking);
+  await working.review(base, await working.send(base, ['art/lantern-0/base.txt']), 'needs changes');
+  const without = { stages: [{ ...bake, approval: null }, pack], validations: [] };
+  await elsewhere(root, without).move({ ...base, status: 'done', by: 'ann' });
+  const later = new Working(elsewhere(root, {}));
+  expect((await later.step(NAME, 'base.bake'))?.workflowProgress).toBe('done');
+});
+
 test('nothing that somebody finds later opens a step, and they see it', async () => {
   const { working, show } = await finishedBefore({});
   await working.taste(BASE, await working.revision(NAME, 'base.bake'), 'fail', 'Stale');

@@ -44,6 +44,7 @@ test('a fork keeps what is done, and nothing in it changes the original', async 
   expect(await stepsOf('round')).not.toEqual(done);
   const other = { name: 'round', stage: 'bake', part: 'base', files: ['base.txt'], by: 'ann' };
   await expect(asking.attach(other)).rejects.toThrow(`base.bake: inherited from ${CAKE}`);
+  await expect(asking.detach(other)).rejects.toThrow(`base.bake: inherited from ${CAKE}`);
   expect(await stepsOf(CAKE)).toEqual(before);
 });
 

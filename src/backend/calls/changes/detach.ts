@@ -3,7 +3,7 @@ import type { Changes } from '#backend/calls/does.ts';
 import type { calls } from '#calls/list.ts';
 import { contentsOf } from '#backend/files/staged-files.ts';
 import { withContents } from './attached.ts';
-import { filesCalled, placesOf, refuseLocked } from './own-files.ts';
+import { filesCalled, placesOf, refuseInherited, refuseLocked } from './own-files.ts';
 import { sentBefore, shownStep } from './shown-step.ts';
 import { signedBy } from './signed.ts';
 import { stepCalled } from './step-called.ts';
@@ -20,6 +20,6 @@ export const detach: Changes<typeof calls.detach> = (now, takes, all) => {
   const removed = filesCalled(own, takes.files);
   const contents = withContents(removed, contentsOf(saved, removed, all));
   const event = { what: 'attached', who, step: key, removed, ...contents } as const;
-  addEvent(now, own, { event, id: takes.id, fresh: [] }, all);
+  refuseInherited(addEvent(now, own, { event, id: takes.id, fresh: [] }, all), key);
   return (after) => ({ ...shownStep(saved.id, key, true)(after), removed: placesOf(own, removed) });
 };

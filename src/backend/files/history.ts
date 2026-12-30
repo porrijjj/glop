@@ -107,6 +107,11 @@ const finishedOf = ({ moves }: StepNow): NonNullable<Step['finished']> =>
     to === 'done' && given && required ? [{ place, files: given.files, later: required.later }] : [],
   );
 
+/** The first Done after Needs changes needs an In review in between. Whoever sets another one after it can see what happened. */
+const isOverlooking = ({ moves }: StepNow): boolean =>
+  moves.slice(0, -1).findLast(({ event: { to } }) => ['in review', 'needs changes', 'done'].includes(to))?.event.to ===
+  'needs changes';
+
 /** What a step that is done says about the whole record, if that finished it. */
 const finishedBy = ({ step, stages, given }: Event<'moved'>): StagedWork['had'] =>
   stages && { stages, files: { ...given?.earlier, ...(given && { [step]: given.files }) } };
@@ -209,12 +214,12 @@ export class History {
     const now = this.#steps.get(key);
     if (!now) return {};
     const { moves, results } = now;
-    const [before, last] = [moves.at(-2), moves.at(-1)];
+    const last = moves.at(-1);
     const finished = finishedOf(now);
     return {
       ...filesIn(now),
       ...(last && { status: statusFrom(last) }),
-      ...(before && { before: before.event.to }),
+      ...(isOverlooking(now) && { overlooks: true }),
       ...(finished.length > 0 && { finished }),
       ...(results.length > 0 && { results }),
       made: madeOf(now),
