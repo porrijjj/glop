@@ -1,10 +1,10 @@
 /** Has the files of a project looked at in a thread of its own, and notices when that ends or stands still. */
 import type { Finds } from '#backend/cache/from.ts';
-import type { Names } from '#backend/files/look-some.ts';
+import type { Names } from '#backend/files/names.ts';
 import { Heap } from '#backend/files/heap.ts';
 import { startThread, Stopped, type Thread } from '#backend/files/thread.ts';
 import { unpacked } from './carried.ts';
-import type { Hears } from './due.ts';
+import type { Hears } from './hearing.ts';
 import type { Looked, Looker, Wants } from './looking.ts';
 import type { Asked, Given, Said, Wanted } from './looking-thread.ts';
 

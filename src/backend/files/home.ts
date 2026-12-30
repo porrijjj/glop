@@ -4,7 +4,7 @@ import { join, posix } from 'node:path';
 import { saysIn } from './change.ts';
 import { marker } from './formats.ts';
 import { realPlace } from './inside.ts';
-import { isLookedInto, look, textsIn } from './look.ts';
+import { isLookedInto, lookAtOnce, textsIn } from '#backend/storage/disk/at-once.ts';
 import { path as listable } from './pieces.ts';
 import { MARKER, markerIn, sayFolder } from './places.ts';
 import { Problems } from './problems.ts';
@@ -28,7 +28,7 @@ function isOwned(root: string, folder: string, isDeleted: (work: string) => bool
 function refuseNested(root: string, folder: string, isDeleted: (work: string) => boolean): void {
   const names = folder.split('/');
   const above = names.map((_, at) => names.slice(0, at).join('/'));
-  const { files, shut } = look(join(root, folder));
+  const { files, shut } = lookAtOnce(join(root, folder));
   for (const [place, code] of shut) throw refusedIn(posix.join(folder, place), code);
   const under = [...files.keys()]
     .filter((place) => place.endsWith(`/${MARKER}`))
@@ -74,7 +74,7 @@ export function homeBeside(root: string, called: string, other: string | undefin
 /** The record whose files are in a folder. Refuses when no other folder says that too, since then it isn't a copy. */
 export function whoseCopy(root: string, called: string): { folder: string; work: string } {
   const folder = posix.normalize(called).replace(/\/$/u, '');
-  const markers = [...look(root).files.keys()].filter((place) => posix.basename(place) === MARKER);
+  const markers = [...lookAtOnce(root).files.keys()].filter((place) => posix.basename(place) === MARKER);
   const own = markers.find((place) => place.toLowerCase() === `${folder}/${MARKER}`.toLowerCase());
   if (own === undefined) throw new NotSaved(`${folder} is not an asset folder`);
   const { work } = saysIn(marker, own, textsIn(root).text(own));

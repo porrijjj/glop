@@ -2,7 +2,7 @@ import { Refused } from '#backend/cache/refused.ts';
 import type { Finds } from '#backend/cache/from.ts';
 import { projectAround } from '#backend/files/around.ts';
 import { knownOn } from '#backend/files/known.ts';
-import { isProject } from '#backend/files/look.ts';
+import { isProject } from '#backend/files/around.ts';
 import { hostFor } from '#calls/shapes/record-link.ts';
 import { inTerminal } from '#backend/rules/sentence.ts';
 import { Here } from './here.ts';

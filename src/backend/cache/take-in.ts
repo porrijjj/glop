@@ -1,6 +1,6 @@
 /** Takes in what changed in the files of a project since the last time. */
-import { look } from '#backend/files/look.ts';
-import { type Differences, knownAt, type Names, withNewer, withThese } from '#backend/files/look-some.ts';
+import { lookAtOnce, withNewer } from '#backend/storage/disk/at-once.ts';
+import { type Differences, knownAt, type Names, withThese } from '#backend/files/names.ts';
 import { atOnce, type Database, type Steps } from './database.ts';
 import type { Installed, Seen } from './from.ts';
 import { note, versionOf } from './notes.ts';
@@ -26,7 +26,7 @@ export const takingIn = (db: Database, root: string, installed: Installed, seen?
     const isOlder = seen !== undefined && versionOf(db) !== seen.since;
     if (seen?.names) doubt(db, root, seen.names.keys());
     const isTooOld = isOlder && seen.events !== undefined;
-    const files = seen ? withNewer(root, seen, seen.names ?? new Map()) : look(root);
+    const files = seen ? withNewer(root, seen, seen.names ?? new Map()) : lookAtOnce(root);
     const around = { db, root, installed, contents: seen?.contents, ...(seen?.texts && { read: readBefore(seen) }) };
     return isTooOld || !files ? undefined : yield* takingAll(around, files, isOlder, seen?.events);
   });

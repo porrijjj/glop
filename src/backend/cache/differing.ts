@@ -1,7 +1,7 @@
 /** Finds where the files of a project aren't what they were, and keeps nobody from the cache meanwhile. */
 import { Folders } from '#backend/files/folders.ts';
 import type { Mark } from '#backend/files/look.ts';
-import type { Names } from '#backend/files/look-some.ts';
+import type { Names } from '#backend/files/names.ts';
 import { isAddress } from '#backend/rules/files.ts';
 import type { Database, Steps } from './database.ts';
 import type { Installed, Seen } from './from.ts';

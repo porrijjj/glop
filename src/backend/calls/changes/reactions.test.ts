@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from 'vitest';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
-import { look } from '#backend/files/look.ts';
+import { lookAtOnce } from '#backend/storage/disk/at-once.ts';
 import { put, remove } from '#backend/files/sample.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
@@ -16,7 +16,7 @@ afterAll(() => {
 });
 
 const EGGS = 'Buy eggs lantern-0';
-const saved = () => look(root).files.size;
+const saved = () => lookAtOnce(root).files.size;
 /** The comments and replies about something brown that Ann finds. */
 async function found(asked: object) {
   const { lines } = await asking.find({ words: 'brown', me: 'ann', take: 200, ...asked });

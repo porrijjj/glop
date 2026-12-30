@@ -3,11 +3,11 @@ import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import * as formats from './formats.ts';
-import { onDisk, outline } from './look.ts';
 import * as places from './places.ts';
 import { readRecord, readShared } from './read.ts';
 import { changeAlone } from './sample-change.ts';
 import { ANN, addProject, addSample, addUser, HASH, newProject, put, read, remove, type Sample } from './sample.ts';
+import { lookAt } from './sample-look.ts';
 
 const root = newProject();
 let sample: Sample;
@@ -85,8 +85,8 @@ test.each([
   const place = places.textOf(sample.milk.place);
   const before = readFileSync(join(root, place), 'utf8');
   put(root, place, before.replace('"format": 3', says).replace('"name"', '"called"'));
-  const files = onDisk(root);
-  const { records, problems } = outline(files);
+  const { files, found: all } = lookAt(root);
+  const { records, problems } = all;
   const wrong = [...records.values()].flatMap((one) => readRecord(files, one).problems);
   put(root, place, before);
   expect([...problems, ...wrong]).toEqual([{ place, why, isLost: true }]);
@@ -119,10 +119,10 @@ function movedLater(hours: number, id: string): string {
   return place;
 }
 const milk = () => {
-  const files = onDisk(root);
-  const found = outline(files).records.get(sample.milk.id);
-  if (!found) throw new Error('The sample is gone');
-  return readRecord(files, found);
+  const { files, found } = lookAt(root);
+  const one = found.records.get(sample.milk.id);
+  if (!one) throw new Error('The sample is gone');
+  return readRecord(files, one);
 };
 const moveMilk = () => changeAlone(root, (all) => all.happened(sample.milk.place, { what: 'moved', to: 'to-do' }));
 
@@ -262,7 +262,7 @@ test('programs that save at the same moment lose nothing', async () => {
   put(root, places.PROPERTIES, '{ "format": 2, "properties": [] }');
   const run = () => running(program);
   expect(await Promise.all([run(), run(), run(), run()])).toEqual([0, 0, 0, 0]);
-  expect(readShared(onDisk(root)).value.properties?.properties).toHaveLength(40);
+  expect(readShared(lookAt(root).files).value.properties?.properties).toHaveLength(40);
 }, 30_000);
 
 test('what is wrong is named, and hides nothing else', () => {
@@ -273,8 +273,8 @@ test('what is wrong is named, and hides nothing else', () => {
   put(root, 'art/copy/glopper.json', readFileSync(join(root, 'art/lantern/glopper.json'), 'utf8'));
   expect(() => places.partAt(sample.lantern.place, 'aux')).toThrow('reserved file name on Windows');
   put(root, 'glopper/work/half-xxxxxxxxxx/work.json', readFileSync(join(root, eggs()), 'utf8'));
-  const files = onDisk(root);
-  const { records, problems } = outline(files);
+  const { files, found: all } = lookAt(root);
+  const { records, problems } = all;
   const half = [records.get('xxxxxxxxxx')].filter((found) => found !== undefined);
   const shared = readShared(files);
   expect(problems.map((one) => one.place).toSorted()).toEqual(

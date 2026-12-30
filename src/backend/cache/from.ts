@@ -2,7 +2,7 @@ import { entriesFor } from '#backend/files/entries.ts';
 import type { FileType } from '#backend/files/file-type.ts';
 import type { Brought } from '#backend/files/for-page.ts';
 import type { Look, Mark } from '#backend/files/look.ts';
-import type { Names } from '#backend/files/look-some.ts';
+import type { Names } from '#backend/files/names.ts';
 import type { Contents } from './contents.ts';
 import type { Media } from './media.ts';
 import type { Setup } from './setup.ts';

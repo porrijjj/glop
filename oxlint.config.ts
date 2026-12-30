@@ -1,4 +1,5 @@
 import { defineConfig, type OxlintOverride } from 'oxlint';
+import { DISK, diskUsers, isStored } from './scripts/disk-users.ts';
 
 /**
  * What each folder may import besides its own files. Another folder is always written from the top, without `src`, as in
@@ -14,12 +15,14 @@ const mayImport = {
   'src/backend/cases': ['#backend/rules/**', 'node:*'],
   'src/backend/files': ['#package.json', ADDRESS, ICONS, LINK, '#backend/rules/**', 'node:*', 'zod'],
   'src/backend/cache': [ICONS, LINK, '#backend/files/**', '#backend/rules/**', 'node:*'],
+  'src/backend/storage': ['#backend/files/**', 'node:*'],
   'src/backend/extensions': ['#backend/files/**', '#backend/rules/**', 'node:*', 'zod'],
   'src/backend/calls': [
     '#backend/cache/**',
     '#backend/extensions/**',
     '#backend/files/**',
     '#backend/rules/**',
+    '#backend/storage/*',
     '#calls/**',
   ],
   'src/ways': [
@@ -133,12 +136,12 @@ const PROGRAMS = { name: 'node:child_process', message: 'Take it from src/backen
 const only = (
   folder: string,
   allowed: string[],
-  { isTest = false, startsPrograms = false } = {},
+  { isTest = false, startsPrograms = false, usesDisk = false } = {},
 ): NonNullable<OxlintOverride['rules']> => ({
   'no-restricted-imports': [
     'error',
     {
-      paths: isTest || startsPrograms ? [] : [PROGRAMS],
+      paths: isTest ? [] : [...(startsPrograms ? [] : [PROGRAMS]), ...(isStored(folder) && !usesDisk ? DISK : [])],
       patterns: [
         {
           group: [
@@ -178,7 +181,7 @@ const OUTSIDE = ['fetch', 'WebSocket', 'EventSource', 'XMLHttpRequest', 'localSt
 const inTests = (folder: string) =>
   folder.startsWith('src/page/')
     ? ['vitest', 'node:*', 'react-dom', 'react-dom/client', '#page/testing/*']
-    : ['vitest', ...(folder === 'src/app' ? ['node:*'] : [])];
+    : ['vitest', ...(folder === 'src/app' ? ['node:*'] : []), ...(isStored(folder) ? ['#backend/storage/**'] : [])];
 
 export default defineConfig({
   plugins: ['typescript', 'import', 'unicorn', 'oxc', 'vitest', 'promise', 'react', 'jsx-a11y'],
@@ -216,6 +219,12 @@ export default defineConfig({
       { files: [`${folder}/**`], rules: only(folder, allowed, { startsPrograms: folder === 'scripts' }) },
       { files: [`${folder}/**/*.test.*`], rules: only(folder, [...allowed, ...inTests(folder)], { isTest: true }) },
     ]),
+    ...Object.entries(mayImport)
+      .filter(([folder]) => isStored(folder))
+      .map(([folder, allowed]) => ({
+        files: diskUsers(folder),
+        rules: only(folder, [...allowed, '#backend/storage/disk/*'], { usesDisk: true }),
+      })),
     {
       files: ['src/page/**/*.tsx'], // an extension has a style of its own
       rules: {

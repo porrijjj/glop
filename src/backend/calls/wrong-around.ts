@@ -3,7 +3,7 @@ import type { Installed } from '#backend/cache/from.ts';
 import { sameNames, wrongCalculations, wrongInSections, wrongKinds } from '#backend/cache/wrong-names.ts';
 import { wrongFiles } from '#backend/extensions/file-types.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
-import { propertiesIn } from '#backend/files/read.ts';
+import { propertiesIn } from '#backend/files/in-any.ts';
 
 /**
  * Gives it for each by its ID, one sentence each. `own` are those that come with Glopper, `installed` is all there is,

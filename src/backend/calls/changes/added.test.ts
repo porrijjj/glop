@@ -5,7 +5,7 @@ import { bakery, eventsIn } from '#backend/calls/sample.ts';
 import { broughtBy } from '#backend/extensions/brought.ts';
 import { extensionIn } from '#backend/files/extension.ts';
 import * as formats from '#backend/files/formats.ts';
-import { look } from '#backend/files/look.ts';
+import { lookAtOnce } from '#backend/storage/disk/at-once.ts';
 import { fill, put, putProject } from '#backend/files/sample.ts';
 import { VERSION } from '#backend/files/version.ts';
 
@@ -53,7 +53,7 @@ beforeAll(() => {
 afterAll(end);
 
 const textOfTask = (id: string) =>
-  [...look(root).files.keys()].find((place) => place.endsWith(`-${id}/work.json`)) ?? '';
+  [...lookAtOnce(root).files.keys()].find((place) => place.endsWith(`-${id}/work.json`)) ?? '';
 const valuesOf = async (name: string) => (await asking.show({ name })).row.properties;
 const values = { 'flags/colors': 'red gold', paint: 'white' };
 

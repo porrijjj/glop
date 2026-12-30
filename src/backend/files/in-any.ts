@@ -1,9 +1,10 @@
-/** What can be known of a project whichever Glopper saved it, without looking at anything else in it. */
+/** What can be known of a project without looking at anything else in it, mostly whichever Glopper saved it. */
 import { z } from 'zod';
 import { whyOther } from './edition.ts';
-import { textsIn } from './look.ts';
+import { textsIn } from '#backend/storage/disk/at-once.ts';
+import * as formats from './formats.ts';
 import { text } from './pieces.ts';
-import { PROJECT } from './places.ts';
+import { PROJECT, PROPERTIES } from './places.ts';
 import { Problems } from './problems.ts';
 
 const NAME = { says: z.looseObject({ name: text }) };
@@ -16,3 +17,7 @@ const EXTENSIONS = { says: z.looseObject({ extensions: z.array(z.looseObject({ i
 /** The IDs of the extensions it uses. */
 export const extensionsIn = (root: string): string[] =>
   new Problems().read(EXTENSIONS, textsIn(root), PROJECT)?.extensions.map(({ id }) => id) ?? [];
+
+/** The properties that it adds to records. */
+export const propertiesIn = (root: string): formats.Properties['properties'] =>
+  new Problems().read(formats.properties, textsIn(root), PROPERTIES)?.properties ?? [];

@@ -1,13 +1,13 @@
 /** Says when to look at the files of a project again: once the system says that something changed there, or else now and then. */
 import type { Heard } from '#backend/files/heap.ts';
-import type { Names } from '#backend/files/look-some.ts';
-import type { Messages } from '#backend/files/messages.ts';
+import type { Names } from '#backend/files/names.ts';
+import type { Hears } from './hearing.ts';
 
 /** Nobody waits longer than this for what an editor or Git changed where the system says nothing, unless looking takes long itself. */
 const REST = 2000;
 /** So that what belongs together, such as a file and the one it replaces, is looked at once. */
 const SOON = 100;
-/** For how long nobody notices when a message is lost. It is also how long until somebody tries again where the system can't tell. */
+/** For how long nobody notices when a message is lost. */
 const LOST = 60_000;
 /** How much longer it rests than a look kept a processor busy, so that a large project takes a quarter of one at most. */
 const CALM = 3;
@@ -19,9 +19,6 @@ interface Began {
   /** What the system said before it began. */
   readonly heard: Heard;
 }
-
-/** Whoever hears what the system says about a folder. */
-export type Hears = Pick<Messages, 'heap' | 'isOver' | 'close'>;
 
 const NOTHING: Heard = { names: new Map(), isLost: false };
 
@@ -35,7 +32,7 @@ export class Due {
   /** None where the system can't tell, or while no page is open. */
   #messages: Hears | undefined;
   /** When somebody last tried to hear from the system. */
-  #tried = -LOST;
+  #tried = -REST;
   #looked = -LOST;
   #rest = REST;
   /** Whether it last looked because something was lost, and as soon as it knew. */
@@ -45,16 +42,15 @@ export class Due {
   /** What somebody took and isn't done with yet, so that a change can't count on it. */
   readonly #taken = new Set<Heard>();
 
-  /** Hears from the system from now on, if it can. Only for whoever stays, since a command looks once. */
+  /**
+   * Hears from the system from now on, if it can, and otherwise tries again now and then. Only for whoever stays, since a
+   * command looks once.
+   */
   hear(begin: () => Hears): void {
-    if (this.#messages?.isOver === true) this.quiet();
-    if (this.#messages || performance.now() < this.#tried + LOST) return;
+    if (this.#messages?.isOver === false || performance.now() < this.#tried + REST) return;
     this.#tried = performance.now();
-    try {
-      this.#messages = begin();
-    } catch {
-      // It looks now and then instead
-    }
+    this.#messages?.close();
+    this.#messages = begin();
   }
 
   /** What to look at now, if anything. `isOther` says whether something changed that isn't in the folder of the project. */
@@ -141,6 +137,6 @@ export class Due {
   quiet(): void {
     this.#messages?.close();
     this.#messages = undefined;
-    this.#tried = -LOST;
+    this.#tried = -REST;
   }
 }

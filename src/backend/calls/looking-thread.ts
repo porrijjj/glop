@@ -1,13 +1,12 @@
 /** What a thread does that looks at the files of one project, so that nothing else ever waits for them. */
 import type { Installed } from '#backend/cache/from.ts';
 import { Project } from '#backend/cache/project.ts';
-import type { Names } from '#backend/files/look-some.ts';
+import type { Names } from '#backend/files/names.ts';
 import type { Heap } from '#backend/files/heap.ts';
-import { changesOf } from '#backend/files/lock.ts';
-import { Messages } from '#backend/files/messages.ts';
-import { settleFirst } from '#backend/files/save.ts';
+import { settledChanges } from '#backend/files/save.ts';
 import { insideThread } from '#backend/files/thread.ts';
 import { type Carried, packed } from './carried.ts';
+import type { Hearing } from './hearing.ts';
 import { type Looked, Looking } from './looking.ts';
 
 export interface Given {
@@ -76,7 +75,7 @@ class LookingThread {
   readonly #looking: Looking;
   readonly #alive: NodeJS.Timeout;
   #installed: { readonly text: string; readonly all: Installed } | undefined;
-  #messages: Messages | undefined;
+  #hearing: Hearing | undefined;
   /** When it last said that it goes on. This clock also counts while the computer sleeps. */
   #said = Date.now();
 
@@ -99,40 +98,34 @@ class LookingThread {
 
   /** Listens to the system from now on. */
   hear(): void {
-    this.#messages?.close();
+    this.#hearing?.close();
     const onOver = () => {
       this.#say({ isOver: true });
     };
-    try {
-      this.#messages = new Messages(this.#folder, { onNews: telling(this.#say), onOver });
-      this.#messages.heap.take(true); // whoever asked for it looks at everything after this anyway
-    } catch {
-      this.#messages = undefined;
-      onOver();
-    }
+    this.#hearing = this.#looking.hear({ onNews: telling(this.#say), onOver });
+    this.#hearing.heap.take(true); // whoever asked for it looks at everything after this anyway
   }
 
   readonly #hasSlept = (): boolean => Date.now() - this.#said > SLEPT;
 
   /** Somebody has to listen again, and look at everything after that. */
   #stopHearing(): void {
-    if (!this.#messages) return;
-    this.#messages.close();
-    this.#messages = undefined;
+    if (!this.#hearing) return;
+    this.#hearing.close();
+    this.#hearing = undefined;
     this.#say({ isOver: true });
   }
 
   /** Tells everything that changed until now. Gives how often a Glopper had changed the project before, or none when only a look at everything can tell. */
   async #untilNow(): Promise<number | undefined> {
-    const messages = this.#messages;
-    if (!messages || messages.isElsewhere() || this.#hasSlept()) return undefined;
-    settleFirst(this.#folder);
-    const changes = changesOf(this.#folder);
-    if (!(await messages.isUpToDate())) return undefined;
+    const hearing = this.#hearing;
+    if (!hearing || this.#hasSlept() || (await hearing.isElsewhere())) return undefined;
+    const changes = settledChanges(this.#folder);
+    if (!(await hearing.isUpToDate())) return undefined;
     const unsaid = await this.#looking.unsaid();
     if (!unsaid) return undefined;
-    for (const [name, isMoved] of unsaid) messages.heap.add(name, isMoved);
-    tellNow(this.#say, messages.heap);
+    for (const [name, isMoved] of unsaid) hearing.heap.add(name, isMoved);
+    tellNow(this.#say, hearing.heap);
     return changes;
   }
 
@@ -152,8 +145,8 @@ class LookingThread {
     }
   }
 
-  #all(n: number, names: Names, { isFirst, ...how }: NonNullable<Wanted['all']>): Promise<Looked> {
-    if (this.#messages?.isElsewhere() === true) this.#stopHearing();
+  async #all(n: number, names: Names, { isFirst, ...how }: NonNullable<Wanted['all']>): Promise<Looked> {
+    if ((await this.#hearing?.isElsewhere()) === true) this.#stopHearing();
     const tell = (share: number) => {
       this.#say({ n, share });
     };
@@ -162,7 +155,7 @@ class LookingThread {
 
   async close(): Promise<void> {
     clearInterval(this.#alive);
-    this.#messages?.close();
+    this.#hearing?.close();
     await this.#looking.close();
     this.#project.close();
   }

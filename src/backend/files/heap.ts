@@ -1,5 +1,5 @@
 /** Keeps what the system said until somebody looks there. */
-import type { Names } from './look-some.ts';
+import type { Names } from './names.ts';
 
 /** How many places somebody hears of. With more, looking at each takes as long as looking at everything. */
 const MOST = 2000;

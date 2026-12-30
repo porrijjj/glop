@@ -4,9 +4,10 @@
  */
 import { type Dirent, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { type Differences, lookSome, type Names } from '#backend/files/look-some.ts';
+import type { Differences, Names } from '#backend/files/names.ts';
 import * as places from '#backend/files/places.ts';
 import { asked } from '#backend/files/shut.ts';
+import { lookSome } from '#backend/storage/disk/at-once.ts';
 import type { Database } from './database.ts';
 import { inside, knownIn } from './some.ts';
 

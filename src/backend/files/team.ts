@@ -3,7 +3,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Change } from './change.ts';
 import * as formats from './formats.ts';
-import { textsIn } from './look.ts';
+import { textsIn } from '#backend/storage/disk/at-once.ts';
 import * as places from './places.ts';
 import { type Problem, Problems } from './problems.ts';
 import { userOf } from './read.ts';

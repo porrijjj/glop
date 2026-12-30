@@ -4,7 +4,7 @@ import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
 import { bakery, INSTALLED, put } from '#backend/calls/sample.ts';
 import { Working } from '#backend/calls/sample-steps.ts';
-import { look, textsIn } from '#backend/files/look.ts';
+import { lookAtOnce, textsIn } from '#backend/storage/disk/at-once.ts';
 import { copyFolder } from '#backend/files/sample.ts';
 
 const { root, end, ...first } = bakery();
@@ -21,7 +21,9 @@ const why = `${WRONG} is not a valid web URL`;
 const base = { name: CAKE, stage: 'bake', part: 'base' };
 
 const placesWith = (text: string) =>
-  [...look(root).files.keys()].filter((place) => place.endsWith('.json') && textsIn(root).text(place).includes(text));
+  [...lookAtOnce(root).files.keys()].filter(
+    (place) => place.endsWith('.json') && textsIn(root).text(place).includes(text),
+  );
 /** Writes something else into every saved file that says this. Only a thorough first look finds an event that somebody changed. */
 function rewrite(from: string, to: string): void {
   for (const place of placesWith(from)) put(root, place, textsIn(root).text(place).replaceAll(from, to));
@@ -31,7 +33,7 @@ function rewrite(from: string, to: string): void {
 }
 const textOf = async (name: string) => {
   const { id } = (await asking.show({ name })).row;
-  const place = [...look(root).files.keys()].find((one) => one.endsWith(`-${id}/work.json`));
+  const place = [...lookAtOnce(root).files.keys()].find((one) => one.endsWith(`-${id}/work.json`));
   return { place: place ?? '', text: textsIn(root).text(place ?? '') };
 };
 

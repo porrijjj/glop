@@ -1,13 +1,13 @@
 /** Looks at the files of one project and takes in what changed. */
-import { leftAt, type Names } from '#backend/files/look-some.ts';
+import type { Names } from '#backend/files/names.ts';
 import { atOnce, type Steps } from '#backend/cache/database.ts';
-import type { Seen } from '#backend/cache/from.ts';
 import type { Project } from '#backend/cache/project.ts';
 import { Done } from '#backend/files/done.ts';
-import { changesOf } from '#backend/files/lock.ts';
-import { eventsAside, look as lookNow, lookAside } from '#backend/files/look.ts';
-import { settleFirst } from '#backend/files/save.ts';
+import { settledChanges, settleFirst } from '#backend/files/save.ts';
+import { storageOf } from '#backend/storage/storage-of.ts';
+import { eventsOf, wholeOf } from '#backend/storage/whole.ts';
 import { expectAll, takenFirst, textsOf } from './first-look.ts';
+import { Hearing, type Hears } from './hearing.ts';
 import { besideLarge, inTurns } from './patience.ts';
 
 /** How often it looks again because somebody took in something newer meanwhile. */
@@ -43,6 +43,8 @@ export interface Looker {
   all: (wants?: Wants) => Promise<Looked>;
   /** Takes in only what changed at these places, and gives the version with that. None when only `all` can tell. */
   some: (names: Names) => Promise<string | undefined>;
+  /** Hears what changes from now on. A look waits until that has begun, so it misses nothing. */
+  hear: () => Hears;
   /** Resolves once nothing here holds the project any more. */
   close: () => Promise<void>;
 }
@@ -67,7 +69,9 @@ interface LookingOptions {
 export class Looking implements Looker {
   readonly #project: Project;
   readonly #folder: string;
+  readonly #storage: ReturnType<typeof storageOf>;
   readonly #options: LookingOptions;
+  #hearing: Hearing | undefined;
   /** In the order they began. */
   readonly #walks = new Set<Walk>();
   #last: Promise<unknown> = Promise.resolve();
@@ -79,7 +83,13 @@ export class Looking implements Looker {
   constructor(project: Project, folder: string, options: LookingOptions) {
     this.#project = project;
     this.#folder = folder;
+    this.#storage = storageOf(folder);
     this.#options = options;
+  }
+
+  hear(wants?: ConstructorParameters<typeof Hearing>[1]): Hearing {
+    this.#hearing = new Hearing(this.#storage, wants);
+    return this.#hearing;
   }
 
   /** Only one takes in something at a time, since all use the same connection. */
@@ -106,7 +116,7 @@ export class Looking implements Looker {
     return this.#inLine(async () => {
       settleFirst(this.#folder);
       const taken = await besideLarge((contents) => this.#done(this.#project.lookSome({ names, contents })));
-      for (const place of leftAt(this.#folder, names)) this.#left.add(place);
+      for (const place of await this.#storage.left(names)) this.#left.add(place);
       if (taken) this.#tell(taken.before, taken.version);
       return taken?.version;
     });
@@ -116,15 +126,16 @@ export class Looking implements Looker {
   unsaid = (): Promise<Names | undefined> => this.#inLine(() => this.#project.unsaid(this.#left));
 
   async all({ names, tell, ...how }: Wants = {}): Promise<Looked> {
+    await this.#hearing?.begun;
     if (names && names.size > 0 && !tell) await this.some(names);
     const done = tell && new Done(tell); // one for all tries, so that it never falls
     for (let tries = 0; tries < TRIES; tries += 1) {
       const looked = await this.#once(how, { done, isLast: tries === TRIES - 1 });
       if (looked) return looked;
     }
-    return this.#inLine(() => {
+    return this.#inLine(async () => {
       const before = this.#project.version();
-      const seen = lookNow(this.#folder);
+      const seen = await wholeOf(this.#storage);
       // Another Glopper can have taken in something newer just now
       if (this.#project.look({ ...seen, since: before }) === undefined) this.#project.look();
       this.#left = new Set(seen.left);
@@ -147,11 +158,7 @@ export class Looking implements Looker {
     { done, isLast }: { readonly done: Done | undefined; readonly isLast: boolean },
   ): Promise<Looked | undefined> {
     const { isLocked = false } = wants;
-    const count = () => {
-      if (isLocked) return -1;
-      settleFirst(this.#folder);
-      return changesOf(this.#folder);
-    };
+    const count = () => (isLocked ? -1 : settledChanges(this.#folder));
     const changes = count();
     const began = performance.now();
     const walk = await this.#inLine(() => {
@@ -160,12 +167,12 @@ export class Looking implements Looker {
       return begun;
     });
     try {
-      const seen = await lookAside(this.#folder, done?.searched);
+      const seen = await wholeOf(this.#storage, done?.searched);
       const isEach = this.#isEach(wants, done !== undefined);
       const first = done && { project: this.#project, folder: this.#folder, files: seen.files, done };
       if (first) await expectAll(first, isEach);
       if (isEach && !done) await this.#only(seen); // the events take as long again, and most changes show by now
-      const events = isEach ? await eventsAside(this.#folder, seen.files, () => done?.did('asked')) : undefined;
+      const events = isEach ? await eventsOf(this.#storage, seen.files, (many) => done?.did('asked', many)) : undefined;
       const isOld = count() !== changes;
       const all = { ...seen, ...(events && { events }) };
       const version = done ? undefined : await this.#only(all); // looks again at each place, so it can be old
@@ -176,7 +183,10 @@ export class Looking implements Looker {
       const looked =
         version === undefined ? await this.#inLine(() => this.#take(walk, read, changes, done)) : { version, changes };
       if (looked && events) this.#compared = began;
-      if (looked) this.#left = new Set([...seen.left, ...leftAt(this.#folder, walk.names)]);
+      if (looked)
+        await this.#inLine(async () => {
+          this.#left = new Set([...seen.left, ...(await this.#storage.left(walk.names))]);
+        });
       return looked;
     } finally {
       this.#walks.delete(walk);
@@ -191,7 +201,7 @@ export class Looking implements Looker {
 
   async #take(
     walk: Walk,
-    look: Omit<Seen, 'since' | 'names'>,
+    look: Omit<Parameters<Project['lookInSteps']>[0], 'since' | 'names'>,
     changes: number,
     done: Done | undefined,
   ): Promise<Looked | undefined> {

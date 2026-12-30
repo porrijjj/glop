@@ -2,7 +2,7 @@ import type { Now } from '#backend/cache/now.ts';
 import { fileAt, listing } from '#backend/cache/stored.ts';
 import { mediaTypeOf } from '#backend/files/file-type.ts';
 import { Folders, inExtension, placeOfExtension } from '#backend/files/folders.ts';
-import { isProject } from '#backend/files/look.ts';
+import { isProject } from '#backend/files/around.ts';
 import { folderOf } from '#backend/files/places.ts';
 import type { Here } from './here.ts';
 import { isSent } from './shown/address.ts';

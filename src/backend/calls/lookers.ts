@@ -2,10 +2,9 @@
 import type { Finds } from '#backend/cache/from.ts';
 import type { Project } from '#backend/cache/project.ts';
 import { Refused } from '#backend/cache/refused.ts';
-import type { Names } from '#backend/files/look-some.ts';
-import { Messages } from '#backend/files/messages.ts';
+import type { Names } from '#backend/files/names.ts';
 import { Stopped } from '#backend/files/thread.ts';
-import type { Hears } from './due.ts';
+import type { Hears } from './hearing.ts';
 import { type Looked, type Looker, Looking, type Wants } from './looking.ts';
 import { LookingApart } from './looking-apart.ts';
 
@@ -59,11 +58,8 @@ export class Lookers {
     return looker;
   }
 
-  /** Hears from the system what changes in a project. Fails where that can't tell. */
-  hear(open: Open): Hears {
-    const looker = this.#lookerFor(open);
-    return looker instanceof LookingApart ? looker.hear() : new Messages(open.folder);
-  }
+  /** Hears from the system what changes in a project. */
+  hear = (open: Open): Hears => this.#lookerFor(open).hear();
 
   /** Hears everything that changed until now. Gives what `Looked` says, or none when only a look at everything can tell. */
   untilNow = (open: Open): Promise<number | undefined> =>

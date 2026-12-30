@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { hasFile } from './file-at.ts';
 import * as formats from './formats.ts';
 import { PROJECT_GUIDES } from './guide.ts';
-import { textsIn } from './look.ts';
+import { textsIn } from '#backend/storage/disk/at-once.ts';
 import { GUIDES, HOME } from './places.ts';
 import { Problems } from './problems.ts';
 

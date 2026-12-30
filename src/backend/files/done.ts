@@ -39,9 +39,9 @@ export class Done {
     this.#tell(this.#share);
   }
 
-  /** One more folder or file was found. */
-  searched = (): void => {
-    this.#searched += 1;
+  /** So many more files were found. */
+  searched = (count: number): void => {
+    this.#searched += count;
     this.#is((SEARCHING * this.#searched) / (this.#searched + MANY));
   };
 

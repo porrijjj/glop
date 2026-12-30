@@ -1,6 +1,6 @@
 import { afterAll, expect, test } from 'vitest';
-import { look } from '#backend/files/look.ts';
-import type { Names } from '#backend/files/look-some.ts';
+import { lookAtOnce } from '#backend/storage/disk/at-once.ts';
+import type { Names } from '#backend/files/names.ts';
 import { remove } from '#backend/files/sample.ts';
 import { atOnce, Database } from './database.ts';
 import { differing } from './differing.ts';
@@ -31,7 +31,7 @@ test('taking in only what the system names, or what a look finds, gives the same
       project.change();
     });
     taken(told, names);
-    taken(looked, atOnce(differing(looked, project.root, INSTALLED(), look(project.root))));
+    taken(looked, atOnce(differing(looked, project.root, INSTALLED(), lookAtOnce(project.root))));
     const fresh = new Database();
     takeIn(fresh, project.root, INSTALLED());
     expect(everything(told)).toEqual(everything(fresh));

@@ -10,7 +10,7 @@ import { type Fingerprints, ofDownloaded } from './fingerprints.ts';
 import { refuseOther, refuseUnknown } from './fits.ts';
 import { aside, type Flushing } from './flushed.ts';
 import type { Line } from './line.ts';
-import { BRIEFLY, locked } from './lock.ts';
+import { BRIEFLY, changesOf, locked } from './lock.ts';
 import { PROJECT } from './places.ts';
 import { flushingInWords, inWords, isOther, isUnfinished, settle, writeAll } from './write.ts';
 
@@ -20,6 +20,12 @@ import { flushingInWords, inWords, isOther, isUnfinished, settle, writeAll } fro
  */
 export function settleFirst(root: string): void {
   if (isUnfinished(root)) locked(root, () => inWords(root, () => settle(root)), BRIEFLY);
+}
+
+/** How often a Glopper has changed the project, none of it halfway. */
+export function settledChanges(root: string): number {
+  settleFirst(root);
+  return changesOf(root);
 }
 
 /** Nothing was saved yet, because the large files of the change have to be read first. */

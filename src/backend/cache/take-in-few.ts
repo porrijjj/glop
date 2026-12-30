@@ -1,6 +1,6 @@
 /** Takes in only the records that something changed in. */
 import { outline } from '#backend/files/look.ts';
-import type { Differences, Names } from '#backend/files/look-some.ts';
+import type { Differences, Names } from '#backend/files/names.ts';
 import type { Steps } from './database.ts';
 import { note, versionOf } from './notes.ts';
 import { sourcesIn } from './records.ts';

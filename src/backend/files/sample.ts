@@ -17,9 +17,11 @@ import { Change } from './change.ts';
 import * as formats from './formats.ts';
 import { EDITION } from './edition.ts';
 import { fingerprint, newId } from './ids.ts';
-import { type Files, onDisk, type Outline, outline } from './look.ts';
 import * as places from './places.ts';
 import { goesThroughStages, readRecord, type SavedStaged, type SavedRecord, type SavedTask } from './read.ts';
+import { lookAt, type Project } from './sample-look.ts';
+
+export { lookAt, type Project } from './sample-look.ts';
 
 export const ANN = newId();
 export const HASH = '1'.repeat(64);
@@ -163,17 +165,8 @@ export function addSample(root: string, all: Change, name: string): Sample {
   return { root, name, eggs, milk, said, lantern, asked, taste };
 }
 
-export interface Project {
-  readonly files: Files;
-  readonly found: Outline;
-}
-export function lookAt(root: string): Project {
-  const files = onDisk(root);
-  return { files, found: outline(files) };
-}
-
 /** What the files of a record say. */
-export function savedAt(files: Files, { records }: Outline, id: string): SavedRecord | undefined {
+export function savedAt(files: Project['files'], { records }: Project['found'], id: string): SavedRecord | undefined {
   const found = records.get(id);
   return found && readRecord(files, found).value;
 }

@@ -1,5 +1,5 @@
 /** Says which records a few changed files matter to, when they matter to nothing else. */
-import { type Differences, type Names } from '#backend/files/look-some.ts';
+import { type Differences, type Names } from '#backend/files/names.ts';
 import type { Mark } from '#backend/files/look.ts';
 import { idIn } from '#backend/files/ids.ts';
 import * as places from '#backend/files/places.ts';
