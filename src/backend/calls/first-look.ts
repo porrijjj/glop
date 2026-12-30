@@ -2,12 +2,10 @@
 import type { Project } from '#backend/cache/project.ts';
 import { Done } from '#backend/files/done.ts';
 import type { Look } from '#backend/files/look.ts';
-import { isEvent, isRead, recordOf } from '#backend/files/places.ts';
-import { sizesAside } from '#backend/files/sizes-aside.ts';
+import { folderOf, HOME, isEvent, isIn, isRead, recordOf } from '#backend/files/places.ts';
 
 interface First {
   readonly project: Project;
-  readonly folder: string;
   readonly files: Look['files'];
   readonly done: Done;
 }
@@ -17,8 +15,16 @@ export type { Done } from '#backend/files/done.ts';
 /** Hears how much of a first look is done. None for any other look, where nobody wants to know. */
 export const firstDone = (tell: ((share: number) => void) | undefined): Done | undefined => tell && new Done(tell);
 
+/** How many bytes there are that nobody has read yet, in files that records can list. */
+async function unreadBytes({ project, files }: First): Promise<number> {
+  const own = [...files].filter(([place]) => !isRead(place) && !isEvent(place));
+  const folders = [...files.keys()].filter((place) => !isIn(place, HOME)).map((place) => folderOf(place) ?? '');
+  return project.unreadBytes(new Map([...own, ...(await project.storage.within(folders))]));
+}
+
 /** Says how much there is to do, once somebody went through the folders. `isEach` is whether that asks for each event. */
-export async function expectAll({ project, folder, files, done }: First, isEach: boolean): Promise<void> {
+export async function expectAll(first: First, isEach: boolean): Promise<void> {
+  const { project, files, done } = first;
   const places = [...files.keys()];
   const isNew = project.isNew();
   const record = new Set(places.map(recordOf).filter((one) => one !== undefined)).size;
@@ -27,6 +33,6 @@ export async function expectAll({ project, folder, files, done }: First, isEach:
     read: isNew ? places.filter(isRead).length : 0,
     record,
     end: record,
-    byte: isNew ? project.unreadBytes(await sizesAside(folder, files)) : 0,
+    byte: isNew ? await unreadBytes(first) : 0,
   });
 }

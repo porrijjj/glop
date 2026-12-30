@@ -52,7 +52,7 @@ export class Lookers {
     const isThorough = this.#isThorough;
     const looker =
       this.#thread === undefined
-        ? new Looking(project, folder, { isThorough, isAlone: false })
+        ? new Looking(project, { isThorough, isAlone: false })
         : new LookingApart(this.#thread, { id, folder, isThorough }, this.#finds);
     this.#all.set(id, looker);
     return looker;

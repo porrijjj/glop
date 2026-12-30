@@ -69,7 +69,6 @@ interface LookingOptions {
 
 export class Looking implements Looker {
   readonly #project: Project;
-  readonly #folder: string;
   readonly #options: LookingOptions;
   #hearing: Hearing | undefined;
   /** In the order they began. */
@@ -82,9 +81,8 @@ export class Looking implements Looker {
   /** What the last look left out, where the system doesn't name every change. */
   #left = new Set<string>();
 
-  constructor(project: Project, folder: string, options: LookingOptions) {
+  constructor(project: Project, options: LookingOptions) {
     this.#project = project;
-    this.#folder = folder;
     this.#options = options;
     this.#line = new OneLine(options.isAlone);
     this.#using = new UsingDue(project, this.#line, this.#tell);
@@ -124,7 +122,7 @@ export class Looking implements Looker {
     });
 
   /** Where something changed that the system never names. None when only `all` can tell. */
-  unsaid = (): Promise<Names | undefined> => this.#line.for('named').ask(() => this.#project.unsaid(this.#left));
+  unsaid = (): Promise<Names | undefined> => this.#line.for('named').inTurns(this.#project.unsaid(this.#left));
 
   all = ({ names, tell, ...how }: Wants = {}): Promise<Looked> =>
     this.#during(async () => {
@@ -168,7 +166,7 @@ export class Looking implements Looker {
     try {
       const seen = await wholeOf(this.#project.storage, done?.searched);
       const isEach = this.#isEach(wants, done !== undefined);
-      if (done) await expectAll({ project: this.#project, folder: this.#folder, files: seen.files, done }, isEach);
+      if (done) await expectAll({ project: this.#project, files: seen.files, done }, isEach);
       if (isEach && !done) await this.#only(seen); // the events take as long again, and most changes show by now
       const events = isEach
         ? await eventsOf(this.#project.storage, seen.files, (many) => done?.did('asked', many))

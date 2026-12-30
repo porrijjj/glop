@@ -158,12 +158,22 @@ export function deleteCache(place: string): void {
 }
 
 /**
- * A change that can rest between two steps, so that whoever waits for it can do something else meanwhile. A rest says nothing.
- * How much is done is up to `Done`.
+ * A change that can rest between two steps, so that whoever waits for it can do something else meanwhile. A rest only says what
+ * it has to wait for, if anything. How much is done is up to `Done`.
  */
-export type Steps<Of> = Generator<void, Of>;
+export type Steps<Of> = Generator<Promise<void> | void, Of>;
 
-/** Does all of it without a rest. */
+/** Rests until there is an answer. */
+export function* answered<Of>(answer: Promise<Of>): Steps<Of> {
+  const said: Of[] = [];
+  yield answer.then((one) => void said.push(one));
+  const [one] = said;
+  if (said.length === 0) throw new Error('Nobody waited for an answer');
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it can be undefined itself
+  return one as Of;
+}
+
+/** Does all of it without a rest, so it can't be anything that has to wait for an answer. */
 export function atOnce<Of>(steps: Steps<Of>): Of {
   let step = steps.next();
   while (step.done !== true) step = steps.next();

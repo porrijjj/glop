@@ -3,13 +3,13 @@
  * the same for every event, so the text of each that has another real mark than before is compared.
  */
 import { tooEarly } from '#backend/files/clock.ts';
-import type { Mark } from '#backend/files/look.ts';
+import { isSame, type Mark } from '#backend/files/look.ts';
 import type { Differences } from '#backend/files/names.ts';
 import * as places from '#backend/files/places.ts';
 import type { NotRead, Storage } from '#backend/storage/storage.ts';
 import type { Database } from './database.ts';
 import type { Fetched } from './fetched.ts';
-import { isSame, type Row } from './media.ts';
+import type { Row } from './media.ts';
 import { NotFetched } from './not-fetched.ts';
 import { portionsOf } from './portions.ts';
 

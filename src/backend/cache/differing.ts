@@ -1,12 +1,11 @@
 /** Finds where the files of a project aren't what they were, and keeps nobody from the cache meanwhile. */
-import { Folders } from '#backend/files/folders.ts';
-import type { Mark } from '#backend/files/look.ts';
+import { isSame, type Mark } from '#backend/files/look.ts';
 import type { Names } from '#backend/files/names.ts';
 import { isAddress } from '#backend/rules/files.ts';
 import type { Database, Steps } from './database.ts';
-import type { Installed } from './from.ts';
+import type { Taking } from './how.ts';
 import type { Seen } from './take-whole.ts';
-import { isAnother as isAnotherListed, isSame, type Row } from './media.ts';
+import { othersIn, type Row } from './media.ts';
 import { isMore } from './unsaid.ts';
 
 /** So many are compared before somebody else has a turn. */
@@ -28,7 +27,6 @@ const textsOf =
 
 interface Around {
   readonly db: Database;
-  readonly root: string;
   readonly names: Map<string, boolean>;
   readonly most: number;
 }
@@ -69,13 +67,12 @@ function* corrected({ db, names, most }: Around, events: ReadonlyMap<string, Mar
 }
 
 /** The files that records list and that are others now. */
-function* listed({ db, root, names }: Around, { extensions }: Installed): Steps<void> {
-  const folders = new Folders(root, extensions);
+function* listed({ db, names }: Around, project: Taking): Steps<void> {
   const sql = `select place, size, changed from (select distinct place from listed where place > ? order by place limit ?)
     left join media using (place) order by place`;
   for (const page of pages((after) => db.all<Row>(sql, after, PAGE))) {
-    for (const row of page) if (!isAddress(row[0]) && isAnotherListed(folders, row)) names.set(row[0], true);
-    yield;
+    const own = page.filter(([place]) => !isAddress(place));
+    for (const place of yield* othersIn(project, own)) names.set(place, true);
   }
 }
 
@@ -83,17 +80,12 @@ function* listed({ db, root, names }: Around, { extensions }: Installed): Steps<
  * The places where something isn't what is known, given what somebody saw. That can be old by now, so whoever takes them in
  * looks there again. None when it is too much for that, or something else than files changed.
  */
-export function* differing(
-  db: Database,
-  root: string,
-  installed: Installed,
-  { files, shut, events }: Seen,
-  most = MOST,
-): Steps<Names | undefined> {
-  if (shut.size > 0 || isMore(db, root, installed)) return undefined;
-  const around = { db, root, names: new Map<string, boolean>(), most };
+export function* differing(project: Taking, { files, shut, events }: Seen, most = MOST): Steps<Names | undefined> {
+  const { db } = project;
+  if (shut.size > 0 || isMore(project)) return undefined;
+  const around = { db, names: new Map<string, boolean>(), most };
   yield* unlike(around, files);
   if (events && around.names.size <= most) yield* corrected(around, events);
-  if (around.names.size <= most) yield* listed(around, installed);
+  if (around.names.size <= most) yield* listed(around, project);
   return around.names.size <= most ? around.names : undefined;
 }

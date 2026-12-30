@@ -35,12 +35,11 @@ export class Project {
   }
 
   /** Where the files aren't what was taken in, given what somebody saw. None when only a look at everything can tell. */
-  differing = (seen: Parameters<typeof differing>[3], most?: number): ReturnType<typeof differing> =>
-    differing(this.#cache.db, this.#root, this.#finds(), seen, most);
+  differing = (seen: Parameters<typeof differing>[1], most?: number): ReturnType<typeof differing> =>
+    differing(this.taking, seen, most);
 
   /** Where something changed that the system never names, given the places that a look leaves out. None when only a look at everything can tell. */
-  unsaid = (left: Iterable<string>): ReturnType<typeof unsaid> =>
-    unsaid(this.#cache.db, this.#root, this.#finds(), left);
+  unsaid = (left: Iterable<string>): ReturnType<typeof unsaid> => unsaid(this.taking, left);
 
   /** Answers from what was taken in last. An answer never mixes two versions. */
   ask = <Of>(question: (now: Now) => Of): Of => this.#cache.db.read(() => question(this.#asNow()));
@@ -49,7 +48,7 @@ export class Project {
   version = (): string => this.#cache.db.read(() => versionOf(this.#cache.db));
 
   /** Whether extensions, or files that they bring, are others than when somebody looked last. */
-  isOtherInstalled = (): boolean => isOtherInstalled(this.#cache.db, this.#root, this.#finds());
+  isOtherInstalled = (): boolean => isOtherInstalled(this.taking);
 
   /** Whether that is a version of this very cache, and nothing that was in it is missing. */
   isSince = (version: string): boolean => this.#cache.db.read(() => isSince(this.#cache.db, version));

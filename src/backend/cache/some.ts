@@ -1,11 +1,10 @@
 /** Says which records a few changed files matter to, when they matter to nothing else. */
 import { type Differences, type Names } from '#backend/files/names.ts';
-import type { Mark } from '#backend/files/look.ts';
+import { isSame, type Mark } from '#backend/files/look.ts';
 import { idIn } from '#backend/files/ids.ts';
 import * as places from '#backend/files/places.ts';
 import { type Database, folded } from './database.ts';
 import { note } from './notes.ts';
-import { isSame } from './media.ts';
 import { marksIn } from './texts.ts';
 
 /** All that is in a folder comes between these two, since no other letter comes between them. */

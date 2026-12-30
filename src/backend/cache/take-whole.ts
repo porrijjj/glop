@@ -49,14 +49,14 @@ export async function takeWhole(
   const isSure = !isOlder || (await askAgain(project, found));
   const again = new Set(isSure ? [] : found.keys());
   for (const place of again) found.delete(place);
-  const fetched = new Fetched(storage, seen.events, isFirst);
+  const fetched = new Fetched(storage, seen.events, isFirst && how.first !== undefined);
   const needed = [...found].flatMap(([place, mark]) => (mark && places.isRead(place) ? [place] : []));
   await fetched.read(needed, onRead);
   for (const place of fetched.gone) {
     again.add(place);
     found.delete(place);
   }
-  return onceRead({ db, how }, { fetched, needed }, (contents) =>
+  return onceRead(project, how, { fetched, needed }, (contents) =>
     db.changing(function* whole() {
       const before = versionOf(db);
       const now = before === version ? known : marksIn(db);

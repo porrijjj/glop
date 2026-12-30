@@ -31,9 +31,9 @@ const ALWAYS_HERE = [
  * file only ever leaves this list. Nothing new comes onto it.
  */
 const NOT_MOVED = [
-  'src/backend/cache/{content,contents,found}.ts',
+  'src/backend/cache/found.ts',
   'src/backend/files/{at-home,content,file-at,fingerprints,folders,ids,inside}.ts',
-  'src/backend/files/{needed,pointer,sizes-aside,unsent-files}.ts',
+  'src/backend/files/{needed,pointer,unsent-files}.ts',
   'src/ways/{files,send,unsent}.ts',
 ];
 

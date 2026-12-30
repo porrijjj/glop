@@ -1,69 +1,125 @@
-/** Reads the files that records list, without keeping everybody else waiting for the large ones. */
-import { statSync } from 'node:fs';
+/**
+ * What a storage said of the files that records list. Nobody can wait for it while the cache is being changed, so whoever takes
+ * something in goes on without what isn't known yet, and all of that is asked together afterwards.
+ */
 import type { Done } from '#backend/files/done.ts';
-import type { Mark } from '#backend/files/look.ts';
+import { fewAtATime } from '#backend/files/few.ts';
+import { isSame, type Mark } from '#backend/files/look.ts';
 import type { Found } from '#backend/rules/disk.ts';
-import { contentOf, reading } from './content.ts';
-import type { Steps } from './database.ts';
+import type { Listed } from '#backend/storage/brought.ts';
+import type { NotRead } from '#backend/storage/storage.ts';
+import { Content } from './content.ts';
+import { NotFetched } from './not-fetched.ts';
+import { portionsOf } from './portions.ts';
 
-/** How many bytes are read in a moment. */
-const MOMENT = 16 << 20;
+/** Several smaller files are read at once, and larger ones one after the other. */
+const LARGE = 1 << 20;
 
-/** What was in a file, with its size and date right before. Or why nobody could open it. */
-type Read = { readonly mark: Mark; readonly found: Found } | { readonly error: unknown };
+/** After so many times, a file that others take in all the time is left to them, since they hear of it. */
+const MOST = 10;
+
+/** What the cache knows of a file. It has no mark when it wasn't there. */
+export interface Before {
+  readonly mark: Mark | undefined;
+  /** Whether it knows what is in it. */
+  readonly isRead: boolean;
+}
+
+interface Wanted {
+  readonly before: Before;
+  /** Whether somebody also wants to know what is in it. */
+  readonly isRead: boolean;
+}
+
+interface Said {
+  /** The mark in the cache when somebody asked. With another one there, somebody took in something newer meanwhile. */
+  readonly before: Mark | undefined;
+  /** Null when there is no such file. */
+  readonly now: Mark | NotRead | null;
+  found?: Found | NotRead;
+}
 
 export class Contents {
-  /** Whether somebody reads the large ones while nothing is taken in, and then starts again. */
-  readonly isAside: boolean;
-  /** Hears what is done of a first look. */
+  readonly #files: Listed;
+  /** Hears what is done of a first look. Nobody else wants the cache then, so that can wait for a file halfway. */
   readonly done: Done | undefined;
-  readonly #read = new Map<string, Read>();
-  readonly #unread = new Set<string>();
-  #left = MOMENT;
+  readonly #said = new Map<string, Said>();
+  readonly #unasked = new Map<string, Wanted>();
+  readonly #unread = new Map<string, number>();
+  #times = 0;
+  /** Whether nobody could say something since `sure` began. */
+  #isUnsure = false;
 
-  constructor({ isAside = false, done }: { readonly isAside?: boolean; readonly done?: Done | undefined } = {}) {
-    this.isAside = isAside;
+  constructor(files: Listed, done?: Done) {
+    this.#files = files;
     this.done = done;
   }
 
-  readonly #onPiece = (bytes: number): void => this.done?.did('byte', bytes);
-
-  /** What is in a file, or none while it has to be read first. Then `isUnread` says so. */
-  of(file: string, mark: Mark): Read | undefined {
-    const known = this.#read.get(file);
-    if (known) return known;
-    if (mark.size <= this.#left) {
-      this.#left -= mark.size;
-      return { mark, found: contentOf(file, this.#onPiece) };
-    }
-    this.#unread.add(file);
+  /** The mark that a file has now, or null when there is none. None while nobody asked for it, given what the cache knows of it. */
+  mark(place: string, before: Before, isRead: boolean): Mark | NotRead | null | undefined {
+    const said = this.#said.get(place);
+    if (said && isSame(said.before, before.mark)) return said.now;
+    if (said && before.isRead && this.#times >= MOST) return before.mark ?? null;
+    this.#unasked.set(place, { before, isRead: isRead || this.#unasked.get(place)?.isRead === true });
+    this.#isUnsure = true;
     return undefined;
   }
 
-  get isUnread(): boolean {
-    return this.#unread.size > 0;
+  /** Asks for a file that somebody will want to know as much of as the last time. */
+  need = (place: string, before: Before): void => void this.mark(place, before, before.isRead);
+
+  /** What is in a file with this mark, or why nobody can read it. None while nobody did. */
+  found(place: string, { size }: Mark): Found | NotRead | undefined {
+    const found = this.#said.get(place)?.found;
+    if (found) return found;
+    this.#unread.set(place, size);
+    this.#isUnsure = true;
+    return undefined;
   }
 
-  /** Keeps what was made without knowing what is in every file from being taken in. */
-  refuseUnread(): void {
-    if (this.isUnread) throw new Error('Large files have to be read first');
+  /** What somebody makes of these files, or none when that takes more than what is known. */
+  sure<Of>(make: () => Of): Of | undefined {
+    this.#isUnsure = false;
+    const made = make();
+    return this.#isUnsure ? undefined : made;
   }
 
-  /** Reads what has to be read first. It can rest after each piece. */
-  *read(): Steps<void> {
-    for (const file of this.#unread)
-      try {
-        const { size, mtimeMs: changed } = statSync(file);
-        this.#read.set(file, { mark: { size, changed }, found: yield* reading(file, this.#onPiece) });
-      } catch (error) {
-        this.#read.set(file, { error });
+  get isMissing(): boolean {
+    return this.#unasked.size > 0 || this.#unread.size > 0;
+  }
+
+  /** Keeps what was made without knowing all of it from being taken in. */
+  refuseMissing(): void {
+    if (this.isMissing) throw new NotFetched([]);
+  }
+
+  /** Asks for all that was missing. */
+  async fetch(): Promise<void> {
+    this.#times += 1;
+    const unasked = [...this.#unasked];
+    this.#unasked.clear();
+    for (const some of portionsOf(unasked)) {
+      const marks = await this.#files.listed(some.map(([place]) => place));
+      for (const [place, { before, isRead }] of some) {
+        const now = marks.get(place) ?? null;
+        this.#said.set(place, { before: before.mark, now });
+        if (!isRead || !now || 'code' in now || (before.isRead && isSame(before.mark, now))) continue;
+        this.#unread.set(place, now.size);
       }
+    }
+    const unread = Map.groupBy(this.#unread, ([, size]) => size > LARGE);
     this.#unread.clear();
-    this.rested();
+    await fewAtATime(unread.get(false) ?? [], this.#read);
+    for (const one of unread.get(true) ?? []) await this.#read(one);
   }
 
-  /** Everybody else had a turn. */
-  rested(): void {
-    this.#left = MOMENT;
-  }
+  readonly #read = async ([place]: readonly [string, number]): Promise<void> => {
+    const content = new Content();
+    const why = await this.#files.read(place, (piece) => {
+      content.add(piece);
+      this.done?.did('byte', piece.length);
+    });
+    const said = this.#said.get(place);
+    if (said) said.found = why ?? content.end();
+  };
 }

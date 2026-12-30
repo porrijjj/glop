@@ -90,8 +90,8 @@ test('nothing stays of a look that fails halfway', async () => {
   const how: How = {
     ...ALONE,
     change: (steps) =>
-      ALONE.change(function* halfway(contents) {
-        const going = steps(contents);
+      ALONE.change(function* halfway() {
+        const going = steps();
         going.next();
         yield;
         going.throw(new Error('Stop'));

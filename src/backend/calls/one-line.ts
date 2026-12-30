@@ -1,9 +1,8 @@
 /** Lets only one use the cache of a project at a time, since all here use the same connection, and the most urgent first. */
-import { Contents } from '#backend/cache/contents.ts';
 import { atOnce, type Steps } from '#backend/cache/database.ts';
 import type { How } from '#backend/cache/how.ts';
 import type { Done } from '#backend/files/done.ts';
-import { besideLarge, inTurns } from './patience.ts';
+import { inTurns } from './patience.ts';
 
 /** What wants the cache, the most urgent first. Whoever has it already is never interrupted. */
 const JOBS = [
@@ -59,17 +58,15 @@ export class OneLine {
     const change = <Of>(steps: Steps<Of>) => (this.#isAlone ? inTurns(steps) : atOnce(steps));
     return {
       ask,
-      // Everybody else has a turn while it waits for a large file
-      change: <Of>(steps: (contents: Contents) => Steps<Of>) =>
-        besideLarge((contents) => ask(() => change(steps(contents)))),
+      change: (steps) => ask(() => change(steps())),
       inTurns: (steps) => inTurns(steps, { inLine: ask }),
     };
   }
 
-  /** The same for a first look. Until that is over, the project shows at most what was known last, so it reads large files at once. */
+  /** The same for a first look. Until that is over, the project shows at most what was known last, so it waits for files halfway. */
   atFirst = (done: Done): How => {
     const { ask } = this.for('found');
-    return { ask, change: (steps) => ask(() => inTurns(steps(new Contents({ done })))) };
+    return { ask, change: (steps) => ask(() => inTurns(steps())), first: done };
   };
 
   /** Resolves once nobody has it any more. */

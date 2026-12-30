@@ -1,12 +1,11 @@
 /** The saved files of a project, each only read when it changed. */
 import { whyOther } from '#backend/files/edition.ts';
-import { type Files, type Look, type Mark, NEVER_CHANGES } from '#backend/files/look.ts';
+import { type Files, isSame, type Look, type Mark, NEVER_CHANGES } from '#backend/files/look.ts';
 import * as places from '#backend/files/places.ts';
 import { type Problem, unread } from '#backend/files/problems.ts';
 import { markOfEvent } from './correcting.ts';
 import type { Database, Steps } from './database.ts';
 import type { Fetched } from './fetched.ts';
-import { isSame } from './media.ts';
 import { NotFetched } from './not-fetched.ts';
 import { Refused } from './refused.ts';
 

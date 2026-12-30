@@ -26,7 +26,7 @@ function* taking(around: Around): Steps<string | undefined> {
 export function takeUsing(project: Taking, how: How, onTaken: (taken: Taken) => void): Promise<string | undefined> {
   const { db } = project;
   const fetched = new Fetched(project.storage);
-  return onceRead({ db, how }, { fetched, needed: [] }, (contents) =>
+  return onceRead(project, how, { fetched, needed: [] }, (contents) =>
     db.changing(function* taken() {
       const before = versionOf(db);
       const version = yield* taking({ ...project, contents, fetched });

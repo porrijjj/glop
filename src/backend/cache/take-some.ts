@@ -66,7 +66,7 @@ export async function takeSome(
       continue;
     }
     const { fetched } = its;
-    const taken = await onceRead({ db: project.db, how }, its, (contents) =>
+    const taken = await onceRead(project, how, its, (contents) =>
       project.db.changing(() => taking({ ...project, contents, fetched }, its, options)),
     );
     if (taken !== 'again') return taken;

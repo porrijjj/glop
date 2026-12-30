@@ -1,16 +1,20 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { currentStaged } from '#backend/files/current.ts';
 import type { StagedEvent } from '#backend/files/events.ts';
 import { fill, lookAt, savedAt } from '#backend/files/sample.ts';
 import { goesThroughStages } from '#backend/files/read.ts';
-import { contentOf } from './content.ts';
+import { Content } from './content.ts';
 import { standingOf } from './made/standing.ts';
 import type { Random } from './random.ts';
 import { SETUP } from './sample-extension.ts';
 
 const lookIn = (root: string) => ({
-  look: (place: string) => (existsSync(join(root, place)) ? contentOf(join(root, place)) : undefined),
+  look: (place: string) => {
+    const content = new Content();
+    if (existsSync(join(root, place))) content.add(readFileSync(join(root, place)));
+    return existsSync(join(root, place)) ? content.end() : undefined;
+  },
 });
 
 interface Placed {
