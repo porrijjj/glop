@@ -6,6 +6,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import type { TRPCLink } from '@trpc/client';
 import type { TRPCOptionsProxy } from '@trpc/tanstack-react-query';
 import { observable } from '@trpc/server/observable';
+import { z } from 'zod';
 import type { calls } from '#calls/list.ts';
 import { projectId } from '#calls/shapes/ids.ts';
 import { begin, whyOf, type Job } from './notifications.ts';
@@ -19,7 +20,8 @@ type Known = (id: string) => { readonly name: string; readonly newest: string | 
 
 /** What to say of a change. Without `failed` its own place says that, and `done` can depend on what came of it. */
 interface Words<Given> extends Pick<Job, 'title' | 'failed'> {
-  readonly project?: string;
+  /** Whether every project lists it, also when it names one: it is for this computer, or the page shows another project. */
+  readonly isForAll?: true;
   readonly done: string | ((given: Given) => string | undefined);
 }
 type Say<Name extends Change> = (takes: Takes<Name>, known: Known) => Words<Gives<Name>>;
@@ -28,7 +30,12 @@ const SAYS: { readonly [Name in Change]?: Say<Name> | null } = {
   keepDraft: null, // nobody asks for it, and the box says when it can't be kept
   installListed: ({ id }, known) => {
     const { name } = known(id);
-    return { title: `Installing ${name}`, done: `${name} installed`, failed: `Couldn’t install ${name}` };
+    return {
+      isForAll: true,
+      title: `Installing ${name}`,
+      done: `${name} installed`,
+      failed: `Couldn’t install ${name}`,
+    };
   },
   uninstallExtension: ({ id }, known) => {
     const { name } = known(id);
@@ -38,24 +45,23 @@ const SAYS: { readonly [Name in Change]?: Say<Name> | null } = {
     const { name, newest } = known(id);
     const to = newest === undefined ? name : `${name} to ${newest}`;
     return {
+      isForAll: true,
       title: `Updating ${to}`,
       done: newest === undefined ? `${name} updated` : `${name} updated to ${newest}`,
       failed: `Couldn’t update ${to}`,
     };
   },
-  addExtension: ({ id, project }, known) => {
+  addExtension: ({ id }, known) => {
     const to = `${known(id).name} to the project`;
     return {
-      project,
       title: `Adding ${to}`,
       done: `${known(id).name} added to the project`,
       failed: `Couldn’t add ${to}`,
     };
   },
-  leaveExtension: ({ id, project }, known) => {
+  leaveExtension: ({ id }, known) => {
     const from = `${known(id).name} from the project`;
     return {
-      project,
       title: `Removing ${from}`,
       done: `${known(id).name} removed from the project`,
       failed: `Couldn’t remove ${from}`,
@@ -67,31 +73,36 @@ const SAYS: { readonly [Name in Change]?: Say<Name> | null } = {
     failed: 'Couldn’t add library',
   }),
   open: () => ({
+    isForAll: true,
     title: 'Opening project',
     done: ({ project }) => (project === null ? undefined : 'Project opened'),
     failed: 'Couldn’t open project',
   }),
-  init: () => ({ title: 'Creating project', done: 'Project created', failed: 'Couldn’t create project' }),
-  comment: ({ project }) => ({
-    project,
+  init: () => ({
+    isForAll: true,
+    title: 'Creating project',
+    done: 'Project created',
+    failed: 'Couldn’t create project',
+  }),
+  comment: () => ({
     title: 'Sending your comment',
     done: 'Comment sent',
     failed: 'Couldn’t send your comment',
   }),
-  reply: ({ project }) => ({
-    project,
+  reply: () => ({
     title: 'Sending your reply',
     done: 'Reply sent',
     failed: 'Couldn’t send your reply',
   }),
-  editComment: ({ project }) => ({
-    project,
+  editComment: () => ({
     title: 'Saving your comment',
     done: 'Comment saved',
     failed: 'Couldn’t save your comment',
   }),
 };
 const ANY: Words<unknown> = { title: 'Saving your change', done: 'Change saved' };
+
+const inProject = z.object({ project: projectId });
 
 /** What to say of the change that a path names. */
 function wordsOf(path: string, takes: unknown, known: Known): Words<unknown> | null {
@@ -123,7 +134,7 @@ export const telling =
       const { type, path, input } = op;
       const words = type === 'mutation' ? wordsOf(path, input, known) : null;
       let came: string | undefined;
-      const project = projectId.optional().parse(words?.project);
+      const project = words?.isForAll ? undefined : inProject.safeParse(input).data?.project;
       const going = words && begin({ ...words, project, id: crypto.randomUUID(), done: () => came });
       const sent = next(op).subscribe({
         next: (answer) => {
