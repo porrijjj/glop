@@ -15,6 +15,8 @@ export interface Plan {
   readonly waits: Graph;
   /** Every step that each one is built on, also through others. Those of the parts beside its own are left out. */
   readonly below: Graph;
+  /** Those of them that it is only built on since its extension has parts wait for the whole. Only steps with such ones are in it. */
+  readonly byExtension: Graph;
   /** The step each one goes on from: the same section's previous planned stage. If it has none, the previous one of what it is inside. */
   readonly previous: ReadonlyMap<string, string>;
   /** Every step after all that it waits for. */
@@ -137,6 +139,21 @@ function waitsOf(steps: Steps, work: StagedWork, previous: ReadonlyMap<string, s
   return new Map(Array.from(waits, ([key, others]) => [key, Array.from(others).toSorted(byCharacter)]));
 }
 
+/**
+ * For each step of a part the one of the whole that its extension has it wait for. Somebody can plan it to wait for nothing else,
+ * and then it doesn't.
+ */
+function wholeOf(steps: Steps, previous: ReadonlyMap<string, string>, stages: readonly Stage[]): Map<string, string> {
+  const waiting = new Set(stages.filter((one) => one.parts_wait_for === 'whole').map(({ id }) => id));
+  return new Map(
+    Array.from(steps).flatMap(([key, { part, stage, after }]) => {
+      const before = previous.get(keyOf({ stage }));
+      const isWaiting = part !== undefined && waiting.has(stage) && after?.length !== 0;
+      return isWaiting && before !== undefined ? [[key, before] as const] : [];
+    }),
+  );
+}
+
 /** A part and everything it is inside, from the inside out. Undefined is the whole record. */
 export function around(work: StagedWork, part: string | undefined): (string | undefined)[] {
   if (part === undefined) return [undefined];
@@ -176,10 +193,25 @@ export function planOf(type: StagedType, work: StagedWork, besides: readonly str
     ...besides,
   ]);
   const previous = previousOf(steps, work, idsOf(type.stages));
-  const waits = waitsOf(steps, work, previous);
+  const own = waitsOf(steps, work, previous);
+  const whole = wholeOf(steps, previous, type.stages);
+  const waits = new Map(
+    Array.from(own, ([key, others]) => {
+      const also = whole.get(key);
+      return [key, also === undefined || others.includes(also) ? others : [...others, also].toSorted(byCharacter)];
+    }),
+  );
   const { order, loops } = walk(waits);
   // In the order they would be done, so the first one comes again at the end
   const [loop] = loops.map((names) => [...names, ...names.slice(0, 1)].toReversed());
   refuse(loop ? [`Circular step dependency: ${loop.join(' -> ')}`] : []);
-  return { steps, waits, below: belowOf(steps, work, { waits, order }), previous, order };
+  const below = belowOf(steps, work, { waits, order });
+  const without = whole.size > 0 ? belowOf(steps, work, { waits: own, order }) : below;
+  const byExtension = new Map(
+    Array.from(whole.keys(), (key) => [
+      key,
+      (below.get(key) ?? []).filter((one) => without.get(key)?.includes(one) !== true),
+    ]),
+  );
+  return { steps, waits, below, byExtension, previous, order };
 }

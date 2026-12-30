@@ -24,8 +24,8 @@ The assignee of a step is whoever acts next. When set to In review, that is whoe
 - `glopper tools ID` shows details for a tool, and `glopper tool ID` runs it.
 - `glopper choices asset-type` and `glopper choices tags` explain when to pick each choice. This works for any property.
 - `glopper add-part NAME PART STAGES` adds a part that is made and reviewed on its own.
-- `glopper plan NAME STAGE` adds an optional stage. Use `--after STEP` to add extra dependencies beyond the default stage order.
-- When only one part needs new files in an earlier stage, add that stage to the part with `glopper set-part NAME PART --stages STAGE` (repeat `--stages` for every stage the part has, since it replaces the list). Attach the files to the part instead of the whole record so the other parts do not need a new review. They wait until the new files and the whole stage are reviewed, then return to Done on their own. The part's next stage then depends only on its own files in `STAGE`; to also follow the whole record's files there, run `glopper plan NAME NEXT-STAGE --part PART --after STAGE`.
+- `glopper plan NAME STAGE` adds an optional stage. Use `--after STEP` to add extra dependencies beyond the default stage order, or `--part PART --after none` to let one part start without waiting for the whole when the extension requires it.
+- When only one part needs new files in an earlier stage, add that stage to the part with `glopper set-part NAME PART --stages STAGE` (repeat `--stages` for every stage the part has, since it replaces the list). Attach the files to the part instead of the whole record so the other parts do not need a new review. They wait until the new files and the whole stage are reviewed, then return to Done on their own. The part's next stage then depends only on its own files in `STAGE`; unless the extension already has parts wait for the whole there, run `glopper plan NAME NEXT-STAGE --part PART --after STAGE` to also follow the whole record's files.
 
 Whoever attaches a file counts as one of its makers, and so does whoever edits it and sets the step to In review. Makers cannot review those files.
 

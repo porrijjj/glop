@@ -73,10 +73,12 @@ Add these lists to `extension.json` in any order:
 - With `"filter": { "flags/size": "small" }` or `"filter": { "tags": "flags/torn" }`, a validation or tool applies only to assets with that choice. Multiple choices for one property match any of them, multiple properties match all of them, and `not` excludes matching assets. Use `files` to list images or documents that explain it.
 - With `"approval": null` in a stage, no review is needed. Its steps have no validations or reviews, and anyone can move them to To do, In progress, or Done with `glopper move NAME STATUS --stage STAGE`. Use it for stages that only need to be completed, such as gathering references.
 - With `"requires": ["flags/size"]` in a stage, nobody can set the stage to In review or Done until the asset has a choice for that property.
+- With `"parts_wait_for": "whole"` on a stage, a part starts it only once the whole record is Done with the previous stage. Without it, a part continues once its own previous stage is Done.
 - `requires` and `filter` can only reference `tags` and your extension's own saved choice properties. If an asset has a choice in one of these that doesn't apply to its asset type, it is marked Invalid until fixed. With `"optional": ["sketch"]` in an asset type, assets only include that stage when planned.
 - Keep each `id` once a record uses it. You can change a `name` anytime.
 - When an update adds a required validation, property, or stage, existing Done steps stay Done. The new rule applies once the work itself changes—through new files, a change in an earlier stage, or a changed tag or choice. To validate a Done step anyway, record a result for the new validation. It never changes the status, so if it fails, set the step to In progress with a note.
 - When an update reorders stages, existing Done steps stay Done. A stage moved before a Done step only affects it once someone next sets that stage to Done; the Done step then shows as Changed. A stage moved after a Done step no longer affects it.
+- When an update adds `"parts_wait_for": "whole"`, parts that are already Done stay Done and wait for the whole only once they change; open parts wait right away.
 - When an update changes `looks_at`, existing results and Done steps keep covering what they covered before. The new setting applies starting with the next result or Done.
 - When an update changes `approval` on a type or stage, steps that are Done stay Done. The new rules apply from then on.
 

@@ -19,6 +19,8 @@ export interface StepWorkflow {
   readonly direct: readonly string[];
   /** All steps that it is built on. */
   readonly below: readonly string[];
+  /** Those of them that it is only built on since its extension has parts wait for the whole. */
+  readonly byExtension: readonly string[];
   /** One fingerprint for its files and those of all it is built on. */
   readonly revision: string;
   /** The steps that have to be done first. */
@@ -98,7 +100,7 @@ interface About extends Printed {
   readonly team: readonly User[];
 }
 
-type Own = Pick<StepWorkflow, 'step' | 'given' | 'direct' | 'below'>;
+type Own = Pick<StepWorkflow, 'step' | 'given' | 'direct' | 'below' | 'byExtension'>;
 /** Which steps aren't done yet right before it. In place of one that doesn't count, it gives those before that one. */
 type OpenBefore = (counts: (key: string) => boolean) => readonly string[];
 
