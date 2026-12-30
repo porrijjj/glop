@@ -19,7 +19,7 @@ Every file starts with a `format` number that tells Glopper how to read it. Keep
 ## Getting started
 
 1. Identify yourself by setting `GLOPPER_BY` to your name (or passing `--by NAME` to commands). Agents also set `GLOPPER_INFO` with event details, such as `agent-model=NAME, agent-effort=NAME`.
-   Once `GLOPPER_BY` is set, every `glopper guide` (including `making`, `reviewing`, and extension guides) starts with your agent's instructions. Run `glopper guide` again and follow them. Only edit an agent's instructions when a person asks: `glopper set NAME --instructions TEXT`.
+   Once `GLOPPER_BY` is set, every `glopper guide` (including `making`, `reviewing`, and extension guides) starts with your agent's instructions, and plain `glopper guide` includes its guides. Run `glopper guide` again and follow them. Only edit an agent's instructions or guides when a person asks.
 2. Run `glopper project` to view the project configuration, statuses, and properties.
 3. Run `glopper find` to list the work, and `glopper show NAME` to see everything about one of them, including its open comments. Read those before you start.
    When given a `glopper://` link (such as `glopper://PROJECT/RECORD/COMMENT`), run `glopper show LINK` from any folder to view that exact record, comment, or reply. Other commands also accept it in place of the record and comment.
@@ -27,13 +27,14 @@ Every file starts with a `format` number that tells Glopper how to read it. Keep
 
 ## Agent users
 
-An agent user represents a role with its own instructions (such as Reviewer or Writer), not an agent model, harness, chat, or subagent.
+An agent user is mostly the guides for a role (Reviewer, Writer), not a model, harness, chat, or subagent.
 
-- Reuse a matching team user; several agents can share one at once.
-- Keep it across agent models, harnesses, and chats (`GLOPPER_INFO` records those per event).
-- Subagents use the user for their role (usually their parent's, or another like Reviewer).
-- Add one only for a new role or work that must stay separate, say what it is for with `--description TEXT`, and set how it works with `--instructions TEXT`.
-- Archive a user only when a person asks: `glopper archive-user NAME` (restore with `glopper restore-user NAME`).
+- Reuse one across models, harnesses, chats, and subagents; several agents can share it.
+- Read any guide with `glopper guide NAME`.
+- Add another only when one would get too many or long guides.
+- Give it the guides for its work—not only a start guide—with `--guides NAME` on `add user` or `set` (`glopper choices guides` lists names).
+- Makers cannot review their own files; a person or separate agent reviews them under their own `GLOPPER_BY` name (no team user needed).
+- Tell a person if a team agent has no guides; archive only when a person asks.
 
 ## Next guides
 
