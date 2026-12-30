@@ -23,8 +23,10 @@ test('nothing takes the place of what somebody else changed by hand at the same 
   const mine = readFileSync(file, 'utf8').replace('Six of them.', 'Changed by hand.');
   const save = () =>
     changeAlone(root, (all) => {
-      all.edit(formats.task, eggs(), about('Ten.'));
-      writeFileSync(file, mine);
+      all.edit(formats.task, eggs(), (now) => {
+        writeFileSync(file, mine); // by then it was read
+        return about('Ten.')(now);
+      });
     });
   await expect(save).rejects.toThrow('Try again');
   expect(readFileSync(file, 'utf8')).toBe(mine);

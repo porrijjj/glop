@@ -5,7 +5,8 @@ import { isSameName, plain } from '#backend/rules/names.ts';
 import * as formats from './formats.ts';
 import { inWords } from '#calls/shapes/record-link.ts';
 import { idFor } from './ids.ts';
-import { type Change, saysIn } from './change.ts';
+import type { Change } from './change.ts';
+import { saysIn } from './says.ts';
 import { word } from './pieces.ts';
 import { partAt, partsOf } from './places.ts';
 

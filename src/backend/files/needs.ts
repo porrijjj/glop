@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { address } from '#calls/shapes/address.ts';
-import { saysIn } from './change.ts';
+import { saysIn } from './says.ts';
 import { refuseOther } from './fits.ts';
 import * as formats from './formats.ts';
 import { PROJECT } from './places.ts';

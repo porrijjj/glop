@@ -3,7 +3,6 @@ import type { Standing } from '#backend/cache/made/standing.ts';
 import type { Now } from '#backend/cache/now.ts';
 import type { Change } from '#backend/files/change.ts';
 import type { StagedEvent } from '#backend/files/events.ts';
-import { newId } from '#backend/files/ids.ts';
 import { areDone, countedStages } from '#backend/rules/staged.ts';
 import { begun } from './begun.ts';
 import { checkStaged } from './checked.ts';
@@ -24,7 +23,8 @@ function withStages(event: StagedEvent, own: StepHere, { now: after }: Standing)
 }
 
 /** Gives where the record then stands. */
-export function addEvent(now: Now, own: StepHere, { event, id = newId(), fresh }: Adding, all: Change): Standing {
+export function addEvent(now: Now, own: StepHere, { event, id: given, fresh }: Adding, all: Change): Standing {
+  const id = given ?? all.newId();
   const { saved, here } = own;
   const text = begun(own, all);
   const at = new Date();

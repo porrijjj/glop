@@ -8,7 +8,7 @@ import { fingerprint } from './ids.ts';
 import { MADE, PROJECT } from './places.ts';
 import { changeAlone } from './sample-change.ts';
 import { addProject, addUser, linkOut, newProject, put, remove } from './sample.ts';
-import { settleFirst } from './save.ts';
+import { settleFirst } from './settled.ts';
 
 let root: string;
 let outside: string;

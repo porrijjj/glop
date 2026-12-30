@@ -253,8 +253,9 @@ test('programs that save at the same moment lose nothing', async () => {
     import * as formats from '#backend/files/formats.ts';
     import { lineUp } from '#backend/calls/patience.ts';
     import { change } from '#backend/files/save.ts';
+    import { storageOf } from '#backend/storage/storage-of.ts';
     for (let n = 0; n < 10; n += 1)
-      await lineUp(process.argv[1], (line) => change(process.argv[1], (all) => {
+      await lineUp(process.argv[1], (line) => change({ root: process.argv[1], asks: storageOf(process.argv[1]) }, (all) => {
         all.edit(formats.properties, 'glopper/properties.json', ({ properties }) => ({
           properties: [...properties, { id: 'p' + properties.length, name: 'P', types: { task: 'saved' }, kind: 'text' }],
         }));

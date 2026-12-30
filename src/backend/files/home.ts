@@ -1,7 +1,7 @@
 /** Finds folders with the files of records, for a new one. */
 import { lstatSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import { saysIn } from './change.ts';
+import { saysIn } from './says.ts';
 import { marker } from './formats.ts';
 import { realPlace } from './inside.ts';
 import { isLookedInto, lookAtOnce, textsIn } from '#backend/storage/disk/at-once.ts';

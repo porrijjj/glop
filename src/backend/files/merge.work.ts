@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import { fingerprintOf } from '#backend/rules/fingerprint.ts';
 import type { Change } from './change.ts';
 import * as formats from './formats.ts';
-import { newId } from './ids.ts';
 import { partIdFor, putPart } from './parts.ts';
 import * as places from './places.ts';
 import { changeAlone } from './sample-change.ts';
@@ -67,7 +66,7 @@ export const review = (to: 'done' | 'needs changes') =>
 /** Shows a picture that has the same name as that of somebody else. */
 export const showPicture = (words: string) =>
   saving((all, { root, name, eggs }) => {
-    const id = newId();
+    const id = all.newId();
     const source = `elsewhere/${name}-${id}/shot.png`;
     samples.put(root, source, words);
     const path = all.copy(join(root, source), places.filesOf(eggs.place, id)).slice(eggs.place.length + 1);

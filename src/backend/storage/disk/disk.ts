@@ -30,14 +30,22 @@ export class Disk implements Storage {
     return marks;
   }
 
-  async inside(folders: readonly string[]): Promise<ReadonlyMap<string, readonly string[] | NotRead>> {
+  inside = async (folders: readonly string[]): Promise<ReadonlyMap<string, readonly string[] | NotRead>> => {
     const inside = new Map<string, readonly string[] | NotRead>();
     await fewAtATime(folders, async (folder) => {
       const names = await promises.readdir(join(this.#root, folder)).catch(notRead);
       if (!('code' in names && isGone(names))) inside.set(folder, names);
     });
     return inside;
-  }
+  };
+
+  contents = async (places: readonly string[]): Promise<ReadonlyMap<string, Buffer | NotRead>> => {
+    const contents = new Map<string, Buffer | NotRead>();
+    await fewAtATime(places, async (place) => {
+      contents.set(place, await promises.readFile(join(this.#root, place)).catch(notRead));
+    });
+    return contents;
+  };
 
   now = (names: Names): Promise<Now | undefined> => nowAt(this.#root, names);
 

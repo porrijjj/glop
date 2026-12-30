@@ -5,6 +5,7 @@ import { inTerminal, onPage, type Sentence } from '#backend/rules/sentence.ts';
 import type { Flushing } from './flushed.ts';
 import { staysInside } from './inside.ts';
 import { sayFolder } from './places.ts';
+import type { NotRead } from './shut.ts';
 import { copied, placeOf, type Row, Saving, SAVING, whyCode, whyNot, whyRefused } from './saving.ts';
 
 /** Why nothing was saved, or what was if that could not be undone. */
@@ -26,9 +27,16 @@ export class NotSaved extends Error {
 const meanwhile = (place: string) =>
   new NotSaved(`Nothing was saved because ${place} changed at the same time. Try again`);
 
+/** Why, when a new file would take the place of another one. */
+export const alreadyThere = (place: string) =>
+  new NotSaved(`${place} already exists; IDs cannot be reused, even after deletion`);
+
+/** Why, when nobody can read a file. */
+export const refusedAt = (place: string, { code }: NotRead) =>
+  new NotSaved(`Nothing was saved because ${whyCode(place, code)}`);
+
 /** Why, when nobody may look into a folder. */
-export const refusedIn = (folder: string, code: string) =>
-  new NotSaved(`Nothing was saved because ${whyCode(sayFolder(folder), code)}`);
+export const refusedIn = (folder: string, code: string) => refusedAt(sayFolder(folder), { code });
 
 /** What the system refuses, in words. */
 function worded(root: string, error: unknown): unknown {
@@ -58,6 +66,8 @@ export interface Write {
   readonly content: string;
   /** What is there now. None for a file that nobody has yet. */
   readonly before: Buffer | undefined;
+  /** Nobody has looked whether there is one, so that shows once it is saved. */
+  readonly isMade?: true;
 }
 /** One that only tries whether it could be saved says the same as before. */
 export const isOther = ({ content, before }: Write): boolean => before?.toString() !== content;
@@ -91,6 +101,11 @@ function isAsBefore(root: string, { place, before }: Write): boolean {
   const file = join(root, place);
   if (!existsSync(file)) return before === undefined;
   return before?.equals(readFileSync(file)) ?? false;
+}
+
+function refuseTaken(root: string, writes: readonly Write[]): void {
+  const taken = writes.find((one) => one.isMade === true && !isAsBefore(root, one));
+  if (taken) throw alreadyThere(taken.place);
 }
 
 function refuseChanged(root: string, writes: readonly Write[]): void {
@@ -127,6 +142,7 @@ function everything(root: string, copies: readonly Copy[], writes: readonly Writ
 
 /** Only while the project is locked. Once the last of these files is on the disk, it goes on to the end without a stop. */
 export function* writeAll(root: string, copies: readonly Copy[], writes: readonly Write[]): Flushing<void> {
+  refuseTaken(root, writes);
   refuseChanged(root, writes);
   const outside = [...copies, ...writes].find((one) => !staysInside(root, one.place));
   if (outside) throw new NotSaved(`Nothing was saved because ${outside.place} is outside the project`);
