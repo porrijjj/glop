@@ -1,7 +1,7 @@
 /** Collects what is wrong with saved files, so one of them never hides another. */
 import { type Format, readUsable, Unreadable } from './json.ts';
 import type { Files } from './look.ts';
-import type { NotRead } from './shut.ts';
+import { type NotRead, whyNoFile } from './shut.ts';
 import type { LeftOut } from './without-wrong.ts';
 
 export type { LeftOut };
@@ -14,7 +14,7 @@ export interface Problem {
   readonly isLost?: true;
 }
 
-export const notOpen = (code: string): string => `could not be opened (${code})`;
+export const notOpen = (code: string): string => whyNoFile(code) ?? `could not be opened (${code})`;
 
 /** For whoever wants to read a file that nobody can read now, with the code that says why. */
 export const unread = (place: string, code: string): Error =>

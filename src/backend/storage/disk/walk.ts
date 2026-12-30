@@ -29,6 +29,15 @@ export const isSkipped = (folder: string): boolean =>
     .split('/')
     .some((name) => SKIP.has(name));
 
+/** Why this is no file that all records share, although it has the name of one. */
+export function whyNoSetting(place: string, row: Dirent): string | undefined {
+  const setting = places.settingAt(place);
+  if (setting === undefined) return undefined;
+  if (row.isSymbolicLink()) return 'LINK';
+  if (!row.isFile()) return 'EISDIR';
+  return setting === place ? undefined : 'CAPITALS';
+}
+
 /** A link, another project and another checkout are left out. */
 class Walk {
   readonly #root: string;
@@ -58,6 +67,7 @@ class Walk {
       this.#left.push(folder);
       return [];
     }
+    if (folder === places.HOME) this.#settings(rows);
     for (const { name } of rows.filter((row) => row.isSymbolicLink())) this.#left.push(inside + name);
     for (const { name } of rows.filter((row) => row.isFile())) {
       const place = inside + name;
@@ -65,7 +75,20 @@ class Walk {
       if (places.isEvent(place)) this.#files.push([place, NEVER_CHANGES]);
       else this.#others.push(place);
     }
-    return rows.filter((row) => row.isDirectory() && (isAtHome || !SKIP.has(row.name))).map((row) => inside + row.name);
+    return rows
+      .filter((row) => row.isDirectory() && (isAtHome || !SKIP.has(row.name)))
+      .map((row) => inside + row.name)
+      .filter((place) => places.settingAt(place) === undefined);
+  }
+
+  /** Says which of the files that all records share nobody can read. Where names count as they are written, both can be there. */
+  #settings(rows: readonly Dirent[]): void {
+    for (const row of rows) {
+      const place = `${places.HOME}/${row.name}`;
+      const [code, setting] = [whyNoSetting(place, row), places.settingAt(place)];
+      const isOther = rows.some(({ name }) => name !== row.name && `${places.HOME}/${name}` === setting);
+      if (code !== undefined && setting !== undefined && !isOther) this.#shut.push([setting, code]);
+    }
   }
 
   /** The files that somebody still has to ask for their marks. */

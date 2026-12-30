@@ -31,6 +31,9 @@ export const SETTINGS = {
   guides: GUIDES,
   validations: VALIDATIONS,
 };
+/** The one of them that has this name, however that is written. */
+export const settingAt = (place: string): string | undefined =>
+  Object.values(SETTINGS).find((one) => one === place.toLowerCase());
 export const TEAM = `${HOME}/team`;
 /** In the folder with a record's own files, which can be anywhere. */
 export const MARKER = 'glopper.json';

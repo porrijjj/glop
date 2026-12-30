@@ -107,7 +107,7 @@ Extensions bring their own validations. If your project needs more, list them in
 - `filter` can match any saved choice, including your project's own properties, such as `"filter": { "flags/size": "large" }`.
 - `files` lists images or documents that explain the validation. Put them in `glopper/validations/`.
 - See [Asset types, stages, tags and validations](guides/extending.md#asset-types-stages-tags-and-validations) for all other fields.
-- A project can only add validations. It cannot change or turn off those of an extension.
+- A project can only add validations. It cannot change or turn off those of an extension. Setting `"looks_at": "step"` on a project validation never narrows which earlier stages make a Done step show as Changed.
 - Steps that are already Done stay Done. A new validation applies to them once the work itself changes.
 - While one of these validations has an error, or Glopper cannot read `validations.json`, no step in this project can be set to Done. Run `glopper project` to see what to fix.
 

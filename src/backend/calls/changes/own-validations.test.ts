@@ -2,7 +2,7 @@
 import { afterEach, expect, test } from 'vitest';
 import { PROPERTIES, VALIDATIONS } from '#backend/files/places.ts';
 import { addProject } from '#backend/files/sample.ts';
-import { bakery, eventsIn, put } from '#backend/calls/sample.ts';
+import { bakery, EXTENSION, eventsIn, findsWith, put } from '#backend/calls/sample.ts';
 import { Working } from '#backend/calls/sample-steps.ts';
 
 const COLORS = {
@@ -116,6 +116,33 @@ test('its filter can ask for a property of the project', async () => {
   expect(await applied()).toEqual(['taste']);
   await asking.set({ name: BASE.name, properties: { season: 'winter' } });
   expect(await applied()).toEqual(['taste', 'project.validations/colors']);
+});
+
+test('one that looks only at its own step never makes a stage look at less', async () => {
+  const stages = ['sketch', 'shape', 'smooth'];
+  const made = bakery(
+    findsWith('', {
+      stages: stages.map((id) => Object.assign({}, EXTENSION.stages[0], { id, name: id })),
+      types: [{ ...EXTENSION.types[0], stages, optional: undefined }],
+      tools: [],
+      validations: [],
+    }),
+  );
+  ({ end } = made);
+  const { root, here, asking } = made;
+  const own = { ...COLORS, on: ['whole'], required: false, looks_at: 'step' };
+  put(root, VALIDATIONS, listed({ ...own, stages: stages.map((id) => `cakes/${id}`) }));
+  await here.look('bakery');
+  await asking.add({ type: 'asset', assetType: 'cake', name: 'Fox', folder: 'art/fox', by: 'ann' });
+  const working = new Working(asking);
+  const finish = (stage: string, says: string) => {
+    put(root, `art/fox/${stage}.txt`, says);
+    return working.finish({ name: 'Fox', stage }, [`art/fox/${stage}.txt`]);
+  };
+  for (const stage of stages) await finish(stage, 'First');
+  await finish('sketch', 'Second');
+  await finish('shape', 'First');
+  expect((await working.step('Fox', 'smooth'))?.workflowProgress).toBe('changed');
 });
 
 const UNKNOWN = listed({ ...COLORS, stages: ['cakes/fry'] });

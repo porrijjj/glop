@@ -4,7 +4,7 @@ import { withoutLinks } from '#backend/rules/files.ts';
 import { idsOf } from '#backend/rules/lists.ts';
 import type { FileOfStep, Result } from '#backend/rules/shapes.ts';
 import type { StepWorkflow } from '#backend/rules/step.ts';
-import { askedAt, looksAtStep, resultsFor, validationsFor } from '#backend/rules/validations.ts';
+import { askedAt, resultsFor, reviewLooksAtStep, validationsFor } from '#backend/rules/validations.ts';
 import type { StepHere } from './step-called.ts';
 
 export type Moved = Extract<StagedEvent, { what: 'moved' }>;
@@ -47,7 +47,7 @@ export function doneFor({ type, work, step }: StepHere, found: StepWorkflow, isR
       validations: idsOf(validations.filter((one) => one.required)),
       properties,
       later: stages.slice(stages.indexOf(step.stage) + 1),
-      ...(looksAtStep(validations) && { steps: [...found.on.direct] }),
+      ...(reviewLooksAtStep(validations) && { steps: [...found.on.direct] }),
     },
   };
 }

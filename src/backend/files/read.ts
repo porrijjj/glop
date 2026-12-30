@@ -188,16 +188,17 @@ export function readShared(files: Files): Read<Shared> {
   const reader = new Reader(files);
   const all = [...files.places.keys()];
   const { project, statuses, properties, pages, guides, validations } = places.SETTINGS;
+  const isThere = (place: string) => files.places.has(place) || files.shut.has(place);
   const shared = {
     project: reader.one(formats.project, project),
     statuses: reader.one(formats.statuses, statuses),
     properties: reader.one(formats.properties, properties),
     pages: reader.one(formats.pages, pages),
-    guides: files.places.has(guides) ? reader.one(formats.guides, guides) : undefined,
-    validations: files.places.has(validations) ? reader.one(formats.validations, validations) : undefined,
+    guides: isThere(guides) ? reader.one(formats.guides, guides) : undefined,
+    validations: isThere(validations) ? reader.one(formats.validations, validations) : undefined,
     users: new Map(reader.many(formats.user, inFolder(all, places.TEAM), userOf).map(([id, , one]) => [id, one])),
   };
-  return reader.read({ ...shared, lost: reader.problems.lost.filter(({ place }) => files.places.has(place)) });
+  return reader.read({ ...shared, lost: reader.problems.lost.filter(({ place }) => isThere(place)) });
 }
 
 /** Its files are in its own folder, so no other one is ever looked into for it. */
