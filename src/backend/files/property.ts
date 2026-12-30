@@ -76,6 +76,8 @@ const said = {
   required: z.literal(true).exactOptional(),
   /** Whether each change of a value is saved as something that happened, and Activity shows it. */
   activity: z.literal(true).exactOptional(),
+  /** Whether it is about a single record, so that a fork begins without the value of its origin. */
+  clear_on_fork: z.literal(true).exactOptional(),
   filter,
   /** Whether only an open record shows it, and no card and no table. */
   details_only: z.literal(true).exactOptional(),

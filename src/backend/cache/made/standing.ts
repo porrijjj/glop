@@ -3,7 +3,7 @@ import type { Media } from '#backend/cache/media.ts';
 import type { ExtensionHere } from '#backend/cache/setup.ts';
 import { type CurrentStaged, currentStaged } from '#backend/files/current.ts';
 import { goesThroughStages, isDeleted, type SavedStaged } from '#backend/files/read.ts';
-import type { WorkSays } from '#backend/rules/fork.ts';
+import { whyStopped, type WorkSays } from '#backend/rules/fork.ts';
 import { isInLoop, type OthersSaved, stepsSay, withBelow } from './below.ts';
 import { type Judged, judged } from './judged.ts';
 import { asOnDisk, filesNow } from './on-disk.ts';
@@ -71,9 +71,11 @@ export function saysOf(id: string, setup: SetupHere, others: Others): WorkSays |
   const { work, now, problems: wrong } = standingOf(saved, { ...here, setup }, { look: others.look, others });
   if (!now) return { id, name, ...because(wrong), steps: {} };
   const { forked_from: on } = work;
+  const stopped = whyStopped(work);
   return {
     id,
     name,
+    ...(stopped !== undefined && { stopped }),
     ...(work.canceled && { isCanceled: true }),
     steps: stepsSay({ ...here, work, steps: now.steps }, saved, others),
     ...(on && { below: { key: on.step, ...(on.says && { says: on.says }) } }),

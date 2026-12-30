@@ -1,5 +1,6 @@
 /** The stages of a record with what is in them, and why there is no file where somebody looks for one. */
-import { keyBelow, nameBelow } from '#backend/rules/fork.ts';
+import { type ForkedFrom, keyBelow, nameBelow } from '#backend/rules/fork.ts';
+import { stagesBelow } from './stages-below.ts';
 import { idsOf } from '#backend/rules/lists.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { takenBy } from '#backend/files/stage-file-types.ts';
@@ -29,38 +30,50 @@ const isReviewable = (here: readonly Step[], isUnchosen: boolean) =>
   isUnchosen ||
   here.some(({ part, note, validations }) => validations.length > 0 || (part === undefined && note !== undefined));
 
+const belowOf = (now: Now, own: StagedHere, on: ForkedFrom) => ({
+  step: keyBelow(on),
+  record: on.says?.id ?? on.origin.id,
+  at: on.step,
+  ...(on.step === on.stage && { again: true as const }),
+  name: nameBelow(on),
+  stages: stagesBelow(now, own),
+});
+
 /** `steps` are those of all stages, which only say what is in them so far. */
 export function stagesOf(
-  { here: { extension }, work: { forked_from: on }, stages }: StagedHere,
+  own: StagedHere,
   { stages: rows = [] }: StoredRecord['row'],
   steps: readonly Step[],
-  types: Now['types'],
+  now: Now,
 ): Pick<Workflow, 'forkedFrom' | 'opens' | 'stages' | 'steps'> {
+  const {
+    here: { extension },
+    work: { forked_from: on },
+    stages,
+  } = own;
   const all = rows.map((row, i) => {
     const { id, started = false, unchosen = [] } = stages[i] ?? {};
-    const own = extension.stages.find((one) => one.id === id);
+    const said = extension.stages.find((one) => one.id === id);
     const here = steps.filter(({ stage }) => stage === row.id);
     const isUnchosen = unchosen.length > 0;
-    const takes = own && takenBy(own, types);
+    const takes = said && takenBy(said, now.types);
     const asked = unchosen.map(({ property, choices }) => ({ property: property.id, choices: idsOf(choices) }));
     const stage = {
       ...row,
-      ...(own && { goal: own.goal, done: own.done }),
+      ...(said && { goal: said.goal, done: said.done }),
       ...(takes !== undefined && { takes }),
       started,
       reviewable: isReviewable(here, isUnchosen),
       ...whyEmpty(here, undefined, isUnchosen),
-      ...(own?.approval === null && { unreviewed: true as const }),
-      ...(own?.holds === 'several' && { several: true as const }),
+      ...(said?.approval === null && { unreviewed: true as const }),
+      ...(said?.holds === 'several' && { several: true as const }),
       ...(isUnchosen && { unchosen: asked }),
     };
     return { stage, here, isUnchosen };
   });
   const opens = all.findLast(({ here }) => here.some(isSeen))?.stage.id;
   return {
-    ...(on && {
-      forkedFrom: { step: keyBelow(on), record: on.says?.id ?? on.origin.id, at: on.step, name: nameBelow(on) },
-    }),
+    ...(on && { forkedFrom: belowOf(now, own, on) }),
     ...(opens !== undefined && { opens }),
     stages: all.map(({ stage }) => stage),
     steps: steps.map((step) => {

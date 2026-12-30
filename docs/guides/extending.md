@@ -550,6 +550,7 @@ And this as `flags/page/stripes.css`:
 - `as` sets how Glopper saves, sorts, and searches values of a property kind: as `text`, `number`, or `date`. Your code receives the property's `value` and `name`.
 - `about` says what the property is for.
 - `after` or `before` names the property yours stands next to. Without either, yours comes after the others.
+- Add `"clear_on_fork": true` so a fork starts without the origin's value. Use it for values specific to a single record, such as a due date.
 - Add `"details_only": true` to show the property only in Details, never on cards or in tables.
 - **A project defines its own properties the same way in `glopper/properties.json`:** `{ "format": 2, "properties": [...] }`, and can use a property kind from your extension such as `"kind": "flags/stripes"`. It can also add tags there with `choices`.
 - If your code fails, the plain value is shown.

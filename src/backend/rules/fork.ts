@@ -36,6 +36,8 @@ export interface WorkSays {
   readonly isCanceled?: true;
   /** What somebody has to correct before anybody can say where its steps stand. */
   readonly why?: Sentence;
+  /** Why it can't go on itself, when it is a fork. */
+  readonly stopped?: Sentence;
   /** By their keys. */
   readonly steps: Readonly<Record<string, StepSays>>;
   /** What the step says that it goes on from itself, so its own forks can go on from the same one. */
@@ -124,18 +126,23 @@ export function forkProblems(
   return [`${name} is forked from ${says.name ?? origin.name}, which has no step ${on.step}. Restore that step`];
 }
 
-/** What is wrong below, while everybody can still say where the fork stands. */
-export function belowProblems({ forked_from: on }: Fork): Sentence[] {
-  const { name = on?.origin.name ?? '', isCanceled, why, step } = on?.says ?? {};
+/** Why a fork can't go on before somebody corrects something below it, however many forks further down that is. */
+export function whyStopped({ forked_from: on }: Fork): Sentence | undefined {
+  const { name = on?.origin.name ?? '', isCanceled, why, stopped, step } = on?.says ?? {};
   if (why !== undefined)
-    return [within(why, (one) => `${name} is Invalid, so this fork cannot continue. Fix this first: ${one}`)];
-  if (!step) return [];
+    return within(why, (one) => `${name} is Invalid, so this fork cannot continue. Fix this first: ${one}`);
+  if (!step || step.isDone) return undefined;
+  return isCanceled
+    ? `${name} was canceled before ${step.title} was Done, so this fork cannot continue. Resume ${name} or cancel this fork`
+    : stopped;
+}
+
+/** What is wrong below, while everybody can still say where the fork stands. */
+export function belowProblems(fork: Fork): Sentence[] {
+  const stopped = whyStopped(fork);
+  const { name = '', step } = fork.forked_from?.says ?? {};
   return [
-    ...(isCanceled && !step.isDone
-      ? [
-          `${name} was canceled before ${step.title} was Done, so this fork cannot continue. Resume ${name} or cancel this fork`,
-        ]
-      : []),
-    ...(step.isLacking ? [`${step.title} of ${name}: a file is missing`] : []),
+    ...(stopped === undefined ? [] : [stopped]),
+    ...(step?.isLacking ? [`${step.title} of ${name}: a file is missing`] : []),
   ];
 }

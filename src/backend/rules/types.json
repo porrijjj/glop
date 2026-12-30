@@ -53,8 +53,8 @@
       {"id": "done", "name": "Done", "tone": "green"},
       {"id": "canceled", "name": "Canceled", "tone": "green", "hollow": true}
     ], "groups": [{"id": "open", "name": "Open", "choices": ["to-do", "in-progress"]}]},
-    {"id": "epic", "name": "Epic", "kind": "record", "of": ["epic"], "several": ["asset"], "types": {"epic": "itself", "task": "saved", "asset": "saved", "brought": "saved"}},
-    {"id": "depends-on", "name": "Depends on", "kind": "record", "of": ["epic", "task", "asset", "brought"], "about": "Other work that should finish before this. It does not change any status or stop anyone from starting", "none": "No dependencies", "details_only": true, "several": ["epic", "task", "asset", "brought"], "types": {"epic": "saved", "task": "saved", "asset": "saved", "brought": "saved"}},
+    {"id": "epic", "name": "Epic", "kind": "record", "of": ["epic"], "several": ["asset"], "clear_on_fork": true, "types": {"epic": "itself", "task": "saved", "asset": "saved", "brought": "saved"}},
+    {"id": "depends-on", "name": "Depends on", "kind": "record", "of": ["epic", "task", "asset", "brought"], "about": "Other work that should finish before this. It does not change any status or stop anyone from starting", "none": "No dependencies", "details_only": true, "several": ["epic", "task", "asset", "brought"], "clear_on_fork": true, "types": {"epic": "saved", "task": "saved", "asset": "saved", "brought": "saved"}},
     {"id": "asset-type", "name": "Asset type", "kind": "choice", "icon": "type", "choices": "added", "types": {"asset": "field", "event": "code"}},
     {"id": "applies-to", "name": "Applies to", "kind": "choice", "icon": "type", "choices": "added", "none": "No type", "several": ["validation", "tool"], "types": {"validation": "field", "tool": "field"}},
     {"id": "tags", "name": "Tags", "kind": "choice", "icon": "tag", "choices": "added", "several": ["asset", "validation", "tool"], "types": {"asset": "saved", "validation": "field", "tool": "field"}},
@@ -88,9 +88,9 @@
       {"id": "comment", "name": "Comment"},
       {"id": "comment-action", "name": "Comment action"}
     ]},
-    {"id": "requested-by", "name": "Requested by", "kind": "user", "others": true, "none": "No requester", "required": true, "types": {"epic": "saved", "task": "saved", "brought": "saved"}},
-    {"id": "branch", "name": "Branch", "kind": "choice", "choices": "any", "details_only": true, "types": {"epic": "saved", "task": "saved", "asset": "saved", "brought": "saved"}},
-    {"id": "pull-request", "name": "Pull request", "kind": "link", "types": {"epic": "saved", "task": "saved", "asset": "saved", "brought": "saved"}},
+    {"id": "requested-by", "name": "Requested by", "kind": "user", "others": true, "none": "No requester", "required": true, "clear_on_fork": true, "types": {"epic": "saved", "task": "saved", "brought": "saved"}},
+    {"id": "branch", "name": "Branch", "kind": "choice", "choices": "any", "details_only": true, "clear_on_fork": true, "types": {"epic": "saved", "task": "saved", "asset": "saved", "brought": "saved"}},
+    {"id": "pull-request", "name": "Pull request", "kind": "link", "clear_on_fork": true, "types": {"epic": "saved", "task": "saved", "asset": "saved", "brought": "saved"}},
     {"id": "assignee", "name": "Assignee", "kind": "user", "several": ["asset", "brought", "event"], "before": "requested-by", "activity": true, "change": {"event": "assigned", "says": "Assigned to"}, "types": {"epic": "saved", "task": "saved", "asset": {"values": {"in": "steps", "property": "assignee", "filter": {"status-category": "open"}}}, "brought": {"values": {"in": "steps", "property": "assignee", "filter": {"status-category": "open"}}, "without": "saved"}, "event": {"values": {"through": "record", "property": "assignee"}}}},
     {"id": "progress", "name": "Progress", "kind": "share", "types": {
       "epic": {"share": {"by": "epic", "filter": {"status-category": ["open", "done", ""]}, "done": {"status-category": "done"}, "property": "progress"}},
@@ -127,6 +127,7 @@
     {"id": "depends-on", "name": "Depends on", "data": "work", "from": "depends-on", "views": ["table", "grid"], "sort": "-at"},
     {"id": "needed-by", "name": "Needed by", "data": "work", "by": ["depends-on"], "views": ["table", "grid"], "sort": "-at"},
     {"id": "guides", "name": "Guides", "data": "guides", "from": "guides", "views": ["table", "grid"], "sort": "name"},
+    {"id": "forks", "name": "Forks", "data": "work", "by": ["origin"], "views": ["table", "grid"], "sort": "-at"},
     {"id": "direct-reports", "name": "Direct reports", "data": "team", "by": ["manager"], "filter": {"not": {"user-status": ["archived"]}}, "nest": ["records"], "views": ["grid", "table"], "sort": "name"},
     {"id": "mentions", "name": "Mentions", "data": "work", "from": "mentions", "views": ["table", "grid"], "sort": "-at"},
     {"id": "activity", "name": "Activity", "data": "activity", "by": ["by"], "views": ["timeline"], "sort": "-when", "log": true}

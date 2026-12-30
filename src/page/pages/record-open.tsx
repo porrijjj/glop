@@ -6,6 +6,7 @@ import { AddedTab } from './added-tab.tsx';
 import { Details } from './details.tsx';
 import { RecordRow } from './record-row.tsx';
 import { addedTo, DETAILS, hasTabs } from './record-tabs.ts';
+import { belowAt, StageBelow } from './stage-below.tsx';
 import { StageTabs } from './stage-tabs.tsx';
 import { openAt } from './subtabs.ts';
 
@@ -28,13 +29,15 @@ export function RecordOpen({ known, place, inside, to, toOrigin }: Props) {
   const tab = added.find(({ id }) => id === inside.in);
   const isDetails = inside.in === DETAILS.id || inside.at !== undefined;
   const stage = tab || isDetails || !workflow ? null : openAt(workflow, inside);
-  const open = tab?.id ?? (stage ? String(stage.stage.id) : DETAILS.id);
+  const below = tab || isDetails ? undefined : belowAt(workflow, inside);
+  const open = tab?.id ?? (below ? String(below.id) : stage ? String(stage.stage.id) : DETAILS.id);
   return (
     <>
-      {hasTabs(shown, known) && <RecordRow {...{ shown, added, open, to }} stages={workflow?.stages ?? []} />}
+      {hasTabs(shown, known) && <RecordRow {...{ shown, added, open, to }} workflow={workflow} />}
       {tab && <AddedTab key={open} {...{ tab, given }} place={`${place}/${open}`} />}
-      {workflow && stage && <StageTabs {...{ given, workflow, place, to }} open={stage} />}
-      {!tab && !stage && <Details {...{ known, place, toOrigin }} at={inside.at} />}
+      {below && <StageBelow key={open} {...{ inside, place, to, toOrigin }} record={below.record} />}
+      {workflow && stage && !below && <StageTabs {...{ given, workflow, place, to }} open={stage} />}
+      {!tab && !stage && !below && <Details {...{ known, place, toOrigin }} at={inside.at} />}
     </>
   );
 }

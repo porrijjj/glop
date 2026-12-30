@@ -41,7 +41,7 @@ export function stagedItem(
         ...(on && now && { fork: { name: on.origin.name, stage: ids.choice(owner, 'stage', on.stage) } }),
       },
       names: { assignee: workersIn(steps, category) },
-      ...(on && now && { origin: on.origin.id }),
+      ...(on?.says && { origin: on.origin.id }),
       ...(now && { steps: [...steps.values()] }),
       problems: eachOnce([...told(problems), ...standing.problems]),
     },

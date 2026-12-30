@@ -8,6 +8,7 @@ import {
   mark,
   moment,
   propertyId,
+  recordId,
   stepId,
   toolId,
   validationId,
@@ -150,10 +151,14 @@ export const workflow = z.object({
     .object({
       step: earlierStepId,
       /** The ID of that work and of its step. */
-      record: z.string(),
+      record: recordId,
       at: stepId,
+      /** It begins again with the stage of that step, so both have files there. */
+      again: z.literal(true).exactOptional(),
       /** What people call the step with its work, such as "Refinement of Robot". */
       name: z.string(),
+      /** The stages it has from below, each with the work that goes through it. None when that is of another type. */
+      stages: z.array(stage.extend({ record: recordId, started: z.boolean() })),
     })
     .exactOptional(),
   /** The furthest stage with something to see. */

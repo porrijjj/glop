@@ -9,23 +9,26 @@ import { DETAILS } from './record-tabs.ts';
 interface Props {
   shown: Shown;
   added: readonly Section[];
-  stages: NonNullable<Known['workflow']>['stages'];
+  workflow: Known['workflow'];
   /** The ID of the open one. */
   open: string;
   /** Where another one opens. */
   to: (change: Inside) => string;
 }
 
-export function RecordRow({ shown, added, stages, open, to }: Props) {
+export function RecordRow({ shown, added, workflow, open, to }: Props) {
   const beside = [DETAILS, ...added].map(({ id, name }) => {
     const href = to(Object.assign({}, NOTHING_INSIDE, { in: id }));
     return { id, name, href };
   });
-  const its = stages.map((stage) => {
+  const { stages = [], forkedFrom } = workflow ?? {};
+  const from = forkedFrom?.stages.map((stage) => Object.assign({ from: shown.names[stage.record]?.name }, stage)) ?? [];
+  const its = [...from, ...stages].map((stage) => {
     const { name, says, tone } = stageIn(shown, stage);
+    const title = 'from' in stage ? `${says} · from ${stage.from}` : says;
     const id = String(stage.id);
     const href = to(Object.assign({}, NOTHING_INSIDE, { step: id }));
-    return { id, name, title: says, ...(tone && { tone }), ...(stage.started && { href }) };
+    return Object.assign({ id, name, title }, tone && { tone }, stage.started && { href });
   });
   return <Tabs look="stages" label="Record tabs" open={open} tabs={[...beside, ...its]} />;
 }

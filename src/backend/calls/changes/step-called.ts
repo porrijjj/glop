@@ -23,17 +23,23 @@ export interface StepHere extends StagedHere {
   readonly title: string;
 }
 
-/** Its ID. The whole project can have another one for it, which is what the page knows. */
-export function stageCalled(
+/** The ID of a stage of what is called `name`. The whole project can have another one for it, which is what the page knows. */
+export function stageIn(
   now: Now,
-  { here: { extension }, saved: { text }, type }: Pick<GoingOn, 'here' | 'saved' | 'type'>,
+  { here: { extension }, type, name }: Pick<GoingOn, 'here' | 'type'> & { readonly name: string },
   called: string,
-) {
+): string {
   const all = type?.stages ?? [];
   const { ids } = now.setup.collections;
   const found = all.find((one) => ids.choice(extension.id, 'stage', one.id) === called);
-  return (found ?? choose(all, called, `a stage of ${text.name}`)).id;
+  return (found ?? choose(all, called, `a stage of ${name}`)).id;
 }
+
+export const stageCalled = (
+  now: Now,
+  { here, saved, type }: Pick<GoingOn, 'here' | 'saved' | 'type'>,
+  called: string,
+): string => stageIn(now, { here, type, name: saved.text.name }, called);
 
 /** The one that is named. An optional stage begins with its first files. */
 function stepNamed(now: Now, own: StagedHere, stage: string, part: string | undefined): Step {

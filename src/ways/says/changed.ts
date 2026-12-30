@@ -38,6 +38,26 @@ export const mismatchText = (
 export const recordText = ({ row, names }: Changed, { project }: Around): string[] => [
   rowLine(row, new Words(project, names)),
 ];
+/** What it begins with of its origin, one line for each kind of thing. */
+export const forkText = (
+  changed: Given<(typeof calls.fork)['gives']>,
+  around: Around,
+  { description }: { readonly description?: string | null | undefined },
+): string[] => {
+  const { row, names, taken } = changed;
+  const words = new Words(around.project, names);
+  const { from = '', properties = [], stages = [], parts = [] } = taken ?? {};
+  const lines = [
+    ...properties.map((id) => `  ${words.property(id)?.name ?? id}: ${words.value(id, row.properties[id] ?? '')}`),
+    ...(stages.length > 0 ? [`  Planned stages: ${stages.map((id) => words.choice('stage', id)).join(', ')}`] : []),
+    ...(parts.length > 0 ? [`  Parts: ${parts.join(', ')}`] : []),
+  ];
+  return [
+    ...describedText(changed, around, { description }),
+    ...(lines.length > 0 ? [`Carried over from ${from}:`, ...lines] : []),
+  ];
+};
+
 export const describedText = (
   changed: Changed,
   around: Around,

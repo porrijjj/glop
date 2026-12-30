@@ -4,7 +4,7 @@ import { atStep, call, inProject, nextIs, record, signed, version } from './call
 import { workflow } from './shapes/workflow.ts';
 import { leftOut } from './shapes/files.ts';
 import { looked } from './shapes/looked.ts';
-import { allOf, anyPath, eventId, newRecordId, path, stepId, words } from './shapes/ids.ts';
+import { allOf, anyPath, choiceId, eventId, newRecordId, path, propertyId, stepId, words } from './shapes/ids.ts';
 import { mismatches, names, row, userType } from './shapes/records.ts';
 
 /** The record as it is afterwards. */
@@ -60,6 +60,41 @@ export const add = call({
     ...signed,
   }),
   gives,
+});
+
+/** The record as it is, with what it begins with of its origin. Left out when it was there already. */
+const givesFork = gives.extend({
+  taken: z
+    .object({
+      from: z.string(),
+      properties: z.array(propertyId),
+      /** Those that not every record of its type goes through. */
+      stages: z.array(choiceId),
+      parts: z.array(z.string()),
+    })
+    .exactOptional(),
+});
+
+/** A record that goes on from a step of another one. */
+export const fork = call({
+  kind: 'change',
+  help: 'Fork a record to use its earlier stages, follow their changes, and continue from STAGE on its own',
+  words: ['name', 'stage', 'folder'],
+  others: 'properties',
+  takes: z.strictObject({
+    ...inProject,
+    name: record,
+    stage: words.describe('Stage ID or name the fork starts at. It uses the origin for every earlier stage'),
+    folder: path.optional().describe('Folder path relative to the project folder (assets only, may already exist)'),
+    on: words.optional().describe('Last stage to use from the origin (defaults to the stage before STAGE)'),
+    assetType: words.optional().describe('Asset type (defaults to the same type)'),
+    called: words.optional().describe('Name. Uses the folder name if left out'),
+    description: said.description,
+    properties: said.properties,
+    id: newRecordId.optional().describe('Optional idempotency ID so retries do not duplicate the fork'),
+    ...signed,
+  }),
+  gives: givesFork,
 });
 
 export const newId = call({

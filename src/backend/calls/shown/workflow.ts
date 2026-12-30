@@ -38,7 +38,7 @@ export function workflowOfRecord(
   const { canceled } = work;
   return {
     ...(canceled && { canceled: { ...canceled, who: reviews.who(canceled.who) } }),
-    ...stagesOf(own, record.row, shown, now.types),
+    ...stagesOf(own, record.row, shown, now),
     parts: (work.parts ?? []).map(({ id, name, parent }) =>
       Object.assign({ id, name }, parent !== undefined && { parent }),
     ),

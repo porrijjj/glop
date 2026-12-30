@@ -3,6 +3,7 @@
  * knows the backend.
  */
 import { putCopies, takeCopies } from '#backend/cache/sample-copies.ts';
+import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
 import { newId } from '#backend/files/ids.ts';
 import { put } from '#backend/files/sample.ts';
@@ -75,6 +76,10 @@ export async function glopperWith(count = 0) {
   return {
     /** Those of Task 1, Task 2 and so on. */
     ids,
+    /** Asks for anything else, as a command does. */
+    asking: new Asking(here, project),
+    /** Saves a file in the project. */
+    save: (path: string, text: string) => put(root, path, text),
     /** New tasks, one after the other but all at once. */
     add: (...names: readonly string[]) => {
       const own = names.map(newId);

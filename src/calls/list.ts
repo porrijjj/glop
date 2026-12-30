@@ -20,7 +20,7 @@ import { file } from './file.ts';
 import { find } from './find.ts';
 import { addPart, plan, removePart, setPart, unplan } from './parts.ts';
 import { project, tools, validation } from './project.ts';
-import { add, archiveUser, assign, move, newId, restoreUser, resume, set } from './records.ts';
+import { add, archiveUser, assign, fork, move, newId, restoreUser, resume, set } from './records.ts';
 import { show } from './show.ts';
 import { attach, detach, result } from './steps.ts';
 
@@ -40,6 +40,7 @@ export const calls = {
   assign,
   archiveUser,
   restoreUser,
+  fork,
   newId,
   addPart,
   setPart,
