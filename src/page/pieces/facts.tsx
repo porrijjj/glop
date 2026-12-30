@@ -120,7 +120,7 @@ export interface FootProps extends LineProps {
   pills?: readonly ComponentProps<typeof Pill>[];
 }
 
-/** Whether there is anything to say. A guide has no facts. */
+/** Whether there is anything to say. A guide that no user has says nothing. */
 export const hasFacts = ({ status, about, pills = [], facts, at }: FootProps): boolean =>
   [status, about, at].some((one) => one !== undefined) || pills.length + facts.length > 0;
 
