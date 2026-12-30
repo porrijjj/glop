@@ -2,19 +2,41 @@
  * Finds events that somebody corrected by hand, or that Git was still writing. Nobody hears of that by their marks, which are
  * the same for every event, so the text of each that has another real mark than before is compared.
  */
+import { tooEarly } from '#backend/files/clock.ts';
 import type { Mark } from '#backend/files/look.ts';
+import type { Differences } from '#backend/files/names.ts';
+import * as places from '#backend/files/places.ts';
 import type { NotRead, Storage } from '#backend/storage/storage.ts';
 import type { Database } from './database.ts';
-import { isSame } from './media.ts';
+import type { Fetched } from './fetched.ts';
+import { isSame, type Row } from './media.ts';
+import { NotFetched } from './not-fetched.ts';
 import { portionsOf } from './portions.ts';
 
-/** None for one that nobody has read. */
-const keptText = (db: Database, place: string): string | undefined =>
-  db.all<[string]>('select text from texts where place = ? and text is not null', place)[0]?.[0];
+/** What tells whether an event with a problem was corrected. One from the future is another one once its time has come. */
+export function markOfEvent(place: string, { size, changed }: Mark): Mark {
+  const at = places.eventNamed(place)?.at;
+  return { size: at && tooEarly(at) !== undefined ? 0 : size, changed };
+}
+
+/**
+ * The marks that count of what a storage says there is. An event that had a problem, or that somebody corrected, has its real
+ * one, so that everybody sees it change. `known` is what the cache knows right now, while nobody else can change it.
+ */
+export const withReal = (known: ReadonlyMap<string, Mark>, found: Differences, fetched: Fetched): Differences =>
+  new Map(
+    Array.from(found, ([place, mark]) => {
+      const before = known.get(place);
+      if (!mark || !before || !places.isEvent(place) || isSame(before, mark)) return [place, mark];
+      const real = fetched.mark(place);
+      if (real === undefined) throw new NotFetched([place]);
+      return [place, real ? markOfEvent(place, real) : mark];
+    }),
+  );
 
 /**
  * Forgets what is kept of an event that says something else now, so whoever takes in something next reads it again. With no mark,
- * it is gone.
+ * it is gone. One that nobody has read is only made sure of by whoever reads it.
  */
 export function compare(
   db: Database,
@@ -22,22 +44,24 @@ export function compare(
   text: string | NotRead | undefined,
   mark: Mark | null | undefined,
 ): void {
-  const kept = keptText(db, place);
-  if (kept !== undefined && kept !== text) db.run('update texts set size = -1, text = null where place = ?', place); // no file is like this
-  if (mark) db.run('insert or replace into compared values (?, ?, ?)', place, mark.size, mark.changed);
-  else db.run('delete from compared where place = ?', place);
+  const kept = db.one('select text from texts where place = ? and text is not null', place);
+  if (kept === undefined) return;
+  if (mark && kept === text)
+    db.run('update texts set real_size = ?, real_changed = ? where place = ?', mark.size, mark.changed, place);
+  else
+    db.run(
+      'update texts set size = -1, real_size = null, real_changed = null, text = null where place = ?', // no file is like this
+      place,
+    );
 }
 
-/** Those that have another mark than when somebody last made sure. It forgets those that are gone. */
-function othersIn(db: Database, events: ReadonlyMap<string, Mark>): [string, Mark][] {
-  const before = new Map(
+/** The real marks of all files that somebody has read, which only events have. */
+export const realIn = (db: Database): Map<string, Mark> =>
+  new Map(
     db
-      .all<[string, number, number]>('select place, size, changed from compared')
-      .map(([place, size, changed]) => [place, { size, changed }]),
+      .all<Row>('select place, real_size, real_changed from texts where text is not null')
+      .map(([place, size, changed]) => [place, { size: size ?? 0, changed: changed ?? 0 }]),
   );
-  for (const place of before.keys()) if (!events.has(place)) db.run('delete from compared where place = ?', place);
-  return [...events].filter(([place, mark]) => !isSame(before.get(place), mark));
-}
 
 /** Compares all there are, given the real mark of each. `ask` says when somebody may use the cache. */
 export async function compareAll(
@@ -46,14 +70,15 @@ export async function compareAll(
   events: ReadonlyMap<string, Mark>,
   ask: <Of>(work: () => Of) => Promise<Of>,
 ): Promise<void> {
-  const others = await ask(() => db.change(() => othersIn(db, events)));
+  const others = Array.from(await ask(() => realIn(db))).flatMap(([place, known]) => {
+    const mark = events.get(place);
+    return mark && !isSame(known, mark) ? [[place, mark] as const] : [];
+  });
   for (const some of portionsOf(others)) {
-    const kept = await ask(() => some.map(([place]) => place).filter((place) => keptText(db, place) !== undefined));
-    const texts = await storage.texts(kept);
+    const texts = await storage.texts(some.map(([place]) => place));
     await ask(() =>
       db.change(() => {
-        // One that somebody took in only since then was read after its mark was asked for
-        for (const [place, mark] of some) compare(db, place, texts.get(place) ?? keptText(db, place), mark);
+        for (const [place, mark] of some) compare(db, place, texts.get(place), mark);
       }),
     );
   }

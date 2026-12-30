@@ -222,6 +222,7 @@ export default defineConfig({
       .filter(([folder]) => isStored(folder))
       .map(([folder, allowed]) => ({
         files: diskUsers(folder),
+        excludeFiles: ['**/*.test.*'],
         rules: only(folder, [...allowed, '#backend/storage/disk/*'], { usesDisk: true }),
       })),
     {

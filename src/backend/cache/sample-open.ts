@@ -1,5 +1,5 @@
 /** Projects of tests that are open, and that take in things without anybody beside them. */
-import { wholeOf } from '#backend/storage/whole.ts';
+import { eventsOf, wholeOf } from '#backend/storage/whole.ts';
 import { Contents } from './contents.ts';
 import { atOnce } from './database.ts';
 import type { How } from './how.ts';
@@ -25,4 +25,11 @@ export const seenIn = async ({ storage, version }: Project) => {
 export async function look(project: Project): Promise<string> {
   const { seen, looks } = await seenIn(project);
   return (await takeWhole(project.taking, seen, { looks, how: ALONE })).version;
+}
+
+/** The same as the page does it, which also asks whether somebody corrected an event. */
+export async function lookThoroughly(project: Project): Promise<void> {
+  const { seen, looks } = await seenIn(project);
+  const events = await eventsOf(project.storage, seen.files);
+  await takeWhole(project.taking, { ...seen, events }, { looks, how: ALONE });
 }

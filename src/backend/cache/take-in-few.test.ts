@@ -4,7 +4,7 @@ import { remove } from '#backend/files/sample.ts';
 import { atOnce, Database } from './database.ts';
 import { differing } from './differing.ts';
 import { noticed } from './sample-noticed.ts';
-import { everything, RandomProject } from './sample.ts';
+import { everything, madeAnew, RandomProject } from './sample.ts';
 import { INSTALLED } from './sample-extension.ts';
 import { takeIn, takeInSome } from './sample-take.ts';
 
@@ -31,10 +31,8 @@ test('taking in only what the system names, or what a look finds, gives the same
       project.root,
       atOnce(differing(looked, project.root, INSTALLED(), lookAtOnce(project.root))),
     );
-    const fresh = new Database();
-    await takeIn(fresh, project.root, INSTALLED());
-    expect(everything(told)).toEqual(everything(fresh));
-    expect(everything(looked)).toEqual(everything(fresh));
-    fresh.close();
+    const fresh = await madeAnew(project.root);
+    expect(everything(told)).toEqual(fresh);
+    expect(everything(looked)).toEqual(fresh);
   }
 }, 120_000);

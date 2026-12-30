@@ -31,7 +31,9 @@ export const propertiesOf = async (folder: string): Promise<ReturnType<typeof pr
 /** Who is on its team. */
 export async function teamOf(folder: string): Promise<Team> {
   const inside = await storageOf(folder).inside([TEAM]);
-  const all = teamFiles(inside.get(TEAM) ?? []);
+  const names = inside.get(TEAM) ?? [];
+  if ('code' in names) throw unread(TEAM, names.code);
+  const all = teamFiles(names);
   return teamIn(all, await filesAt(folder, all));
 }
 

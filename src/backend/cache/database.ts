@@ -13,7 +13,7 @@ export { isOfNoUse } from './ours.ts';
 export const cacheOf = (root: string): string => join(folderFor(root), 'cache.db');
 
 /** Another number makes every cache again. Raise it whenever something in a cache would come out differently. What is known about files has one of its own, see `carried.ts`. */
-const FORM = 75;
+const FORM = 76;
 
 /**
  * An item is whatever a list can show: a record or an event. Everything lists filter, group or sort by is a fact, one row
@@ -28,8 +28,9 @@ const FORM = 75;
  * one of them. `naming` says the same of every property along which a value is calculated, once all of them are known,
  * with what a record counts as for the one it sits under, which can be only a part of it.
  *
- * `texts` has the saved files of the project, without a text for one that nothing is made from, and `compared` the real size
- * and date of events when somebody last made sure that they still say the same. `media` is what is
+ * `texts` has the saved files of the project, without a text for one that nothing is made from. Of an event, `real_size` and
+ * `real_changed` are what it really had when somebody last made sure that it says just this text. They are in the same row, so
+ * nobody can take one of them for sure without the other. `media` is what is
  * known about the files that records list, so none is read again before it changes. `measured` has what the type of a file
  * found out about it, by its fingerprint, and so once for the same file in two places. `websites` has what a website says about
  * the page behind a link. `sources` says which folder each record has, what it
@@ -92,8 +93,14 @@ const TABLES = `
     primary key (property, named, n)
   ) strict, without rowid;
   create index naming_of_item on naming (n);
-  create table texts (place text primary key, size integer not null, changed real not null, text text) strict;
-  create table compared (place text primary key, size integer not null, changed real not null) strict;
+  create table texts (
+    place text primary key,
+    size integer not null,
+    changed real not null,
+    real_size integer,
+    real_changed real,
+    text text
+  ) strict;
   create table media (place text primary key, size integer, changed real, found text) strict;
   create index media_by_mark on media (found->>'$.sha256');
   create table measured (

@@ -63,16 +63,19 @@ export class Records {
     const from = [...files, String(found.folder), ...(found.shut ?? [])];
     const mark = hashOf([shared, texts.markOf(from), texts.shutIn(found.place)].join('\n'));
     yield* this.#made(
-      { id, place: found.place },
+      { id, place: found.place, isNews: files.some((place) => texts.changed.has(place)) },
       mark,
       () => workItems(found, this.#from),
       () => (texts.markOf(files) === '' ? '' : mark), // read again the next time
     );
   }
 
-  /** `mark` says what it is made from besides the files it lists, and `known` the same once it is made. */
+  /**
+   * `mark` says what it is made from besides the files it lists, and `known` the same once it is made. With `isNews`, it is made
+   * again whatever that says, so nobody ever takes in a file without the record that it belongs to.
+   */
   *#made(
-    { id, place = '' }: { id: string; place?: string },
+    { id, place = '', isNews = false }: { id: string; place?: string; isNews?: boolean },
     mark: string,
     itemsOf: () => Item[],
     known = () => mark,
@@ -80,7 +83,7 @@ export class Records {
     const { media } = this.#from;
     const { contents } = media;
     const before = this.#before.get(id);
-    if (before?.mark === mark && !before.listed.some(media.isChanged)) return;
+    if (before?.mark === mark && !isNews && !before.listed.some(media.isChanged)) return;
     if (!contents.isAside) contents.rested();
     let items = itemsOf();
     if (contents.isUnread && contents.isAside) return; // all of it is thrown away, but the others say what else to read

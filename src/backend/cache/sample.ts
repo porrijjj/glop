@@ -10,7 +10,7 @@ import { discuss } from './sample-comments.ts';
 import { EXTENSION, STATUSES, statusesWith } from './sample-extension.ts';
 import { goOn } from './sample-steps.ts';
 
-export { everything } from './sample-everything.ts';
+export { everything, madeAnew } from './sample-everything.ts';
 
 const MOST = 3;
 const WHO = { user: ANN };
@@ -184,11 +184,16 @@ export class RandomProject {
     writeFileSync(file, 'more\n'.repeat(this.#count));
   };
 
+  /** Windows refuses while Glopper has something in there open, so then the folder stays where it is. */
   readonly #moveFiles = (): void => {
     const sample = this.#sample();
     const home = join(this.root, 'art', sample.name);
     const now = this.#folder(sample);
-    renameSync(now, now === home ? `${home}-moved` : home);
+    try {
+      renameSync(now, now === home ? `${home}-moved` : home);
+    } catch (error) {
+      if (!String(error).includes('EPERM')) throw error;
+    }
   };
 
   /** So that nobody can read it, and back again the next time. */

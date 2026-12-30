@@ -4,6 +4,9 @@
  */
 import type { Mark, Portion } from '#backend/files/look.ts';
 import type { Names } from '#backend/files/names.ts';
+import type { NotRead } from '#backend/files/shut.ts';
+
+export type { NotRead } from '#backend/files/shut.ts';
 
 /** Whoever hears what changes. It only says where to look, never that nothing else changed. */
 export interface Listener {
@@ -23,11 +26,6 @@ export interface Listening {
   readonly close: () => void;
 }
 
-/** Why nobody can read a file now, as a code such as `EBUSY`. `ENOENT` is one that is gone. */
-export interface NotRead {
-  readonly code: string;
-}
-
 /** What is at some places now. */
 export interface Now {
   /** Every file of Glopper there and in the folders that came, with its mark as `list` says it. */
@@ -44,8 +42,8 @@ export interface Storage {
   readonly list: (folders?: readonly string[]) => AsyncIterable<Portion>;
   /** The real marks, also of events. What is gone, or nobody can ask for right now, has none. */
   readonly marks: (places: readonly string[]) => Promise<ReadonlyMap<string, Mark>>;
-  /** The names of all that is right in each of these folders. One that is none, or that nobody may look into, isn't there. */
-  readonly inside: (folders: readonly string[]) => Promise<ReadonlyMap<string, readonly string[]>>;
+  /** The names of all that is right in each of these folders, or why nobody may look into one. One that is none isn't there. */
+  readonly inside: (folders: readonly string[]) => Promise<ReadonlyMap<string, readonly string[] | NotRead>>;
   /** None when only `list` can tell. */
   readonly now: (names: Names) => Promise<Now | undefined>;
   /** What is in each of these files. */

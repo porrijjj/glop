@@ -1,11 +1,13 @@
 /** Takes in what changed at a few places. */
 import { type Names, withThese } from '#backend/files/names.ts';
-import { type Asked, asked, compareNamed, isStillSo, withReal } from './ask-some.ts';
+import { type Asked, asked, compareNamed, isStillSo } from './ask-some.ts';
+import { withReal } from './correcting.ts';
 import type { Steps } from './database.ts';
 import { type Around, type How, onceRead, type Taking } from './how.ts';
 import { note, versionOf } from './notes.ts';
 import { takingAll } from './take-in-all.ts';
 import { takingFew } from './take-in-few.ts';
+import { keptAt } from './named-places.ts';
 import { marksIn } from './texts.ts';
 
 /** How often it asks again because somebody took in something newer at the same places meanwhile. */
@@ -25,7 +27,8 @@ function* taking(around: Around, its: Asked, onTaken: (taken: Taken) => void): S
   compareNamed(db, its);
   if (note(db, 'shut') !== '[]') return undefined;
   const since = versionOf(db);
-  const now = withReal(its);
+  // Only now, since an event that somebody corrected was forgotten just before
+  const now = withReal(keptAt(db, names), its.found, its.fetched);
   const few = yield* takingFew(around, now, names);
   const known = few === undefined ? marksIn(db) : undefined;
   const version = known ? yield* takingAll(around, known, withThese({ files: known, shut: new Map() }, now)) : few;

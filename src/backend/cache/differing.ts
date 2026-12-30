@@ -21,11 +21,10 @@ function* pages(rows: Rows): Generator<Row[]> {
   for (let page = rows(''); page.length > 0; page = rows(page.at(-1)?.[0] ?? '')) yield page;
 }
 
-/** Those of a table that begin after a place. */
-const rowsOf = (db: Database, table: 'texts' | 'compared'): Rows => {
-  const sql = `select place, size, changed from ${table} where place > ? order by place limit ?`;
-  return (after) => db.all<Row>(sql, after, PAGE);
-};
+const textsOf =
+  (db: Database): Rows =>
+  (after) =>
+    db.all<Row>('select place, size, changed from texts where place > ? order by place limit ?', after, PAGE);
 
 interface Around {
   readonly db: Database;
@@ -33,23 +32,36 @@ interface Around {
   readonly names: Map<string, boolean>;
 }
 
-/** Those of a table that aren't what somebody saw, and those that aren't in it yet. Stops once there are too many. */
-function* unlike({ db, names }: Around, table: 'texts' | 'compared', seen: ReadonlyMap<string, Mark>): Steps<void> {
+/** Those that aren't what somebody saw, and those that aren't known yet. Stops once there are too many. */
+function* unlike({ db, names }: Around, seen: ReadonlyMap<string, Mark>): Steps<void> {
   let known = 0;
-  for (const page of pages(rowsOf(db, table))) {
+  for (const page of pages(textsOf(db))) {
     for (const [place, size, changed] of page) {
       const now = seen.get(place);
       if (now) known += 1;
       const before = { size: size ?? 0, changed: changed ?? 0 };
-      const isOther = now ? !isSame(before, now) : table === 'texts'; // which says of events too that they are gone
-      if (isOther) names.set(place, true);
+      if (!isSame(before, now)) names.set(place, true);
     }
     if (names.size > MOST) return;
     yield;
   }
   if (known === seen.size) return;
   for (const place of seen.keys()) {
-    if (db.one(`select 1 from ${table} where place = ?`, place) === undefined) names.set(place, true);
+    if (db.one('select 1 from texts where place = ?', place) === undefined) names.set(place, true);
+    if (names.size > MOST) return;
+    yield;
+  }
+}
+
+/** The events that have other real marks than when somebody last made sure what they say. */
+function* corrected({ db, names }: Around, events: ReadonlyMap<string, Mark>): Steps<void> {
+  const sql =
+    'select place, real_size, real_changed from texts where place > ? and text is not null order by place limit ?';
+  for (const page of pages((after) => db.all<Row>(sql, after, PAGE))) {
+    for (const [place, size, changed] of page) {
+      const now = events.get(place);
+      if (now && !isSame({ size: size ?? 0, changed: changed ?? 0 }, now)) names.set(place, true);
+    }
     if (names.size > MOST) return;
     yield;
   }
@@ -78,8 +90,8 @@ export function* differing(
 ): Steps<Names | undefined> {
   if (shut.size > 0 || isMore(db, root, installed)) return undefined;
   const around = { db, root, names: new Map<string, boolean>() };
-  yield* unlike(around, 'texts', files);
-  if (events && around.names.size <= MOST) yield* unlike(around, 'compared', events);
+  yield* unlike(around, files);
+  if (events && around.names.size <= MOST) yield* corrected(around, events);
   if (around.names.size <= MOST) yield* listed(around, installed);
   return around.names.size <= MOST ? around.names : undefined;
 }

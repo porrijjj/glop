@@ -2,7 +2,7 @@
 import type { Mark } from '#backend/files/look.ts';
 import { type Differences, knownAt, type Names } from '#backend/files/names.ts';
 import * as places from '#backend/files/places.ts';
-import type { Now } from '#backend/storage/storage.ts';
+import type { NotRead, Now } from '#backend/storage/storage.ts';
 import type { Database } from './database.ts';
 import { isSame } from './media.ts';
 import { inside } from './some.ts';
@@ -28,9 +28,14 @@ export const foldersIn = (names: Names): string[] =>
   [...names].flatMap(([place, isMoved]) => (!isMoved && places.isIn(place, places.HOME) ? [place] : []));
 
 /** The same places, with what is new, gone or can say something else in these folders, given what is right in each now. */
-export function withFolders(db: Database, names: Names, folders: ReadonlyMap<string, readonly string[]>): Names {
+export function withFolders(
+  db: Database,
+  names: Names,
+  folders: ReadonlyMap<string, readonly string[] | NotRead>,
+): Names {
   const all = new Map(names);
   for (const [folder, rows] of folders) {
+    if ('code' in rows) continue;
     const now = new Set(rows.map((name) => `${folder}/${name}`));
     const isInRecord = places.recordOf(`${folder}/`) !== undefined;
     for (const place of now)
