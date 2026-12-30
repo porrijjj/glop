@@ -1,8 +1,10 @@
 /** What can be wrong with a validation or a tool of an extension: with what it is for, and with how it is decided. */
 import { askable, choicesFor, unaskable } from './asked.ts';
+import { asFile } from './files.ts';
 import { asksIn } from './filters.ts';
+import { infoProblems, pathsOf } from './info.ts';
 import { byCharacter, duplicates, idsOf, joined, orUse } from './lists.ts';
-import type { Extension, StagedType, Tool, Validation } from './shapes.ts';
+import type { Extension, StagedType, Tool, TypeWithStages, Validation } from './shapes.ts';
 import { recordsIn, withStages } from './staged-type.ts';
 import { deciding } from './validations.ts';
 
@@ -34,22 +36,10 @@ function unknownIn(extension: Extension, { name, types, stages, filter }: Valida
   ];
 }
 
-/** Whether the types, stages and choices of a validation or tool can meet in one record. */
-function unusableIn(extension: Extension, { name, types, stages, filter }: Validation | Tool): string[] {
-  // One that names no types is for all with one of its stages
-  if (types.length === 0) return [`${name}: no type uses ${joined(stages)}, so add a matching stage to a type`];
-  const own = extension.types.filter((type) => types.includes(type.id));
-  const staged = withStages(own);
+/** The stages and choices that none of its types can have, so maybe it lacks a type. */
+function strayIn(extension: Extension, { name, types, stages, filter }: Validation | Tool): string[] {
+  const staged = withStages(extension.types).filter((type) => types.includes(type.id));
   return [
-    ...own
-      .filter((type) => type.stages === undefined)
-      .map(({ id }) => `${name}: type ${id} has no stages, so remove ${id} from its types`),
-    ...staged
-      .filter((type) => !type.stages.some((stage) => stages.includes(stage)))
-      .map(
-        ({ id }) =>
-          `${name}: type ${id} has none of stages ${joined(stages)}, so remove ${id} or add one of its stages`,
-      ),
     ...stages
       .filter((stage) => idsOf(extension.stages).includes(stage) && !staged.some((type) => type.stages.includes(stage)))
       .map(
@@ -68,6 +58,27 @@ function unusableIn(extension: Extension, { name, types, stages, filter }: Valid
             `${name}: choice ${choice} in ${id} does not apply to its types (${joined(types)}), so remove ${choice} or add a matching type`,
         );
     }),
+  ];
+}
+
+/** Whether the types, stages and choices of a validation or tool can meet in one record. */
+function unusableIn(extension: Extension, row: Validation | Tool): string[] {
+  const { name, types, stages } = row;
+  // One that names no types is for all with one of its stages
+  if (types.length === 0) return [`${name}: no type uses ${joined(stages)}, so add a matching stage to a type`];
+  const own = extension.types.filter((type) => types.includes(type.id));
+  const staged = withStages(own);
+  return [
+    ...own
+      .filter((type) => type.stages === undefined)
+      .map(({ id }) => `${name}: type ${id} has no stages, so remove ${id} from its types`),
+    ...staged
+      .filter((type) => !type.stages.some((stage) => stages.includes(stage)))
+      .map(
+        ({ id }) =>
+          `${name}: type ${id} has none of stages ${joined(stages)}, so remove ${id} or add one of its stages`,
+      ),
+    ...strayIn(extension, row),
   ];
 }
 
@@ -143,25 +154,61 @@ const alike = <Of extends Validation | Tool>(rows: readonly Of[], { id }: Pick<O
 const isIn = (named: readonly string[], known: readonly string[]) =>
   named.length > 0 && named.every((one) => known.includes(one));
 
+const placesIn = (rows: readonly (Validation | Tool)[]) =>
+  rows.flatMap(({ name, files = [] }) => files.map((file) => ({ place: name, file: asFile(file) })));
+
+/** What is wrong with the files that some of its validations and tools list. */
+export function listedProblems(extension: Extension, some: readonly (Validation | Tool)[]): string[] {
+  const all = placesIn([...extension.validations, ...extension.tools]);
+  const { name, file_properties: properties = [] } = extension;
+  return infoProblems(placesIn(some), { kind: 'extension', definedBy: name, properties }, pathsOf(all), all);
+}
+
+/** What an extension says, with how its tools start. */
+interface Said<Of extends Tool> extends Omit<Extension, 'validations' | 'tools'> {
+  /** `isForAny` is set when one names no types, so its `types` are all with one of its stages. */
+  readonly validations: readonly (Validation & { readonly isForAny?: true })[];
+  readonly tools: readonly Of[];
+}
+
 /**
- * The validations that nobody can go by, since something is wrong with one or with a tool that it names. When it names a type
- * or a stage that isn't there, nobody knows which one is meant, so it can be for any.
+ * The stages of a type that a validation with a mistake can be for. When it names a type or a stage that isn't there, nobody
+ * knows which one is meant, so it can be for any. The same goes for the stages of a type that has none of those it names.
  */
-export function wrongValidations(extension: Extension): StagedType['wrong'] {
-  const { validations, tools, stages } = extension;
-  const types = idsOf(withStages(extension.types));
+function stagesOf(
+  extension: Extension,
+  one: Said<Tool>['validations'][number],
+  { id, stages }: TypeWithStages,
+): readonly string[] {
+  const knowsStages = isIn(one.stages, idsOf(extension.stages));
+  const knowsTypes = isIn(one.types, idsOf(withStages(extension.types))) && (knowsStages || one.isForAny !== true);
+  const its = knowsStages ? stages.filter((stage) => one.stages.includes(stage)) : [];
+  if (knowsTypes && !one.types.includes(id)) return strayIn(extension, one).length > 0 ? its : [];
+  return its.length > 0 ? its : stages;
+}
+
+/**
+ * The validations that nobody can go by, since something is wrong with one or with a tool that it names, for each type that it
+ * can be for. `whyNotRun` says why a tool can't start.
+ */
+export function wrongValidations<Of extends Tool>(
+  extension: Said<Of>,
+  whyNotRun: (tool: Of) => readonly string[],
+): StagedType['wrong'] {
+  const { validations, tools } = extension;
   return validations.flatMap((one) => {
     const its = tools.filter(({ id }) => one.tools?.includes(id) === true);
     const why = [
       ...duplicates(alike(validations, one), 'validation'),
       ...duplicates(its, 'tool'),
       ...[one, ...its].flatMap((row) => rowProblems(extension, row)),
+      ...listedProblems(extension, [one, ...its]),
+      ...new Set(its.flatMap(whyNotRun)),
     ];
     if (why.length === 0) return [];
-    return Object.assign({}, one, {
-      types: isIn(one.types, types) ? one.types : types,
-      stages: isIn(one.stages, idsOf(stages)) ? one.stages : idsOf(stages),
-      why,
+    return withStages(extension.types).flatMap((type) => {
+      const stages = stagesOf(extension, one, type);
+      return stages.length === 0 ? [] : Object.assign({}, one, { types: [type.id], stages, why });
     });
   });
 }

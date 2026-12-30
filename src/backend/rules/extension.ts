@@ -1,12 +1,10 @@
 /** What can be wrong with what an extension brings for records. Everything it names has to be there, and has to fit together. */
 import { askable, typesWith, unaskable } from './asked.ts';
 import { definitions } from './definitions.ts';
-import { asFile } from './files.ts';
-import { infoProblems } from './info.ts';
 import { duplicates, idsOf, joined } from './lists.ts';
 import { schemaProblems } from './own-data.ts';
 import { propertyProblems } from './properties.ts';
-import { rowProblems } from './rows.ts';
+import { listedProblems, rowProblems } from './rows.ts';
 import type { Extension, Stage, TypeOfExtension, TypeWithStages, Whose } from './shapes.ts';
 import { recordOf, recordsIn, withStages } from './staged-type.ts';
 
@@ -88,16 +86,13 @@ export function extensionProblems(extension: Extension): string[] {
 
 /** What is wrong with its validations and tools, and with everything that nothing uses. */
 export function rowsProblems(extension: Extension): string[] {
-  const { types, validations, tools, file_properties: files = [] } = extension;
+  const { types, validations, tools } = extension;
   if (withStages(types).length === 0) return unusedIn(extension);
   const rows = [...validations, ...tools];
   return [
     ...duplicates(validations, 'validation'),
     ...duplicates(tools, 'tool'),
     ...rows.flatMap((row) => rowProblems(extension, row)),
-    ...infoProblems(
-      rows.flatMap(({ name, files: shown = [] }) => shown.map((file) => ({ place: name, file: asFile(file) }))),
-      { kind: 'extension', definedBy: extension.name, properties: files },
-    ),
+    ...listedProblems(extension, rows),
   ];
 }
