@@ -1,6 +1,35 @@
 # Building from source
 
-Requires Git and [Node](https://nodejs.org) 24.15 or newer. Run `npm ci` once, then use any of these commands:
+Install Git and [Node](https://nodejs.org) 24.15 or newer first.
+
+## Build the installer
+
+This requires Windows. Run:
+
+```sh
+git clone https://github.com/porrijjj/glopper.git
+cd glopper
+npm ci
+npm run installer
+```
+
+Then run `dist/installer/install-glopper.exe`.
+
+## Update
+
+In the `glopper` folder, run:
+
+```sh
+git pull
+npm ci
+npm run installer
+```
+
+Then run `dist/installer/install-glopper.exe` again.
+
+## Commands
+
+Run `npm ci` once before using these:
 
 | Command | What it does |
 |---|---|

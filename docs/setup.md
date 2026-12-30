@@ -8,18 +8,7 @@ Download and run `install-glopper.exe` from the [Releases](https://github.com/po
 
 The installer lets you choose shortcuts (Start menu on by default, Desktop off), installs both the desktop app and the `glopper` command for your user without administrator rights, and opens the app. Restart any terminals that were already open so they recognize `glopper`.
 
-### Build from source
-
-If you prefer to build the installer yourself, install Git and [Node](https://nodejs.org) 24.15 or newer, then run:
-
-```sh
-git clone https://github.com/porrijjj/glopper.git
-cd glopper
-npm ci
-npm run installer
-```
-
-Then run `dist/installer/install-glopper.exe`.
+You can also build the installer yourself. See [Building from source](building.md).
 
 ## First start
 
@@ -37,12 +26,4 @@ Next: [Quick start](quick-start.md)
 
 The app checks for new versions in the background (beta versions also receive beta updates). To check right away, click the update icon next to the gear. When an update is available, that icon turns green. Click it, then click **Restart to update**.
 
-To update from source instead, open a terminal in the `glopper` folder and run:
-
-```sh
-git pull
-npm ci
-npm run installer
-```
-
-Run `dist/installer/install-glopper.exe` again. Your projects and settings are preserved.
+If you build from source, see [how to update](building.md#update). Either way, your projects and settings are preserved.
