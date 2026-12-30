@@ -242,9 +242,9 @@ export interface Step {
   /** Such as the working file that a main file was made from. */
   readonly supporting?: readonly FileOfStep[];
   readonly made?: Made;
-  /** The last status that somebody set, and the one before that. Without any it is To do. */
+  /** The last status that somebody set, and whether it overlooks that a reviewer had asked for changes. Without one it is To do. */
   readonly status?: GivenStatus;
-  readonly before?: StatusOfStep;
+  readonly overlooks?: boolean;
   /** What its files were each time somebody set it to Done, and the stages that came after its own then, oldest first. */
   readonly finished?: readonly { readonly place: number; readonly files: string; readonly later: Ids }[];
   /** Everything that was found, whatever it is about. Of several about the same the last one counts. */
