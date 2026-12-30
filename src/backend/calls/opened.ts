@@ -62,7 +62,7 @@ export class Opened {
     }
   }
 
-  /** One that nobody can ask before it is `put` in. */
+  /** One that shows at most what was known last before it is `put` in. */
   make = (id: string, folder: string): Project => new Project(id, folder, this.#finds, this.#say);
 
   put(id: string, project: Project): void {

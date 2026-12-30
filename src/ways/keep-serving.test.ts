@@ -2,20 +2,23 @@ import { once } from 'node:events';
 import { afterAll, afterEach, expect, test, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { knownOn, servingOn } from '#backend/calls/at-home.ts';
-import { bakery, INSTALLED, newProject, putProject, remove } from '#backend/calls/sample.ts';
+import { bakery, eventsIn, INSTALLED, newProject, put, putProject, remove } from '#backend/calls/sample.ts';
 import { keepServing } from './keep-serving.ts';
 import { askAt, cookieFrom } from './sample.ts';
 import { tell } from './tell.ts';
 
 /** The folder of a project, and here also of whoever uses this computer. */
-const { root: home, end } = bakery();
+const { root: home, asking, end } = bakery();
 const elsewhere = `${home}-elsewhere`;
 afterAll(end);
 afterEach(() => {
   vi.useRealTimers();
 });
 
+const EGGS = 'Buy eggs lantern-0';
 const HOUR = 3_600_000;
+/** After this long, it looks whether somebody still uses it. */
+const MOMENT = 5000;
 
 /** Opens a page of the project, as a browser does. */
 async function openPage(address: string): Promise<WebSocket> {
@@ -111,7 +114,7 @@ test('it goes on while a page is open, and ends once nobody has one', async () =
 });
 
 test('it ends soon after the app was closed, unless somebody else has a page or is about to', async () => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
   const glopper = await start();
   const close = async () => {
     await say('leave');
@@ -126,5 +129,30 @@ test('it ends soon after the app was closed, unless somebody else has a page or 
   await once(socket, 'close');
   await vi.waitUntil(() => glopper?.isWatched() === false);
   expect(await close()).toBeUndefined();
+  await glopper?.over;
+});
+
+test.each(['leave', 'end'] as const)('what the page changed last is saved before it ends (%s)', async (what) => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  const comments = async () =>
+    eventsIn(await asking.find({ tab: `${(await asking.show({ name: EGGS })).row.id}/activity` })).length;
+  const before = await comments();
+  const glopper = await start();
+  const opened = await say('open', home);
+  const socket = await openPage(String(opened?.address));
+  put(home, '.git/index.lock', ''); // everything waits for Git
+  const input = { project: knownOn(home).saved[0]?.id, name: EGGS, by: 'Di', text: 'Rye is back.' };
+  socket.send(JSON.stringify({ id: 1, method: 'mutation', params: { path: 'comment', input } }));
+  socket.close();
+  await once(socket, 'close');
+  await vi.waitUntil(() => glopper?.isWatched() === false);
+  const ending = say(what);
+  await say('choose'); // so that it has come in
+  vi.advanceTimersByTime(MOMENT);
+  expect(await say('choose')).toBeDefined();
+  remove(`${home}/.git`);
+  await expect.poll(comments).toBe(before + 1);
+  await ending;
+  vi.advanceTimersByTime(MOMENT);
   await glopper?.over;
 });

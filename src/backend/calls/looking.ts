@@ -188,7 +188,7 @@ export class Looking implements Looker {
 
   async #take(walk: Walk, seen: Seen, changes: number, done: Done | undefined): Promise<Looked> {
     if (walk.newer) return walk.newer;
-    // Nobody asks this project anything before a first look is over, so it reads large files at once
+    // Until a first look is over, this project shows at most what was known last, so it reads large files at once
     const how = done ? this.#line.atFirst(done) : this.#line;
     const { before, version, again } = await takeWhole(this.#project.taking, seen, { looks: walk, how }, (many) =>
       done?.did('read', many),

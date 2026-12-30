@@ -8,6 +8,7 @@ import { Notifications } from './notifications.ts';
 import { NOWHERE, type Outside } from './outside.ts';
 import { onceRead, oneAtATime, patiently, StillReading } from './patience.ts';
 import { refusalIn, Unseen } from './refusal.ts';
+import { Unsaved } from './unsaved.ts';
 
 type State = 'ready' | 'reading' | 'missing' | 'closed';
 
@@ -29,6 +30,7 @@ export class Here {
   readonly outside: Outside;
   /** What it does for the page that takes long. */
   readonly notifications = new Notifications();
+  readonly unsaved = new Unsaved();
 
   constructor(folders: readonly Folder[], finds: Finds, home: string, options: HereOptions = {}) {
     const { outside = NOWHERE, ...how } = options;

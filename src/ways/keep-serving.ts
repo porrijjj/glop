@@ -21,7 +21,10 @@ import type { Does } from './told.ts';
 const MINUTE = 60_000;
 /** For how long it goes on after the last page was closed. */
 const REST = 10 * MINUTE;
-/** For how long it goes on after the app was closed, when nobody else uses it. It holds the folder of the app until then. */
+/**
+ * For how long it goes on after the app was closed, when nobody else uses it, and as often again while something isn't saved
+ * yet. It holds the folder of the app until then.
+ */
 const MOMENT = 5000;
 
 interface Options {
@@ -39,13 +42,13 @@ interface Options {
 const isTaken = (error: unknown) =>
   error instanceof Error && 'code' in error && ['EADDRINUSE', 'EACCES'].includes(String(error.code));
 
-/** Resolves once no page was open for that long. */
-function abandoned(isWatched: () => boolean, rest: number): Promise<void> {
+/** Resolves once nobody used it for that long. */
+function abandoned(isUsed: () => boolean, rest: number): Promise<void> {
   const { promise, resolve } = Promise.withResolvers<void>();
   let last = performance.now();
   const often = setInterval(
     () => {
-      if (isWatched()) last = performance.now();
+      if (isUsed()) last = performance.now();
       else if (performance.now() - last >= rest) {
         clearInterval(often);
         resolve();
@@ -90,6 +93,23 @@ class Waiters {
   }
 }
 
+/** What ends it soon after the app was closed, once everything is saved, unless somebody else uses it then. */
+function leaving({ unsaved }: Here, end: () => void) {
+  let often: NodeJS.Timeout | undefined;
+  const stay = () => {
+    clearInterval(often);
+  };
+  const leave = (isUsed: () => boolean) => {
+    stay();
+    often = setInterval(() => {
+      if (unsaved.isAny) return;
+      stay();
+      if (!isUsed()) end();
+    }, MOMENT);
+  };
+  return { leave, stay };
+}
+
 /** The projects that somebody can open now, the one that was open last first. */
 const thereIn = (here: Here) => here.ids.filter((id) => foundIn(here.folder(id)) === 'there');
 
@@ -114,10 +134,10 @@ export async function keepServing({ home, finds, page, outside = website, rest =
   const here = new Here(knownOn(home).saved, finds, home, { isThorough: true, thread: THREAD, outside });
   const { promise: ended, resolve: end } = Promise.withResolvers<void>();
   const waiters = new Waiters();
-  let leaving: NodeJS.Timeout | undefined;
+  const { leave, stay } = leaving(here, end);
   const does: Does = {
     open: async ({ folder, at = '' }, glopper) => {
-      clearTimeout(leaving);
+      stay();
       if (folder === undefined) return { address: glopper.open(await lastAt(here, at)) };
       if (!isProject(folder)) return { refused: `No Glopper project found in ${folder}` };
       return { address: glopper.open(await addressOf(here, folder, at)) };
@@ -131,16 +151,13 @@ export async function keepServing({ home, finds, page, outside = website, rest =
       return { id };
     },
     leave: (_, { isUsed }) => {
-      clearTimeout(leaving);
       // The one that we work with never ends by itself
-      if (rest !== Infinity)
-        leaving = setTimeout(() => {
-          if (!isUsed()) end();
-        }, MOMENT);
+      if (rest !== Infinity) leave(isUsed);
       return {};
     },
     wait: (_, _glopper, isSaid) => waiters.add(isSaid),
-    end: (_, { server }, isSaid) => {
+    end: async (_, { server }, isSaid) => {
+      await here.unsaved.over();
       server.close(); // so that whoever comes next can have the port at once
       void Promise.all([isSaid, waiters.tell()]).then(() => end());
       return {};
@@ -152,8 +169,8 @@ export async function keepServing({ home, finds, page, outside = website, rest =
     return null;
   }
   const stop = async () => {
-    await Promise.race([ended, abandoned(glopper.isWatched, rest)]);
-    clearTimeout(leaving);
+    await Promise.race([ended, abandoned(() => glopper.isWatched() || here.unsaved.isAny, rest)]);
+    stay();
     glopper.end();
     here.close();
   };
