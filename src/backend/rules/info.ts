@@ -62,24 +62,28 @@ function pathsByFile(places: readonly Place[]): Map<string, string[]> {
   return new Map([...known].map(([path, file]) => [path, pathsIn({ path, ...file }).filter((to) => to !== path)]));
 }
 
-function loopProblems(places: readonly Place[]): string[] {
-  const [loop] = walk(pathsByFile(places)).loops;
-  const first = places.find(({ file }) => addressOf(file) === loop?.[0]);
-  if (!loop || !first) return [];
-  const [own, ...others] = loop;
-  return [
-    `${first.place}: ${own} references itself through ${others.join(' -> ')}, so remove the loop in its sources or tools`,
-  ];
-}
+/** Every loop with one of the files in `some`. */
+const loopProblems = (some: readonly Place[], all: readonly Place[]): string[] =>
+  walk(pathsByFile(all))
+    .loops.filter((loop) => some.some(({ file }) => loop.includes(addressOf(file))))
+    .map(([own = '', ...others]) => {
+      const place = all.find(({ file }) => addressOf(file) === own)?.place ?? '';
+      return `${place}: ${own} references itself through ${others.join(' -> ')}, so remove the loop in its sources or tools`;
+    });
 
 export const pathsOf = (places: readonly Place[]): ReadonlySet<string> =>
   new Set(withoutLinks(places.map(({ file }) => file)).map((file) => file.path));
 
 /**
  * What is wrong with the sources, tools and properties of files that are listed together. They are made from each other, or
- * from others that are `known`. Nothing here judges a license.
+ * from others that are `known`. `all` are these and the others that a loop can lead through. Nothing here judges a license.
  */
-export function infoProblems(places: readonly Place[], owner: Owner, known = pathsOf(places)): string[] {
+export function infoProblems(
+  places: readonly Place[],
+  owner: Owner,
+  known = pathsOf(places),
+  all: readonly Place[] = places,
+): string[] {
   const each = places.flatMap((place) => [...originProblems(place, known, owner.kind), ...valueProblems(place, owner)]);
-  return [...new Set([...each, ...loopProblems(places)])];
+  return [...new Set([...each, ...loopProblems(places, all)])];
 }

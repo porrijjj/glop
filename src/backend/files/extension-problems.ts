@@ -16,14 +16,17 @@ export interface ExtensionProblems {
 }
 
 interface Starts {
-  readonly tools?: readonly { readonly run: readonly string[] }[];
+  readonly tools?: readonly { readonly run: readonly string[]; readonly validate?: readonly string[] }[];
   readonly prepare?: readonly { readonly run: readonly string[] }[];
   readonly programs?: Readonly<Record<string, unknown>>;
 }
 
 /** A tool that starts with one of these can't run. */
 function programProblems({ tools = [], prepare = [], programs = {} }: Starts): string[] {
-  const starts = new Set([...prepare, ...tools].map(({ run: [first = ''] }) => first));
+  const all = [...prepare, ...tools]
+    .map(({ run }) => run)
+    .concat(tools.flatMap(({ validate }) => (validate ? [validate] : [])));
+  const starts = new Set(all.map(([first = '']) => first));
   return [...starts]
     .filter((one) => !OWN_FILE.test(one) && !Object.hasOwn(programs, one))
     .map((one) => `programs: unknown program ${one}; add it to programs or prefix an extension file with ./`);
@@ -44,6 +47,6 @@ export function problemsIn(
   return {
     problems: [...stopping, ...rowsProblems(forWork), ...programProblems(said), ...drawnProblems(forPage)],
     stopping,
-    wrong: wrongValidations(forWork),
+    wrong: wrongValidations(forWork, (tool) => programProblems({ ...said, tools: [tool] })),
   };
 }

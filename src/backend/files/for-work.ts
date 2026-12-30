@@ -112,7 +112,11 @@ export const forWork = {
 type Said = z.infer<z.ZodObject<typeof forWork>>;
 
 /** With every list, and with the types that everything fits. */
-type Fitting<Of extends { readonly types?: unknown }> = Omit<Of, 'types'> & { readonly types: readonly string[] };
+type Fitting<Of extends { readonly types?: unknown }> = Omit<Of, 'types'> & {
+  readonly types: readonly string[];
+  /** Set when it names none itself. */
+  readonly isForAny?: true;
+};
 export interface ForWork extends Pick<Said, 'file_properties' | 'data'> {
   readonly id: string;
   readonly name: string;
@@ -141,13 +145,19 @@ export function broughtForWork({
   const { file_properties, data } = said;
   const withStage = (wanted: readonly string[]) =>
     types.filter((its) => its.stages?.some((one) => wanted.includes(one)) === true).map(({ id: own }) => own);
+  const fitting = <Of extends { readonly types?: readonly string[]; readonly stages: readonly string[] }>(
+    all: readonly Of[],
+  ) =>
+    all.map((one) =>
+      Object.assign({ types: withStage(one.stages) }, one, one.types === undefined && { isForAny: true as const }),
+    );
   return {
     id,
     name,
     types,
     stages,
-    validations: validations.map((one) => Object.assign({ types: withStage(one.stages) }, one)),
-    tools: tools.map((one) => Object.assign({ types: withStage(one.stages) }, one)),
+    validations: fitting(validations),
+    tools: fitting(tools),
     properties: askableIn(id, types, { ...(properties && { properties }), ...(choices && { choices }) }),
     ...(file_properties && { file_properties }),
     ...(data && { data }),
