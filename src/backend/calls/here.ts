@@ -79,14 +79,14 @@ export class Here {
     return [...types, ...views, ...sections, ...recordTabs, ...propertyKinds];
   }
 
-  /** Those that somebody has asked about. */
+  /** Those that somebody has asked about, with something to show of each. */
   get open(): string[] {
     return this.#kept.ids;
   }
 
   async all(): Promise<(Folder & { readonly name: string; readonly state: State })[]> {
     return (await this.#folders.all()).map(({ id, folder, name, isMissing }) => {
-      const state = this.#kept.has(id) ? 'ready' : 'reading';
+      const state = this.#kept.ids.includes(id) ? 'ready' : 'reading';
       return { id, folder, name, state: isMissing ? 'missing' : state };
     });
   }
@@ -110,9 +110,40 @@ export class Here {
       return this.#kept.of(id).project.ask(question);
     });
 
+  /**
+   * The same for what only shows the answer. While somebody looks at the files for the first time, that is what was known last.
+   * So nothing may be decided by it, and what it refuses is asked again after the look.
+   */
+  show = <Of>(id: string, question: Question<Of>): Promise<Of> =>
+    this.#kept.using(id, async () => {
+      const project = await this.#kept.shown(id);
+      try {
+        return project.ask(question);
+      } catch (error) {
+        if (!this.isEarly(id) || refusalIn(error) === undefined) throw error;
+      }
+      return this.ask(id, question);
+    });
+
+  /** Whether it only shows what was known last, and whoever changes something has to wait. */
+  isEarly = (id: string): boolean => this.#kept.early.of(id) !== undefined;
+
+  /** Resolves with the next project that `isEarly`, or no longer is. */
+  get nextEarly(): Promise<void> {
+    return this.#kept.early.changed;
+  }
+
+  /** Has the files of a record that somebody opens looked at before all others. */
+  first(id: string, name: string): void {
+    this.#kept.first(id, name);
+  }
+
   /** Keeps what websites say, by the links that lead there. */
   learn = (id: string, all: Parameters<Project['learn']>[0]): Promise<void> =>
-    patiently(() => this.#kept.of(id).project.learn(all));
+    this.#kept.using(id, async () => {
+      if (!this.#kept.has(id)) await this.look(id);
+      await patiently(() => this.#kept.of(id).project.learn(all));
+    });
 
   /** Changes a project while nobody else can, and answers once that is taken in. `work` finds everything as it is then. */
   change = <Of>(id: string, work: Work<Question<Of>>): Promise<Of> =>

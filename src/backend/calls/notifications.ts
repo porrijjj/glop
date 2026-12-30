@@ -70,20 +70,24 @@ export class Notifications {
 }
 
 export async function* notifications(
-  { notifications: all }: Here,
+  here: Here,
   { project }: Taken<typeof definition>,
   leaves?: AbortSignal,
 ): AsyncGenerator<Given<(typeof definition)['gives']>> {
+  const { notifications: all } = here;
   const { promise: left, resolve } = Promise.withResolvers<void>();
   leaves?.addEventListener('abort', () => resolve(), { once: true });
   const isLeft = () => leaves?.aborted === true;
   let told: string | undefined;
   while (!isLeft()) {
-    const { next } = all; // before it looks, or it could miss one
-    const now = all.of(project);
+    const [{ next }, { nextEarly }] = [all, here]; // before it looks, or it could miss one
+    const now = all.of(project).map((one) => {
+      const waits = !one.ended && one.project !== undefined && here.isEarly(one.project);
+      return waits ? Object.assign({ waits }, one) : one;
+    });
     const said = JSON.stringify(now);
     if (said !== told) yield { notifications: now };
     told = said;
-    await Promise.race([next, left]);
+    await Promise.race([next, nextEarly, left]);
   }
 }

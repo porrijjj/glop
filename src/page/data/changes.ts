@@ -65,9 +65,11 @@ const SAYS: { readonly [Name in Change]?: Say } = {
 };
 const ANY: Say = () => ({ title: 'Saving your change', done: 'Change saved' });
 
-function wordsOf({ id, what, name = '', version }: Notification): Words & Job {
+const WAITS = 'Waiting while Glopper checks for changes';
+
+function wordsOf({ id, what, name = '', version, waits }: Notification): Words & Job {
   const all: Readonly<Record<string, Say | undefined>> = SAYS;
-  return { id, ...(all[what] ?? ANY)({ name, version }) };
+  return { id, ...(waits === true && { says: WAITS }), ...(all[what] ?? ANY)({ name, version }) };
 }
 
 function hear(all: readonly Notification[]): void {

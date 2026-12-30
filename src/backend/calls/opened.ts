@@ -4,6 +4,7 @@ import type { Now } from '#backend/cache/now.ts';
 import { renew, renewed } from '#backend/cache/opening.ts';
 import { Project } from '#backend/cache/project.ts';
 import { isDamaged } from '#backend/files/sqlite.ts';
+import { Early } from './early.ts';
 import type { Looks } from './looks.ts';
 import type { Measures } from './measures.ts';
 
@@ -14,6 +15,8 @@ export interface Speaking {
 
 export class Opened {
   readonly #all = new Map<string, Project>();
+  /** Those that somebody still looks at for the first time. */
+  readonly early = new Early();
   readonly #renewing = new Map<string, Promise<void>>();
   /** How often the cache of each was made again. */
   readonly #renewals = new Map<string, number>();
@@ -29,12 +32,26 @@ export class Opened {
     this.#say = say;
   }
 
+  /** Those that there is something to show of. */
   get ids(): string[] {
-    return [...this.#all.keys()];
+    return [...this.#all.keys(), ...this.early.ids];
   }
 
   has = (id: string): boolean => this.#all.has(id);
   get = (id: string): Project | undefined => this.#all.get(id);
+
+  /** What there is to show of one, which `look` looks at for the first time when it isn't open. */
+  async shown(id: string, look: () => Promise<unknown>): Promise<Project> {
+    const now = () => this.#all.get(id) ?? this.early.of(id);
+    const known = now();
+    if (known) return known;
+    const looking = look();
+    await this.early.next(id, looking);
+    if (!now()) await looking;
+    const shown = now();
+    if (!shown) throw new Error('A look has to open the project');
+    return shown;
+  }
 
   /** Whether an extension of it is another one now. When nobody can tell, a look says why. */
   isOther(id: string): boolean {
@@ -49,12 +66,13 @@ export class Opened {
   make = (id: string, folder: string): Project => new Project(id, folder, this.#finds, this.#say);
 
   put(id: string, project: Project): void {
+    this.early.end(id);
     this.#all.set(id, project);
   }
 
   /** Closes one. On Windows, nobody could rename or delete its folder before. */
   async leave(id: string): Promise<void> {
-    const project = this.#all.get(id);
+    const project = this.early.end(id) ?? this.#all.get(id);
     this.#all.delete(id);
     if (project) this.#measures.leave(project);
     project?.close();
@@ -92,6 +110,7 @@ export class Opened {
   }
 
   close(): void {
+    for (const id of this.early.ids) this.early.end(id)?.close();
     for (const project of this.#all.values()) project.close();
     this.#all.clear();
   }

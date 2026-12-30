@@ -25,11 +25,12 @@ const placesWith = (text: string) =>
     (place) => place.endsWith('.json') && textsIn(root).text(place).includes(text),
   );
 /** Writes something else into every saved file that says this. Only a thorough first look finds an event that somebody changed. */
-function rewrite(from: string, to: string): void {
+async function rewrite(from: string, to: string): Promise<void> {
   for (const place of placesWith(from)) put(root, place, textsIn(root).text(place).replaceAll(from, to));
   here.close();
   here = new Here([{ id: 'bakery', folder: root }], INSTALLED, root, { isThorough: true });
   asking = new Asking(here, 'bakery');
+  await here.look('bakery');
 }
 const textOf = async (name: string) => {
   const { id } = (await asking.show({ name })).row;
@@ -41,7 +42,7 @@ beforeAll(async () => {
   const fileInfo = { 'base.txt': { sources: [{ name: 'Flour', link: GOOD }] } };
   await asking.move({ ...base, status: 'in progress', by: 'ann' });
   await asking.attach({ ...base, files: ['base.txt'], fileInfo, by: 'ann' });
-  rewrite(GOOD, WRONG);
+  await rewrite(GOOD, WRONG);
   const working = new Working(asking);
   await working.finish(base, ['base.txt']);
   await working.finish({ ...base, part: 'top' }, ['top.txt']);
@@ -87,7 +88,7 @@ test('a wrong value stays as it is while something else changes, and only a chan
 test('a result with a wrong address for its file keeps its outcome and its finding', async () => {
   const revision = await new Working(asking).revision(CAKE, 'base.bake');
   await asking.result({ ...base, revision, validation: 'taste', outcome: 'fail', finding: 'Bitter', file: 'base.txt' });
-  rewrite('"file": "base.txt"', `"file": "${WRONG}"`);
+  await rewrite('"file": "base.txt"', `"file": "${WRONG}"`);
   const { workflow, problems } = await asking.show({ name: CAKE });
   expect(problems.join('\n')).toContain(`file: ${why}`);
   expect(JSON.stringify(workflow?.steps.find(({ id }) => id === 'base.bake')?.validations)).toContain('Bitter');

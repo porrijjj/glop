@@ -16,6 +16,8 @@ const notification = z.object({
   name: z.string().optional(),
   /** The one that it gets. */
   version: z.string().optional(),
+  /** Whether it waits until Glopper has looked at the files of its project for the first time. */
+  waits: z.boolean().optional(),
   /** Once it is over. */
   ended: z.object({ at: z.string(), isFailed: z.boolean(), why: z.string().optional() }).optional(),
 });

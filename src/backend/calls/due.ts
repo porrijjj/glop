@@ -11,6 +11,8 @@ const SOON = 100;
 const LOST = 60_000;
 /** How much longer it rests than a look kept a processor busy, so that a large project takes a quarter of one at most. */
 const CALM = 3;
+/** The same after nobody could look at all. */
+const CALMER = 10;
 
 /** A look that is going on. */
 interface Began {
@@ -39,6 +41,8 @@ export class Due {
   #isHurried = false;
   /** When somebody last looked at what isn't in the folder of the project. */
   #asked = -LOST;
+  /** Why nobody could look the last time, and until when it rests after that. */
+  #failed: { readonly error: Error; readonly until: number } | undefined;
   /** What somebody took and isn't done with yet, so that a change can't count on it. */
   readonly #taken = new Set<Heard>();
 
@@ -118,6 +122,7 @@ export class Due {
   end(began: Began, isNew: boolean): void {
     this.#taken.delete(began.heard);
     if (!isNew) this.#rest = restAfter(began);
+    this.#failed = undefined;
     this.#looked = performance.now();
   }
 
@@ -131,6 +136,21 @@ export class Due {
   put(): void {
     this.missed();
     this.#looked = performance.now();
+  }
+
+  /** Nobody could look for another reason, such as a folder that is gone. Another one can come back there. `took` is how long that took. */
+  fail(error: Error, took: number): void {
+    this.#failed = { error, until: performance.now() + Math.max(REST, took * CALMER) };
+    this.quiet();
+  }
+
+  get hasFailed(): boolean {
+    return this.#failed !== undefined;
+  }
+
+  /** Why nobody could look, as long as it rests after that. */
+  get why(): Error | undefined {
+    return this.#failed && performance.now() < this.#failed.until ? this.#failed.error : undefined;
   }
 
   /** Stops hearing from the system. The next one who stays tries at once. */
