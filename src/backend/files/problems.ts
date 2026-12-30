@@ -1,6 +1,7 @@
 /** Collects what is wrong with saved files, so one of them never hides another. */
 import { type Format, readUsable, Unreadable } from './json.ts';
 import type { Files } from './look.ts';
+import type { NotRead } from './shut.ts';
 import type { LeftOut } from './without-wrong.ts';
 
 export type { LeftOut };
@@ -18,6 +19,12 @@ export const notOpen = (code: string): string => `could not be opened (${code})`
 /** For whoever wants to read a file that nobody can read now, with the code that says why. */
 export const unread = (place: string, code: string): Error =>
   Object.assign(new Error(`${place} can't be read (${code})`), { code });
+
+/** The text of a file by what is in it. Fails when nobody could read that. */
+export function readFrom(place: string, content: Buffer | NotRead): string {
+  if ('code' in content) throw unread(place, content.code);
+  return content.toString();
+}
 
 export class Problems {
   readonly all: Problem[] = [];

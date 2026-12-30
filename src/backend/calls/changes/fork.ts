@@ -17,7 +17,7 @@ export const fork: Changes<typeof calls.fork> = (now, takes, all) => {
 
   const stage = stageCalled(now, own, takes.stage);
   const steps = fixedBefore(own, stage);
-  const folder = folderOfFork(all.root, own, takes);
+  const folder = folderOfFork(all, own, takes);
   const inherited = inheritedFrom(own, own.saved, steps);
   const files = filesOf(own, steps, inherited.madeFrom);
   const { id, leftOut } = saveFork(now, own, { name, folder, stage, steps, inherited, files }, takes, all);

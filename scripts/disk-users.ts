@@ -18,8 +18,9 @@ const ALWAYS_HERE = [
   'src/backend/extensions/{answering,question}.ts',
   // Glopper itself
   'src/ways/{open,page}.ts',
-  // What somebody types or chooses is a folder or a file of it, before anybody knows whether that is a project
-  'src/backend/files/{around,real-path,why-no-project}.ts',
+  // What somebody types or chooses is a folder or a file of it, before anybody knows whether that is a project, and Git has
+  // the same project in several of them
+  'src/backend/files/{around,git,real-path,why-no-project}.ts',
   'src/ways/command/paths.ts',
   // Tests and tries make up projects on it
   'src/backend/files/{made-up,no-disk-waits}.ts',
@@ -31,9 +32,8 @@ const ALWAYS_HERE = [
  */
 const NOT_MOVED = [
   'src/backend/cache/{content,contents,found}.ts',
-  'src/backend/extensions/needing.ts',
-  'src/backend/files/{at-home,content,copied,file-at,fingerprints,folders,git,home,ids,inside}.ts',
-  'src/backend/files/{needed,needs,parts,pointer,sizes-aside,team,unsent-files}.ts',
+  'src/backend/files/{at-home,content,file-at,fingerprints,folders,ids,inside}.ts',
+  'src/backend/files/{needed,pointer,sizes-aside,unsent-files}.ts',
   'src/ways/{files,send,unsent}.ts',
 ];
 

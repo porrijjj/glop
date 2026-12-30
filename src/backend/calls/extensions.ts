@@ -4,10 +4,10 @@ import { installFrom, installZip } from '#backend/extensions/installing.ts';
 import { refuseAnother, refuseOwn, refuseTaken, replacing } from '#backend/extensions/replacing.ts';
 import { sourceOf, type World } from '#backend/extensions/source.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
-import { needsNow, type New, type Wanted } from '#backend/files/needs.ts';
+import { type New, type Wanted } from '#backend/files/needs.ts';
 import { isOlder } from '#backend/files/version.ts';
 import type { Here } from './here.ts';
-import { need, needNew, refuseMoved, refuseUnsaved } from './need.ts';
+import { need, needNew, needsNow, refuseMoved, refuseUnsaved } from './need.ts';
 import { Refused, typedIn } from './refusal.ts';
 
 export interface Installing {
@@ -40,12 +40,12 @@ interface InProject {
 
 /** Gives what refuses one that would take the place of another. `said` is what to type to get it anyway. */
 function guard({ home }: Here, { project, needs }: InProject, { said = '', replaces }: Asked, { own }: Around) {
-  const check = (extension: InstalledExtension, place: string) => {
+  const check = async (extension: InstalledExtension, place: string) => {
     const { id } = extension;
     refuseOwn(own, id);
     refuseMoved(needs, id, place);
-    refuseTaken(home, own, extension);
-    if (!replaces) refuseAnother(home, { extension, place }, { project, command: replacing(said) });
+    await refuseTaken(home, own, extension);
+    if (!replaces) await refuseAnother(home, { extension, place }, { project, command: replacing(said) });
   };
   return { check, anew: replaces };
 }
@@ -63,7 +63,7 @@ async function get(
     return {
       ...(await installFrom(home, source.folder, world, {
         check: async (extension, place) => {
-          check(extension, place);
+          await check(extension, place);
           await tries?.({ extension, from: undefined });
         },
         anew,
@@ -76,7 +76,7 @@ async function get(
     if (wanted && id !== wanted.id) throw new Refused(`${source.from} contains extension ${id}, expected ${wanted.id}`);
     if (wanted && isOlder(version, wanted.version))
       throw new Refused(`${source.from} provides ${name} ${version}, but this project requires ${wanted.version}`);
-    check(extension, source.from);
+    await check(extension, source.from);
     await tries?.({ extension, from });
     world.tell(`Installing ${name} ${version}. Extensions run with full access on this computer`);
   });
@@ -144,7 +144,7 @@ export function knownAs(home: string, id: string | undefined): Installing | unde
 export async function install(here: Here, project: string | undefined, asked: Asked, world: Around) {
   const { said, replaces } = asked;
   refuseOwn(world.own, said);
-  const needs = project === undefined ? [] : needsNow(here.folder(project));
+  const needs = project === undefined ? [] : await needsNow(here, project);
   const needed = project === undefined ? [] : await here.ask(project, ({ setup }) => setup.extensions);
   const wanted = said === undefined ? needed : needed.filter(({ id }) => id === said);
   if (project !== undefined && wanted.length > 0) return getNeeded(here, project, { wanted, replaces }, world);

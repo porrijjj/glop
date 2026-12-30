@@ -4,18 +4,19 @@
  */
 import { list } from '#backend/extensions/installed.ts';
 import { refuseAnother } from '#backend/extensions/replacing.ts';
-import { needsNow } from '#backend/files/needs.ts';
 import { isFromElsewhere, repoIn } from '#backend/files/repo.ts';
 import { isOlder } from '#backend/files/version.ts';
 import { fromRepo, shown } from './from-repo.ts';
 import type { Here } from './here.ts';
 import { listedIn } from './libraries.ts';
 import { whyNeeded } from './missing.ts';
+import { needsNow } from './need.ts';
 import { Refused } from './refusal.ts';
 
 /** The project says where all who work on it get an extension, and a click in a library doesn't change that. */
-function refuseElsewhere(here: Here, project: string, { id, repo }: { id: string; repo: string }) {
-  const known = needsNow(here.folder(project)).find((one) => one.id === id)?.from;
+async function refuseElsewhere(here: Here, project: string, { id, repo }: { id: string; repo: string }) {
+  const needs = await needsNow(here, project);
+  const known = needs.find((one) => one.id === id)?.from;
   if (known === undefined || !isFromElsewhere(known, repo)) return;
   throw new Refused(whyNeeded(id, known), undefined, { isFinal: true });
 }
@@ -24,10 +25,10 @@ function refuseElsewhere(here: Here, project: string, { id, repo }: { id: string
 export async function installListed(here: Here, asked: { library: string; id: string; project?: string | undefined }) {
   const { library, id, project } = asked;
   const { repo } = await listedIn(here, library, id);
-  if (project !== undefined) refuseElsewhere(here, project, { id, repo });
+  if (project !== undefined) await refuseElsewhere(here, project, { id, repo });
   const installing = await fromRepo(here, { repo, id, project, isAdded: true }, (extension, place) => {
     const folder = project === undefined ? undefined : here.folder(project);
-    refuseAnother(here.home, { extension, place }, { project: folder });
+    return refuseAnother(here.home, { extension, place }, { project: folder });
   });
   return shown(installing);
 }

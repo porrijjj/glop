@@ -11,7 +11,7 @@ export const newId: Changes<typeof calls.newId> = (now, takes, all) => {
   const { called = nameFor(takes.folder), id = all.newId() } = takes;
   const before = addedBefore(now, takes.id, 'asset', called);
   if (before !== undefined) return withLeftOut(before, []);
-  const { folder, work } = whoseCopy(all.root, takes.folder);
+  const { folder, work } = whoseCopy(all, takes.folder);
   const leftOut = copyRecord(all, assetCalled(now, work), called, id);
   all.disown(folder, id, work);
   return withLeftOut(id, namedIn(folder, leftOut));

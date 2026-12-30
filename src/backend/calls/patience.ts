@@ -4,7 +4,6 @@ import type { Steps } from '#backend/cache/database.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { Fingerprints } from '#backend/files/fingerprints.ts';
 import { Unread } from '#backend/files/worked-out.ts';
-import { isGitAtWork, PATIENCE as GIT_PATIENCE } from '#backend/files/git.ts';
 import type { Line } from '#backend/files/turn.ts';
 import { isBusy as isBusyNow } from '#backend/files/sqlite.ts';
 import { NotSaved } from '#backend/files/write.ts';
@@ -23,6 +22,8 @@ const LONGER_PAUSE = 200;
 /** The same for whoever stands in line. Nobody can have the project until they ask again, so that is soon. */
 const SHORT_PAUSE = 20;
 
+/** For how long it waits for Git, which mostly needs a moment. */
+const GIT_PATIENCE = 10_000;
 /** Between two looks whether Git is done. */
 const PAUSE = 50;
 
@@ -146,10 +147,11 @@ export async function besideLarge<Of>(look: (contents: Contents) => Of | Promise
 /** Looks at the files of a project once Git is done with them. */
 export async function besideGit<Of>(folder: string, look: () => Promise<Of>): Promise<Of> {
   const end = performance.now() + GIT_PATIENCE;
-  const isBusyThere = () => isGitAtWork(folder) && performance.now() < end;
+  const storage = storageOf(folder);
+  const isBusyThere = async () => performance.now() < end && (await storage.isChanging());
   while (true) {
-    while (isBusyThere()) await pause(PAUSE);
+    while (await isBusyThere()) await pause(PAUSE);
     const seen = await look();
-    if (!isBusyThere()) return seen; // or it began meanwhile, so half of this can be from before
+    if (!(await isBusyThere())) return seen; // or it began meanwhile, so half of this can be from before
   }
 }

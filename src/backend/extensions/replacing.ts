@@ -16,8 +16,8 @@ const sourceIn = (from: string) =>
 const isFrom = (place: string, { from, folder }: Known) =>
   from === undefined ? place === folder : sourceIn(place) === sourceIn(from);
 
-const isHeld = (project: string | undefined, known: Known | undefined) =>
-  project !== undefined && known !== undefined && holds(project, known);
+const isHeld = async (project: string | undefined, known: Known | undefined): Promise<boolean> =>
+  project !== undefined && known !== undefined && (await holds(project, known));
 
 /** Those that come with Glopper are always there, as they are. */
 export function refuseOwn(own: readonly InstalledExtension[], id: string | undefined): void {
@@ -32,12 +32,12 @@ export function refuseOwn(own: readonly InstalledExtension[], id: string | undef
  * Refuses one that wants what another has, so that nobody wonders which of them shows a file. What it has already, no other
  * has, so a new version of it keeps that. `settings` is for Settings, with the project that is open there.
  */
-export function refuseTaken(
+export async function refuseTaken(
   home: string,
   own: readonly InstalledExtension[],
   extension: InstalledExtension,
   settings?: { readonly project: string | undefined },
-): void {
+): Promise<void> {
   const taken = takenFrom(extension, ownersOf([...own, ...findExtensions(home)()]));
   if (taken.length === 0) return;
   const inWay = [...new Set(taken.map(({ by }) => by))].filter((by) => !own.includes(by));
@@ -46,12 +46,11 @@ export function refuseTaken(
     const why = taken.map(({ by, ending }) => `${by.name} already handles ${ending} files`).join(' and ');
     const namesOf = (some: typeof inWay) => some.map(({ name }) => name);
     const all = list.read(home);
-    const used = inWay.filter(({ id }) =>
-      isHeld(
-        settings.project,
-        all.find((one) => one.id === id),
-      ),
-    );
+    const used: typeof inWay = [];
+    for (const one of inWay) {
+      const known = all.find(({ id }) => id === one.id);
+      if (await isHeld(settings.project, known)) used.push(one);
+    }
     const first = inWay.length === 0 ? '' : ` ${goesFirst(namesOf(inWay), namesOf(used))}.`;
     throw new NotSaved(`${called} can’t be installed because ${why}.${first}`, { isFinal: true });
   }
@@ -78,21 +77,21 @@ export interface Next {
  * Refuses one from somewhere else, and an older one. `project` is the one that somebody is in, and `command` goes on anyway.
  * Settings has none.
  */
-export function refuseAnother(
+export async function refuseAnother(
   home: string,
   { extension, place }: Next,
   { project, command }: { readonly project: string | undefined; readonly command?: string },
-): void {
+): Promise<void> {
   const { id, name, version = '' } = extension;
   const known = list.read(home).find((one) => one.id === id);
   const now = findExtensions(home)().find((one) => one.id === id);
   if (!known || !now) return;
   const isBack = known.from !== undefined && now.version !== undefined && isOlder(version, now.version);
   if (isFrom(place, known) && !isBack) return;
-  const users = projectsWith(home, id, project);
+  const users = await projectsWith(home, id, project);
   if (command === undefined) {
     const by = users.length === 0 ? '' : ` (used by ${users.join(', ')})`;
-    const isUsed = isHeld(project, known);
+    const isUsed = await isHeld(project, known);
     const first = goesFirst(['it'], isUsed ? ['it'] : []);
     const source = (known.from ?? known.folder).replaceAll(/^https:\/\/|(?:\/tree\/|#sha256=).*$/gu, '');
     throw new NotSaved(
