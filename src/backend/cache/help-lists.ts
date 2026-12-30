@@ -12,27 +12,19 @@ export function helpOf(extension: Extension, declared: Declared, named: Naming):
     [subtype.id]: [subtype],
     stage: [named(stageOf(extension, extension.types))],
   };
-  const from = (rows: readonly unknown[]) => ({ 'comes-from': [comesFrom(rows.length > 0 ? [extension] : [])] });
-  return [
-    {
-      name: 'validations',
-      kinds: ['validations'],
-      types: ['validation'],
-      properties: ofTypes(['validation'], { order: NAME, instead: { ...instead, ...from(extension.validations) } }),
+  const listOf = (name: 'validations' | 'tools', type: string, column: string): Collection => {
+    const from = { 'comes-from': [comesFrom(extension[name].length > 0 ? [extension] : [])] };
+    return {
+      name,
+      kinds: [name],
+      types: [type],
+      properties: ofTypes([type], { order: NAME, instead: { ...instead, ...from } }),
       order: NAME,
-      slots: slotsFor(['validation'], { instead }),
-      column: 'Proves',
-    },
-    {
-      name: 'tools',
-      kinds: ['tools'],
-      types: ['tool'],
-      properties: ofTypes(['tool'], { order: NAME, instead: { ...instead, ...from(extension.tools) } }),
-      order: NAME,
-      slots: slotsFor(['tool'], { instead }),
-      column: 'Use',
-    },
-  ];
+      slots: slotsFor([type], { instead }),
+      column,
+    };
+  };
+  return [listOf('validations', 'validation', 'Proves'), listOf('tools', 'tool', 'Use')];
 }
 
 export const guidesOf = ({ guiding = [] }: Declared): Collection => ({

@@ -1,14 +1,13 @@
-import { CATEGORY, type Property } from '#backend/cache/properties.ts';
+import { CATEGORY } from '#backend/cache/properties.ts';
 import { startsOf, usedIn } from '#backend/cache/starts.ts';
 import { searched } from '#backend/cache/words.ts';
+import { idsOf } from '#backend/rules/lists.ts';
 import type { Taken } from '#calls/call.ts';
 import type { choices as definition } from '#calls/choices.ts';
 import { meantBy, tabCalled } from './asked.ts';
 import type { Answers } from './does.ts';
 import { aboutsOf, choicesOf, propertiesOf, someOf } from './offered.ts';
 import { Mentioned } from './shown/names.ts';
-
-const idsOf = (properties: readonly Property[]) => properties.map(({ id }) => id);
 
 const isAsked = ({ tab, words, filters, not }: Partial<Taken<typeof definition>>) =>
   [tab, words, filters, not].some((one) => one !== undefined);

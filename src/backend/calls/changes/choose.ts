@@ -12,17 +12,17 @@ export type Value = string | number;
 /** What somebody gives a property. Nothing takes away what it has. */
 export type Given = Value | readonly Value[] | null;
 
-/** `what` is what they choose, such as a status, and `field` what the call has it as, when somebody could mean another one. */
-export const choose = <Of extends Choice>(choices: readonly Of[], text: string, what: string, field?: string): Of =>
-  calledIn(choices, text) ?? refuse(choices, text, what, field);
+/** `what` is what they choose, such as a status. */
+export const choose = <Of extends Choice>(choices: readonly Of[], text: string, what: string): Of =>
+  calledIn(choices, text) ?? refuse(choices, text, what);
 
 /** The same among what extensions and the project bring, each with its whole ID. Somebody can also leave out whose it is. */
 export const chooseBrought = <Of extends Choice>(choices: readonly Of[], text: string, what: string): Of =>
   calledIn(choices, text, allBrought) ?? refuse(choices, text, what);
 
-function refuse(choices: readonly Choice[], text: string, what: string, field?: string): never {
+function refuse(choices: readonly Choice[], text: string, what: string): never {
   const instead = toUse(choices.map(({ name }) => name)) || ' (none available)';
-  throw new Refused(`${text} is not ${what}${instead}`, field);
+  throw new Refused(`${text} is not ${what}${instead}`);
 }
 
 /** The one of these paths that somebody means, who can also name only its end as long as no other ends like it. */

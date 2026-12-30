@@ -1,5 +1,5 @@
 /** A line of a list with its place in it. */
-import type { Heading } from '#backend/cache/arrange.ts';
+import { type Heading, within } from '#backend/cache/arrange.ts';
 
 type Line = Heading['lines'][number];
 
@@ -12,8 +12,6 @@ export interface Placed {
 
 /** What a record is called in a key. */
 export type IdOf = (item: number) => string;
-
-const within = (key: string, next: string) => (key === '' ? next : `${key}/${next}`);
 
 /** Says under which heading a line stands, and under which others. */
 export const keyOf = ({ item, up }: Line, heading: string, idOf: IdOf): string =>

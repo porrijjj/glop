@@ -64,3 +64,7 @@ export function placed<Of extends Placed>(all: readonly Of[]): Of[] {
   }
   return placedNow;
 }
+
+/** Those that a project has, each where it wants to stand. */
+export const inPlace = <Of extends Entry & Placed>(all: readonly Of[], uses: ReadonlySet<string>): readonly Of[] =>
+  placed(entriesFor(all, uses));

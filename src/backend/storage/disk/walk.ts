@@ -1,9 +1,9 @@
 /** Goes through the folders of a project on a disk. */
-import { type Dirent, promises, readdirSync, type Stats, statSync } from 'node:fs';
+import { type Dirent, promises, readdirSync, type Stats } from 'node:fs';
 import { join } from 'node:path';
 import { isProject } from '#backend/files/around.ts';
 import { fewAtATime } from '#backend/files/few.ts';
-import { Gathering, isOurs, type Mark, NEVER_CHANGES, type Portion, SKIP, type Whole } from '#backend/files/look.ts';
+import { isOurs, type Mark, NEVER_CHANGES, type Portion, SKIP } from '#backend/files/look.ts';
 import * as places from '#backend/files/places.ts';
 import { type Answer, asked, whyShut } from '#backend/files/shut.ts';
 
@@ -52,7 +52,7 @@ export function shutSettings(rows: readonly Dirent[]): [string, string][] {
 }
 
 /** A link, another project and another checkout are left out. */
-class Walk {
+export class Walk {
   readonly #root: string;
   #files: [string, Mark][] = [];
   #shut: [string, string][] = [];
@@ -117,22 +117,7 @@ class Walk {
   }
 }
 
-/** Every file of Glopper in these folders, while everything else in this program waits. */
-export function lookAtOnce(root: string, from: readonly string[] = ['']): Whole {
-  const walk = new Walk(root);
-  const all = new Gathering();
-  for (let folders = from; folders.length > 0;)
-    folders = folders.flatMap((folder) => walk.take(folder, rowsIn(join(root, folder))));
-  for (const place of walk.others())
-    walk.mark(
-      place,
-      asked(() => statSync(join(root, place))),
-    );
-  all.add(walk.found());
-  return all.whole;
-}
-
-/** The same, while everything else goes on. The system also answers several such questions at once, so it is over sooner. */
+/** Every file of Glopper in these folders, while everything else goes on. The system also answers several such questions at once, so it is over sooner. */
 export async function* walking(root: string, from: readonly string[]): AsyncIterable<Portion> {
   const walk = new Walk(root);
   const folders = [...from];

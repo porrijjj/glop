@@ -53,7 +53,7 @@ export interface Wanted {
   readonly idOf: (item: number) => string;
 }
 
-const within = (key: string, next: string): string => (key === '' ? next : `${key}/${next}`);
+export const within = (key: string, next: string): string => (key === '' ? next : `${key}/${next}`);
 const headingKey = (above: string, property: string, choice: string) =>
   within(above, `${property}:${encodeURIComponent(choice)}`);
 

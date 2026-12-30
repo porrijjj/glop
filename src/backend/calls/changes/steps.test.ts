@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { hashOf } from '#backend/cache/content.ts';
+import { hashOf } from '#backend/rules/hash.ts';
 import { bakery } from '#backend/calls/sample.ts';
 import { THEO, Working } from '#backend/calls/sample-steps.ts';
 import { newId } from '#backend/files/ids.ts';

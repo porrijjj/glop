@@ -10,7 +10,8 @@ import { OWN_FILE, type Starting } from '#backend/files/run.ts';
 import { NotSaved } from '#backend/files/write.ts';
 import { list } from './installed.ts';
 import { programFor, programIn } from './programs.ts';
-import { hashOf, type World } from './source.ts';
+import { hashOf } from '#backend/rules/hash.ts';
+import type { World } from './source.ts';
 
 interface Running {
   /** Where it runs. */

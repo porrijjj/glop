@@ -9,8 +9,6 @@ const PIECE = 1 << 20;
 /** Git takes a file without a zero up to here for text. */
 const START = 8000;
 
-export const hashOf = (content: string | Buffer): string => createHash('sha256').update(content).digest('hex');
-
 /** What a text would be with each way to end a line. */
 class Lines {
   readonly #hashes = ['\n', '\r\n'].map((end) => ({ end, hash: createHash('sha256') }));

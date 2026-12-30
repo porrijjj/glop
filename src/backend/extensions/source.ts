@@ -1,5 +1,5 @@
 /** Where an extension comes from: a folder or a ZIP on this computer, a ZIP on a website, or a repo on GitHub. */
-import { createHash } from 'node:crypto';
+import { hashOf } from '#backend/rules/hash.ts';
 import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Unreadable } from '#backend/files/json.ts';
@@ -35,8 +35,6 @@ export interface Got {
 const LARGEST = 200_000_000;
 /** The names of all versions of a repo. */
 const NAMES = 20_000_000;
-
-export const hashOf = (content: Buffer) => createHash('sha256').update(content).digest('hex');
 
 export const zipFrom = (address: string, { get }: World) => get(address, LARGEST);
 

@@ -2,6 +2,7 @@
 import { existsSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import type { InstalledExtension } from '#backend/files/extension.ts';
+import { DRAWN } from '#backend/files/for-page.ts';
 import { type Look, lostOfGuides, lostOfTools, lostOfValidations, lostWith } from '#backend/files/lost.ts';
 import { list } from './installed.ts';
 
@@ -23,9 +24,9 @@ const onDisk =
   };
 
 type FileType = InstalledExtension['fileTypes'][number];
-type Drawn = InstalledExtension['views' | 'sections' | 'recordTabs' | 'propertyKinds'][number];
+export type Drawn = InstalledExtension[(typeof DRAWN)[number][0]][number];
 /** What it calls whatever draws something other than a file. */
-export type Draws = 'View' | 'Section' | 'Tab' | 'Property kind';
+export type Draws = (typeof DRAWN)[number][1];
 
 const lostOf = (look: Look, what: string, all: readonly (string | undefined)[]): string[] =>
   lostWith(look)(
@@ -44,17 +45,14 @@ export const missingOfDrawn = (folder: string, what: Draws, one: Drawn): string[
 
 /** Each in one sentence, with what names it. What its preparation makes counts once it `isReady`. */
 function allLost(look: Look, isReady: boolean, extension: InstalledExtension): string[] {
-  const { guides, prepare, forWork, fileTypes, views, sections, recordTabs, propertyKinds } = extension;
+  const { guides, prepare, forWork, fileTypes } = extension;
   const { validations = [], tools = [] } = forWork ?? {};
   return [
     ...lostOfGuides(look, guides),
     ...lostOfValidations(look, validations),
     ...lostOfTools(look, { tools, prepare }, isReady),
     ...fileTypes.flatMap((one) => lostOfType(look, one)),
-    ...views.flatMap((one) => lostOfDrawn(look, 'View', one)),
-    ...sections.flatMap((one) => lostOfDrawn(look, 'Section', one)),
-    ...recordTabs.flatMap((one) => lostOfDrawn(look, 'Tab', one)),
-    ...propertyKinds.flatMap((one) => lostOfDrawn(look, 'Property kind', one)),
+    ...DRAWN.flatMap(([all, what]) => extension[all].flatMap((one) => lostOfDrawn(look, what, one))),
   ];
 }
 

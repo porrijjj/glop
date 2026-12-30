@@ -1,4 +1,5 @@
 /** One list of records, what a card shows of them, and how the properties of all lists look. */
+import { idsOf } from '#backend/rules/lists.ts';
 import { type Slots, slotsOf } from '#backend/rules/definitions.ts';
 import { looksOf } from '#backend/rules/pills.ts';
 import type { Kind } from './item.ts';
@@ -27,8 +28,6 @@ export interface Collection {
   /** What a table calls the description, when it is a column of its own. */
   readonly column?: string;
 }
-
-const idsOf = (properties: readonly Property[]) => properties.map(({ id }) => id);
 
 /** Of those that somebody adds, a card shows what looks the same on each: a pill, a user, a date or a bar. */
 const onCards = (added: readonly Property[]) => idsOf(added.filter((one) => !one.detailsOnly && isForCards(one)));

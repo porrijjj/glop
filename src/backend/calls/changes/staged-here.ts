@@ -68,6 +68,10 @@ function withSteps(now: Now, { saved, here, type, current }: Current): StagedHer
   return { ...current, work, saved, here, type, look, others, stands: standing?.steps, problems };
 }
 
+/** Refuses to go on with its steps while something is wrong with it. */
+export const toCorrect = (own: StagedHere): Refused =>
+  notFit(own, (why) => `Correct this first in ${own.saved.text.name}: ${why}`);
+
 /** Its steps by their keys, also those without a line of their own yet. */
 export const planned = ({ type, work }: StagedHere): Map<string, Step> =>
   new Map(withMissing(type, work).steps.map((step) => [keyOf(step), step]));

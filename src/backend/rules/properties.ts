@@ -8,7 +8,7 @@ import { extensionOf, ownId } from './whole-ids.ts';
 export type { Whose };
 
 /** Nobody can add another property with one of these IDs, whatever has it. */
-const RESERVED = new Set(idsOf(definitions.properties));
+export const RESERVED = new Set(idsOf(definitions.properties));
 
 /** The year has four digits, from 0001. */
 const isDate = (text: string) => {

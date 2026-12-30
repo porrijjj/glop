@@ -60,6 +60,14 @@ export interface Brought {
   readonly guides: readonly Guide[];
 }
 
+/** What only the page has code for, each with what a sentence calls it. */
+export const DRAWN = [
+  ['views', 'View'],
+  ['sections', 'Section'],
+  ['recordTabs', 'Tab'],
+  ['propertyKinds', 'Property kind'],
+] as const;
+
 /** What Glopper itself brings to the page, besides its types of files, which come with extensions of its own. */
 export const OWN_FOR_PAGE = { views: VIEWS, sections: SECTIONS, recordTabs: RECORD_TABS };
 
@@ -112,15 +120,12 @@ export const pageProblems = (
 ];
 
 /** The same for what only shows records, and for guides. */
-export const drawnProblems = ({ views, sections, recordTabs, propertyKinds, guides }: ForPage): string[] => [
-  ...duplicates(views, 'view'),
-  ...duplicates(sections, 'section'),
-  ...duplicates(recordTabs, 'tab'),
-  ...recordTabs
-    .filter(({ id }) => sections.some((one) => one.id === id))
+export const drawnProblems = (all: ForPage): string[] => [
+  ...DRAWN.flatMap(([list, what]) => duplicates(all[list], what.toLowerCase())),
+  ...all.recordTabs
+    .filter(({ id }) => all.sections.some((one) => one.id === id))
     .map(({ id }) => `${id} is both a section and a tab. Show it as only one of them`),
-  ...duplicates(propertyKinds, 'property kind'),
-  ...duplicates(guides, 'guide'),
+  ...duplicates(all.guides, 'guide'),
 ];
 
 interface WithStages {

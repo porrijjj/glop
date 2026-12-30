@@ -1,6 +1,6 @@
 /** Saves items, and remembers which ones changed. */
 import type { Calculation } from './calculation.ts';
-import { hashOf } from './content.ts';
+import { hashOf } from '#backend/rules/hash.ts';
 import { type Database, type Fact, type Steps, unpacked } from './database.ts';
 import { FromOthers } from './from-others.ts';
 import type { Facts, Item } from './item.ts';

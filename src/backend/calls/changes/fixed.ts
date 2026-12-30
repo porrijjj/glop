@@ -7,13 +7,12 @@ import { licenseCopies } from '#backend/rules/info.ts';
 import { keyOf, planOf } from '#backend/rules/plan.ts';
 import type { ListedFile } from '#backend/rules/shapes.ts';
 import type { StepWorkflow } from '#backend/rules/step.ts';
-import { notFit } from './checked.ts';
-import { type StagedHere, planned, titleOf } from './staged-here.ts';
+import { type StagedHere, planned, titleOf, toCorrect } from './staged-here.ts';
 
 /** Its steps before a stage, which stay as they are. Each has to be done, with everything it was built on. */
 export function fixedBefore(own: StagedHere, stage: string): Map<string, StepWorkflow> {
   const { type, saved, stands, work } = own;
-  if (!stands) throw notFit(own, (why) => `Correct this first in ${saved.text.name}: ${why}`);
+  if (!stands) throw toCorrect(own);
   const stages = type.stages.map(({ id }) => id);
   const before = new Set(stages.slice(0, stages.indexOf(stage)));
   const steps = planned(own);

@@ -1,5 +1,5 @@
 /** What makes each change. */
-import type { All, Does } from '#backend/calls/does.ts';
+import type { Does } from '#backend/calls/does.ts';
 import { add } from './add.ts';
 import { ofStaged } from './staged.ts';
 import { changing } from './changing.ts';
@@ -12,9 +12,9 @@ import { ofUsers } from './users.ts';
 
 export const changes: Does<'change'> = {
   ...ofComputer,
-  add: changing<All['add']>(add),
-  set: changing<All['set']>(set),
-  move: changing<All['move']>(move),
+  add: changing(add),
+  set: changing(set),
+  move: changing(move),
   ...ofUsers,
   ...ofStaged,
   ...ofSteps,
