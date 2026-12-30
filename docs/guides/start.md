@@ -56,6 +56,7 @@ A task about anything else needs no other guide.
 - Find your work with `glopper find --assignee me`.
 - The assignee is whoever acts next. Until someone else is assigned, that is whoever added the work. Done and canceled work has no assignee.
 - Assign yourself with `glopper assign` when you start, and update the status with `glopper move NAME STATUS` (adding a short note when helpful). When someone else should act next, name them in the same command with `--assignee USER`.
+- When other work should finish first, set it with `glopper set NAME --depends-on OTHER` (repeat it for several, since it replaces the list). `glopper show` lists what a record depends on and what needs it, each with its status. Nothing stops you from starting anyway, so look there first and decide.
 - Keep a task's description about what is wanted. Do not turn it into a report. Put what you did or found in a comment.
 - Use `glopper add task` to track follow-up work, and specify who requested it.
 
