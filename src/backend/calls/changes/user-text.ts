@@ -1,5 +1,4 @@
 /** What a user says about themselves, and what an agent follows. Their name and color come from elsewhere. */
-import { recordNamed } from '#backend/cache/named.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { userWith } from '#backend/cache/setup.ts';
 import type { Before, TakesOf } from '#backend/calls/does.ts';
@@ -7,6 +6,7 @@ import type { Change } from '#backend/files/change.ts';
 import { editUser } from '#backend/files/team.ts';
 import { lacksGuide, whyNotLast, whyNotWithout } from '#backend/rules/guided.ts';
 import type { User } from '#backend/rules/team.ts';
+import { recordCalled } from './changeable.ts';
 import { refuseWithout, withoutValues } from './lines-of-values.ts';
 import { valuesWith } from './values-text.ts';
 
@@ -34,15 +34,14 @@ export function valuesOfNew(now: Before, { userType, ...itself }: New, said: Val
   const { properties } = valuesWith(now, empty, Object.entries(said), { type: 'user', itself });
   refuseWithout(known, { type: 'user', name: itself.name }, { text: { properties }, events: [] });
   if (lacksGuide({ type: userType, properties }))
-    throw new Refused(whyNotWithout(itself.name, now.setup.guides.length > 0));
+    throw new Refused(whyNotWithout(itself.name, now.setup.guides.length > 0, now.setup.whyNoGuides));
   return properties;
 }
 
 /** Gives the ID of the user, or null when `called` is something else. */
 export function setUser(now: Before, called: string, said: Omit<TakesOf<'set'>, 'name' | 'by' | 'info'>, all: Change) {
-  const { db, items, setup } = now;
-  const { id, name, type } = items.record(recordNamed(db, called));
-  const user = userWith(setup, id);
+  const { id, name, type } = recordCalled(now, called);
+  const user = userWith(now.setup, id);
   if (type !== 'user' || !user) return null;
   const { description, instructions, properties = {}, ...rest } = said;
   const isAgent = user.type === 'agent';

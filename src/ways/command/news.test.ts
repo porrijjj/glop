@@ -60,3 +60,17 @@ test('any command tells whoever asked a question of its answer until they close 
   await baker('resolve', task, second);
   expect(await elsewhere()).toBe(quiet);
 });
+
+test('somebody who is not on the team hears of answers by the name they gave', async () => {
+  const zed = runAs({ GLOPPER_BY: 'Zed' });
+  const task = idIn(await ann('add', 'task', 'Rye loaf', '--requested-by', 'Ann'));
+  const quiet = await zed('find', 'eggs');
+  const question = idIn(
+    await zed('comment', task, 'How dark?', '--options', 'Light', '--options', 'Dark', '--for', 'Ann'),
+  );
+  await ann('answer', task, question, 'Dark');
+  expect(lastLine(await zed('find', 'eggs'))).toContain('Your question on Rye loaf was answered.');
+  expect(await runAs({ GLOPPER_BY: 'Theo' })('find', 'eggs')).toBe(quiet);
+  await zed('close-question', task, question);
+  expect(await zed('find', 'eggs')).toBe(quiet);
+});

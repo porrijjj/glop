@@ -42,6 +42,6 @@ function newsOf(now: Now, asked: StoredEvent, me: string): News[] {
 /** Of the questions of whoever works as `by`, or else of the user of this computer. The oldest first. */
 export const newsFor = (here: Here, project: string, by: string | undefined): Promise<News[]> =>
   here.ask(project, (now) => {
-    const { id: me } = meIn(now, here.home, by);
+    const { id: me = by } = meIn(now, here.home, by); // what somebody asks who isn't on the team is saved with their name
     return me === undefined ? [] : openQuestions(now.db, me).flatMap((asked) => newsOf(now, asked, me));
   });

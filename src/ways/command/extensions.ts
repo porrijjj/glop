@@ -30,7 +30,7 @@ const guided = z.strictObject({
   id: some
     .optional()
     .describe(
-      'Guide ID or name, making or reviewing for work with stages, or extending to write an extension. Omit for the main guide',
+      'Project or extension guide ID or name, making or reviewing for work with stages, or extending to write an extension. Omit for the main guide',
     ),
   by: worksAs,
 });
@@ -110,7 +110,7 @@ export const extensions: Readonly<Record<string, Own>> = {
   guide: {
     call: call({
       kind: 'ask',
-      help: 'Read the Glopper guide or an extension guide. Agents start here',
+      help: 'Read the Glopper guide, or a project or extension guide. Agents start here',
       words: ['id'],
       takes: guided,
       gives: z.null(),

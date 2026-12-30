@@ -3,6 +3,8 @@ import { calculate, type Row, type Rows } from '#backend/rules/calculated.ts';
 import { ID } from '#backend/files/ids.ts';
 import { leadsBack, turns, walk } from '#backend/rules/graph.ts';
 import { type Known, nest, whyNotHeld } from '#backend/rules/nesting.ts';
+import { PROJECT_GUIDES } from '#backend/files/guide.ts';
+import { extensionOf } from '#backend/rules/whole-ids.ts';
 import type { Facts, Own } from './item.ts';
 
 export interface Told extends Own {
@@ -37,8 +39,12 @@ function originsOf(records: ReadonlyMap<string, Told>, refuse: (id: string, why:
 /** The users and records that a record holds for its properties, and what is wrong with the others. */
 function heldBy({ refers = [] }: Told, own: Known, known: ReadonlyMap<string, Known>) {
   const refused: string[] = [];
-  const facts = refers.map(({ property, called, of, others, all }) => {
+  const facts = refers.map(({ property, called, of, others, all, whyNoGuides }) => {
     const held = all.filter((named) => {
+      if (whyNoGuides !== undefined && !known.has(named) && extensionOf(named) === PROJECT_GUIDES) {
+        refused.push(`Cannot look up ${own.name}'s guides because ${whyNoGuides}`);
+        return false;
+      }
       if (others && !known.has(named) && !ID.test(named)) return true; // the name of somebody else
       const why = whyNotHeld(own, named, known.get(named), { called, of });
       if (why !== undefined) refused.push(why);
@@ -46,7 +52,7 @@ function heldBy({ refers = [] }: Told, own: Known, known: ReadonlyMap<string, Kn
     });
     return [property, held] as const;
   });
-  return { facts: Object.fromEntries(facts.filter(([, held]) => held.length > 0)), refused };
+  return { facts: Object.fromEntries(facts.filter(([, held]) => held.length > 0)), refused: [...new Set(refused)] };
 }
 
 /** Of the records that are wanted. The others have to be all that these name. `worksOf` is asked about users. */

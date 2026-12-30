@@ -5,7 +5,7 @@ import { Refused } from '#backend/cache/refused.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
 import { goesThroughStages, type SavedStaged, type SavedRecord } from '#backend/files/read.ts';
 import { aRecord } from '#backend/rules/type-names.ts';
-import { isWork, stagedTypes } from '#backend/rules/work.ts';
+import { isWork, stagedTypes, workTypes } from '#backend/rules/work.ts';
 import { savedRecord } from '#backend/calls/shown/saved.ts';
 import { BROUGHT } from '#backend/rules/definitions.ts';
 import { extensionFor } from './checked.ts';
@@ -23,13 +23,19 @@ function savedIn(now: Now, record: StoredRecord): Named {
   throw new Refused(whyUnread(record));
 }
 
+/** What any of these changes can be about. A guide or a tool never hides the work that somebody means. */
+const CHANGED = [...workTypes, BROUGHT, 'user'];
+const whyNotFor = (name: string, type: string | null): string =>
+  `${name} is ${type === null ? 'something else' : aRecord(type)}; this command only applies to epics, tasks, assets, and other work`;
+
+/** The work or the user that somebody changes. */
+export const recordCalled = (now: Now, name: string): StoredRecord =>
+  now.items.record(recordNamed(now.db, name, CHANGED, whyNotFor));
+
 /** Any work. Nothing else has files of its own that these calls change. `isFor` says which types this one is for. */
 export function changeable(now: Now, name: string, isFor = isWork): Named {
-  const record = now.items.record(recordNamed(now.db, name));
-  if (record.type !== undefined && !isFor(record.type))
-    throw new Refused(
-      `${record.name} is ${aRecord(record.type)}; this command only applies to epics, tasks, assets, and other work`,
-    );
+  const record = recordCalled(now, name);
+  if (record.type !== undefined && !isFor(record.type)) throw new Refused(whyNotFor(record.name, record.type));
   return savedIn(now, record);
 }
 
