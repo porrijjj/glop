@@ -212,7 +212,11 @@ test('an agent starts with its instructions, and nobody else reads anything of i
         INSTALLED,
       )
     ).text;
-  await as('Ann', 'add', 'user', 'Baker', '--user-type', 'agent', '--description', 'Bakes.', '--manager', 'Ann');
+  const baker = ['add', 'user', 'Baker', '--user-type', 'agent', '--guides', 'Bake cakes', '--description', 'Bakes.'];
+  const [id = ''] = (await as('Ann', ...baker, '--manager', 'Ann')).split(' ');
+  // As if from before every agent needed a guide
+  const file = join(root, `glopper/team/baker-${id}.json`);
+  writeFileSync(file, readFileSync(file, 'utf8').replace(/"guides": \[[^\]]*\]/u, '"guides": null'));
   expect(await as('Baker', 'guide')).toMatch(/^You are Baker, .*team\.\n\nBakes\.\n\n---\n\nStart here\.$/u);
   await as('Ann', 'set', 'Baker', '--instructions', 'Ask **Theo** before you bake.');
   expect(await as('baker', 'guide')).toMatch(

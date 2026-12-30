@@ -10,7 +10,12 @@ const EGGS = 'Buy eggs lantern-0';
 let its: ReturnType<typeof bakery> & { readonly bo: string };
 beforeEach(async () => {
   const all = bakery();
-  const { row } = await all.asking.add({ type: 'user', name: 'Bo', userType: 'agent' });
+  const { row } = await all.asking.add({
+    type: 'user',
+    name: 'Bo',
+    userType: 'agent',
+    properties: { guides: 'Bake cakes' },
+  });
   its = { ...all, bo: row.id };
 });
 afterEach(() => {
@@ -48,7 +53,7 @@ test('nothing new can name an archived user until somebody restores them', async
     () => asking.assign({ name: LANTERN, stage: 'pack', user: bo }),
     () => asking.comment({ name: EGGS, text: 'Six', by: 'bo' }),
     () => asking.comment({ name: EGGS, text: 'Six?', options: ['Yes', 'No'], for: ['Bo'], by: 'Ann' }),
-    () => asking.add({ type: 'user', name: 'Bo', userType: 'agent' }),
+    () => asking.add({ type: 'user', name: 'Bo', userType: 'agent', properties: { guides: 'Bake cakes' } }),
     () => asking.add({ type: 'user', name: 'Bo', userType: 'agent', id: bo }),
   ];
   for (const one of all) await expect(one()).rejects.toThrow(`Bo is archived. Run glopper restore-user ${bo} first`);
@@ -71,7 +76,12 @@ test('a question waits for nobody who is archived', async () => {
 
 test('whoever an archived user managed goes to their manager', async () => {
   const { asking, root, here, bo } = its;
-  const { row } = await asking.add({ type: 'user', name: 'Cleo', userType: 'agent' });
+  const { row } = await asking.add({
+    type: 'user',
+    name: 'Cleo',
+    userType: 'agent',
+    properties: { guides: 'Bake cakes' },
+  });
   fill(root, (all) => {
     all.edit(formats.user, places.newUser('Bo', bo), (now) => ({ ...now, properties: { manager: ANN } }));
     all.edit(formats.user, places.newUser('Cleo', row.id), (now) => ({ ...now, properties: { manager: bo } }));

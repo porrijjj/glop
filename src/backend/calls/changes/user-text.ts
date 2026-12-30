@@ -5,6 +5,8 @@ import { userWith } from '#backend/cache/setup.ts';
 import type { Before, TakesOf } from '#backend/calls/does.ts';
 import type { Change } from '#backend/files/change.ts';
 import { editUser } from '#backend/files/team.ts';
+import { lacksGuide, whyNotLast, whyNotWithout } from '#backend/rules/guided.ts';
+import type { User } from '#backend/rules/team.ts';
 import { refuseWithout, withoutValues } from './lines-of-values.ts';
 import { valuesWith } from './values-text.ts';
 
@@ -19,12 +21,20 @@ export function refuseOfUser({ userType, instructions }: Pick<TakesOf<'add'>, 'u
   if (instructions !== undefined) throw new Refused(NO_INSTRUCTIONS);
 }
 
+interface New {
+  readonly id: string;
+  readonly name: string;
+  readonly userType: User['type'];
+}
+
 /** What a new user has for each property. */
-export function valuesOfNew(now: Before, itself: { readonly id: string; readonly name: string }, said: Values) {
+export function valuesOfNew(now: Before, { userType, ...itself }: New, said: Values) {
   const { properties: known } = now.setup;
   const empty = { text: { properties: withoutValues(known, { type: 'user' }) }, events: [] };
   const { properties } = valuesWith(now, empty, Object.entries(said), { type: 'user', itself });
   refuseWithout(known, { type: 'user', name: itself.name }, { text: { properties }, events: [] });
+  if (lacksGuide({ type: userType, properties }))
+    throw new Refused(whyNotWithout(itself.name, now.setup.guides.length > 0));
   return properties;
 }
 
@@ -44,6 +54,8 @@ export function setUser(now: Before, called: string, said: Omit<TakesOf<'set'>, 
   editUser(all, id, ({ instructions: before, ...text }) => {
     const after = instructions === undefined ? before : instructions;
     const values = valuesWith(now, { text, events: [] }, Object.entries(properties), { type, itself: { id, name } });
+    if (!lacksGuide(user) && lacksGuide({ ...user, properties: values.properties }))
+      throw new Refused(whyNotLast(name));
     return {
       ...text,
       ...(description !== undefined && { about: description }),

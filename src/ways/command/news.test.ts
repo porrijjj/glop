@@ -28,7 +28,7 @@ const lastLine = (text: string) => text.split('\n').at(-1);
 const idIn = (text: string) => String(text.split(' ')[0]);
 
 test('any command tells whoever asked a question of its answer until they close it, and of a reply until they reply', async () => {
-  await ann('add', 'user', 'Baker', '--user-type', 'agent');
+  await ann('add', 'user', 'Baker', '--user-type', 'agent', '--guides', 'Bake cakes');
   const task = idIn(await ann('add', 'task', 'Slice loaf', '--requested-by', 'Ann'));
   const ask = async (text: string) =>
     idIn(await baker('comment', task, text, '--options', 'Thick', '--options', 'Thin', '--for', 'Ann'));

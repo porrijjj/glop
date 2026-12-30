@@ -3,6 +3,7 @@ import type { Item } from '#backend/cache/item.ts';
 import { sortKey } from '#backend/cache/order.ts';
 import type { Setup } from '#backend/cache/setup.ts';
 import { valuesOf } from '#backend/files/values.ts';
+import { guideProblem } from '#backend/rules/guided.ts';
 import { pictureOf } from './picture.ts';
 import { addedFacts, addedWords, parentsOf, refersOf } from './property-facts.ts';
 import { valuesProblems } from './property-problems.ts';
@@ -24,7 +25,10 @@ function userItem(user: User, setup: Setup): Item {
   const { id, name, about, instructions, properties = {} } = user;
   const values = valuesOf({ text: { properties }, events: [] });
   const refers = refersOf(values, USER, setup);
-  const problems = valuesProblems({ text: { properties }, events: [] }, USER, setup.properties);
+  const problems = [
+    ...guideProblem(user),
+    ...valuesProblems({ text: { properties }, events: [] }, USER, setup.properties),
+  ];
   return Object.assign(itemOf(id, name, about, instructions, ...addedWords(values, USER, setup)), {
     kind: 'team' as const,
     type: 'user',

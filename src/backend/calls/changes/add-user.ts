@@ -24,7 +24,7 @@ export function addUser(now: Before, takes: Takes, all: Change): string {
   const other = namesake(setup.team, { id, name });
   if (other) throw new Refused(`${other.name} is already on the team in ${setup.name}. Choose a different name`);
   refuseGone(now, name);
-  const properties = valuesOfNew(now, { id, name }, said);
+  const properties = valuesOfNew(now, { id, name, userType }, said);
   addFile(all, id, {
     name,
     type: userType,
