@@ -190,8 +190,9 @@ export class Texts implements Files {
   isNews = (): boolean => [...this.changed].some((place) => !this.#failed.has(place));
 
   /** Remembers which files there were, also those that nobody read. */
-  save(): void {
+  *save(): Steps<void> {
     for (const place of this.changed) {
+      yield;
       const mark = this.places.get(place);
       if (!mark) this.#db.run('delete from texts where place = ?', place);
       else if (!this.#read.has(place) && !this.#failed.has(place))

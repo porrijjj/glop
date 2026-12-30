@@ -139,3 +139,72 @@ test('a change waits for the look that goes on after something was lost, and nee
   expect(known).toContain('Rye');
   await look;
 });
+
+test('a command waits until a Glopper that lost something has looked at everything, and never looks beside it', async () => {
+  const { root, here } = opened((folder) =>
+    program(
+      folder,
+      `import { parentPort } from 'node:worker_threads';
+      const say = parentPort.postMessage.bind(parentPort);
+      let hasLost = false;
+      parentPort.postMessage = (said) => {
+        if ('looked' in said && !hasLost) say({ heard: new Map(), isLost: true });
+        hasLost ||= 'looked' in said;
+        say(said);
+      };
+      await import(${JSON.stringify(`file:///${THREAD.replaceAll('\\', '/')}`)});`,
+    ),
+  );
+  await here.look('bakery');
+  fill(root, add('Rye'));
+  const command = new Here([{ id: 'bakery', folder: root }], INSTALLED, root, {
+    thread: program(`${root}/.glopper`, 'process.exit(1);'), // so its own look would fail
+    asksOther: here.known,
+  });
+  onTestFinished(() => {
+    command.close();
+  });
+  expect(await command.ask('bakery', names)).toContain('Rye');
+});
+
+/** Its thread doesn't hear of the first sign that somebody leaves, and can't look at everything twice. */
+const missing = (then: string) =>
+  opened((folder) =>
+    program(
+      folder,
+      `import fs from 'node:fs';
+      import { syncBuiltinESMExports } from 'node:module';
+      import { parentPort } from 'node:worker_threads';
+      const [watch, say] = [fs.watch, parentPort.postMessage.bind(parentPort)];
+      let [end, hasLooked] = [undefined, false];
+      fs.watch = (root, how, hear) => watch(root, how, (what, name) => {
+        if (!name?.includes('sign-') || performance.now() > end) return hear(what, name);
+        end ??= performance.now() + 300; // the next sign comes later than that
+        ${then}
+      });
+      syncBuiltinESMExports();
+      parentPort.postMessage = (said) => {
+        const failed = { kind: 'other', message: 'Looked twice', typed: '', isFinal: false };
+        say('looked' in said && hasLooked ? { n: said.n, failed } : said);
+        hasLooked ||= 'looked' in said;
+      };
+      await import(${JSON.stringify(`file:///${THREAD.replaceAll('\\', '/')}`)});`,
+    ),
+  );
+
+test.runIf(process.platform === 'win32')(
+  'a sign that is only late never leads to a look at everything, and what was lost always does',
+  async () => {
+    const [late, lost] = [missing(''), missing('hear(what, null);')];
+    const change = async ({ root, here }: typeof late) => {
+      await here.look('bakery');
+      fill(root, add('Rye'));
+      return here.change('bakery', (now) => {
+        const known = names(now);
+        return () => known;
+      });
+    };
+    expect(await change(late)).toContain('Rye');
+    await expect(change(lost)).rejects.toThrow('Looked twice');
+  },
+);

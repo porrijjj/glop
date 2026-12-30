@@ -48,6 +48,6 @@ export function keepWrong(db: Database, used: ReadonlySet<FileType>): void {
   if (JSON.stringify(now) === JSON.stringify(wrongTypes(db))) return;
   db.change(() => {
     setNote(db, 'wrong-types', JSON.stringify(now));
-    newVersion(db, new Set());
+    newVersion(db);
   });
 }

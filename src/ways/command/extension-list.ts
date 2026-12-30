@@ -23,7 +23,7 @@ type Missing = Awaited<ReturnType<typeof extensionsFor>>['missing'];
 /** What the project is missing. One that nobody can read hides nothing else. */
 async function missingFrom({ around, finds, terminal }: Typed): Promise<{ missing: Missing; lost: string[] }> {
   if (around === undefined) return { missing: [], lost: [] };
-  const here = hereFor(around, finds, terminal.home);
+  const here = hereFor(around, finds, terminal);
   try {
     return { missing: (await extensionsFor(here, around)).missing, lost: [] };
   } catch (error) {

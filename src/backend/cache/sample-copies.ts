@@ -1,9 +1,9 @@
 /** Many tasks in the cache of a project that no file has, for tests and for work on the page. Writing that many files takes minutes. */
 import { join } from 'node:path';
 import { folderFor } from '#backend/files/lock.ts';
-import { Database } from './database.ts';
+import { atOnce, Database } from './database.ts';
 import { Keep } from './keep.ts';
-import { newVersion } from './notes.ts';
+import { newVersionOf } from './notes.ts';
 import { sortKey } from './order.ts';
 
 export interface Copy {
@@ -19,7 +19,7 @@ function changing(root: string, work: (db: Database, keep: Keep) => void): void 
     db.change(() => {
       const keep = new Keep(db, []);
       work(db, keep);
-      newVersion(db, keep.changed);
+      atOnce(newVersionOf(db, keep.changed));
     });
   } finally {
     db.close();

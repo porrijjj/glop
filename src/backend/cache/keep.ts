@@ -1,9 +1,10 @@
 /** Saves items, and remembers which ones changed. */
 import type { Calculation } from './calculation.ts';
 import { hashOf } from './content.ts';
-import { type Database, type Fact, unpacked } from './database.ts';
+import { type Database, type Fact, type Steps, unpacked } from './database.ts';
 import { FromOthers } from './from-others.ts';
 import type { Facts, Item } from './item.ts';
+import { portionsOf } from './portions.ts';
 import { Relations } from './relations.ts';
 import { type Worked, workedOut } from './worked-out.ts';
 
@@ -80,10 +81,16 @@ export class Keep {
   }
 
   /** Works out again what only several records together can say, and saves it where it isn't what it was. */
-  workOut(): void {
-    for (const { records, wanted } of this.#relations.touched())
-      for (const [id, now] of workedOut(records, wanted, this.#relations.worksOf)) this.#save(id, now);
-    for (const item of this.#fromOthers.finish()) this.changed.add(item);
+  *workOut(): Steps<void> {
+    for (const portion of portionsOf(yield* this.#relations.touched())) {
+      const { records, wanted } = this.#relations.withAll(portion);
+      yield;
+      for (const [id, now] of workedOut(records, wanted, this.#relations.worksOf)) {
+        this.#save(id, now);
+        yield;
+      }
+    }
+    for (const item of yield* this.#fromOthers.finish()) this.changed.add(item);
   }
 
   #save(id: string, now: Worked): void {

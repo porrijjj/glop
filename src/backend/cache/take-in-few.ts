@@ -21,5 +21,5 @@ export function* takingFew(around: Around, found: Differences, names: Names): St
   const outlined = outline(texts);
   if (note(db, 'shared') !== shared || outlined.problems.length > 0) return undefined;
   yield* records.takeSome(outlined, shared);
-  return saved(db, records, { texts, media }, false);
+  return yield* saved(db, records, { texts, media }, false);
 }

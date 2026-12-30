@@ -2,7 +2,7 @@
 import { WAYS } from '#backend/rules/calculated.ts';
 import { heldSays, lookOf, type Says, type Value } from '#backend/rules/calculation.ts';
 import { asksOf, type Calculation, nameIn } from './calculation.ts';
-import { type Database, unpacked } from './database.ts';
+import { type Database, type Steps, unpacked } from './database.ts';
 import { type InsideOut, insideOut } from './inside-out.ts';
 import type { Own } from './item.ts';
 import { addressesOf } from './link-names.ts';
@@ -39,7 +39,8 @@ export class Looking {
     return new Map(rows.map(([item, id, type]) => [item, { id, type }]));
   }
 
-  insideOut = (all: readonly Calculation[], items: Iterable<number>): InsideOut => insideOut(this.#db, all, items);
+  insideOut = (all: readonly Calculation[], items: Iterable<number>): Steps<InsideOut> =>
+    insideOut(this.#db, all, items);
 
   /** What some items say for a property. */
   valuesOf(property: string, items: Iterable<number>): Map<number, Value[]> {

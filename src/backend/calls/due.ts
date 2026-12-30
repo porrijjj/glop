@@ -78,6 +78,11 @@ export class Due {
     return heard;
   }
 
+  /** Whether the system says what changes. */
+  get isHearing(): boolean {
+    return this.#messages?.isOver === false;
+  }
+
   /** Whether more can have changed than what the system named. Only a look at everything can tell then. */
   get isUnsure(): boolean {
     if (!this.#messages || this.#messages.isOver || this.#messages.heap.isLost) return true;

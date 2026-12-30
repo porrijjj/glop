@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Category } from '#backend/rules/category.ts';
-import { Database } from './database.ts';
+import { atOnce, Database } from './database.ts';
 import type { Item, Own } from './item.ts';
 import { Keep } from './keep.ts';
 import { SETUP } from './sample-extension.ts';
@@ -50,7 +50,7 @@ test('a step counts for whoever works on it, an asset once, and nothing that is 
   const db = new Database();
   const keep = new Keep(db, SETUP.calculations);
   for (const one of ITEMS) keep.put(one);
-  keep.workOut();
+  atOnce(keep.workOut());
   const said = db.all<[string, string, string | number]>(
     `select id, property, value from facts join items using (n)
       where property in ('open-work', 'progress', 'comments', 'user-status', 'works') order by id, property, place`,
@@ -90,7 +90,7 @@ test('an epic counts how far the work in it is, also when only a step of that mo
   const progressWith = (...items: Item[]) => {
     const keep = new Keep(db, SETUP.calculations);
     for (const one of items) keep.put(one);
-    keep.workOut();
+    atOnce(keep.workOut());
     return db.all("select value from facts join items using (n) where id = 'party' and property = 'progress'").flat();
   };
   const lantern = work('lantern', 'asset', 'done', { epic: ['party'] }, { steps: [{ workflowProgress: 'waiting' }] });

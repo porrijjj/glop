@@ -9,7 +9,7 @@ import type { Found } from '#backend/rules/disk.ts';
 import { isAddress } from '#backend/rules/files.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
 import { Contents } from './contents.ts';
-import { type Database, unpacked } from './database.ts';
+import { type Database, type Steps, unpacked } from './database.ts';
 import type { Installed } from './from.ts';
 
 /** A file as it was last seen. It has no mark when it isn't there, and nothing found while nobody asked what is in it. */
@@ -147,10 +147,13 @@ export class Media {
   }
 
   /** Says whether any of them is another file now. Of `dropped`, which a record listed before, it forgets those that none does now. */
-  save(dropped: Iterable<string>): boolean {
+  *save(dropped: Iterable<string>): Steps<boolean> {
     const db = this.#db;
-    const others = Array.from(this.#now).filter(([place, seen]) => !isDeepStrictEqual(seen, this.#before(place)));
-    for (const [place, seen] of others)
+    let isOther = false;
+    for (const [place, seen] of this.#now) {
+      yield;
+      if (isDeepStrictEqual(seen, this.#before(place))) continue;
+      isOther = true;
       db.run(
         'insert or replace into media values (?, ?, ?, ?)',
         place,
@@ -158,8 +161,9 @@ export class Media {
         seen.mark?.changed ?? null,
         seen.found ? JSON.stringify(seen.found) : null,
       );
+    }
     for (const place of new Set(dropped))
       db.run('delete from media where place = ? and not exists (select 1 from listed where place = ?)', place, place);
-    return others.length > 0;
+    return isOther;
   }
 }
