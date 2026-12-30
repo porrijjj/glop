@@ -1,7 +1,7 @@
 /** What an extension says of each guide it brings, in the `guides` of its `extension.json`, and a project in its `guides.json`. */
 import { z } from 'zod';
 import { duplicates } from '#backend/rules/lists.ts';
-import { ofProject, wholeId } from '#backend/rules/whole-ids.ts';
+import { ofProject, PROJECT, wholeId } from '#backend/rules/whole-ids.ts';
 import type { Entry } from './entries.ts';
 import { placeOfExtension } from './folders.ts';
 import { path, text, word } from './pieces.ts';
@@ -46,6 +46,10 @@ export const guidesOf = ({ id, guides }: Brings): Guide[] => {
   const only = guides.filter(({ id: own }, at) => guides.findIndex((one) => one.id === own) === at);
   return only.map((one) => Object.assign({}, one, { id: wholeId(id, one.id), extension: id, folder }));
 };
+
+/** The ID of the extension that one comes from, or that of the project. */
+export const broughtBy = ({ extension }: Pick<Guide, 'extension'>): string =>
+  extension === PROJECT_GUIDES ? PROJECT : extension;
 
 /** What is wrong with the IDs of those that a project brings, one sentence each. */
 export const guideProblems = (guides: readonly Said[]): string[] => [

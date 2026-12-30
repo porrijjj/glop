@@ -2,10 +2,11 @@
 import type { Drawing } from '#backend/files/drawn.ts';
 import { entriesFor, placed } from '#backend/files/entries.ts';
 import type { Guides } from '#backend/files/formats.ts';
-import { guidesOf, PROJECT_GUIDES } from '#backend/files/guide.ts';
+import { broughtBy, guidesOf, PROJECT_GUIDES } from '#backend/files/guide.ts';
 import type { PropertyKind } from '#backend/files/property.ts';
 import type { Section } from '#backend/files/section.ts';
 import type { View } from '#backend/files/view.ts';
+import type { Named } from '#backend/rules/lists.ts';
 import type { Installed } from './from.ts';
 
 /** All of that but the types of files, which only count once somebody measures files. */
@@ -52,3 +53,7 @@ export function forPageOf(installed: InstalledHere, uses: ReadonlySet<string>, g
     ],
   };
 }
+
+/** Who brings these guides, each once. */
+export const guidingIn = (guides: InstalledHere['guides'], { extensions }: InstalledHere): Named[] =>
+  [...new Set(guides.map(broughtBy))].map((id) => ({ id, name: extensions.find((one) => one.id === id)?.name ?? id }));

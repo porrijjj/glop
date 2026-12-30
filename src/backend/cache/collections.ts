@@ -1,45 +1,17 @@
 /** The lists of records a project has, each with its properties. A tab shows the records of one of them. */
-import { type Slots, slotsOf, subtypes } from '#backend/rules/definitions.ts';
-import { looksOf } from '#backend/rules/pills.ts';
+import { slotsOf, subtypes } from '#backend/rules/definitions.ts';
 import type { Extension } from '#backend/rules/shapes.ts';
 import { OF_ASSETS } from '#backend/rules/statuses.ts';
 import { isWork, movedTypes, stagedTypes, workTypes } from '#backend/rules/work.ts';
 import { type Kind, WORK } from './item.ts';
-import { appliesTo, askedBy, finerOf, forStagedOf, hasFiner, stageOf, typeOf, typesOf } from './of-extensions.ts';
+import { type Collection, NAME, type Naming, slotsFor, withLooks } from './collection.ts';
+import { guidesOf, helpOf } from './help-lists.ts';
+import { finerOf, forStagedOf, hasFiner, stageOf, typeOf, typesOf } from './of-extensions.ts';
 import { addedTo, type Declared, grown, ofStatuses, ofTypes, own, statusOf } from './of-types.ts';
-import { countedLast, Ids, isForCards, isStatus, type Property, together } from './properties.ts';
+import { countedLast, Ids, type Property, together } from './properties.ts';
 
-/** What records are in order of, and what happened to them. */
-const NAME = own('name');
+/** What happened to records is in order of this. */
 const WHEN = own('when');
-
-export interface Collection {
-  readonly name: string;
-  readonly kinds: readonly Kind[];
-  /** The types its records can have. */
-  readonly types: readonly string[];
-  /** They are what happened to records, and no records themselves. */
-  readonly happened?: true;
-  /** The type whose words stand for all of them together, when there is one. */
-  readonly called?: string;
-  readonly properties: readonly Property[];
-  /** What its items are in order of by themselves: their names, or when they happened. */
-  readonly order: Property;
-  /** What a card shows of each type, with what somebody adds among its facts. */
-  readonly slots: Readonly<Record<string, Slots>>;
-  /** Those that only a table shows too. */
-  readonly inTable?: readonly string[];
-  /** What a table calls the description, when it is a column of its own. */
-  readonly column?: string;
-}
-
-const idsOf = (properties: readonly Property[]) => properties.map(({ id }) => id);
-
-/** Of those that somebody adds, a card shows what looks the same on each: a pill, a user, a date or a bar. */
-const onCards = (added: readonly Property[]) => idsOf(added.filter((one) => !one.detailsOnly && isForCards(one)));
-
-/** Gives the choices of a property the IDs they have in the project. */
-type Naming = (one: Property) => Property;
 
 /** What says which kind of its type a record is comes from the lists of those records, whose extensions have them. */
 const noSubtypes = Object.fromEntries(Array.from(subtypes, (id) => [id, []]));
@@ -53,21 +25,6 @@ const activityOf = (declared: Declared): Collection => ({
   order: WHEN,
   slots: {},
 });
-
-interface More {
-  readonly added?: readonly Property[];
-  readonly instead?: Readonly<Record<string, readonly Property[]>>;
-}
-
-/** What each of these types says, with everything that stands in the place of one of its own. */
-const slotsFor = (types: readonly string[], { added = [], instead = {} }: More): Collection['slots'] =>
-  Object.fromEntries(
-    types.map((type) => {
-      const slots = slotsOf(type);
-      const facts = (slots.facts ?? []).flatMap((id) => (instead[id] ? idsOf(instead[id]) : id));
-      return [type, { ...slots, facts: [...facts, ...onCards(added)] }];
-    }),
-  );
 
 interface Staged extends Pick<Collection, 'name' | 'kinds' | 'types'> {
   /** What says which of the types each is. */
@@ -138,36 +95,6 @@ function broughtBy(extension: Extension, all: Declared, named: Naming, status: P
   ];
 }
 
-/** What an extension has to work with. */
-function helpOf(extension: Extension, declared: Declared, named: Naming): Collection[] {
-  const subtype = appliesTo(extension, declared);
-  const instead = {
-    ...askedBy(extension, declared),
-    [subtype.id]: [subtype],
-    stage: [named(stageOf(extension, extension.types))],
-  };
-  return [
-    {
-      name: 'validations',
-      kinds: ['validations'],
-      types: ['validation'],
-      properties: ofTypes(['validation'], { order: NAME, instead }),
-      order: NAME,
-      slots: slotsFor(['validation'], { instead }),
-      column: 'Proves',
-    },
-    {
-      name: 'tools',
-      kinds: ['tools'],
-      types: ['tool'],
-      properties: ofTypes(['tool'], { order: NAME, instead }),
-      order: NAME,
-      slots: slotsFor(['tool'], { instead }),
-      column: 'Use',
-    },
-  ];
-}
-
 const factsIn = (all: readonly Collection[], type?: string) => [
   ...new Set(
     all
@@ -234,26 +161,6 @@ function teamOf(declared: Declared): Collection {
   };
 }
 
-const guides: Collection = {
-  name: 'guides',
-  kinds: ['guides'],
-  types: ['guide'],
-  properties: ofTypes(['guide'], { order: NAME }),
-  order: NAME,
-  slots: slotsFor(['guide'], {}),
-  column: 'When to read',
-};
-
-/** Each choice of these is a label from a fixed list. A status is not, and neither is a name. */
-const isPills = (one: Property) => one.kind === 'choice' && !isStatus(one) && one.names !== true;
-
-/** The same properties, those shown as pills with a color and an icon. */
-function withLooks(properties: readonly Property[], collections: readonly Collection[]): Property[] {
-  const cards = collections.map((one) => idsOf(one.properties.filter(isPills)));
-  const looks = looksOf(properties.filter(isPills), cards);
-  return properties.map((property) => ({ ...property, ...looks.get(property.id) }));
-}
-
 /** Every collection of a project, by its name. */
 export interface Collections {
   readonly all: ReadonlyMap<string, Collection>;
@@ -288,7 +195,7 @@ export function collectionsOf(declared: Declared): Collections {
     ...every(assets),
     ...every(ofKind('validations')),
     ...every(ofKind('tools')),
-    guides,
+    guidesOf(declared),
     { ...activity, properties: together([...types, activity.properties]) },
   ];
   return {

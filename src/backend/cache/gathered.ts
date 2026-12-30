@@ -1,7 +1,7 @@
 /** All that a tab gathers, before anybody searches or filters, and what one can filter, group and sort it by. */
 import { meant, subtypesIn } from '#backend/rules/filters.ts';
 import { Asks } from './asks.ts';
-import type { Collection } from './collections.ts';
+import type { Collection } from './collection.ts';
 import { ID } from '#backend/files/ids.ts';
 import type { Columns } from './columns.ts';
 import type { Fact } from './database.ts';

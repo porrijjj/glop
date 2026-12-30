@@ -1,8 +1,8 @@
 /** What differs with each extension: its types, its stages, and what only its records can have. */
 import { askedIn } from '#backend/rules/asked.ts';
-import { idsOf } from '#backend/rules/lists.ts';
+import { idsOf, type Named } from '#backend/rules/lists.ts';
 import type { Extension, RecordProperty } from '#backend/rules/shapes.ts';
-import { extensionOf, isWhole, wholeId, wholeIn } from '#backend/rules/whole-ids.ts';
+import { extensionOf, isWhole, PROJECT, wholeId, wholeIn } from '#backend/rules/whole-ids.ts';
 import { withStages } from '#backend/rules/staged-type.ts';
 import { stagedTypes } from '#backend/rules/work.ts';
 import type { Added } from './added.ts';
@@ -54,6 +54,12 @@ export const appliesTo = (extension: Extension, declared: Declared): Property =>
     withStages(extension.types).filter(({ id }) => !isWhole(id)),
     declared,
   ),
+});
+
+/** Who brings a validation, a tool or a guide. */
+export const comesFrom = (all: readonly Named[]): Property => ({
+  ...own('comes-from'),
+  choices: all.map(({ id, name }) => ({ id, name: id === PROJECT ? 'This project' : name })),
 });
 
 export const stageOf = ({ stages }: Extension, types: Extension['types']): Property => ({

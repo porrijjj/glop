@@ -17,6 +17,8 @@ export interface Declared {
   readonly extensions: readonly Extension[];
   /** What the project brings itself to work with, if anything. */
   readonly own?: readonly Extension[];
+  /** Who brings the guides that it has. */
+  readonly guiding?: readonly Named[];
 }
 
 /** The first of Glopper's own that stands behind all that somebody adds. */

@@ -3,7 +3,7 @@ import { hasRecords, type RecordView, type View } from '#backend/files/view.ts';
 import { canDo } from '#backend/rules/definitions.ts';
 import { idsOf, toUse } from '#backend/rules/lists.ts';
 import { extensionOf, isWhole } from '#backend/rules/whole-ids.ts';
-import type { Collection } from './collections.ts';
+import type { Collection } from './collection.ts';
 import { lacking } from './for-page.ts';
 import { type Tab, typesLeft } from './tabs.ts';
 
