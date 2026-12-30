@@ -9,6 +9,8 @@ import type { StagedType, StagedWork, Step } from './shapes.ts';
 
 /** Files that work listed at some time, by their paths in its folder. */
 export interface Had {
+  /** The ID of that work. */
+  readonly id: string;
   readonly folder: string;
   readonly paths: readonly string[];
 }
@@ -99,7 +101,7 @@ export function withDoneBelow(work: StagedWork, { earlier = {} }: Partial<GivenF
   return { ...work, forked_from: { ...on, origin: { ...on.origin, id }, step, says } };
 }
 
-/** The files of others that a fork can name, the nearest first. One of its own with the same path comes before them. */
+/** The files of others that a fork can name, the nearest work first. */
 export const hadBelow = ({ forked_from: on }: Fork): readonly Had[] => on?.says?.step?.had ?? [];
 
 /** Why nobody can say where the steps of a fork stand. */

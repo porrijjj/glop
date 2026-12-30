@@ -54,7 +54,7 @@ export function withBelow(
   };
 }
 
-type Of = Pick<SavedStaged, 'events' | 'folder'>;
+type Of = Pick<SavedStaged, 'id' | 'events' | 'folder'>;
 
 interface Stands extends Pick<ExtensionHere, 'extension' | 'types'> {
   readonly work: StagedWork;
@@ -62,7 +62,7 @@ interface Stands extends Pick<ExtensionHere, 'extension' | 'types'> {
 }
 
 /** What was listed at any time for a stage or one before it, by the stage. */
-function hadBy({ events, folder = '' }: Of, stages: readonly { readonly id: string }[]): Map<string, Had> {
+function hadBy({ id: work, events, folder = '' }: Of, stages: readonly { readonly id: string }[]): Map<string, Had> {
   const named = Map.groupBy(
     events.flatMap((event) => ('step' in event ? { stage: event.step.split('.').at(-1), files: filesIn(event) } : [])),
     ({ stage }) => stage,
@@ -70,7 +70,7 @@ function hadBy({ events, folder = '' }: Of, stages: readonly { readonly id: stri
   const paths = new Set<string>();
   const all = stages.map(({ id }) => {
     for (const { files } of named.get(id) ?? []) for (const { path } of withoutLinks(files)) paths.add(path);
-    return [id, { folder, paths: [...paths] }] as const;
+    return [id, { id: work, folder, paths: [...paths] }] as const;
   });
   return new Map(all);
 }

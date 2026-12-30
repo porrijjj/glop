@@ -1,7 +1,7 @@
 /** The files with which somebody shows what they saw. */
 import { Refused } from '#backend/cache/refused.ts';
 import type { Change } from '#backend/files/change.ts';
-import { pathBelow } from '#backend/files/from-below.ts';
+import { fileBelow, ownListed } from '#backend/files/from-below.ts';
 import { evidenceWith, pathIn } from '#backend/files/staged-files.ts';
 import { listedBy } from '#backend/rules/files.ts';
 import type { StepHere } from './step-called.ts';
@@ -24,7 +24,8 @@ export function shownBy(own: StepHere, { evidence = [], against }: Shows, all: C
   const rows = [...new Map(Array.from(named.values(), (row) => [row.path, row])).values()];
   if (against === undefined) return rows;
   if (rows.length === 0) throw new Refused('Specify an evidence file to compare against a reference');
-  const below = named.has(against) ? undefined : pathBelow(saved, own.work, against, all.root);
+  const isOwn = named.has(against) || ownListed(own, against) !== undefined;
+  const below = isOwn ? undefined : fileBelow(own, against);
   const other = named.get(against)?.path ?? below ?? pathIn(saved, against, all.root);
   if (below === undefined && rows.every(({ path }) => path !== other) && !isListed(own, other))
     throw new Refused(`${against} is not a file of ${saved.text.name}. Attach it first, or add it as evidence`);

@@ -5,7 +5,7 @@ import type { Now } from '#backend/cache/now.ts';
 import { type ExtensionHere, userWith } from '#backend/cache/setup.ts';
 import { type StoredRecord } from '#backend/cache/stored.ts';
 import { currentStaged } from '#backend/files/current.ts';
-import { hadBelow, typeFrom } from '#backend/rules/fork.ts';
+import { typeFrom } from '#backend/rules/fork.ts';
 import { addressOf, asFile, listedBy } from '#backend/rules/files.ts';
 import type { StagedType, ListedFile } from '#backend/rules/shapes.ts';
 import { goesThroughStages, readRecord, userOf, type SavedStaged, type SavedRecord } from '#backend/files/read.ts';
@@ -40,8 +40,8 @@ export interface StagedHere extends Pick<Standing, 'history' | 'ever'> {
   readonly work: Standing['work'];
   readonly steps: NonNullable<Standing['now']>['steps'];
   readonly stages: NonNullable<Standing['now']>['whole']['stages'];
-  /** The work below a fork, when only that has had a file with this path. */
-  readonly below: (path: string) => StagedHere | undefined;
+  /** Other work that it names a file of. */
+  readonly other: (id: string) => StagedHere | undefined;
 }
 
 /**
@@ -66,14 +66,6 @@ export function savedStaged(now: Now, record: StoredRecord): StagedHere | undefi
   return all.get(record.id);
 }
 
-const belowIn =
-  (now: Now, { work, ever }: Pick<StagedHere, 'work' | 'ever'>): StagedHere['below'] =>
-  (path) => {
-    const isBelow = !ever.paths.has(path) && hadBelow(work).some(({ paths }) => paths.includes(path));
-    const record = isBelow ? now.items.named(work.forked_from?.origin.id ?? '') : undefined;
-    return record && savedStaged(now, record);
-  };
-
 function workIn(now: Now, record: StoredRecord): StagedHere | undefined {
   const saved = record.row.stages ? savedRecord(now, record) : undefined;
   if (!saved || !goesThroughStages(saved)) return undefined;
@@ -91,6 +83,9 @@ function workIn(now: Now, record: StoredRecord): StagedHere | undefined {
     files: Array.from(steps.values()).flatMap(({ step, results }) => listedBy(step, results)),
     steps,
     stages: whole.stages,
-    below: belowIn(now, own),
+    other: (id) => {
+      const one = now.items.named(id);
+      return one && savedStaged(now, one);
+    },
   };
 }

@@ -94,6 +94,30 @@ class Robots {
     });
   }
 
+  /** Gives it arms made from a drawing by somebody. */
+  async arms(called: string, author: string): Promise<void> {
+    const file = `art/${called.split(' ')[0]}/arms.txt`;
+    put(this.root, file, `By ${author}`);
+    const fileInfo = { 'arms.txt': { sources: [{ name: 'Drawing', author }] } };
+    await this.asking.attach({ ...this.at(called), files: [file], fileInfo, by: 'ann' });
+  }
+
+  /** Says what the legs of the last one were made from. */
+  async legsFrom(source: string): Promise<void> {
+    const file = 'art/walk/legs.txt';
+    put(this.root, file, 'Bent');
+    const fileInfo = { 'legs.txt': { sources: [{ file: source }] } };
+    await this.asking.attach({ ...this.at('walk smooth'), files: [file], fileInfo, by: 'ann' });
+  }
+
+  /** The file that those legs were made from, and who drew that. */
+  async credited(): Promise<(string | undefined)[]> {
+    await this.#bakery.here.look('bakery');
+    const { file } = await this.asking.file({ path: 'art/walk/legs.txt', name: this.at('walk').name });
+    const [arms, drawing] = file.info.sources;
+    return [arms?.file, drawing?.author];
+  }
+
   /** The status of each, once somebody looked. */
   async stand(): Promise<string> {
     await this.#bakery.here.look('bakery');
@@ -168,30 +192,19 @@ test('a fork of a fork at the same stage goes on from the same step, and finds t
 });
 
 test('a fork can say that its files were made from those it has from below, also through another fork', async () => {
-  const { root, asking } = robots;
-  put(root, 'art/robot/arms.txt', 'Long');
-  const drawing = { name: 'Old robot', author: 'Ann' };
-  const arms = { files: ['art/robot/arms.txt'], fileInfo: { 'arms.txt': { sources: [drawing] } } };
-  await asking.attach({ ...robots.at('robot sketch'), ...arms, by: 'ann' });
+  const { asking } = robots;
+  await robots.arms('robot sketch', 'Ann');
   await robots.make('robot sketch', 'Round');
   await robots.approve('robot shape');
-  put(root, 'art/walk/legs.txt', 'Bent');
-  const file = 'art/walk/legs.txt';
-  const madeFrom = (source: string) =>
-    asking.attach({
-      ...robots.at('walk smooth'),
-      files: [file],
-      fileInfo: { 'legs.txt': { sources: [{ file: source }] } },
-      by: 'ann',
-    });
-  await madeFrom('art/robot/arms.txt');
-  await madeFrom('arms.txt');
+  put(robots.root, 'art/walk/arms.txt', 'Rusty'); // nobody attached it, so it is none of its files
+  await robots.legsFrom('arms.txt');
   await robots.stand();
   const { name } = robots.at('walk');
   expect((await asking.show({ name })).problems).toEqual([]);
+  const file = 'art/walk/legs.txt';
   expect((await asking.file({ path: file, name })).file.info.sources).toMatchObject([
     { name: 'arms.txt', file: 'art/robot/arms.txt' },
-    { name: 'Old robot', author: 'Ann', from: ['arms.txt'] },
+    { name: 'Drawing', author: 'Ann', from: ['arms.txt'] },
   ]);
   const looks = { path: 'art/robot/arms.txt', name: 'arms.txt' };
   const revision = (await asking.show({ name })).workflow?.steps[0]?.revision;
@@ -199,9 +212,27 @@ test('a fork can say that its files were made from those it has from below, also
   await asking.result({ ...robots.at('walk smooth'), revision, ...alike, by: 'ann' });
   const { workflow } = await asking.show({ name });
   expect(workflow?.steps[0]?.validations[0]?.results).toMatchObject([{ compared: [{ reference: looks }] }]);
-  await expect(madeFrom('smooth.txt')).resolves.toBeDefined(); // its own comes first
-  await expect(madeFrom('art/bare/smooth.txt')).rejects.toThrow('walk also has a file smooth.txt');
-  await expect(madeFrom('art/robot/ears.txt')).rejects.toThrow('ears.txt');
+  await expect(robots.legsFrom('art/robot/ears.txt')).rejects.toThrow('ears.txt');
+});
+
+test('a source stays the one somebody named, whatever else has a file with the same name', async () => {
+  const [ofRobot, ofBare] = [
+    ['art/robot/arms.txt', 'Ann'],
+    ['art/bare/arms.txt', 'Bo'],
+  ];
+  await robots.arms('robot sketch', 'Ann');
+  await robots.legsFrom('arms.txt');
+  await robots.arms('bare smooth', 'Bo');
+  expect(await robots.credited()).toEqual(ofRobot);
+  await expect(robots.legsFrom('arms.txt')).rejects.toThrow('Use art/bare/arms.txt or art/robot/arms.txt');
+  await robots.legsFrom('art/bare/arms.txt');
+  expect(await robots.credited()).toEqual(ofBare);
+  await robots.legsFrom('art/robot/arms.txt');
+  expect(await robots.credited()).toEqual(ofRobot);
+  await robots.arms('walk smooth', 'Cleo');
+  expect(await robots.credited()).toEqual(ofRobot);
+  await robots.legsFrom('arms.txt');
+  expect(await robots.credited()).toEqual(['art/walk/arms.txt', 'Cleo']);
 });
 
 test('nobody who changes the work below waits for its forks, and nobody decides by what those said before', async () => {
