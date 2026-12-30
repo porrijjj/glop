@@ -437,6 +437,14 @@
   border: var(--spacing-strip) solid var(--color-line);
   border-top-color: var(--color-blue-fill);
 }
+/* The same in the place of an icon. */
+@utility turning {
+  width: var(--icon-2);
+  height: var(--icon-2);
+  border: var(--spacing-thick) solid var(--color-line);
+  border-top-color: var(--color-blue-fill);
+  @apply animate-turn rounded-full;
+}
 /* A link that lies over all of its card or row, so a click anywhere opens it. The ring is around all of that too. What
    else can be pressed there is `above`, or stands in something that `lets-through`. */
 @utility covers {
@@ -1575,11 +1583,8 @@
     content: '';
     position: absolute;
     inset: 0;
-    width: var(--icon-2);
-    height: var(--icon-2);
     margin: auto;
-    @apply animate-turn rounded-full ring-line;
-    border-width: var(--spacing-thick);
+    @apply turning;
   }
   &:not(.ring-at-end) {
     color: transparent;

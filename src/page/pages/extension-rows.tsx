@@ -134,7 +134,7 @@ const whetherToUninstall = ({ name, others }: Installed): ReactNode => (
 );
 
 /** Keeps why the tools of an extension can't run yet, or that they can. */
-export const telling = (id: string, setNotes: SetNotes) => (why: string | undefined) =>
+export const telling = (id: string, setNotes: SetNotes) => (why?: string) =>
   setNotes((before) => ({
     ...before,
     [id]: why === undefined ? undefined : `The extension was installed, but its tools couldn’t be set up: ${why}`,
@@ -174,7 +174,7 @@ export function ListedRow({ library, one, standing, note, project, setNotes }: L
       failures={[failure]}
       running={running}
       isBusy={running !== undefined}
-      deeds={can ? [{ ...deedOf.install, onChoose: install(library, id, telling(id, setNotes)) }] : []}
+      deeds={can ? [{ ...deedOf.install, onChoose: install({ library, id, name }, telling(id, setNotes)) }] : []}
       links={[whatsNew(repo), openRepo(repo)]}
       instead={isInstalled ? <span className="text-soft">Installed</span> : undefined}
     />

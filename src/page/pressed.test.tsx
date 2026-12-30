@@ -18,6 +18,11 @@ function layOut() {
   onTestFinished(() => void vi.restoreAllMocks());
 }
 
+/** Each is said until somebody closes it, also in the next test. */
+function closeToasts(page: Element) {
+  for (const button of page.querySelectorAll<HTMLElement>('.toast button')) button.click();
+}
+
 /** A page with a question for whoever uses it, and all that its options have shown, one after the other. */
 async function asked() {
   const glopper = await glopperWith();
@@ -35,6 +40,7 @@ async function asked() {
   const page = document.createElement('div');
   document.body.replaceChildren(page);
   onTestFinished(openPage(page, calls));
+  onTestFinished(() => closeToasts(page));
   const options = () => [...page.querySelectorAll<HTMLButtonElement>('[aria-label="Answer options"] button')];
   await soon(() => expect(options().map((one) => one.textContent)).toEqual(['Yes', 'No', 'Other…']));
   const toasts = () => [...page.querySelectorAll('.toast')].map(({ textContent }) => textContent);

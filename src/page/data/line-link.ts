@@ -2,7 +2,7 @@
 import type { Event } from '#calls/shapes/activity.ts';
 import { placeBeside, placeOver, toAddress, usePlace, withLink, type Link, type Place } from './address.ts';
 import { startAnew } from './memory.ts';
-import type { OneLine } from './pressed.ts';
+import type { OneLine } from './one-line.ts';
 import { useProject } from './project.ts';
 
 /** Leads from a place to a line in the activity of a record. */

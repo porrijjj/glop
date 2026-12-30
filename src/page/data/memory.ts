@@ -6,6 +6,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { z } from 'zod';
 import { find } from '#calls/find.ts';
 import { commentId, draftId } from '#calls/shapes/ids.ts';
+import { oneLine } from './one-line.ts';
 import { useProject } from './project.ts';
 
 const { filters, not, folds, group, sort, under } = find.takes.shape;
@@ -13,6 +14,16 @@ const key = under.unwrap();
 
 /** What records have to have, and what they must not. */
 const picks = z.strictObject({ filters: filters.unwrap(), not: not.unwrap() });
+
+/** What Glopper did, or what went wrong. `id` is the same for the same thing. */
+const past = z.object({
+  id: z.string(),
+  title: z.string(),
+  says: z.string().optional(),
+  about: oneLine.optional(),
+  isProblem: z.boolean(),
+  at: z.string(),
+});
 
 /** One thing to remember. What no longer has its form is as if it was never there. */
 interface Memory<T> {
@@ -89,7 +100,7 @@ const visit = <T>(kind: string, shape: z.ZodType<T>) => keep(() => sessionStorag
 const good = <T>(kind: string, shape: z.ZodType<T>) => keep(() => localStorage, kind, shape);
 
 export const memory = {
-  /** Whether somebody knows about the update that failed last. It belongs to no project. */
+  /** Whether the page has said that the last update failed. It belongs to no project. */
   failedUpdate: visit('failed-update', z.literal(true)),
   /** The address the project was left at. */
   home: visit('home', z.string()),
@@ -127,6 +138,8 @@ export const memory = {
   order: good('order', z.object({ by: sort.unwrap(), down: z.boolean() })),
   /** The question that a reply answers with Other, at the place of its draft. */
   other: good('other', z.object({ question: commentId, draft: draftId })),
+  /** What Notifications lists under Earlier, the newest first. What is about no project belongs to none. */
+  earlier: good('earlier', z.array(past)),
   listWidth: good('list-width', z.number()),
   /** How files of a type are drawn, one choice for all of them. Only that type knows the form of its own. */
   display: good('display', z.record(z.string(), z.unknown())),

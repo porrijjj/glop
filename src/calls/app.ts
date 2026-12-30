@@ -7,6 +7,8 @@ export interface Update {
   readonly version: string;
   /** It can be installed once it is `ready`, and is still downloaded while it is `coming`. One that `failed` has to be looked for again. */
   readonly is: 'ready' | 'coming' | 'failed';
+  /** How many bytes of it are here, and how many it has, once that is known. */
+  readonly got?: { readonly bytes: number; readonly of: number };
   /** Why its download is no longer good. */
   readonly why?: string;
   /** The last one that somebody wanted, when it could not be installed, and why. */

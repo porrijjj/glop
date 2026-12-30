@@ -40,8 +40,8 @@ interface Asking extends Closing {
 
 const ONLINE = 'Make sure you’re connected to the internet and try again.';
 
-/** The newest one. It has a download once that is there. */
-type Found = { readonly version: string; readonly download?: Download } | null;
+/** The newest one. It has a download once that is there, and until then what it has `got` of it. */
+type Found = { readonly version: string; readonly got?: Update['got']; readonly download?: Download } | null;
 /** One that somebody wanted and didn't get. */
 type Failed = Update['stopped'];
 
@@ -68,6 +68,9 @@ class Updates {
     its.on('update-available', ({ version }) => {
       if (version !== this.#found?.version) this.#change({ version }); // the one before is deleted
     });
+    its.on('download-progress', ({ transferred: bytes, total: of }) => {
+      if (this.#found && !this.#found.download && bytes < of) this.#change({ ...this.#found, got: { bytes, of } });
+    });
     its.on('update-downloaded', ({ version, downloadedFile: file, files: [only] }) => {
       this.#damaged = undefined;
       this.#change({ version, download: { file, sha512: only?.sha512 } });
@@ -88,8 +91,9 @@ class Updates {
       ...(this.#stopped && { stopped: this.#stopped }),
     };
     if (!this.#found) return last ? { version: last.version, is: 'failed', ...wrong } : null;
-    const { version, download } = this.#found;
-    return { version, is: download ? 'ready' : 'coming', ...wrong, ...(this.#isRestarting && { isGoingOn: true }) };
+    const { version, got, download } = this.#found;
+    const how = download ? ({ is: 'ready' } as const) : ({ is: 'coming', ...(got && { got }) } as const);
+    return { version, ...how, ...wrong, ...(this.#isRestarting && { isGoingOn: true }) };
   }
 
   #change(now: Found): void {

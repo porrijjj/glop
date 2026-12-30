@@ -5,6 +5,7 @@ import { Face } from './face.tsx';
 import { Icon } from './icon.tsx';
 import type { IconName } from './icons.ts';
 import { Press, type Does } from './press.tsx';
+import { Turning } from './turning.tsx';
 
 const rooms = {
   usual: 'px-3 py-1',
@@ -28,6 +29,8 @@ const OPEN = 'bg-sunk';
 export interface ButtonProps {
   look?: keyof typeof looks;
   icon?: IconName;
+  /** What it leads to goes on, which a ring in the place of its icon says. It can still be pressed. */
+  turning?: boolean;
   /** The picture of a user, in the place of an icon. */
   face?: Shown;
   /** Its words. Without any it is a square with only its icon, and `label` says what it does. */
@@ -54,6 +57,7 @@ export interface ButtonProps {
 export function Button({
   look = 'usual',
   icon,
+  turning = false,
   face,
   children,
   label,
@@ -85,7 +89,7 @@ export function Button({
       onKeyDown={onKeyDown}
       className={`inline-flex max-w-full cursor-pointer items-center justify-center gap-2 font-2 disabled:pointer-events-none disabled:opacity-off ${on === true ? isOn : looks[look]} ${alone && !arrow && room !== 'tightest' ? square : inside} ${opens?.open === true ? OPEN : ''}`}
     >
-      {icon !== undefined && <Icon name={icon} />}
+      {turning ? <Turning /> : icon !== undefined && <Icon name={icon} />}
       {face && <Face face={face} alone />}
       {children}
       {arrow && <Icon name="down" size={1} className="text-soft" />}

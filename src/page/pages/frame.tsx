@@ -11,7 +11,7 @@ import { TabView } from './tab-view.tsx';
 
 export function Frame({ stopped }: { stopped: { why?: string } | null }) {
   const { id, setup } = useProject();
-  useOldData(stopped);
+  useOldData(id, stopped);
   return (
     <ForFiles project={id} setup={setup}>
       <BesideName>
