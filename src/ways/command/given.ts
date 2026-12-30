@@ -15,7 +15,7 @@ function projectOf({ takes }: AnyCall, around: string | undefined): string | und
 
 /** All that somebody said, with the project it is about. `around` is the one they are in, which can matter to any. */
 export function given(name: string, call: AnyCall, argv: readonly string[], terminal: Terminal) {
-  const { folder, linked, isJson, takes } = asked(name, call, argv, terminal);
+  const { folder, linked, isJson, by, takes } = asked(name, call, argv, terminal);
   // A link says where it is, unless somebody says it themselves
   const named = folder ?? (linked === undefined ? undefined : folderLinked(terminal.home, linked));
   const around = call.begins ? (named ?? terminal.folder) : projectFrom(terminal.folder, named);
@@ -28,6 +28,7 @@ export function given(name: string, call: AnyCall, argv: readonly string[], term
     project,
     isJson,
     isUnnamed: isUnnamed(terminal.env),
+    by,
     takes: takes(project),
   };
 }

@@ -19,6 +19,8 @@ export interface Typed {
   readonly around: string | undefined;
   /** Whether an agent hasn't said who it is. */
   readonly isUnnamed: boolean;
+  /** Whom somebody works as, once they have said so. */
+  readonly by: string | undefined;
   readonly takes: object;
 }
 export type Own = { readonly call: AnyCall } & (

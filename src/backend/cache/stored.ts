@@ -133,6 +133,19 @@ export const commentsAbout = (db: Database, record: string, step: string, path: 
     )
     .map(eventFrom);
 
+/** The questions of a user that nobody has closed, the oldest first. */
+export const openQuestions = (db: Database, user: string): StoredEvent[] =>
+  db
+    .all<RecordRow>(
+      `select ${RECORD_COLUMNS} from items where n in (
+        select n from facts as asks where kind = 'activity' and property = 'question' and value <> 'closed' and exists (
+          select 1 from facts where kind = 'activity' and property = 'by' and n = asks.n and value = ?
+        )
+      ) order by sort, id`,
+      user,
+    )
+    .map(eventFrom);
+
 /** The replies to a comment, the oldest first. */
 export const repliesTo = (db: Database, record: string, comment: string): StoredEvent[] =>
   db
