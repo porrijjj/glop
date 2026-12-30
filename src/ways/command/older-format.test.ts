@@ -4,6 +4,7 @@ import { expect, onTestFinished, test } from 'vitest';
 import { findExtensions } from '#backend/calls/installed.ts';
 import { bakery, EXTENSION, INSTALLED, newProject, remove, zipOf } from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
+import { TERMINAL } from './sample.ts';
 
 const REPO = 'https://github.com/bakers/pies';
 const [OLD, NEW] = ['a'.repeat(40), 'b'.repeat(40)];
@@ -16,18 +17,12 @@ test('one in an older format says how to get a newer one, also when the project 
   });
   const web = new Map<string, Buffer>();
   const terminal = {
+    ...TERMINAL,
     folder: root,
     home,
-    env: {},
-    input: () => '',
-    tell: () => {},
     get: (address: string) =>
       Promise.resolve(Buffer.concat([...web].filter(([at]) => at === address).map(([, file]) => file))),
     run: () => Promise.resolve(0),
-    watch: () => Promise.reject(new Error('Not here')),
-    programs: { page: '', start: () => Promise.resolve(), browse: () => Promise.resolve(false) },
-    guides: '',
-    own: [],
   };
   const finds = () => ({ ...INSTALLED(), extensions: findExtensions(home)(), types: [] });
   const run = async (...argv: string[]) => (await command(argv, terminal, finds)).text;

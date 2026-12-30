@@ -4,22 +4,11 @@ import { afterAll, expect, onTestFinished, test } from 'vitest';
 import { Here } from '#backend/calls/here.ts';
 import { bakery, INSTALLED, newProject, put, putProject, remove } from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
+import { TERMINAL } from './sample.ts';
 
 const { root, end } = bakery();
 afterAll(end);
-const programs = { page: '', start: () => Promise.resolve(), browse: () => Promise.resolve(false) };
-const terminal = {
-  home: root,
-  env: { GLOPPER_BY: 'Ann' },
-  input: () => '',
-  tell: () => {},
-  get: () => Promise.reject(new Error('Nothing here needs the internet')),
-  run: () => Promise.reject(new Error('Nothing here starts a program')),
-  watch: () => Promise.reject(new Error('Nothing here starts a program')),
-  programs,
-  guides: '',
-  own: [],
-};
+const terminal = { ...TERMINAL, home: root, env: { GLOPPER_BY: 'Ann' } };
 
 test.each([
   ['"edition": 1', 'was saved with an older version of Glopper'],

@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { bakery, EXTENSION, INSTALLED, linkTo, putProject, shut } from '#backend/calls/sample.ts';
 import { command } from './command.ts';
 import { commandFor } from './command/options.ts';
+import { TERMINAL } from './command/sample.ts';
 import { commands } from './named.ts';
 
 const { root, end } = bakery();
@@ -16,19 +17,7 @@ afterAll(() => {
   rmSync(elsewhere, { recursive: true, force: true });
 });
 
-const programs = { page: '', start: () => Promise.resolve(), browse: () => Promise.resolve(false) };
-const typed = {
-  home: root,
-  env: { GLOPPER_BY: 'Ann' },
-  input: () => '',
-  tell: () => {},
-  get: () => Promise.reject(new Error('Nothing here needs the internet')),
-  run: () => Promise.reject(new Error('Nothing here starts a program')),
-  watch: () => Promise.reject(new Error('Nothing here starts a program')),
-  programs,
-  guides: '',
-  own: [],
-};
+const typed = { ...TERMINAL, home: root, env: { GLOPPER_BY: 'Ann' } };
 const run = (...argv: string[]) => command(argv, { ...typed, folder: join(root, 'art') }, INSTALLED);
 
 test('somebody works on a task from its first day to its last', async () => {

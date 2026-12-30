@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, onTestFinished, test } from 'vitest';
 import { finding } from '#backend/calls/installed.ts';
 import { EXTENSION, newProject, put, remove } from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
+import { TERMINAL } from './sample.ts';
 
 const BAKE = { id: 'bake', name: 'Bake cakes', about: 'Bake "round" cakes: all.', file: 'guides/a.md' };
 let [home, folder, guides] = ['', '', ''];
@@ -24,22 +25,8 @@ afterEach(() => {
   [home, folder, guides].forEach(remove);
 });
 
-const nothing = () => Promise.reject(new Error('Nothing here needs that'));
-const runIn = async (project: string, env: Record<string, string>, ...argv: string[]) => {
-  const programs = { page: '', start: () => Promise.resolve(), browse: () => Promise.resolve(false) };
-  const terminal = {
-    home,
-    folder: project,
-    env,
-    input: () => '',
-    tell: () => {},
-    get: nothing,
-    run: nothing,
-    watch: nothing,
-    own: [],
-  };
-  return (await command(argv, { ...terminal, programs, guides }, finding(home, []))).text;
-};
+const runIn = async (at: string, env: Record<string, string>, ...argv: string[]) =>
+  (await command(argv, { ...TERMINAL, home, folder: at, env, guides }, finding(home, []))).text;
 const run = (...argv: string[]) => runIn(home, {}, ...argv);
 /** What the skill of its first guide is called. */
 const NAME = `glopper-${EXTENSION.id}-bake`;

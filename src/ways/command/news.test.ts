@@ -1,28 +1,15 @@
 import { afterAll, expect, test } from 'vitest';
 import { bakery, INSTALLED } from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
+import { TERMINAL } from './sample.ts';
 
 const { root, end } = bakery();
 afterAll(end);
 
 const runAs =
   (env: Record<string, string>) =>
-  async (...argv: string[]) => {
-    const terminal = {
-      folder: root,
-      home: root,
-      env,
-      input: () => '',
-      tell: () => {},
-      get: () => Promise.reject(new Error('Nothing here needs the internet')),
-      run: () => Promise.reject(new Error('Nothing here starts a program')),
-      watch: () => Promise.reject(new Error('Nothing here starts a program')),
-      programs: { page: '', start: () => Promise.resolve(), browse: () => Promise.resolve(false) },
-      guides: '',
-      own: [],
-    };
-    return (await command(argv, terminal, INSTALLED)).text;
-  };
+  async (...argv: string[]) =>
+    (await command(argv, { ...TERMINAL, folder: root, home: root, env }, INSTALLED)).text;
 const [ann, baker] = [runAs({ GLOPPER_BY: 'Ann' }), runAs({ GLOPPER_BY: 'Baker' })];
 const lastLine = (text: string) => text.split('\n').at(-1);
 const idIn = (text: string) => String(text.split(' ')[0]);
