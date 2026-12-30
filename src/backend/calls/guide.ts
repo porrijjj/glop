@@ -1,7 +1,7 @@
 /** What `glopper guide` gives: what to follow, and how to work with Glopper and its extensions. */
 import { type Bringing, firstGuide, ownGuide, readGuide, typedFor } from '#backend/extensions/guides.ts';
 import { findExtensions, triedExtensions } from '#backend/extensions/installed.ts';
-import { guidesOf } from '#backend/files/guide.ts';
+import { guidesOf, PROJECT_GUIDES } from '#backend/files/guide.ts';
 import { extensionsIn } from '#backend/files/in-any.ts';
 import { guidesIn } from '#backend/files/own-guides.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
@@ -17,7 +17,7 @@ const BELOW =
 
 /** One of an extension or the project by its ID, its name or its link. */
 function called(all: readonly Bringing[], name: string): string {
-  const id = guideCalled(all.flatMap(guidesOf), name);
+  const id = guideCalled(all.flatMap(guidesOf), name, all.find((one) => one.id === PROJECT_GUIDES)?.why);
   const read = readGuide(all, id);
   if ('why' in read) throw new Refused(`Cannot read guide ${id}. ${read.why}`);
   return read.text;

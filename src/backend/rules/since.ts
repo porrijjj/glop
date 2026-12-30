@@ -16,7 +16,7 @@ interface Now {
   readonly direct: readonly string[];
   /** All that it is built on, by the rules of today. */
   readonly below: readonly string[];
-  /** Those of them that it is only built on since its extension has parts wait for the whole. */
+  /** Those of them that it is only built on because its extension has parts wait for the whole, also through others. */
   readonly byExtension: readonly string[];
 }
 /** A record, with the fingerprint of the files of each step that has some. */

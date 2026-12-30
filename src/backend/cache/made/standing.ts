@@ -25,7 +25,7 @@ interface FilesNow {
   /** None while nobody knows where they are. */
   readonly found?: OnDisk;
   /** What keeps somebody from opening one, such as another program. */
-  readonly closed?: readonly string[];
+  readonly closed?: Invalid['problems'];
 }
 
 function filesOf(work: StagedWork, folder: string | undefined, media: Pick<Media, 'look'>): FilesNow {

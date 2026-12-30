@@ -29,8 +29,8 @@ export function valuesProblems(
 }
 
 /** The same with what breaks a rule. That can be one of them, and a rule can know less of what somebody can do about it. */
-export const alsoWrong = (known: readonly Sentence[], broken: readonly string[]): Sentence[] =>
-  eachOnce([...known, ...broken.filter((why) => !known.some((one) => onPage(one).startsWith(`${why}. `)))]);
+export const alsoWrong = (known: readonly Sentence[], broken: readonly Sentence[]): Sentence[] =>
+  eachOnce([...known, ...broken.filter((why) => !known.some((one) => onPage(one).startsWith(`${onPage(why)}. `)))]);
 
 /** What is wrong with what a record with stages says of its properties. Without its extension nobody knows its rules, and that comes first. */
 export const saidProblems = (
