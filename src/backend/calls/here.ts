@@ -9,7 +9,7 @@ import { NOWHERE, type Outside } from './outside.ts';
 import { onceRead, oneAtATime, patiently, StillReading } from './patience.ts';
 import { refusalIn, Unseen } from './refusal.ts';
 
-type State = 'ready' | 'reading' | 'missing';
+type State = 'ready' | 'reading' | 'missing' | 'closed';
 
 const SAVED = 'Your change was saved (do not repeat it), but the updated view could not be loaded right now';
 
@@ -85,9 +85,9 @@ export class Here {
   }
 
   async all(): Promise<(Folder & { readonly name: string; readonly state: State })[]> {
-    return (await this.#folders.all()).map(({ id, folder, name, isMissing }) => {
+    return (await this.#folders.all()).map(({ id, folder, name, found }) => {
       const state = this.#kept.ids.includes(id) ? 'ready' : 'reading';
-      return { id, folder, name, state: isMissing ? 'missing' : state };
+      return { id, folder, name, state: found === 'there' ? state : found };
     });
   }
 

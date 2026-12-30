@@ -42,7 +42,7 @@ async function open(
   return { page, opened, make, go, press };
 }
 
-const project = (id: string, name: string, state: 'ready' | 'missing' = 'ready') => ({
+const project = (id: string, name: string, state: 'ready' | 'missing' | 'closed' = 'ready') => ({
   id,
   name,
   folder: `games/${id}`,
@@ -61,14 +61,16 @@ test('without a project the app starts with one in a folder somebody chooses, an
 });
 
 test('the menu tells projects with the same name apart, and Glopper remembers the one somebody picks', async () => {
-  const all = [project('saltport', 'Saltport'), project('two', 'Saltport'), project('gone', 'Harbor', 'missing')];
+  const others = [project('gone', 'Harbor', 'missing'), project('shut', 'Pier', 'closed')];
+  const all = [project('saltport', 'Saltport'), project('two', 'Saltport'), ...others];
   const { page, opened, go } = await open(all);
   opened.mockResolvedValue({ project: 'two' });
   const menu = '[popover][aria-label="Projects"]';
   await soon(() => expect(page.querySelector(menu)).not.toBeNull());
   page.querySelector(menu)?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }));
   const rows = () => [...page.querySelectorAll(`${menu} nav > div > *`)].map(({ textContent }) => textContent);
-  await soon(() => expect(rows()).toEqual(['Saltportgames/saltport', 'Saltportgames/two', 'HarborFolder not found']));
+  const known = ['Saltportgames/saltport', 'Saltportgames/two', 'HarborFolder not found', 'PierCan’t open folder'];
+  await soon(() => expect(rows()).toEqual(known));
   const links = page.querySelectorAll<HTMLElement>(`${menu} a`);
   expect(links).toHaveLength(2);
   links[1]?.click();

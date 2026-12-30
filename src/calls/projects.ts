@@ -35,8 +35,8 @@ export const projects = call({
         name: z.string(),
         /** Where it is on this computer, so two checkouts of one project can be told apart. */
         folder: z.string(),
-        /** `reading` while Glopper reads it for the first time. */
-        state: z.enum(['ready', 'reading', 'missing']),
+        /** `reading` while Glopper reads it for the first time, and `closed` while it is there and nobody can open it. */
+        state: z.enum(['ready', 'reading', 'missing', 'closed']),
       }),
     ),
     theme,

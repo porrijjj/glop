@@ -3,7 +3,7 @@ import { type About, aboutIn, propertiesIn } from '#backend/files/in-any.ts';
 import type { Files } from '#backend/files/look.ts';
 import { guidesIn } from '#backend/files/own-guides.ts';
 import { GUIDES, HOME, PROJECT, PROPERTIES, SETTINGS, TEAM } from '#backend/files/places.ts';
-import { unread } from '#backend/files/problems.ts';
+import { notOpen, unread } from '#backend/files/problems.ts';
 import { readShared, type Shared } from '#backend/files/read.ts';
 import { type Team, teamFiles, teamIn } from '#backend/files/team.ts';
 import { storageOf } from './storage-of.ts';
@@ -33,7 +33,7 @@ export const propertiesOf = async (folder: string): Promise<ReturnType<typeof pr
 export async function teamOf(folder: string): Promise<Team> {
   const inside = await storageOf(folder).inside([TEAM]);
   const names = inside.get(TEAM) ?? [];
-  if ('code' in names) throw unread(TEAM, names.code);
+  if ('code' in names) return { users: new Map(), lost: [{ place: TEAM, why: notOpen(names.code) }] };
   const all = teamFiles(names);
   return teamIn(all, await filesAt(folder, all));
 }

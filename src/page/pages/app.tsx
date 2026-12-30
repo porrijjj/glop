@@ -22,9 +22,9 @@ export function App() {
   if (!project) {
     return <Start you={data.you}>{wanted === null ? NO_PROJECTS : `Project ${wanted} was not found.`}</Start>;
   }
-  return project.state === 'missing' ? (
-    <Start you={data.you}>The folder for {project.name} could not be found.</Start>
-  ) : (
-    <Project id={project.id} name={project.name} you={data.you} />
-  );
+  const { id, name, state } = project;
+  if (state === 'missing') return <Start you={data.you}>The folder for {name} could not be found.</Start>;
+  if (state === 'closed')
+    return <Start you={data.you}>The folder for {name} is still there, but Glopper could not open it.</Start>;
+  return <Project id={id} name={name} you={data.you} />;
 }

@@ -1,5 +1,13 @@
 /** Keeps the one server of this computer running for every project that somebody opens. */
-import { isProject, keepLog, knownOn, type Serving, servingElsewhere, servingOn } from '#backend/calls/at-home.ts';
+import {
+  foundIn,
+  isProject,
+  keepLog,
+  knownOn,
+  type Serving,
+  servingElsewhere,
+  servingOn,
+} from '#backend/calls/at-home.ts';
 import { Here } from '#backend/calls/here.ts';
 import { THREAD } from '#backend/calls/looking-program.ts';
 import { fileFor } from './files.ts';
@@ -82,8 +90,8 @@ class Waiters {
   }
 }
 
-/** The projects that are still there, the one that was open last first. */
-const thereIn = (here: Here) => here.ids.filter((id) => isProject(here.folder(id)));
+/** The projects that somebody can open now, the one that was open last first. */
+const thereIn = (here: Here) => here.ids.filter((id) => foundIn(here.folder(id)) === 'there');
 
 /**
  * The address for whoever was at this one before, or none when there is no project. It can only lead to one that somebody opened
