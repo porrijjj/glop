@@ -36,6 +36,13 @@ An agent user is mostly the guides for a role (Reviewer, Writer), not a model, h
 - Makers cannot review their own files; a person or separate agent reviews them under their own `GLOPPER_BY` name (no team user needed).
 - Tell a person if a team agent has no guides; archive only when a person asks.
 
+## Briefing another agent
+
+- Give the request in the requester's own words, without your opinion or expected result.
+- Say what not to open (other agents' threads, notes, or earlier attempts).
+- Say which folders are off limits and what must not change on this computer.
+- Tell a reviewer what is already settled, and that they did not make the work.
+
 ## Next guides
 
 - **Make or change an asset, or other work with stages:** `glopper guide making`
