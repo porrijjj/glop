@@ -3,6 +3,7 @@ import { idIn } from '#backend/files/ids.ts';
 import type { Mark, Whole } from '#backend/files/look.ts';
 import { knownAt, type Names } from '#backend/files/names.ts';
 import * as places from '#backend/files/places.ts';
+import { whyNoFile } from '#backend/files/shut.ts';
 import { realIn } from './correcting.ts';
 import { type Database, folded } from './database.ts';
 import type { Fetched } from './fetched.ts';
@@ -13,9 +14,12 @@ type Marks = ReadonlyMap<string, Mark>;
 /** Where something is another one than what is known, and nothing for each file that is gone. */
 export type Found = Map<string, Mark | undefined>;
 
-/** `names` is where somebody took in something since then. Of what nobody can look into, everything stays as it was. */
+/**
+ * `names` is where somebody took in something since then. Of what nobody can look into, everything stays as it was,
+ * unless there is no file at all.
+ */
 export function differences(known: Marks, { files, shut }: Pick<Whole, 'files' | 'shut'>, names: Names): Found {
-  const folders = [...shut.keys()];
+  const folders = [...shut].flatMap(([place, code]) => (whyNoFile(code) === undefined ? [place] : []));
   const found: Found = new Map();
   for (const [place, mark] of files) if (!isSame(known.get(place), mark)) found.set(place, mark);
   for (const place of known.keys())

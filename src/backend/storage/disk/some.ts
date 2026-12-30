@@ -8,7 +8,7 @@ import * as places from '#backend/files/places.ts';
 import { whyShut } from '#backend/files/shut.ts';
 import type { Now } from '#backend/storage/storage.ts';
 import { Rows } from './rows.ts';
-import { foldersTo, isSkipped, markOf, walking } from './walk.ts';
+import { foldersTo, isSkipped, markOf, walking, whyNoSetting } from './walk.ts';
 
 /** Windows can call what is gone by the short name it had for old programs, and nobody knows what that was. */
 const SHORT_NAME = /~\d/u;
@@ -39,6 +39,9 @@ class Places {
     this.#isUnsure ||= isOfOthers(place);
     if (this.#isUnsure) return;
     const row = await this.#rows.of(place);
+    // Such a file can also be there with other capitals, or be none
+    this.#isUnsure ||= places.settingAt(place) !== undefined && (!row || whyNoSetting(place, row) !== undefined);
+    if (this.#isUnsure) return;
     const isFolder = row?.isDirectory() === true;
     if (isFolder && !isMoved) return;
     if (!row || isMoved) this.#gone.add(place);
