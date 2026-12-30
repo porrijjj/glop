@@ -6,7 +6,15 @@ import { z } from 'zod';
 import { address } from '#calls/shapes/address.ts';
 import { extensionProblems, typesOf } from '#backend/rules/extension.ts';
 import { broughtForWork, forWork, type ForWork } from './for-work.ts';
-import { broughtForPage, type ForPage, forPage, NOTHING_FOR_PAGE, pageProblems, strangeIcons } from './for-page.ts';
+import {
+  broughtForPage,
+  type ForPage,
+  forPage,
+  NOTHING_FOR_PAGE,
+  pageProblems,
+  strangeFileTypes,
+  strangeIcons,
+} from './for-page.ts';
 import { parsed, saved, Unreadable, withoutNumber } from './json.ts';
 import { hash, ownVersion, path, text, version, word } from './pieces.ts';
 import { Problems } from './problems.ts';
@@ -186,6 +194,7 @@ export function extensionIn(id: string, folder: string, content: string): Instal
       ...all,
       ...pageProblems(drawn, (one) => (one === id ? typesOf(brings) : undefined)),
       ...extensionProblems(brings),
+      ...strangeFileTypes(brings, drawn),
     ],
   };
 }

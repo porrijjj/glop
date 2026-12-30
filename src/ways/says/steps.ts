@@ -228,10 +228,14 @@ function toChoose(id: string, { stages }: Workflow, words: Words): string[] {
 
 /** What the stages of these steps are for, and when they are done. */
 function goalLines(steps: readonly Step[], { id: record, workflow: { stages }, words }: About): string[] {
-  const linesOf = ({ id, goal, done, unreviewed }: Workflow['stages'][number]) => {
+  const linesOf = ({ id, goal, done, takes, unreviewed }: Workflow['stages'][number]) => {
     if (goal === undefined || done === undefined) return [];
     const how = `Needs no review. When it is done: glopper move ${record} done --stage ${String(id)}`;
-    const more = [`Done when: ${done}`, ...(unreviewed === true ? [how] : [])];
+    const more = [
+      `Done when: ${done}`,
+      ...(takes === undefined ? [] : [`Takes: ${takes}`]),
+      ...(unreviewed === true ? [how] : []),
+    ];
     return inside(`${words.choice('stage', id)}: ${goal}`).concat(more.flatMap((line) => inside(line, 2)));
   };
   const lines = stages.filter(({ id }) => steps.some(({ stage }) => stage === id)).flatMap(linesOf);

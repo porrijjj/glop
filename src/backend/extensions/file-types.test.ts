@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { entriesFor } from '#backend/files/entries.ts';
-import { typeOf, workingCode } from '#backend/files/file-type.ts';
+import { OWN_FILE_TYPES, typeOf, workingCode } from '#backend/files/file-type.ts';
 import { lacking } from '#backend/files/needed.ts';
 import { newProject, put, remove } from '#backend/files/sample.ts';
 import { type Content, measureWith } from '#backend/files/type-code.ts';
@@ -60,6 +60,11 @@ test('an extension brings a type of file, which decides nothing', async () => {
   expect(measured('maps/Harbor.LEVEL.json', tiles)?.more).toEqual({ tiles: 32 });
   expect(measured('harbor.level.json', '')).toBeUndefined();
   expect(() => measured('harbor.level.json', '{ "status": "done" }')).toThrow('status');
+});
+
+test('an extension can name every type of file that comes with Glopper, and no other', () => {
+  expect(typesNow().map(({ id }) => id)).toEqual(expect.arrayContaining([...OWN_FILE_TYPES]));
+  expect(typesNow()).toHaveLength(OWN_FILE_TYPES.length);
 });
 
 test('what is wrong with a type of file is said, and leaves out only that', async () => {
