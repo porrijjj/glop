@@ -25,6 +25,14 @@ export function Notice({ tone, children }: Props) {
   );
 }
 
+/** Why something that somebody did or asked for failed. It is told aloud as well. */
+export const Failed = ({ why }: { why: string | undefined }) =>
+  why !== undefined && (
+    <div role="alert" className="text-2 font-1">
+      <Notice tone="red">{why}</Notice>
+    </div>
+  );
+
 /** Several problems at once, as a list. */
 export const Problems = ({ problems }: { problems: readonly string[] }) => (
   <Notice tone="red">

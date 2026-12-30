@@ -3,9 +3,9 @@ import { useEffect, useId, useRef, useState, type Ref } from 'react';
 import { useAddingLibrary, useFound } from '#page/data/adding-library.ts';
 import { Button } from '#page/pieces/button.tsx';
 import { Field } from '#page/pieces/field.tsx';
+import { Failed } from '#page/pieces/notice.tsx';
 import { Panel, useOpen } from '#page/pieces/panel.tsx';
 import { SkeletonLine, Skeleton } from '#page/pieces/skeleton.tsx';
-import { Failed } from './updates.tsx';
 import { Retry } from './with-retry.tsx';
 
 export const ADD = 'Add library';

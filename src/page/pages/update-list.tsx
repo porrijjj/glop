@@ -11,10 +11,11 @@ import {
 } from '#page/data/updates.ts';
 import { Button } from '#page/pieces/button.tsx';
 import { Entries, Entry } from '#page/pieces/entry.tsx';
+import { Failed } from '#page/pieces/notice.tsx';
 import { useRefocus } from '#page/pieces/refocus.ts';
 import { canWork } from './extension-row.tsx';
 import { Facts, WhatsNew } from './facts.tsx';
-import { DOWNLOADING, Failed, GLOPPER, UpdateGlopper, UPDATING } from './updates.tsx';
+import { DOWNLOADING, GLOPPER, UpdateGlopper, UPDATING } from './updates.tsx';
 
 interface ListProps {
   glopper: ReturnType<typeof useNewGlopper>;

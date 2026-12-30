@@ -2,6 +2,7 @@
 import { addressOf } from '#page/data/address.ts';
 import { useOpening, useProjects } from '#page/data/projects.ts';
 import { Button } from '#page/pieces/button.tsx';
+import { Failed } from '#page/pieces/notice.tsx';
 import { DoesRow, PlaceRow } from '#page/pieces/place-row.tsx';
 
 type Opening = ReturnType<typeof useOpening>;
@@ -79,9 +80,9 @@ const Left = ({ empty, make, failed }: Pick<Opening, 'empty' | 'make' | 'failed'
       </div>
     )}
     {failed !== undefined && (
-      <p role="alert" className="px-2 py-1 font-1 wrap-anywhere text-red">
-        {failed}
-      </p>
+      <div className="px-2 py-1">
+        <Failed why={failed} />
+      </div>
     )}
   </>
 );

@@ -7,6 +7,7 @@ import { Button } from '#page/pieces/button.tsx';
 import { Either } from '#page/pieces/either.tsx';
 import { Face } from '#page/pieces/face.tsx';
 import { Field } from '#page/pieces/field.tsx';
+import { Failed } from '#page/pieces/notice.tsx';
 import { SkeletonLine, SkeletonBox, Skeleton } from '#page/pieces/skeleton.tsx';
 
 const colors = userColor.options;
@@ -107,13 +108,6 @@ export const FormComing = () => (
     </div>
   </Skeleton>
 );
-
-const Failed = ({ why }: { why: string | undefined }) =>
-  why !== undefined && (
-    <p role="alert" className="text-2 text-red">
-      {why}
-    </p>
-  );
 
 interface NameAndColorProps {
   name: string;
