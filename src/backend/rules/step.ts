@@ -8,19 +8,14 @@ import { progressOf, type WorkflowProgress } from './progress.ts';
 import { revisionOf } from './revision.ts';
 import type { Result, StagedType, Step, Who } from './shapes.ts';
 import type { User } from './team.ts';
-import { type Printed, seenFrom, type Since, sinceDone, UNCHANGED } from './since.ts';
+import { type Printed, seenFrom, type Since, sinceDone, type StandsOn, UNCHANGED } from './since.ts';
 
 export interface StepWorkflow {
   readonly step: Step;
   readonly workflowProgress: WorkflowProgress;
   /** What somebody would set a status for now. */
   readonly given: GivenFor;
-  /** The steps right before it that have files, and what comes before those that nobody reviews. */
-  readonly direct: readonly string[];
-  /** All steps that it is built on. */
-  readonly below: readonly string[];
-  /** Those of them that it is only built on because its extension has parts wait for the whole, also through others. */
-  readonly byExtension: readonly string[];
+  readonly on: StandsOn;
   /** One fingerprint for its files and those of all it is built on. */
   readonly revision: string;
   /** The steps that have to be done first. */
@@ -100,7 +95,7 @@ interface About extends Printed {
   readonly team: readonly User[];
 }
 
-type Own = Pick<StepWorkflow, 'step' | 'given' | 'direct' | 'below' | 'byExtension'>;
+type Own = Pick<StepWorkflow, 'step' | 'given' | 'on'>;
 /** Which steps aren't done yet right before it. In place of one that doesn't count, it gives those before that one. */
 type OpenBefore = (counts: (key: string) => boolean) => readonly string[];
 

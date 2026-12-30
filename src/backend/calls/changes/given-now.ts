@@ -47,7 +47,7 @@ export function doneFor({ type, work, step }: StepHere, found: StepWorkflow, isR
       validations: idsOf(validations.filter((one) => one.required)),
       properties,
       later: stages.slice(stages.indexOf(step.stage) + 1),
-      ...(looksAtStep(validations) && { steps: [...found.direct] }),
+      ...(looksAtStep(validations) && { steps: [...found.on.direct] }),
     },
   };
 }

@@ -8,16 +8,21 @@ export interface Since extends Difference {
   readonly others: readonly string[];
 }
 
+/** What a step stands on, by the rules of today. */
+export interface StandsOn {
+  /** The steps right before it that have files, and what comes before those that nobody reviews. */
+  readonly direct: readonly string[];
+  /** All steps that it is built on. */
+  readonly below: readonly string[];
+  /** Those of them that it is only built on because its extension has parts wait for the whole, also through others. */
+  readonly byExtension: readonly string[];
+}
+
 /** What a step has now. */
 interface Now {
   readonly step: Step;
   readonly given: GivenFor;
-  /** The steps right before it, by the rules of today. */
-  readonly direct: readonly string[];
-  /** All that it is built on, by the rules of today. */
-  readonly below: readonly string[];
-  /** Those of them that it is only built on because its extension has parts wait for the whole, also through others. */
-  readonly byExtension: readonly string[];
+  readonly on: StandsOn;
 }
 /** A record, with the fingerprint of the files of each step that has some. */
 export interface Printed {
@@ -45,10 +50,7 @@ interface Seen {
  * or after it, and that is why such a step only counts once it is done again. One of the whole that parts wait for since then
  * doesn't even count then, since nothing says whether that was done after the update.
  */
-export function seenFrom(
-  steps: StagedWork['steps'],
-  { step, below, byExtension }: Pick<Now, 'step' | 'below' | 'byExtension'>,
-) {
+export function seenFrom(steps: StagedWork['steps'], { step, on: { below, byExtension } }: Pick<Now, 'step' | 'on'>) {
   const { given, required } = step.status ?? {};
   const own = step.finished?.at(-1)?.place ?? 0;
   return (key: string): Seen => {
@@ -66,7 +68,7 @@ export function seenFrom(
 }
 
 export function sinceDone({ work, prints }: Printed, now: Now): Since {
-  const { step, given, direct } = now;
+  const { step, given, on } = now;
   const { given: then, required } = step.status ?? {};
   if (!then) return UNKNOWN;
   const { earlier: before = {}, values } = then;
@@ -79,7 +81,7 @@ export function sinceDone({ work, prints }: Printed, now: Now): Since {
   };
   // A step that has no files any more always counts, and of the new ones the rules of today say which matter
   const matters = (one: string) =>
-    required?.steps?.includes(one) !== false || !prints.has(one) || (!(one in before) && direct.includes(one));
+    required?.steps?.includes(one) !== false || !prints.has(one) || (!(one in before) && on.direct.includes(one));
   const all = Object.keys({ ...before, ...today }).filter(isOther);
   return {
     files: then.files !== given.files,

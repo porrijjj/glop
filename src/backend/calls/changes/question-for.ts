@@ -2,8 +2,8 @@
 import { placeIn } from '#backend/cache/made/on-disk.ts';
 import type { Question } from '#backend/extensions/question.ts';
 import { addressOf } from '#backend/rules/files.ts';
-import { keyOf } from '#backend/rules/plan.ts';
 import type { ListedFile, Step, Validation } from '#backend/rules/shapes.ts';
+import { lookedAtBelow } from '#backend/rules/stands-on.ts';
 import type { StepWorkflow } from '#backend/rules/step.ts';
 import { looksAtStep } from '#backend/rules/validations.ts';
 import type { StepHere } from './step-called.ts';
@@ -19,7 +19,7 @@ export function questionFor(own: StepHere, { given }: StepWorkflow, validation: 
     files: files.map(asked),
     supporting: supporting.map(asked),
   });
-  const below = work.steps.filter((one) => keyOf(one) in (given.earlier ?? {}));
+  const below = lookedAtBelow(work, given);
   return { validation: validation.id, ...about(step), ...(!looksAtStep([validation]) && { below: below.map(about) }) };
 }
 
