@@ -1,5 +1,5 @@
 /** Takes in only the records that something changed in. */
-import { outline } from '#backend/files/look.ts';
+import { type Look, type Mark, outline } from '#backend/files/look.ts';
 import { type Differences, type Names } from '#backend/files/names.ts';
 import type { Steps } from './database.ts';
 import { note, versionOf } from './notes.ts';
@@ -9,18 +9,25 @@ import type { Around } from './how.ts';
 import { hashOfInstalled, making, mediaIn, saved } from './taking.ts';
 import { Texts } from './texts.ts';
 
+/** Only these records, given the files there were of them and those there are now. */
+export function fewIn(around: Around, ids: Iterable<string>, known: ReadonlyMap<string, Mark>, files: Look) {
+  const { db, fetched } = around;
+  const texts = new Texts(db, known, files, fetched);
+  const media = mediaIn(around);
+  const outlined = outline(texts);
+  const { records, shared } = making(around, { texts, media, outlined, before: sourcesIn(db, ids) });
+  return { records, shared, texts, media, problems: outlined.problems };
+}
+
 /** None when it can matter to others. Then nothing is another one yet. */
 export function* takingFew(around: Around, found: Differences, names: Names): Steps<string | undefined> {
-  const { db, installed, fetched } = around;
+  const { db, installed } = around;
   const isKnown = note(db, 'installed') === hashOfInstalled(installed);
   const some = isKnown ? someIn(db, found, names) : undefined;
   if (!some) return undefined;
   if (some.ids.length === 0) return versionOf(db);
-  const texts = new Texts(db, some.before, { files: some.files, shut: new Map() }, fetched);
-  const media = mediaIn(around);
-  const { records, shared } = making(around, { texts, media, before: sourcesIn(db, some.ids) });
-  const outlined = outline(texts);
-  if (note(db, 'shared') !== shared || outlined.problems.length > 0) return undefined;
-  yield* records.takeSome(outlined, shared);
-  return yield* saved(db, records, { texts, media }, false);
+  const { records, shared, problems, ...read } = fewIn(around, some.ids, some.before, { ...some, shut: new Map() });
+  if (note(db, 'shared') !== shared || problems.length > 0) return undefined;
+  yield* records.takeSome(shared);
+  return yield* saved(db, records, read, false);
 }

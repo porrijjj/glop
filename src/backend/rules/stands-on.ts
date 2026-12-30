@@ -2,6 +2,7 @@
  * What each step of a record stands on: what it waits for, which files a review of it covers besides its own, and what can
  * open it again.
  */
+import { keyBelow } from './builds-on.ts';
 import { fingerprintOf } from './fingerprint.ts';
 import type { GivenFor } from './given.ts';
 import { keyOf, type Plan, planOf, withMissing } from './plan.ts';
@@ -10,6 +11,7 @@ import type { StandsOn } from './since.ts';
 import { hasAny, hasReview } from './step.ts';
 
 type Is = (key: string) => boolean;
+type WaitsFor = (key: string) => readonly string[];
 
 /** What the steps of a record stand on. */
 export interface Foundation {
@@ -29,10 +31,18 @@ export interface Foundation {
  * Right before a step without files, or one that nobody reviews, is what comes before that one too: nobody there would see that
  * it changed.
  */
-const rightBefore = (waits: Plan['waits'], key: string, has: Is, isJudged: Is): string[] =>
-  (waits.get(key) ?? []).flatMap((other) =>
-    isJudged(other) ? other : rightBefore(waits, other, has, isJudged).concat(has(other) ? other : []),
+const rightBefore = (waitsFor: WaitsFor, key: string, has: Is, isJudged: Is): string[] =>
+  waitsFor(key).flatMap((other) =>
+    isJudged(other) ? other : rightBefore(waitsFor, other, has, isJudged).concat(has(other) ? other : []),
   );
+
+/** What each step waits for. In a layer, whatever would begin at once stands on the step below. */
+const waitsIn =
+  ({ waits }: Plan, below: string | undefined): WaitsFor =>
+  (key) => {
+    const own = waits.get(key) ?? [];
+    return below === undefined || own.length > 0 || key === below ? own : [below];
+  };
 
 export function foundationOf(type: StagedType, work: StagedWork, plan: Plan): Foundation {
   // A stage that turns out to be missing never undoes work on a later one: only steps that nobody has begun wait for it
@@ -42,11 +52,15 @@ export function foundationOf(type: StagedType, work: StagedWork, plan: Plan): Fo
     const step = plan.steps.get(key);
     return step !== undefined && (hasAny(step) || step.status !== undefined) ? plan : whole;
   };
+  const { builds_on: on } = work;
+  const layerOn = on && keyBelow(on);
+  const saysBelow = on?.says?.step;
   const prints = new Map(
     Array.from(steps).flatMap(([key, step]) => (hasAny(step) ? [[key, fingerprintOf(step)] as const] : [])),
   );
+  if (layerOn !== undefined && saysBelow?.files !== undefined) prints.set(layerOn, saysBelow.files);
   const has = (key: string) => prints.has(key);
-  const isJudged = (key: string) => has(key) && hasReview(type, steps.get(key)?.stage ?? '');
+  const isJudged = (key: string) => key === layerOn || (has(key) && hasReview(type, steps.get(key)?.stage ?? ''));
   return {
     inOrder: whole.order.flatMap((key) => {
       const step = steps.get(key);
@@ -56,20 +70,25 @@ export function foundationOf(type: StagedType, work: StagedWork, plan: Plan): Fo
     prints,
     of: (key) => {
       const own = planFor(key);
-      const [below = [], byExtension = []] = [own.below.get(key), own.byExtension.get(key)];
+      const direct = rightBefore(waitsIn(own, layerOn), key, has, isJudged);
+      const byExtension = own.byExtension.get(key) ?? [];
+      const below = [...(own.below.get(key) ?? []), ...direct.filter((one) => one === layerOn)];
       const earlier = below.flatMap((other) => {
         const print = prints.get(other);
         return print === undefined ? [] : [[other, print] as const];
       });
       return {
         given: { files: prints.get(key) ?? fingerprintOf({}), earlier: Object.fromEntries(earlier) },
-        on: { direct: rightBefore(own.waits, key, has, isJudged), below, byExtension },
+        on: { direct, below, byExtension },
       };
     },
     openBefore: (key, isOpen, counts) => {
-      const { waits } = planFor(key);
+      const waitsFor = waitsIn(planFor(key), layerOn);
+      const isLeft = (one: string) => (one === layerOn ? saysBelow?.isDone !== true : isOpen(one));
       const before = (one: string): string[] =>
-        (waits.get(one) ?? []).filter(isOpen).flatMap((other) => (counts(other) ? [other] : before(other)));
+        waitsFor(one)
+          .filter(isLeft)
+          .flatMap((other) => (counts(other) ? [other] : before(other)));
       return before(key);
     },
   };

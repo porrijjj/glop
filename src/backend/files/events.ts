@@ -8,6 +8,7 @@ import { STATUSES } from '#backend/rules/progress.ts';
 import { saved } from './json.ts';
 import {
   about,
+  anyStep,
   anything,
   evidence,
   file,
@@ -139,7 +140,7 @@ export const taskEvent = saved(
  * The files that somebody looked at, as one fingerprint for a step and one for each that it is built on and that had some. So
  * it is the same for the same files, whatever they are called and whoever attached them.
  */
-const looked = { files: hash, earlier: z.record(step, hash).exactOptional() };
+const looked = { files: hash, earlier: z.record(anyStep, hash).exactOptional() };
 
 /** It is only about the files of its own step, as the extension said then. Without it, it is about all of them. */
 const looksAt = z.literal('step').exactOptional();
@@ -165,7 +166,7 @@ const required = z.strictObject({
   /** The stages that came after its own. Other rules can put one of them before it, and then none of its steps is new. */
   later: z.array(word).readonly(),
   /** The earlier steps that mattered, when every validation was only about the files of its own step. Without it all did. */
-  steps: z.array(step).readonly().exactOptional(),
+  steps: z.array(anyStep).readonly().exactOptional(),
 });
 
 /** Main files, and those that support them. */

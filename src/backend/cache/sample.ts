@@ -48,6 +48,8 @@ export class RandomProject {
       this.#discuss,
       this.#rename,
       this.#gather,
+      this.#build,
+      this.#build,
       this.#attach,
       this.#attach,
       this.#attach,
@@ -153,6 +155,20 @@ export class RandomProject {
       all.edit(formats.staged('asset'), place, (now) => ({
         ...now,
         properties: { ...now.properties, epic: epics.length === 0 ? null : epics },
+      }));
+    });
+  };
+
+  /** On any other work, on itself, on what isn't there, or on nothing any more. */
+  readonly #build = (): void => {
+    const others = this.#samples.map(({ lantern }) => lantern.id);
+    const id = this.#random.one([...others, ...others, newId(), null]);
+    const step = this.#random.one(['pack', 'pack', 'bake', 'base.bake', 'gone']);
+    const stage = this.#random.one(['bake', 'bake', 'pack', 'gone']);
+    fill(this.root, (all) => {
+      all.edit(formats.staged('asset'), places.textOf(this.#sample().lantern.place), ({ builds_on: _on, ...now }) => ({
+        ...now,
+        ...(id !== null && { builds_on: { id, name: 'Lantern', step, stage } }),
       }));
     });
   };

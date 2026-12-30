@@ -26,7 +26,7 @@ export function byLatest<Of>(now: Now, work: (now: Now) => Of): Of {
     return known.get(place);
   };
   try {
-    return work({ ...now, look });
+    return work({ ...now, look, others: { ...now.others, look } });
   } finally {
     // oxlint-disable-next-line no-unsafe-finally -- it is meant to take the place of whatever came out
     if (others.size > 0) throw new Outdated(others);

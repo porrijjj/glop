@@ -6,7 +6,8 @@ import { differing } from './differing.ts';
 import { noticed } from './sample-noticed.ts';
 import { everything, madeAnew, RandomProject } from './sample.ts';
 import { INSTALLED } from './sample-extension.ts';
-import { takeIn, takeInSome } from './sample-take.ts';
+import { takeInSome } from './sample-take-some.ts';
+import { takeIn } from './sample-take.ts';
 
 /** The same as in the test of `takeIn`. */
 const { GLOPPER_SEED = '7', GLOPPER_ROUNDS = '10' } = process.env;

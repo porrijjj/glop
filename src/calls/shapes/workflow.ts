@@ -1,7 +1,18 @@
 import { z } from 'zod';
 import { result, review, who } from './activity.ts';
 import { file, since } from './files.ts';
-import { choiceId, eventId, mark, moment, propertyId, stepId, toolId, validationId, workflowId } from './ids.ts';
+import {
+  choiceId,
+  earlierStepId,
+  eventId,
+  mark,
+  moment,
+  propertyId,
+  stepId,
+  toolId,
+  validationId,
+  workflowId,
+} from './ids.ts';
 import { stage } from './records.ts';
 
 /** What somebody has to find out about work with stages. */
@@ -53,16 +64,16 @@ const step = z.object({
   /** The done steps whose reviews matter to it: of the stages before, about its part, what that is inside and what is inside it. */
   before: z.array(stepId),
   /** The steps that have to be done first. */
-  waiting: z.array(stepId),
+  waiting: z.array(earlierStepId),
   /** What is different since it was done. Only while it is Changed. */
   since: z
     .object({
       /** Its own files. */
       files: z.boolean(),
       /** The earlier steps with other files, or that it is no longer or only now built on. */
-      steps: z.array(stepId),
+      steps: z.array(earlierStepId),
       /** Those that changed too, but don't matter to it, since its validations only looked at its own files. */
-      others: z.array(stepId),
+      others: z.array(earlierStepId),
       /** The properties of the record with another value. */
       properties: z.array(propertyId),
       /** What its reviewer saw then and is no longer about what is there now. */
@@ -73,7 +84,7 @@ const step = z.object({
    * What is different since it was last done, while its files are still those of then. Only a remark, since they can still
    * be right. Left out when nothing is, while it waits and while it is Changed, where `since` says it.
    */
-  same: z.object({ steps: z.array(stepId), properties: z.array(propertyId) }).exactOptional(),
+  same: z.object({ steps: z.array(earlierStepId), properties: z.array(propertyId) }).exactOptional(),
   /** Only while it is In review and its files are no longer those that somebody set that for. */
   edited: z
     .object({
@@ -136,6 +147,17 @@ export const earlierFiles = z.object({
 export const workflow = z.object({
   /** Only while it is canceled. */
   canceled: z.object({ who, at: moment, why: z.string() }).exactOptional(),
+  /** The step of other work that it is a layer on. */
+  buildsOn: z
+    .object({
+      step: earlierStepId,
+      /** The ID of that work and of its step. */
+      record: z.string(),
+      at: stepId,
+      /** What people call the step with its work, such as "Refinement of Robot". */
+      name: z.string(),
+    })
+    .exactOptional(),
   /** The furthest stage with something to see. */
   opens: choiceId.exactOptional(),
   stages: z.array(

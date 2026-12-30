@@ -5,6 +5,7 @@ import { type Database, folded, type Steps } from './database.ts';
 import type { From } from './from.ts';
 import type { Item } from './item.ts';
 import { Keep } from './keep.ts';
+import { dueLayers, isDue, Layers } from './layers.ts';
 import { guideItem, helpIn, helpItem, userItems } from './made/others.ts';
 import { told } from './made/unreadable.ts';
 import { workItems } from './work.ts';
@@ -40,20 +41,32 @@ export function sourcesIn(db: Database, ids?: Iterable<string>): Map<string, Sou
   );
 }
 
+/** The records that somebody takes in. */
+export interface Its {
+  /** Those that are there now. */
+  readonly outlined: Outline;
+  /** What there was of them, and also of any that are gone. */
+  readonly before: ReadonlyMap<string, Source>;
+}
+
 export class Records {
   readonly #db: Database;
   readonly #from: From;
   readonly #keep: Keep;
-  readonly #before: ReadonlyMap<string, Source>;
+  readonly #layers: Layers;
+  /** What each was made from the last time, which can also be just now, as for a layer that is taken in twice. */
+  readonly #before: Map<string, Source>;
+  readonly #outlined: Outline;
   /** The files that a record listed before and doesn't any more. */
   readonly dropped: string[] = [];
 
-  /** `before` has at least those that `take` can find. */
-  constructor(db: Database, from: From, before: ReadonlyMap<string, Source>) {
+  constructor(db: Database, from: From, { outlined, before }: Its) {
     this.#db = db;
     this.#from = from;
     this.#keep = new Keep(db, from.setup.calculations);
-    this.#before = before;
+    this.#layers = new Layers(db, from);
+    this.#before = new Map(before);
+    this.#outlined = outlined;
   }
 
   /** Makes a record again if a file of it is another one, or anything all records share. */
@@ -63,7 +76,7 @@ export class Records {
     const from = [...files, String(found.folder), ...(found.shut ?? [])];
     const mark = hashOf([shared, texts.markOf(from), texts.shutIn(found.place)].join('\n'));
     yield* this.#made(
-      { id, place: found.place, isNews: files.some((place) => texts.changed.has(place)) },
+      { id, place: found.place, isNews: files.some((place) => texts.changed.has(place)) || isDue(this.#db, id) },
       mark,
       () => workItems(found, this.#from),
       () => (texts.markOf(files) === '' ? '' : mark), // read again the next time
@@ -96,8 +109,11 @@ export class Records {
       for (const item of items) this.#keep.put(item);
       this.#keep.only(id, new Set(items.map((item) => item.id)));
     }
-    this.#db.run('insert or replace into sources values (?, ?, ?, ?)', id, place, known(), made);
-    this.#list(id, before?.listed ?? [], media.asked());
+    const now = { place, mark: known(), made, listed: media.asked() };
+    this.#db.run('insert or replace into sources values (?, ?, ?, ?)', id, place, now.mark, made);
+    this.#list(id, before?.listed ?? [], now.listed);
+    this.#before.set(id, now);
+    this.#layers.keep(id, items.find((item) => item.id === id)?.on);
   }
 
   /** Remembers which files a record lists now. */
@@ -121,37 +137,54 @@ export class Records {
   }
 
   /** Every record there is now. Gives what is wrong between them. */
-  *take(found: Outline, shared: string): Steps<string[]> {
+  *take(shared: string): Steps<string[]> {
+    const found = this.#outlined;
     const { setup } = this.#from;
     const help = helpIn(setup);
-    yield* this.#records(found, shared);
+    yield* this.#records(found.records.values(), shared);
     for (const one of help)
       yield* this.#made(one, hashOf(shared), () => [helpItem(one, setup.collections, this.#from)]);
     for (const one of setup.guides) yield* this.#made(one, hashOf(shared), () => [guideItem(one, this.#from)]);
-    this.#forget(found, new Set([...help, ...setup.guides].map(({ id }) => id)));
+    this.#forget(new Set([...help, ...setup.guides].map(({ id }) => id)));
+    yield* this.#dueLayers(shared);
     return [...told(found.problems), ...this.#nested(found.records)];
   }
 
   /** Only these, which all have nothing to do with any others. Whatever else there was `before` is gone. */
-  *takeSome(found: Outline, shared: string): Steps<void> {
-    yield* this.#records(found, shared);
-    this.#forget(found, new Set());
+  *takeSome(shared: string): Steps<void> {
+    yield* this.#records(this.#outlined.records.values(), shared);
+    this.#forget(new Set());
   }
 
-  *#records({ records }: Outline, shared: string): Steps<void> {
-    for (const found of records.values()) {
+  /** The layers that are due by now. Nobody waits for only one record here, so they come along. */
+  *#dueLayers(shared: string): Steps<void> {
+    const done = new Set<string>();
+    const due = () => dueLayers(this.#db).filter((id) => !done.has(id));
+    for (let ids = due(); ids.length > 0; ids = due()) {
+      for (const id of ids) done.add(id);
+      yield* this.#records(
+        ids.flatMap((id) => this.#outlined.records.get(id) ?? []),
+        shared,
+      );
+    }
+  }
+
+  *#records(all: Iterable<Found>, shared: string): Steps<void> {
+    for (const found of all) {
       yield* this.#record(found, shared);
       this.#from.media.contents.done?.did('record');
       yield;
     }
   }
 
-  #forget({ records }: Outline, others: ReadonlySet<string>): void {
+  #forget(others: ReadonlySet<string>): void {
+    const { records } = this.#outlined;
     for (const [id, { listed }] of this.#before) {
       if (records.has(id) || others.has(id)) continue;
       this.#keep.only(id, new Set());
       this.#db.run('delete from sources where record = ?', id);
       this.#db.run('delete from listed where record = ?', id);
+      this.#layers.keep(id);
       this.dropped.push(...listed);
     }
   }

@@ -1,5 +1,6 @@
 /** What a list can show, as the cache saves it. */
 import { BROUGHT } from '#backend/rules/definitions.ts';
+import type { BuildsOn } from '#backend/rules/builds-on.ts';
 import type { Row } from '#backend/rules/calculated.ts';
 import { isWhole } from '#backend/rules/whole-ids.ts';
 import { hasStages, workTypes } from '#backend/rules/work.ts';
@@ -86,6 +87,8 @@ export interface Item {
   /** What else is shown of it. */
   readonly row: object;
   readonly own?: Own;
+  /** What it is a layer on, with what that said. */
+  readonly on?: BuildsOn;
 }
 
 /** Without those that say nothing. */

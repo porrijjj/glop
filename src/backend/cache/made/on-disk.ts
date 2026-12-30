@@ -3,6 +3,7 @@ import type { Media } from '#backend/cache/media.ts';
 import { type Found, isStill } from '#backend/rules/disk.ts';
 import { attachedTo, listedBy, withoutLinks } from '#backend/rules/files.ts';
 import { licenseCopies } from '#backend/rules/info.ts';
+import { Invalid } from '#backend/rules/invalid.ts';
 import type { FileOfStep, StagedWork, Step } from '#backend/rules/shapes.ts';
 
 /** What is known about each file, by its path in the folder of the record. */
@@ -24,6 +25,23 @@ export function lookFor({ steps }: StagedWork, folder: string, media: Pick<Media
       return file ? [[path, file] as const] : [];
     }),
   );
+}
+
+interface FilesNow {
+  /** None while nobody knows where they are. */
+  readonly found?: OnDisk;
+  /** What keeps somebody from opening one, such as another program. */
+  readonly closed?: Invalid['problems'];
+}
+
+export function filesNow(work: StagedWork, folder: string | undefined, media: Pick<Media, 'look'>): FilesNow {
+  if (folder === undefined) return {};
+  try {
+    return { found: lookFor(work, folder, media) };
+  } catch (error) {
+    if (error instanceof Invalid) return { closed: error.problems };
+    throw error;
+  }
 }
 
 /** With what is in each file now. One that is gone keeps what it had, and one is the same whichever way Git ends its lines. */

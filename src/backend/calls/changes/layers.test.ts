@@ -1,0 +1,189 @@
+/** Layers: work that is built on a step of other work, which answers for everything below it. */
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
+import { Project } from '#backend/cache/project.ts';
+import { bakery } from '#backend/calls/sample.ts';
+import { THEO, Working } from '#backend/calls/sample-steps.ts';
+import { broughtBy } from '#backend/extensions/brought.ts';
+import { staged } from '#backend/files/formats.ts';
+import { put, remove } from '#backend/files/sample.ts';
+import { stagedThere } from './staged-here.ts';
+import { stepCalled } from './step-called.ts';
+
+const [bake] = EXTENSION.stages;
+const [taste] = EXTENSION.validations;
+const STAGES = ['sketch', 'shape', 'smooth'];
+const extensions = [
+  installed({
+    stages: STAGES.map((id) => Object.assign({}, bake, { id, name: id })),
+    types: [{ ...EXTENSION.types[0], stages: STAGES, optional: ['smooth'] }],
+    tools: [],
+    validations: [{ ...taste, on: ['whole'], stages: ['smooth'], required: false }],
+  }),
+];
+const FINDS = () => ({ ...INSTALLED(), ...broughtBy(extensions, []), extensions });
+
+const STATUS = "select value from facts join items using (n) where id = ? and property = 'status'";
+
+/** A robot with a layer on its shape, and another one on that. */
+class Robots {
+  readonly #bakery = bakery(FINDS);
+  readonly #ids = new Map<string, string>();
+  readonly #working = new Working(this.#bakery.asking);
+  readonly root = this.#bakery.root;
+  readonly asking = this.#bakery.asking;
+  readonly end = this.#bakery.end;
+
+  /** Such as "robot shape". */
+  at(called: string) {
+    const [name = '', stage = ''] = called.split(' ');
+    return { name: this.#ids.get(name) ?? '', stage };
+  }
+
+  async add(name: string): Promise<void> {
+    const asset = { type: 'asset', assetType: 'cake', name, folder: `art/${name}`, by: 'ann' };
+    this.#ids.set(name, (await this.asking.add(asset)).row.id);
+  }
+
+  async approve(called: string): Promise<void> {
+    const { name, stage } = this.at(called);
+    const revision = await this.#working.revision(name, stage);
+    await this.asking.move({ name, stage, revision, status: 'done', note: 'Good', ...THEO });
+  }
+
+  async make(called: string, text: string): Promise<void> {
+    const file = `art/${called.replace(' ', '/')}.txt`;
+    put(this.root, file, text);
+    await this.#working.send(this.at(called), [file]);
+    await this.approve(called);
+  }
+
+  open = (called: string) => this.asking.move({ ...this.at(called), status: 'in progress', note: 'Again', by: 'Theo' });
+  cancel = (name: string) =>
+    this.asking.move({ name: this.#ids.get(name), status: 'canceled', note: 'Too big', by: 'Theo' });
+
+  /** The folder of its record. */
+  placeOf = (name: string): Promise<string> =>
+    this.#bakery.here.ask('bakery', (now) => stagedThere(now, this.#ids.get(name) ?? '').saved.place);
+
+  async buildOn(name: string, below: string): Promise<void> {
+    const { name: id, stage: step } = this.at(below);
+    const place = `${await this.placeOf(name)}/work.json`;
+    await this.#bakery.here.change('bakery', (_, all) => {
+      all.edit(staged('asset'), place, (now) => ({
+        ...now,
+        steps: [{ stage: 'smooth' }],
+        builds_on: { id, name: 'Robot', step, stage: 'smooth' },
+      }));
+      return () => {};
+    });
+  }
+
+  /** The status of each, once somebody looked. */
+  async stand(): Promise<string> {
+    await this.#bakery.here.look('bakery');
+    return this.#bakery.here.ask('bakery', ({ db }) =>
+      [...this.#ids.values()].flatMap((id) => db.all<[string]>(STATUS, id)).join(', '),
+    );
+  }
+}
+
+let robots: Robots;
+/** All of it is Done. */
+beforeEach(async () => {
+  robots = new Robots();
+  for (const name of ['robot', 'bare', 'walk']) await robots.add(name);
+  await robots.make('robot sketch', 'Round');
+  await robots.make('robot shape', 'Round');
+  await robots.buildOn('bare', 'robot shape');
+  await robots.buildOn('walk', 'bare smooth');
+  await robots.make('bare smooth', 'Without armor');
+  await robots.make('walk smooth', 'Two steps');
+});
+afterEach(() => {
+  robots.end();
+});
+
+test('a layer waits for the step below, and is open again only once that is Done with other files', async () => {
+  expect(await robots.stand()).toBe('done, done, done');
+  await robots.open('robot sketch');
+  expect(await robots.stand()).toBe('in progress, in progress, in progress');
+  await robots.make('robot sketch', 'Bigger hands');
+  expect(await robots.stand()).toBe('in review, in progress, in progress');
+  await robots.approve('robot shape'); // with the same file, so nothing is different for whoever built on it
+  expect(await robots.stand()).toBe('done, done, done');
+  await robots.make('robot shape', 'Bigger hands');
+  expect(await robots.stand()).toBe('done, in review, in progress');
+  await robots.approve('bare smooth');
+  expect(await robots.stand()).toBe('done, done, done');
+});
+
+test('a layer says what it is built on, what it waits for and what changed there', async () => {
+  const bare = robots.at('bare smooth');
+  const { name: id } = robots.at('robot shape');
+  const step = `${id}/shape`;
+  await robots.open('robot shape');
+  await robots.stand();
+  const { workflow } = await robots.asking.show(bare);
+  expect(workflow).toMatchObject({
+    buildsOn: { step, record: id, at: 'shape', name: 'shape of robot' },
+    stages: [{ id: 'smooth' }],
+    steps: [{ id: 'smooth', workflowProgress: 'waiting', waiting: [step] }],
+  });
+  await expect(robots.open('bare smooth')).rejects.toThrow('smooth is waiting for shape of robot');
+  await robots.make('robot shape', 'Bigger hands');
+  await robots.stand();
+  expect((await robots.asking.show(bare)).workflow?.steps).toMatchObject([
+    { workflowProgress: 'changed', since: { files: false, steps: [step], others: [] } },
+  ]);
+});
+
+test('nobody who changes the work below waits for its layers, and nobody decides by what those said before', async () => {
+  const { name, stage } = robots.at('bare smooth');
+  await robots.open('robot shape');
+  const project = new Project('bakery', robots.root, FINDS);
+  const shown = project.ask(({ db }) => db.all(`${STATUS} and id in (select id from layers where due = 1)`, name));
+  const decided = project.ask((now) => stepCalled(now, { name, stage }, 'move').stands?.get(stage)?.workflowProgress);
+  project.close();
+  expect({ shown, decided }).toEqual({ shown: [['done']], decided: 'waiting' });
+});
+
+test.each<[string, () => Promise<unknown>, string, string[]]>([
+  ['canceled once its step is Done', () => robots.cancel('robot'), 'canceled, done, done', []],
+  [
+    'canceled before that',
+    async () => {
+      await robots.open('robot shape');
+      await robots.cancel('robot');
+    },
+    'canceled, in progress, in progress',
+    ['robot was canceled before shape was Done, so this layer cannot continue. Resume robot or cancel this layer'],
+  ],
+  [
+    'left without a file',
+    () => {
+      remove(`${robots.root}/art/robot/shape.txt`);
+      return Promise.resolve();
+    },
+    'done, done, done',
+    ['shape of robot: a file is missing'],
+  ],
+  [
+    'gone',
+    async () => {
+      remove(`${robots.root}/${await robots.placeOf('robot')}`);
+    },
+    'invalid, in progress',
+    ['bare is built on Robot, which is missing. Restore Robot from Git'],
+  ],
+  [
+    'built on its own layer',
+    () => robots.buildOn('robot', 'walk smooth'),
+    'invalid, invalid, invalid',
+    ['bare is built on itself through robot. Change what one of them is built on'],
+  ],
+])('a layer says so when the work below is %s', async (_, change, now, problems) => {
+  await change();
+  expect(await robots.stand()).toBe(now);
+  expect((await robots.asking.show({ name: robots.at('bare').name })).problems).toEqual(problems);
+});

@@ -71,6 +71,13 @@ export interface Some {
   readonly files: ReadonlyMap<string, Mark>;
 }
 
+/** All files that these records are made from. */
+export function filesOf(db: Database, ids: readonly string[]): Map<string, Mark> {
+  const folders = ids.flatMap((id) => db.all<[string]>('select place from sources where record = ?', id).flat());
+  const own = folders.map((folder) => marksIn(db, IN, ...inside(folder)));
+  return together([sharedIn(db), ...own, markersOf(db, ids)]);
+}
+
 /** None when the changes can matter to any record, such as one of a shared file, or of what a record with stages has outside of here. */
 export function someIn(db: Database, found: Differences, names: Names): Some | undefined {
   if (note(db, 'shut') !== '[]') return undefined;
