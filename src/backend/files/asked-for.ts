@@ -30,6 +30,12 @@ export interface Asks {
   readonly contents: (places: readonly string[]) => Promise<ReadonlyMap<string, Buffer | NotRead>>;
   /** The names of all that is right in each of these folders. One that isn't there, or is none, has no answer. */
   readonly inside: (folders: readonly string[]) => Promise<ReadonlyMap<string, readonly string[] | NotRead>>;
+  /**
+   * The full path of each of these files on this computer, for what can only open one there, such as a tool. It can be a copy,
+   * so nobody writes into it, but they lie to each other as in the project. What isn't there, isn't a file or lies outside of
+   * the project has none.
+   */
+  readonly real: (places: readonly string[]) => Promise<ReadonlyMap<string, string | NotRead>>;
 }
 
 /** Each gives nothing while that isn't known yet. */
@@ -40,6 +46,8 @@ export interface Known {
   /** Every file of Glopper in a folder. */
   readonly found: (folder: string) => Whole | undefined;
   readonly spot: (folder: string) => Spot | undefined;
+  /** The full path of a file on this computer. */
+  readonly real: (place: string) => string | NotRead | undefined;
   /** The ID that the change makes as its first, its second and so on. */
   readonly id: (count: number) => string;
 }
@@ -62,26 +70,29 @@ export class AskedFor implements Known {
   readonly #names: Answers<readonly string[] | NotRead>;
   readonly #found: Answers<Whole>;
   readonly #spots: Answers<Spot>;
+  readonly #real: Answers<string | NotRead>;
   readonly #ids: string[] = [];
   #times = 0;
 
   constructor(asks: Asks) {
-    const { contents, inside, spots } = asks;
+    const { contents, inside, spots, real } = asks;
     this.#contents = new Answers(contents, { code: 'ENOENT' });
     this.#names = new Answers<readonly string[] | NotRead>(inside, []);
     this.#found = new Answers((folders) => foundIn(asks, folders), new Gathering().whole);
     this.#spots = new Answers(spots, { isThere: false, other: undefined, isLink: false, isListed: true });
+    this.#real = new Answers<string | NotRead>(real, { code: 'ENOENT' });
   }
 
   content = (place: string): Buffer | NotRead | undefined => this.#contents.of(place);
   names = (folder: string): readonly string[] | NotRead | undefined => this.#names.of(folder);
   found = (folder: string): Whole | undefined => this.#found.of(folder);
   spot = (folder: string): Spot | undefined => this.#spots.of(folder);
+  real = (place: string): string | NotRead | undefined => this.#real.of(place);
   /** The same each time the change is worked out, or it would ask for the files of another one every time. */
   id = (count: number): string => (this.#ids[count] ??= newId());
 
   get #all() {
-    return [this.#contents, this.#names, this.#found, this.#spots];
+    return [this.#contents, this.#names, this.#found, this.#spots, this.#real];
   }
 
   /** Whether something was decided without all that it depends on. */

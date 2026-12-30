@@ -1,42 +1,29 @@
 /** Measures one file with the code of its type. */
-import { closeSync, fstatSync, openSync } from 'node:fs';
-import { contentOf } from '#backend/files/content.ts';
-import type { Folders } from '#backend/files/folders.ts';
+import { isUnread, measuredAt } from '#backend/files/content.ts';
 import type { FileType } from '#backend/files/file-type.ts';
 import { toLog } from '#backend/files/stumbled.ts';
-import { type Measured, measureWith, type TypeCode } from '#backend/files/type-code.ts';
+import type { Measured, TypeCode } from '#backend/files/type-code.ts';
 
-export type Known = [place: string, size: number, changed: number, mark: string];
-
-interface By {
-  readonly type: FileType;
-  readonly code: TypeCode;
-}
-export interface Found extends Pick<By, 'type'> {
+export interface Found {
   readonly mark: string;
+  readonly type: FileType;
   readonly said: Measured;
 }
+/** A file that nobody has measured yet, as it was when Glopper last looked. */
+export interface Unmeasured extends Omit<Found, 'said'> {
+  readonly place: string;
+  readonly size: number;
+  readonly changed: number;
+  readonly code: TypeCode;
+}
 
-/** One with nothing to say about it, or that its type stumbles over, has nothing measured. None when nobody can read it, or when it is another file by now. */
-export function found(folders: Folders, [place, size, changed, mark]: Known, { type, code }: By): Found | undefined {
-  let file: number;
+/** One with nothing to say about it, or that its type stumbles over, has nothing measured. None when nobody can read it. `file` is its full path. */
+export function found({ place, mark, type, code }: Unmeasured, file: string): Found | undefined {
   try {
-    file = openSync(folders.file(place) ?? '', 'r');
-  } catch {
-    return undefined;
-  }
-  try {
-    const isSame = () => {
-      const now = fstatSync(file);
-      return now.size === size && now.mtimeMs === changed;
-    };
-    const said = isSame() ? (measureWith(code, contentOf(file, size)) ?? {}) : {};
-    return isSame() ? { mark, type, said } : undefined;
+    return { mark, type, said: measuredAt(file, code) ?? {} };
   } catch (error) {
-    if (error instanceof Error && 'errno' in error) return undefined;
+    if (isUnread(error)) return undefined;
     toLog(place, error);
     return { mark, type, said: {} };
-  } finally {
-    closeSync(file);
   }
 }

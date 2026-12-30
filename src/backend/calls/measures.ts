@@ -43,13 +43,15 @@ export class Measures {
   async #measure(project: Project, version: string): Promise<void> {
     const isNew = !this.#done.has(project);
     const steps = project.measure();
-    let step: IteratorResult<void, boolean>;
+    let step: ReturnType<typeof steps.next>;
+    let rest = pause(SLICE);
     do {
-      await pause(SLICE);
+      await rest;
       if (this.#isClosed || this.#left.has(project)) return;
       const end = performance.now() + SLICE;
       do step = steps.next();
-      while (step.done !== true && performance.now() < end);
+      while (step.done !== true && !step.value && performance.now() < end);
+      if (step.done !== true) rest = step.value ?? pause(SLICE);
     } while (step.done !== true);
     if (!step.value) return;
     if (isNew) project.tidy();

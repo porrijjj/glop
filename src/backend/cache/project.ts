@@ -60,8 +60,11 @@ export class Project {
   unreadBytes = (files: Parameters<typeof unreadBytes>[1]): number => unreadBytes(this.#cache.db, files);
 
   /** Measures the files that nobody has measured yet, one with each step, and says at the end whether that was all of them. */
-  *measure(): Generator<void, boolean> {
-    return yield* measuring(this.ask((now) => now));
+  *measure(): ReturnType<typeof measuring> {
+    return yield* measuring(
+      this.ask((now) => now),
+      this.taking,
+    );
   }
 
   /** Keeps what websites say, by the links that lead there. */

@@ -2,6 +2,7 @@
 import { lookFor, placeIn } from '#backend/cache/made/on-disk.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
+import type { Known } from '#backend/files/asked-for.ts';
 import { lacking } from '#backend/files/needed.ts';
 import { lostEvidence } from '#backend/rules/disk.ts';
 import { attachedTo, evidenceIn, withoutLinks } from '#backend/rules/files.ts';
@@ -10,9 +11,9 @@ import { resultsFor, validationsFor } from '#backend/rules/validations.ts';
 import type { StepHere } from './step-called.ts';
 
 /** Whatever a file needs to show all that is in it has to be attached too. */
-export function refuseWithoutOthers(now: Now, { step, saved: { folder = '' } }: StepHere, root: string): void {
+export function refuseWithoutOthers(now: Now, { step, saved: { folder = '' } }: StepHere, { real }: Known): void {
   const places = withoutLinks(attachedTo(step)).map(({ path }) => placeIn(folder, path));
-  const lacks = lacking(now.types, root, places);
+  const lacks = lacking(now.types, real, places);
   if (lacks.length > 0) throw new Refused(lacks.join('\n'));
 }
 

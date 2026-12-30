@@ -50,6 +50,12 @@ export async function listedAt(root: string, places: readonly string[]): Promise
   return files;
 }
 
+/** Every file of a project on this computer is a real one. */
+export async function realAt(root: string, places: readonly string[]): ReturnType<Storage['real']> {
+  const files = await listedAt(root, places);
+  return new Map([...files].map(([place, file]) => [place, 'code' in file ? file : join(root, place)]));
+}
+
 /** One piece takes the place of the one before, so that a video never needs more memory than any other file. */
 export async function readAt(
   root: string,

@@ -1,6 +1,5 @@
 /** What lies in place of a file that Git LFS hasn't downloaded: a few lines that say which file belongs there. */
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { NotSaved } from './write.ts';
 
 export interface Pointer {
@@ -32,9 +31,8 @@ export function pointerAt(file: string): Pointer | undefined {
   return found?.isFile() === true && found.size <= MOST ? pointerIn(readFileSync(file)) : undefined;
 }
 
-/** For a tool, which can make nothing of a pointer. Whatever else somebody typed is only for the tool to understand. */
-export function refusePointers(typed: readonly string[], folder: string): void {
-  const files = typed.map((one) => ({ one, file: resolve(folder, one) }));
-  const waiting = files.find(({ file }) => existsSync(file) && pointerAt(file) !== undefined);
-  if (waiting) throw new NotSaved(notDownloaded(waiting.one));
+/** For a tool, which can make nothing of a pointer. `files` are full paths by what somebody calls them, and one can be no file. */
+export function refusePointers(files: ReadonlyMap<string, string>): void {
+  for (const [called, file] of files)
+    if (existsSync(file) && pointerAt(file) !== undefined) throw new NotSaved(notDownloaded(called));
 }

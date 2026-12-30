@@ -16,6 +16,8 @@ const ALWAYS_HERE = [
   'src/ways/drawn.ts',
   // A tool runs on it, and gets its question and gives its answer in files
   'src/backend/extensions/{answering,question}.ts',
+  // The code of a type measures a file on it
+  'src/backend/files/content.ts',
   // Glopper itself
   'src/ways/{open,page}.ts',
   // What somebody types or chooses is a folder or a file of it, before anybody knows whether that is a project, and Git has
@@ -31,9 +33,8 @@ const ALWAYS_HERE = [
  * file only ever leaves this list. Nothing new comes onto it.
  */
 const NOT_MOVED = [
-  'src/backend/cache/found.ts',
-  'src/backend/files/{at-home,content,file-at,fingerprints,folders,ids,inside}.ts',
-  'src/backend/files/{needed,pointer,unsent-files}.ts',
+  'src/backend/files/{at-home,file-at,fingerprints,folders,ids,inside}.ts',
+  'src/backend/files/{pointer,unsent-files}.ts',
   'src/ways/{files,send,unsent}.ts',
 ];
 

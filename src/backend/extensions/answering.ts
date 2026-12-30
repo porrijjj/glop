@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { refusePointers } from '#backend/files/pointer.ts';
 import { NotSaved } from '#backend/files/write.ts';
 import { prepared, startWith } from './preparing.ts';
-import { type Asking, leftOut, readAnswer, type Result, written } from './question.ts';
+import { type Asking, filesOf, leftOut, readAnswer, type Result, written } from './question.ts';
 import type { World } from './source.ts';
 import { startProblems } from './tool.ts';
 
@@ -74,20 +74,17 @@ export async function answerOf(
   world: Watching,
   save: (results: ReturnType<typeof withFiles>) => Promise<unknown>,
 ): Promise<{ readonly results: readonly Result[]; readonly left: readonly string[] }> {
-  const { from, tool, question, root } = asking;
+  const { from, tool, question } = asking;
   const wrong = startProblems(from, tool);
   if (wrong.length > 0) throw new NotSaved([`${tool.name} cannot run until this is fixed`, ...wrong].join('\n'));
-  const all = [question, ...(question.below ?? [])].flatMap(({ files, supporting }) => files.concat(supporting));
-  refusePointers(
-    all.flatMap((one) => ('name' in one ? one.name : [])),
-    root,
-  );
+  const files = await filesOf(asking);
+  refusePointers(files);
   await prepared(home, from, world);
   const own = mkdtempSync(join(tmpdir(), 'glopper-'));
   try {
     const at = { folder: join(own, 'answer'), file: join(own, 'question.json') };
     mkdirSync(at.folder);
-    writeFileSync(at.file, written(asking));
+    writeFileSync(at.file, written(asking, files));
     const said = await run(home, asking, at, world);
     const results = readAnswer(asking, at.folder, said);
     await save(withFiles(results, at.folder));

@@ -1,10 +1,13 @@
 /** What a tool is asked that has to decide a validation, and what it can answer. Both are files. */
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { z } from 'zod';
 import { isInside } from '#backend/files/inside.ts';
 import { path, text } from '#backend/files/pieces.ts';
+import { isGone } from '#backend/files/shut.ts';
+import { whyCode } from '#backend/files/why-not.ts';
 import { NotSaved } from '#backend/files/write.ts';
+import { storageOf } from '#backend/storage/storage-of.ts';
 import type { Toolbox } from './toolbox.ts';
 
 /** A file by its place in the project, or a link by its address. */
@@ -55,11 +58,25 @@ export function leftOut({ files }: Question, results: readonly Result[]): string
   return about.has(undefined) ? [] : files.map(nameOf).filter((one) => !about.has(one));
 }
 
+/** The full path of each file that it is about. Refuses one that isn't there any more, or that nobody can open now. */
+export async function filesOf({ question, root }: Asking): Promise<ReadonlyMap<string, string>> {
+  const all = [question, ...(question.below ?? [])].flatMap(({ files, supporting }) => files.concat(supporting));
+  const names = [...new Set(all.flatMap((one) => ('name' in one ? one.name : [])))];
+  const found = await storageOf(root).real(names);
+  return new Map(
+    names.map((name) => {
+      const file = found.get(name) ?? { code: 'ENOENT' };
+      if (typeof file === 'string') return [name, file];
+      throw new NotSaved(isGone(file) ? `File not found: ${name}` : whyCode(name, file.code));
+    }),
+  );
+}
+
 /** The question as the tool reads it, with the full path of each file. */
-export function written({ question, root }: Asking): string {
+export function written({ question }: Asking, files: ReadonlyMap<string, string>): string {
   const placed = (_: string, one: unknown) =>
     typeof one === 'object' && one !== null && 'name' in one && typeof one.name === 'string'
-      ? Object.assign({ path: resolve(root, one.name) }, one)
+      ? Object.assign({ path: files.get(one.name) }, one)
       : one;
   return JSON.stringify(question, placed, 2);
 }
