@@ -2,7 +2,7 @@
 import type { Changes } from '#backend/calls/does.ts';
 import type { calls } from '#calls/list.ts';
 import { attachedBy } from './attached.ts';
-import { placesOf, refuseLocked } from './own-files.ts';
+import { placesOf, refuseInherited, refuseLocked } from './own-files.ts';
 import { sentBefore, shownStep } from './shown-step.ts';
 import { signedBy } from './signed.ts';
 import { stepCalled } from './step-called.ts';
@@ -19,6 +19,6 @@ export const attach: Changes<typeof calls.attach> = (now, takes, all) => {
   const made = attachedBy(now, own, who, takes, all);
   if (!made) return (after) => ({ ...shownStep(saved.id, key, false)(after), removed: [], leftOut: [] });
   const { event, fresh, removed, leftOut } = made;
-  addEvent(now, own, { event, id: takes.id, fresh }, all);
+  refuseInherited(addEvent(now, own, { event, id: takes.id, fresh }, all), key);
   return (after) => ({ ...shownStep(saved.id, key, true)(after), removed: placesOf(own, removed), leftOut });
 };

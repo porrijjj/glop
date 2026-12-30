@@ -59,7 +59,7 @@ const between = (status: string, steps: readonly StepWorkflow[]) =>
 
 /**
  * The stages that count for where a record stands. Once it was finished, one that its type got since changes nothing about
- * that, as long as all it had then is still there and done. One that it has by its own choice always counts.
+ * that, as long as all it had then is still there and done, with the same files. One that it has by its own choice always counts.
  */
 export function countedStages(
   type: StagedType,
@@ -69,8 +69,10 @@ export function countedStages(
   const { had } = work;
   const all = stagesIn(withMissing(type, work));
   if (!had || !steps) return all;
-  const own = [...new Set([...had, ...stagesIn(work)])];
-  return areDone(own, steps) ? own : all;
+  const own = [...new Set([...had.stages, ...stagesIn(work)])];
+  // Git can bring in other files that whoever finished it never saw
+  const isSame = Object.entries(had.files).every(([key, files]) => (steps.get(key)?.given.files ?? files) === files);
+  return isSame && areDone(own, steps) ? own : all;
 }
 
 const stagesIn = ({ steps }: StagedWork) => [...new Set(steps.map(({ stage }) => stage))];
