@@ -2,7 +2,7 @@
 import { addressOf, attachedTo, contentOf, isAddress, withoutLinks } from '#backend/rules/files.ts';
 import { type Made, makersOf } from '#backend/rules/makers.ts';
 import type { Turn } from '#backend/rules/progress.ts';
-import type { FileOfStep, GivenStatus, Result, Step, Who } from '#backend/rules/shapes.ts';
+import type { FileOfStep, GivenStatus, Result, StagedWork, Step, Who } from '#backend/rules/shapes.ts';
 import type { StagedEvent } from './events.ts';
 import type { Happened } from './read.ts';
 import { calledOf, givenTo, whoOf } from './who.ts';
@@ -107,6 +107,10 @@ const finishedOf = ({ moves }: StepNow): NonNullable<Step['finished']> =>
     to === 'done' && given && required ? [{ place, files: given.files, later: required.later }] : [],
   );
 
+/** What a step that is done says about the whole record, if that finished it. */
+const finishedBy = ({ step, stages, given }: Event<'moved'>): StagedWork['had'] =>
+  stages && { stages, files: { ...given?.earlier, ...(given && { [step]: given.files }) } };
+
 /** Whoever last set it to In review, if anybody ever did. */
 function askedLast({ moves }: StepNow): Who | undefined {
   const who = moves.findLast(({ event }) => event.to === 'in review')?.event.who;
@@ -120,8 +124,8 @@ export class History {
   canceled: Event<'canceled'> | undefined;
   /** The ID or the name of whoever added the record. */
   addedBy: string | undefined;
-  /** The stages the record had when the last step that was done finished it. */
-  had: readonly string[] | undefined;
+  /** What the record had when the last step that was done finished it. */
+  had: StagedWork['had'];
 
   constructor(events: readonly Happened<StagedEvent>[] = []) {
     for (const event of events) this.add(event);
@@ -189,7 +193,7 @@ export class History {
       else if (now.named) now.last.make = now.named;
       now.named = undefined;
     }
-    if (to === 'done') this.had = event.stages;
+    if (to === 'done') this.had = finishedBy(event);
   }
 
   named = (key: string): Who | undefined => this.#steps.get(key)?.named;
@@ -205,11 +209,12 @@ export class History {
     const now = this.#steps.get(key);
     if (!now) return {};
     const { moves, results } = now;
-    const last = moves.at(-1);
+    const [before, last] = [moves.at(-2), moves.at(-1)];
     const finished = finishedOf(now);
     return {
       ...filesIn(now),
       ...(last && { status: statusFrom(last) }),
+      ...(before && { before: before.event.to }),
       ...(finished.length > 0 && { finished }),
       ...(results.length > 0 && { results }),
       made: madeOf(now),

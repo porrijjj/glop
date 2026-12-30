@@ -26,7 +26,7 @@ function notPassed(
  */
 export function countingProblems(
   team: readonly User[],
-  { status, results = [] }: Pick<Step, 'status' | 'results'>,
+  { status, before, results = [] }: Pick<Step, 'status' | 'before' | 'results'>,
   nameOf: (validation: string) => string = (id) => id,
 ): string[] {
   if (!status) return [];
@@ -34,6 +34,8 @@ export function countingProblems(
   if (status.to !== 'done') return own;
   if (!status.given) return ['Done does not record which files it was for'];
   if (!status.required) return ['Done does not record which rules applied'];
+  // It has to be In review again in between, so whoever set Done can't have known
+  if (before === 'needs changes') return ['Done was set without knowing about Needs changes'];
   if (!status.required.review) return [];
   return [
     ...(status.who && status.kind

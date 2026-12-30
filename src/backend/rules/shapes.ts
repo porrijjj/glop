@@ -1,7 +1,4 @@
-/**
- * What the rules are about: what an extension brings, and a record with its steps. How each of them is saved is in
- * `#backend/files/formats.ts`, and `now.ts` there makes these out of it.
- */
+/** What the rules are about. How it is saved is in `#backend/files/formats.ts`, and `now.ts` there makes these out of it. */
 import type { IconName } from '#calls/shapes/icons.ts';
 import type { Filter } from './definitions.ts';
 import type { GivenDone, Looked, Required } from './given.ts';
@@ -243,8 +240,9 @@ export interface Step {
   /** Such as the working file that a main file was made from. */
   readonly supporting?: readonly FileOfStep[];
   readonly made?: Made;
-  /** The last status that somebody set. Without one it is To do. */
+  /** The last status that somebody set, and the one before that. Without any it is To do. */
   readonly status?: GivenStatus;
+  readonly before?: StatusOfStep;
   /** What its files were each time somebody set it to Done, and the stages that came after its own then, oldest first. */
   readonly finished?: readonly { readonly place: number; readonly files: string; readonly later: Ids }[];
   /** Everything that was found, whatever it is about. Of several about the same the last one counts. */
@@ -267,8 +265,8 @@ export interface StagedWork extends Named {
   };
   readonly parts?: readonly (Named & { readonly parent?: string })[];
   readonly steps: readonly Step[];
-  /** The stages it had when the last step that was done finished it. None when that didn't, or when nobody knows. */
-  readonly had?: Ids;
+  /** Its stages when the last step that was done finished it, and the files that one was about. None when it didn't. */
+  readonly had?: { readonly stages: Ids; readonly files: Readonly<Record<string, string>> };
   readonly data?: Data;
 }
 
