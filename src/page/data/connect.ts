@@ -1,10 +1,9 @@
 /** Makes the one connection to Glopper, with what is held of its answers. */
 import { notifyManager, QueryClient, type Query } from '@tanstack/react-query';
 import { createTRPCClient, createWSClient, routerType, wsLink } from '@trpc/client';
-import { createTRPCOptionsProxy, type TRPCOptionsProxy } from '@trpc/tanstack-react-query';
+import { createTRPCOptionsProxy } from '@trpc/tanstack-react-query';
 import type { ProjectId, RecordId } from '#calls/shapes/ids.ts';
 import { askAsAnother, isOfVersion } from './as-another.ts';
-import { knownIn, telling } from './changes.ts';
 import { ConnectionContext, isLost } from './connection.ts';
 import { isRefused } from './refused.ts';
 import type { Router } from './router.ts';
@@ -39,9 +38,9 @@ export function connect(address: string) {
   });
   const client = createTRPCClient({
     router: routerType<Router>(),
-    links: [telling((id) => knownIn(queries, ask)(id)), wsLink({ client: socket, transformer: asIs })],
+    links: [wsLink({ client: socket, transformer: asIs })],
   });
-  const ask: TRPCOptionsProxy<Router> = createTRPCOptionsProxy<Router>({ client, queryClient: queries });
+  const ask = createTRPCOptionsProxy<Router>({ client, queryClient: queries });
   askAsAnother(queries, ask);
   const unsent = new Map<string, Unsent>();
   return {

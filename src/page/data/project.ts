@@ -1,9 +1,10 @@
 /** The project the page is about. */
 import { useQuery } from '@tanstack/react-query';
 import { useSubscription } from '@trpc/tanstack-react-query';
-import { createContext, use, useEffect, useState } from 'react';
+import { createContext, use, useState } from 'react';
 import { typeId, type ProjectId, type RecordId } from '#calls/shapes/ids.ts';
 import type { User } from '#calls/shapes/records.ts';
+import { useAgain } from './again.ts';
 import { useConnection } from './connection.ts';
 import type { Gives } from './router.ts';
 
@@ -38,9 +39,6 @@ export function useSigned(record: RecordId) {
   return { project, name: record, by: you.id };
 }
 
-/** How long until a watch that ended is started again. */
-const AGAIN = 2000;
-
 /**
  * Hears of every change, and of how far Glopper is with reading it the first time. `stopped` is there while Glopper
  * says nothing of changes or can't read them although it can be reached, and holds the reason if there is one.
@@ -59,11 +57,9 @@ export function useSetup(project: ProjectId) {
       onComplete: () => setStopped({}),
     },
   );
-  const { data: change, status, reset } = useSubscription(watch);
-  useEffect(() => {
-    const soon = status === 'error' || status === 'idle' ? setTimeout(reset, AGAIN) : undefined;
-    return () => clearTimeout(soon);
-  }, [status, reset]);
+  const watching = useSubscription(watch);
+  useAgain(watching);
+  const { data: change } = watching;
   const { data: setup, error } = useQuery(ask.project.queryOptions({ project }, { enabled: Boolean(change?.version) }));
   return { setup, error, stopped, read: change?.read };
 }

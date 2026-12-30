@@ -2,9 +2,10 @@
  * All that the page says about what Glopper does: what takes a while, and what came of it. Notifications lists it, and a toast
  * is only the loud form of a line there. Whatever has something to say tells it here with one call, and is known nowhere else:
  * `follow` for what gives a promise, `useGoesOn` for what is so for a while, and `say` for what has just happened. What the page
- * has Glopper change is told by itself, in `changes.ts`.
+ * has Glopper change is told by itself, since Glopper lists that for `changes.ts`.
  */
 import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { LASTING } from '#calls/notifications.ts';
 import type { ProjectId } from '#calls/shapes/ids.ts';
 import { whyNot } from './connection.ts';
 import { memory, useMemoryIn, type Held } from './memory.ts';
@@ -39,15 +40,14 @@ interface End {
 
 const LAST = 50;
 
-/** What is over sooner is no news: Glopper is back after 1.8 s when it was only updated. */
-const LASTING = 2000;
-
 interface Going extends Job {
   readonly isLasting: boolean;
 }
 
 /** Whatever goes on, also what doesn't show yet. */
 let going: readonly Going[] = [];
+/** What Glopper lists itself, all of it lasting. */
+let inGlopper: readonly Job[] = [];
 /** What has happened and is said loudly until somebody closes it. */
 let happened: readonly Past[] = [];
 /** What there is to see of both, the newest last. */
@@ -59,7 +59,8 @@ const listen = (changed: () => void) => {
   return () => changes.removeEventListener('change', changed);
 };
 function tell() {
-  const now = going.filter(({ id, isLasting }, at) => isLasting && going.findIndex((one) => one.id === id) === at);
+  const own = going.filter(({ id, isLasting }, at) => isLasting && going.findIndex((one) => one.id === id) === at);
+  const now = [...own, ...inGlopper];
   seen = { now, loud: [...now.filter(({ isLoud }) => isLoud === true), ...happened] };
   changes.dispatchEvent(new Event('change'));
 }
@@ -96,6 +97,20 @@ export function say({ project, isLoud = false, ...words }: Words, since = new Da
   tell();
 }
 
+/** Says what came of something that Glopper lists. Every page hears of that, also one that is loaded later, so it can be there. */
+export function sayOnce(line: Past, project: ProjectId | undefined): void {
+  const before = memory.earlier.recall(project ?? '', '') ?? [];
+  if (before.some(({ id }) => id === line.id)) return;
+  const all = [line, ...before].toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  memory.earlier.remember(project ?? '', '', all.slice(0, LAST));
+}
+
+/** All that goes on in Glopper right now. */
+export function listed(all: readonly Job[]): void {
+  inGlopper = all;
+  tell();
+}
+
 /** Says it no longer loudly, since somebody knows or it no longer matters. It is still among the earlier ones. */
 export function hush(id: string): void {
   if (!happened.some((one) => one.id === id)) return;
@@ -104,7 +119,7 @@ export function hush(id: string): void {
 }
 
 /** Something goes on from now on. `update` says it anew, and `end` that it is over. */
-export function begin(job: Job) {
+function begin(job: Job) {
   const since = new Date();
   let its: Going = { ...job, isLasting: false };
   going = [...going, its];

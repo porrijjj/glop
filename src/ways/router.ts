@@ -1,5 +1,6 @@
 /** Every call as tRPC has it, made from the one list. */
 import { initTRPC, TRPCError } from '@trpc/server';
+import { followed } from '#backend/calls/followed.ts';
 import type { Here } from '#backend/calls/here.ts';
 import { doing } from '#backend/calls/list.ts';
 import { isFinal, refusalIn, Refused } from '#backend/calls/refusal.ts';
@@ -36,7 +37,7 @@ function procedureOf(here: Here, name: Name) {
   const one = doing(name);
   return kind === 'ask'
     ? checked.query(({ input }) => told<object>(() => one(here, input)))
-    : checked.mutation(({ input }) => told<object>(() => one(here, input)));
+    : checked.mutation(({ input }) => told(() => followed<object>(here, name, input, () => one(here, input))));
 }
 
 export const routerOf = (here: Here) =>

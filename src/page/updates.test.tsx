@@ -138,7 +138,7 @@ test('a download that takes long is under Now with how far it is, and then under
   expect(panel(NOTES)?.textContent).not.toContain('Now');
 });
 
-test('any change that takes long is under Now, with words of its own or not, and then under Earlier with how it went', async () => {
+test('any change that takes long is under Now, whichever page asked for it, and then once under Earlier with how it went', async () => {
   const [leaving, slow] = [Promise.withResolvers<never>(), Promise.withResolvers<void>()];
   vi.spyOn(does, 'leaveExtension').mockReturnValue(leaving.promise);
   const { resolve } = does;
@@ -146,27 +146,27 @@ test('any change that takes long is under Now, with words of its own or not, and
     await slow.promise;
     return resolve(...all);
   });
-  const { calls, updates, panel, press } = await open(() => Promise.resolve(void 0));
-  updates.mockResolvedValue({ updates: [FLAGS] });
-  const { client, ask, queries, close } = connect(calls);
+  const { calls, panel, press } = await open(() => Promise.resolve(void 0));
+  const { client, close } = connect(calls); // as another page
   onTestFinished(() => void close());
-  await queries.query(ask.updates.queryOptions({}));
-  const left = client.leaveExtension.mutate({ id: 'flags', project });
+  const left = client.leaveExtension.mutate({ id: 'bugs', project });
   const on = { project, name: EXAMPLE.lanterns, by: THEO };
   const { comment } = await client.comment.mutate({ ...on, text: 'Which one?' });
   const resolved = client.resolve.mutate({ ...on, comment: comment.id });
   await press(NOTES, NOTES);
   await soon(() =>
-    expect(panel(NOTES)?.textContent).toMatch(/^Now.*Removing Flags from the project.*Saving your change/u),
+    expect(panel(NOTES)?.textContent).toMatch(/^Now.*Removing Bugs from the project.*Saving your change/u),
   );
   leaving.reject(new Refused('The disk is full.'));
   await expect(left).rejects.toThrow('The disk is full.');
   slow.resolve();
   await resolved;
   await soon(() => {
-    expect(panel(NOTES)?.textContent).toContain('Couldn’t remove Flags from the projectThe disk is full.');
+    expect(panel(NOTES)?.textContent).toContain('Couldn’t remove Bugs from the projectThe disk is full.');
     expect(panel(NOTES)?.textContent).toMatch(/^Earlier.*Change saved/u);
   });
+  const own = memory.earlier.recall(project, '')?.map(({ title }) => title);
+  expect(own?.toSorted()).toEqual(['Change saved', 'Couldn’t remove Bugs from the project']);
   const inAll = memory.earlier.recall('', '')?.map(({ title }) => title);
   expect(inAll).not.toContain('Change saved'); // or every other project would list it too
 });
