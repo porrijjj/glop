@@ -51,7 +51,8 @@ export function ranked(values: readonly (string | number)[]): number[] {
   return keys.map((key) => places.get(key) ?? 0);
 }
 
-const byKey = (a: string | number, b: string | number) => (a === b ? 0 : a < b ? -1 : 1);
+/** Compares texts character by character, as SQLite does. */
+export const byKey = (a: string | number, b: string | number) => (a === b ? 0 : a < b ? -1 : 1);
 
 /** Whether both are the same values in the same order. */
 export const isSame = <Of>(one: readonly Of[], other: readonly Of[]): boolean =>

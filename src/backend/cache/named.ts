@@ -23,14 +23,6 @@ const isOne = (types: readonly string[] | undefined, [, , , type, kind]: Row) =>
 export const whyUnread = ({ name, row }: Pick<StoredRecord, 'name' | 'row'>): Sentence =>
   within(row.problems?.[0] ?? '', (why) => `${name} cannot be read. Fix this first: ${why}`);
 
-/** The IDs of every record of these types, in the order of their names. */
-export const recordsOf = (db: Database, types: readonly string[]): string[] =>
-  db
-    .all<[string, string]>(
-      "select id, type from items where type is not null and kind not in ('activity', 'deleted') order by sort, id",
-    )
-    .flatMap(([id, type]) => (hasType(types, type) ? [id] : []));
-
 const isNoneOf = (name: string, types: readonly string[] = []) => `${name} is not ${types.map(aRecord).join(' or ')}`;
 
 /** The number of the one record with this ID or name, or of the only one that has all these words in them. `whyNot` says why another one with that name can't be it. */

@@ -35,12 +35,13 @@ function hasWord(word: string, gathered: Gathered, columns: Columns): Test {
   ]);
 }
 
+/** The words somebody looks for, as they stand in the cache. */
+export const searched = (words: string): string[] =>
+  words
+    .toLowerCase()
+    .split(/\s+/u)
+    .filter((word) => word !== '');
+
 /** Has every one of these words somewhere. */
 export const hasWords = (words: string, gathered: Gathered): Test =>
-  every(
-    words
-      .toLowerCase()
-      .split(/\s+/u)
-      .filter((word) => word !== '')
-      .map((word) => hasWord(word, gathered, gathered.columns)),
-  );
+  every(searched(words).map((word) => hasWord(word, gathered, gathered.columns)));
