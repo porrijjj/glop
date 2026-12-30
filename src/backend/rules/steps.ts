@@ -68,7 +68,7 @@ function givensIn(type: StagedType, own: Plan, whole: Plan, prints: Prints, hasB
       files: prints.get(key) ?? fingerprintOf({}),
       earlier: Object.fromEntries(built),
     };
-    return { given, direct: rightBefore(plan, key) };
+    return { given, direct: rightBefore(plan, key), below: plan.below.get(key) ?? [] };
   };
 }
 
@@ -88,9 +88,14 @@ function standingIn(planned: Planned): ReadonlyMap<string, StepWorkflow> {
   for (const key of whole.order) {
     const step = whole.steps.get(key);
     if (!step) continue;
-    const waits = (hasBegun(key) ? plan : whole).waits.get(key) ?? [];
-    const waiting = waits.filter((other) => found.get(other)?.workflowProgress !== 'done');
-    found.set(key, standing({ ...planned, prints }, { step, ...givenIn(key), waiting }));
+    const { waits } = hasBegun(key) ? plan : whole;
+    const isOpen = (other: string) => found.get(other)?.workflowProgress !== 'done';
+    const openBefore = (one: string, counts: (other: string) => boolean): string[] =>
+      (waits.get(one) ?? []).filter(isOpen).flatMap((other) => (counts(other) ? [other] : openBefore(other, counts)));
+    found.set(
+      key,
+      standing({ ...planned, prints }, { step, ...givenIn(key) }, (counts) => openBefore(key, counts)),
+    );
   }
   return new Map(
     [...whole.steps.keys()].flatMap((key) => {
@@ -109,7 +114,8 @@ export const standingAlone = (
 ): StepWorkflow =>
   standing(
     { type, work, team, prints: new Map() },
-    { step, given: { files: fingerprintOf(step) }, direct: [], waiting: [] },
+    { step, given: { files: fingerprintOf(step) }, direct: [], below: [] },
+    () => [],
   );
 
 /** Why the status that somebody set for a step doesn't count. */

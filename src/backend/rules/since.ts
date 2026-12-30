@@ -14,6 +14,8 @@ interface Now {
   readonly given: GivenFor;
   /** The steps right before it, by the rules of today. */
   readonly direct: readonly string[];
+  /** All that it is built on, by the rules of today. */
+  readonly below: readonly string[];
 }
 /** A record, with the fingerprint of the files of each step that has some. */
 export interface Printed {
@@ -25,26 +27,48 @@ export const UNCHANGED: Since = { files: false, earlier: [], values: [], others:
 /** Nobody can say that it is still the same. */
 const UNKNOWN: Since = { ...UNCHANGED, files: true };
 
-export function sinceDone({ work, prints }: Printed, { step, given, direct }: Now): Since {
+/** Another step, as one that is done sees it. */
+interface Seen {
+  /** Whether it can open that one again, or have it wait. */
+  readonly counts: boolean;
+  /** Whether somebody who planned the record anew can have put it there. The order of the stages says nothing about these. */
+  readonly isByPlan: boolean;
+  /** What its files were when it was last done after that one. */
+  readonly after: string | undefined;
+}
+
+/**
+ * Those count that came before it when it was done and still do, and those that somebody finished before it since. So nothing
+ * counts only because an update of the extension put it before or after. Nobody can say whether a file changed before the update
+ * or after it, and that is why such a step only counts once it is done again.
+ */
+export function seenFrom(steps: StagedWork['steps'], { step, below }: Pick<Now, 'step' | 'below'>) {
+  const { given, required } = step.status ?? {};
+  const own = step.finished?.at(-1)?.place ?? 0;
+  return (key: string): Seen => {
+    const other = steps.find((one) => keyOf(one) === key);
+    const { stage = '', finished = [] } = other ?? {};
+    const after = finished.findLast(({ later }) => !later.includes(step.stage))?.files;
+    const isByPlan = stage === step.stage || step.after?.includes(key) === true;
+    const wasAfter =
+      !(key in (given?.earlier ?? {})) && (after !== undefined || required?.later.includes(stage) === true);
+    const isSince = finished.some(({ place, later }) => place > own && later.includes(step.stage));
+    return { counts: !other || isByPlan || isSince || (below.includes(key) && !wasAfter), isByPlan, after };
+  };
+}
+
+export function sinceDone({ work, prints }: Printed, now: Now): Since {
+  const { step, given, direct } = now;
   const { given: then, required } = step.status ?? {};
   if (!then) return UNKNOWN;
   const { earlier: before = {}, values } = then;
   const { earlier: today = {} } = given;
-  const inStages = (stages: readonly string[]) =>
-    new Set(work.steps.filter(({ stage }) => stages.includes(stage)).map(keyOf));
-  const [beside, later] = [inStages([step.stage]), inStages(required?.later ?? [])];
-  // The order of the stages says nothing about these, so only somebody who planned the record anew puts one before another
-  const isByPlan = (one: string) => beside.has(one) || step.after?.includes(one) === true;
-  // One that came after it then only counts once its files are others than when it was last done there
-  const isAsAfter = (one: string) => {
-    const other = work.steps.find((known) => keyOf(known) === one);
-    const last = other?.finished?.findLast((done) => !done.later.includes(step.stage));
-    return later.has(one) && last?.files === prints.get(one);
+  const seen = seenFrom(work.steps, now);
+  const isOther = (one: string) => {
+    const { counts, isByPlan, after } = seen(one);
+    const isNew = isByPlan && !(one in before && one in today);
+    return counts && (isNew || prints.get(one) !== (one in before ? before[one] : after));
   };
-  const isOther = (one: string) =>
-    one in before
-      ? before[one] !== prints.get(one) || (!(one in today) && isByPlan(one))
-      : !isAsAfter(one) || isByPlan(one);
   // A step that has no files any more always counts, and of the new ones the rules of today say which matter
   const matters = (one: string) =>
     required?.steps?.includes(one) !== false || !prints.has(one) || (!(one in before) && direct.includes(one));

@@ -26,7 +26,7 @@ interface StepNow {
   /** Whoever first set it to In review with that. */
   readonly asked: Map<string, Who>;
   /** Everything somebody set, each with whoever had made the files by then. */
-  readonly moves: { readonly event: Event<'moved'>; readonly makers: readonly Who[] }[];
+  readonly moves: { readonly event: Event<'moved'>; readonly makers: readonly Who[]; readonly place: number }[];
   readonly results: Result[];
   /** What was in each file when somebody last saved that. */
   prints: ReadonlyMap<string, string>;
@@ -103,8 +103,8 @@ function madeOf({ attached, asked, moves }: StepNow): Made {
 
 /** What its files were each time somebody set it to Done, with the stages that came after its own then. */
 const finishedOf = ({ moves }: StepNow): NonNullable<Step['finished']> =>
-  moves.flatMap(({ event: { to, given, required } }) =>
-    to === 'done' && given && required ? [{ files: given.files, later: required.later }] : [],
+  moves.flatMap(({ place, event: { to, given, required } }) =>
+    to === 'done' && given && required ? [{ place, files: given.files, later: required.later }] : [],
   );
 
 /** Whoever last set it to In review, if anybody ever did. */
@@ -115,6 +115,8 @@ function askedLast({ moves }: StepNow): Who | undefined {
 
 export class History {
   readonly #steps = new Map<string, StepNow>();
+  /** How much has happened so far. */
+  #count = 0;
   canceled: Event<'canceled'> | undefined;
   /** The ID or the name of whoever added the record. */
   addedBy: string | undefined;
@@ -127,6 +129,7 @@ export class History {
 
   /** Goes on with what happened next. Only this order counts, since a clock can be wrong. */
   add(event: Happened<StagedEvent>): void {
+    this.#count += 1;
     if (event.what === 'created') this.addedBy = event.who && calledOf(event.who);
     else if (event.what === 'canceled') this.canceled = event;
     else if (event.what === 'resumed') this.canceled = undefined;
@@ -168,7 +171,7 @@ export class History {
     const listed = [...files, ...supporting];
     for (const file of listed) filled(now, addressOf(file), contentOf(file));
     if (listed.length > 0) now.prints = new Map(withoutLinks(listed).map(({ path, sha256 }) => [path, sha256]));
-    now.moves.push({ event, makers: given ? makersOf(madeOf(now), attachedTo(filesIn(now))) : [] });
+    now.moves.push({ place: this.#count, event, makers: given ? makersOf(madeOf(now), attachedTo(filesIn(now))) : [] });
     if (to === 'in review' && who)
       for (const one of listed.map(contentOf))
         if (one !== undefined && !now.asked.has(one)) now.asked.set(one, whoOf(who));
