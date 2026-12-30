@@ -1,23 +1,14 @@
-import type { Gathered } from '#backend/cache/gathered.ts';
-import { CATEGORY, ME, type Property } from '#backend/cache/properties.ts';
+import { CATEGORY, type Property } from '#backend/cache/properties.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { startsOf, usedIn } from '#backend/cache/starts.ts';
-import type { Picks } from '#backend/cache/tabs.ts';
 import type { choices as definition } from '#calls/choices.ts';
 import { meantBy, tabCalled } from './asked.ts';
-import { calledIn } from './meant.ts';
 import type { Answers } from './does.ts';
+import { calledIn } from './meant.ts';
+import { choicesOf, everyOf, wordsOf } from './offered.ts';
 import { Mentioned } from './shown/names.ts';
 
-/** The choices to filter by. What goes with other types than those picked is left out, unless it is on itself. */
-function choicesOf(gathered: Gathered, property: Property, picks: Picks): string[] {
-  const on = [picks.filters, picks.not].flatMap((all) => all.get(property.id) ?? []);
-  const me = gathered.isForMe(property) ? [ME.id] : [];
-  const offered = new Set([...me, ...gathered.filterable(property, picks), ...on]);
-  const all = new Set([...me, ...gathered.inMenu(property, on).map(({ id }) => id), '']);
-  return [...all].filter((id) => offered.has(id));
-}
-
+const isChoice = ({ kind }: Property) => kind === 'choice';
 const idsOf = (properties: readonly Property[]) => properties.map(({ id }) => id);
 
 export const choices: Answers<typeof definition> = (now, { properties = [], ...asked }) => {
@@ -27,13 +18,17 @@ export const choices: Answers<typeof definition> = (now, { properties = [], ...a
   const on = [...picks.filters, ...picks.not];
   const mentioned = new Mentioned(now);
   for (const [, named] of on) for (const choice of named) mentioned.add(choice);
-  const all = gathered.collection.properties.filter(({ kind }) => kind === 'choice');
+  const all = gathered.collection.properties.filter(isChoice);
+  const others = now.setup.collections.properties.filter(isChoice); // of users and of all else that isn't work
   const own = properties.map((called) => {
-    const property = calledIn(all, called);
+    const property = calledIn(all, called) ?? (asked.tab === undefined ? calledIn(others, called) : undefined);
     if (!property) throw new Refused(`No choices found for ${called}`);
     return property;
   });
-  const declared = own.filter((property) => property.choices);
+  const every = (asked.tab === undefined ? own : []).flatMap((one) => {
+    const ids = everyOf(now, gathered, one);
+    return ids ? [[one.id, ids.map(mentioned.add)] as const] : [];
+  });
   const { group } = gathered.tab;
   return {
     version: now.version,
@@ -45,7 +40,11 @@ export const choices: Answers<typeof definition> = (now, { properties = [], ...a
     groups: idsOf(gathered.offers(group === undefined ? [] : [group])),
     sorts: idsOf(gathered.sortable()),
     choices: Object.fromEntries(own.map((one) => [one.id, choicesOf(gathered, one, picks).map(mentioned.add)])),
-    all: Object.fromEntries(declared.map((one) => [one.id, gathered.inMenu(one).map(({ id }) => id)])),
+    all: Object.fromEntries(every),
+    abouts: wordsOf(
+      now,
+      every.flatMap(([, ids]) => ids),
+    ),
     ...(ignored.length > 0 && { ignored }),
     names: mentioned.all(),
   };

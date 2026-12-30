@@ -31,6 +31,10 @@ export function valueOf(
   return values.length > 1 ? { several: values } : values[0];
 }
 
+/** Whether the description of such a record is a column of its own, such as when to read a guide. */
+export const isWholeIn = ({ collections }: Pick<Now['setup'], 'collections'>, type = ''): boolean =>
+  [...collections.all.values()].some((one) => one.column !== undefined && one.types.includes(type));
+
 export function rowOf(now: Now, item: number, mentioned: Mentioned): Row {
   const found = now.items.record(item);
   const facts = now.items.facts(item);
@@ -50,9 +54,7 @@ export function rowOf(now: Now, item: number, mentioned: Mentioned): Row {
   const works = (facts.get('works') ?? []).map(String);
   const problems = [...refused, ...(own.problems ?? []).map(now.say)];
   const cover = own.cover && coverOf(now, own.cover);
-  const isWhole = [...collections.all.values()].some(
-    (one) => one.column !== undefined && one.types.includes(type ?? ''),
-  );
+  const isWhole = isWholeIn(now.setup, type);
   return {
     id,
     ...(type !== undefined && { type }),

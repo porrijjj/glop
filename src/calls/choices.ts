@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { call, version } from './call.ts';
 import { ignored, wanted } from './find.ts';
-import { choiceId, propertyId } from './shapes/ids.ts';
+import { choiceId, propertyId, recordId } from './shapes/ids.ts';
 import { names } from './shapes/records.ts';
 
 export const choices = call({
@@ -21,8 +21,10 @@ export const choices = call({
     sorts: z.array(propertyId),
     /** Those of the properties asked for that fit the other filters, in order. An empty one is for having none. */
     choices: z.record(propertyId, z.array(choiceId)),
-    /** All choices of the same properties, also those that no record has yet. Only of those whose choices don't come from records. */
+    /** Everything a record can be given for the same properties, also what none has yet. Only without a tab, and not of those that can have any text. */
     all: z.record(propertyId, z.array(choiceId)),
+    /** What those of them that are records are for, such as when to read a guide. */
+    abouts: z.record(recordId, z.string()),
     ignored,
     names,
   }),
