@@ -12,11 +12,14 @@ type Hear = Parameters<App['onUpdate']>[0];
 
 const FLAGS = { id: 'flags', name: 'Flags', version: '1.3.0', repo: 'https://github.com/bakers/flags' };
 const FAILED = 'Couldn’t reach GitHub.';
+/** A comment on the lanterns that nobody has resolved. */
+const OPEN = 'qkbrb4r774';
 
 /** The page in an app that looks for its update with `lookForUpdate`. `press` opens what the button in the header has. */
 async function open(lookForUpdate: () => Promise<string | undefined>) {
   const glopper = await glopperWith();
   onTestFinished(glopper.close);
+  for (const place of [project, '']) memory.earlier.forget(place, ''); // what pages of other tests have said
   const updates = vi.spyOn(does, 'updates').mockResolvedValue({ updates: [] });
   const { calls, end } = await glopper.start();
   onTestFinished(end);
@@ -139,8 +142,9 @@ test('a download that takes long is under Now with how far it is, and then under
 });
 
 test('any change that takes long is under Now, whichever page asked for it, and then once under Earlier with how it went', async () => {
+  // Both end only when this says so, and it changes nothing else: on a busy computer anything can take long and be listed too
   const [leaving, slow] = [Promise.withResolvers<never>(), Promise.withResolvers<void>()];
-  vi.spyOn(does, 'leaveExtension').mockReturnValue(leaving.promise);
+  const leave = vi.spyOn(does, 'leaveExtension').mockReturnValue(leaving.promise);
   const { resolve } = does;
   vi.spyOn(does, 'resolve').mockImplementation(async (...all) => {
     await slow.promise;
@@ -150,9 +154,8 @@ test('any change that takes long is under Now, whichever page asked for it, and 
   const { client, close } = connect(calls); // as another page
   onTestFinished(() => void close());
   const left = client.leaveExtension.mutate({ id: 'bugs', project });
-  const on = { project, name: EXAMPLE.lanterns, by: THEO };
-  const { comment } = await client.comment.mutate({ ...on, text: 'Which one?' });
-  const resolved = client.resolve.mutate({ ...on, comment: comment.id });
+  await soon(() => expect(leave).toHaveBeenCalled()); // so it is listed first
+  const resolved = client.resolve.mutate({ project, name: EXAMPLE.lanterns, by: THEO, comment: OPEN });
   await press(NOTES, NOTES);
   await soon(() =>
     expect(panel(NOTES)?.textContent).toMatch(/^Now.*Removing Bugs from the project.*Saving your change/u),
@@ -168,5 +171,5 @@ test('any change that takes long is under Now, whichever page asked for it, and 
   const own = memory.earlier.recall(project, '')?.map(({ title }) => title);
   expect(own?.toSorted()).toEqual(['Change saved', 'Couldn’t remove Bugs from the project']);
   const inAll = memory.earlier.recall('', '')?.map(({ title }) => title);
-  expect(inAll).not.toContain('Change saved'); // or every other project would list it too
+  expect(inAll).not.toEqual(expect.arrayContaining(['Change saved'])); // or every other project would list it too
 });
