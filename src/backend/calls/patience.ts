@@ -56,6 +56,36 @@ export function oneAtATime() {
   };
 }
 
+/** The answer that is on its way, and the one after it. */
+interface Going<Of> {
+  readonly now: Promise<Of>;
+  next?: Promise<Of>;
+}
+
+/**
+ * Asks about the same thing only once at a time. Whoever comes while an answer is on its way shares the next one with all others
+ * who wait. That is only asked for once they are all there, so nobody ever goes by what was true before they asked.
+ */
+export function shared<Of>() {
+  const all = new WeakMap<object, Going<Of>>();
+  const begin = (about: object, ask: () => Promise<Of>): Promise<Of> => {
+    const going: Going<Of> = {
+      now: ask().finally(() => {
+        if (!going.next) all.delete(about);
+      }),
+    };
+    all.set(about, going);
+    return going.now;
+  };
+  return (about: object, ask: () => Promise<Of>): Promise<Of> => {
+    const going = all.get(about);
+    if (!going) return begin(about, ask);
+    const again = () => begin(about, ask);
+    going.next ??= going.now.then(again, again); // also after one that failed
+    return going.next;
+  };
+}
+
 /** For how long it works before it lets everything else have a turn. */
 const SLICE = 20;
 

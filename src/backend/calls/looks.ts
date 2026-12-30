@@ -8,7 +8,7 @@ import type { Open, Lookers } from './lookers.ts';
 import type { Looked, Wants } from './looking.ts';
 import type { Due } from './due.ts';
 import { byLatest, Outdated } from './latest.ts';
-import { lineUp, stillWritten } from './patience.ts';
+import { lineUp, shared, stillWritten } from './patience.ts';
 
 /** How often it looks again because somebody changed something meanwhile. */
 const TRIES = 3;
@@ -47,6 +47,7 @@ export class Looks {
   readonly #seen = new Map<string, Looked>();
 
   readonly #asksOther: AsksOther | undefined;
+  readonly #share = shared<string | undefined>();
 
   constructor(lookers: Lookers, asksOther?: AsksOther) {
     this.lookers = lookers;
@@ -71,8 +72,11 @@ export class Looks {
     return looked.version;
   }
 
-  /** Takes in only what the system has named until now. None when only a look at everything can tell. */
-  async named(open: Open, due: Due): Promise<string | undefined> {
+  /** Takes in only what the system has named until now. None when only a look at everything can tell. All who ask at once share that. */
+  named = (open: Open, due: Due): Promise<string | undefined> =>
+    this.#share(open.project, () => this.#named(open, due));
+
+  async #named(open: Open, due: Due): Promise<string | undefined> {
     const changes = await this.lookers.untilNow(open);
     if (changes === undefined) return undefined;
     // Whoever only asks takes nothing then, or that would count as lost, and everybody would have to look at everything again
