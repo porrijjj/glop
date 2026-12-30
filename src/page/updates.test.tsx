@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
 import { expect, onTestFinished, test, vi } from 'vitest';
-import { does, glopperWith, project, Refused } from '#page/testing/glopper.ts';
+import { does, EXAMPLE, glopperWith, project, Refused } from '#page/testing/glopper.ts';
 import { soon } from '#page/testing/soon.ts';
+import { THEO } from '#page/testing/you.ts';
 import { connect } from './data/connect.ts';
+import { memory } from './data/memory.ts';
 import { openPage } from './open.tsx';
 
 type App = NonNullable<Window['glopper']>;
@@ -137,26 +139,34 @@ test('a download that takes long is under Now with how far it is, and then under
 });
 
 test('any change that takes long is under Now, with words of its own or not, and then under Earlier with how it went', async () => {
-  const [leaving, theme] = [Promise.withResolvers<never>(), Promise.withResolvers<{ theme: 'dark' }>()];
+  const [leaving, slow] = [Promise.withResolvers<never>(), Promise.withResolvers<void>()];
   vi.spyOn(does, 'leaveExtension').mockReturnValue(leaving.promise);
-  vi.spyOn(does, 'settings').mockReturnValue(theme.promise);
+  const { resolve } = does;
+  vi.spyOn(does, 'resolve').mockImplementation(async (...all) => {
+    await slow.promise;
+    return resolve(...all);
+  });
   const { calls, updates, panel, press } = await open(() => Promise.resolve(void 0));
   updates.mockResolvedValue({ updates: [FLAGS] });
   const { client, ask, queries, close } = connect(calls);
   onTestFinished(() => void close());
   await queries.query(ask.updates.queryOptions({}));
   const left = client.leaveExtension.mutate({ id: 'flags', project });
-  const themed = client.settings.mutate({ theme: 'dark' });
+  const on = { project, name: EXAMPLE.lanterns, by: THEO };
+  const { comment } = await client.comment.mutate({ ...on, text: 'Which one?' });
+  const resolved = client.resolve.mutate({ ...on, comment: comment.id });
   await press(NOTES, NOTES);
   await soon(() =>
     expect(panel(NOTES)?.textContent).toMatch(/^Now.*Removing Flags from the project.*Saving your change/u),
   );
   leaving.reject(new Refused('The disk is full.'));
   await expect(left).rejects.toThrow('The disk is full.');
-  theme.resolve({ theme: 'dark' });
-  await themed;
+  slow.resolve();
+  await resolved;
   await soon(() => {
     expect(panel(NOTES)?.textContent).toContain('Couldn’t remove Flags from the projectThe disk is full.');
     expect(panel(NOTES)?.textContent).toMatch(/^Earlier.*Change saved/u);
   });
+  const inAll = memory.earlier.recall('', '')?.map(({ title }) => title);
+  expect(inAll).not.toContain('Change saved'); // or every other project would list it too
 });
