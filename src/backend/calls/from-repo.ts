@@ -28,7 +28,7 @@ interface Wanted {
 export const fromRepo = (
   here: Here,
   { repo, id, project, isAdded }: Wanted,
-  check: (one: InstalledExtension, from: string) => void,
+  check: (one: InstalledExtension, from: string) => Promise<void> | void,
 ) =>
   here.outside.inLine(async (world) => {
     const source = await sourceOf(repo, here.home, world);
@@ -42,8 +42,8 @@ export const fromRepo = (
         });
       const own = ownIn(here);
       refuseOwn(own, id);
-      refuseTaken(here.home, own, one, { project: project === undefined ? undefined : here.folder(project) });
-      check(one, from);
+      await refuseTaken(here.home, own, one, { project: project === undefined ? undefined : here.folder(project) });
+      await check(one, from);
       if (project !== undefined) isNeeded = await refuseUnsaved(here, project, { extension: one, from }, { isAdded });
     });
     writeSkills(here.home);

@@ -3,7 +3,7 @@ import type { Asks } from './asked-for.ts';
 import { project } from './formats.ts';
 import { whyOther } from './edition.ts';
 import { PROJECT } from './places.ts';
-import { Problems, unread } from './problems.ts';
+import { Problems, readFrom } from './problems.ts';
 import type { NotRead } from './shut.ts';
 import { NotSaved } from './write.ts';
 
@@ -12,10 +12,7 @@ type Says = () => string;
 /** What it says now, or why nobody can read it. */
 export async function saysNow({ contents }: Pick<Asks, 'contents'>): Promise<Says> {
   const content: Buffer | NotRead = (await contents([PROJECT])).get(PROJECT) ?? { code: 'ENOENT' };
-  return () => {
-    if ('code' in content) throw unread(PROJECT, content.code);
-    return content.toString();
-  };
+  return () => readFrom(PROJECT, content);
 }
 
 /** Refuses a project that another Glopper saved. */

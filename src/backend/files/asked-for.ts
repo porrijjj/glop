@@ -4,10 +4,26 @@
  */
 import { Answers } from './answers.ts';
 import { newId } from './ids.ts';
+import { Gathering, type Portion, type Whole } from './look.ts';
 import type { NotRead } from './shut.ts';
+
+/** What is at the place of a folder, for whoever wants to put something there. */
+export interface Spot {
+  readonly isThere: boolean;
+  /** The first on the way there that isn't a folder. A link is none, since nothing is looked for behind one. */
+  readonly other: string | undefined;
+  /** Whether `list` looks into it, also when it isn't there yet. */
+  readonly isListed: boolean;
+}
 
 /** What a change asks whatever keeps the files of its project. */
 export interface Asks {
+  /**
+   * Every file of Glopper with its mark, or only those in these folders, some at a time and in no order. An event only says
+   * that it never changes, as `NEVER_CHANGES` explains.
+   */
+  readonly list: (folders?: readonly string[]) => AsyncIterable<Portion>;
+  readonly spots: (folders: readonly string[]) => Promise<ReadonlyMap<string, Spot>>;
   /** All that is in each of these files, exactly as it is there. */
   readonly contents: (places: readonly string[]) => Promise<ReadonlyMap<string, Buffer | NotRead>>;
   /** The names of all that is right in each of these folders. One that isn't there, or is none, has no answer. */
@@ -19,8 +35,21 @@ export interface Known {
   readonly content: (place: string) => Buffer | NotRead | undefined;
   /** None are in a folder that isn't there. */
   readonly names: (folder: string) => readonly string[] | NotRead | undefined;
+  /** Every file of Glopper in a folder. */
+  readonly found: (folder: string) => Whole | undefined;
+  readonly spot: (folder: string) => Spot | undefined;
   /** The ID that the change makes as its first, its second and so on. */
   readonly id: (count: number) => string;
+}
+
+/** All that `list` says of each of these folders. */
+async function foundIn({ list }: Asks, folders: readonly string[]): Promise<ReadonlyMap<string, Whole>> {
+  const found = folders.map(async (folder): Promise<[string, Whole]> => {
+    const all = new Gathering();
+    for await (const some of list([folder])) all.add(some);
+    return [folder, all.whole];
+  });
+  return new Map(await Promise.all(found));
 }
 
 /** What a change asks for can depend on what is in other files, but only a few times. */
@@ -29,27 +58,38 @@ const MOST = 20;
 export class AskedFor implements Known {
   readonly #contents: Answers<Buffer | NotRead>;
   readonly #names: Answers<readonly string[] | NotRead>;
+  readonly #found: Answers<Whole>;
+  readonly #spots: Answers<Spot>;
   readonly #ids: string[] = [];
   #times = 0;
 
-  constructor({ contents, inside }: Asks) {
+  constructor(asks: Asks) {
+    const { contents, inside, spots } = asks;
     this.#contents = new Answers(contents, { code: 'ENOENT' });
     this.#names = new Answers<readonly string[] | NotRead>(inside, []);
+    this.#found = new Answers((folders) => foundIn(asks, folders), new Gathering().whole);
+    this.#spots = new Answers(spots, { isThere: false, other: undefined, isListed: true });
   }
 
   content = (place: string): Buffer | NotRead | undefined => this.#contents.of(place);
   names = (folder: string): readonly string[] | NotRead | undefined => this.#names.of(folder);
+  found = (folder: string): Whole | undefined => this.#found.of(folder);
+  spot = (folder: string): Spot | undefined => this.#spots.of(folder);
   /** The same each time the change is worked out, or it would ask for the files of another one every time. */
   id = (count: number): string => (this.#ids[count] ??= newId());
 
+  get #all() {
+    return [this.#contents, this.#names, this.#found, this.#spots];
+  }
+
   /** Whether something was decided without all that it depends on. */
   get isMissing(): boolean {
-    return this.#contents.isMissing || this.#names.isMissing;
+    return this.#all.some((one) => one.isMissing);
   }
 
   async fetch(): Promise<void> {
     this.#times += 1;
     if (this.#times > MOST) throw new Error('A change asks for other files each time it is worked out');
-    await Promise.all([this.#contents.fetch(), this.#names.fetch()]);
+    await Promise.all(this.#all.map((one) => one.fetch()));
   }
 }

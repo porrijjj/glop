@@ -1,6 +1,5 @@
 /** Makes a record of its own out of the copied folder of another one. */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 import type { Change } from './change.ts';
 import { saysIn } from './says.ts';
 import { stagedEvent } from './events.ts';
@@ -9,6 +8,7 @@ import { usableText, writtenAfter } from './json.ts';
 import * as places from './places.ts';
 import type { SavedStaged } from './read.ts';
 import type { LeftOut } from './without-wrong.ts';
+import { refusedIn } from './write.ts';
 
 /** Alone, or as the folder with the files of a comment. */
 const ANY_ID = /(?<="|\bfiles\/)[a-z0-9]{10}(?=["/])/gu;
@@ -20,17 +20,14 @@ export function copyRecord(all: Change, { place, type }: SavedStaged, name: stri
     leftOut.push(one);
   };
   const own = places.newRecord(name, id);
-  const filesIn = (folder: string) => {
-    const from = join(all.root, folder);
-    return existsSync(from) ? readdirSync(from).filter((file) => file.endsWith('.json')) : [];
-  };
+  const filesIn = (folder: string) => all.names(folder).filter((file) => file.endsWith('.json'));
   const events = filesIn(places.eventsOf(place)).flatMap((file) => {
     const event = places.eventNamed(file);
     return event ? [{ ...event, file, now: all.newId() }] : [];
   });
   const ids = new Map(events.map((event) => [event.id, event.now]));
   const newOf = (one: string) => ids.get(one) ?? one;
-  const textOf = (file: string) => readFileSync(join(all.root, file), 'utf8').replaceAll(ANY_ID, newOf);
+  const textOf = (file: string) => all.text(file).replaceAll(ANY_ID, newOf);
   const text = places.textOf(place);
   const before = textOf(text);
   const format = formats.staged(type);
@@ -46,12 +43,12 @@ export function copyRecord(all: Change, { place, type }: SavedStaged, name: stri
     if (event !== undefined) all.make(places.eventAt(own, at, now), event);
   }
   // Those of its comments, which each of them names from the folder of the record
-  const files = join(all.root, places.allFilesOf(place));
-  for (const file of existsSync(files) ? readdirSync(files, { recursive: true, withFileTypes: true }) : []) {
-    if (!file.isFile()) continue;
-    const from = join(file.parentPath, file.name);
-    const path = relative(join(all.root, place), from).replaceAll('\\', '/');
-    all.bring(place, own, { path, as: path.replaceAll(ANY_ID, newOf), sha256: all.fingerprint(from) });
+  const { files = new Map<string, unknown>(), shut = [] } = all.known.found(places.allFilesOf(place)) ?? {};
+  for (const [folder, code] of shut) throw refusedIn(folder, code);
+  for (const file of files.keys()) {
+    const path = file.slice(place.length + 1);
+    const sha256 = all.fingerprint(join(all.root, file));
+    all.bring(place, own, { path, as: path.replaceAll(ANY_ID, newOf), sha256 });
   }
   return leftOut;
 }

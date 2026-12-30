@@ -29,7 +29,7 @@ export class Change {
   readonly copies: Copy[] = [];
   /** What is in a file as it is now. */
   readonly fingerprint: (file: string) => string;
-  readonly #known: Known;
+  readonly known: Known;
   readonly #writes = new Map<string, Write>();
   /** The folders of the records that it adds, where nothing can be yet. */
   readonly #added: string[] = [];
@@ -41,7 +41,7 @@ export class Change {
 
   constructor(root: string, known: Known, fingerprintOf = fingerprint) {
     this.root = root;
-    this.#known = known;
+    this.known = known;
     this.fingerprint = fingerprintOf;
   }
 
@@ -52,20 +52,21 @@ export class Change {
   /** An ID for something new. It is the same when the change is worked out again. */
   newId(): string {
     this.#ids += 1;
-    return this.#known.id(this.#ids - 1);
+    return this.known.id(this.#ids - 1);
   }
 
   #isNew = (place: string): boolean => this.#added.some((record) => places.isIn(place, record));
 
   /** What is in a file, or null where there is none. */
   #content(place: string): Buffer | null | undefined {
-    return this.#isNew(place) ? null : contentIn(place, this.#known.content(place));
+    return this.#isNew(place) ? null : contentIn(place, this.known.content(place));
   }
 
-  #names(folder: string): readonly string[] | undefined {
-    const names = this.#isNew(folder) ? [] : this.#known.names(folder);
+  /** The names of all that is in a folder. */
+  names(folder: string): readonly string[] {
+    const names = this.#isNew(folder) ? [] : this.known.names(folder);
     if (names && 'code' in names) throw refusedIn(folder, names.code);
-    return names;
+    return names ?? [];
   }
 
   /**
@@ -132,6 +133,13 @@ export class Change {
     if (content !== now) this.#writes.set(place, { place, content, before: before ?? undefined });
   }
 
+  /** The text that a file has now, for whoever makes others from it. Empty while that isn't known yet. */
+  text(place: string): string {
+    const now = this.#content(place);
+    if (now === null) throw refusedAt(place, { code: 'ENOENT' });
+    return now?.toString() ?? '';
+  }
+
   /** What is in a file now, or will be. */
   #saved(place: string): Write | undefined {
     const pending = this.#writes.get(place);
@@ -181,7 +189,7 @@ export class Change {
   happened(record: string, event: AnyEvent, id = this.newId()): string {
     const now = Date.now();
     const events = places.eventsOf(record);
-    const at = Math.max(now, (this.#last.get(record) ?? lastIn(events, this.#names(events) ?? [])) + 1);
+    const at = Math.max(now, (this.#last.get(record) ?? lastIn(events, this.names(events))) + 1);
     this.#last.set(record, at);
     const said = at - now < NOTICED ? event : { happened_at: new Date(now).toISOString(), ...event };
     const kind = this.#kindOf(record);
@@ -196,7 +204,7 @@ export class Change {
   copy(source: string, folder: string): string {
     const { base } = parse(source);
     const made = this.fingerprint(source);
-    const names = this.#names(folder) ?? [];
+    const names = this.names(folder);
     for (let n = 1; ; n += 1) {
       const name = places.nameIn(folder, base, n > 1 ? n : undefined);
       const pending = this.copies.find((one) => isSameFile(one.place, `${folder}/${name}`));

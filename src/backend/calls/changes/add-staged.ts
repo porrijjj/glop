@@ -15,7 +15,7 @@ export function addAsset(now: Before, takes: TakesOf<'add'>, all: Change): strin
   if (assetType === undefined) throw new Refused(`Choose an asset type for ${name}`, 'assetType');
   if (folder === undefined) throw new Refused(`Specify a folder for ${name}`, 'folder');
   const found = stagedTypeCalled(now, assetType);
-  const home = homeFor(all.root, folder, (work) => now.items.deleted(work) !== undefined);
+  const home = homeFor(all, folder, (work) => now.items.deleted(work) !== undefined);
   const { id } = addWith(now, found, { takes, folder: home }, all);
   all.own(home, id);
   return id;

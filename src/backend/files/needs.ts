@@ -1,14 +1,13 @@
 /** Which extensions a project needs by its own file, and what it says there once another one is installed. */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { address } from '#calls/shapes/address.ts';
+import type { Asks } from './asked-for.ts';
 import { saysIn } from './says.ts';
 import { refuseOther } from './fits.ts';
 import * as formats from './formats.ts';
 import { PROJECT } from './places.ts';
 import { isFromElsewhere, repoIn } from './repo.ts';
 import { isOlder } from './version.ts';
-import { inWords } from './write.ts';
+import { refusedAt } from './write.ts';
 
 export type Wanted = formats.Project['extensions'][number];
 
@@ -41,12 +40,12 @@ function usable(one: Wanted | undefined): Wanted | undefined {
 }
 
 /** What it needs, as its file says it right now, since what Glopper has seen of that can be older. Refuses while nobody can read it. */
-export function needsNow(root: string): readonly Wanted[] {
-  const says = () => readFileSync(join(root, PROJECT), 'utf8');
-  return inWords(root, () => {
-    refuseOther(says);
-    return saysIn(formats.project, PROJECT, says()).extensions;
-  });
+export async function neededBy({ contents }: Pick<Asks, 'contents'>): Promise<readonly Wanted[]> {
+  const content = (await contents([PROJECT])).get(PROJECT) ?? { code: 'ENOENT' };
+  if ('code' in content) throw refusedAt(PROJECT, content);
+  const says = content.toString();
+  refuseOther(() => says);
+  return saysIn(formats.project, PROJECT, says).extensions;
 }
 
 /** `isAdded` says that the project also needs it when it didn't before. */

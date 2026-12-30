@@ -1,6 +1,4 @@
 /** The files of a team, one for each user. */
-import { existsSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import type { Change } from './change.ts';
 import * as formats from './formats.ts';
 import type { Files } from './look.ts';
@@ -17,10 +15,9 @@ const filesOf = (names: readonly string[]): [id: string, place: string][] =>
     return id === undefined ? [] : [[id, place]];
   });
 
-function filesIn(root: string): [id: string, place: string][] {
-  const folder = join(root, places.TEAM);
-  return existsSync(folder) ? filesOf(readdirSync(folder)) : [];
-}
+/** Where the file of a user is, also of one who is archived. */
+const fileOf = (all: Change, id: string): string | undefined =>
+  filesOf(all.names(places.TEAM)).find(([one]) => one === id)?.[1];
 
 export interface Team {
   readonly users: ReadonlyMap<string, formats.User>;
@@ -48,7 +45,7 @@ export function addUser(all: Change, id: string, said: Omit<formats.User, 'color
 
 /** Changes what the file of a user says. */
 export function editUser(all: Change, id: string, now: (before: formats.User) => formats.User): void {
-  const place = filesIn(all.root).find(([one]) => one === id)?.[1];
+  const place = fileOf(all, id);
   if (place !== undefined) all.edit(formats.user, place, now);
 }
 
@@ -67,7 +64,7 @@ export const manage = (all: Change, id: string, manager: string | null): void =>
  * have the same one. Somebody who was on the team before gets back the file they had. `properties` are for a new one.
  */
 export function addYou(all: Change, { id, name, color }: You, properties: formats.User['properties']): void {
-  const before = filesIn(all.root).find(([one]) => one === id)?.[1];
+  const before = fileOf(all, id);
   if (before === undefined) {
     const user = { name, type: 'person', about: null, properties, color, archived: false } as const;
     all.add(formats.user, places.userAt(id), user);
