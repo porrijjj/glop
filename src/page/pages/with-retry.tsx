@@ -1,8 +1,8 @@
 /** The button that asks a website once more, while that can change why something could not be read. */
 import { useRetryLibraries } from '#page/data/settings.ts';
 import { Button } from '#page/pieces/button.tsx';
+import { Failed } from '#page/pieces/notice.tsx';
 import { handsFocusTo } from '#page/pieces/refocus.ts';
-import { Failed } from './updates.tsx';
 
 interface RetryProps {
   isRetrying: boolean;

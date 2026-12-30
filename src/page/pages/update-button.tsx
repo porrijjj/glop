@@ -3,14 +3,19 @@ import { useId } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
 import { useLook, useNewer, useNewGlopper, useUnfinished, useUpdateAll } from '#page/data/updates.ts';
 import { Button } from '#page/pieces/button.tsx';
+import { Failed, Notice } from '#page/pieces/notice.tsx';
 import { Panel, useOpen } from '#page/pieces/panel.tsx';
 import { useRefocus } from '#page/pieces/refocus.ts';
 import { useFailedUpdate } from './failed-update.ts';
 import { Foot, List } from './update-list.tsx';
-import { AllUpdated, Failed } from './updates.tsx';
 import { Retry } from './with-retry.tsx';
 
 const LABEL = 'Updates';
+
+/** `isAll` is whether that is known of Glopper too. */
+const AllUpdated = ({ isAll }: { isAll: boolean }) => (
+  <Notice tone="green">{isAll ? 'All up to date.' : 'All extensions are up to date.'}</Notice>
+);
 
 /** Looks for updates while there are none, and has the list of them once there are. Its label says which of the two, or only its color would. */
 export function Updates({ project }: { project: ProjectId | undefined }) {

@@ -4,10 +4,11 @@ import { isTheme, type Theme } from '#page/data/theme.ts';
 import { useNewGlopper } from '#page/data/updates.ts';
 import { Either } from '#page/pieces/either.tsx';
 import { Entries, Entry } from '#page/pieces/entry.tsx';
+import { Failed } from '#page/pieces/notice.tsx';
 import { Section } from '#page/pieces/section.tsx';
 import { QuickEmoji } from './settings-emoji.tsx';
 import { Facts, WhatsNew } from './facts.tsx';
-import { Failed, GLOPPER, UpdateGlopper } from './updates.tsx';
+import { GLOPPER, UpdateGlopper } from './updates.tsx';
 
 const THEMES: readonly { id: Theme; name: string }[] = [
   { id: 'system', name: 'System' },

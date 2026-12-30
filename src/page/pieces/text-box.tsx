@@ -1,10 +1,10 @@
 /** The one box for whatever somebody writes: a comment, a reply or an answer. */
 import { useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
 import { AttachedFiles, useDropping, type Attached } from './attached.tsx';
-import { isEmpty } from './ends.ts';
 import { Button } from './button.tsx';
 import type { Now } from './editor/open.ts';
 import { useInUse } from './in-use.ts';
+import { Failed } from './notice.tsx';
 import type { Does } from './press.tsx';
 import { useMoment } from './skeleton.tsx';
 import { TextTools } from './text-tools.tsx';
@@ -70,7 +70,8 @@ export function TextBox({ does, onSend, onCancel, onEscape, attached, children, 
   const focus = () => writing.current?.focus();
   useImperativeHandle(ref, () => ({ focus }), []);
   const { takes, isOver, onAdd, onRemove } = useFiles(attached, { isOff, focus });
-  const isOpen = inUse || !isEmpty(value, attached) || value !== '' || onCancel !== undefined;
+  const files = attached?.files ?? NONE;
+  const isOpen = inUse || value !== '' || files.length > 0 || onCancel !== undefined;
   const send = () => (isOff ? undefined : onSend());
   return (
     <>
@@ -91,7 +92,7 @@ export function TextBox({ does, onSend, onCancel, onEscape, attached, children, 
           onNow={(next) => setNow((known) => (isSame(known, next) ? known : next))}
         />
         {(isOpen || children !== undefined) && (
-          <Foot files={attached?.files ?? NONE} {...{ onRemove, locked, onCancel }} beside={children}>
+          <Foot {...{ files, onRemove, locked, onCancel }} beside={children}>
             {isOpen && !locked && (
               <Button look="main" going={sending} onClick={send}>
                 {does}
@@ -100,11 +101,7 @@ export function TextBox({ does, onSend, onCancel, onEscape, attached, children, 
           </Foot>
         )}
       </div>
-      {failed !== undefined && (
-        <p role="alert" className="text-2 text-red">
-          {failed}
-        </p>
-      )}
+      <Failed why={failed} />
     </>
   );
 }
