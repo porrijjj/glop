@@ -267,6 +267,12 @@ export function outline(files: Files): Outline {
   const records = recordsIn(files, problems);
   for (const folder of new Set(Array.from(files.places.keys(), places.strangeFolder)))
     if (folder !== undefined) problems.add(folder, 'Glopper does not use this folder; move it elsewhere');
+  // With what an extension says about one that it lacks
+  const guides = files.places.has(places.GUIDES)
+    ? new Problems().read(formats.guides, files, places.GUIDES)
+    : undefined;
+  for (const { id, file } of guides?.guides ?? [])
+    if (!files.places.has(`${places.HOME}/${file}`)) problems.add(places.GUIDES, `Guide ${id}: missing ${file}`);
   const isWhole = ![...files.shut.keys()].some((place) => places.isAlong(place, places.WORK));
   const folders = new Map<string, string[]>();
   for (const place of files.places.keys()) {

@@ -11,6 +11,7 @@ import { movedTypes, stagedTypes } from '#backend/rules/work.ts';
 import { address, alone, pullRequest } from '#calls/shapes/address.ts';
 import { EDITION } from './edition.ts';
 import { filterOf } from './filter.ts';
+import { guide } from './guide.ts';
 import { type Format, saved } from './json.ts';
 import { moreChoices, property } from './property.ts';
 import {
@@ -70,6 +71,9 @@ export const properties = saved(
     choices: z.array(moreChoices).exactOptional(),
   }),
 );
+
+/** A project that brings none has no such file. */
+export const guides = saved(1, z.strictObject({ guides: z.array(guide) }));
 
 const data = z.string().regex(/^(?:[a-z0-9-]+\.)?[a-z0-9-]+$/u, 'use NAME or EXTENSION.NAME');
 const choice = z.union([z.string(), z.number()]);
@@ -264,6 +268,7 @@ export type Project = Says<typeof project>;
 export type Statuses = Says<typeof statuses>;
 export type Properties = Says<typeof properties>;
 export type Pages = Says<typeof pages>;
+export type Guides = Says<typeof guides>;
 export type User = Says<typeof user>;
 export type Task = Says<typeof task>;
 export type Part = Says<typeof part>;

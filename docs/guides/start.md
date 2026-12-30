@@ -2,7 +2,7 @@
 
 A project with a `glopper` folder stores its epics, tasks, assets, and other work there. Use the `glopper` command for all of it, and never edit their files directly. The CLI catches errors and suggests how to fix them.
 
-Edit only the project's settings files directly: its name in `project.json`, plus `statuses.json`, `properties.json`, and `pages.json`. Run `glopper project` afterward to list any problems.
+Edit only the project's settings files directly: its name in `project.json`, plus `statuses.json`, `properties.json`, `pages.json`, and `guides.json`. Run `glopper project` afterward to list any problems.
 
 Every file starts with a `format` number that tells Glopper how to read it. Keep it unchanged when editing existing files, and include it at the top of any new file, such as `glopper/properties.json`:
 

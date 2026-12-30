@@ -138,3 +138,40 @@ test('every guide a user can be given is listed with when to read it, before any
   expect(many).toMatch(/ {2}Tart 49: [^\n]*\n {2}10 more: --matching WORDS$/u);
   expect(await there('choices', 'guides', '--matching', 'tart 59')).toMatch(/^Guides: [^\n]*\n {2}Tart 59: [^\n]*$/u);
 });
+
+test('a guide of the project goes by its own ID, and nothing else of that name is taken for it', async () => {
+  const bakery = newProject();
+  onTestFinished(() => {
+    remove(bakery);
+  });
+  const as = (by: string, ...argv: string[]) => runIn(bakery, { GLOPPER_BY: by }, ...argv);
+  const there = (...argv: string[]) => runIn(bakery, {}, ...argv);
+  await run('you', 'Ann');
+  await there('init', '--name', 'Bakery');
+  await there('install', folder);
+  const guide = { id: 'release', name: 'Send cakes out', about: 'When you release.', file: 'guides/release.md' };
+  const bring = (...all: object[]) => {
+    put(bakery, 'glopper/guides.json', JSON.stringify({ format: 1, guides: all }));
+  };
+  bring(guide);
+  put(bakery, 'glopper/guides/release.md', 'Box it.');
+  await there('add', 'user', 'Baker', '--user-type', 'agent', '--guides', 'release');
+  expect(await as('Baker', 'guide')).toMatch(
+    /\(`glopper guide release`\)[^]*Box it\.[^]*Start here\.[^]*cakes\/bake`/u,
+  );
+  expect(await there('guide')).toMatch(/`glopper guide release`: When you release\./u);
+  expect(await there('guide', 'release')).toMatch(/^Box it\./u);
+
+  await there('add', 'task', 'Release', '--requested-by', 'Ann');
+  await there('add', 'task', 'Dough', '--requested-by', 'release', '--branch', 'release');
+  expect(await there('show', 'release')).toMatch(/ Release \(Task/u);
+  expect(await there('show', 'dough')).toMatch(/^[^\n]*\)\nRequested by: release\nBranch: release\n/u);
+  expect(await there('choices', 'branch')).toBe('Branch: release, No branch');
+
+  bring({ ...guide, id: 'making' }, { ...guide, id: 'icing', file: 'guides/icing.md' });
+  expect(await there('project')).toMatch(
+    /Guide ID making is [^]*guides\.json: Guide icing: missing guides\/icing\.md/u,
+  );
+  expect(await there('show', 'Baker')).toMatch(/Guides on Baker references missing guide project\.guides\/release/u);
+  expect(await as('Baker', 'guide')).toMatch(/Notice: [^\n]*release[^]*Start here\./u);
+});

@@ -8,6 +8,7 @@ You can edit these files in `glopper/` directly. Run `glopper project` afterward
 | `pages.json` | Pages, their tabs, and which page opens first. |
 | `statuses.json` | Statuses for epics, tasks, and other work without stages. |
 | `properties.json` | Custom properties, saved or calculated, and custom tags. |
+| `guides.json` | Project guides for agents. |
 
 ## Pages and tabs
 
@@ -83,3 +84,23 @@ Tags are choices in the **Tags** property, which every asset has. Extensions add
 
 - `about` explains when to pick a choice. Any choice of any property can include one.
 - Add `"filter": { "asset-type": "flags/banner" }` to an individual tag or to the whole list to limit it to specific asset types.
+
+## Guides
+
+A guide explains how to do one type of work well. Write it in Markdown in `glopper/guides/`, such as `glopper/guides/bread.md`, and list it in `glopper/guides.json`. Create that file if the project has none:
+
+```json
+{
+  "format": 1,
+  "guides": [{
+    "id": "bread", "name": "Bake bread", "about": "When you bake or change a loaf.",
+    "file": "guides/bread.md"
+  }]
+}
+```
+
+- `about` says when to read it, so an agent can choose between several.
+- Run `glopper guide bread` to read it. `glopper guide` lists it for every agent in the project.
+- To give it to an agent on the team, run `glopper set NAME --guides bread`. That agent then gets its full text from `glopper guide`, after its own instructions.
+- Its ID cannot match a built-in guide: `start`, `making`, `reviewing`, or `extending`.
+- See [Guides](guides/extending.md#guides) for how to write a good guide and how to share guides across projects in an extension.

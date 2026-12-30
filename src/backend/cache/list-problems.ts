@@ -1,6 +1,7 @@
 /** What is wrong with the lists of a project. People write them by hand, so each mistake is said in one sentence, with its file. */
-import { PROPERTIES, STATUSES } from '#backend/files/places.ts';
-import type { Properties, Statuses } from '#backend/files/formats.ts';
+import { guideProblems } from '#backend/files/guide.ts';
+import { GUIDES, PROPERTIES, STATUSES } from '#backend/files/places.ts';
+import type { Guides, Properties, Statuses } from '#backend/files/formats.ts';
 import { unknownTypes } from '#backend/files/property.ts';
 import { duplicates } from '#backend/rules/lists.ts';
 import { addedProblems } from '#backend/rules/properties.ts';
@@ -17,11 +18,12 @@ interface Noticed {
 
 /** Of the lists for records. Whether a kind is there doesn't count for what is wrong with a property itself. */
 export const listProblems = (
-  { statuses, properties, choices = [] }: Statuses & Properties,
+  { statuses, properties, choices = [], guides }: Statuses & Properties & Guides,
   { typesOf, ofProperties }: Noticed,
 ): Sentence[] => [
   ...inFile(STATUSES, duplicates(statuses, 'status')),
   ...inFile(PROPERTIES, addedProblems(properties, choices)),
   ...inFile(PROPERTIES, unknownTypes({ properties, choices }, typesOf)),
+  ...inFile(GUIDES, guideProblems(guides)),
   ...ofProperties.map(({ name, why }) => within(why, (one) => `${PROPERTIES}: Property ${name}: ${one}`)),
 ];

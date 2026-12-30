@@ -1,4 +1,4 @@
-/** What the cache keeps of the validations, tools and guides that extensions bring. */
+/** What the cache keeps of the validations and tools that extensions bring, and of guides. */
 import type { Item, Kind } from '#backend/cache/item.ts';
 import type { Setup } from '#backend/cache/setup.ts';
 import { placeOfExtension } from '#backend/files/folders.ts';
@@ -34,8 +34,7 @@ export const helpIn = ({ withTypes }: Setup): Help[] =>
   ).flat();
 
 /** Its text is that of its file, so all that is kept is when to read it. */
-export function guideItem({ id, extension, name, about, file }: Guide, { media }: Choosing): Item {
-  const folder = placeOfExtension(extension);
+export function guideItem({ id, name, about, file, folder }: Guide, { media }: Choosing): Item {
   media.know(shownIn(folder, [], [file]));
   return Object.assign(itemOf(id, name, about), {
     kind: 'guides' as const,

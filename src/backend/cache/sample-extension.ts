@@ -116,6 +116,7 @@ export const statusesWith = (doing: string): Statuses => ({
 const nothing = {
   project: undefined,
   pages: undefined,
+  guides: undefined,
   users: new Map(),
   lost: [],
 };
