@@ -20,10 +20,12 @@ export class Hearing implements Hears {
   /** Resolves once it hears, or nobody can tell. Only a look that begins after that misses nothing. */
   readonly begun: Promise<unknown>;
   readonly #listening: Promise<Listening | null>;
+  readonly #onNews: Wants['onNews'];
   #isOver = false;
 
   constructor(storage: Storage, { onNews, onOver }: Wants = {}) {
     const { heap } = this;
+    this.#onNews = onNews;
     const over = () => {
       this.#isOver = true;
       onOver?.();
@@ -34,10 +36,7 @@ export class Hearing implements Hears {
           heap.add(place, isMoved);
           onNews?.(heap);
         },
-        onLost: () => {
-          heap.lose();
-          onNews?.(heap);
-        },
+        onLost: this.lose,
         onOver: over,
       })
       .catch(() => {
@@ -50,6 +49,12 @@ export class Hearing implements Hears {
   get isOver(): boolean {
     return this.#isOver;
   }
+
+  /** Somebody couldn't take in all that changed, so whoever looks when it is time has to look at everything. */
+  lose = (): void => {
+    this.heap.lose();
+    this.#onNews?.(this.heap);
+  };
 
   /** Whether everything that changed until now is in the heap once this is over. Nobody knows when it says no. */
   isUpToDate = async (): Promise<boolean> => (await (await this.#listening)?.isUpToDate()) ?? false;

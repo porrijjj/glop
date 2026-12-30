@@ -4,8 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { linkOut, remove } from '#backend/files/sample.ts';
 import type { Now } from './now.ts';
-import { Project } from './project.ts';
-import { INSTALLED } from './sample-extension.ts';
+import { look, opened } from './sample-open.ts';
 import { RandomProject } from './sample.ts';
 
 let root: string;
@@ -16,10 +15,10 @@ afterEach(() => {
   remove(root);
 });
 
-function names(): string[] {
-  const project = new Project('bakery', root, INSTALLED);
+async function names(): Promise<string[]> {
+  const project = opened(root);
   try {
-    project.look();
+    await look(project);
     return project.ask(({ db }: Now) => db.all<[string]>('select name from items').flat());
   } finally {
     project.close();
@@ -42,19 +41,19 @@ const command = () => `items; attach '${planted()}' as b; create table b.c (d)`;
 test.each([
   ['a name that is a command', () => `pragma user_version = 1; create table "${command()}" (n)`],
   ['other names of records', () => "update items set name = 'Forged'"],
-])('a cache that came with a project is made again, whatever is in it: %s', (_, sql) => {
-  const before = names();
+])('a cache that came with a project is made again, whatever is in it: %s', async (_, sql) => {
+  const before = await names();
   send(sql());
-  expect(names()).toEqual(before);
+  expect(await names()).toEqual(before);
   expect(existsSync(planted())).toBe(false);
 });
 
 test.each(['.glopper', '.glopper/previews'])(
   '%s is refused when it is a link, so nothing behind it is deleted',
-  (place) => {
+  async (place) => {
     mkdirSync(join(root, place, '..'), { recursive: true });
     const outside = linkOut(root, place);
-    expect(names).toThrow('is a symlink');
+    await expect(names()).rejects.toThrow('is a symlink');
     expect(existsSync(join(outside, 'secret.txt'))).toBe(true);
     remove(outside);
   },

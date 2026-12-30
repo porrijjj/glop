@@ -3,10 +3,11 @@ import { promises } from 'node:fs';
 import { join } from 'node:path';
 import { fewAtATime } from '#backend/files/few.ts';
 import type { Mark, Portion } from '#backend/files/look.ts';
-import { HOME, isIn } from '#backend/files/places.ts';
 import type { Names } from '#backend/files/names.ts';
-import type { Listener, Listening, Storage } from '#backend/storage/storage.ts';
+import { codeOf } from '#backend/files/shut.ts';
+import type { Listener, Listening, NotRead, Now, Storage } from '#backend/storage/storage.ts';
 import { Messages } from './messages.ts';
+import { leftAt, nowAt } from './some.ts';
 import { markOf, walking } from './walk.ts';
 
 export class Disk implements Storage {
@@ -27,18 +28,29 @@ export class Disk implements Storage {
     return marks;
   }
 
-  async left(names: Names): Promise<readonly string[]> {
-    const left: string[] = [];
-    const folders: string[] = [];
-    const came = Array.from(names).filter(([place, isMoved]) => isMoved && !isIn(place, HOME));
-    await fewAtATime(came, async ([place]) => {
-      const file = await promises.lstat(join(this.#root, place)).catch(() => null);
-      if (file?.isSymbolicLink() === true) left.push(place);
-      if (file?.isDirectory() === true) folders.push(place);
+  async inside(folders: readonly string[]): Promise<ReadonlyMap<string, readonly string[]>> {
+    const inside = new Map<string, readonly string[]>();
+    await fewAtATime(folders, async (folder) => {
+      const names = await promises.readdir(join(this.#root, folder)).catch(() => null);
+      if (names) inside.set(folder, names);
     });
-    for await (const some of this.list(folders)) left.push(...some.left);
-    return left;
+    return inside;
   }
+
+  now = (names: Names): Promise<Now | undefined> => nowAt(this.#root, names);
+
+  async texts(places: readonly string[]): Promise<ReadonlyMap<string, string | NotRead>> {
+    const texts = new Map<string, string | NotRead>();
+    await fewAtATime(places, async (place) => {
+      texts.set(
+        place,
+        await promises.readFile(join(this.#root, place), 'utf8').catch((error) => ({ code: codeOf(error) })),
+      );
+    });
+    return texts;
+  }
+
+  left = (names: Names): Promise<readonly string[]> => leftAt(this.#root, names);
 
   // Where the system can't tell, this fails as a promise too
   listen = (listener: Listener): Promise<Listening> =>

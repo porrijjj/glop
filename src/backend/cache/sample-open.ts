@@ -1,0 +1,28 @@
+/** Projects of tests that are open, and that take in things without anybody beside them. */
+import { wholeOf } from '#backend/storage/whole.ts';
+import { Contents } from './contents.ts';
+import { atOnce } from './database.ts';
+import type { How } from './how.ts';
+import { Project } from './project.ts';
+import { INSTALLED } from './sample-extension.ts';
+import { type Looks, takeWhole } from './take-whole.ts';
+
+/** Nobody else wants anything of the cache. */
+export const ALONE: How = {
+  ask: (work) => Promise.resolve(work()),
+  change: (steps) => Promise.resolve(atOnce(steps(new Contents()))),
+};
+
+export const opened = (root: string): Project => new Project('bakery', root, INSTALLED);
+
+/** What somebody sees who goes through all files of a project now. */
+export const seenIn = async ({ storage, version }: Project) => {
+  const looks: Looks = { since: version(), names: new Map() };
+  return { seen: await wholeOf(storage), looks };
+};
+
+/** Takes in all files, as a command does, and gives the version with them. */
+export async function look(project: Project): Promise<string> {
+  const { seen, looks } = await seenIn(project);
+  return (await takeWhole(project.taking, seen, { looks, how: ALONE })).version;
+}

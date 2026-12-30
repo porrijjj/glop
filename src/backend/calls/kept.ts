@@ -5,7 +5,7 @@ import type { Folders } from './folders.ts';
 import { Lookers, type LookersOptions, type Open } from './lookers.ts';
 import { type AsksOther, Looks, type Saved, type Saving, type Work } from './looks.ts';
 import { Measures } from './measures.ts';
-import { Opened, type OpenedOptions } from './opened.ts';
+import { Opened, type Speaking } from './opened.ts';
 import { besideGit, isBusy, isDamaged, patiently, StillReading } from './patience.ts';
 import { Refused } from './refusal.ts';
 import { Uses } from './uses.ts';
@@ -21,7 +21,7 @@ const REST = 2000;
 /** How much longer it rests after it couldn't look at all. */
 const CALMER = 10;
 
-export interface KeptOptions extends LookersOptions, Pick<OpenedOptions, 'say'> {
+export interface KeptOptions extends LookersOptions, Speaking {
   readonly asksOther?: AsksOther;
 }
 
@@ -50,7 +50,7 @@ export class Kept {
     this.#isThorough = isThorough;
     this.#lookers = new Lookers(finds, { isThorough, thread });
     this.#seen = new Looks(this.#lookers, asksOther);
-    this.#open = new Opened(finds, this.#seen, this.#measures, { say, isShared: thread !== undefined });
+    this.#open = new Opened(finds, this.#seen, this.#measures, say);
   }
 
   get ids(): string[] {

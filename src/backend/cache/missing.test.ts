@@ -6,6 +6,7 @@ import type { Installed } from './from.ts';
 import { missingIn } from './missing.ts';
 import { Project } from './project.ts';
 import { INSTALLED } from './sample-extension.ts';
+import { look } from './sample-open.ts';
 import { RandomProject } from './sample.ts';
 
 const NOTHING: Installed = { ...INSTALLED(), extensions: [] };
@@ -24,8 +25,8 @@ afterEach(() => {
 });
 
 const lists = (...extensions: formats.Project['extensions']) => putProject(root, { extensions });
-const missing = () => {
-  open.look();
+const missing = async () => {
+  await look(open);
   return open.ask((now) => missingIn(now, here)).map(({ id, usedBy }) => [id, usedBy]);
 };
 /** Gives a task a value of a property that an extension brings. */
@@ -43,50 +44,50 @@ const page = (tab: object) => {
   put(root, 'glopper/pages.json', JSON.stringify({ format: 1, pages }));
 };
 
-test('an extension is missing while its assets are there and the project does not list it, or nobody has it here', () => {
+test('an extension is missing while its assets are there and the project does not list it, or nobody has it here', async () => {
   const cakes = { id: 'cakes', version: '1.0.0' };
   lists(cakes);
-  expect(missing()).toEqual([]);
+  expect(await missing()).toEqual([]);
   lists();
-  expect(missing()).toEqual([['cakes', '1 asset']]);
+  expect(await missing()).toEqual([['cakes', '1 asset']]);
   here = NOTHING;
-  expect(missing()).toEqual([['cakes', '1 asset']]);
+  expect(await missing()).toEqual([['cakes', '1 asset']]);
   lists(cakes, { id: 'pies', version: '1.0.0' }); // which nothing names
-  expect(missing()).toEqual([
+  expect(await missing()).toEqual([
     ['cakes', '1 asset'],
     ['pies', undefined],
   ]);
 });
 
-test('one that is too old or broken is not missing, and nobody says so of any while they cannot be read', () => {
+test('one that is too old or broken is not missing, and nobody says so of any while they cannot be read', async () => {
   lists({ id: 'cakes', version: '900.0.0' });
-  expect(missing()).toEqual([]);
+  expect(await missing()).toEqual([]);
   lists();
   here = { ...NOTHING, whyUnknown: 'Could not read the list' };
-  expect(missing()).toEqual([]);
+  expect(await missing()).toEqual([]);
   here = INSTALLED();
   put(root, 'glopper/project.json', '{');
-  expect(missing()).toEqual([]);
+  expect(await missing()).toEqual([]);
 });
 
-test('records that name one count before the pages and properties that do', () => {
+test('records that name one count before the pages and properties that do', async () => {
   lists({ id: 'cakes', version: '1.0.0' });
   const properties = [{ id: 'paint', name: 'Paint', types: { task: 'saved' }, kind: 'flags/stripes' }];
   put(root, 'glopper/properties.json', JSON.stringify({ format: 2, properties }));
-  expect(missing()).toEqual([['flags', '1 property']]);
+  expect(await missing()).toEqual([['flags', '1 property']]);
   page({ views: ['list', 'flags/pennants'], filter: { branch: ['ideas/new'], 'asset-type': ['maps/island'] } });
-  expect(missing()).toEqual([
+  expect(await missing()).toEqual([
     ['flags', '1 tab, 1 property'],
     ['maps', '1 tab'],
   ]);
   page({ icon: 'signs/arrow' });
-  expect(missing()).toEqual([
+  expect(await missing()).toEqual([
     ['flags', '1 property'],
     ['signs', '1 tab'],
   ]);
   page({ filter: { 'asset-type': ['maps/island'] } });
   paint('flags/colors');
-  expect(missing()).toEqual([
+  expect(await missing()).toEqual([
     ['flags', '1 task'],
     ['maps', '1 tab'],
   ]);

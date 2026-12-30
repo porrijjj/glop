@@ -15,28 +15,28 @@ export const markOf = ({ size, mtimeMs: changed }: Stats): Mark => ({ size, chan
 const rowsIn = (folder: string) => asked((): readonly Dirent[] => readdirSync(folder, { withFileTypes: true }));
 
 /** Whether a folder is another project or another checkout, whose files are not ours. */
-const isOthers = (root: string, folder: string, rows: readonly Dirent[]) =>
+export const isOthers = (root: string, folder: string, rows: readonly Dirent[]): boolean =>
   rows.some((row) => row.name === '.git' || (row.name === places.HOME && isProject(join(root, folder))));
 
+/** A folder and each that it is in, the outermost first. */
+export const foldersTo = (folder: string): string[] =>
+  folder.split('/').map((_, at, names) => names.slice(0, at + 1).join('/'));
+
+/** Whether nobody looks into a folder because of its name. Windows finds one however that is written. */
+export const isSkipped = (folder: string): boolean =>
+  folder
+    .toLowerCase()
+    .split('/')
+    .some((name) => SKIP.has(name));
+
 /** Whether Glopper looks into a folder of a project, also when that isn't there yet. */
-export function isLookedInto(root: string, folder: string): boolean {
-  // Windows finds a folder however its name is written
-  const names = folder.toLowerCase().split('/');
-  const above = names.map((_, at) =>
-    folder
-      .split('/')
-      .slice(0, at + 1)
-      .join('/'),
-  );
-  return (
-    names[0] !== places.HOME &&
-    !names.some((name) => SKIP.has(name)) &&
-    !above.some((one) => {
-      const rows = rowsIn(join(root, one));
-      return typeof rows === 'object' && isOthers(root, one, rows);
-    })
-  );
-}
+export const isLookedInto = (root: string, folder: string): boolean =>
+  !places.isIn(folder.toLowerCase(), places.HOME) &&
+  !isSkipped(folder) &&
+  !foldersTo(folder).some((one) => {
+    const rows = rowsIn(join(root, one));
+    return typeof rows === 'object' && isOthers(root, one, rows);
+  });
 
 /** A link, another project and another checkout are left out. */
 class Walk {

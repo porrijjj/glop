@@ -18,17 +18,6 @@ function together(all: readonly ReadonlyMap<string, Mark>[]): Map<string, Mark> 
   return files;
 }
 
-/** The files that somebody saw at these places and in them before. */
-export function* knownIn(db: Database, folders: Iterable<string>): Iterable<string> {
-  for (const folder of folders)
-    for (const [place] of db.all<[string]>(
-      `select place from texts where place = ? union all select place from texts ${IN}`,
-      folder,
-      ...inside(folder),
-    ))
-      yield place;
-}
-
 /** The files that all records share, so everything in the folder of Glopper between and around the folder of records. */
 export function sharedIn(db: Database): Map<string, Mark> {
   const [from, end] = inside(places.HOME);

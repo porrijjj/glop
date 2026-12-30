@@ -17,20 +17,6 @@ const add = (name: string) => (all: Change) => all.record(taskNamed(name), { wha
 const says = ({ db }: Now) => db.all<[string]>("select said from items where kind = 'activity'").join();
 const names = ({ db }: Now) => db.all<[string]>("select name from items where kind <> 'activity'").flat();
 
-test('a first look that is stopped halfway leaves nothing behind', () => {
-  const project = new Project('bakery', root, INSTALLED);
-  try {
-    const steps = project.lookInSteps({ ...lookAtOnce(root), since: project.version() });
-    expect(steps.next().done).toBe(false);
-    expect(() => steps.throw(new Error('Stop'))).toThrow('Stop');
-    expect(project.ask(names)).toEqual([]);
-    project.look();
-    expect(project.ask(names)).toContain('Ann');
-  } finally {
-    project.close();
-  }
-});
-
 test('a change knows what another program saved right before it, and what it saved itself shows at once', async () => {
   const project = new Project('bakery', root, INSTALLED);
   const looks = looksOf();

@@ -6,7 +6,7 @@ import { Database } from './database.ts';
 import { changedSince, versionOf } from './notes.ts';
 import { RandomProject } from './sample.ts';
 import { INSTALLED, statusesWith } from './sample-extension.ts';
-import { takeIn } from './take-in.ts';
+import { takeIn } from './sample-take.ts';
 
 const { root } = new RandomProject(1);
 const db = new Database();
@@ -22,18 +22,18 @@ const changedAfter = (version: string) =>
     JSON.stringify(changedSince(db, version) ?? []),
   );
 
-test('another name for a status or a user saves no event again', () => {
+test('another name for a status or a user saves no event again', async () => {
   fill(root, (all) => {
     const { place } = all.record(taskNamed('Whisk'), { what: 'created', to: 'doing' });
     all.happened(place, { what: 'assigned', to: { user: ANN } });
   });
-  takeIn(db, root, INSTALLED());
+  await takeIn(db, root, INSTALLED());
   const version = versionOf(db);
   put(root, places.STATUSES, JSON.stringify({ format: formats.statuses.number, ...statusesWith('Baking') }));
   fill(root, (all) => {
     all.edit(formats.user, places.newUser('Ann', ANN), (now) => ({ ...now, name: 'Beth' }));
   });
-  takeIn(db, root, INSTALLED());
+  await takeIn(db, root, INSTALLED());
   const changed = changedAfter(version);
   expect(changed).toContainEqual(['team', 'Beth']);
   expect(changed.filter(([kind]) => kind === 'activity')).toEqual([]);

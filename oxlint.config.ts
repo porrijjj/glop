@@ -14,7 +14,7 @@ const mayImport = {
   'src/backend/rules': [ADDRESS, ICONS, 'ajv/dist/2020.js', 'node:crypto', 'node:zlib'], // the last two only count, and open nothing
   'src/backend/cases': ['#backend/rules/**', 'node:*'],
   'src/backend/files': ['#package.json', ADDRESS, ICONS, LINK, '#backend/rules/**', 'node:*', 'zod'],
-  'src/backend/cache': [ICONS, LINK, '#backend/files/**', '#backend/rules/**', 'node:*'],
+  'src/backend/cache': [ICONS, LINK, '#backend/files/**', '#backend/rules/**', '#backend/storage/*', 'node:*'],
   'src/backend/storage': ['#backend/files/**', 'node:*'],
   'src/backend/extensions': ['#backend/files/**', '#backend/rules/**', 'node:*', 'zod'],
   'src/backend/calls': [

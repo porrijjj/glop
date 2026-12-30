@@ -82,7 +82,7 @@ class LookingThread {
   constructor({ id, folder, isThorough }: Given, say: Say) {
     this.#folder = folder;
     this.#say = say;
-    this.#project = new Project(id, folder, this.#finds, { isShared: true });
+    this.#project = new Project(id, folder, this.#finds);
     this.#looking = new Looking(this.#project, folder, { isThorough, isAlone: true });
     this.#alive = setInterval(() => {
       if (this.#hasSlept()) this.#stopHearing();

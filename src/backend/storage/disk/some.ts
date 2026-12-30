@@ -1,11 +1,14 @@
 /** Looks only where somebody said that something changed, which takes a moment in a project of any size. */
-import { type Dirent, readdirSync, statSync } from 'node:fs';
+import { promises } from 'node:fs';
 import { join } from 'node:path';
+import { fewAtATime } from '#backend/files/few.ts';
 import { isOurs, type Mark, NEVER_CHANGES } from '#backend/files/look.ts';
-import type { Differences, Names } from '#backend/files/names.ts';
+import type { Names } from '#backend/files/names.ts';
 import * as places from '#backend/files/places.ts';
-import { asked } from '#backend/files/shut.ts';
-import { isLookedInto, lookAtOnce, markOf } from './walk.ts';
+import { whyShut } from '#backend/files/shut.ts';
+import type { Now } from '#backend/storage/storage.ts';
+import { Rows } from './rows.ts';
+import { foldersTo, isSkipped, markOf, walking } from './walk.ts';
 
 /** Windows can call what is gone by the short name it had for old programs, and nobody knows what that was. */
 const SHORT_NAME = /~\d/u;
@@ -14,72 +17,74 @@ const isAtHome = (place: string) => places.isIn(place, places.HOME);
 /** Something of another project came or went, and with that everything around it is or isn't ours. */
 const isOfOthers = (place: string) => !isAtHome(place) && `/${place}/`.includes(`/${places.HOME}/`);
 
-/** What is in folders. Each is only read once, and names count as they are written, also where the system finds others. */
-class Rows {
+/** Looks at one place after the other, several at once. */
+class Places {
   readonly #root: string;
-  readonly #all = new Map<string, ReadonlyMap<string, Dirent>>();
-  /** Whether nobody may look into one of them. */
-  isAnyShut = false;
+  readonly #rows: Rows;
+  readonly #files = new Map<string, Mark>();
+  readonly #gone = new Set<string>();
+  /** Whether only a look at everything can tell. */
+  #isUnsure = false;
 
   constructor(root: string) {
     this.#root = root;
+    this.#rows = new Rows(root);
   }
 
-  #in(folder: string): ReadonlyMap<string, Dirent> {
-    const known = this.#all.get(folder);
-    if (known) return known;
-    const rows = asked((): readonly Dirent[] => readdirSync(join(this.#root, folder), { withFileTypes: true }));
-    if (typeof rows === 'string') this.isAnyShut = true;
-    const now = new Map(typeof rows === 'object' ? rows.map((row) => [row.name, row]) : []);
-    this.#all.set(folder, now);
-    return now;
+  get now(): Now | undefined {
+    return this.#isUnsure || this.#rows.isAnyShut ? undefined : { files: this.#files, gone: this.#gone };
   }
 
-  /** None for what isn't there, or lies behind a link. */
-  of(place: string): Dirent | undefined {
-    const folder = places.folderOf(place) ?? '';
-    if (folder !== '' && this.of(folder)?.isDirectory() !== true) return undefined;
-    return this.#in(folder).get(place.slice(folder === '' ? 0 : folder.length + 1));
+  look = async ([place, isMoved]: readonly [string, boolean]): Promise<void> => {
+    this.#isUnsure ||= isOfOthers(place);
+    if (this.#isUnsure) return;
+    const row = await this.#rows.of(place);
+    const isFolder = row?.isDirectory() === true;
+    if (isFolder && !isMoved) return;
+    if (!row || isMoved) this.#gone.add(place);
+    if (!row) this.#isUnsure ||= SHORT_NAME.test(place);
+    else if (await this.#isOurs(isFolder ? place : (places.folderOf(place) ?? ''))) {
+      if (isFolder) await this.#in(place);
+      else if (row.isFile() && isOurs(place)) await this.#file(place);
+    }
+  };
+
+  async #isOurs(folder: string): Promise<boolean> {
+    if (folder === '' || isAtHome(folder)) return true;
+    return !isSkipped(folder) && !(await this.#rows.isAnyOthers(foldersTo(folder)));
   }
-}
 
-function markAt(root: string, place: string): Mark | string | undefined {
-  if (places.isEvent(place)) return NEVER_CHANGES;
-  const file = asked(() => statSync(join(root, place)));
-  return typeof file === 'object' ? markOf(file) : file;
-}
-
-/**
- * Every file of Glopper at these places and in them, as it is now. `known` gives those that somebody saw there before. None
- * when only a look at everything can tell.
- */
-export function lookSome(
-  root: string,
-  names: Names,
-  known: (folders: ReadonlySet<string>) => Iterable<string>,
-): Differences | undefined {
-  const rows = new Rows(root);
-  const now = new Map<string, Mark | undefined>();
-  const moved = new Set<string>();
-  for (const [place, isMoved] of names) {
-    if (isOfOthers(place)) return undefined;
-    const row = rows.of(place);
-    if (row?.isDirectory() === true && !isMoved) continue;
-    if (row ? isMoved : true) moved.add(place);
-    if (!row && SHORT_NAME.test(place)) return undefined;
-    const folder = row?.isDirectory() === true ? place : (places.folderOf(place) ?? '');
-    if (!row || !(isAtHome(place) || folder === '' || isLookedInto(root, folder))) continue;
-    if (row.isDirectory()) {
-      const { files, shut } = lookAtOnce(root, [place]);
-      if (shut.size > 0) return undefined;
-      for (const [file, mark] of files) now.set(file, mark);
-    } else if (row.isFile() && isOurs(place)) {
-      const mark = markAt(root, place);
-      if (typeof mark === 'string') return undefined;
-      now.set(place, mark);
+  async #in(folder: string): Promise<void> {
+    for await (const { files, shut } of walking(this.#root, [folder])) {
+      if (shut.length > 0) this.#isUnsure = true;
+      for (const [file, mark] of files) this.#files.set(file, mark);
     }
   }
-  if (rows.isAnyShut) return undefined;
-  if (moved.size > 0) for (const place of known(moved)) if (!now.has(place)) now.set(place, undefined);
-  return now;
+
+  async #file(place: string): Promise<void> {
+    const file = places.isEvent(place) ? NEVER_CHANGES : await promises.stat(join(this.#root, place)).catch(whyShut);
+    if (typeof file === 'string') this.#isUnsure = true;
+    else if (file) this.#files.set(place, 'mtimeMs' in file ? markOf(file) : file);
+  }
+}
+
+/** Every file of Glopper at these places and in them, as it is now. None when only a look at everything can tell. */
+export async function nowAt(root: string, names: Names): Promise<Now | undefined> {
+  const all = new Places(root);
+  await fewAtATime([...names], all.look);
+  return all.now;
+}
+
+/** What a look at everything would leave out of what came at these places. */
+export async function leftAt(root: string, names: Names): Promise<readonly string[]> {
+  const left: string[] = [];
+  const folders: string[] = [];
+  const came = Array.from(names).filter(([place, isMoved]) => isMoved && !isAtHome(place));
+  await fewAtATime(came, async ([place]) => {
+    const file = await promises.lstat(join(root, place)).catch(() => null);
+    if (file?.isSymbolicLink() === true) left.push(place);
+    if (file?.isDirectory() === true) folders.push(place);
+  });
+  for await (const some of walking(root, folders)) left.push(...some.left);
+  return left;
 }

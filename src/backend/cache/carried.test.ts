@@ -4,8 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { fingerprint } from '#backend/files/ids.ts';
 import { fill, put, remove, taskNamed } from '#backend/files/sample.ts';
-import { Project } from './project.ts';
-import { INSTALLED } from './sample-extension.ts';
+import { look, opened } from './sample-open.ts';
 import { RandomProject } from './sample.ts';
 import { fileAt } from './stored.ts';
 
@@ -32,10 +31,10 @@ afterEach(() => {
 });
 
 /** What the cache says is in each file after a look. */
-function known(): (string | undefined)[] {
-  const project = new Project('bakery', root, INSTALLED);
+async function known(): Promise<(string | undefined)[]> {
+  const project = opened(root);
   try {
-    project.look();
+    await look(project);
     return project.ask(({ db }) => [first, second].map((place) => fileAt(db, place)?.found?.sha256));
   } finally {
     project.close();
@@ -58,26 +57,26 @@ function write(): void {
   putAt(second, 'Oat', AT + 1);
 }
 
-test('another version of Glopper only reads the files again that have another size or date', () => {
-  const [before] = known();
+test('another version of Glopper only reads the files again that have another size or date', async () => {
+  const [before] = await known();
   age();
   write();
-  expect(known()).toEqual([before, now()[1]]);
+  expect(await known()).toEqual([before, now()[1]]);
 });
 
-test('what a cache from another computer says about files counts for nothing', () => {
-  known();
+test('what a cache from another computer says about files counts for nothing', async () => {
+  await known();
   age();
   copyFileSync(cache(), join(root, 'sent.db'));
   rmSync(cache());
   renameSync(join(root, 'sent.db'), cache());
   write();
-  expect(known()).toEqual(now());
+  expect(await known()).toEqual(now());
 });
 
-test('a file that no record lists any more is forgotten with another version of Glopper too', () => {
-  known();
+test('a file that no record lists any more is forgotten with another version of Glopper too', async () => {
+  await known();
   age();
   rmSync(join(root, first, '../..'), { recursive: true });
-  expect(known()).toEqual([undefined, undefined]);
+  expect(await known()).toEqual([undefined, undefined]);
 });
