@@ -65,12 +65,26 @@ test('a part that was done stays done after the update, although its whole was a
   await make('shape');
   const after = updated(root);
   expect(await after.isAt('head.smooth')).toBe('done');
-  // Also when the whole changes, until somebody goes on with the part itself
   await after.make('shape', 'Second');
   expect(await after.isAt('head.smooth')).toBe('done');
-  await after.make('head.smooth', 'Second');
-  await after.make('shape', 'Third');
-  expect(await after.isAt('head.smooth')).toBe('changed');
+});
+
+test('a part that changes opens only itself again, what it is inside and the whole', async () => {
+  const { asking, make, isAt } = await newFox(HELD);
+  await asking.addPart({ name: 'Fox', part: 'hat', inside: 'head', stages: ['shape', 'smooth'] });
+  await asking.addPart({ name: 'Fox', part: 'tail', stages: ['shape', 'smooth'] });
+  const smooth = ['hat.smooth', 'tail.smooth', 'head.smooth', 'smooth'];
+  for (const id of ['hat.shape', 'tail.shape', 'head.shape', 'shape', ...smooth]) await make(id);
+  const all = () => Promise.all(smooth.map((id) => isAt(id)));
+  expect(await all()).toEqual(['done', 'done', 'done', 'done']);
+  await make('hat.shape', 'Second');
+  expect(await all()).toEqual(['waiting', 'done', 'waiting', 'waiting']);
+  for (const id of ['head.shape', 'shape']) await make(id);
+  expect(await all()).toEqual(['changed', 'done', 'waiting', 'waiting']);
+  await make('hat.smooth');
+  expect(await all()).toEqual(['done', 'done', 'changed', 'waiting']);
+  await make('head.smooth');
+  expect(await all()).toEqual(['done', 'done', 'done', 'changed']);
 });
 
 test('a part that is done while the whole is open stays done, and waits once it changes', async () => {
@@ -107,12 +121,6 @@ test('every later stage of a part that was done stays done after the update, als
   expect(await all()).toEqual(steps.map(() => 'done'));
   await after.make('shape', 'Second');
   expect(await all()).toEqual(steps.map(() => 'done'));
-  await after.make('smooth');
-  // Once somebody goes on with the part, it counts for what comes after that
-  await after.make('head.ship', 'Second');
-  await after.make('shape', 'Third');
-  expect(await after.isAt('head.ship')).toBe('changed');
-  expect(await after.isAt('eye.ship')).toBe('done');
 });
 
 test('a whole that is planned after a part that was done stays as it was, and otherwise it says how to solve that', async () => {

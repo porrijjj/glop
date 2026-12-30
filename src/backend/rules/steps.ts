@@ -75,7 +75,7 @@ export const standingAlone = (
 ): StepWorkflow =>
   standing(
     { type, work, team, prints: new Map() },
-    { step, given: { files: fingerprintOf(step) }, on: { direct: [], below: [], byExtension: [] } },
+    { step, given: { files: fingerprintOf(step) }, on: { direct: [], below: [] } },
     () => [],
   );
 
