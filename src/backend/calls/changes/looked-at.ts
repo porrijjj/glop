@@ -1,8 +1,8 @@
 /** Whether somebody looked at the files that a step has now, before they say something about them. */
 import { goneFrom, placeIn } from '#backend/cache/made/on-disk.ts';
 import { Refused } from '#backend/cache/refused.ts';
-import { keyOf } from '#backend/rules/plan.ts';
 import type { Validation } from '#backend/rules/shapes.ts';
+import { lookedAtBelow } from '#backend/rules/stands-on.ts';
 import type { StepWorkflow } from '#backend/rules/step.ts';
 import { looksAtStep, validationsFor } from '#backend/rules/validations.ts';
 import type { StepHere } from './step-called.ts';
@@ -25,12 +25,11 @@ export function refuseOther({ title }: StepHere, { revision }: StepWorkflow, loo
 /** Those of the files that validations look at in earlier steps and that are gone, by their names in the project. */
 export function goneBelow(
   { work, saved: { folder = '' }, look }: StepHere,
-  { given: { earlier = {} } }: StepWorkflow,
+  { given }: StepWorkflow,
   validations: readonly Validation[],
 ): string[] {
   if (looksAtStep(validations)) return [];
-  const below = work.steps.filter((one) => Object.hasOwn(earlier, keyOf(one)));
-  return below
+  return lookedAtBelow(work, given)
     .flatMap((one) => goneFrom(one, { has: (path) => look(placeIn(folder, path)) !== undefined }))
     .map((path) => placeIn(folder, path));
 }
