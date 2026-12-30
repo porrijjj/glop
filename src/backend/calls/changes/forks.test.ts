@@ -167,6 +167,43 @@ test('a fork of a fork at the same stage goes on from the same step, and finds t
   expect(await robots.stand()).toBe('done, canceled, done, done');
 });
 
+test('a fork can say that its files were made from those it has from below, also through another fork', async () => {
+  const { root, asking } = robots;
+  put(root, 'art/robot/arms.txt', 'Long');
+  const drawing = { name: 'Old robot', author: 'Ann' };
+  const arms = { files: ['art/robot/arms.txt'], fileInfo: { 'arms.txt': { sources: [drawing] } } };
+  await asking.attach({ ...robots.at('robot sketch'), ...arms, by: 'ann' });
+  await robots.make('robot sketch', 'Round');
+  await robots.approve('robot shape');
+  put(root, 'art/walk/legs.txt', 'Bent');
+  const file = 'art/walk/legs.txt';
+  const madeFrom = (source: string) =>
+    asking.attach({
+      ...robots.at('walk smooth'),
+      files: [file],
+      fileInfo: { 'legs.txt': { sources: [{ file: source }] } },
+      by: 'ann',
+    });
+  await madeFrom('art/robot/arms.txt');
+  await madeFrom('arms.txt');
+  await robots.stand();
+  const { name } = robots.at('walk');
+  expect((await asking.show({ name })).problems).toEqual([]);
+  expect((await asking.file({ path: file, name })).file.info.sources).toMatchObject([
+    { name: 'arms.txt', file: 'art/robot/arms.txt' },
+    { name: 'Old robot', author: 'Ann', from: ['arms.txt'] },
+  ]);
+  const looks = { path: 'art/robot/arms.txt', name: 'arms.txt' };
+  const revision = (await asking.show({ name })).workflow?.steps[0]?.revision;
+  const alike = { validation: 'taste', outcome: 'pass', finding: 'Alike', evidence: [file], against: looks.path };
+  await asking.result({ ...robots.at('walk smooth'), revision, ...alike, by: 'ann' });
+  const { workflow } = await asking.show({ name });
+  expect(workflow?.steps[0]?.validations[0]?.results).toMatchObject([{ compared: [{ reference: looks }] }]);
+  await expect(madeFrom('smooth.txt')).resolves.toBeDefined(); // its own comes first
+  await expect(madeFrom('art/bare/smooth.txt')).rejects.toThrow('walk also has a file smooth.txt');
+  await expect(madeFrom('art/robot/ears.txt')).rejects.toThrow('ears.txt');
+});
+
 test('nobody who changes the work below waits for its forks, and nobody decides by what those said before', async () => {
   const { name, stage } = robots.at('bare smooth');
   await robots.open('robot shape');

@@ -1,9 +1,12 @@
 /** Finds what is below a fork, and what the steps of that work say to it. */
 import type { Media } from '#backend/cache/media.ts';
 import type { ExtensionHere } from '#backend/cache/setup.ts';
-import { goesThroughStages, isDeleted, type Read, type SavedRecord } from '#backend/files/read.ts';
-import { saysFor, titleIn, type WorkSays } from '#backend/rules/fork.ts';
+import { filesIn } from '#backend/files/ever.ts';
+import { goesThroughStages, isDeleted, type Read, type SavedRecord, type SavedStaged } from '#backend/files/read.ts';
+import { withoutLinks } from '#backend/rules/files.ts';
+import { type Had, hadBelow, saysFor, titleIn, type WorkSays } from '#backend/rules/fork.ts';
 import type { StagedWork } from '#backend/rules/shapes.ts';
+import { typeWith } from '#backend/rules/staged-type.ts';
 import type { Judged } from './judged.ts';
 import { goneFrom, placeIn } from './on-disk.ts';
 
@@ -51,25 +54,43 @@ export function withBelow(
   };
 }
 
-interface Stands extends Pick<ExtensionHere, 'extension'> {
+type Of = Pick<SavedStaged, 'events' | 'folder'>;
+
+interface Stands extends Pick<ExtensionHere, 'extension' | 'types'> {
   readonly work: StagedWork;
   readonly steps: NonNullable<Judged['now']>['steps'];
 }
 
+/** What was listed at any time for a stage or one before it, by the stage. */
+function hadBy({ events, folder = '' }: Of, stages: readonly { readonly id: string }[]): Map<string, Had> {
+  const named = Map.groupBy(
+    events.flatMap((event) => ('step' in event ? { stage: event.step.split('.').at(-1), files: filesIn(event) } : [])),
+    ({ stage }) => stage,
+  );
+  const paths = new Set<string>();
+  const all = stages.map(({ id }) => {
+    for (const { files } of named.get(id) ?? []) for (const { path } of withoutLinks(files)) paths.add(path);
+    return [id, { folder, paths: [...paths] }] as const;
+  });
+  return new Map(all);
+}
+
 /** What each step says to the forks on it. */
 export function stepsSay(
-  { extension, work, steps }: Stands,
-  folder: string | undefined,
+  { work, steps, ...here }: Stands,
+  saved: Of,
   { look }: Pick<Media, 'look'>,
 ): WorkSays['steps'] {
-  const has = (path: string) => look(placeIn(folder ?? '', path)) !== undefined;
+  const has = (path: string) => look(placeIn(saved.folder ?? '', path)) !== undefined;
+  const had = hadBy(saved, typeWith(here, work.type).stages);
   const all = Array.from(steps, ([key, { step, workflowProgress }]) => {
     const files = step.finished?.at(-1)?.files;
     const says = {
-      title: titleIn(extension, work, step),
+      title: titleIn(here.extension, work, step),
       isDone: workflowProgress === 'done',
       ...(files !== undefined && { files }),
       ...(goneFrom(step, { has }).length > 0 && { isLacking: true as const }),
+      had: [had.get(step.stage) ?? [], hadBelow(work)].flat(),
     };
     return [key, says] as const;
   });

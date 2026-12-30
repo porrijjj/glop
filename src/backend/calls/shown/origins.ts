@@ -21,7 +21,7 @@ export const baseOf = (path: string): string => path.slice(path.lastIndexOf('/')
 const nameOf = ({ file, path, isThere }: Named): string => file?.name ?? (isThere ? baseOf(path) : path);
 
 /** The record that lists the files, which can be made from some that it no longer has. */
-export type Past = Pick<StagedHere, 'ever' | 'files'>;
+export type Past = Pick<StagedHere, 'ever' | 'files' | 'below'>;
 
 /** A file that another one was made from or with. */
 export interface Named {
@@ -33,6 +33,8 @@ export interface Named {
   readonly isThere: boolean;
   /** What became of it since. */
   readonly state?: NonNullable<Shown['state']>;
+  /** What the record that has it was made from, when that is another one, such as the one below a fork. */
+  readonly of?: Origins;
 }
 
 /** `find` gives the file that a source or a tool names. `placeOf` says where a path is in the project, and `isThere` if it is. */
@@ -64,6 +66,7 @@ export class Origins {
   }
 
   #shown(origin: Origin, kind: Kind, named: Named | undefined): Shown {
+    const { of = this } = named ?? {};
     const { name, path: _, license, ...given } = origin;
     const lacking = this.#lacking(origin, kind, named);
     return {
@@ -71,7 +74,7 @@ export class Origins {
       ...given,
       ...(license && { license: this.#license(license) }),
       // Nothing newer passes for it
-      ...(named?.isThere === true && { file: this.#placeOf(named.path) }),
+      ...(named?.isThere === true && { file: of.#placeOf(named.path) }),
       ...(named?.state && { state: named.state }),
       ...(lacking.length > 0 && { unrecorded: lacking }),
     };
@@ -85,28 +88,28 @@ export class Origins {
     };
     const seen = { sources: new Set<Recorded>(), tools: new Set<Recorded>() };
 
-    const add = (origin: Origin, kind: Kind, named?: Named, brought?: string) => {
-      const row = this.#shown(origin, kind, named);
+    const add = (whose: Origins, origin: Origin, kind: Kind, named?: Named, brought?: string) => {
+      const row = whose.#shown(origin, kind, named);
       const key = JSON.stringify(row);
       const same = all[kind].get(key);
       if (!same) all[kind].set(key, { row, from: brought === undefined ? undefined : new Set([brought]) });
       else if (brought === undefined) same.from = undefined;
       else same.from?.add(brought);
     };
-    const walk = (own: Recorded, into: Kind, brought?: string) => {
+    const walk = (whose: Origins, own: Recorded, into: Kind, brought?: string) => {
       for (const each of ['tools', 'sources'] as const)
         // its own tools come before those that came along
         for (const origin of written(own, each)) {
           const kind = into === 'tools' ? 'tools' : each;
-          const named = origin.path === undefined ? undefined : this.#find(origin, origin.path);
-          add(origin, kind, named, brought);
+          const named = origin.path === undefined ? undefined : whose.#find(origin, origin.path);
+          add(whose, origin, kind, named, brought);
           if (!named?.file || seen[kind].has(named.file)) continue;
           seen[kind].add(named.file);
-          walk(named.file, kind, nameOf(named));
+          walk(named.of ?? whose, named.file, kind, nameOf(named));
         }
     };
 
-    walk(file, 'sources');
+    walk(this, file, 'sources');
     const rowsOf = (kind: Kind) =>
       Array.from(all[kind].values(), ({ row, from }) => ({ ...row, ...(from && { from: [...from] }) }));
     return { sources: rowsOf('sources'), tools: rowsOf('tools') };

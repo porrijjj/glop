@@ -30,7 +30,7 @@ function comparedIn(evidence: NonNullable<Saved['evidence']>, about: readonly Li
     ({ against }) => against ?? '',
   );
   return Array.from(groups, ([path, own]) => ({
-    reference: files.show(files.listed(path, [...evidence, ...about]), { isProof: true }),
+    reference: files.compared(path, [...evidence, ...about]),
     files: own.map((file) => files.show(file, { isProof: true })),
   }));
 }
