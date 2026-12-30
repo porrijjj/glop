@@ -15,22 +15,26 @@ interface Opens {
   readonly name?: string | undefined;
 }
 
-/** The same for what somebody opens, whose files are looked at before all others. */
-const opening =
-  <Takes extends Opens, Of>(answers: (here: Here, takes: Takes) => Promise<Of>) =>
+/** The same for what somebody has on the screen, whose files are looked at before all others. */
+const showing =
+  <Takes extends { readonly project: string }, Of>(
+    answers: (here: Here, takes: Takes) => Promise<Of>,
+    recordsIn: (takes: Takes, answer: Of) => readonly string[],
+  ) =>
   async (here: Here, takes: Takes): Promise<Of> => {
     const answer = await answers(here, takes);
-    if (takes.name !== undefined) here.first(takes.project, takes.name);
+    here.first(takes.project, recordsIn(takes, answer));
     return answer;
   };
+const opened = ({ name }: Opens): string[] => (name === undefined ? [] : [name]);
 
 export const asks: Does<'ask'> = {
   ...ofComputer,
   project: (here, takes) => about(projectFor(here.home))(here, takes),
-  find: about(find),
+  find: showing(about(find), (_, { lines }) => lines.flatMap((line) => ('row' in line ? [line.row.id] : []))),
   choices: about(choices),
   tools: about(tools),
   validation: about(validation),
-  show: opening(about(show)),
-  file: opening(about(file)),
+  show: showing(about(show), opened),
+  file: showing(about(file), opened),
 };

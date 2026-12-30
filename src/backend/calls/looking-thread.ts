@@ -21,6 +21,8 @@ export interface Wanted {
   readonly installed: string;
   /** None for whoever only wants to hear what changed until now. */
   readonly names?: Names;
+  /** Whether somebody has these on the screen. */
+  readonly isShown?: boolean;
   /** None for a look at only these names. */
   readonly all?: { readonly isFirst: boolean; readonly isLocked: boolean; readonly isLost: boolean };
 }
@@ -126,9 +128,11 @@ class LookingThread {
     return changes;
   }
 
-  async #answer({ n, names, all }: Wanted): Promise<Said> {
+  async #answer({ n, names, isShown, all }: Wanted): Promise<Said> {
     if (!names) return { n, changes: await this.#untilNow() };
-    return all ? { n, looked: await this.#all(n, names, all) } : { n, version: await this.#looking.some(names) };
+    return all
+      ? { n, looked: await this.#all(n, names, all) }
+      : { n, version: await this.#looking.some(names, isShown) };
   }
 
   async look(wanted: Wanted): Promise<void> {

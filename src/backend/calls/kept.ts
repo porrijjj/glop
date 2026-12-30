@@ -63,11 +63,11 @@ export class Kept {
   /** What there is to show of one. That can be what was known last, so nothing may be decided by it. */
   shown = (id: string): Promise<Open['project']> => this.#open.shown(id, () => this.#looks.get(id) ?? this.look(id));
 
-  /** Looks at the files of a record that somebody opens before all others, while only what was known last shows. */
-  first(id: string, name: string): void {
+  /** Looks at the files of records that somebody has on the screen before all others, while only what was known last shows. */
+  first(id: string, records: readonly string[]): void {
     const look = async () => {
-      const first = this.early.first(id, name);
-      if (first) await this.#lookers.some({ ...first, folder: this.#folders.of(id) }, first.names);
+      const first = this.early.first(id, records);
+      if (first) await this.#lookers.some({ ...first, folder: this.#folders.of(id) }, first.names, true);
     };
     this.#uses.during(id, look).catch(() => {}); // the look at everything finds it too, and says what is wrong
   }
@@ -123,8 +123,7 @@ export class Kept {
 
   /** One that can't even be read the first time doesn't stay open. */
   async #lookAt(id: string, folder: string): Promise<string> {
-    const due = this.#dueOf(id);
-    const at = performance.now();
+    const [due, at] = [this.#dueOf(id), performance.now()];
     let began: ReturnType<Due['begin']> | undefined;
     const known = this.#open.get(id);
     let project = known;
@@ -140,6 +139,7 @@ export class Kept {
       began = due.begin();
       const last = known?.version();
       const tell = known ? undefined : (share: number) => this.#read.set(id, share);
+      tell?.(0); // it can take a moment until the look begins, and somebody waits already
       const version = await this.#seen.all(open, { ...began.heard, tell });
       this.#lookers.goOn();
       if (project.isClosed) throw LET_GO;

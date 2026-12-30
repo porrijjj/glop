@@ -1,5 +1,6 @@
 /** The storage that is a folder on this computer. */
 import type { Storage } from '#backend/storage/storage.ts';
+import { openAll } from './calm.ts';
 import { isGitAtWork } from './git.ts';
 import { Messages } from './messages.ts';
 import { contentsAt, marksAt, namesIn, textsAt } from './reading.ts';
@@ -31,6 +32,8 @@ export class Disk implements Storage {
   changes: Storage['changes'] = () => Promise.try(settledChanges, this.#root);
   isChanging: Storage['isChanging'] = () => Promise.try(isGitAtWork, this.#root);
 
-  // Where the system can't tell, this fails as a promise too
-  listen: Storage['listen'] = (listener) => Promise.try(() => new Messages(this.#root, listener));
+  listen: Storage['listen'] = async (listener) => {
+    if (process.platform === 'win32') await openAll(this.#root);
+    return new Messages(this.#root, listener);
+  };
 }

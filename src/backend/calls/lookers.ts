@@ -83,8 +83,8 @@ export class Lookers {
   }
 
   /** Takes in only what changed at these places. None when only a look at everything can tell. */
-  some = (open: Open, names: Names): Promise<string | undefined> =>
-    unlessStopped(() => this.#lookerFor(open).some(names));
+  some = (open: Open, names: Names, isShown?: boolean): Promise<string | undefined> =>
+    unlessStopped(() => this.#lookerFor(open).some(names, isShown));
 
   /** Lets go of a project that is closed. */
   async leave(id: string): Promise<void> {

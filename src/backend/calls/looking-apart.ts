@@ -86,7 +86,7 @@ export class LookingApart implements Looker {
     this.#over.resolve();
   };
 
-  #ask(wanted: Pick<Wanted, 'names' | 'all'> = {}, tell?: Wants['tell']): Promise<Answered> {
+  #ask(wanted: Omit<Wanted, 'n' | 'installed'> = {}, tell?: Wants['tell']): Promise<Answered> {
     const { promise, resolve: done, reject: fail } = Promise.withResolvers<Answered>();
     if (this.#isOver) fail(new Stopped('The thread that looks at the project ended'));
     else {
@@ -103,7 +103,8 @@ export class LookingApart implements Looker {
     return looked;
   }
 
-  some = async (names: Names): Promise<string | undefined> => (await this.#ask({ names })).version;
+  some = async (names: Names, isShown = false): Promise<string | undefined> =>
+    (await this.#ask({ names, isShown })).version;
 
   /** Once this is over, everything that changed until now was heard. Gives what `Looked` says, or none when only `all` can tell. */
   untilNow = async (): Promise<number | undefined> => (await this.#ask()).changes;

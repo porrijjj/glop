@@ -35,8 +35,8 @@ export class Project {
   }
 
   /** Where the files aren't what was taken in, given what somebody saw. None when only a look at everything can tell. */
-  differing = (seen: Parameters<typeof differing>[3]): ReturnType<typeof differing> =>
-    differing(this.#cache.db, this.#root, this.#finds(), seen);
+  differing = (seen: Parameters<typeof differing>[3], most?: number): ReturnType<typeof differing> =>
+    differing(this.#cache.db, this.#root, this.#finds(), seen, most);
 
   /** Where something changed that the system never names, given the places that a look leaves out. None when only a look at everything can tell. */
   unsaid = (left: Iterable<string>): ReturnType<typeof unsaid> =>

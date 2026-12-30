@@ -20,7 +20,7 @@ export class ForksDue {
   async all(): Promise<string | undefined> {
     let version: string | undefined;
     while (!this.#isClosed) {
-      const next = await takeForks(this.#project.taking, this.#line, this.#tell);
+      const next = await takeForks(this.#project.taking, this.#line.for('forks'), this.#tell);
       if (next === undefined) break;
       version = next;
     }
