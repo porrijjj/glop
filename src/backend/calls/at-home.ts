@@ -6,3 +6,4 @@ export { themeOn } from '#backend/files/settings.ts';
 export { spawn } from '#backend/files/starting.ts';
 export { keepLog } from '#backend/files/stumbled.ts';
 export { isNewerThan, VERSION } from '#backend/files/version.ts';
+export { wordedAt } from '#backend/files/write.ts';
