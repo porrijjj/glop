@@ -1,7 +1,7 @@
 /** What a change saves, and why nothing was saved. */
 import { inTerminal, onPage, type Sentence } from '#backend/rules/sentence.ts';
 import { sayFolder } from './places.ts';
-import type { NotRead } from './shut.ts';
+import { codeOf, type NotRead } from './shut.ts';
 import { whyCode, whyRefused } from './why-not.ts';
 
 /** Why nothing was saved, or what was if that could not be undone. */
@@ -44,6 +44,16 @@ export function inWords<Of>(root: string, work: () => Of): Of {
     throw worded(root, error);
   }
 }
+
+/** Looks at a file or folder that somebody named. That the system refuses it, as in a closed folder, is said in words too. */
+export function wordedAt<Of>(file: string, look: (file: string) => Of): Of {
+  try {
+    return look(file);
+  } catch (error) {
+    throw new NotSaved(whyCode(file, codeOf(error)), { cause: error });
+  }
+}
+
 export interface Write {
   readonly place: string;
   readonly content: string;

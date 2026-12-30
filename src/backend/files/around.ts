@@ -2,10 +2,11 @@ import { statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { inMainCopy, outsideSubmodules } from './git.ts';
 import { PROJECT } from './places.ts';
+import { wordedAt } from './write.ts';
 
 /** Whether a folder of this computer has a project in it. */
 export const isProject = (folder: string): boolean =>
-  statSync(join(folder, PROJECT), { throwIfNoEntry: false }) !== undefined;
+  wordedAt(folder, () => statSync(join(folder, PROJECT), { throwIfNoEntry: false })) !== undefined;
 
 /** The folder of the project that somebody is in, in whatever checkout that is. */
 function nearest(folder: string): string | undefined {

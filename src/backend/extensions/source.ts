@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { Unreadable } from '#backend/files/json.ts';
 import { realPath } from '#backend/files/real-path.ts';
 import { isOlder } from '#backend/files/version.ts';
-import { NotSaved } from '#backend/files/write.ts';
+import { NotSaved, wordedAt } from '#backend/files/write.ts';
 import { wayOut } from '#backend/rules/way-out.ts';
 
 /** What an installation needs from outside. */
@@ -141,10 +141,10 @@ export function sourceOf(said: string, folder: string, world: World): Promise<Go
   if (/^https:/iu.test(said) && URL.canParse(said)) return fromElsewhere(said, world);
   if (/^[a-z]{2,}:/iu.test(said)) throw new NotSaved(`Unsupported URL: ${said}. Use an https:// URL`);
   const file = resolve(folder, said);
-  const found = statSync(file, { throwIfNoEntry: false });
-  if (found?.isDirectory() === true) return { folder: realPath(file) };
+  const found = wordedAt(file, () => statSync(file, { throwIfNoEntry: false }));
+  if (found?.isDirectory() === true) return { folder: wordedAt(file, realPath) };
   const [host = ''] = said.split('/');
   if (!found && GITHUB.test(host.toLowerCase())) return fromElsewhere(`https://${said}`, world);
   if (found?.isFile() !== true) throw new NotSaved(`Folder or ZIP file not found: ${file}`);
-  return { zip: readFileSync(file), from: file, isElsewhere: false };
+  return { zip: wordedAt(file, () => readFileSync(file)), from: file, isElsewhere: false };
 }

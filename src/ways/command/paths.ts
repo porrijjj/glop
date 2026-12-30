@@ -1,5 +1,6 @@
 import { readFileSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
+import { wordedAt } from '#backend/calls/at-home.ts';
 import { Mistyped } from './mistyped.ts';
 import { type Form, nameOf, type Options } from './options.ts';
 
@@ -12,7 +13,7 @@ interface Place {
   readonly worktree: string | undefined;
 }
 
-const isFile = (file: string) => statSync(file, { throwIfNoEntry: false })?.isFile() === true;
+const isFile = (file: string) => wordedAt(file, () => statSync(file, { throwIfNoEntry: false }))?.isFile() === true;
 const withSlashes = (file: string) => file.replaceAll('\\', '/');
 
 /** The path of a file from this folder. None when it lies outside. */
