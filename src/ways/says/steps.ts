@@ -11,12 +11,11 @@ type Step = Workflow['steps'][number];
 type Review = NonNullable<Step['review']>;
 type Result = Step['validations'][number]['results'][number];
 
-/** What every line about them needs to know. `isFresh` leaves out what others think. */
+/** What every line about them needs to know. */
 export interface About {
   readonly id: string;
   readonly workflow: Workflow;
   readonly words: Words;
-  readonly isFresh: boolean;
   /** Only of the one step that somebody asks for. */
   readonly earlierFiles?: Shown['earlierFiles'];
 }
@@ -75,9 +74,9 @@ const badLines = (results: readonly Result[], words: Words) =>
 const byMakers = ({ makers }: Step, words: Words) => makers.map((who) => words.who(who)).join(', ');
 
 /** Who has the next move, or that somebody has to be named for it. */
-const nextLines = ({ assignee, unnamed }: Step, { words, isFresh }: About): string[] => [
+const nextLines = ({ assignee, unnamed }: Step, { words }: About): string[] => [
   ...(assignee ? [`Assigned to ${words.who(assignee)}`] : []),
-  ...(unnamed === undefined || isFresh ? [] : [unnamed]),
+  ...(unnamed === undefined ? [] : [unnamed]),
 ];
 
 function filesOf(step: Step, about: About): string[] {
@@ -200,13 +199,13 @@ function approvalLines(step: Step, about: About, isCut: boolean): string[] {
 
 /** The done steps that matter to these, each once, however many it matters to. */
 function stepsBefore(open: readonly Step[], about: About): string[] {
-  const { workflow, words, isFresh } = about;
+  const { workflow, words } = about;
   const all = workflow.steps.flatMap((step) => {
     const next = open.filter(({ before }) => before.includes(step.id)).map((one) => nameOf(one, workflow, words));
     return next.length > 0 ? [{ step, next }] : [];
   });
   const lines = all.flatMap(({ step, next }) => {
-    const said = isFresh ? [] : approvalLines(step, about, all.length > FEW);
+    const said = approvalLines(step, about, all.length > FEW);
     return [`${nameOf(step, workflow, words)} (before ${next.join('; ')})`]
       .concat(
         filesOf(step, about)

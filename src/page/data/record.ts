@@ -7,7 +7,7 @@ import { ProjectContext } from './project.ts';
 /** The question about a record. */
 export const askedRecord = (ask: Connection['ask'], project: string | undefined, record: RecordId | undefined) =>
   ask.show.queryOptions(
-    { project: project ?? '', name: record ?? '' },
+    { project: project ?? '', name: record ?? '', all: true },
     { enabled: project !== undefined && record !== undefined, meta: { told: true } },
   );
 

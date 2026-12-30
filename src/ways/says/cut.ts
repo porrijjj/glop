@@ -12,18 +12,8 @@ interface Step {
 }
 
 /** What to type for all about a step. `id` is that of its asset. */
-export const commandFor = (
-  { id, isFresh = false }: { readonly id: string; readonly isFresh?: boolean },
-  { stage, part }: Step,
-): string =>
-  [
-    'glopper show',
-    id,
-    '--stage',
-    stage,
-    ...(part === undefined ? [] : ['--part', part]),
-    ...(isFresh ? ['--fresh'] : []),
-  ].join(' ');
+export const commandFor = ({ id }: { readonly id: string }, { stage, part }: Step): string =>
+  ['glopper show', id, '--stage', stage, ...(part === undefined ? [] : ['--part', part])].join(' ');
 
 /** The first ones, and how many more there are. `all` is what to type for those. */
 export function few(names: readonly string[], all: string): string {

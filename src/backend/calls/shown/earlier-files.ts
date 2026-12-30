@@ -20,14 +20,7 @@ function earlierIn({ saved, steps }: StagedHere, step: string) {
   return [...new Map(own.map((event) => [event.given?.files, event])).values()].toReversed();
 }
 
-/** `isFresh` leaves out what the maker said about them. */
-export function earlierFilesOf(
-  now: Now,
-  own: StagedHere,
-  step: string,
-  mentioned: Mentioned,
-  isFresh: boolean,
-): EarlierFiles[] {
+export function earlierFilesOf(now: Now, own: StagedHere, step: string, mentioned: Mentioned): EarlierFiles[] {
   const files = new Files(now, own.saved.folder, [], { past: () => own });
   type Listed = NonNullable<ReturnType<typeof earlierIn>[number]['files']>;
   const shown = (all: Listed = []) =>
@@ -41,7 +34,7 @@ export function earlierFilesOf(
       { id, at: at.toISOString(), files: shown(main), supporting: shown(supporting) },
       who && { who: whoIn(now, who, mentioned) },
       given && { revision: revisionOf(given) },
-      note !== undefined && !isFresh && { note },
+      note !== undefined && { note },
     ),
   );
 }

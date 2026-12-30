@@ -16,10 +16,10 @@ function makersOf(found: StepWorkflow, reviews: Reviews): Step['makers'] {
 const noteOf = ({ history }: StagedHere, key: string) =>
   history.statuses(key).findLast(({ kind }) => kind === undefined)?.note;
 
-export function madeOf(own: StagedHere, key: string, found: StepWorkflow, reviews: Reviews, isFresh: boolean) {
+export function madeOf(own: StagedHere, key: string, found: StepWorkflow, reviews: Reviews) {
   const { step, revision } = found;
   const by = nextIn(own, key, found, reviews.setup);
-  const note = isFresh ? undefined : noteOf(own, key);
+  const note = noteOf(own, key);
   return {
     ...(note !== undefined && { note }),
     ...((step.files ?? step.supporting) && { revision }),

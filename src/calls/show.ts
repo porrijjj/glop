@@ -18,13 +18,13 @@ export const show = call({
       stage: words.optional().describe('Show a stage in full (ID or name)'),
       part: words.optional().describe('Show a part instead of the whole record (ID or name)'),
       comment: commentId.optional().describe('Show only one comment or reply'),
-      fresh: z
+      all: z
         .boolean()
         .optional()
-        .describe('Hide maker notes, results, reviews, and comments for an unbiased first look'),
+        .describe('Also show what is hidden from a reviewer until they have looked at the files'),
     })
-    .refine(({ comment, stage, part, fresh }) => comment === undefined || (stage ?? part ?? fresh) === undefined, {
-      error: 'cannot be combined with --stage, --part, or --fresh',
+    .refine(({ comment, stage, part, all }) => comment === undefined || (stage ?? part ?? all) === undefined, {
+      error: 'cannot be combined with --stage, --part, or --all',
       path: ['comment'],
     }),
   gives: z.object({
@@ -56,6 +56,19 @@ export const show = call({
     step: stepId.exactOptional(),
     /** What that step had before the files it has now, the newest first. */
     earlierFiles: z.array(earlierFiles).exactOptional(),
+    /**
+     * What is left out here, since whoever asks has to review a step and should look at its files first: what others said since
+     * its last review. Left out when that is nothing.
+     */
+    hidden: z
+      .object({
+        /** Whether the maker had something to say. */
+        note: z.boolean(),
+        results: z.number(),
+        /** Also replies. */
+        comments: z.array(commentId),
+      })
+      .exactOptional(),
     /** The one that was asked for. A reply stands alone under its comment. Nothing else about the record is there then. */
     comment: written.exactOptional(),
     names,

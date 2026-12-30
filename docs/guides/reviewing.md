@@ -2,9 +2,9 @@
 
 Only review work made by someone else. Whoever attached any of the files or links, or was the first to set the step to In review with their current contents, counts as a maker.
 
-1. Run `glopper show NAME --stage STAGE --fresh` (add `--part PART` for a part) to view the stage's goal, completion criteria, files, revision, previous files, and earlier step files without maker notes or comments. If the project or extension has guides that apply to reviewing, read them for review criteria.
+1. Run `glopper show NAME --stage STAGE` (add `--part PART` for a part) to view the stage's goal, completion criteria, files, revision, previous files, and earlier step files. While the step is In review and assigned to you, notes, results, and comments added since the last review stay hidden; the last line tells you how to show them once you have looked at the files. If the project or extension has guides that apply to reviewing, read them for review criteria.
 2. Read the request at the top of the description, then open the files yourself and compare them against the request, the stage's goal, and its references. Work that matches its references but misses the request needs changes.
-3. Run the same command without `--fresh` to read the maker's note, validation results, earlier reviews, and comments. After a revision, look first at everything that changed (including anything removed or lost), then review every earlier finding: fixed, partly fixed, or still there.
+3. If anything was hidden, run the command from that last line (with `--all`) to read the maker's note, validation results, and comments. After a revision, look first at everything that changed (including anything removed or lost), then review every earlier finding: fixed, partly fixed, or still there.
 4. Review every required validation result (`glopper validation ID` shows what each proves). You can trust a pass that a tool decided. A result is tied to the files' fingerprint and counts whoever recorded it, so judge how it was run and open its evidence yourself instead of repeating it: would you have done it the same way, and does the evidence support the outcome?
 5. Set the status with `glopper move NAME STATUS NOTE --stage STAGE --revision REVISION`, using `done` or `needs-changes`.
 

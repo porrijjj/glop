@@ -89,7 +89,7 @@ test.each([
     () => typed('attach', 'cake', 'a.png', '--file-info', 'a.png={note: Good}'), // what Windows PowerShell leaves of it
     'save the JSON to a file and pass --file-info a.png=info.json',
   ],
-  [() => typed('show', 'eggs', '--all'), 'Unknown option: --all'],
+  [() => typed('show', 'eggs', '--fast'), 'Unknown option: --fast'],
   [() => typed('set', 'eggs', '--branch', '--size'), '--branch requires a value'],
   [() => typed('set', 'eggs', '--rename', 'a', '--rename', 'b'), '--rename accepts only one value'],
 ])('a mistake says what to do', (type, why) => {

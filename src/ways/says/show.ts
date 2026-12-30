@@ -1,7 +1,7 @@
 import type { Given } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import type { Around, Project } from './around.ts';
-import { commentLines } from './comment.ts';
+import { commentLines, withoutHidden } from './comment.ts';
 import { listLines } from './find.ts';
 import { lacking } from './project.ts';
 import { rowLine } from './row.ts';
@@ -39,11 +39,12 @@ async function sectionLines(id: string, { id: section, name, lost = [] }: Sectio
  * The open comments, the newest first. Of those about the record itself only the newest, since that says where things are,
  * but each one about a file or with a question, since somebody still has to do something there.
  */
-async function openComments(id: string, around: Around, step: string | undefined): Promise<string[]> {
+async function openComments(id: string, around: Around, { step, hidden }: Shown): Promise<string[]> {
   const tab = `${id}/${logIn(around)}`;
   const found = await around.find({ tab, filters: { kind: ['comment'] }, take: MOST });
   const all = found.lines.flatMap((line) => ('event' in line ? (line.event.comment ?? []) : []));
-  const open = all.filter(
+  const left = withoutHidden(all, hidden?.comments ?? []);
+  const open = left.filter(
     ({ resolved, deleted, file }) => !resolved && !deleted && (step === undefined || !file || file.step === step),
   );
   const newest = open.find(({ file }) => !file);
@@ -51,7 +52,7 @@ async function openComments(id: string, around: Around, step: string | undefined
     (one) => one === newest || one.file !== undefined || [one, ...one.replies].some(({ question }) => question),
   );
   const words = new Words(around.project, found.names);
-  const others = step === undefined ? found.count - shown.length : 0;
+  const others = step === undefined ? found.count - shown.length - (all.length - left.length) : 0;
   return [
     ...(shown.length > 0 ? ['Open comments'] : []),
     ...shown.flatMap((one) => commentLines(one, words)).flatMap((line) => inside(line)),
@@ -62,16 +63,17 @@ async function openComments(id: string, around: Around, step: string | undefined
 const hasComments = ({ row }: Shown, { project }: Around) =>
   project.types.some(({ id, comments }) => comments && id === row.type);
 
-/** What to do after looking, for whoever has not read what others think. */
-const afterLooking = (command: string) => [
-  `Maker notes, results, reviews, and comments are hidden. After inspecting the files, run: ${command}`,
-];
+/** What was left out, and what to type to read it after looking. */
+function hiddenLine({ note, results, comments }: NonNullable<Shown['hidden']>, command: string): string {
+  const all = [
+    ...(note ? ["the maker's note"] : []),
+    ...(results > 0 ? [count(results, 'result')] : []),
+    ...(comments.length > 0 ? [count(comments.length, 'comment')] : []),
+  ];
+  return `Hidden until you have looked at the files: ${all.join(', ')}. Then run: ${command} --all`;
+}
 
-export async function showText(
-  shown: Shown,
-  around: Around,
-  { fresh: isFresh = false }: { readonly fresh?: boolean | undefined },
-): Promise<string[]> {
+export async function showText(shown: Shown, around: Around): Promise<string[]> {
   const {
     row,
     about,
@@ -84,6 +86,7 @@ export async function showText(
     workflow,
     step,
     earlierFiles,
+    hidden,
     comment,
     names,
   } = shown;
@@ -104,11 +107,11 @@ export async function showText(
     problems.map((problem) => `Problem: ${problem}`),
     about?.split('\n') ?? [],
     instructions === undefined ? [] : ['Instructions', ...instructions.split('\n')],
-    ...(workflow ? workflowBlocks({ id: row.id, workflow, words, isFresh, earlierFiles }, step) : []),
+    ...(workflow ? workflowBlocks({ id: row.id, workflow, words, earlierFiles }, step) : []),
     listed.length > 0 ? ['Files', ...listed] : [],
     ...lists,
-    hasComments(shown, around) && !isFresh ? await openComments(row.id, around, step) : [],
-    isFresh ? afterLooking(one ? commandFor(row, one) : `glopper show ${row.id}`) : [],
+    hasComments(shown, around) ? await openComments(row.id, around, shown) : [],
+    hidden ? [hiddenLine(hidden, one ? commandFor(row, one) : `glopper show ${row.id}`)] : [],
   ];
   // With an empty line between two of them
   const texts = blocks.filter((block) => block.length > 0).map((block) => block.join('\n'));

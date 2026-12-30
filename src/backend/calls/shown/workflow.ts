@@ -10,24 +10,16 @@ import type { StagedHere } from './saved.ts';
 import { stagesOf, type Workflow } from './stages.ts';
 import { stepOf } from './step.ts';
 
-/** Without what the maker and others say about the files. How far each step is stays. */
-function withoutOpinions(own: StagedHere): StagedHere {
-  const steps = Array.from(own.steps, ([key, found]) => {
-    const { status: _, results: __, ...step } = found.step;
-    return [key, { ...found, step, results: [] }] as const;
-  });
-  return { ...own, steps: new Map(steps) };
-}
+const NONE: ReadonlySet<string> = new Set();
 
-/** `isFresh` is for somebody who should look at the files before they read what others think. */
+/** `hidden` are the results that `own` leaves out, so nothing says that there are none. */
 export function workflowOfRecord(
   now: Now,
-  all: StagedHere,
+  own: StagedHere,
   record: StoredRecord,
   mentioned: Mentioned,
-  isFresh = false,
+  hidden: ReadonlySet<string> = NONE,
 ): Workflow {
-  const own = isFresh ? withoutOpinions(all) : all;
   const { here, type, work, steps } = own;
   const { ids } = now.setup.collections;
   const stageId = (stage: string) => ids.choice(here.extension.id, 'stage', stage);
@@ -39,7 +31,8 @@ export function workflowOfRecord(
   const before = doneBefore(type, work, steps);
   const shown = Array.from(steps, (one) => {
     const [key, { step }] = one;
-    const about = { stage: stageId(step.stage), before: before.get(key) ?? [], isFresh };
+    const isHiding = (step.results ?? []).some(({ id }) => hidden.has(id));
+    const about = { stage: stageId(step.stage), before: before.get(key) ?? [], isHiding };
     return stepOf(now, own, one, about, files.of(...one), reviews);
   });
   const { canceled } = work;
