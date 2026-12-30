@@ -29,6 +29,10 @@ export const anyWord = z
   .regex(/^(?:[a-z0-9][a-z0-9-]*\/)?[a-z0-9][a-z0-9-]*$/u, 'use ID, or EXTENSION/ID if it comes from an extension');
 export const id = z.string().regex(ID, 'not a valid ID');
 export const version = z.string().regex(/^\d+\.\d+\.\d+$/u, 'use a version such as 1.2.0');
+/** One of Glopper, which also has betas. */
+export const ownVersion = z
+  .string()
+  .regex(/^\d+\.\d+\.\d+(?:-beta\.\d+)?$/u, 'use a version such as 1.2.0 or 1.2.0-beta.3');
 /** The real moment of an event whose name had to say a later one, because a clock was wrong before it. */
 export const moment = z.iso.datetime({ precision: 3, error: 'use a time such as 2026-01-02T03:04:05.678Z' });
 export const hash = z.string().regex(/^[0-9a-f]{64}$/u, 'not a valid SHA-256 fingerprint');

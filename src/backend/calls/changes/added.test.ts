@@ -7,7 +7,7 @@ import { extensionIn } from '#backend/files/extension.ts';
 import * as formats from '#backend/files/formats.ts';
 import { look } from '#backend/files/look.ts';
 import { fill, put, putProject } from '#backend/files/sample.ts';
-import { RELEASE } from '#backend/files/version.ts';
+import { VERSION } from '#backend/files/version.ts';
 
 const EGGS = 'Buy eggs lantern-0';
 const LANTERN = 'Lantern lantern-0';
@@ -20,7 +20,7 @@ const flags = extensionIn(
     name: 'Flags',
     version: '1.0.0',
     about: 'Shows flags.',
-    needs: [{ id: 'glopper', version: RELEASE }],
+    needs: [{ id: 'glopper', version: VERSION }],
     properties: [
       {
         id: 'colors',

@@ -8,10 +8,10 @@ import { extensionProblems, typesOf } from '#backend/rules/extension.ts';
 import { broughtForWork, forWork, type ForWork } from './for-work.ts';
 import { broughtForPage, type ForPage, forPage, NOTHING_FOR_PAGE, pageProblems, strangeIcons } from './for-page.ts';
 import { parsed, saved, Unreadable, withoutNumber } from './json.ts';
-import { hash, path, text, version, word } from './pieces.ts';
+import { hash, ownVersion, path, text, version, word } from './pieces.ts';
 import { Problems } from './problems.ts';
 import { command, OWN_FILE } from './run.ts';
-import { isOlder, RELEASE, VERSION } from './version.ts';
+import { isOlder, VERSION } from './version.ts';
 
 export const EXTENSION = 'extension.json';
 /** It rises when an `extension.json` that somebody wrote already would stop being valid or mean something else. `needs` says the rest. */
@@ -39,7 +39,7 @@ const about = {
   /** When to use it, for an agent that looks for something to help. */
   about: text.max(1000, 'use at most 1000 characters'),
   /** The oldest version of Glopper that knows all it says. */
-  needs: z.tuple([z.strictObject({ id: z.literal(GLOPPER, ONLY_GLOPPER), version })], {
+  needs: z.tuple([z.strictObject({ id: z.literal(GLOPPER, ONLY_GLOPPER), version: ownVersion })], {
     error: ({ code }) => (code === 'too_big' ? ONLY_GLOPPER : undefined),
   }),
 };
@@ -110,7 +110,7 @@ export const nothingIn = (id: string, folder: string): InstalledExtension => ({
 const NEEDS = z.looseObject({
   name: text,
   version: z.unknown(),
-  needs: z.array(z.looseObject({ id: z.string(), version })),
+  needs: z.array(z.looseObject({ id: z.string(), version: ownVersion })),
 });
 
 /** What it says in the format of this Glopper, which comes before every field in it. */
@@ -122,7 +122,7 @@ function newer(content: string): Pick<InstalledExtension, 'name' | 'why'> | unde
   const needs = data?.needs.find(({ id }) => id === GLOPPER)?.version;
   // With its version, since the one that is here already can still work
   const own = [data?.name, version.safeParse(data?.version).data].filter((one) => one !== undefined).join(' ');
-  return data && needs !== undefined && isOlder(RELEASE, needs)
+  return data && needs !== undefined && isOlder(VERSION, needs)
     ? { name: data.name, why: `${own} needs Glopper ${needs} or newer, and you have ${VERSION}. Update Glopper first.` }
     : undefined;
 }
