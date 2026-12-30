@@ -13,7 +13,7 @@ export const addPart: Changes<typeof calls.addPart> = (now, { name, part: called
   const own = stagedGoingOn(now, name);
   refuseTwice(own, called);
   const parent = inside === undefined ? null : partCalled(own, inside).id;
-  const id = partIdFor(all.root, own.saved.place, called);
+  const id = partIdFor(all, own.saved.place, called);
   const text = { name: called, parent, steps: stepsWith(now, own, stages), deleted: false };
   const isNew = savePart(now, own, id, text, all);
   return (after) => ({ ...shownStaged(own.saved.id)(after), part: id, isNew });

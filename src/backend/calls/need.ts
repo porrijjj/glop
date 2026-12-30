@@ -3,12 +3,15 @@ import * as formats from '#backend/files/formats.ts';
 import { type Adding, isElsewhere, needing, type New, type Wanted } from '#backend/files/needs.ts';
 import { PROJECT } from '#backend/files/places.ts';
 import { within } from '#backend/rules/sentence.ts';
-import { changeAt } from '#backend/storage/change-at.ts';
+import { changeAt, needsAt } from '#backend/storage/change-at.ts';
 import type { Installing } from './extensions.ts';
 import type { Here } from './here.ts';
 import { whyNeeded } from './missing.ts';
 import { lineUp } from './patience.ts';
 import { isFinal, refusalIn, Refused, typedIn, Unseen } from './refusal.ts';
+
+/** What a project needs, by its own file as it is right now. */
+export const needsNow = (here: Here, project: string): Promise<readonly Wanted[]> => needsAt(here.folder(project));
 
 /** Refuses one from another repo than the project has for it, before anything of it is here. */
 export function refuseMoved(needs: readonly Wanted[], id: string, place: string): void {

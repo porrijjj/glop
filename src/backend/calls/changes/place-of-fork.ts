@@ -1,5 +1,6 @@
 import { Refused } from '#backend/cache/refused.ts';
 import type { TakesOf } from '#backend/calls/does.ts';
+import type { Change } from '#backend/files/change.ts';
 import { homeBeside, nameFor } from '#backend/files/home.ts';
 import { hasFolder } from '#backend/rules/work.ts';
 import { madeOf, WORK } from '#backend/files/places.ts';
@@ -18,5 +19,5 @@ export function nameOfFork({ saved, type }: StagedHere, { called, folder }: Take
 }
 
 /** Its new folder. None when its files are beside what it says. */
-export const folderOfFork = (root: string, { saved }: StagedHere, { folder }: TakesOf<'fork'>): string | undefined =>
-  folder === undefined ? undefined : homeBeside(root, folder, saved.folder);
+export const folderOfFork = (all: Change, { saved }: StagedHere, { folder }: TakesOf<'fork'>): string | undefined =>
+  folder === undefined ? undefined : homeBeside(all, folder, saved.folder);

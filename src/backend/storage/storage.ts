@@ -2,7 +2,7 @@
  * Where the files of a project are, whatever keeps them. Every answer can take a while, so nobody counts on having one at once.
  * Whoever asks for many asks for some at a time, and what somebody waits for first.
  */
-import type { Mark, Portion } from '#backend/files/look.ts';
+import type { Mark } from '#backend/files/look.ts';
 import type { Names } from '#backend/files/names.ts';
 import type { NotRead } from '#backend/files/shut.ts';
 import type { Asks } from '#backend/files/asked-for.ts';
@@ -37,11 +37,6 @@ export interface Now {
 }
 
 export interface Storage extends Asks {
-  /**
-   * Every file of Glopper with its mark, or only those in these folders, some at a time and in no order. An event only says
-   * that it never changes, as `NEVER_CHANGES` explains.
-   */
-  readonly list: (folders?: readonly string[]) => AsyncIterable<Portion>;
   /** The real marks, also of events. What is gone, or nobody can ask for right now, has none. */
   readonly marks: (places: readonly string[]) => Promise<ReadonlyMap<string, Mark>>;
   /** None when only `list` can tell. */
@@ -59,6 +54,8 @@ export interface Storage extends Asks {
   readonly settle: () => Promise<void>;
   /** The same, and then how often a Glopper was done with a change. While it stays the same, none has changed anything. */
   readonly changes: () => Promise<number>;
+  /** Whether something else changes many files at once right now, such as Git when it switches branches. Then half of them can be old. */
+  readonly isChanging: () => Promise<boolean>;
   /** Tells what changes from then on. Fails where nobody can tell. */
   readonly listen: (listener: Listener) => Promise<Listening>;
 }

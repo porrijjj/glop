@@ -1,7 +1,7 @@
 /** Every saved file of a project of a test, sorted by what it is about. */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { onDisk } from '#backend/storage/disk/at-once.ts';
+import { lookAtOnce, onDisk } from '#backend/storage/disk/at-once.ts';
 import type { Known } from './asked-for.ts';
 import { newId } from './ids.ts';
 import { type Files, type Outline, outline } from './look.ts';
@@ -20,5 +20,7 @@ export function lookAt(root: string): Project {
 export const knownAt = (root: string): Known => ({
   content: (place) => (existsSync(join(root, place)) ? readFileSync(join(root, place)) : { code: 'ENOENT' }),
   names: (folder) => (existsSync(join(root, folder)) ? readdirSync(join(root, folder)) : []),
+  found: (folder) => lookAtOnce(root, [folder]),
+  spot: () => ({ isThere: false, other: undefined, isListed: true }),
   id: newId,
 });

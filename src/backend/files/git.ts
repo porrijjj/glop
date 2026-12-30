@@ -1,4 +1,4 @@
-/** What Git is doing in a project, and how its checkouts belong together. */
+/** How the checkouts of a repo belong together. */
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { spawnSync } from './starting.ts';
@@ -14,7 +14,7 @@ interface Checkout {
 const isAcrossNetwork = (place: string) => place.startsWith('\\\\');
 
 /** The checkout that a folder is in. One that isn't the first of its repo has only a file there that says where. */
-function checkoutAround(folder: string): Checkout | undefined {
+export function checkoutAround(folder: string): Checkout | undefined {
   const place = join(folder, '.git');
   const found = statSync(place, { throwIfNoEntry: false });
   if (found?.isDirectory() === true) return { root: folder, git: place };
@@ -25,16 +25,6 @@ function checkoutAround(folder: string): Checkout | undefined {
   }
   const above = dirname(folder);
   return above === folder ? undefined : checkoutAround(above);
-}
-
-/** Git mostly needs a moment. When it takes this long, it may have crashed. */
-export const PATIENCE = 10_000;
-
-/** Git holds this file while it works. One that crashed leaves it there, so an old one says nothing. */
-export function isGitAtWork(root: string): boolean {
-  const git = checkoutAround(root)?.git;
-  const lock = git === undefined ? git : statSync(join(git, 'index.lock'), { throwIfNoEntry: false });
-  return lock !== undefined && Date.now() - lock.mtimeMs < PATIENCE;
 }
 
 /** The same folder outside of any submodule, since that is the work of another project which this one only uses. */

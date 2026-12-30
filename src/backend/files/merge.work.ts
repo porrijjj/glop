@@ -120,7 +120,7 @@ export const newPart = (id: string) =>
 export const partCalled = (name: string) =>
   saving((all, { lantern }) => {
     const part = { name, parent: null, steps: [{ stage: 'bake' }], deleted: false };
-    putPart(all, lantern.place, partIdFor(all.root, lantern.place, name), part);
+    putPart(all, lantern.place, partIdFor(all, lantern.place, name), part);
   });
 export const newUser = saving((all, { name }) => {
   samples.addUser(all, `Bo ${name}`);

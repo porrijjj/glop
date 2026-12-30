@@ -1,6 +1,4 @@
 /** The parts a record has or had. */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, parse } from 'node:path';
 import { isSameName, plain } from '#backend/rules/names.ts';
 import * as formats from './formats.ts';
 import { inWords } from '#calls/shapes/record-link.ts';
@@ -8,26 +6,23 @@ import { idFor } from './ids.ts';
 import type { Change } from './change.ts';
 import { saysIn } from './says.ts';
 import { word } from './pieces.ts';
-import { partAt, partsOf } from './places.ts';
+import { nameOf, partAt, partsOf } from './places.ts';
 
 /** By their IDs, also those that somebody removed. */
-function everyPart(root: string, record: string): Map<string, formats.Part> {
-  const folder = join(root, partsOf(record));
-  const files = existsSync(folder) ? readdirSync(folder).filter((file) => file.endsWith('.json')) : [];
-  return new Map(
-    files.map((file) => {
-      const says = readFileSync(join(folder, file), 'utf8');
-      return [parse(file).name, saysIn(formats.part, `${partsOf(record)}/${file}`, says)];
-    }),
-  );
+function everyPart(all: Change, record: string): Map<string, formats.Part> {
+  const files = all.names(partsOf(record)).flatMap((file) => {
+    const [id, place] = [nameOf(file), `${partsOf(record)}/${file}`];
+    return id === undefined ? [] : [{ id, place, says: all.text(place) }];
+  });
+  return new Map(files.map(({ id, place, says }) => [id, saysIn(formats.part, place, says)]));
 }
 
 /**
  * The ID of a new part with this name. A removed one with that name comes back with all its files and reviews, and
  * one that got another name since is another part. Two branches give the same name the same ID, and two names never.
  */
-export function partIdFor(root: string, record: string, name: string): string {
-  const every = everyPart(root, record);
+export function partIdFor(all: Change, record: string, name: string): string {
+  const every = everyPart(all, record);
   const [before] = Array.from(every).find(([, one]) => isSameName(name, one.name)) ?? [];
   return before ?? newPartId(name, every);
 }
@@ -49,6 +44,6 @@ function newPartId(name: string, taken: Pick<ReadonlySet<string>, 'has'>): strin
 /** Saves one with this ID, whether the record has it, had it or never did. */
 export function putPart(all: Change, record: string, id: string, part: formats.Part): void {
   const place = partAt(record, id);
-  if (everyPart(all.root, record).has(id)) all.edit(formats.part, place, () => part);
+  if (everyPart(all, record).has(id)) all.edit(formats.part, place, () => part);
   else all.add(formats.part, place, part);
 }

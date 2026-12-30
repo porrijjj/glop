@@ -12,7 +12,7 @@ const SOME = 2000;
 
 export const markOf = ({ size, mtimeMs: changed }: Stats): Mark => ({ size, changed });
 
-const rowsIn = (folder: string) => asked((): readonly Dirent[] => readdirSync(folder, { withFileTypes: true }));
+export const rowsIn = (folder: string) => asked((): readonly Dirent[] => readdirSync(folder, { withFileTypes: true }));
 
 /** Whether a folder is another project or another checkout, whose files are not ours. */
 export const isOthers = (root: string, folder: string, rows: readonly Dirent[]): boolean =>
@@ -28,15 +28,6 @@ export const isSkipped = (folder: string): boolean =>
     .toLowerCase()
     .split('/')
     .some((name) => SKIP.has(name));
-
-/** Whether Glopper looks into a folder of a project, also when that isn't there yet. */
-export const isLookedInto = (root: string, folder: string): boolean =>
-  !places.isIn(folder.toLowerCase(), places.HOME) &&
-  !isSkipped(folder) &&
-  !foldersTo(folder).some((one) => {
-    const rows = rowsIn(join(root, one));
-    return typeof rows === 'object' && isOthers(root, one, rows);
-  });
 
 /** A link, another project and another checkout are left out. */
 class Walk {
