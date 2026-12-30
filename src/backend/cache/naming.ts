@@ -9,7 +9,7 @@ export const LISTED = '(select value from json_each(?))';
 /** Items of a type, or of all that extensions bring. Those are of a kind that is called like it. */
 export const OF_TYPE = '? in (items.type, items.kind)';
 /** Those that name others and that something can look at. A deleted record isn't there any more. */
-export const HERE = inSql([...WORK, 'team']);
+export const HERE = inSql([...WORK, 'team', 'guides']);
 
 export class Naming {
   readonly #db: Database;

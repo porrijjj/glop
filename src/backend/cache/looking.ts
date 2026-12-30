@@ -10,6 +10,7 @@ import { HERE, LISTED, listed } from './naming.ts';
 
 export interface Known {
   readonly id: string;
+  /** None while its file can't be read, and none of a deleted one, which isn't there any more. */
   readonly type: string | null;
 }
 /** A record it looks at, with its status category there when it sits under what looks at it. */
@@ -33,7 +34,7 @@ export class Looking {
 
   known(items: Iterable<number>): Map<number, Known> {
     const rows = this.#db.all<[number, string, string | null]>(
-      `select n, id, type from items where n in ${LISTED}`,
+      `select n, id, iif(kind = 'deleted', null, type) from items where n in ${LISTED}`,
       listed(items),
     );
     return new Map(rows.map(([item, id, type]) => [item, { id, type }]));

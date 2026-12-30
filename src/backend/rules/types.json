@@ -9,7 +9,7 @@
     ]},
     {"id": "validation", "name": "Validation", "many": "validations", "icon": "check", "picture": "cover", "document": true, "slots": {"subtype": "applies-to", "facts": ["needed", "method", "on", "applies-to", "stage", "tags"]}},
     {"id": "tool", "name": "Tool", "many": "tools", "icon": "wrench", "picture": "cover", "document": true, "slots": {"subtype": "applies-to", "facts": ["applies-to", "stage", "tags"]}},
-    {"id": "guide", "name": "Guide", "many": "guides", "icon": "book", "picture": "cover", "document": true},
+    {"id": "guide", "name": "Guide", "many": "guides", "icon": "book", "picture": "cover", "document": true, "slots": {"facts": ["users"]}},
     {"id": "event", "name": "Event", "many": "events", "icon": "clock", "picture": "cover", "happened": true}
   ],
   "brought": {"picture": "cover", "view": "list", "comments": true, "stages": true, "slots": {"status": "status", "beside": "stage", "who": "assignee", "facts": ["epic"], "strip": "progress", "end": "at"}},
@@ -75,6 +75,7 @@
     {"id": "user-type", "name": "User type", "kind": "choice", "icon": "type", "choices": "user-types", "types": {"user": "field"}},
     {"id": "manager", "name": "Manager", "kind": "user", "types": {"user": "saved"}},
     {"id": "guides", "name": "Guides", "kind": "record", "of": ["guide"], "about": "What the agent reads in full from glopper guide, right after its instructions", "several": ["user"], "types": {"user": "saved"}},
+    {"id": "users", "name": "Users", "kind": "user", "several": ["guide"], "types": {"user": "itself", "guide": {"values": {"by": "guides", "property": "users", "filter": {"not": {"user-status": ["archived"]}}}}}},
     {"id": "kind", "name": "Event", "kind": "choice", "plain": true, "types": {"event": "field"}, "choices": [
       {"id": "moved", "name": "Status change"},
       {"id": "assigned", "name": "Assignee change"},

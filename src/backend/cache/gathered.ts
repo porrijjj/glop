@@ -257,19 +257,28 @@ export class Gathered {
     return { filters: left(picks.filters), not: left(picks.not) };
   }
 
+  /** Whether any of these items has a value that isn't itself. The epic of an epic is itself, which says nothing. */
+  isSaying(property: string, items = this.items): boolean {
+    const { of, values } = this.column(property);
+    return items.some((item) => {
+      const said = of(item);
+      return said !== undefined && (typeof said === 'object' || values[said] !== this.columns.id(item));
+    });
+  }
+
   /** The properties to filter and group by: those with choices, unless all items say the same. `on` stays in any case. */
   offers(on: readonly string[] = []): Property[] {
     return this.collection.properties.filter((property) => {
       if (property.kind !== 'choice') return false;
-      return on.includes(property.id) || [...this.used(property).values()].some((count) => count < this.items.length);
+      if (on.includes(property.id)) return true;
+      return [...this.used(property).values()].some((count) => count < this.items.length) && this.isSaying(property.id);
     });
   }
 
   /** Whether some item has a value to sort by. */
   isSortable({ id }: Property): boolean {
     if (id === this.collection.order.id) return true;
-    const column = this.column(id);
-    return this.property(id)?.kind !== 'reaction' && this.items.some((item) => column.of(item) !== undefined);
+    return this.property(id)?.kind !== 'reaction' && this.isSaying(id);
   }
 
   /** In the order they are offered: those people mostly want, where a record stands, then the rest. */

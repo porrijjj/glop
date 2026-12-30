@@ -105,7 +105,7 @@ export class List {
     this.items = this.#inOrder(gathered.items.filter((item) => isFound(item) || kept.has(item)));
   }
 
-  /** The properties that a table shows and that say something here. The epic of an epic is itself, which says nothing. */
+  /** The properties that a table shows and that say something here. */
   get columns(): readonly string[] {
     this.#columns ??= this.#saying();
     return this.#columns;
@@ -118,18 +118,12 @@ export class List {
   }
 
   #saying(): readonly string[] {
-    const { collection, column, columns } = this.#gathered;
+    const { collection } = this.#gathered;
     const { slots, inTable = [], properties } = collection;
     const shown = new Set([...Object.values(slots).flatMap(onCard), ...inTable]);
     const own = properties.map(({ id }) => id).filter((id) => shown.has(id));
     const inOrder = [...own.filter((id) => standings.has(id)), ...own.filter((id) => !standings.has(id))];
-    return inOrder.filter((id) => {
-      const { of, values } = column(id);
-      return this.items.some((item) => {
-        const said = of(item);
-        return said !== undefined && (typeof said === 'object' || values[said] !== columns.id(item));
-      });
-    });
+    return inOrder.filter((id) => this.#gathered.isSaying(id, this.items));
   }
 
   /** How to sort by a property. One that no item has a value for leaves them in their own order. */

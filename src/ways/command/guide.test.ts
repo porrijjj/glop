@@ -130,6 +130,10 @@ test('every guide a user can be given is listed with when to read it, before any
   );
   await there('add', 'user', 'Baker', '--user-type', 'agent', '--guides', 'Judge cakes');
   expect(await there('show', 'Baker')).toContain('cakes/judge Judge cakes');
+  expect(await there('show', 'judge cakes')).toMatch(/^Users: Baker$/mu);
+  expect(await there('choices', '--tab', 'overview/team')).not.toContain('Users'); // each would only be itself
+  await there('archive-user', 'Baker');
+  expect(await there('show', 'judge cakes')).not.toMatch(/^Users:/mu);
 
   const tarts = Array.from({ length: 60 }, (_, i) => ({ ...BAKE, id: `tart-${i}`, name: `Tart ${i}` }));
   put(folder, 'extension.json', JSON.stringify({ ...EXTENSION, guides: tarts }));
