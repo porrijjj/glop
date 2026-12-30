@@ -1,4 +1,4 @@
-/** Finds the other records that one goes by, such as the work below a layer. */
+/** Finds the other records that one goes by, such as the work below a fork. */
 import { type Read, readRecord, type SavedRecord } from '#backend/files/read.ts';
 import type { Database } from './database.ts';
 import { inSql, WORK } from './item.ts';

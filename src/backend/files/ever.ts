@@ -3,7 +3,6 @@ import { withoutLinks } from '#backend/rules/files.ts';
 import { originsOf } from '#backend/rules/info.ts';
 import type { ListedFile } from '#backend/rules/shapes.ts';
 import type { StagedEvent, TaskEvent } from './events.ts';
-import { isFromOrigin } from './from-origin.ts';
 import type { Placed, SavedStaged } from './read.ts';
 
 type Origin = ReturnType<typeof originsOf>[number];
@@ -41,34 +40,14 @@ const toldBy = (event: Placed<StagedEvent>): Told => ({
   isWhole: event.what === 'attached' || event.what === 'moved',
 });
 
-/** What a fork has from its origin, in the order it was attached there, and the rest of what happened to it. */
-function told(saved: Pick<SavedStaged, 'text' | 'events'>): Told[] {
-  const {
-    text: { fork },
-    events,
-  } = saved;
-  // A comment gives a record with stages no files
-  const all = events.filter((event) => event.what !== 'commented');
-  if (!fork) return all.map(toldBy);
-  const isThere = isFromOrigin(saved);
-  const before = Array.from(
-    Map.groupBy(fork.made_from ?? [], ({ at }) => at),
-    ([at, files]) => ({ at: new Date(at), files, isWhole: true }),
-  );
-  const there = [...before, ...all.filter(isThere).map(toldBy)];
-  return [
-    ...there.toSorted((a, b) => a.at.getTime() - b.at.getTime()),
-    ...all.filter((event) => !isThere(event)).map(toldBy),
-  ];
-}
-
 export class Ever {
   /** Each file by its path, as it was last. */
   readonly #last = new Map<string, Before>();
   readonly #named = new WeakMap<Origin, Before>();
 
-  constructor(saved: Pick<SavedStaged, 'text' | 'events'>) {
-    for (const one of told(saved)) this.#add(one);
+  constructor({ events }: Pick<SavedStaged, 'events'>) {
+    // A comment gives a record with stages no files
+    for (const event of events) if (event.what !== 'commented') this.#add(toldBy(event));
   }
 
   /** The path of every file that something here can be made from. */

@@ -31,7 +31,7 @@ const namesOf = (ids: readonly string[], { workflow, words }: Known) =>
     .map((id) => {
       const step = workflow.steps.find((one) => one.id === id);
       if (step) return nameOf(step, workflow, words);
-      if (id === workflow.buildsOn?.step) return workflow.buildsOn.name;
+      if (id === workflow.forkedFrom?.step) return workflow.forkedFrom.name;
       return id.includes('.') ? 'a removed part' : 'a removed stage';
     })
     .join('; ');
@@ -272,7 +272,7 @@ export const stepLines = (id: string, step: Step, workflow: Workflow, words: Wor
 /** `asked` is the only step that somebody wants to know about, if there is one. */
 export function workflowBlocks(about: About, asked: string | undefined): string[][] {
   const { id, workflow, words } = about;
-  const { canceled, steps, buildsOn } = workflow;
+  const { canceled, steps, forkedFrom } = workflow;
   if (canceled && asked === undefined) {
     const { who, at, why } = canceled;
     return [[`Canceled by ${words.who(who)}, ${dayOf(at)}: ${why}`, `Resume with: glopper resume ${id}`]];
@@ -285,7 +285,7 @@ export function workflowBlocks(about: About, asked: string | undefined): string[
     ),
   ).map(([name, all = []]) => `${name}: ${all.map((step) => nameOf(step, workflow, words)).join('; ')}`);
   const lines = shown.flatMap((step) => (asked === undefined ? openStep(step, about) : wholeStep(step, about)));
-  const below = buildsOn ? [`Built on ${buildsOn.name}: glopper show ${buildsOn.record}`] : [];
+  const below = forkedFrom ? [`Forked from ${forkedFrom.name}: glopper show ${forkedFrom.record}`] : [];
   return [
     below,
     [...lines, ...others],

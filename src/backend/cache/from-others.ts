@@ -235,15 +235,15 @@ export class FromOthers {
 
   /** The same share for all types of records, first of what is inside and then of what holds it, as long as something changes. */
   *#goOn(all: readonly Calculation[], items: ReadonlySet<number>, how: How): Steps<void> {
-    const { layers, holdersOf, inLoop } = yield* this.#looking.insideOut(all, items);
+    const { levels, holdersOf, inLoop } = yield* this.#looking.insideOut(all, items);
     const names = all.flatMap((one) => nameIn(one) ?? []);
     // Whatever names another one can open or close a loop, which matters to all that are in it
     const isMoved = [...this.#changes.values()].some(
       ({ isOther, properties }) => isOther || names.some((name) => properties.has(name)),
     );
-    const due = new Set(isMoved ? layers.flat() : items);
-    for (const layer of layers) {
-      const known = [...this.#looking.known(layer.filter((item) => due.has(item)))];
+    const due = new Set(isMoved ? levels.flat() : items);
+    for (const level of levels) {
+      const known = [...this.#looking.known(level.filter((item) => due.has(item)))];
       for (const one of all) {
         const own = known.flatMap(([item, { type }]) => (type !== null && hasType([one.type], type) ? item : []));
         for (const item of yield* this.#workOut(one, new Set(own), { ...how, inLoop }))

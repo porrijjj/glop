@@ -5,7 +5,7 @@ import { type Database, folded, type Steps } from './database.ts';
 import type { From } from './from.ts';
 import type { Item } from './item.ts';
 import { Keep } from './keep.ts';
-import { dueLayers, isDue, Layers } from './layers.ts';
+import { dueForks, isDue, Forks } from './forks.ts';
 import { guideItem, helpIn, helpItem, userItems } from './made/others.ts';
 import { told } from './made/unreadable.ts';
 import { workItems } from './work.ts';
@@ -53,8 +53,8 @@ export class Records {
   readonly #db: Database;
   readonly #from: From;
   readonly #keep: Keep;
-  readonly #layers: Layers;
-  /** What each was made from the last time, which can also be just now, as for a layer that is taken in twice. */
+  readonly #forks: Forks;
+  /** What each was made from the last time, which can also be just now, as for a fork that is taken in twice. */
   readonly #before: Map<string, Source>;
   readonly #outlined: Outline;
   /** The files that a record listed before and doesn't any more. */
@@ -64,7 +64,7 @@ export class Records {
     this.#db = db;
     this.#from = from;
     this.#keep = new Keep(db, from.setup.calculations);
-    this.#layers = new Layers(db, from);
+    this.#forks = new Forks(db, from);
     this.#before = new Map(before);
     this.#outlined = outlined;
   }
@@ -113,7 +113,7 @@ export class Records {
     this.#db.run('insert or replace into sources values (?, ?, ?, ?)', id, place, now.mark, made);
     this.#list(id, before?.listed ?? [], now.listed);
     this.#before.set(id, now);
-    this.#layers.keep(id, items.find((item) => item.id === id)?.on);
+    this.#forks.keep(id, items.find((item) => item.id === id)?.on);
   }
 
   /** Remembers which files a record lists now. */
@@ -146,7 +146,7 @@ export class Records {
       yield* this.#made(one, hashOf(shared), () => [helpItem(one, setup.collections, this.#from)]);
     for (const one of setup.guides) yield* this.#made(one, hashOf(shared), () => [guideItem(one, this.#from)]);
     this.#forget(new Set([...help, ...setup.guides].map(({ id }) => id)));
-    yield* this.#dueLayers(shared);
+    yield* this.#dueForks(shared);
     return [...told(found.problems), ...this.#nested(found.records)];
   }
 
@@ -156,10 +156,10 @@ export class Records {
     this.#forget(new Set());
   }
 
-  /** The layers that are due by now. Nobody waits for only one record here, so they come along. */
-  *#dueLayers(shared: string): Steps<void> {
+  /** The forks that are due by now. Nobody waits for only one record here, so they come along. */
+  *#dueForks(shared: string): Steps<void> {
     const done = new Set<string>();
-    const due = () => dueLayers(this.#db).filter((id) => !done.has(id));
+    const due = () => dueForks(this.#db).filter((id) => !done.has(id));
     for (let ids = due(); ids.length > 0; ids = due()) {
       for (const id of ids) done.add(id);
       yield* this.#records(
@@ -184,7 +184,7 @@ export class Records {
       this.#keep.only(id, new Set());
       this.#db.run('delete from sources where record = ?', id);
       this.#db.run('delete from listed where record = ?', id);
-      this.#layers.keep(id);
+      this.#forks.keep(id);
       this.dropped.push(...listed);
     }
   }

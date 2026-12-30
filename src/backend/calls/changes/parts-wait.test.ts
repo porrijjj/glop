@@ -97,19 +97,17 @@ test('a part waits for the whole, unless somebody plans that it does not', async
   expect(await isAt('head.smooth')).toBe('to do');
 });
 
-test('every later stage of a part that was done stays done after the update, also in parts of parts and in a fork', async () => {
+test('every later stage of a part that was done stays done after the update, also in parts of parts', async () => {
   const { root, asking, make } = await newFox({});
   await asking.addPart({ name: 'Fox', part: 'eye', inside: 'head', stages: ['smooth', 'ship'] });
   for (const id of ['eye.smooth', 'head.smooth', 'eye.ship', 'head.ship', 'shape']) await make(id);
   const after = updated(root);
   const steps = ['eye.smooth', 'head.smooth', 'eye.ship', 'head.ship'];
-  const all = (name: string) => Promise.all(steps.map((id) => after.isAt(id, name)));
-  expect(await all('Fox')).toEqual(steps.map(() => 'done'));
+  const all = () => Promise.all(steps.map((id) => after.isAt(id)));
+  expect(await all()).toEqual(steps.map(() => 'done'));
   await after.make('shape', 'Second');
-  expect(await all('Fox')).toEqual(steps.map(() => 'done'));
+  expect(await all()).toEqual(steps.map(() => 'done'));
   await after.make('smooth');
-  await after.asking.fork({ name: 'Fox', stage: 'ship', called: 'Vixen', folder: 'art/vixen', by: 'ann' });
-  expect((await all('Vixen')).slice(0, 2)).toEqual(['done', 'done']);
   // Once somebody goes on with the part, it counts for what comes after that
   await after.make('head.ship', 'Second');
   await after.make('shape', 'Third');

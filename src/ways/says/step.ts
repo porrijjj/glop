@@ -41,8 +41,7 @@ export const moveText = (shown: Given<(typeof calls.move)['gives']>, around: Aro
 };
 
 /** What to do instead of changing finished work without a word. */
-const AGAIN =
-  'This stage was Done. For a new version, set it to In progress. To try something out, use glopper fork instead of copying its folder';
+const AGAIN = 'This stage was Done. For a new version, set it to In progress';
 
 export function attachText(shown: Given<(typeof calls.attach)['gives']>, around: Around): string[] {
   const { isNew, removed } = shown;

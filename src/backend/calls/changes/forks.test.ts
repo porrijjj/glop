@@ -1,4 +1,4 @@
-/** Layers: work that is built on a step of other work, which answers for everything below it. */
+/** Forks: work that goes on from a step of other work, which answers for everything below it. */
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
 import { Project } from '#backend/cache/project.ts';
@@ -25,7 +25,7 @@ const FINDS = () => ({ ...INSTALLED(), ...broughtBy(extensions, []), extensions 
 
 const STATUS = "select value from facts join items using (n) where id = ? and property = 'status'";
 
-/** A robot with a layer on its shape, and another one on that. */
+/** A robot with a fork on its shape, and another one on that. */
 class Robots {
   readonly #bakery = bakery(FINDS);
   readonly #ids = new Map<string, string>();
@@ -81,14 +81,14 @@ class Robots {
   placeOf = (name: string): Promise<string> =>
     this.#bakery.here.ask('bakery', (now) => stagedThere(now, this.#ids.get(name) ?? '').saved.place);
 
-  async buildOn(name: string, below: string): Promise<void> {
+  async forkFrom(name: string, below: string): Promise<void> {
     const { name: id, stage: step } = this.at(below);
     const place = `${await this.placeOf(name)}/work.json`;
     await this.#bakery.here.change('bakery', (_, all) => {
       all.edit(staged('asset'), place, (now) => ({
         ...now,
         steps: [{ stage: 'smooth' }],
-        builds_on: { id, name: 'Robot', step, stage: 'smooth' },
+        forked_from: { origin: { id, name: 'Robot' }, step, stage: 'smooth' },
       }));
       return () => {};
     });
@@ -110,8 +110,8 @@ beforeEach(async () => {
   for (const name of ['robot', 'bare', 'walk']) await robots.add(name);
   await robots.make('robot sketch', 'Round');
   await robots.make('robot shape', 'Round');
-  await robots.buildOn('bare', 'robot shape');
-  await robots.buildOn('walk', 'bare smooth');
+  await robots.forkFrom('bare', 'robot shape');
+  await robots.forkFrom('walk', 'bare smooth');
   await robots.make('bare smooth', 'Without armor');
   await robots.make('walk smooth', 'Two steps');
 });
@@ -119,13 +119,13 @@ afterEach(() => {
   robots.end();
 });
 
-test('a layer waits for the step below, and is open again only once that is Done with other files', async () => {
+test('a fork waits for the step below, and is open again only once that is Done with other files', async () => {
   expect(await robots.stand()).toBe('done, done, done');
   await robots.open('robot sketch');
   expect(await robots.stand()).toBe('in progress, in progress, in progress');
   await robots.make('robot sketch', 'Bigger hands');
   expect(await robots.stand()).toBe('in review, in progress, in progress');
-  await robots.approve('robot shape'); // with the same file, so nothing is different for whoever built on it
+  await robots.approve('robot shape'); // with the same file, so nothing is different for whoever forked it
   expect(await robots.stand()).toBe('done, done, done');
   await robots.make('robot shape', 'Bigger hands');
   expect(await robots.stand()).toBe('done, in review, in progress');
@@ -133,7 +133,7 @@ test('a layer waits for the step below, and is open again only once that is Done
   expect(await robots.stand()).toBe('done, done, done');
 });
 
-test('a layer says what it is built on, what it waits for and what changed there', async () => {
+test('a fork says what it is forked from, what it waits for and what changed there', async () => {
   const bare = robots.at('bare smooth');
   const { name: id } = robots.at('robot shape');
   const step = `${id}/shape`;
@@ -141,7 +141,7 @@ test('a layer says what it is built on, what it waits for and what changed there
   await robots.stand();
   const { workflow } = await robots.asking.show(bare);
   expect(workflow).toMatchObject({
-    buildsOn: { step, record: id, at: 'shape', name: 'shape of robot' },
+    forkedFrom: { step, record: id, at: 'shape', name: 'shape of robot' },
     stages: [{ id: 'smooth' }],
     steps: [{ id: 'smooth', workflowProgress: 'waiting', waiting: [step] }],
   });
@@ -153,11 +153,25 @@ test('a layer says what it is built on, what it waits for and what changed there
   ]);
 });
 
-test('nobody who changes the work below waits for its layers, and nobody decides by what those said before', async () => {
+test('a fork of a fork at the same stage goes on from the same step, and finds the work that has it', async () => {
+  await robots.add('thin');
+  await robots.forkFrom('thin', 'bare shape');
+  await robots.make('thin smooth', 'Long legs');
+  await robots.cancel('bare'); // which ends nothing for it
+  await robots.open('robot shape');
+  expect(await robots.stand()).toBe('in progress, canceled, in progress, in progress');
+  const thin = await robots.asking.show(robots.at('thin smooth'));
+  expect(thin.problems).toEqual([]);
+  expect(thin.workflow?.forkedFrom).toMatchObject({ record: robots.at('robot').name, name: 'shape of robot' });
+  await robots.make('robot shape', 'Round');
+  expect(await robots.stand()).toBe('done, canceled, done, done');
+});
+
+test('nobody who changes the work below waits for its forks, and nobody decides by what those said before', async () => {
   const { name, stage } = robots.at('bare smooth');
   await robots.open('robot shape');
   const project = new Project('bakery', robots.root, FINDS);
-  const shown = project.ask(({ db }) => db.all(`${STATUS} and id in (select id from layers where due = 1)`, name));
+  const shown = project.ask(({ db }) => db.all(`${STATUS} and id in (select id from forks where due = 1)`, name));
   const decided = project.ask((now) => stepCalled(now, { name, stage }, 'move').stands?.get(stage)?.workflowProgress);
   project.close();
   expect({ shown, decided }).toEqual({ shown: [['done']], decided: 'waiting' });
@@ -172,7 +186,7 @@ test.each<[string, () => Promise<unknown>, string, string[]]>([
       await robots.cancel('robot');
     },
     'canceled, in progress, in progress',
-    ['robot was canceled before shape was Done, so this layer cannot continue. Resume robot or cancel this layer'],
+    ['robot was canceled before shape was Done, so this fork cannot continue. Resume robot or cancel this fork'],
   ],
   [
     'left without a file',
@@ -189,22 +203,22 @@ test.each<[string, () => Promise<unknown>, string, string[]]>([
       remove(`${robots.root}/${await robots.placeOf('robot')}`);
     },
     'invalid, in progress',
-    ['bare is built on Robot, which is missing. Restore Robot from Git'],
+    ['bare is forked from Robot, which is missing. Restore Robot from Git'],
   ],
   [
-    'built on its own layer',
-    () => robots.buildOn('robot', 'walk smooth'),
+    'forked from its own fork',
+    () => robots.forkFrom('robot', 'walk smooth'),
     'invalid, invalid, invalid',
-    ['bare is built on itself through robot. Change what one of them is built on'],
+    ['bare is forked from itself through robot. Change what one of them is forked from'],
   ],
-])('a layer says so when the work below is %s', async (_, change, now, problems) => {
+])('a fork says so when the work below is %s', async (_, change, now, problems) => {
   await change();
   expect(await robots.stand()).toBe(now);
   expect((await robots.asking.show({ name: robots.at('bare').name })).problems).toEqual(problems);
 });
 
 test.each(['robot shape', 'bare smooth'])(
-  'nobody sets a layer to Done while nobody can read that %s is open again',
+  'nobody sets a fork to Done while nobody can read that %s is open again',
   async (called) => {
     await robots.send('bare smooth', 'Smaller');
     const letGo = await robots.openHeld(called);

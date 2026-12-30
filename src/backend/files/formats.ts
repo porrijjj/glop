@@ -14,21 +14,7 @@ import { EDITION } from './edition.ts';
 import { filterOf } from './filter.ts';
 import { type Format, saved } from './json.ts';
 import { moreChoices, property } from './property.ts';
-import {
-  anything,
-  anyWord,
-  file,
-  hash,
-  id,
-  link,
-  moment,
-  step,
-  text,
-  valuesOfRecord,
-  version,
-  whole,
-  word,
-} from './pieces.ts';
+import { anything, anyWord, file, id, link, step, text, valuesOfRecord, version, whole, word } from './pieces.ts';
 
 /**
  * Nobody ever deletes a file of Glopper. Git could take a new one for it and mix what both say, so it stays and only
@@ -199,33 +185,30 @@ const throughStages = {
   properties: valuesOfWork,
   steps: plan,
   data: anything.nullable(),
-  fork: z
-    .strictObject({
-      origin: z.strictObject({ id, name: text }),
-      stage: word,
-      /** The fingerprint of the files of each step that has to stay as the origin had it, or `null` for one without any. */
-      fixed: z.record(step, hash.nullable()),
-      /** What its files were made from and it didn't get, each with the moment it was attached. One path can have had several. */
-      made_from: z
-        .array(file.omit({ note: true, properties: true }).extend({ sha256: hash.exactOptional(), at: moment }))
-        .min(1)
-        .exactOptional(),
-    })
-    .nullable(),
-  /** The step of other work that this is a layer on, and its own first stage. Everything before that comes from below. */
-  builds_on: z.strictObject({ id, name: text, step, stage: word }).exactOptional(),
+  /** The step of its origin that it goes on from, and its own first stage. Everything before that stays there. */
+  forked_from: z.strictObject({ origin: z.strictObject({ id, name: text }), step, stage: word }).exactOptional(),
+};
+/** A fork was a copy before the edition 6, which only its old files say. Without its field it would seem to be no fork. */
+const wasCopy = {
+  error: ({ code, input }: z.core.$ZodRawIssue) =>
+    code === 'unrecognized_keys' && z.looseObject({ fork: z.looseObject({}) }).safeParse(input).success
+      ? 'an older version of Glopper made this fork as a copy, which this version cannot read'
+      : undefined,
 };
 const asset = saved(
   STAGED,
-  z.strictObject({
-    type: z.enum(stagedTypes),
-    /** Which kind of its type it is, after the extension that brings it. */
-    subtype: whole,
-    ...throughStages,
-  }),
+  z.strictObject(
+    {
+      type: z.enum(stagedTypes),
+      /** Which kind of its type it is, after the extension that brings it. */
+      subtype: whole,
+      ...throughStages,
+    },
+    wasCopy,
+  ),
 );
 /** Its type is that of an extension, so it has no finer one. */
-const brought = saved(STAGED, z.strictObject({ type: whole, ...throughStages }));
+const brought = saved(STAGED, z.strictObject({ type: whole, ...throughStages }, wasCopy));
 
 type OfAsset = Says<typeof asset>;
 export interface StagedWork extends Omit<OfAsset, 'subtype'>, Partial<Pick<OfAsset, 'subtype'>> {}

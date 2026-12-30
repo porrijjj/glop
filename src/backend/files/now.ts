@@ -26,7 +26,7 @@ export function stagedNow(
   history = new History(events),
 ): StagedWork {
   const { canceled } = history;
-  const { fork, builds_on } = text;
+  const { forked_from } = text;
   const steps = (plan: typeof text.steps, part?: string) =>
     plan.map((one) =>
       Object.assign(
@@ -42,8 +42,7 @@ export function stagedNow(
     name: text.name,
     ...(text.about !== null && { about: text.about }),
     ...(canceled && { canceled: { who: whoOf(canceled.who), at: canceled.at.toISOString(), why: canceled.why } }),
-    ...(fork && { fork }),
-    ...(builds_on && { builds_on }),
+    ...(forked_from && { forked_from }),
     ...(parts.size > 0 && {
       parts: Array.from(parts, ([part, { name, parent }]) => ({ id: part, name, ...(parent !== null && { parent }) })),
     }),

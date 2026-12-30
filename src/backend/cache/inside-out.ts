@@ -8,7 +8,7 @@ import { portionsOf } from './portions.ts';
 
 export interface InsideOut {
   /** The items and all that hold them, up to the top. Each stands behind all that is inside it, or beside it in a loop. */
-  readonly layers: readonly (readonly number[])[];
+  readonly levels: readonly (readonly number[])[];
   readonly holdersOf: (item: number) => readonly number[];
   /** Whether each of two items is inside the other. */
   readonly inLoop: (one: number, other: number) => boolean;
@@ -44,18 +44,18 @@ export function* insideOut(db: Database, all: readonly Calculation[], items: Ite
   const groups = together(holders).toReversed();
   const groupOf = new Map(groups.flatMap((group) => group.map((item) => [item, group] as const)));
   const depths = new Map<readonly number[], number>();
-  const layers: number[][] = [];
+  const levels: number[][] = [];
   for (const group of groups) {
     const depth = depths.get(group) ?? 0;
-    const layer = (layers[depth] ??= []);
-    for (const item of group) layer.push(item);
+    const level = (levels[depth] ??= []);
+    for (const item of group) level.push(item);
     for (const holder of group.flatMap((item) => holders.get(item) ?? [])) {
       const above = groupOf.get(holder);
       if (above && above !== group) depths.set(above, Math.max(depths.get(above) ?? 0, depth + 1));
     }
   }
   return {
-    layers,
+    levels,
     holdersOf: (item) => holders.get(item) ?? [],
     inLoop: (one, other) => groupOf.has(one) && groupOf.get(one) === groupOf.get(other),
   };

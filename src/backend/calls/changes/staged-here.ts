@@ -2,7 +2,7 @@ import { type Standing, standingOf } from '#backend/cache/made/standing.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { type CurrentStaged, currentStaged } from '#backend/files/current.ts';
-import { titleIn, typeFrom } from '#backend/rules/builds-on.ts';
+import { titleIn, typeFrom } from '#backend/rules/fork.ts';
 import { keyOf, withMissing } from '#backend/rules/plan.ts';
 import type { StagedType } from '#backend/rules/shapes.ts';
 import { stagedCalled } from './changeable.ts';

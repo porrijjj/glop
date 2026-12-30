@@ -13,7 +13,7 @@ export { isOfNoUse } from './ours.ts';
 export const cacheOf = (root: string): string => join(folderFor(root), 'cache.db');
 
 /** Another number makes every cache again. Raise it whenever something in a cache would come out differently. What is known about files has one of its own, see `carried.ts`. */
-const FORM = 84;
+const FORM = 85;
 
 /**
  * An item is whatever a list can show: a record or an event. Everything lists filter, group or sort by is a fact, one row
@@ -36,7 +36,7 @@ const FORM = 84;
  * found out about it, by its fingerprint, and so once for the same file in two places. `websites` has what a website says about
  * the page behind a link. `sources` says which folder each record has, what it
  * was made from, and with `made` whether its items came out the same. Users aren't there, since only the shared files say something about them.
- * `layers` says on which step of which work each layer is, what that said when the layer was taken in, and whether that is
+ * `forks` says on which step of which work each fork is, what that said when the fork was taken in, and whether that is
  * something else by now.
  * `listed` says which files and links each record or its history lists, by their place or their address.
  *
@@ -122,15 +122,15 @@ const TABLES = `
     folded text not null,
     primary key (record, place)
   ) strict, without rowid;
-  create table layers (
+  create table forks (
     id text primary key,
     named text not null,
     step text not null,
     says text not null,
     due integer not null
   ) strict, without rowid;
-  create index layers_on on layers (named);
-  create index layers_due on layers (id) where due = 1;
+  create index forks_on on forks (named);
+  create index forks_due on forks (id) where due = 1;
   create index listed_by_folded on listed (folded, record);
   create index listed_by_place on listed (place, record);
   create table changes (version integer not null, n integer not null, primary key (version, n)) strict, without rowid;

@@ -1,6 +1,5 @@
 /** What a new event lacks of the one it goes on from, because it was wrong there. */
 import { addressOf, isAddress } from '#backend/rules/files.ts';
-import type { Inherited } from './fork.ts';
 import type { SavedStaged } from './read.ts';
 import type { LeftOut } from './without-wrong.ts';
 
@@ -33,9 +32,3 @@ export function leftOutOf(saved: SavedStaged, step: string, files: ReadonlySet<s
       for (const file of [...(event.files ?? []), ...(event.supporting ?? [])]) last.set(addressOf(file), event.id);
   return Array.from(files).flatMap((file) => leftOutIn(saved, [last.get(file) ?? ''], (one) => one === file));
 }
-
-/** What a fork lacks of its origin: what is wrong in the events it gets, and in what its files were made from. */
-export const leftOutOfFork = (saved: SavedStaged, { told, behind }: Inherited): LeftOut[] => [
-  ...leftOutIn(saved, told),
-  ...behind.flatMap(({ event, file }) => leftOutIn(saved, [event], (one) => one === file.path)),
-];

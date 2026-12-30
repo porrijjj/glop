@@ -1,6 +1,5 @@
 /** What can be wrong with a record whose steps can be planned. */
 import { attachedTo, evidenceIn } from './files.ts';
-import { forkProblems } from './fork.ts';
 import { infoProblems, pathsOf } from './info.ts';
 import { dataProblems } from './own-data.ts';
 import type { StagedWork, StagedType } from './shapes.ts';
@@ -48,8 +47,4 @@ export const stagedProblems = (
   work: StagedWork,
   steps: Steps,
   earlier: ReadonlySet<string>,
-): string[] => [
-  ...ownDataProblems(type, work, steps),
-  ...filesProblems(type, steps, earlier),
-  ...forkProblems(type, work, new Map(Array.from(steps, ([key, { step }]) => [key, step]))),
-];
+): string[] => [...ownDataProblems(type, work, steps), ...filesProblems(type, steps, earlier)];

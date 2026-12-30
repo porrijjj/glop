@@ -28,7 +28,6 @@ export function addWith(now: Before, { here, type }: Found, { takes, folder }: N
     properties: withoutValues(now.setup.properties, record),
     steps: firstOf(type).map(({ id }) => ({ stage: id })),
     data: null,
-    fork: null,
   };
   const { others, nameFirst } = namedFirst(now, takes);
   const { text, sets } = stagedWith(now, { ...record, text: empty, events: [] }, others);

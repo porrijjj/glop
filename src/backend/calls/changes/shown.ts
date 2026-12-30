@@ -3,7 +3,7 @@ import type { Now } from '#backend/cache/now.ts';
 import { Mentioned } from '#backend/calls/shown/names.ts';
 import { rowOf } from '#backend/calls/shown/row.ts';
 import type { Given } from '#calls/call.ts';
-import type { fork, set } from '#calls/records.ts';
+import type { newId, set } from '#calls/records.ts';
 
 type Shown = Given<(typeof set)['gives']>;
 
@@ -25,5 +25,5 @@ export function shownRows(after: Now, ids: readonly string[]): Pick<Shown, 'name
 
 /** The same for one that begins with what another has, with what was wrong there. */
 export const withLeftOut =
-  (id: string, leftOut: Given<(typeof fork)['gives']>['leftOut']) =>
-  (after: Now): Given<(typeof fork)['gives']> => ({ ...shownRecord(id)(after), leftOut });
+  (id: string, leftOut: Given<(typeof newId)['gives']>['leftOut']) =>
+  (after: Now): Given<(typeof newId)['gives']> => ({ ...shownRecord(id)(after), leftOut });

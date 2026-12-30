@@ -103,8 +103,6 @@ const step = z.object({
   needs: z.array(z.string()),
   /** What was said last with a status that is no review, in Markdown. */
   note: z.string().exactOptional(),
-  /** It came with the fork. */
-  inherited: z.boolean(),
   files: z.array(file),
   supporting: z.array(file),
   /** Left out when it has a file. */
@@ -147,8 +145,8 @@ export const earlierFiles = z.object({
 export const workflow = z.object({
   /** Only while it is canceled. */
   canceled: z.object({ who, at: moment, why: z.string() }).exactOptional(),
-  /** The step of other work that it is a layer on. */
-  buildsOn: z
+  /** The step of its origin that a fork goes on from. */
+  forkedFrom: z
     .object({
       step: earlierStepId,
       /** The ID of that work and of its step. */
