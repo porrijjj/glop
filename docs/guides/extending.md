@@ -23,7 +23,7 @@ Make a folder `flags` outside any project, and put this in `flags/extension.json
 ```
 
 - `about` tells agents when to use this extension. It is all they read before deciding.
-- `needs` names the oldest Glopper version that can use it. Run `glopper --version` to see yours. For a beta such as `0.1.0-beta.1`, write `0.1.0` (which also works with betas of `0.1.0`).
+- `needs` names the oldest Glopper version that can use it, including betas such as `0.1.0-beta.7`. Run `glopper --version` to see yours. A beta comes before its release, so requiring `0.1.0` does not work with betas of `0.1.0`.
 - `"of": "asset"` makes it an asset type. Leave it out to add a [custom work type](#custom-work-types).
 - `approval` sets who can review steps for this type. An open result on a required validation always blocks Done; `open_results` (`block` or `allowed`) controls whether an open result on an optional validation does too.
 

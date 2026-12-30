@@ -3,7 +3,7 @@ import { extensionIn, type InstalledExtension, type SavedExtension } from '#back
 import type { Statuses } from '#backend/files/formats.ts';
 import { EDITION } from '#backend/files/edition.ts';
 import type { OwnProperty } from '#backend/files/property.ts';
-import { RELEASE } from '#backend/files/version.ts';
+import { VERSION } from '#backend/files/version.ts';
 import { RECORD_TABS, SECTIONS } from '#backend/files/section.ts';
 import { VIEWS } from '#backend/files/view.ts';
 import type { Installed } from './from.ts';
@@ -16,7 +16,7 @@ export const EXTENSION = {
   name: 'Cakes',
   version: '1.2.0',
   about: 'Bake cakes.',
-  needs: [{ id: 'glopper', version: RELEASE }],
+  needs: [{ id: 'glopper', version: VERSION }],
   stages: ['bake', 'pack'].map((id) => ({
     id,
     name: id,

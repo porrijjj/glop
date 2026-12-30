@@ -8,6 +8,4 @@ export const isOlder = (one: string, other: string) =>
   orRelease(one).localeCompare(orRelease(other), 'en', { numeric: true }) < 0;
 
 export const VERSION = own.version;
-/** The release that it is, or that it comes before. Whatever needs that one works with it already. */
-export const [RELEASE = ''] = VERSION.split('-');
 export const isNewerThan = (other: string): boolean => isOlder(other, VERSION);
