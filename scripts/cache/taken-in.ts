@@ -1,4 +1,4 @@
-/** What the cache has of a made-up project after taking it in: a line for each record and event. */
+/** What the cache has of the made-up project after taking it in: a line for each record and event. */
 import { join } from 'node:path';
 import { Database } from '#backend/cache/database.ts';
 import { withNames } from '#backend/cache/said-names.ts';
@@ -38,9 +38,9 @@ function lineOf(db: Database, { n, id, type, name, sort, row, worked }: Item): s
 }
 
 /** `isSettled` says whether taking it in again found nothing new. */
-export async function takenIn(name: string) {
-  const root = open(name);
-  const installed = { ...finding(root, own)(), ...installedOf(name) };
+export async function takenIn() {
+  const root = open();
+  const installed = { ...finding(root, own)(), ...installedOf() };
   const db = new Database(join(folderFor(root), 'cache.db')); // where whoever asks about the project finds it
   const version = await takeIn(db, root, installed);
   const setup = setupIn(db, installed);
