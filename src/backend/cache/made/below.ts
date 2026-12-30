@@ -9,18 +9,20 @@ import { goneFrom, placeIn } from './on-disk.ts';
 
 /** The records of a project, each as it is saved. */
 export interface OthersSaved {
-  /** None when it is gone. */
+  /** What nobody can look into now, with the code that says why. */
+  readonly shut: ReadonlyMap<string, string>;
+  /** None when it is gone. It has no value when nobody can read it, or knows which one is meant. */
   readonly record: (id: string) => Read<SavedRecord | undefined> | undefined;
 }
 
 /** The work that a record is built on. */
-function belowOf(id: string, { record }: OthersSaved): string | undefined {
+function belowOf(id: string, { record }: Pick<OthersSaved, 'record'>): string | undefined {
   const saved = record(id)?.value;
   return saved && goesThroughStages(saved) && !isDeleted(saved) ? saved.text.builds_on?.id : undefined;
 }
 
 /** Whether a record is this one, or is built on it through as many others as it takes. */
-function leadsTo(from: string | undefined, id: string, others: OthersSaved): boolean {
+export function leadsTo(from: string | undefined, id: string, others: OthersSaved): boolean {
   const seen = new Set<string>();
   let below = from;
   while (below !== undefined && below !== id && !seen.has(below)) {

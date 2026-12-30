@@ -57,7 +57,7 @@ export class Texts implements Files {
     const mark = this.places.get(place);
     if (!mark) return this.#fail(place, this.#whyMissing(place));
     const text = this.#fetched.text(place);
-    if (typeof text === 'object') return this.#fail(place, text.code);
+    if (typeof text === 'object') return this.#lose(place, text.code);
     if (text !== undefined) return this.#keep(place, mark, text);
     const [kept] = this.#db.all<[string, number, number]>(
       'select text, size, changed from texts where place = ?',
@@ -71,6 +71,12 @@ export class Texts implements Files {
   #whyMissing = (place: string): string =>
     [...this.shut].find(([folder]) => places.isIn(place, folder))?.[1] ?? 'ENOENT';
 
+  /** Remembers that nobody can read a file, so that nobody decides something as if it wasn't there. */
+  #lose(place: string, code: string): never {
+    this.#db.run('insert or replace into texts values (?, -1, 0, null, null, null, ?)', place, code);
+    return this.#fail(place, code);
+  }
+
   #fail(place: string, code: string): never {
     this.#failed.add(place);
     throw unread(place, code);
@@ -80,7 +86,7 @@ export class Texts implements Files {
   #keep(place: string, { size, changed }: Mark, text: string): string {
     const real = this.#fetched.mark(place); // from right before it was read, and only events have one
     this.#db.run(
-      'insert or replace into texts values (?, ?, ?, ?, ?, ?)',
+      'insert or replace into texts values (?, ?, ?, ?, ?, ?, null)',
       place,
       size,
       changed,
@@ -139,7 +145,12 @@ export class Texts implements Files {
       const mark = this.places.get(place);
       if (!mark) this.#db.run('delete from texts where place = ?', place);
       else if (!this.#read.has(place) && !this.#failed.has(place))
-        this.#db.run('insert or replace into texts values (?, ?, ?, null, null, null)', place, mark.size, mark.changed);
+        this.#db.run(
+          'insert or replace into texts values (?, ?, ?, null, null, null, null)',
+          place,
+          mark.size,
+          mark.changed,
+        );
     }
   }
 }

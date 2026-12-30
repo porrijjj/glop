@@ -3,7 +3,7 @@ import type { Files, Mark } from '#backend/files/look.ts';
 import * as places from '#backend/files/places.ts';
 import { unread } from '#backend/files/problems.ts';
 import type { Database } from './database.ts';
-import { shutIn } from './notices.ts';
+import { shutIn } from './notes.ts';
 
 type Row = readonly [place: string, size: number, changed: number];
 
@@ -12,26 +12,27 @@ const after = (folder: string) => `${folder}0`; // in the order of characters, 0
 
 export class Kept implements Files {
   readonly places: ReadonlyMap<string, Mark>;
-  /** Only of what all records share. Of a record, that was said when its files were taken in. */
   readonly shut: ReadonlyMap<string, string>;
   readonly #db: Database;
 
-  private constructor(db: Database, rows: readonly Row[], shut: Files['shut']) {
+  private constructor(db: Database, rows: readonly Row[]) {
     this.#db = db;
-    this.shut = shut;
+    this.shut = shutIn(db);
     this.places = new Map(rows.map(([place, size, changed]) => [place, { size, changed }]));
   }
 
   text = (place: string): string => {
-    const code = this.places.has(place) ? undefined : this.shut.get(place);
-    if (code !== undefined) throw unread(place, code);
-    const [row] = this.#db.all<[string]>('select text from texts where place = ?', place);
-    return row?.[0] ?? '';
+    const [row] = this.#db.all<[string | null, string | null]>('select text, code from texts where place = ?', place);
+    const [text, code = this.#whyMissing(place)] = row ?? [];
+    if (typeof code === 'string') throw unread(place, code);
+    return text ?? '';
   };
+
+  #whyMissing = (place: string) => [...this.shut].find(([folder]) => places.isIn(place, folder))?.[1];
 
   static #between(db: Database, from: string, to: string): Row[] {
     return db.all<[string, number, number]>(
-      'select place, size, changed from texts where place > ? and place < ? and text is not null order by place',
+      'select place, size, changed from texts where place > ? and place < ? and (text is not null or code is not null) order by place',
       from,
       to,
     );
@@ -39,14 +40,13 @@ export class Kept implements Files {
 
   /** Those of one record. */
   static of(db: Database, folder: string): Kept {
-    return new Kept(db, Kept.#between(db, `${folder}/`, after(folder)), new Map());
+    return new Kept(db, Kept.#between(db, `${folder}/`, after(folder)));
   }
 
   /** Those that are about the whole project. */
   static shared(db: Database): Kept {
     const { HOME, WORK } = places;
-    const rows = [...Kept.#between(db, `${HOME}/`, `${WORK}/`), ...Kept.#between(db, after(WORK), after(HOME))];
-    return new Kept(db, rows, shutIn(db));
+    return new Kept(db, [...Kept.#between(db, `${HOME}/`, `${WORK}/`), ...Kept.#between(db, after(WORK), after(HOME))]);
   }
 }
 

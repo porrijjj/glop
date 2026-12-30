@@ -1,6 +1,7 @@
 /** What a cache knows about itself: its version, and what changed with each one. */
 import { randomUUID } from 'node:crypto';
-import type { Database, Steps } from './database.ts';
+import type { Look } from '#backend/files/look.ts';
+import { type Database, type Steps, unpacked } from './database.ts';
 
 /** How many versions back somebody can still learn what changed. */
 const REMEMBERED = 100;
@@ -13,6 +14,9 @@ export const note = (db: Database, name: Note): string | undefined =>
 export const setNote = (db: Database, name: Note, value: string): void => {
   db.run('insert or replace into notes values (?, ?)', name, value);
 };
+
+/** What nobody could look into when the project was taken in, with the code the system gave. */
+export const shutIn = (db: Database): Look['shut'] => new Map(unpacked<[string, string][]>(note(db, 'shut') ?? '[]'));
 
 /** A text that is another one after each change. No two caches ever say the same. */
 export const versionOf = (db: Database): string => `${note(db, 'made') ?? ''}.${note(db, 'version') ?? '0'}`;

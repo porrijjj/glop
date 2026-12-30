@@ -8,7 +8,7 @@ import { isInLoop, type OthersSaved, stepsSay, withBelow } from './below.ts';
 import { type Judged, judged } from './judged.ts';
 import { asOnDisk, filesNow } from './on-disk.ts';
 import { alsoWrong, saidProblems } from './property-problems.ts';
-import { isLost } from './unreadable.ts';
+import { hiddenIn, told } from './unreadable.ts';
 
 type StagedWork = CurrentStaged['work'];
 
@@ -31,7 +31,14 @@ interface Others extends Pick<Media, 'look'>, OthersSaved {}
 type SetupHere = Judged['setup'];
 type Around = ExtensionHere & { readonly setup: SetupHere };
 
-export function standingOf(saved: SavedStaged, { setup, ...here }: Around, reads: Reads): Standing {
+export function standingOf(saved: SavedStaged, around: Around, reads: Reads): Standing {
+  const stands = standingBy(saved, around, reads);
+  const { lost } = saved;
+  return lost ? { ...stands, now: undefined, problems: alsoWrong(told(lost), stands.problems) } : stands;
+}
+
+/** The same as if everything that is there could be read. */
+function standingBy(saved: SavedStaged, { setup, ...here }: Around, reads: Reads): Standing {
   const { unknown } = here;
   const { work: own, ...known } = currentStaged(saved);
   const { others } = reads;
@@ -45,20 +52,24 @@ export function standingOf(saved: SavedStaged, { setup, ...here }: Around, reads
   return { ...known, work, recorded, now, problems: now ? [...wrong, ...problems] : alsoWrong(wrong, problems) };
 }
 
+/** Only the first, since the record itself says all of them. */
+const because = ([why = '']: Standing['problems']): Pick<WorkSays, 'why'> => ({ why });
+
 /** What a record says to the layers on it, by all that is saved right now. None when it is gone. */
 export function saysOf(id: string, setup: SetupHere, others: Others): WorkSays | undefined {
   const read = others.record(id);
   if (!read) return undefined;
   const { value: saved, problems } = read;
-  if (!saved) return { name: id, isInvalid: true, steps: {} };
+  if (!saved) return { ...because(told(problems)), steps: {} };
   if (isDeleted(saved)) return undefined;
   const { name } = saved.text;
   if (!goesThroughStages(saved)) return { name, steps: {} };
-  const invalid = { name, isInvalid: true, steps: {} } as const;
-  if (isInLoop(id, others)) return { ...invalid, isLoop: true };
+  const hidden = hiddenIn(others.shut, saved.place);
+  if (hidden.length > 0) return { name, ...because(hidden), steps: {} };
+  if (isInLoop(id, others)) return { name, ...because([`${name} is built on itself`]), steps: {} };
   const here = setup.extensionOf(saved.stagedType);
-  const { work, now } = standingOf(saved, { ...here, setup }, { look: others.look, others });
-  if (!now || isLost(problems)) return invalid;
+  const { work, now, problems: wrong } = standingOf(saved, { ...here, setup }, { look: others.look, others });
+  if (!now) return { name, ...because(wrong), steps: {} };
   return {
     name,
     ...(work.canceled && { isCanceled: true }),

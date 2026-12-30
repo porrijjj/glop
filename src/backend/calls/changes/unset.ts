@@ -3,11 +3,12 @@ import { Refused } from '#backend/cache/refused.ts';
 import type { Obstacle } from '#backend/rules/conditions.ts';
 import { definitions } from '#backend/rules/definitions.ts';
 import { type Asked, inWords, whyNot } from '#backend/rules/notes.ts';
+import { inLines, type Sentence, within } from '#backend/rules/sentence.ts';
 import { hintsFor } from './hints.ts';
 import { goneOf, refuseOther } from './looked-at.ts';
 import type { OwnSetter } from './reviewer.ts';
 import type { Setting } from './status-called.ts';
-import { type StepHere, waitingFor } from './step-called.ts';
+import { whyWaiting } from './steps-below.ts';
 
 const nameOf = (progress: string) => definitions.workflow_progress.find(({ id }) => id === progress)?.name ?? progress;
 
@@ -15,16 +16,19 @@ const comesBack = (waiting: readonly string[]) =>
   `. It returns to In review once ${waiting.length > 1 ? 'those steps are' : 'that step is'} Done, and can be reviewed then`;
 
 /** `looked` is the revision that a reviewer looked at. */
-export function refuseUnset(own: StepHere, setting: Setting, setter: OwnSetter, looked: string | undefined): void {
+export function refuseUnset(
+  own: Parameters<typeof goneOf>[0],
+  setting: Setting,
+  setter: OwnSetter,
+  looked: string | undefined,
+): void {
   const { found, to, name, isReview, overridden = {} } = setting;
   const { type, work, title, step } = own;
   const asked: Asked = { type, work, found, gone: goneOf(own), overridden: Object.keys(overridden) };
-  const words: Partial<Record<Obstacle, () => string[]>> = {
+  const words: Partial<Record<Obstacle, () => Sentence[]>> = {
     // Somebody who reopens an earlier step during a review would otherwise think that the review is lost
-    'is waiting': () => [
-      waitingFor(own, step, found.waiting) +
-        (isReview && step.status?.to === 'in review' ? comesBack(found.waiting) : ''),
-    ],
+    'is waiting': () =>
+      whyWaiting(own, found, isReview && step.status?.to === 'in review' ? comesBack(found.waiting) : ''),
     'is not in review': () => [
       `It is ${nameOf(found.workflowProgress)}. ${
         found.workflowProgress === 'done' ? 'Set it to In progress with a note instead' : 'Set it to In review first'
@@ -36,11 +40,8 @@ export function refuseUnset(own: StepHere, setting: Setting, setter: OwnSetter, 
   };
   const why = whyNot(to, asked, setter).flatMap((one) => words[one]?.() ?? inWords(one, asked));
   if (why.length > 0) {
-    throw new Refused(
-      [`Cannot set ${title} to ${name}:`, ...why.map((one) => `- ${one}`), ...hintsFor(own, setting, setter)].join(
-        '\n',
-      ),
-    );
+    const all = why.map((one) => within(one, (said) => `- ${said}`));
+    throw new Refused(inLines([`Cannot set ${title} to ${name}:`, ...all, ...hintsFor(own, setting, setter)]));
   }
   if (isReview) refuseOther(own, found, looked);
 }

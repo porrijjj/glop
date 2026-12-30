@@ -1,9 +1,9 @@
 /** Takes in the layers that are due because the work below them changed. */
-import { type Steps, unpacked } from './database.ts';
+import type { Steps } from './database.ts';
 import { Fetched } from './fetched.ts';
 import { type Around, type How, onceRead, type Taking } from './how.ts';
 import { dueLayers } from './layers.ts';
-import { note, versionOf } from './notes.ts';
+import { shutIn, versionOf } from './notes.ts';
 import { filesOf } from './some.ts';
 import { fewIn } from './take-in-few.ts';
 import { saved } from './taking.ts';
@@ -17,8 +17,7 @@ function* taking(around: Around): Steps<string | undefined> {
   const ids = dueLayers(db, MANY);
   if (ids.length === 0) return undefined;
   const files = filesOf(db, ids);
-  const shut = new Map(unpacked<[string, string][]>(note(db, 'shut') ?? '[]'));
-  const { records, shared, ...read } = fewIn(around, ids, files, { files, shut });
+  const { records, shared, ...read } = fewIn(around, ids, files, { files, shut: shutIn(db) });
   yield* records.takeSome(shared);
   return yield* saved(db, records, read, false);
 }

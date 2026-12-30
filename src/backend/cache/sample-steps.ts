@@ -25,6 +25,7 @@ function stepIn(root: string, id: string, key: string) {
   if (!saved || !goesThroughStages(saved)) throw new Error(`${id} can't be read`);
   const others = {
     ...lookIn(root),
+    shut: new Map<string, string>(),
     record: (other: string) => {
       const value = savedAt(files, found, other);
       return value && { value, problems: [] };
