@@ -199,31 +199,37 @@ Var heldApp
   ${endIf}
 !macroend
 
+!macro putOne NAME
+  ClearErrors
+  Rename "$PLUGINSDIR\new\${NAME}" "$INSTDIR\${NAME}"
+  ${if} ${errors} ; such as on another drive, or over an old one that nobody could remove
+    StrCpy $R1 0
+    ${doWhile} $R1 < 5
+      ClearErrors
+      CopyFiles /SILENT "$PLUGINSDIR\new\${NAME}" $INSTDIR
+      ${ifNot} ${errors}
+        ${break}
+      ${endIf}
+      IntOp $R1 $R1 + 1
+      Sleep 1000
+    ${loop}
+  ${endIf}
+!macroend
+
 ; In the place of what electron-builder does, which unpacks only now and then copies. Windows would look for viruses in each
-; copy once more
+; copy once more. The app comes last, or somebody could open it before the rest is there
 !macro putInPlace
   FindFirst $0 $1 "$PLUGINSDIR\new\*.*"
   ${doWhile} $1 != ""
     ${if} $1 != "."
     ${andIf} $1 != ".."
-      ClearErrors
-      Rename "$PLUGINSDIR\new\$1" "$INSTDIR\$1"
-      ${if} ${errors} ; such as on another drive, or over an old one that nobody could remove
-        StrCpy $R1 0
-        ${doWhile} $R1 < 5
-          ClearErrors
-          CopyFiles /SILENT "$PLUGINSDIR\new\$1" $INSTDIR
-          ${ifNot} ${errors}
-            ${break}
-          ${endIf}
-          IntOp $R1 $R1 + 1
-          Sleep 1000
-        ${loop}
-      ${endIf}
+    ${andIf} $1 != "${APP_EXECUTABLE_FILENAME}"
+      !insertmacro putOne $1
     ${endIf}
     FindNext $0 $1
   ${loop}
   FindClose $0
+  !insertmacro putOne "${APP_EXECUTABLE_FILENAME}"
   ClearErrors
 !macroend
 
@@ -235,8 +241,7 @@ Var heldApp
   StrCpy $R1 0
   ${do}
     !insertmacro hold $heldApp "${APP_EXECUTABLE_FILENAME}"
-    ${if} $R0 != -1
-      !insertmacro letGo $heldApp ; or it couldn't be asked
+    ${if} $R0 != -1 ; and it stays held, or somebody could open it before the new one is there
       ${break}
     ${endIf}
     ${if} ${FileExists} "$EXEDIR\stays"
@@ -254,6 +259,14 @@ Var heldApp
   RMDir "$EXEDIR\ready"
   ClearErrors
 !macroend
+
+; The Glopper that asks the open one to close, and ends what runs behind it. The old one can't start while it is held, so an
+; installer has the new one do it
+!ifdef BUILD_UNINSTALLER
+  !define ASKS "$INSTDIR"
+!else
+  !define ASKS "$PLUGINSDIR\new"
+!endif
 
 ; Before anything changes. Nothing is ended by force, or somebody could lose what they are writing. electron-builder's own way
 ; does that, and doesn't see a Glopper that runs without a window.
@@ -276,20 +289,30 @@ Var heldApp
   !endif
   ${if} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
     ${do}
-      nsExec::Exec /TIMEOUT=30000 `"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --quit`
-      Pop $R0
       StrCpy $R1 0
-      ${if} $R0 == 3 ; somebody keeps it open, such as for a comment that can't be saved
-        StrCpy $R1 40
-      ${endIf}
       ${doWhile} $R1 < 40
-        ; The app comes last, or it couldn't be asked again
-        !insertmacro hold $heldNode "resources\node.exe"
+        ; Again every two seconds, since somebody can open it until it is held
+        IntOp $R0 $R1 % 8
+        ${if} $R0 == 0
+          nsExec::Exec /TIMEOUT=30000 `"${ASKS}\${APP_EXECUTABLE_FILENAME}" --quit`
+          Pop $R0
+          ${if} $R0 == 3 ; somebody keeps it open, such as for a comment that can't be saved
+            StrCpy $R1 40
+            ${break}
+          ${endIf}
+        ${endIf}
+        ; The app comes first, or somebody could open one that can't start what runs behind it
+        !ifndef BUILD_UNINSTALLER
+          ${if} ${isUpdated}
+            Call holdOnceClosed ; the small window has gone when somebody opened Glopper meanwhile
+          ${endIf}
+        !endif
+        !insertmacro hold $heldApp "${APP_EXECUTABLE_FILENAME}"
         ${if} $R0 != -1
           !insertmacro hold $heldCommand "bin\glopper.exe"
         ${endIf}
         ${if} $R0 != -1
-          !insertmacro hold $heldApp "${APP_EXECUTABLE_FILENAME}"
+          !insertmacro hold $heldNode "resources\node.exe"
         ${endIf}
         ${if} $R0 != -1
           ${break}
