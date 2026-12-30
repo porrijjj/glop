@@ -1,7 +1,9 @@
 import type { Now } from '#backend/cache/now.ts';
 import { fileAt, listing } from '#backend/cache/stored.ts';
+import type { Drawing } from '#backend/files/drawn.ts';
 import { mediaTypeOf } from '#backend/files/file-type.ts';
 import { Folders, inExtension, placeOfExtension } from '#backend/files/folders.ts';
+import { DRAWN } from '#backend/files/for-page.ts';
 import { foundIn } from '#backend/files/around.ts';
 import { folderOf } from '#backend/files/places.ts';
 import type { Here } from './here.ts';
@@ -56,7 +58,10 @@ export async function inInstalled(here: Here, [id = '', ...names]: readonly stri
 
 /** The full path of what the extension `id` draws something with, at `place` in its folder. None when a link leads out of there. */
 export function forDrawing(here: Here, id: string, place: string): string | undefined {
-  const drawing = here.drawings.find(
+  const { installed } = here;
+  // Also what no project uses
+  const all: Drawing[] = [...installed.types, ...DRAWN.flatMap(([list]): readonly Drawing[] => installed[list])];
+  const drawing = all.find(
     ({ extension, page }) => extension === id && page !== undefined && place.startsWith(`${folderOf(page)}/`),
   );
   if (!drawing) return undefined;
