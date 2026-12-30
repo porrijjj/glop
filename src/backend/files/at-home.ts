@@ -8,7 +8,7 @@ import { flush } from './flushed.ts';
 import { type Format, read, Unreadable, written } from './json.ts';
 import { alone, folderFor, PATIENCE } from './lock.ts';
 import { MADE } from './places.ts';
-import { moveTo } from './saving.ts';
+import { moveTo } from './move.ts';
 
 /**
  * One of those files. Its format rises only when files that are saved already would stop being valid or mean something else,

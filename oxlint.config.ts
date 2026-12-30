@@ -15,7 +15,7 @@ const mayImport = {
   'src/backend/cases': ['#backend/rules/**', 'node:*'],
   'src/backend/files': ['#package.json', ADDRESS, ICONS, LINK, '#backend/rules/**', 'node:*', 'zod'],
   'src/backend/cache': [ICONS, LINK, '#backend/files/**', '#backend/rules/**', '#backend/storage/*', 'node:*'],
-  'src/backend/storage': ['#backend/files/**', 'node:*'],
+  'src/backend/storage': ['#backend/files/**', 'node:*', 'zod'],
   'src/backend/extensions': ['#backend/files/**', '#backend/rules/**', 'node:*', 'zod'],
   'src/backend/calls': [
     '#backend/cache/**',

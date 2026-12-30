@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { Lock } from '#backend/files/lock.ts';
+import { alone } from '#backend/files/lock.ts';
 import { textsIn } from '#backend/storage/disk/at-once.ts';
 import { busyDisk } from '#backend/files/sample-disk.ts';
 import { setTheme, themeOn } from '#backend/files/settings.ts';
@@ -93,7 +93,8 @@ test('of two saves right after each other the last one stays, and everything els
 });
 
 test('a save gives up and says so when another program never lets go, and the next one works again', async () => {
-  const stuck = new Lock(home, 0, 'settings');
+  const stuck = Promise.withResolvers<void>();
+  const other = alone(home, 'settings', { work: () => stuck.promise });
   vi.useFakeTimers({ toFake: ['performance', 'setTimeout'] });
   try {
     await Promise.all([
@@ -102,7 +103,8 @@ test('a save gives up and says so when another program never lets go, and the ne
     ]);
   } finally {
     vi.useRealTimers();
-    stuck.letGo();
+    stuck.resolve();
+    await other;
   }
   expect(await setTheme(home, 'dark')).toBe('dark');
 });

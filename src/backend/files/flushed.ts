@@ -2,9 +2,6 @@
 import { closeSync, fsync, openSync } from 'node:fs';
 import { promisify } from 'node:util';
 
-/** Something that stops at every file that has to be on the disk first, given as its full path, or at what else it waits for. */
-export type Flushing<Of> = Generator<string | Promise<unknown>, Of, void>;
-
 /** Waits until all of a file, given as its full path, is on the disk, while everything else goes on. */
 export async function flush(file: string): Promise<void> {
   const open = openSync(file, 'r+');
@@ -13,17 +10,4 @@ export async function flush(file: string): Promise<void> {
   } finally {
     closeSync(open);
   }
-}
-
-/** Everything else goes on while it waits, and nothing else comes between two files. */
-export async function aside<Of>(steps: Flushing<Of>): Promise<Of> {
-  let step = steps.next();
-  while (step.done !== true)
-    try {
-      await (typeof step.value === 'string' ? flush(step.value) : step.value);
-      step = steps.next();
-    } catch (error) {
-      step = steps.throw(error);
-    }
-  return step.value;
 }

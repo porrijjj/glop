@@ -2,7 +2,7 @@
 import type { Now } from '#backend/cache/now.ts';
 import type { Change } from '#backend/files/change.ts';
 import type { Fingerprints } from '#backend/files/fingerprints.ts';
-import type { Line } from '#backend/files/line.ts';
+import type { Line } from '#backend/files/turn.ts';
 import { changeAt } from '#backend/storage/change-at.ts';
 import type { Open, Lookers } from './lookers.ts';
 import type { Looked, Wants } from './looking.ts';

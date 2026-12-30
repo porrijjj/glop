@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import { newId } from '#backend/files/ids.ts';
 import { MADE } from '#backend/files/places.ts';
-import { moveTo } from '#backend/files/saving.ts';
+import { moveTo } from '#backend/files/move.ts';
 import { inWords, NotSaved } from '#backend/files/write.ts';
 import { refuseOther, type World, zipFrom } from './source.ts';
 import { unpack } from './unpacked.ts';

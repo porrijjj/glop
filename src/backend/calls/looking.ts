@@ -4,7 +4,6 @@ import type { Project } from '#backend/cache/project.ts';
 import { type Taken, takeSome } from '#backend/cache/take-some.ts';
 import { type Looks, type Seen, takeWhole } from '#backend/cache/take-whole.ts';
 import { Done } from '#backend/files/done.ts';
-import { settledChanges, settleFirst } from '#backend/files/settled.ts';
 import { eventsOf, wholeOf } from '#backend/storage/whole.ts';
 import { expectAll } from './first-look.ts';
 import { Hearing, type Hears } from './hearing.ts';
@@ -107,7 +106,7 @@ export class Looking implements Looker {
 
   some = (names: Names): Promise<string | undefined> =>
     this.#during(async () => {
-      settleFirst(this.#folder);
+      await this.#project.storage.settle();
       const taken = await takeSome(this.#project.taking, names, this.#line, this.#tell);
       for (const place of await this.#project.storage.left(names)) this.#left.add(place);
       return taken?.version;
@@ -140,8 +139,8 @@ export class Looking implements Looker {
     { done, isLast }: { readonly done: Done | undefined; readonly isLast: boolean },
   ): Promise<Looked | undefined> {
     const { isLocked = false } = wants;
-    const count = () => (isLocked ? -1 : settledChanges(this.#folder));
-    const changes = count();
+    const count = () => (isLocked ? Promise.resolve(-1) : this.#project.storage.changes());
+    const changes = await count();
     const began = performance.now();
     const walk = await this.#line.ask(() => {
       const begun: Walk = { since: this.#project.version(), names: new Map(), newer: undefined };
@@ -156,7 +155,7 @@ export class Looking implements Looker {
       const events = isEach
         ? await eventsOf(this.#project.storage, seen.files, (many) => done?.did('asked', many))
         : undefined;
-      const isOld = count() !== changes;
+      const isOld = (await count()) !== changes;
       const all = { ...seen, ...(events && { events }) };
       const version = done ? undefined : await this.#only(all); // looks again at each place, so it can be old
       // Otherwise half of what is there can be from before that change. Whoever counts knows, also after the last time

@@ -1,14 +1,13 @@
 /** Makes a project out of a folder. */
 import { basename, resolve } from 'node:path';
-import { aside, type Flushing } from './flushed.ts';
 import { WORK } from './first-page.ts';
 import * as formats from './formats.ts';
 import { EDITION } from './edition.ts';
-import type { Line } from './line.ts';
+import type { Line } from './turn.ts';
 import * as places from './places.ts';
 import { whyNoProject } from './why-no-project.ts';
 import { type Stored, workedOut } from './worked-out.ts';
-import { flushingInWords, isUnfinished, NotSaved, settle, writeAll } from './write.ts';
+import { NotSaved, worded } from './write.ts';
 
 /** Where agents look first, whoever made them. */
 const AGENTS = 'AGENTS.md';
@@ -30,14 +29,14 @@ function refuse(folder: string): void {
   if (why !== undefined) throw new NotSaved(why);
 }
 
-function* beginning(stored: Stored, name: string, line: Line): Flushing<void> {
+async function beginning(stored: Stored, name: string, line: Line): Promise<void> {
   const folder = stored.root;
-  if (!isUnfinished(folder)) refuse(folder); // before anything is written for the lock
-  const lock = line.take();
+  refuse(folder); // before anything is written to take a turn
+  const turn = await line.take();
   try {
-    settle(folder);
+    await turn.settle();
     refuse(folder);
-    const { all } = yield* workedOut(stored, (one) => {
+    const { all } = await workedOut(stored, (one) => {
       one.add(formats.project, places.PROJECT, { edition: EDITION, name, extensions: [] });
       one.add(formats.statuses, places.STATUSES, { statuses: STATUSES });
       one.add(formats.properties, places.PROPERTIES, { properties: [] });
@@ -45,15 +44,18 @@ function* beginning(stored: Stored, name: string, line: Line): Flushing<void> {
       one.keep(places.HOME, 'the project');
       one.addLine(AGENTS, LINE);
     });
-    yield* writeAll(folder, all.copies, all.writes);
+    await turn.save(all.copies, all.writes);
   } finally {
-    lock.letGo();
+    await turn.letGo(true);
   }
 }
 
 /**
  * Without a name it is called like its folder. Nothing that is there is changed, except that AGENTS.md gets one more line.
- * Everything else goes on meanwhile. While somebody else does the same it is refused as busy, as in `change`.
+ * Everything else goes on meanwhile. While somebody else does the same it is refused as busy, as in
+ * `change`. What a program left halfway has to be undone before, or that counts as a project.
  */
 export const begin = (stored: Stored, line: Line, name = basename(resolve(stored.root))): Promise<void> =>
-  aside(flushingInWords(stored.root, beginning(stored, name, line)));
+  beginning(stored, name, line).catch((error: unknown) => {
+    throw worded(stored.root, error);
+  });

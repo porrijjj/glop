@@ -1,7 +1,6 @@
 /** What opens a project, or begins one. */
 import { begin } from '#backend/files/begin.ts';
 import { isProject } from '#backend/files/around.ts';
-import { settleFirst } from '#backend/files/settled.ts';
 import { whyNoProject } from '#backend/files/why-no-project.ts';
 import type { Does } from '#backend/calls/does.ts';
 import type { Here } from '#backend/calls/here.ts';
@@ -11,9 +10,7 @@ import { storageOf } from '#backend/storage/storage-of.ts';
 
 async function opened(here: Here, project: string) {
   const folder = here.chosen(project) ?? here.folder(project);
-  await patiently(() => {
-    settleFirst(folder); // or half of a new project would count as one
-  });
+  await patiently(storageOf(folder).settle); // or half of a new project would count as one
   if (isProject(folder)) return { project: await here.remember(folder) };
   const why = whyNoProject(folder);
   if (why !== undefined) throw new Refused(why);
@@ -36,7 +33,11 @@ export const open: Changes['open'] = (here, { project }) => opened(here, project
 export const init: Changes['init'] = async (here, { project, name }) => {
   const chosen = here.chosen(project);
   const folder = chosen ?? here.folder(project);
-  await lineUp(folder, (line) => begin({ root: folder, asks: storageOf(folder) }, line, name));
+  const asks = storageOf(folder);
+  await lineUp(folder, async (line) => {
+    await asks.settle();
+    await begin({ root: folder, asks }, line, name);
+  });
   const id = await (chosen === undefined ? listed(here, project) : here.remember(chosen));
   return here.ask(id, ({ version, setup }) => ({ version, project: id, name: setup.name }));
 };

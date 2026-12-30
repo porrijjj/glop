@@ -3,7 +3,6 @@ import type { Installed } from '#backend/cache/from.ts';
 import { Project } from '#backend/cache/project.ts';
 import type { Names } from '#backend/files/names.ts';
 import type { Heap } from '#backend/files/heap.ts';
-import { settledChanges } from '#backend/files/settled.ts';
 import { insideThread } from '#backend/files/thread.ts';
 import { type Carried, packed } from './carried.ts';
 import type { Hearing } from './hearing.ts';
@@ -69,7 +68,6 @@ function telling(say: Say): (heap: Heap) => void {
 }
 
 class LookingThread {
-  readonly #folder: string;
   readonly #say: Say;
   readonly #project: Project;
   readonly #looking: Looking;
@@ -80,7 +78,6 @@ class LookingThread {
   #said = Date.now();
 
   constructor({ id, folder, isThorough }: Given, say: Say) {
-    this.#folder = folder;
     this.#say = say;
     this.#project = new Project(id, folder, this.#finds);
     this.#looking = new Looking(this.#project, folder, { isThorough, isAlone: true });
@@ -120,7 +117,7 @@ class LookingThread {
   async #untilNow(): Promise<number | undefined> {
     const hearing = this.#hearing;
     if (!hearing || this.#hasSlept() || (await hearing.isElsewhere())) return undefined;
-    const changes = settledChanges(this.#folder);
+    const changes = await this.#project.storage.changes();
     if (!(await hearing.isUpToDate())) return undefined;
     const unsaid = await this.#looking.unsaid();
     if (!unsaid) return undefined;

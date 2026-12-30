@@ -5,9 +5,10 @@ import { Refused } from '#backend/cache/refused.ts';
 import { Fingerprints } from '#backend/files/fingerprints.ts';
 import { Unread } from '#backend/files/worked-out.ts';
 import { isGitAtWork, PATIENCE as GIT_PATIENCE } from '#backend/files/git.ts';
-import { Line } from '#backend/files/line.ts';
+import type { Line } from '#backend/files/turn.ts';
 import { isBusy as isBusyNow } from '#backend/files/sqlite.ts';
 import { NotSaved } from '#backend/files/write.ts';
+import { storageOf } from '#backend/storage/storage-of.ts';
 
 export { isDamaged } from '#backend/files/sqlite.ts';
 
@@ -99,11 +100,11 @@ export async function patiently<Of>(
 
 /** The same for what changes the project in a folder, with a place in line for it from the first try on. */
 export async function lineUp<Of>(folder: string, work: (line: Line) => Promise<Of>, patience?: number): Promise<Of> {
-  const line = new Line(folder);
+  const line = storageOf(folder).line();
   try {
     return await patiently(() => work(line), patience, SHORT_PAUSE);
   } finally {
-    line.leave();
+    await line.leave();
   }
 }
 
