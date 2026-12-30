@@ -6,7 +6,7 @@ import { newId } from '#backend/files/ids.ts';
 import { inWords, NotSaved } from '#backend/files/write.ts';
 import { allIn, contentIn, homeOf, type Known, list } from './installed.ts';
 import { missingAmong } from './missing.ts';
-import { prepared } from './preparing.ts';
+import { keptAtHome, prepared } from './preparing.ts';
 import { type Got, whyUnusable, type World } from './source.ts';
 import { extensionFiles, unpack } from './unpacked.ts';
 
@@ -88,7 +88,7 @@ interface Installing {
 /** Gives what they were prepared with, or why that went wrong. */
 async function trying(home: string, extension: InstalledExtension, world: World, anew = false) {
   try {
-    const mark = await prepared(home, extension, world, anew);
+    const mark = await prepared(home, { ...extension, kept: keptAtHome(home, extension) }, world, anew);
     return { why: undefined, done: mark === undefined ? {} : { prepared: mark } };
   } catch (error) {
     if (!(error instanceof NotSaved)) throw error;

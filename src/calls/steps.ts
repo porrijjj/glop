@@ -111,7 +111,8 @@ export const decide = call({
     /** The one the tool looked at. */
     revision: z.string(),
     validation: z.string(),
-    tool: z.object({ id: z.string(), version: z.string() }),
+    /** Without a version it is one of the project. */
+    tool: z.object({ id: z.string(), version: z.string().exactOptional() }),
     results: z.array(
       z.object({
         file: z.string().optional(),

@@ -9,6 +9,7 @@ You can edit these files in `glopper/` directly. Run `glopper project` afterward
 | `statuses.json` | Statuses for epics, tasks, and other work without stages. |
 | `properties.json` | Custom properties, saved or calculated, and custom tags. |
 | `validations.json` | Validations this project adds to those of its extensions. |
+| `tools.json` | Tools this project adds to those of its extensions. |
 | `guides.json` | Project guides for agents. |
 
 ## Pages and tabs
@@ -109,7 +110,29 @@ Extensions bring their own validations. If your project needs more, list them in
 - See [Asset types, stages, tags and validations](guides/extending.md#asset-types-stages-tags-and-validations) for all other fields.
 - A project can only add validations. It cannot change or turn off those of an extension. Setting `"looks_at": "step"` on a project validation never narrows which earlier stages make a Done step show as Changed.
 - Steps that are already Done stay Done. A new validation applies to them once the work itself changes.
-- While one of these validations has an error, or Glopper cannot read `validations.json`, no step in this project can be set to Done. Run `glopper project` to see what to fix.
+- While one of these validations has an error, or Glopper cannot read `validations.json`, no step in this project can be set to Done. An error in a tool also counts as an error in every validation that uses it. Run `glopper project` to see what to fix.
+
+## Tools
+
+Your project can also have tools of its own, for validations or general use. List them in `glopper/tools.json` and put their files in `glopper/tools/`:
+
+```json
+{
+  "format": 1,
+  "tools": [{
+    "id": "palette", "name": "Palette", "use": "Lists every color of a picture.",
+    "args": "PICTURE", "stages": ["flags/cloth"],
+    "run": ["uv", "run", "--project", "./tools", "--frozen", "--no-sync", "./tools/palette.py"]
+  }],
+  "prepare": [{ "run": ["uv", "sync", "--project", "./tools", "--locked"], "lock": "tools/uv.lock" }]
+}
+```
+
+- `glopper tool palette flag.png` runs it. If an extension has a tool with the same ID, use `project.tools/palette`.
+- This one is written in Python, so it also needs `uv` under `programs`. Copy that from [Tools](guides/extending.md#tools), which shows how to set up a tool step by step. Everything there works the same way here, except that a path starting with `./` refers to a file in `glopper/`.
+- `types` and `stages` name the extension too, as in a validation.
+- Project validations can only name tools defined in this project. With `validate` on the tool, `glopper validate NAME` lets it decide an `automatic` validation.
+- Only `glopper tool` and `glopper validate` ever run a project's tools. Each copy of the project prepares its tools the first time someone runs one, and again whenever the `lock` file changes. Read `tools.json` before running a tool in a project from someone else.
 
 ## Guides
 

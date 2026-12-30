@@ -34,6 +34,8 @@ export interface Now {
   readonly files: ReadonlyMap<string, Mark>;
   /** The places where whatever somebody saw before is gone, unless it is in `files`. */
   readonly gone: ReadonlySet<string>;
+  /** Those of the files that all records share that nobody can read, as `list` says it. Then only that can tell what changed. */
+  readonly shut: ReadonlyMap<string, string>;
 }
 
 export interface Storage extends Asks {

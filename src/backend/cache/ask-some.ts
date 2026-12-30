@@ -31,7 +31,7 @@ export async function asked(
     return { names: all, before: keptAt(db, all) };
   });
   const now = await storage.now(names);
-  if (!now) return undefined;
+  if (now?.shut.size !== 0) return undefined;
   // Only of what came or went somebody knows what was in it before
   const late = [...now.gone].filter((place) => names.get(place) !== true);
   if (late.length > 0) return { late };

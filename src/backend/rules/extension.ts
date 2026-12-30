@@ -54,7 +54,7 @@ function stageProblems(extension: Extension, stage: Stage): string[] {
 /** What only a record with stages can have, so without a type that has some nothing uses it. */
 const NEED_TYPES = ['stages', 'validations', 'tools', 'file_properties', 'data'] as const;
 
-function unusedIn(extension: Extension): string[] {
+export function unusedIn(extension: Extension): string[] {
   const unused = NEED_TYPES.filter((list) => Object.keys(extension[list] ?? {}).length > 0);
   if (unused.length === 0) return [];
   const [types, add] =
@@ -80,15 +80,18 @@ export function extensionProblems(extension: Extension): string[] {
   ];
 }
 
-/** What is wrong with its validations and tools, and with everything that nothing uses. */
-export function rowsProblems(extension: Extension): string[] {
-  const { types, validations, tools } = extension;
-  if (withStages(types).length === 0) return unusedIn(extension);
-  const rows = [...validations, ...tools];
+/** What is wrong with its validations or with its tools. */
+export function problemsOf(extension: Extension, kind: 'validations' | 'tools'): string[] {
+  const rows = extension[kind];
   return [
-    ...duplicates(validations, 'validation'),
-    ...duplicates(tools, 'tool'),
+    ...duplicates(rows, kind === 'tools' ? 'tool' : 'validation'),
     ...rows.flatMap((row) => rowProblems(extension, row)),
     ...listedProblems(extension, rows),
   ];
+}
+
+/** What is wrong with both, and with everything that nothing uses. */
+export function rowsProblems(extension: Extension): string[] {
+  if (withStages(extension.types).length === 0) return unusedIn(extension);
+  return (['validations', 'tools'] as const).flatMap((kind) => problemsOf(extension, kind));
 }

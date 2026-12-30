@@ -51,8 +51,8 @@ export function eventOf(now: Now, item: number, mentioned: Mentioned, owner?: st
   const { edited, deleted } = row.comment ?? {};
   const shown = filesOf(now, record, [...files, ...beside, ...(results ?? []).flatMap((one) => one.evidence ?? [])]);
   const extensions = Array.from(now.setup.withTypes.values(), ({ extension }) => extension);
-  const validations = [...extensions.flatMap((one) => one.validations), ...now.setup.own.named];
-  const tools = extensions.flatMap((one) => one.tools);
+  const validations = [...extensions.flatMap((one) => one.validations), ...now.setup.own.named.validations];
+  const tools = [...extensions.flatMap((one) => one.tools), ...now.setup.own.named.tools];
   const around = { now, files: shown, validations, tools, mentioned };
   return {
     id,

@@ -2,13 +2,8 @@
 import { existsSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import type { InstalledExtension } from '#backend/files/extension.ts';
-import { OWN_FILE } from '#backend/files/run.ts';
-import { addressOf, asFile, isAddress } from '#backend/rules/files.ts';
+import { type Look, lostOfGuides, lostOfTools, lostOfValidations, lostWith } from '#backend/files/lost.ts';
 import { list } from './installed.ts';
-
-/** What is at a path. Only what a tool starts with can be a folder, such as one with a project of its language. */
-type At = 'file' | 'folder' | undefined;
-type Look = (path: string) => At;
 
 /** Whether there is a file. One that nobody may look at is as good as none. */
 export function isFile(file: string): boolean {
@@ -26,16 +21,6 @@ const onDisk =
     if (isFile(file)) return 'file';
     return existsSync(file) ? 'folder' : undefined;
   };
-
-const say = (what: string, paths: readonly string[]): string[] =>
-  [...new Set(paths)].map((path) => `${what}: missing ${path}`);
-const lostWith =
-  (look: Look) =>
-  (what: string, paths: readonly string[]): string[] =>
-    say(
-      what,
-      paths.filter((path) => look(path) !== 'file'),
-    );
 
 type FileType = InstalledExtension['fileTypes'][number];
 type Drawn = InstalledExtension['views' | 'sections' | 'recordTabs' | 'propertyKinds'][number];
@@ -57,26 +42,14 @@ export const missingOf = (folder: string, type: FileType): string[] => lostOfTyp
 export const missingOfDrawn = (folder: string, what: Draws, one: Drawn): string[] =>
   lostOfDrawn(onDisk(folder), what, one);
 
-/**
- * Each in one sentence, with what names it. What a tool starts can be something that only its preparation makes, so that
- * counts once it `isReady`.
- */
-function allLost(
-  look: Look,
-  isReady: boolean,
-  { guides, prepare, forWork, fileTypes, views, sections, recordTabs, propertyKinds }: InstalledExtension,
-): string[] {
+/** Each in one sentence, with what names it. What its preparation makes counts once it `isReady`. */
+function allLost(look: Look, isReady: boolean, extension: InstalledExtension): string[] {
+  const { guides, prepare, forWork, fileTypes, views, sections, recordTabs, propertyKinds } = extension;
   const { validations = [], tools = [] } = forWork ?? {};
-  const lost = lostWith(look);
-  const listed = ({ files = [] }: (typeof validations)[number] | (typeof tools)[number]) =>
-    files.map((file) => addressOf(asFile(file))).filter((path) => !isAddress(path));
-  const unstarted = ({ id, run }: (typeof tools)[number]) =>
-    say(`Tool ${id}`, isReady ? run.filter((word) => OWN_FILE.test(word) && look(word) === undefined) : []);
   return [
-    ...guides.flatMap(({ id, file }) => lost(`Guide ${id}`, [file])),
-    ...prepare.flatMap(({ lock }) => lost('Prepare lockfile', [lock])),
-    ...validations.flatMap((one) => lost(`Validation ${one.id}`, listed(one))),
-    ...tools.flatMap((one) => lost(`Tool ${one.id}`, listed(one)).concat(unstarted(one))),
+    ...lostOfGuides(look, guides),
+    ...lostOfValidations(look, validations),
+    ...lostOfTools(look, { tools, prepare }, isReady),
     ...fileTypes.flatMap((one) => lostOfType(look, one)),
     ...views.flatMap((one) => lostOfDrawn(look, 'View', one)),
     ...sections.flatMap((one) => lostOfDrawn(look, 'Section', one)),
@@ -100,7 +73,7 @@ export function missingAmong(paths: readonly string[], extension: InstalledExten
     '.',
     ...paths.flatMap((path) => path.split('/').map((_, n, names) => names.slice(0, n).join('/'))),
   ]);
-  const look = (named: string): At => {
+  const look: Look = (named) => {
     const path = posix.normalize(named).replace(/\/$/u, '');
     if (files.has(path)) return 'file';
     return folders.has(path) ? 'folder' : undefined;

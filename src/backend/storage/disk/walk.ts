@@ -29,13 +29,26 @@ export const isSkipped = (folder: string): boolean =>
     .split('/')
     .some((name) => SKIP.has(name));
 
-/** Why this is no file that all records share, although it has the name of one. */
-export function whyNoSetting(place: string, row: Dirent): string | undefined {
-  const setting = places.settingAt(place);
-  if (setting === undefined) return undefined;
+/** Why a row is no file that all records share, although it has the name of one. */
+function whyNoSetting(setting: string, place: string, row: Dirent): string | undefined {
   if (row.isSymbolicLink()) return 'LINK';
   if (!row.isFile()) return 'EISDIR';
   return setting === place ? undefined : 'CAPITALS';
+}
+
+/**
+ * Which of the files that all records share nobody can read, and why, given what is in the folder of Glopper. Where names count
+ * as they are written, one can be there twice, and then the right one counts.
+ */
+export function shutSettings(rows: readonly Dirent[]): [string, string][] {
+  const names = new Set(rows.map(({ name }) => `${places.HOME}/${name}`));
+  return rows.flatMap((row) => {
+    const place = `${places.HOME}/${row.name}`;
+    const setting = places.settingAt(place);
+    if (setting === undefined || (setting !== place && names.has(setting))) return [];
+    const code = whyNoSetting(setting, place, row);
+    return code === undefined ? [] : [[setting, code]];
+  });
 }
 
 /** A link, another project and another checkout are left out. */
@@ -63,11 +76,13 @@ class Walk {
     const rows = this.#open(folder, answer) ?? [];
     const inside = folder === '' ? '' : `${folder}/`;
     const isAtHome = inside.startsWith(`${places.HOME}/`);
+    // Whatever is called like that there belongs to a record, except for what tools need
+    const canBeOurs = isAtHome && !places.isIn(folder, places.TOOL_FILES);
     if (folder !== '' && !isAtHome && isOthers(this.#root, folder, rows)) {
       this.#left.push(folder);
       return [];
     }
-    if (folder === places.HOME) this.#settings(rows);
+    if (folder === places.HOME) this.#shut.push(...shutSettings(rows));
     for (const { name } of rows.filter((row) => row.isSymbolicLink())) this.#left.push(inside + name);
     for (const { name } of rows.filter((row) => row.isFile())) {
       const place = inside + name;
@@ -76,19 +91,9 @@ class Walk {
       else this.#others.push(place);
     }
     return rows
-      .filter((row) => row.isDirectory() && (isAtHome || !SKIP.has(row.name)))
+      .filter((row) => row.isDirectory() && (canBeOurs || !SKIP.has(row.name)))
       .map((row) => inside + row.name)
       .filter((place) => places.settingAt(place) === undefined);
-  }
-
-  /** Says which of the files that all records share nobody can read. Where names count as they are written, both can be there. */
-  #settings(rows: readonly Dirent[]): void {
-    for (const row of rows) {
-      const place = `${places.HOME}/${row.name}`;
-      const [code, setting] = [whyNoSetting(place, row), places.settingAt(place)];
-      const isOther = rows.some(({ name }) => name !== row.name && `${places.HOME}/${name}` === setting);
-      if (code !== undefined && setting !== undefined && !isOther) this.#shut.push([setting, code]);
-    }
   }
 
   /** The files that somebody still has to ask for their marks. */

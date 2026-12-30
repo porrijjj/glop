@@ -86,27 +86,20 @@ const deciding = {
   /** What a result is about: the files of its own step, or also those of every earlier one. Without it, it is all of them. */
   looks_at: z.enum(['step', 'below']).exactOptional(),
 };
-const validation = z.strictObject({
-  ...named,
-  ...fits,
-  ...deciding,
-});
+const validation = z.strictObject({ ...named, ...fits, ...deciding });
 /** One of a project. It names the types and stages of every extension by their whole IDs. */
-export const ownValidation = z.strictObject({
-  ...named,
-  ...fitting(some(whole)),
-  ...deciding,
-});
-const tool = z.strictObject({
-  ...named,
-  ...fits,
+export const ownValidation = z.strictObject({ ...named, ...fitting(some(whole)), ...deciding });
+/** What a tool does, and what starts it. */
+const starting = {
   use: text,
   run: command,
   /** What starts it when it has to decide an automatic validation, with a question after it. Without it, it can't answer. */
   validate: command.exactOptional(),
   /** What to write after its ID, for whoever starts it. */
   args: text.exactOptional(),
-});
+};
+const tool = z.strictObject({ ...named, ...fits, ...starting });
+export const ownTool = z.strictObject({ ...named, ...fitting(some(whole)), ...starting });
 /** Each of these can be left out. */
 export const forWork = {
   types: z.array(type).exactOptional(),

@@ -77,7 +77,10 @@ export function resultOf(saved: Saved, about: readonly ListedFile[], around: Aro
     ...(file !== undefined && { file: fileOf(file, saved, about, around) }),
     ...(who && { who: whoIn(now, whoFrom(who), mentioned) }),
     ...(tool && {
-      tool: { name: tools.find(({ id }) => id === tool.id)?.name ?? tool.id, version: tool.version },
+      tool: {
+        name: tools.find(({ id }) => id === tool.id)?.name ?? tool.id,
+        ...('version' in tool && { version: tool.version }),
+      },
     }),
     evidence: evidence.map((one) => files.show(one, { isProof: true })),
     ...(compared.length > 0 && { compared }),

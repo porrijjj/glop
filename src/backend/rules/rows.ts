@@ -152,27 +152,31 @@ export function listedProblems(extension: Extension, some: readonly (Validation 
   return infoProblems(placesIn(some), { kind: 'extension', definedBy: name, properties }, pathsOf(all), all);
 }
 
+const whyRow = (extension: Extension, rows: readonly (Validation | Tool)[]): string[] => [
+  ...rows.flatMap((row) => rowProblems(extension, row)),
+  ...listedProblems(extension, rows),
+];
+
 /**
  * The validations with a mistake, or with one in a tool that they name. Nobody can say for sure what such a one was meant for,
- * so with any of them no step from the extension can be set to Done. `whyNotRun` says why a tool can't start, and `where` is what
- * somebody has to correct.
+ * so with any of them no step from the extension can be set to Done. `whyNotRun` says why the tools of one can't start, and
+ * `where` is what somebody has to correct, for the validations and for the tools. Without it, it is the extension.
  */
-export function wrongValidations<Of extends Tool>(
-  extension: Extension & { readonly tools: readonly Of[] },
-  whyNotRun: (tool: Of) => readonly string[],
-  where = extension.name,
+export function wrongValidations(
+  extension: Extension,
+  whyNotRun: (validation: Validation) => readonly string[],
+  where?: { readonly validations: string; readonly tools: string },
 ): StagedType['wrong'] {
-  const { validations }: Extension = extension;
-  const tools: readonly Of[] = extension.tools;
+  const { validations, tools } = extension;
   return validations.flatMap((one) => {
     const its = tools.filter(({ id }) => one.tools?.includes(id) === true);
-    const why = [
-      ...duplicates(alike(validations, one), 'validation'),
-      ...duplicates(its, 'tool'),
-      ...[one, ...its].flatMap((row) => rowProblems(extension, row)),
-      ...listedProblems(extension, [one, ...its]),
-      ...new Set(its.flatMap(whyNotRun)),
+    const [own, ofTools] = [
+      [...duplicates(alike(validations, one), 'validation'), ...whyRow(extension, [one])],
+      [...duplicates(its, 'tool'), ...whyRow(extension, its), ...whyNotRun(one)],
     ];
-    return why.length === 0 ? [] : { id: one.id, why, where };
+    return [
+      { id: one.id, why: own, where: where?.validations ?? extension.name },
+      { id: one.id, why: ofTools, where: where?.tools ?? extension.name },
+    ].filter(({ why }) => why.length > 0);
   });
 }

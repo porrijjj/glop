@@ -2,11 +2,10 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { z } from 'zod';
-import type { InstalledExtension } from '#backend/files/extension.ts';
-import type { ForWork } from '#backend/files/for-work.ts';
 import { isInside } from '#backend/files/inside.ts';
 import { path, text } from '#backend/files/pieces.ts';
 import { NotSaved } from '#backend/files/write.ts';
+import type { Toolbox } from './toolbox.ts';
 
 /** A file by its place in the project, or a link by its address. */
 type Asked = { readonly name: string } | { readonly link: string };
@@ -39,8 +38,8 @@ const answer = z.strictObject({
 export type Result = z.infer<typeof answer>['results'][number];
 
 export interface Asking {
-  readonly extension: InstalledExtension;
-  readonly tool: ForWork['tools'][number];
+  readonly from: Toolbox;
+  readonly tool: Toolbox['tools'][number];
   /** What the validation is called, and whether each of its results needs a file that shows it. */
   readonly validation: { readonly name: string; readonly evidence: boolean };
   readonly question: Question;

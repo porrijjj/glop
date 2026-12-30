@@ -2,7 +2,7 @@
 import { promises, statSync, watch } from 'node:fs';
 import { isAbsolute } from 'node:path';
 import { SKIP } from '#backend/files/look.ts';
-import { HOME } from '#backend/files/places.ts';
+import { HOME, isIn, TOOL_FILES } from '#backend/files/places.ts';
 import type { Listener, Listening } from '#backend/storage/storage.ts';
 import { canSign, isSign, leaveSign, newSign } from './sign.ts';
 
@@ -11,8 +11,9 @@ const PATIENCE = 500;
 
 /** `name` is a path in the project, the way the system writes it. */
 function isOthers(name: string): boolean {
-  const [first = '', ...others] = name.split(/[\\/]/u);
-  return first !== HOME && [first, ...others].some((one) => SKIP.has(one));
+  const names = name.split(/[\\/]/u);
+  const place = names.join('/');
+  return (!isIn(place, HOME) || isIn(place, TOOL_FILES)) && names.some((one) => SKIP.has(one));
 }
 
 const isIgnored = (name: string): boolean => isOthers(name) && !isSign(name.replaceAll('\\', '/'));

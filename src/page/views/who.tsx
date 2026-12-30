@@ -31,7 +31,9 @@ export const ByReviewer = ({ shown, who, userType }: ReviewerProps) => (
 export function ByRecorder({ shown, who, tool, at }: { shown: Shown } & Pick<Result, 'who' | 'tool' | 'at'>) {
   const name = who && <ByWhom shown={shown} who={who} />;
   const facts = [
-    ...(tool ? [{ id: 'tool', value: `Decided by ${tool.name} ${tool.version}` }] : []),
+    ...(tool
+      ? [{ id: 'tool', value: `Decided by ${tool.version === undefined ? tool.name : `${tool.name} ${tool.version}`}` }]
+      : []),
     ...(name ? [{ id: 'who', value: tool ? <>Run by {name}</> : name }] : []),
   ];
   return (

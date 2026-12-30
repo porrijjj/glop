@@ -199,7 +199,7 @@ export interface Result extends Looked {
   readonly who?: Who;
   readonly evidence?: readonly (Fixed & { readonly against?: string })[];
   /** What decided it, when Glopper ran it. All that it said at once has the same run. Without one somebody recorded it. */
-  readonly tool?: { readonly id: string; readonly version: string; readonly run: string };
+  readonly tool?: { readonly id: string; readonly version?: string; readonly run: string };
   readonly data?: Data;
 }
 /** What somebody set, and all that they said with it. */

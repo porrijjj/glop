@@ -1,13 +1,13 @@
-/** Lets a tool of an extension decide a validation: it gets a question in a file and writes its answer into another. */
+/** Lets a tool decide a validation: it gets a question in a file and writes its answer into another. */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { refusePointers } from '#backend/files/pointer.ts';
 import { NotSaved } from '#backend/files/write.ts';
 import { prepared, startWith } from './preparing.ts';
-import { type Asking, readAnswer, type Result, written } from './question.ts';
+import { type Asking, leftOut, readAnswer, type Result, written } from './question.ts';
 import type { World } from './source.ts';
-import { toolProblems } from './tool.ts';
+import { startProblems } from './tool.ts';
 
 /** How a program ended that nobody sees. */
 interface Ended {
@@ -39,9 +39,9 @@ async function run(
   at: { folder: string; file: string },
   world: Watching,
 ): Promise<string> {
-  const { extension, tool, validation } = asking;
+  const { from, tool, validation } = asking;
   world.tell(`Running ${validation.name} with ${tool.name} (up to ${MINUTES} minutes)`);
-  const { code, why, said } = await startWith(home, extension, tool.validate ?? [], world, (program, args) =>
+  const { code, why, said } = await startWith(home, from, tool.validate ?? [], world, (program, args) =>
     world.watch(program, [...args, at.file], {
       folder: at.folder,
       patience: MINUTES * MINUTE,
@@ -64,7 +64,8 @@ const withFiles = (results: readonly Result[], folder: string) =>
   });
 
 /**
- * Asks a tool and saves what it found with `save`, since the files it made are gone afterwards. Refuses anything that is no
+ * Asks a tool and saves what it found with `save`, since the files it made are gone afterwards. `left` are the files that it
+ * said nothing about. Refuses anything that is no
  * answer, since a crash says nothing about the files.
  */
 export async function answerOf(
@@ -72,16 +73,16 @@ export async function answerOf(
   asking: Asking,
   world: Watching,
   save: (results: ReturnType<typeof withFiles>) => Promise<unknown>,
-): Promise<Result[]> {
-  const { extension, tool, question, root } = asking;
-  const wrong = toolProblems(extension, tool);
+): Promise<{ readonly results: readonly Result[]; readonly left: readonly string[] }> {
+  const { from, tool, question, root } = asking;
+  const wrong = startProblems(from, tool);
   if (wrong.length > 0) throw new NotSaved([`${tool.name} cannot run until this is fixed`, ...wrong].join('\n'));
   const all = [question, ...(question.below ?? [])].flatMap(({ files, supporting }) => files.concat(supporting));
   refusePointers(
     all.flatMap((one) => ('name' in one ? one.name : [])),
     root,
   );
-  await prepared(home, extension, world);
+  await prepared(home, from, world);
   const own = mkdtempSync(join(tmpdir(), 'glopper-'));
   try {
     const at = { folder: join(own, 'answer'), file: join(own, 'question.json') };
@@ -90,7 +91,7 @@ export async function answerOf(
     const said = await run(home, asking, at, world);
     const results = readAnswer(asking, at.folder, said);
     await save(withFiles(results, at.folder));
-    return results;
+    return { results, left: leftOut(question, results) };
   } finally {
     try {
       rmSync(own, { recursive: true, force: true, maxRetries: 5 });

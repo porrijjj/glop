@@ -5,7 +5,7 @@ import type { StagedType } from '#backend/rules/shapes.ts';
 import { recordsIn } from '#backend/rules/staged-type.ts';
 import { drawnProblems, type ForPage, pageProblems, strangeFileTypes } from './for-page.ts';
 import type { ForWork } from './for-work.ts';
-import { OWN_FILE } from './run.ts';
+import { programProblems, type Starts, startsOf } from './run.ts';
 
 export interface ExtensionProblems {
   /** All of them, one sentence each. */
@@ -14,23 +14,6 @@ export interface ExtensionProblems {
   readonly stopping: readonly string[];
   /** The validations that nobody can go by. With any of them, no step from the extension can be set to Done. */
   readonly wrong: StagedType['wrong'];
-}
-
-interface Starts {
-  readonly tools?: readonly { readonly run: readonly string[]; readonly validate?: readonly string[] }[];
-  readonly prepare?: readonly { readonly run: readonly string[] }[];
-  readonly programs?: Readonly<Record<string, unknown>>;
-}
-
-/** A tool that starts with one of these can't run. */
-function programProblems({ tools = [], prepare = [], programs = {} }: Starts): string[] {
-  const all = [...prepare, ...tools]
-    .map(({ run }) => run)
-    .concat(tools.flatMap(({ validate }) => (validate ? [validate] : [])));
-  const starts = new Set(all.map(([first = '']) => first));
-  return [...starts]
-    .filter((one) => !OWN_FILE.test(one) && !Object.hasOwn(programs, one))
-    .map((one) => `programs: unknown program ${one}; add it to programs or prefix an extension file with ./`);
 }
 
 /** `unfit` is what is wrong with the form of the file. */
@@ -48,6 +31,6 @@ export function problemsIn(
   return {
     problems: [...stopping, ...rowsProblems(forWork), ...programProblems(said), ...drawnProblems(forPage)],
     stopping,
-    wrong: wrongValidations(forWork, (tool) => programProblems({ ...said, tools: [tool] })),
+    wrong: wrongValidations(forWork, ({ tools }) => startsOf(said, tools)),
   };
 }
