@@ -33,7 +33,7 @@ Whoever attaches a file counts as one of its makers, and so does whoever edits i
 
 `glopper move NAME in-review NOTE` asks for a review of the step's current files. Use `NOTE` to tell the reviewer what they need to know, or omit it.
 
-Name the reviewer with `--assignee USER` (you can omit it if someone else has already reviewed the step). `glopper show` tells you when a reviewer must be named, such as when you added the record yourself. If nobody on the team can review the step, leave it In review—a person or a separate agent under another `GLOPPER_BY` name can review it without being on the team.
+Name the reviewer with `--assignee USER` (you can omit it if someone else has already reviewed the step). `glopper show` tells you when a reviewer must be named, such as when you added the record yourself. If nobody on the team can review the step, leave it In review—a person or a separate agent (never the maker under another name) can review it under their own `GLOPPER_BY` name without being on the team.
 
 Do not change the files while the step is In review, or nobody can set it to Done. If something has to change, set it to In progress first.
 

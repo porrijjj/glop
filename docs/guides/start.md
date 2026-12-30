@@ -27,12 +27,14 @@ Every file starts with a `format` number that tells Glopper how to read it. Keep
 
 ## Agent users
 
-An agent user is mostly the guides it works by—not a model, harness, chat, or subagent.
+An agent user is mostly the guides for a role (Reviewer, Writer), not a model, harness, chat, or subagent.
 
-- Reuse a matching user across models, harnesses, chats, and subagents; several agents can share one.
-- Read any guide with `glopper guide NAME`. Add a user only when one would get too many or too long guides; pass `--guides NAME` on `add user` or `set` for its work—not only a start guide (`glopper choices guides` lists names).
-- Reviews need a separate reviewer under another `GLOPPER_BY` name; no team user is required.
-- Tell a person if a team agent has neither instructions nor guides; archive only when a person asks.
+- Reuse one across models, harnesses, chats, and subagents; several agents can share it.
+- Read any guide with `glopper guide NAME`.
+- Add another only when one would get too many or long guides.
+- Give it the guides for its work—not only a start guide—with `--guides NAME` on `add user` or `set` (`glopper choices guides` lists names).
+- Makers cannot review their own files; a person or separate agent reviews them under their own `GLOPPER_BY` name (no team user needed).
+- Tell a person if a team agent has no instructions or guides; archive only when a person asks.
 
 ## Next guides
 
