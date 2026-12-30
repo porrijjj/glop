@@ -6,7 +6,7 @@ import { SaysInMiddle } from '#page/pieces/middle.tsx';
 import { Says } from '#page/pieces/says.tsx';
 import { Brought } from '#page/viewer/brought.tsx';
 import { tellFailure } from '#page/viewer/failures.ts';
-import { OWN_VIEWS } from './own-views.ts';
+import { ownView } from './own-views.ts';
 import { ShapeComing } from './view-coming.tsx';
 import type { GivenAlone, GivenView } from './view-code.ts';
 
@@ -14,7 +14,7 @@ const FAILED = 'Could not display this view.';
 const failed = <Says>{FAILED}</Says>;
 
 export function DrawnView({ view, ...given }: GivenView & { view: View }) {
-  const { [view.id]: Own } = OWN_VIEWS;
+  const Own = ownView(view.id)?.Drawn;
   return (
     <Watched view={view} of={given.list.found} given={given}>
       {Own && <Own {...given} />}

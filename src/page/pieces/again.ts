@@ -25,8 +25,19 @@ export interface Again extends Pick<Tried, 'again'> {
   fail: () => void;
 }
 
-/** Glopper can be back before anybody asks, so only a file that fails twice in a row is damaged. */
+/** Glopper can be back before anybody asks, so only what fails twice in a row does fail. */
 const MOST = 2;
+
+/** Does something with what Glopper has. It waits while Glopper is away, and tries again when that was cut off. */
+export async function tryAgain<Of>(does: () => Promise<Of>, reach: Reach): Promise<Of> {
+  for (let failed = 0; ;)
+    try {
+      return await does();
+    } catch (error) {
+      failed = (await reach('glopper')) ? 0 : failed + 1;
+      if (failed >= MOST) throw error;
+    }
+}
 
 export function useAgain({ url, link }: Pick<Cover, 'url' | 'link'>): Again {
   const reach = use(ReachContext);

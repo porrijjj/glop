@@ -1,10 +1,15 @@
 import { useState } from 'react';
-import { type Attached, Search, TextBox, Thumb } from '#page/for-pieces.ts';
+import { type Attached, Field, Search, TextBox, Thumb } from '#page/for-pieces.ts';
 import { Example, Topic } from '#extensions/look-dev/page/topic.tsx';
 
 function Find() {
   const [words, setWords] = useState('');
   return <Search label="Search tasks" value={words} onChange={setWords} />;
+}
+
+function Name() {
+  const [name, setName] = useState('Harbor lamps');
+  return <Field aria-label="Name" value={name} onChange={(event) => setName(event.target.value)} />;
 }
 
 /** Whatever you add is only on this page. */
@@ -73,6 +78,11 @@ export default function Fields() {
       <Example name="Search" about="Placeholder text names the collection being searched.">
         <div className="as-list">
           <Find />
+        </div>
+      </Example>
+      <Example name="Single line" about="For a name or a URL. Press Enter to submit the form.">
+        <div className="as-list">
+          <Name />
         </div>
       </Example>
       <Example name="Text" about="Multiline text box. Press Enter to submit and Shift+Enter for a new line.">

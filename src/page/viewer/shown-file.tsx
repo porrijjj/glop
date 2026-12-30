@@ -2,7 +2,7 @@
 import { useElsewhere } from '#page/pieces/elsewhere.ts';
 import { LoadingPlace } from '#page/pieces/loading.tsx';
 import { Corner } from './corner.tsx';
-import { Waiting } from './file-place.tsx';
+import { Waiting } from './instead-of.tsx';
 import { IfDrawn } from './if-drawn.tsx';
 import { OneFile, type OneFileProps } from './one-file.tsx';
 import { OpenFile } from './open-file.tsx';

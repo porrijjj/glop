@@ -28,3 +28,10 @@ export async function load(url: string, { signal, piece, told }: How): Promise<B
   }
   return new Blob(parts).slice(from, Math.min(until, loaded), response.headers.get('content-type') ?? '');
 }
+
+/** Has Glopper keep what the page drew, at the place it gave for that. Gives whether it did. */
+export const keep = (place: string, drawn: Blob): Promise<boolean> =>
+  fetch(place, { method: 'PUT', body: drawn }).then(
+    ({ ok }) => ok,
+    () => false,
+  );

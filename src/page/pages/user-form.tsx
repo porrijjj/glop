@@ -6,6 +6,7 @@ import { useBeing, useFaces } from '#page/data/you.ts';
 import { Button } from '#page/pieces/button.tsx';
 import { Either } from '#page/pieces/either.tsx';
 import { Face } from '#page/pieces/face.tsx';
+import { Field } from '#page/pieces/field.tsx';
 import { SkeletonLine, SkeletonBox, Skeleton } from '#page/pieces/skeleton.tsx';
 
 const colors = userColor.options;
@@ -128,14 +129,7 @@ function NameAndColor({ name, setName, color, setColor, inProject }: NameAndColo
     <>
       <label className="grid gap-1 text-2">
         <span className="font-2">Name</span>
-        <span className="field flex min-h-control-2 items-center rounded-2 border border-line bg-raised px-3">
-          <input
-            autoComplete="name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            className="w-full outline-none"
-          />
-        </span>
+        <Field autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
         <span className="text-soft">
           {inProject
             ? 'Updates this project right away if you are on its team, and other projects the next time you edit them.'

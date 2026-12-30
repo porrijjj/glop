@@ -5,6 +5,7 @@ import { Button } from './button.tsx';
 import type { MenuRow, MenuRows } from './choices.ts';
 import type { Deed, Now } from './editor/open.ts';
 import { EmojiButton, InTextContext } from './emoji.tsx';
+import { Field } from './field.tsx';
 import { Menu } from './menu.tsx';
 import { Panel, useOpen } from './panel.tsx';
 import type { Writing } from './words-field.tsx';
@@ -155,19 +156,16 @@ function LinkForm({ address, onSend }: { address: string | undefined; onSend: (a
       }}
       className="grid w-glance max-w-full gap-2 p-1"
     >
-      <span className="field flex min-h-control-2 items-center rounded-2 border border-line bg-raised px-3">
-        <input
-          type="text"
-          inputMode="url"
-          autoComplete="off"
-          spellCheck={false}
-          aria-label="Link URL"
-          placeholder="https://"
-          value={typed}
-          onChange={(event) => setTyped(event.target.value)}
-          className="w-full outline-none"
-        />
-      </span>
+      <Field
+        type="text"
+        inputMode="url"
+        autoComplete="off"
+        spellCheck={false}
+        aria-label="Link URL"
+        placeholder="https://"
+        value={typed}
+        onChange={(event) => setTyped(event.target.value)}
+      />
       <span className="flex justify-end gap-2">
         {address !== undefined && (
           <Button look="plain" onClick={() => onSend('')}>

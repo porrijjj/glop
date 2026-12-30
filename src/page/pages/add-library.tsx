@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState, type Ref } from 'react';
 import { useAddingLibrary, useFound } from '#page/data/adding-library.ts';
 import { Button } from '#page/pieces/button.tsx';
+import { Field } from '#page/pieces/field.tsx';
 import { Panel, useOpen } from '#page/pieces/panel.tsx';
 import { SkeletonLine, Skeleton } from '#page/pieces/skeleton.tsx';
 import { Failed } from './updates.tsx';
@@ -125,20 +126,17 @@ interface AddressProps {
 }
 
 const Address = ({ value, onChange, off }: AddressProps) => (
-  <span className="field flex min-h-control-2 items-center rounded-2 border border-line bg-raised px-3">
-    <input
-      type="text"
-      inputMode="url"
-      autoComplete="off"
-      spellCheck={false}
-      aria-label="GitHub repo URL"
-      placeholder="https://github.com/OWNER/NAME"
-      value={value}
-      readOnly={off}
-      onChange={(event) => onChange(event.target.value)}
-      className="w-full outline-none"
-    />
-  </span>
+  <Field
+    type="text"
+    inputMode="url"
+    autoComplete="off"
+    spellCheck={false}
+    aria-label="GitHub repo URL"
+    placeholder="https://github.com/OWNER/NAME"
+    value={value}
+    readOnly={off}
+    onChange={(event) => onChange(event.target.value)}
+  />
 );
 
 interface FoundProps {

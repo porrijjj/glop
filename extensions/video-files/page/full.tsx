@@ -4,13 +4,12 @@ import {
   useEffectEvent,
   useLayoutEffect,
   useMemo,
-  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import { z } from 'zod';
-import { Deck, Spots, type Box, type Full, type Given, type Pin } from '#page/for-extensions.ts';
+import { Deck, Fitted, Spots, type Box, type Full, type Given, type Pin } from '#page/for-extensions.ts';
 import { useFilm } from './film.ts';
 
 const share = z.number().min(0).max(1);
@@ -54,21 +53,13 @@ function useNowThere(deck: Deck, places: ReturnType<typeof placesOf>) {
 }
 
 /** It is as large as there is room for, and never larger than it is. */
-function Screen({ width, height, children }: { width?: number; height?: number; children: ReactNode }) {
-  const room = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (width === undefined || height === undefined) return;
-    room.current?.style.setProperty('--wide', String(width));
-    room.current?.style.setProperty('--high', String(height));
-  }, [width, height]);
-  return (
-    <div ref={room} className="video-lens">
-      <div className="video-film">
-        <div>{children}</div>
-      </div>
+const Screen = ({ width, height, children }: { width?: number; height?: number; children: ReactNode }) => (
+  <Fitted width={width} height={height}>
+    <div className="video-film">
+      <div>{children}</div>
     </div>
-  );
-}
+  </Fitted>
+);
 
 const markOf = (pin: string, { time: from, until }: Place) =>
   until === undefined ? { pin, from } : { pin, from, until };

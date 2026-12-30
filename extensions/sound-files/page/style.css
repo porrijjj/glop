@@ -23,13 +23,13 @@
 }
 .sound-button {
   position: absolute;
-  z-index: 2;
+  z-index: var(--z-index-beside);
   bottom: var(--spacing-2);
   left: var(--spacing-2);
 }
 .sound-length {
   position: absolute;
-  z-index: 2;
+  z-index: var(--z-index-beside);
   right: var(--spacing-2);
   bottom: var(--spacing-2);
   padding-inline: var(--spacing-1);

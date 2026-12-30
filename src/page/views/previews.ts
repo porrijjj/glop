@@ -3,8 +3,9 @@
  */
 import { useCallback, useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
 import type { Cover } from '#calls/shapes/files.ts';
-import { load } from './load.ts';
-import { reach } from './reach.ts';
+import { keep, load } from '#page/data/load.ts';
+import { reach } from '#page/data/reach.ts';
+import { tryAgain } from '#page/pieces/again.ts';
 
 /** What a type of file draws, or nothing when the file is small enough to be its own picture. */
 type Draw = (file: Cover, how: { load: typeof load; signal: AbortSignal }) => Promise<Blob | undefined>;
@@ -24,30 +25,31 @@ const MOST = 2;
 /** What has begun is finished, also when nobody waits for it any more. */
 const { signal: never } = new AbortController();
 
-/** Tries again when that was cut off. Glopper can be back before anybody asks, so only what fails twice in a row does fail. */
-async function make(wanted: Wanted): Promise<Preview> {
-  for (let failed = 1; ; failed += 1) {
-    let lost: { why: unknown } | undefined;
-    const bring: typeof load = (url, how) =>
-      load(url, how).catch((why: unknown) => {
-        lost = { why };
-        throw why;
-      });
-    const made = await once(wanted, bring).catch(() => 'damaged' as const);
-    if (made !== 'damaged') return made;
-    if (await reach('glopper')) failed = 0;
-    else if (failed > 1) {
-      if (lost) throw lost.why; // nobody has seen yet whether it can be read
-      return made;
-    }
-  }
+function make(wanted: Wanted): Promise<Preview> {
+  let lost: { why: unknown } | undefined;
+  const bring: typeof load = (url, how) =>
+    load(url, how).catch((why: unknown) => {
+      lost = { why };
+      throw why;
+    });
+  const draw = () => {
+    lost = undefined;
+    return once(wanted, bring);
+  };
+  return tryAgain<Preview>(draw, reach).catch(() => {
+    if (lost) throw lost.why; // nobody has seen yet whether it can be read
+    return 'damaged';
+  });
 }
 
 async function once({ place, file, draw }: Wanted, bring: typeof load): Promise<Preview> {
   const drawn = await draw(file, { load: bring, signal: never });
-  if (!drawn) return file.url === undefined ? 'damaged' : { at: file.url };
-  const kept = place.startsWith('#') ? null : await fetch(place, { method: 'PUT', body: drawn }).catch(() => null);
-  return { at: kept?.ok === true ? place : URL.createObjectURL(drawn) };
+  if (!drawn) {
+    if (file.url === undefined) throw new Error('There is nothing to show');
+    return { at: file.url };
+  }
+  const isKept = !place.startsWith('#') && (await keep(place, drawn));
+  return { at: isKept ? place : URL.createObjectURL(drawn) };
 }
 
 /** Those that were drawn here, by where Glopper keeps them. */

@@ -1,7 +1,8 @@
 /** Shows pictures. */
-import { useCallback, useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { z } from 'zod';
 import {
+  Fitted,
   Spots,
   type Box,
   type Cover,
@@ -57,7 +58,8 @@ const larger = (one: Size | undefined, other: Size | undefined) =>
 function useLens({ before, chosen, point, wheel }: Given, spots: readonly { pin: Pin; box: Box }[], size?: Size) {
   const [lens] = useState(() => new Lens(seen.safeParse(before).data));
   const [width, height] = size ?? [];
-  useEffect(() => {
+  // Its frame has another height right away, so nobody sees the one without the other
+  useLayoutEffect(() => {
     if (width !== undefined && height !== undefined) lens.load([width, height]);
   }, [lens, width, height]);
   useEffect(() => lens.set({ wheel, pointing: point !== undefined }), [lens, wheel, point]);
@@ -84,6 +86,7 @@ function useFull(given: Given): Full {
   const both = larger(pictures[0].size, pictures[1].size); // two are drawn at the same size
   const lens = useLens(given, spots, both);
   const { away, whole } = useSyncExternalStore(lens.follow, lens.now);
+  const hand = `${wheel || away ? 'image-hand' : ''} ${away ? 'image-held' : ''}`;
   const open = useCallback(
     (glass: HTMLElement | null) => {
       const sheet = glass?.firstElementChild;
@@ -95,7 +98,7 @@ function useFull(given: Given): Full {
     state,
     ...(size && { measured: { width: size[0], height: size[1] } }),
     shows: (
-      <div ref={open} className={`image-lens ${wheel || away ? 'image-hand' : ''} ${away ? 'image-held' : ''}`}>
+      <Fitted ref={open} width={both?.[0]} height={both?.[1]} className={hand}>
         <div className="image-sheet">
           <Spots
             spots={on ? spots : []}
@@ -108,7 +111,7 @@ function useFull(given: Given): Full {
             )}
           </Spots>
         </div>
-      </div>
+      </Fitted>
     ),
   });
   return {

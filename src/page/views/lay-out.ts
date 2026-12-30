@@ -14,6 +14,9 @@ export function useWidth() {
   return [width, ref] as const;
 }
 
+/** Whether there is no room for a record beside a view. */
+export const isTooNarrow = (width: number) => width < 821;
+
 /** How many steps a row can give way. */
 const STEPS = 4;
 
