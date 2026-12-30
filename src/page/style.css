@@ -162,7 +162,7 @@
   ); /* Lighter shade for workflow progress: In review and Changed */
   --color-green: light-dark(#316e53, #8ad0ad); /* Foreground text */
   --color-green-wash: light-dark(#e0f1e6, #1d3a2c); /* Tinted background */
-  --color-green-fill: light-dark(#30855d, #57b68a); /* Dots and bars: Done and Canceled */
+  --color-green-fill: light-dark(#30855d, #57b68a); /* Dots and bars: Done and Canceled. Icon: updates */
   --color-amber: light-dark(#935308, #ecbf72); /* Foreground text */
   --color-amber-wash: light-dark(#fcf0d4, #40321a); /* Tinted background */
   --color-amber-fill: light-dark(#c98718, #dda644); /* Non-status warning indicators, such as unsent comments */

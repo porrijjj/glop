@@ -31,10 +31,10 @@ export function Updates({ project }: { project: ProjectId | undefined }) {
     if (isDone) look();
   };
   return (
-    <span ref={around} className={isDone ? '' : 'text-green'}>
+    <span ref={around} className={isDone ? '' : 'text-green-fill'}>
       <Button
         look="plain"
-        icon="refresh"
+        icon="update"
         label={isDone ? 'Check for updates' : LABEL}
         opens={{ id, kind: 'dialog', open: panel.open }}
         onClick={press}
