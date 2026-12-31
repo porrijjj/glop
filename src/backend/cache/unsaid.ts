@@ -42,6 +42,12 @@ function* listedIn(db: Database, left: Iterable<string>): Iterable<Row> {
 export const seenLast = (db: Database, place: string): Row | undefined =>
   db.all<Row>('select place, size, changed from media where place = ? and size is not -1', place)[0];
 
+/** Has these files read again, like those that nobody could open the last time. Until then everybody sees what was in them. */
+export const doubt = (db: Database, places: Iterable<string>): void =>
+  db.change(() => {
+    for (const place of places) db.run('update media set size = -1, changed = 0 where place = ?', place);
+  });
+
 /** The places of these. None when only a look at everything can tell. */
 export function* unsaid(project: Taking, left: Iterable<string>): Steps<Names | undefined> {
   if (isMore(project)) return undefined;

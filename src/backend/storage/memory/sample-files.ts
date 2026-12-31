@@ -41,6 +41,12 @@ export function write(file: string, content: string | Buffer): void {
   else disk.write(file, content);
 }
 
+export function writeDated(file: string, content: string, date: Date): void {
+  const [kept, place = ''] = keptAt(file) ?? [];
+  if (kept) kept.put(place, Buffer.from(content), date.getTime());
+  else disk.writeDated(file, content, date);
+}
+
 export function remove(place: string): void {
   const [kept, inside = ''] = keptAt(place) ?? [];
   if (kept && inside !== '') {

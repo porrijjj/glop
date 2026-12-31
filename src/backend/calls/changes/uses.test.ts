@@ -4,7 +4,7 @@ import { Project } from '#backend/cache/project.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
 import { Working } from '#backend/calls/sample-steps.ts';
-import { put, remove } from '#backend/files/sample.ts';
+import { put, putDated, remove } from '#backend/files/sample.ts';
 import { FINDS, findsWith, type Robots, robotsMade, STATUS } from './sample-robots.ts';
 import { stepCalled } from './step-called.ts';
 
@@ -144,6 +144,32 @@ test('and so does another shape that such a stage uses', async () => {
   await robots.make('song steps', 'Left, right');
   await robots.make('robot shape', 'Bigger hands');
   expect(await robots.steps('song')).toBe('steps: changed');
+});
+
+test.each([
+  ['its own', 'bare smooth', 'bare/smooth', 'Smaller', 'bare', 'sketch: done, shape: done, smooth: in review'],
+  ['one that it is built on', 'robot shape', 'robot/sketch', 'Round', 'robot', 'sketch: changed, shape: waiting'],
+  [
+    'one of other work that it uses',
+    'bare smooth',
+    'robot/shape',
+    'Round',
+    'bare',
+    'sketch: done, shape: waiting, smooth: waiting',
+  ],
+])('a review is refused when %s is another file with the same size and date', async (_, step, name, text, of, then) => {
+  const file = `art/${name}.txt`;
+  await robots.send(step, 'Smaller');
+  putDated(robots.root, file, text);
+  await robots.stand();
+  putDated(robots.root, file, text.toUpperCase());
+  await expect(robots.approve(step)).rejects.toThrow(
+    `Nothing was saved because file contents changed: ${file}. Look at the current files first`,
+  );
+  const now = await robots.asking.show({ name: robots.at(of).name });
+  expect(now.workflow?.steps.map(({ id, workflowProgress }) => `${id}: ${String(workflowProgress)}`).join(', ')).toBe(
+    then,
+  );
 });
 
 test('nobody who changes something waits for what uses it, and nobody decides by what that said before', async () => {

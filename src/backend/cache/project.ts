@@ -8,7 +8,7 @@ import { forget, keepWebsites, measuring, type Website } from './measuring.ts';
 import { isEmpty, isSince, versionOf } from './notes.ts';
 import { type Now, nowOf } from './now.ts';
 import { type Cache, openCache } from './opening.ts';
-import { isOtherInstalled, unreadBytes, unsaid } from './unsaid.ts';
+import { doubt, isOtherInstalled, unreadBytes, unsaid } from './unsaid.ts';
 
 export class Project {
   readonly id: string;
@@ -69,6 +69,9 @@ export class Project {
 
   /** Keeps what websites say, by the links that lead there. */
   learn = (all: ReadonlyMap<string, Website>): void => keepWebsites(this.#cache.db, this.#root, all);
+
+  /** Has these files read again the next time somebody takes them in, whatever their size and date say. */
+  doubt = (places: Iterable<string>): void => doubt(this.#cache.db, places);
 
   /** Forgets what is known about files and links that no record lists any more. */
   tidy = (): void => {
