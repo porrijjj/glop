@@ -1,10 +1,34 @@
 /** Stands in for the `storage-of.ts` of Glopper in tests. What none of them keeps in memory is on the disk. */
 import { Disk } from '#backend/storage/disk/disk.ts';
-import type { Storage } from '#backend/storage/storage.ts';
+import type { Listener, Listening, Storage } from '#backend/storage/storage.ts';
 import { type Kept, keptAt } from './kept.ts';
 import { late, pause } from './late.ts';
 import { Memory } from './memory.ts';
 import { copyFirst, lineFor } from './turns.ts';
+
+/** What somebody hears comes late too, one after the other. So the last of many changes is heard long after it was made. */
+function listenLate(its: Memory, listener: Listener): Listening {
+  let told = Promise.resolve();
+  const { isUpToDate, isElsewhere, close } = its.listen({
+    ...listener,
+    onNews: (place, isMoved) => {
+      const before = told;
+      told = (async () => {
+        await before;
+        await pause();
+        if (isUpToDate()) listener.onNews(place, isMoved);
+      })();
+    },
+  });
+  return {
+    isUpToDate: late(async () => {
+      await told;
+      return isUpToDate();
+    }),
+    isElsewhere: late(isElsewhere),
+    close,
+  };
+}
 
 function lateStorage(kept: Kept): Storage {
   const its = new Memory(kept);
@@ -35,10 +59,7 @@ function lateStorage(kept: Kept): Storage {
     isChanging: late(its.isChanging),
     copyFirst: late((source) => copyFirst(kept, source)),
     line: () => lineFor(kept),
-    listen: late((listener) => {
-      const { isUpToDate, isElsewhere, close } = its.listen(listener);
-      return { isUpToDate: late(isUpToDate), isElsewhere: late(isElsewhere), close };
-    }),
+    listen: late((listener) => listenLate(its, listener)),
   };
 }
 

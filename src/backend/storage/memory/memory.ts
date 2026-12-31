@@ -130,7 +130,7 @@ export class Memory {
     const { listeners } = this.#kept;
     listeners.add(listener);
     return {
-      isUpToDate: () => listeners.has(listener), // it is told before anything else goes on
+      isUpToDate: () => listeners.has(listener),
       isElsewhere: () => isElsewhere(this.#kept),
       close: () => {
         listeners.delete(listener);

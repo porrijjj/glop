@@ -1,4 +1,4 @@
-import { expect, onTestFinished, test } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import { Database } from '#backend/cache/database.ts';
 import { Project } from '#backend/cache/project.ts';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
@@ -76,4 +76,48 @@ test('how far a first look is only grows, also while it reads large files, and i
   expect(told).toEqual(told.toSorted((a, b) => a - b));
   expect(told.at(-1)).toBeLessThan(1);
   expect(told.length).toBeGreaterThan(40); // one for nearly each MB
+});
+
+/** One that nothing was taken in of yet, and who looks at it. */
+function unread() {
+  const { root: folder } = new RandomProject(1);
+  const project = new Project('bakery', folder, INSTALLED);
+  onTestFinished(() => {
+    vi.restoreAllMocks();
+    project.close();
+    remove(folder);
+  });
+  return { folder, project, looking: new Looking(project, { isThorough: false, isAlone: true }) };
+}
+
+test('a look at everything has all of what another Glopper changes while it goes on', async () => {
+  const { folder, project, looking } = unread();
+  const { changes } = project.storage;
+  const saved = async () => {
+    await changeAlone(folder, (all) => all.record(taskNamed('Rye'), { what: 'created', to: 'to-do' }));
+    return changes();
+  };
+  vi.spyOn(project.storage, 'changes').mockImplementationOnce(changes).mockImplementationOnce(saved);
+  await looking.all();
+  expect(project.ask(({ db }) => db.all<[string]>('select name from items').flat())).toContain('Rye');
+});
+
+test('a look at everything begins only once somebody hears what changes from then on', async () => {
+  const { project, looking } = unread();
+  const { listen, changes } = project.storage;
+  const order: string[] = [];
+  vi.spyOn(project.storage, 'listen').mockImplementation(async (listener) => {
+    await turns(9);
+    const listening = await listen(listener);
+    order.push('hears');
+    return listening;
+  });
+  vi.spyOn(project.storage, 'changes').mockImplementation(() => {
+    order.push('looks');
+    return changes();
+  });
+  const hearing = looking.hear();
+  await looking.all();
+  hearing.close();
+  expect(order[0]).toBe('hears');
 });

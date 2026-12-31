@@ -4,9 +4,13 @@
  */
 import { createHash } from 'node:crypto';
 
-/** How many milliseconds each takes. Without it each only lets others go first, and how often is mixed. */
+/**
+ * How many milliseconds each takes, up to half of that more or less. Without it each only lets others go first. How long and
+ * how often is mixed.
+ */
 const LATE = Number(process.env['GLOPPER_LATE'] ?? 0);
 const MOST = 6;
+const BYTE = 256;
 /** Another one mixes them in another way. */
 const { GLOPPER_SEED = '1' } = process.env;
 /** Tests can put another clock in place of these. */
@@ -19,14 +23,14 @@ export function mixFor(test: string): void {
 }
 
 export async function pause(): Promise<void> {
+  mixed.count += 1;
+  const [number = 0] = createHash('sha256').update(`${GLOPPER_SEED} ${mixed.test} ${mixed.count}`).digest();
   if (LATE > 0) {
     await new Promise((go) => {
-      wait(go, LATE);
+      wait(go, LATE * (0.5 + number / BYTE));
     });
     return;
   }
-  mixed.count += 1;
-  const [number = 0] = createHash('sha256').update(`${GLOPPER_SEED} ${mixed.test} ${mixed.count}`).digest();
   for (let times = number % MOST; times > 0; times -= 1)
     await new Promise((go) => {
       letOthers(go);
