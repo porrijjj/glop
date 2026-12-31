@@ -47,7 +47,7 @@ test('nothing is lost that somebody changes while a look at everything goes on',
     project.close();
     remove(root);
   });
-  const looking = new Looking(project, root, { isThorough: true, isAlone: true });
+  const looking = new Looking(project, { isThorough: true, isAlone: true });
   // A first look takes in everything, and any other one only what differs
   const looks = [{ tell: () => {} }, {}];
   for (const wants of Array.from({ length: Number(GLOPPER_ROUNDS) / 5 }, () => looks).flat()) {
@@ -72,7 +72,7 @@ test('how far a first look is only grows, also while it reads large files, and i
     remove(other);
   });
   const told: number[] = [];
-  await new Looking(project, other, { isThorough: true, isAlone: true }).all({ tell: (share) => told.push(share) });
+  await new Looking(project, { isThorough: true, isAlone: true }).all({ tell: (share) => told.push(share) });
   expect(told).toEqual(told.toSorted((a, b) => a - b));
   expect(told.at(-1)).toBeLessThan(1);
   expect(told.length).toBeGreaterThan(40); // one for nearly each MB

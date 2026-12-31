@@ -1,7 +1,6 @@
 /** Projects of tests that are open, and that take in things without anybody beside them. */
 import { eventsOf, wholeOf } from '#backend/storage/whole.ts';
-import { Contents } from './contents.ts';
-import { atOnce } from './database.ts';
+import { atOnce, type Steps } from './database.ts';
 import type { How } from './how.ts';
 import { Project } from './project.ts';
 import { INSTALLED } from './sample-extension.ts';
@@ -10,8 +9,15 @@ import { type Looks, takeWhole } from './take-whole.ts';
 /** Nobody else wants anything of the cache. */
 export const ALONE: How = {
   ask: (work) => Promise.resolve(work()),
-  change: (steps) => Promise.resolve(atOnce(steps(new Contents()))),
+  change: (steps) => Promise.resolve(atOnce(steps())),
 };
+
+/** Does all of something that waits for answers in between. */
+export async function waited<Of>(steps: Steps<Of>): Promise<Of> {
+  let step = steps.next();
+  for (; step.done !== true; step = steps.next()) await step.value;
+  return step.value;
+}
 
 export const opened = (root: string): Project => new Project('bakery', root, INSTALLED);
 

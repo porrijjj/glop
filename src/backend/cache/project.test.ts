@@ -1,6 +1,5 @@
-import fs, { readFileSync, truncateSync, writeFileSync } from 'node:fs';
-import { syncBuiltinESMExports } from 'node:module';
-import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
+import { readFileSync, truncateSync, writeFileSync } from 'node:fs';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import * as formats from '#backend/files/formats.ts';
 import { textOf } from '#backend/files/places.ts';
 import { fill, put, remove, taskNamed } from '#backend/files/sample.ts';
@@ -31,28 +30,12 @@ test('a record with a name in any script is there', async () => {
   expect(open.ask(namesIn)).toContain('東京');
 });
 
-/** Refuses to open these files, as Windows does while another program writes them. Gives back how to stop. */
-function keepClosed(end: string): () => void {
-  const { openSync } = fs;
-  const opens = vi.spyOn(fs, 'openSync').mockImplementation((file, ...how) => {
-    if (String(file).endsWith(end)) throw Object.assign(new Error('busy'), { code: 'EBUSY' });
-    return openSync(file, ...how);
-  });
-  syncBuiltinESMExports(); // for everything that imported it by name
-  const stop = () => {
-    opens.mockRestore();
-    syncBuiltinESMExports();
-  };
-  onTestFinished(stop);
-  return stop;
-}
-
 test('a file that another program keeps closed is a problem of its asset, until it is open again', async () => {
-  const stop = keepClosed('base.txt');
+  const read = vi.spyOn(open.storage, 'read').mockResolvedValue({ code: 'EBUSY' });
   put(root, 'art/lantern-0/base.txt', 'other');
   await look(open);
   expect(open.ask(problems)).toContain('Could not open art/lantern-0/base.txt (EBUSY)');
-  stop();
+  read.mockRestore();
   await look(open);
   expect(open.ask(problems)).not.toContain('Could not open');
 });

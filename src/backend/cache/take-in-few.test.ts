@@ -1,12 +1,10 @@
 import { afterAll, expect, test } from 'vitest';
-import { lookAtOnce } from '#backend/storage/disk/at-once.ts';
 import { remove } from '#backend/files/sample.ts';
-import { atOnce, Database } from './database.ts';
-import { differing } from './differing.ts';
+import { Database } from './database.ts';
 import { noticed } from './sample-noticed.ts';
 import { everything, madeAnew, RandomProject } from './sample.ts';
 import { INSTALLED } from './sample-extension.ts';
-import { takeInSome } from './sample-take-some.ts';
+import { lookedAt, takeInSome } from './sample-take-some.ts';
 import { takeIn } from './sample-take.ts';
 
 /** The same as in the test of `takeIn`. */
@@ -27,11 +25,7 @@ test('taking in only what the system names, or what a look finds, gives the same
       project.change();
     });
     await takeInSome(told, project.root, names);
-    await takeInSome(
-      looked,
-      project.root,
-      atOnce(differing(looked, project.root, INSTALLED(), lookAtOnce(project.root))),
-    );
+    await takeInSome(looked, project.root, await lookedAt(looked, project.root));
     const fresh = await madeAnew(project.root);
     expect(everything(told)).toEqual(fresh);
     expect(everything(looked)).toEqual(fresh);

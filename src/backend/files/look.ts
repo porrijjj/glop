@@ -15,6 +15,10 @@ export interface Mark {
   readonly changed: number;
 }
 
+/** Whether that is the same file. None is one that isn't there. */
+export const isSame = (a: Mark | undefined, b: Mark | undefined): boolean =>
+  a?.size === b?.size && a?.changed === b?.changed;
+
 /**
  * The same for every event. Most files are events and none of them ever changes, so asking each for its size and date would
  * more than double the time a look takes. Whoever keeps one has to have read it without a problem first, since Git could have

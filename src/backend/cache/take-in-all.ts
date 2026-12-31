@@ -2,7 +2,7 @@
 import { type Look, type Mark, outline } from '#backend/files/look.ts';
 import type { Steps } from './database.ts';
 import { told } from './made/unreadable.ts';
-import { forgetUnlisted } from './media.ts';
+import { forgetUnlisted, needListed } from './media.ts';
 import { isEmpty, note, setNote, versionOf } from './notes.ts';
 import { type Source, sourcesIn } from './records.ts';
 import type { Around } from './how.ts';
@@ -12,6 +12,7 @@ import { Texts } from './texts.ts';
 /** `known` are the files there were, and `files` those there are now. Gives the version with them. */
 export function* takingAll(around: Around, known: ReadonlyMap<string, Mark>, files: Look): Steps<string> {
   const { db, installed, fetched } = around;
+  needListed(db, around.contents); // before any text, since a first look forgets those that it used
   const texts = new Texts(db, known, files, fetched);
   texts.refuseOther();
   const before = sourcesIn(db);

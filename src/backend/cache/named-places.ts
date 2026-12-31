@@ -1,10 +1,9 @@
 /** What the cache knows about the places that somebody named, and what a storage has to say about them. */
-import type { Mark } from '#backend/files/look.ts';
+import { isSame, type Mark } from '#backend/files/look.ts';
 import { type Differences, knownAt, type Names } from '#backend/files/names.ts';
 import * as places from '#backend/files/places.ts';
 import type { NotRead, Now } from '#backend/storage/storage.ts';
 import type { Database } from './database.ts';
-import { isSame } from './media.ts';
 import { inside } from './some.ts';
 import { marksIn } from './texts.ts';
 

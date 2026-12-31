@@ -4,13 +4,14 @@
  */
 import { isDeepStrictEqual } from 'node:util';
 import { Folders, placeOfExtension } from '#backend/files/folders.ts';
-import type { Mark } from '#backend/files/look.ts';
+import { isSame, type Mark } from '#backend/files/look.ts';
 import type { Found } from '#backend/rules/disk.ts';
 import { isAddress } from '#backend/rules/files.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
-import { Contents } from './contents.ts';
-import { type Database, type Steps, unpacked } from './database.ts';
-import type { Installed } from './from.ts';
+import { withBrought } from '#backend/storage/brought.ts';
+import type { Contents } from './contents.ts';
+import { answered, type Database, type Steps, unpacked } from './database.ts';
+import type { Taking } from './how.ts';
 
 /** A file as it was last seen. It has no mark when it isn't there, and nothing found while nobody asked what is in it. */
 interface Seen {
@@ -23,28 +24,53 @@ const UNKNOWN: Mark = { size: -1, changed: 0 };
 
 /** Nobody looks at what is behind a link. */
 const ELSEWHERE: Seen = { mark: undefined };
+/** Nobody asked for it yet. */
+const UNASKED: Seen = { mark: undefined };
 
 const notOpen = (place: string, code: string) =>
   new Invalid([`Could not open ${place} (${code}). Close it in other programs and try again`]);
 
-export const isSame = (a: Mark | undefined, b: Mark | undefined): boolean =>
-  a?.size === b?.size && a?.changed === b?.changed;
-
 /** A file with the size and date it had, which are none when it wasn't there. */
 export type Row = [place: string, size: number | null, changed: number | null];
 
-/** Whether it is another file now. */
-export function isAnother(folders: Folders, [place, size, changed]: Row): boolean {
-  const before = size === null || changed === null ? undefined : { size, changed };
+const markIn = ([, size, changed]: Row): Mark | undefined =>
+  size === null || changed === null ? undefined : { size, changed };
+
+/** The places of those that are other files now. */
+export function* othersIn({ storage, installed }: Taking, rows: readonly Row[]): Steps<string[]> {
+  const files = withBrought(storage, installed.extensions);
+  const marks = yield* answered(files.listed(rows.map(([place]) => place)));
+  const isOther = (row: Row) => {
+    const now = marks.get(row[0]);
+    return !isSame(markIn(row), now && 'code' in now ? UNKNOWN : now);
+  };
+  return rows.filter(isOther).map(([place]) => place);
+}
+
+/** The same for one that somebody has to know of at once. */
+export function isAnother(folders: Folders, row: Row): boolean {
+  const [place, before] = [row[0], markIn(row)];
   const now = folders.mark(place, (one) => isSame(before, one));
   return !isSame(before, typeof now === 'string' ? UNKNOWN : now);
 }
 
 /** Whether a file that an extension brings, and a record lists, is another one than when it was last seen. */
-export function isAnyBroughtChanged(db: Database, root: string, { extensions }: Installed): boolean {
-  const folders = new Folders(root, extensions);
+export function isAnyBroughtChanged({ db, root, installed }: Taking): boolean {
+  const folders = new Folders(root, installed.extensions);
   const rows = db.all<Row>("select place, size, changed from media where place like ? || '%'", placeOfExtension(''));
   return rows.some((row) => isAnother(folders, row));
+}
+
+/** Nothing is taken in before somebody asked for all files that these records listed the last time, or for all there are. */
+export function needListed(db: Database, contents: Contents, ids?: readonly string[]): void {
+  const those = ids ? 'where place in (select place from listed where record in (select value from json_each(?)))' : '';
+  const rows = db.all<[...Row, isRead: number]>(
+    `select place, size, changed, found is not null from media ${those}`,
+    ...(ids ? [JSON.stringify(ids)] : []),
+  );
+  for (const [place, size, changed, isRead] of rows)
+    contents.need(place, { mark: markIn([place, size, changed]), isRead: isRead === 1 });
+  contents.refuseMissing();
 }
 
 /** Forgets what an earlier cache knew about files that no record lists any more. */
@@ -52,7 +78,6 @@ export const forgetUnlisted = (db: Database): void =>
   db.run('delete from media where place not in (select place from listed)');
 
 export class Media {
-  readonly #folders: Folders;
   readonly contents: Contents;
   readonly #db: Database;
   readonly #known = new Map<string, Seen | undefined>();
@@ -61,8 +86,7 @@ export class Media {
   readonly #closed = new Map<string, string>();
   #asked = new Set<string>();
 
-  constructor(root: string, { extensions }: Installed, db: Database, contents = new Contents()) {
-    this.#folders = new Folders(root, extensions);
+  constructor(db: Database, contents: Contents) {
     this.contents = contents;
     this.#db = db;
   }
@@ -76,27 +100,29 @@ export class Media {
     );
     const [size = null, changed = null, found = null] = row ?? [];
     const seen = row && {
-      mark: size === null || changed === null ? undefined : { size, changed },
+      mark: markIn([place, size, changed]),
       ...(found !== null && { found: unpacked<Found>(found) }),
     };
     this.#known.set(place, seen);
     return seen;
   }
 
-  #seen(place: string): Seen {
+  /** `isRead` is whether somebody wants to know what is in it. */
+  #seen(place: string, isRead = false): Seen {
     if (isAddress(place)) return ELSEWHERE;
     const known = this.#now.get(place);
     if (known) return known;
     const before = this.#before(place);
-    const now = this.#folders.mark(place, (one) => isSame(before?.mark, one));
-    if (typeof now === 'string') this.#closed.set(place, now);
-    const mark = typeof now === 'string' ? UNKNOWN : now;
+    const now = this.contents.mark(place, { mark: before?.mark, isRead: before?.found !== undefined }, isRead);
+    if (now === undefined) return UNASKED;
+    if (now && 'code' in now) this.#closed.set(place, now.code);
+    const mark = now && 'code' in now ? UNKNOWN : (now ?? undefined);
     const seen = before && isSame(before.mark, mark) ? before : { mark };
     this.#now.set(place, seen);
     return seen;
   }
 
-  /** Whether it is another file than the last time, or gone, or there again. */
+  /** Whether it is another file than the last time, or gone, or there again. It can be while nobody asked. */
   isChanged = (place: string): boolean => !isAddress(place) && this.#seen(place) !== this.#before(place);
 
   /** Its size and date, or nothing when it isn't there. */
@@ -106,27 +132,23 @@ export class Media {
   }
 
   /**
-   * What is in it, or nothing while a large one has to be read first, which `contents` says. Refuses one that nobody can open
-   * right now, such as while another program writes it.
+   * What is in it, or nothing while somebody has to read it first, which `contents` says. Refuses one that nobody can open right
+   * now, such as while another program writes it.
    */
   look(place: string): Found | undefined {
-    const { mark, found } = this.#seen(place);
+    const { mark, found } = this.#seen(place, true);
     this.#asked.add(place);
-    const file = this.#folders.file(place);
-    if (!mark || found || file === undefined) return found;
+    if (!mark || found) return found;
     const why = this.#closed.get(place);
     if (why !== undefined) throw notOpen(place, why); // it could lie anywhere
-    try {
-      const read = this.contents.of(file, mark);
-      if (!read) return undefined;
-      if ('error' in read) throw read.error;
-      this.#now.set(place, read); // with the size and date it had then, so another one since is read the next time
-      return read.found;
-    } catch (error) {
-      if (!(error instanceof Error && 'code' in error)) throw error;
+    const read = this.contents.found(place, mark);
+    if (!read) return undefined;
+    if ('code' in read) {
       this.#now.set(place, { mark: UNKNOWN });
-      throw notOpen(place, String(error.code));
+      throw notOpen(place, read.code);
     }
+    this.#now.set(place, { mark, found: read }); // with the size and date from before that, so another one since is read the next time
+    return read;
   }
 
   /** What is known of a file that belongs to another record. It is no reason to take in anything when that changes. */

@@ -45,6 +45,18 @@ export interface Storage extends Asks {
   readonly now: (names: Names) => Promise<Now | undefined>;
   /** What is in each of these files. */
   readonly texts: (places: readonly string[]) => Promise<ReadonlyMap<string, string | NotRead>>;
+  /**
+   * The marks of files that records list, which can be any in the project. What is gone, isn't a file or lies outside of the
+   * project has none.
+   */
+  readonly listed: (places: readonly string[]) => Promise<ReadonlyMap<string, Mark | NotRead>>;
+  /**
+   * Reads one that `listed` has a mark of, however large it is. The first piece has at least 8000 bytes, or all there are, and
+   * each is only there until `onPiece` is done with it. Says why when nobody can read all of it.
+   */
+  readonly read: (place: string, onPiece: (piece: Buffer) => void) => Promise<NotRead | undefined>;
+  /** The marks of all files in these folders that aren't ones of Glopper. One that nobody can ask for right now is left out. */
+  readonly within: (folders: readonly string[]) => Promise<ReadonlyMap<string, Mark>>;
   /** What `list` would leave out of what came at these places. */
   readonly left: (names: Names) => Promise<readonly string[]>;
   /** A place in line for whoever wants to change the project. */

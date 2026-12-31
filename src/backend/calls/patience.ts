@@ -1,5 +1,4 @@
 /** Waits for other programs and for large files without keeping everybody else waiting. */
-import { Contents } from '#backend/cache/contents.ts';
 import type { Steps } from '#backend/cache/database.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { Fingerprints } from '#backend/files/fingerprints.ts';
@@ -89,11 +88,13 @@ export function shared<Of>() {
 /** For how long it works before it lets everything else have a turn. */
 const SLICE = 20;
 
-/** Goes on with something for a moment. */
-function oneTurn<Of>(steps: Steps<Of>): IteratorResult<void, Of> {
+type Step<Of> = IteratorResult<Promise<void> | void, Of>;
+
+/** Goes on with something for a moment, or until it has to wait. */
+function oneTurn<Of>(steps: Steps<Of>): Step<Of> {
   const end = performance.now() + SLICE;
   let step = steps.next();
-  while (step.done !== true && performance.now() < end) step = steps.next();
+  while (step.done !== true && !step.value && performance.now() < end) step = steps.next();
   return step;
 }
 
@@ -104,10 +105,16 @@ interface Turns {
 
 /** Goes on with something until it is done, while everything else goes on too. */
 export async function inTurns<Of>(steps: Steps<Of>, { inLine }: Turns = {}): Promise<Of> {
+  let next = () => oneTurn(steps);
   while (true) {
-    const step = await (inLine ? inLine(() => oneTurn(steps)) : oneTurn(steps));
+    const step: Step<Of> = await (inLine ? inLine(next) : next());
     if (step.done === true) return step.value;
-    await turn();
+    next = () => oneTurn(steps);
+    try {
+      await (step.value ?? turn());
+    } catch (error) {
+      next = () => steps.throw(error); // so that nothing stays half done
+    }
   }
 }
 
@@ -159,19 +166,6 @@ export async function onceRead<Of>(save: (fingerprints: Fingerprints) => Promise
       await fingerprints.read();
     }
   throw stillWritten();
-}
-
-/** Looks at a project, and first reads the large files that records list. Until then everybody gets answers from what was known. */
-export async function besideLarge<Of>(look: (contents: Contents) => Of | Promise<Of>): Promise<Of> {
-  const contents = new Contents({ isAside: true });
-  while (true) {
-    try {
-      return await look(contents);
-    } catch (error) {
-      if (!contents.isUnread) throw error;
-    }
-    await inTurns(contents.read());
-  }
 }
 
 /** Looks at the files of a project once Git is done with them. */

@@ -16,7 +16,7 @@ const markOf = ({ project, statuses, properties, users, lost }: Shared): string 
 
 export const hashOfInstalled = (installed: Installed): string => hashOf(JSON.stringify(installed));
 
-export const mediaIn = ({ db, root, installed, contents }: Around): Media => new Media(root, installed, db, contents);
+export const mediaIn = ({ db, contents }: Around): Media => new Media(db, contents);
 
 /** What the records that somebody takes in are made from. */
 interface Of extends Its {
@@ -40,7 +40,7 @@ export function* saved(
   { texts, media }: { readonly texts: Texts; readonly media: Media },
   isOther: boolean,
 ): Steps<string> {
-  media.contents.refuseUnread();
+  media.contents.refuseMissing();
   const changed = yield* records.finish();
   yield* texts.save();
   const isNews = (yield* media.save(records.dropped)) || texts.isNews();

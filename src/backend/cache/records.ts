@@ -10,6 +10,9 @@ import { told } from './made/unreadable.ts';
 import { dueUsing, isDue, Uses } from './uses.ts';
 import { workItems } from './work.ts';
 
+/** So many records wait together for the files that they list. */
+const MANY = 200;
+
 export interface Source {
   /** The folder of the record. A help has none. */
   readonly place: string;
@@ -70,12 +73,12 @@ export class Records {
   }
 
   /** Makes a record again if a file of it is another one, or anything all records share. */
-  *#record(found: Found, shared: string): Steps<void> {
+  #record(found: Found, shared: string): boolean {
     const { texts } = this.#from;
     const { id, files } = found;
     const from = [...files, String(found.folder), ...(found.shut ?? [])];
     const mark = hashOf([shared, texts.markOf(from), texts.shutIn(found.place)].join('\n'));
-    yield* this.#made(
+    return this.#made(
       { id, place: found.place, isNews: files.some((place) => texts.changed.has(place)) || isDue(this.#db, id) },
       mark,
       () => workItems(found, this.#from),
@@ -85,35 +88,56 @@ export class Records {
 
   /**
    * `mark` says what it is made from besides the files it lists, and `known` the same once it is made. With `isNews`, it is made
-   * again whatever that says, so nobody ever takes in a file without the record that it belongs to.
+   * again whatever that says, so nobody ever takes in a file without the record that it belongs to. Says no when somebody has to
+   * ask for a file first.
    */
-  *#made(
+  #made(
     { id, place = '', isNews = false }: { id: string; place?: string; isNews?: boolean },
     mark: string,
     itemsOf: () => Item[],
     known = () => mark,
-  ): Steps<void> {
+  ): boolean {
     const { media } = this.#from;
-    const { contents } = media;
     const before = this.#before.get(id);
-    if (before?.mark === mark && !isNews && !before.listed.some(media.isChanged)) return;
-    if (!contents.isAside) contents.rested();
-    let items = itemsOf();
-    if (contents.isUnread && contents.isAside) return; // all of it is thrown away, but the others say what else to read
-    while (contents.isUnread) {
-      yield* contents.read();
-      items = itemsOf();
-    }
+    if (before?.mark === mark && !isNews && !before.listed.some(media.isChanged)) return true;
+    const items = media.contents.sure(itemsOf);
+    const listed = media.asked();
+    if (!items) return false;
     const made = hashOf(JSON.stringify(items));
     if (made !== before?.made) {
       for (const item of items) this.#keep.put(item);
       this.#keep.only(id, new Set(items.map((item) => item.id)));
     }
-    const now = { place, mark: known(), made, listed: media.asked() };
+    const now = { place, mark: known(), made, listed };
     this.#db.run('insert or replace into sources values (?, ?, ?, ?)', id, place, now.mark, made);
     this.#list(id, before?.listed ?? [], now.listed);
     this.#before.set(id, now);
     this.#uses.keep(id, items.find((item) => item.id === id)?.uses);
+    return true;
+  }
+
+  /**
+   * Makes each of these. A first look waits for the files of some of them at a time. Everybody else goes on without, since all of
+   * it is thrown away then, but the others say what else to ask for.
+   */
+  *#each<One>(all: Iterable<One>, make: (one: One) => boolean): Steps<void> {
+    const { contents } = this.#from.media;
+    let waiting: One[] = [];
+    const again = function* again() {
+      yield contents.fetch();
+      const left: One[] = [];
+      for (const one of waiting) {
+        if (!make(one)) left.push(one);
+        yield;
+      }
+      waiting = left;
+    };
+    for (const one of all) {
+      if (!make(one) && contents.done) waiting.push(one);
+      if (waiting.length >= MANY) yield* again();
+      yield;
+    }
+    while (waiting.length > 0) yield* again();
   }
 
   /** Remembers which files a record lists now. */
@@ -142,9 +166,9 @@ export class Records {
     const { setup } = this.#from;
     const help = helpIn(setup);
     yield* this.#records(found.records.values(), shared);
-    for (const one of help)
-      yield* this.#made(one, hashOf(shared), () => [helpItem(one, setup.collections, this.#from)]);
-    for (const one of setup.guides) yield* this.#made(one, hashOf(shared), () => [guideItem(one, this.#from)]);
+    const hash = hashOf(shared);
+    yield* this.#each(help, (one) => this.#made(one, hash, () => [helpItem(one, setup.collections, this.#from)]));
+    yield* this.#each(setup.guides, (one) => this.#made(one, hash, () => [guideItem(one, this.#from)]));
     this.#forget(new Set([...help, ...setup.guides].map(({ id }) => id)));
     yield* this.#dueUsing(shared);
     return [...told(found.problems), ...this.#nested(found.records)];
@@ -170,11 +194,12 @@ export class Records {
   }
 
   *#records(all: Iterable<Found>, shared: string): Steps<void> {
-    for (const found of all) {
-      yield* this.#record(found, shared);
-      this.#from.media.contents.done?.did('record');
-      yield;
-    }
+    const { done } = this.#from.media.contents;
+    yield* this.#each(all, (found) => {
+      const isMade = this.#record(found, shared);
+      if (isMade) done?.did('record');
+      return isMade;
+    });
   }
 
   #forget(others: ReadonlySet<string>): void {

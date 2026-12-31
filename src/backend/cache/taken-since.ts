@@ -1,6 +1,6 @@
 /** What is another one than before, for somebody who saw all files while others can take in something newer. */
 import { idIn } from '#backend/files/ids.ts';
-import type { Mark, Whole } from '#backend/files/look.ts';
+import { isSame, type Mark, type Whole } from '#backend/files/look.ts';
 import { knownAt, type Names } from '#backend/files/names.ts';
 import * as places from '#backend/files/places.ts';
 import { whyNoFile } from '#backend/files/shut.ts';
@@ -8,7 +8,6 @@ import { realIn } from './correcting.ts';
 import { type Database, folded } from './database.ts';
 import type { Fetched } from './fetched.ts';
 import type { Taking } from './how.ts';
-import { isSame } from './media.ts';
 
 type Marks = ReadonlyMap<string, Mark>;
 /** Where something is another one than what is known, and nothing for each file that is gone. */

@@ -2,6 +2,7 @@
 import type { Storage } from '#backend/storage/storage.ts';
 import { openAll } from './calm.ts';
 import { isGitAtWork } from './git.ts';
+import { listedAt, readAt, withinAt } from './listed.ts';
 import { Messages } from './messages.ts';
 import { contentsAt, marksAt, namesIn, textsAt } from './reading.ts';
 import { leftAt, nowAt } from './some.ts';
@@ -23,6 +24,10 @@ export class Disk implements Storage {
   contents: Storage['contents'] = (places) => contentsAt(this.#root, places);
   texts: Storage['texts'] = (places) => textsAt(this.#root, places);
   spots: Storage['spots'] = (folders) => spotsAt(this.#root, folders);
+
+  listed: Storage['listed'] = (places) => listedAt(this.#root, places);
+  read: Storage['read'] = (place, onPiece) => readAt(this.#root, place, onPiece);
+  within: Storage['within'] = (folders) => withinAt(this.#root, folders);
 
   now: Storage['now'] = (names) => nowAt(this.#root, names);
   left: Storage['left'] = (names) => leftAt(this.#root, names);
