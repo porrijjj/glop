@@ -31,6 +31,8 @@ export interface Saving {
   readonly beside?: (() => Promise<unknown>) | undefined;
   /** Takes in what others changed since the last look, before it tries again. */
   readonly again: (isLocked: boolean) => Promise<unknown>;
+  /** Hears the version with files in it that turned out to be others, also when nothing is saved after that. */
+  readonly onOthers?: ((version: string) => void) | undefined;
 }
 
 /**
@@ -96,7 +98,7 @@ export class Looks {
    * its turn comes. It also tries again when a file that it is about is another one than
    * anybody heard of. Once this gives something, that is saved, so only `follow` may be tried again from then on.
    */
-  async save<Of>(open: Open, work: Work<Of>, { again, ...how }: Saving): Promise<Saved<Of>> {
+  async save<Of>(open: Open, work: Work<Of>, { again, onOthers, ...how }: Saving): Promise<Saved<Of>> {
     let outdated = 0;
     for (let tries = 1; ;) {
       const isLast = tries === TRIES;
@@ -110,7 +112,8 @@ export class Looks {
         if (outdated === OUTDATED) throw stillWritten();
         const { names, refusal } = saved;
         if (refusal) await patiently(() => open.project.doubt(names.keys()));
-        if ((await this.lookers.some(open, names)) === undefined) await this.all(open);
+        const version = (await this.lookers.some(open, names)) ?? (await this.all(open));
+        onOthers?.(version);
         if (refusal) throw refusal;
         continue;
       }

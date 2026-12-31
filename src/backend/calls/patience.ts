@@ -145,8 +145,8 @@ export async function lineUp<Of>(folder: string, work: (line: Line) => Promise<O
   }
 }
 
-/** A file with more bytes isn't read in a moment. */
-const LARGE = 1_000_000;
+/** Files that have more bytes together aren't read in a moment. */
+const MUCH = 1_000_000;
 /** Which files a change needs can depend on what is in others. */
 const TRIES = 5;
 
@@ -154,9 +154,9 @@ const TRIES = 5;
 export const stillWritten = (): NotSaved =>
   new NotSaved('Nothing was saved because a file is still being written. Wait for it to finish and try again');
 
-/** Reads and copies the large files of a change before anybody has to wait for it. `save` saves nothing as long as it throws `Unread`. */
+/** When a change has much to read or copy, does that before anybody has to wait for it. `save` saves nothing as long as it throws `Unread`. */
 export async function onceRead<Of>(save: (fingerprints: Fingerprints) => Promise<Of>): Promise<Of> {
-  const fingerprints = new Fingerprints(LARGE);
+  const fingerprints = new Fingerprints(MUCH);
   try {
     for (let tries = 0; tries < TRIES; tries += 1)
       try {

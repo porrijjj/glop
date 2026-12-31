@@ -23,18 +23,20 @@ export interface Reads {
 
 export interface Print {
   readonly sha256: string;
-  /** Whether that is only of what Git LFS puts in place of a file that it hasn't downloaded. */
-  readonly isPointer: boolean;
+  /** The fingerprint of the file itself, while there is only what Git LFS puts in its place until it has downloaded it. */
+  readonly pointsTo?: string | undefined;
 }
 
 export async function printOf({ read }: Pick<Reads, 'read'>, file: string): Promise<Print | NotRead> {
   const hash = createHash('sha256');
-  let isPointer: boolean | undefined;
+  let pointsTo: string | undefined;
+  let isFirst = true;
   const why = await read(file, (piece) => {
-    isPointer ??= pointerIn(piece) !== undefined;
+    if (isFirst) pointsTo = pointerIn(piece)?.sha256;
+    isFirst = false;
     hash.update(piece);
   });
-  return why ?? { sha256: hash.digest('hex'), isPointer: isPointer === true };
+  return why ?? { sha256: hash.digest('hex'), pointsTo };
 }
 
 /**
@@ -44,7 +46,7 @@ export async function printOf({ read }: Pick<Reads, 'read'>, file: string): Prom
 export function sha256Of(root: string, file: string, print: Print | NotRead): string {
   const place = isAbsolute(file) ? placeOf(root, file) : file;
   if ('code' in print) throw refusedAt(place, print);
-  if (print.isPointer) throw new NotSaved(notDownloaded(place));
+  if (print.pointsTo !== undefined) throw new NotSaved(notDownloaded(place));
   return print.sha256;
 }
 

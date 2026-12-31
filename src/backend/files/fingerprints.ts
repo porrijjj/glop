@@ -1,6 +1,6 @@
 /**
- * What is in the files of a change. Nobody else can change the project meanwhile, so large ones are read before that, and
- * copied if the change does so.
+ * What is in the files of a change. Nobody else can change the project meanwhile, so when there is much to read, that is done
+ * before, and what the change copies is copied then too.
  */
 import { isAbsolute } from 'node:path';
 import { fewAtATime } from './few.ts';
@@ -17,24 +17,28 @@ interface Read {
   readonly print: Print | NotRead;
 }
 
-/** While a large file isn't read yet. */
-const UNREAD: Print = { sha256: '', isPointer: false };
+/** While a file isn't read yet that `read` reads. */
+const UNREAD: Print = { sha256: '' };
+/** Opening a file takes time too, so one with fewer bytes counts as this many. */
+const LEAST = 10_000;
 
 export class Fingerprints {
   readonly #most: number;
+  /** How many bytes there were to read since `read` was called last. */
+  #bytes = 0;
   readonly #read = new Map<string, Read>();
-  /** Each large file that was copied, by where it is. One can be copied more than once. */
+  /** Each file that was copied before, by where it is. One can be copied more than once. */
   readonly #copied: (readonly [source: string, copy: ReadyCopy])[] = [];
   readonly #missing: (() => Promise<void>)[] = [];
 
-  /** A file with more bytes than `most` is only read by `read`. */
+  /** When there are more bytes to read than `most` in all, only `read` reads them. */
   constructor(most: number) {
     this.#most = most;
   }
 
   /**
    * Of files as they are now, by their place in the project that `its` reads, or by their full path when they lie elsewhere
-   * on this computer. While a large one isn't read yet it is empty, and `isMissing` says that. What isn't there has none.
+   * on this computer. While one has to wait for `read` it is empty, and `isMissing` says that. What isn't there has none.
    */
   async of(its: Reads, files: readonly string[]): Promise<ReadonlyMap<string, Print | NotRead>> {
     const { here = [], there = [] } = Object.groupBy(files, (file) => (isAbsolute(file) ? 'here' : 'there'));
@@ -44,24 +48,31 @@ export class Fingerprints {
 
   async #from(reads: Reads, files: readonly string[]): Promise<ReadonlyMap<string, Print | NotRead>> {
     const prints = new Map<string, Print | NotRead>();
-    await fewAtATime([...(await reads.listed(files))], async ([file, mark]) => {
-      prints.set(file, 'code' in mark ? mark : await this.#now(reads, file, mark));
+    const unread: string[] = [];
+    for (const [file, mark] of await reads.listed(files)) {
+      const known = this.#read.get(file);
+      if ('code' in mark) prints.set(file, mark);
+      else if (known && isSame(known.mark, mark)) prints.set(file, known.print);
+      else {
+        unread.push(file);
+        this.#bytes += Math.max(mark.size, LEAST);
+      }
+    }
+    const isMuch = this.#bytes > this.#most;
+    if (isMuch) this.#missing.push(() => this.#readAll(reads, unread));
+    await fewAtATime(unread, async (file) => {
+      prints.set(file, isMuch ? UNREAD : await printOf(reads, file));
     });
     return prints;
   }
 
-  #now(reads: Reads, file: string, mark: Mark): Promise<Print | NotRead> | Print | NotRead {
-    const known = this.#read.get(file);
-    if (known && isSame(known.mark, mark)) return known.print;
-    if (mark.size <= this.#most) return printOf(reads, file);
-    this.#missing.push(async () => {
-      const seen = (await reads.listed([file])).get(file);
-      if (seen && !('code' in seen)) this.#read.set(file, { mark: seen, print: await printOf(reads, file) });
+  async #readAll(reads: Reads, files: readonly string[]): Promise<void> {
+    await fewAtATime([...(await reads.listed(files))], async ([file, mark]) => {
+      if (!('code' in mark)) this.#read.set(file, { mark, print: await printOf(reads, file) });
     });
-    return UNREAD;
   }
 
-  /** The same copies, with what is ready of each large file. While something isn't ready yet, `isMissing` says that. */
+  /** The same copies, with what is ready of each file that was read before. While something isn't ready yet, `isMissing` says that. */
   ready(its: Pick<Asks, 'copyFirst'>, copies: readonly Copy[]): Copy[] {
     const left = new Set(this.#copied);
     return copies.map((copy) => {
@@ -86,6 +97,7 @@ export class Fingerprints {
 
   /** Reads and copies what is missing, while everything else goes on. */
   async read(): Promise<void> {
+    this.#bytes = 0;
     for (const one of this.#missing.splice(0)) await one();
   }
 
