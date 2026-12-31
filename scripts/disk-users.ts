@@ -22,7 +22,7 @@ const ALWAYS_HERE = [
   'src/ways/{open,page}.ts',
   // What somebody types or chooses is a folder or a file of it, before anybody knows whether that is a project, and Git has
   // the same project in several of them
-  'src/backend/files/{around,git,real-path,why-no-project}.ts',
+  'src/backend/files/{around,git,inside,on-computer,read-on-computer,real-path,why-no-project}.ts',
   'src/ways/command/paths.ts',
   // Tests and tries make up projects on it
   'src/backend/files/{made-up,no-disk-waits}.ts',
@@ -32,11 +32,7 @@ const ALWAYS_HERE = [
  * These still use the disk for a project, or for what somebody set for all of them, and haven't moved to the storage yet. A
  * file only ever leaves this list. Nothing new comes onto it.
  */
-const NOT_MOVED = [
-  'src/backend/files/{at-home,file-at,fingerprints,folders,ids,inside}.ts',
-  'src/backend/files/{pointer,unsent-files}.ts',
-  'src/ways/unsent.ts',
-];
+const NOT_MOVED = ['src/backend/files/{at-home,folders,unsent-files}.ts', 'src/ways/unsent.ts'];
 
 const FROM_DISK = /from '(?:node:fs|node:fs\/promises|#backend\/storage\/disk\/[^']+)'/u;
 

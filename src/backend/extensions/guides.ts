@@ -1,7 +1,7 @@
 /** The guides that agents read: those about Glopper itself, and those that extensions and the project bring. */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { hasFile } from '#backend/files/file-at.ts';
+import { hasFile } from '#backend/files/on-computer.ts';
 import { type Brings, GLOPPERS, type Guide, guidesOf, PROJECT_GUIDES } from '#backend/files/guide.ts';
 import { NotSaved } from '#backend/files/write.ts';
 import { isCalled } from '#backend/rules/names.ts';

@@ -5,7 +5,7 @@ import { basename, join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { projectAround } from './around.ts';
 import { Disk } from '#backend/storage/disk/disk.ts';
-import { fingerprint } from './ids.ts';
+import { fingerprint } from './read-on-computer.ts';
 import { MADE, PROJECT } from './places.ts';
 import { changeAlone } from './sample-change.ts';
 import { addProject, addUser, linkOut, newProject, put, remove } from './sample.ts';
@@ -68,6 +68,12 @@ test('the settings of its repo start no program and lead to no file outside', ()
 test('a checkout that names another repo than the one it is in is only a folder', () => {
   const copy = checkout(outside);
   expect(projectAround(copy)).toBe(copy);
+});
+
+test('a file outside of it, or one of Git or Glopper, counts as not there, however somebody names it', async () => {
+  const named = ['.git/config', `${MADE}/own.txt`, `../${basename(outside)}/secret.txt`, 'out/secret.txt', 'cream.txt'];
+  for (const place of ['.git/config', `${MADE}/own.txt`, 'cream.txt']) put(root, place, 'Cream');
+  expect([...(await new Disk(root).listed(named)).keys()]).toEqual(['cream.txt']);
 });
 
 const noted = (row: object) => JSON.stringify([{ ...row, sha256: fingerprint(join(outside, 'secret.txt')) }]);

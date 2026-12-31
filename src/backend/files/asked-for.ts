@@ -3,8 +3,10 @@
  * know yet. That is fetched then, and the change is worked out again from the start.
  */
 import { Answers } from './answers.ts';
+import type { Fingerprints } from './fingerprints.ts';
 import { newId } from './ids.ts';
 import { Gathering, type Portion, type Whole } from './look.ts';
+import type { Print, Reads } from './prints.ts';
 import type { NotRead } from './shut.ts';
 
 /** What is at the place of a folder, for whoever wants to put something there. */
@@ -19,7 +21,7 @@ export interface Spot {
 }
 
 /** What a change asks whatever keeps the files of its project. */
-export interface Asks {
+export interface Asks extends Reads {
   /**
    * Every file of Glopper with its mark, or only those in these folders, some at a time and in no order. An event only says
    * that it never changes, as `NEVER_CHANGES` explains.
@@ -30,6 +32,11 @@ export interface Asks {
   readonly contents: (places: readonly string[]) => Promise<ReadonlyMap<string, Buffer | NotRead>>;
   /** The names of all that is right in each of these folders. One that isn't there, or is none, has no answer. */
   readonly inside: (folders: readonly string[]) => Promise<ReadonlyMap<string, readonly string[] | NotRead>>;
+  /**
+   * Where in the project each of these files really is, however somebody wrote its place: a link can lead there, and Windows
+   * also finds a name in other letters. What isn't there, isn't a file or lies outside of the project has none.
+   */
+  readonly places: (places: readonly string[]) => Promise<ReadonlyMap<string, string | NotRead>>;
   /**
    * The full path of each of these files on this computer, for what can only open one there, such as a tool. It can be a copy,
    * so nobody writes into it, but they lie to each other as in the project. What isn't there, isn't a file or lies outside of
@@ -46,6 +53,10 @@ export interface Known {
   /** Every file of Glopper in a folder. */
   readonly found: (folder: string) => Whole | undefined;
   readonly spot: (folder: string) => Spot | undefined;
+  /** Where a file of the project really is. */
+  readonly place: (place: string) => string | NotRead | undefined;
+  /** What is in a file, by its place in the project or by its full path when it lies elsewhere on this computer. */
+  readonly print: (file: string) => Print | NotRead | undefined;
   /** The full path of a file on this computer. */
   readonly real: (place: string) => string | NotRead | undefined;
   /** The ID that the change makes as its first, its second and so on. */
@@ -70,16 +81,20 @@ export class AskedFor implements Known {
   readonly #names: Answers<readonly string[] | NotRead>;
   readonly #found: Answers<Whole>;
   readonly #spots: Answers<Spot>;
+  readonly #places: Answers<string | NotRead>;
+  readonly #prints: Answers<Print | NotRead>;
   readonly #real: Answers<string | NotRead>;
   readonly #ids: string[] = [];
   #times = 0;
 
-  constructor(asks: Asks) {
-    const { contents, inside, spots, real } = asks;
+  constructor(asks: Asks, fingerprints: Fingerprints) {
+    const { contents, inside, spots, places, real } = asks;
     this.#contents = new Answers(contents, { code: 'ENOENT' });
     this.#names = new Answers<readonly string[] | NotRead>(inside, []);
     this.#found = new Answers((folders) => foundIn(asks, folders), new Gathering().whole);
     this.#spots = new Answers(spots, { isThere: false, other: undefined, isLink: false, isListed: true });
+    this.#places = new Answers<string | NotRead>(places, { code: 'ENOENT' });
+    this.#prints = new Answers<Print | NotRead>((files) => fingerprints.of(asks, files), { code: 'ENOENT' });
     this.#real = new Answers<string | NotRead>(real, { code: 'ENOENT' });
   }
 
@@ -87,12 +102,14 @@ export class AskedFor implements Known {
   names = (folder: string): readonly string[] | NotRead | undefined => this.#names.of(folder);
   found = (folder: string): Whole | undefined => this.#found.of(folder);
   spot = (folder: string): Spot | undefined => this.#spots.of(folder);
+  place = (place: string): string | NotRead | undefined => this.#places.of(place);
+  print = (file: string): Print | NotRead | undefined => this.#prints.of(file);
   real = (place: string): string | NotRead | undefined => this.#real.of(place);
   /** The same each time the change is worked out, or it would ask for the files of another one every time. */
   id = (count: number): string => (this.#ids[count] ??= newId());
 
   get #all() {
-    return [this.#contents, this.#names, this.#found, this.#spots, this.#real];
+    return [this.#contents, this.#names, this.#found, this.#spots, this.#places, this.#prints, this.#real];
   }
 
   /** Whether something was decided without all that it depends on. */

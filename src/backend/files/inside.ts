@@ -4,7 +4,7 @@ import { join, posix } from 'node:path';
 import { path as listable } from './pieces.ts';
 import { realPathFrom } from './real-path.ts';
 
-const isListable = (place: string) => listable.safeParse(place).success;
+export const isListable = (place: string) => listable.safeParse(place).success;
 const isThere = (file: string) => lstatSync(file, { throwIfNoEntry: false }) !== undefined;
 
 /** Where something in a project really is. What isn't there yet keeps its name. */

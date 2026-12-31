@@ -1,21 +1,29 @@
-import { statSync } from 'node:fs';
-import { isAbsolute, join, relative, resolve } from 'node:path';
-import { isInside } from './inside.ts';
-import { path as listable, reachable } from './pieces.ts';
-import { realPath } from './real-path.ts';
-import { NotSaved } from './write.ts';
+/** Finds the files that somebody names for a change. */
+import { isAbsolute, relative, resolve } from 'node:path';
+import type { Change } from './change.ts';
+import { refuseMissing } from './on-computer.ts';
+import { path as listable } from './pieces.ts';
+import { isGone } from './shut.ts';
+import { NotSaved, refusedAt } from './write.ts';
 
-const isFile = (file: string) => statSync(file, { throwIfNoEntry: false })?.isFile() === true;
+type Its = Pick<Change, 'root' | 'known'>;
 
-/** Whether a project has a file. One behind a link that leads out of the project counts as not there. */
-export const hasFile = (root: string, place: string): boolean => isFile(join(root, place)) && isInside(root, place);
+/**
+ * Whether a project has a file. One behind a link that leads out of the project counts as not there. While nobody knows it
+ * yet it counts as there, so that whatever comes next is asked for at the same time.
+ */
+export function hasFile({ known }: Its, place: string): boolean {
+  const real = known.place(place);
+  if (typeof real !== 'object') return true;
+  if (isGone(real)) return false;
+  throw refusedAt(place, real);
+}
 
-/** Where a file is on this computer. Refuses one that isn't there, and one that nobody can list. */
-export function fileAt(root: string, place: string): string {
+/** Refuses one that isn't there, and one that nobody can list. */
+export function refuseUnlisted(its: Its, place: string): void {
   const why = listable.safeParse(place).error?.issues[0]?.message;
   if (why !== undefined) throw new NotSaved(`${place}: ${why}`);
-  if (!hasFile(root, place)) throw new NotSaved(`File not found: ${place}`);
-  return join(root, place);
+  if (!hasFile(its, place)) throw new NotSaved(`File not found: ${place}`);
 }
 
 /** The place of a file from the folder of the project. None when it lies outside, which only its full path can say. */
@@ -24,12 +32,10 @@ export function placeInside(root: string, file: string): string | undefined {
   return isAbsolute(inside) || inside.startsWith('../') ? undefined : inside;
 }
 
-/** The same for one that is only copied, so it can also lie outside of the project. */
-export function anyFileAt(root: string, file: string): string {
-  const inside = placeInside(root, file);
-  if (inside !== undefined) return fileAt(root, inside);
-  if (!isFile(file)) throw new NotSaved(`File not found: ${file}`);
-  const why = reachable.safeParse(realPath(file).replaceAll('\\', '/')).error?.issues[0]?.message;
-  if (why !== undefined) throw new NotSaved(`${file}: ${why}`);
-  return file;
+/** What a change calls one that is only copied, so it can also lie outside of the project. Refuses it like the others. */
+export function anyFileAt(its: Its, file: string): string {
+  const inside = placeInside(its.root, file);
+  if (inside === undefined) refuseMissing(file);
+  else refuseUnlisted(its, inside);
+  return inside ?? file;
 }

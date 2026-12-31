@@ -1,7 +1,7 @@
 /** Works out a change with all that it depends on. */
 import { AskedFor, type Asks } from './asked-for.ts';
 import { Change } from './change.ts';
-import { type Fingerprints, ofDownloaded } from './fingerprints.ts';
+import { Fingerprints } from './fingerprints.ts';
 
 /** Nothing was saved yet, because the large files of the change have to be read first. */
 export class Unread extends Error {
@@ -37,14 +37,14 @@ export interface WorkedOut<Of> {
 export async function workedOut<Of>(
   { root, asks }: Stored,
   work: (all: Change) => Of,
-  fingerprints?: Fingerprints,
+  fingerprints = new Fingerprints(Infinity),
 ): Promise<WorkedOut<Of>> {
-  const known = new AskedFor(asks);
+  const known = new AskedFor(asks, fingerprints);
   while (true) {
-    const all = new Change(root, known, ofDownloaded(root, fingerprints?.of));
+    const all = new Change(root, known);
     const result = tried(() => work(all));
     if (known.isMissing) await known.fetch();
-    else if (fingerprints?.isMissing === true) throw new Unread();
+    else if (fingerprints.isMissing) throw new Unread();
     else if ('refuses' in result) throw result.refuses;
     else return { all, gives: result.gives };
   }

@@ -1,60 +1,55 @@
 /** What is in the files of a change. Nobody else can change the project meanwhile, so large ones are read before that. */
-import { createHash } from 'node:crypto';
-import { createReadStream, statSync } from 'node:fs';
-import { promises } from 'node:stream';
-import { fingerprint } from './ids.ts';
-import { notDownloaded, pointerAt } from './pointer.ts';
-import { placeOf } from './why-not.ts';
-import { NotSaved } from './write.ts';
+import { isAbsolute } from 'node:path';
+import { fewAtATime } from './few.ts';
+import { isSame, type Mark } from './look.ts';
+import { ON_COMPUTER } from './read-on-computer.ts';
+import { type Print, printOf, type Reads } from './prints.ts';
+import type { NotRead } from './shut.ts';
 
 /** A file as it was when it was read. */
 interface Read {
-  readonly size: number;
-  readonly changed: number;
-  readonly sha256: string;
+  readonly mark: Mark;
+  readonly print: Print | NotRead;
 }
 
-const seenAt = (file: string) => {
-  const { size, mtimeMs: changed } = statSync(file);
-  return { size, changed };
-};
-
-async function readAside(file: string): Promise<string> {
-  const hash = createHash('sha256').setEncoding('hex');
-  await promises.pipeline(createReadStream(file, { highWaterMark: 1 << 20 }), hash);
-  return String(hash.read());
-}
-
-/** Refuses a file that isn't downloaded, since nobody can attach or copy what isn't here. */
-export const ofDownloaded =
-  (root: string, of = fingerprint) =>
-  (file: string): string => {
-    if (pointerAt(file)) throw new NotSaved(notDownloaded(placeOf(root, file)));
-    return of(file);
-  };
+/** While a large file isn't read yet. */
+const UNREAD: Print = { sha256: '', isPointer: false };
 
 export class Fingerprints {
   readonly #most: number;
   readonly #read = new Map<string, Read>();
-  readonly #missing = new Set<string>();
-  /** Why some could not be read. */
-  readonly #refused = new Map<string, unknown>();
+  readonly #missing = new Map<string, Reads>();
 
   /** A file with more bytes than `most` is only read by `read`. */
   constructor(most: number) {
     this.#most = most;
   }
 
-  /** Of a file as it is now. While a large one isn't read yet it is empty, and `isMissing` says that. */
-  of = (file: string): string => {
-    if (this.#refused.has(file)) throw this.#refused.get(file);
-    const { size, changed } = seenAt(file);
+  /**
+   * Of files as they are now, by their place in the project that `its` reads, or by their full path when they lie elsewhere
+   * on this computer. While a large one isn't read yet it is empty, and `isMissing` says that. What isn't there has none.
+   */
+  async of(its: Reads, files: readonly string[]): Promise<ReadonlyMap<string, Print | NotRead>> {
+    const { here = [], there = [] } = Object.groupBy(files, (file) => (isAbsolute(file) ? 'here' : 'there'));
+    const [elsewhere, inside] = await Promise.all([this.#from(ON_COMPUTER, here), this.#from(its, there)]);
+    return new Map([...elsewhere, ...inside]);
+  }
+
+  async #from(reads: Reads, files: readonly string[]): Promise<ReadonlyMap<string, Print | NotRead>> {
+    const prints = new Map<string, Print | NotRead>();
+    await fewAtATime([...(await reads.listed(files))], async ([file, mark]) => {
+      prints.set(file, 'code' in mark ? mark : await this.#now(reads, file, mark));
+    });
+    return prints;
+  }
+
+  #now(reads: Reads, file: string, mark: Mark): Promise<Print | NotRead> | Print | NotRead {
     const known = this.#read.get(file);
-    if (known?.size === size && known.changed === changed) return known.sha256;
-    if (size <= this.#most) return fingerprint(file);
-    this.#missing.add(file);
-    return '';
-  };
+    if (known && isSame(known.mark, mark)) return known.print;
+    if (mark.size <= this.#most) return printOf(reads, file);
+    this.#missing.set(file, reads);
+    return UNREAD;
+  }
 
   /** Whether something was decided without knowing what is in every file. */
   get isMissing(): boolean {
@@ -63,13 +58,10 @@ export class Fingerprints {
 
   /** Reads what is missing, while everything else goes on. */
   async read(): Promise<void> {
-    for (const file of this.#missing)
-      try {
-        const seen = seenAt(file);
-        this.#read.set(file, { ...seen, sha256: await readAside(file) });
-      } catch (error) {
-        this.#refused.set(file, error); // so that `of` refuses it, where that is said in words
-      }
+    for (const [file, reads] of this.#missing) {
+      const mark = (await reads.listed([file])).get(file);
+      if (mark && !('code' in mark)) this.#read.set(file, { mark, print: await printOf(reads, file) });
+    }
     this.#missing.clear();
   }
 }

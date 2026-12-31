@@ -2,7 +2,7 @@ import { copyFileSync, renameSync, rmSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { fingerprint } from '#backend/files/ids.ts';
+import { fingerprint } from '#backend/files/read-on-computer.ts';
 import { fill, put, remove, taskNamed } from '#backend/files/sample.ts';
 import { look, opened } from './sample-open.ts';
 import { RandomProject } from './sample.ts';

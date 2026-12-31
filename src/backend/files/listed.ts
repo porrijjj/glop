@@ -39,7 +39,7 @@ function copiedTo({ place: record }: Saved, all: readonly string[], id: string, 
     const deep = [filesOf(record, id), ...own].join('/');
     const name = basename(place);
     const folder = hasRoom(deep, name) ? deep : filesOf(record, id);
-    const path = change.copy(anyFileAt(change.root, place), folder).slice(record.length + 1);
+    const path = change.copy(anyFileAt(change, place), folder).slice(record.length + 1);
     return Object.assign({ path }, formerly(folder, name));
   });
 }

@@ -1,5 +1,4 @@
 /** Makes a record of its own out of the copied folder of another one. */
-import { join } from 'node:path';
 import type { Change } from './change.ts';
 import { saysIn } from './says.ts';
 import { stagedEvent } from './events.ts';
@@ -47,7 +46,7 @@ export function copyRecord(all: Change, { place, type }: SavedStaged, name: stri
   for (const [folder, code] of shut) throw refusedIn(folder, code);
   for (const file of files.keys()) {
     const path = file.slice(place.length + 1);
-    const sha256 = all.fingerprint(join(all.root, file));
+    const sha256 = all.fingerprint(file);
     all.bring(place, own, { path, as: path.replaceAll(ANY_ID, newOf), sha256 });
   }
   return leftOut;

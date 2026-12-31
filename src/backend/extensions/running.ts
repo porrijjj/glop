@@ -1,6 +1,6 @@
 /** Runs the tools of extensions and of the project that somebody is in. Only one that somebody names ever runs. */
 import { resolve } from 'node:path';
-import { refusePointers } from '#backend/files/pointer.ts';
+import { refusePointers } from '#backend/files/on-computer.ts';
 import { NotSaved } from '#backend/files/write.ts';
 import { prepared, start } from './preparing.ts';
 import type { World } from './source.ts';

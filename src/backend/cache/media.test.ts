@@ -1,8 +1,8 @@
 import { symlinkSync } from 'node:fs';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { fingerprint, newId } from '#backend/files/ids.ts';
+import { newId } from '#backend/files/ids.ts';
 import { eventAt } from '#backend/files/places.ts';
-import { fill, HASH, newProject, put, remove, taskNamed } from '#backend/files/sample.ts';
+import { fill, fingerprint, HASH, newProject, put, remove, taskNamed } from '#backend/files/sample.ts';
 import type { Now } from './now.ts';
 import type { Project } from './project.ts';
 import { look, opened } from './sample-open.ts';

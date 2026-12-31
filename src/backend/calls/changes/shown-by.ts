@@ -26,7 +26,7 @@ export function shownBy(own: StepHere, { evidence = [], against }: Shows, all: C
   if (rows.length === 0) throw new Refused('Specify an evidence file to compare against a reference');
   const isOwn = named.has(against) || ownListed(own, against) !== undefined;
   const used = isOwn ? undefined : fileUsed(own, against);
-  const other = named.get(against)?.path ?? used ?? pathIn(saved, against, all.root);
+  const other = named.get(against)?.path ?? used ?? pathIn(saved, against, all);
   if (used === undefined && rows.every(({ path }) => path !== other) && !isListed(own, other))
     throw new Refused(`${against} is not a file of ${saved.text.name}. Attach it first, or add it as evidence`);
   return rows.map((row) => Object.assign(row, row.path !== other && { against: other }));
