@@ -1,15 +1,14 @@
-import type { Given } from '#calls/call.ts';
-import type { calls } from '#calls/list.ts';
 import type { Around, Project } from './around.ts';
 import { commentLines, withoutHidden } from './comment.ts';
 import { listLines } from './find.ts';
 import { lacking } from './project.ts';
 import { rowLine } from './row.ts';
-import { commandFor } from './cut.ts';
+import { hiddenLines } from './hidden.ts';
+import type { Shown } from './review.ts';
+import { revisionText } from './revisions.ts';
 import { workflowBlocks } from './steps.ts';
 import { count, inside, Words } from './words.ts';
 
-type Shown = Given<(typeof calls.show)['gives']>;
 type Section = Shown['sections'][number];
 
 /** Under each heading of a section. */
@@ -63,16 +62,6 @@ async function openComments(id: string, around: Around, { step, hidden }: Shown)
 const hasComments = ({ row }: Shown, { project }: Around) =>
   project.types.some(({ id, comments }) => comments && id === row.type);
 
-/** What was left out, and what to type to read it after looking. */
-function hiddenLine({ note, results, comments }: NonNullable<Shown['hidden']>, command: string): string {
-  const all = [
-    ...(note ? ["the maker's note"] : []),
-    ...(results > 0 ? [count(results, 'result')] : []),
-    ...(comments.length > 0 ? [count(comments.length, 'comment')] : []),
-  ];
-  return `Hidden until you have looked at the files: ${all.join(', ')}. Then run: ${command} --all`;
-}
-
 export async function showText(shown: Shown, around: Around): Promise<string[]> {
   const {
     row,
@@ -85,15 +74,15 @@ export async function showText(shown: Shown, around: Around): Promise<string[]> 
     files = [],
     workflow,
     step,
+    revision,
     earlierFiles,
-    hidden,
     comment,
     names,
   } = shown;
   const words = new Words(around.project, names);
   const { problems: _, ...own } = row;
   if (comment) return [rowLine(own, words), '', ...commentLines(comment, words)];
-  const one = workflow?.steps.find(({ id }) => id === step);
+  if (revision !== undefined) return [rowLine(own, words), '', ...revisionText(shown, words), ...hiddenLines(shown)];
   const lists: string[][] = [];
   for (const section of step === undefined ? sections : [])
     if (section.id !== logIn(around)) lists.push(await sectionLines(row.id, section, around));
@@ -111,7 +100,7 @@ export async function showText(shown: Shown, around: Around): Promise<string[]> 
     listed.length > 0 ? ['Files', ...listed] : [],
     ...lists,
     hasComments(shown, around) ? await openComments(row.id, around, shown) : [],
-    hidden ? [hiddenLine(hidden, one ? commandFor(row, one) : `glopper show ${row.id}`)] : [],
+    hiddenLines(shown),
   ];
   // With an empty line between two of them
   const texts = blocks.filter((block) => block.length > 0).map((block) => block.join('\n'));

@@ -3,7 +3,8 @@ import { call, inProject, me, record, version } from './call.ts';
 import { comment as written } from './shapes/activity.ts';
 import { earlierFiles, workflow } from './shapes/workflow.ts';
 import { file } from './shapes/files.ts';
-import { commentId, path, stepId, words } from './shapes/ids.ts';
+import { commentId, mark, path, stepId, words } from './shapes/ids.ts';
+import { looked } from './shapes/looked.ts';
 import { names, row } from './shapes/records.ts';
 
 export const show = call({
@@ -17,6 +18,9 @@ export const show = call({
       name: record,
       stage: words.optional().describe('Show a stage in full (ID or name)'),
       part: words.optional().describe('Show a part instead of the whole record (ID or name)'),
+      revision: looked(path)
+        .revision.optional()
+        .describe('Show one revision of the stage in full (from Earlier revisions)'),
       comment: commentId.optional().describe('Show only one comment or reply'),
       all: z
         .boolean()
@@ -26,6 +30,10 @@ export const show = call({
     .refine(({ comment, stage, part, all }) => comment === undefined || (stage ?? part ?? all) === undefined, {
       error: 'cannot be combined with --stage, --part, or --all',
       path: ['comment'],
+    })
+    .refine(({ revision, stage }) => revision === undefined || stage !== undefined, {
+      error: 'requires --stage',
+      path: ['revision'],
     }),
   gives: z.object({
     version,
@@ -54,6 +62,8 @@ export const show = call({
     workflow: workflow.exactOptional(),
     /** The one that was asked for. Then `asset` has only that, those it waits for and those whose reviews matter to it. */
     step: stepId.exactOptional(),
+    /** The revision of that step that was asked for. */
+    revision: mark.exactOptional(),
     /** What that step had before the files it has now, the newest first. */
     earlierFiles: z.array(earlierFiles).exactOptional(),
     /**

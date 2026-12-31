@@ -1,5 +1,6 @@
 /** All there is to know about one step of a record. */
 import type { Asking, TakesOf } from '#backend/calls/does.ts';
+import { revisionAsked } from './asked-revision.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
 import { type Called, stepAsked } from './asked-step.ts';
 import type { Mentioned } from './names.ts';
@@ -27,7 +28,7 @@ function onlyStep(workflow: Workflow, id: string): Workflow {
 export function askedOf(
   now: Asking,
   { record, own: all, mentioned }: Shown,
-  { all: isAll = false, me, ...called }: Called & Pick<TakesOf<'show'>, 'all' | 'me'>,
+  { all: isAll = false, me, revision, ...called }: Called & Pick<TakesOf<'show'>, 'all' | 'me' | 'revision'>,
 ) {
   const step = stepAsked(now, all, record, called);
   if (!all) return {};
@@ -36,5 +37,7 @@ export function askedOf(
   const workflow = workflowOfRecord(now, own, record, mentioned, hidden.results);
   const said = hiddenSaid(hidden);
   if (step === undefined) return { workflow, ...said };
-  return { workflow: onlyStep(workflow, step), step, earlierFiles: earlierFilesOf(now, own, step, mentioned), ...said };
+  const earlierFiles = earlierFilesOf(now, own, step, mentioned);
+  const only = revision === undefined ? {} : { revision: revisionAsked(workflow, step, earlierFiles, revision) };
+  return { workflow: onlyStep(workflow, step), step, earlierFiles, ...only, ...said };
 }

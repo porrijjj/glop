@@ -110,7 +110,7 @@ test('whoever makes or reviews a step sees the files before it and what was said
   expect((await run('show', cake)).text).not.toContain('Previous completed steps');
   await run('move', ...base, 'done', 'Good.\nGlaze the edge later.', ...revision, ...THEO);
   expect((await run('show', cake)).text).toMatch(
-    /\n\nPrevious completed steps\n {2}base, bake \(before lid, bake; top, bake\)\n {4}\w{8} by Ann: art\/lantern-0\/base\.txt\n {4}Review by .*, Done: Good\.\n {4}Glaze the edge later\.\n {6}Taste, pass \(art\/lantern-0\/base\.txt, by Ann, \w{3} \d+\): Sweet\n\n/u,
+    /\n\nPrevious completed steps\n {2}base, bake \(before lid, bake; top, bake\)\n {4}\w{8} by Ann: art\/lantern-0\/base\.txt\n {4}Review by .*, Done: Good\.\n {4}Glaze the edge later\.\n {4}In full, with 1 result: glopper show \w+ --stage bake --part base\n\n/u,
   );
   expect((await run(...step, 'base')).text).toMatch(/\n {2}Files\n {4}art\/lantern-0\/base\.txt\n[^]*Sweet[^]*Good\./u);
   expect((await run('attach', cake, 'lantern-0/base.txt')).text).toMatch(/\nbake is waiting for .*lid, bake/u);
@@ -119,9 +119,13 @@ test('whoever makes or reviews a step sees the files before it and what was said
   expect((await run('attach', ...base, 'lantern-0/more.txt')).text).toMatch(
     /attached, revision .*\nThis stage was Done\..*\nbase, bake: Changed\n {2}Files changed since Done\n/u,
   );
-  const earlier = /Previous files\n {4}Revision \w{8} by Ann, .*\n {6}Files\n {8}art\/lantern-0\/base\.txt\n/u;
   const { text: changed } = await run(...step, 'base');
-  expect(changed).toMatch(earlier);
+  expect(changed).toMatch(
+    /\n {2}Earlier revisions .*--revision REVISION\)\n {4}\w{8} by Ann, .*, 1 file: Done by .*\n/u,
+  );
+  const earlier = / revision \w{8} by Ann, .*\n {2}Files\n.*base\.txt\n {2}Review by .*Good\.[^]*Sweet\n/u;
+  expect((await run(...step, 'base', ...revision)).text).toMatch(earlier);
+  expect((await run(...step, 'base', '--revision', 'abcdef12')).text).toMatch(/^Unknown revision abcdef12\. .*\w{8}/u);
   expect(changed).toMatch(/Before this change\n {4}Review of .*Good\.\n[^]*base\.txt, by Ann, \w{3} \d+\): Sweet/u);
 });
 
