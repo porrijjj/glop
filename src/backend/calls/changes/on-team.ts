@@ -6,7 +6,7 @@ import type { Here } from '#backend/calls/here.ts';
 import type { Change } from '#backend/files/change.ts';
 import { addYou } from '#backend/files/team.ts';
 import { withoutValues } from './lines-of-values.ts';
-import type { You } from '#backend/files/you.ts';
+import { asNow, type You } from '#backend/files/you.ts';
 import { faceOf, namesake } from '#backend/rules/team.ts';
 
 /** Whether a text in JSON names somebody by their ID. */
@@ -27,7 +27,7 @@ export const isUpToDate = ({ setup: { team } }: Now, you: You): boolean =>
   team.some((one) => one.id === you.id && one.name === you.name && faceOf(one).color === you.color);
 
 /** Refuses whoever is called like somebody else on the team. */
-export function refuseNamesake({ setup: { name, team } }: Now, you: You): void {
+export function refuseNamesake({ setup: { name, team } }: Pick<Now, 'setup'>, you: You): void {
   const other = namesake(team, you);
   if (other)
     throw new Refused(
@@ -47,10 +47,15 @@ export function withThem<Of>(you: You, now: Now, all: Change, work: (now: Before
 }
 
 /** A project follows with a new name or color once they write something there, and this one now. */
-export const tell = (here: Here, project: string, you: You): Promise<void> =>
-  here.change(project, (now, all) => {
+export function tell(here: Here, project: string, said: You): Promise<void> {
+  let you = said;
+  const work = (now: Now, all: Change) => {
     refuseNamesake(now, you);
     if (now.setup.team.some(({ id }) => id === you.id))
       addYou(all, you, withoutValues(now.setup.properties, { type: 'user' }));
     return () => {};
+  };
+  return here.change(project, work, async () => {
+    you = await asNow(here.keeps, said);
   });
+}

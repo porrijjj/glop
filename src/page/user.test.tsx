@@ -59,7 +59,7 @@ test('your new name shows in every window', async () => {
   write(name, ' Theodora ');
   await here.press('Save');
   await soon(() => expect([here.you(), other.you()]).toEqual(['User, Theodora', 'User, Theodora']));
-  expect(here.isOpen()).toBe(false);
+  await soon(() => expect(here.isOpen()).toBe(false)); // once the project has it too
 });
 
 /** Becomes the other user in this window. */

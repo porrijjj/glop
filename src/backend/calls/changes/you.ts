@@ -2,11 +2,12 @@ import type { Here } from '#backend/calls/here.ts';
 import { writeSkills } from '#backend/calls/installed.ts';
 import { shownUser } from '#backend/calls/people.ts';
 import { oneAtATime } from '#backend/calls/patience.ts';
-import { become, youIn } from '#backend/files/you.ts';
+import { butHere } from '#backend/calls/refusal.ts';
+import { become } from '#backend/files/you.ts';
 import type { Given, Taken } from '#calls/call.ts';
 import type { you as definition } from '#calls/projects.ts';
 import { becomes } from './becomes.ts';
-import { tell } from './on-team.ts';
+import { refuseNamesake, tell } from './on-team.ts';
 
 /** In the order they came, so the last name is the one that stays, here and in the project. */
 const inLine = oneAtATime();
@@ -20,15 +21,23 @@ export const you = (here: Here, takes: Taken<typeof definition>): Promise<Given<
   inLine(here.home, Promise.resolve(), () => becoming(here, takes));
 
 async function becoming(here: Here, takes: Taken<typeof definition>): Promise<Given<(typeof definition)['gives']>> {
-  const { name, color, project } = takes;
-  const next = await becomes(here, takes);
-  // First, because it can be refused, and then nothing is saved
-  if (project !== undefined && (name ?? color) !== undefined) await tell(here, project, next(await youIn(here.keeps)));
+  const { name, color } = takes;
+  const project = (name ?? color) === undefined ? undefined : takes.project;
+  const [next, there] = await Promise.all([
+    becomes(here, takes),
+    project === undefined ? undefined : here.ask(project, ({ setup }) => ({ setup })),
+  ]);
   let skills: string[] = [];
   const now = await become(here.keeps, (before) => {
     const said = next(before);
+    if (there) refuseNamesake(there, said); // before anything is saved
     if (before === undefined) skills = writeSkills(here.home);
     return said;
   });
+  // Only now, since whatever else is written there from here on has the new name too
+  if (project !== undefined)
+    await tell(here, project, now).catch((error: unknown) => {
+      throw butHere(error, (why) => `Your user was updated on this computer, but not in this project. ${why}`);
+    });
   return { you: shownUser({ ...now, type: 'person' }), skills };
 }

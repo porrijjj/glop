@@ -138,6 +138,19 @@ test('a change belongs to whoever asked for it, also when somebody else is the u
   expect(JSON.stringify((await saying).comment.who)).toContain(you.id);
 });
 
+test('a change that waited for its turn never brings back the name from before', async () => {
+  const { bakery, folders } = its;
+  await bakery.you({ as: 'ann' });
+  const line = storageOf(folders.bakery).line();
+  const turn = await line.take();
+  const saying = bakery.comment({ name: 'Buy eggs lantern-0', text: 'Six', by: ANN });
+  await bakery.you({ name: 'Zoe', ...IN_NONE });
+  await turn.letGo(false);
+  await line.leave();
+  await saying;
+  expect((await bakery.project()).users).toMatchObject([{ id: ANN, name: 'Zoe' }]);
+});
+
 test('of two changes right after each other the last one stays, also when it knows first who asks', async () => {
   const { bakery } = its;
   await bakery.you({ name: 'Theo' });
