@@ -1,7 +1,10 @@
 /** Measures the files that records list. It takes too long for an answer to wait, so whoever keeps a project open does it bit by bit. */
 import { type FileType, typeOf, workingCode } from '#backend/files/file-type.ts';
-import type { Database } from './database.ts';
-import { type Found, found, type Known } from './found.ts';
+import { isSame } from '#backend/files/look.ts';
+import { type Listed, withBrought } from '#backend/storage/brought.ts';
+import { answered, type Database, type Steps } from './database.ts';
+import { type Found, found, type Unmeasured } from './found.ts';
+import type { Taking } from './how.ts';
 import { measuredOf } from './measured.ts';
 import { newVersion } from './notes.ts';
 import type { Now } from './now.ts';
@@ -12,6 +15,8 @@ export { keepWebsites, type Website } from './websites.ts';
 
 /** How many files it looks for at once. */
 const MANY = 200;
+/** For how many of them it asks at once where they are. */
+const FEW = 20;
 /** How often it says what it found, in milliseconds. */
 const OFTEN = 1000;
 
@@ -25,8 +30,31 @@ function save(db: Database, all: readonly Found[]): void {
   });
 }
 
-/** Each step takes a moment. At the end it says whether every file has been measured. */
-export function* measuring({ db, folders, types }: Pick<Now, 'db' | 'folders' | 'types'>): Generator<void, boolean> {
+type Known = [place: string, size: number, changed: number, mark: string];
+
+/** Leaves out each that nobody can read, or that is another file by now. */
+function* measureSome(files: Listed, some: readonly Unmeasured[]): Steps<Found[]> {
+  const real = yield* answered(files.real(some.map(({ place }) => place)));
+  const all: { readonly one: Unmeasured; readonly now: Found }[] = [];
+  for (const one of some) {
+    const file = real.get(one.place);
+    const now = typeof file === 'string' ? found(one, file) : undefined;
+    if (now) all.push({ one, now });
+    yield;
+  }
+  const marks = yield* answered(files.listed(all.map(({ one }) => one.place)));
+  return all.flatMap(({ one, now }) => {
+    const mark = marks.get(one.place);
+    return mark && !('code' in mark) && isSame(one, mark) ? now : [];
+  });
+}
+
+/** Each step takes a moment, or waits for an answer. At the end it says whether every file has been measured. */
+export function* measuring(
+  { db, types }: Pick<Now, 'db' | 'types'>,
+  { storage, installed }: Pick<Taking, 'storage' | 'installed'>,
+): Steps<boolean> {
+  const files = withBrought(storage, installed.extensions);
   const used = new Set<FileType>();
   let isAll = true;
   let all: Found[] = [];
@@ -38,8 +66,8 @@ export function* measuring({ db, folders, types }: Pick<Now, 'db' | 'folders' | 
       MANY,
     );
     if (known.length === 0) break;
-    for (const one of known) {
-      const [place, , , mark] = one;
+    const left: Unmeasured[] = [];
+    for (const [place, size, changed, mark] of known) {
       last = place;
       const type = typeOf(types, place);
       if (type && type.missing.length > 0) used.add(type);
@@ -48,12 +76,14 @@ export function* measuring({ db, folders, types }: Pick<Now, 'db' | 'folders' | 
       if (type.code() === 'coming') isAll = false;
       const code = workingCode(type);
       if (!code) continue;
-      const now = found(folders, one, { type, code });
-      if (now) all.push(now);
-      else isAll = false;
-      yield;
+      left.push({ place, size, changed, mark, type, code });
     }
-    if (performance.now() - said > OFTEN) {
+    for (let from = 0; from < left.length; from += FEW) {
+      const some = left.slice(from, from + FEW);
+      const now = yield* measureSome(files, some);
+      if (now.length < some.length) isAll = false;
+      all.push(...now);
+      if (performance.now() - said <= OFTEN) continue;
       save(db, all);
       [all, said] = [[], performance.now()];
     }

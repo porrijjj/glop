@@ -19,7 +19,7 @@ export function moveStep(now: Before, takes: TakesOf<'move'>, all: Change): Retu
   const { found, to } = setting;
   const { event, setter, evidence } = setBy(now, own, setting, takes, all);
   refuseUnset(own, setting, setter, takes.revision);
-  if (to === 'in review') refuseWithoutOthers(now, own, all.root);
+  if (to === 'in review') refuseWithoutOthers(now, own, all.known);
   if (to === 'done') refuseLost(own, found);
   const after = addEvent(now, own, { event, id: takes.id, fresh: evidence }, all);
   return shownWithNext(now, own, after, takes, all);

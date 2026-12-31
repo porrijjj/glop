@@ -1,11 +1,23 @@
-import { readSync } from 'node:fs';
-import type { Content } from './type-code.ts';
+/** Has the code of a type measure a file, which it can only do with a real one on this computer. */
+import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
+import { type Measured, measureWith, type TypeCode } from './type-code.ts';
 
-/** An open file as its type reads it. */
-export const contentOf = (file: number, size: number): Content => ({
-  size,
-  read: (from, length) => {
-    const piece = Buffer.alloc(Math.max(0, Math.min(length, size - from)));
-    return piece.subarray(0, readSync(file, piece, 0, piece.length, from));
-  },
-});
+/** `at` is the full path of the file. */
+export function measuredAt(at: string, code: TypeCode): Measured | undefined {
+  const file = openSync(at, 'r');
+  try {
+    const { size } = fstatSync(file);
+    return measureWith(code, {
+      size,
+      read: (from, length) => {
+        const piece = Buffer.alloc(Math.max(0, Math.min(length, size - from)));
+        return piece.subarray(0, readSync(file, piece, 0, piece.length, from));
+      },
+    });
+  } finally {
+    closeSync(file);
+  }
+}
+
+/** Whether nobody could read it, rather than that its type stumbled over it. */
+export const isUnread = (error: unknown): boolean => error instanceof Error && 'errno' in error;

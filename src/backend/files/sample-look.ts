@@ -22,5 +22,6 @@ export const knownAt = (root: string): Known => ({
   names: (folder) => (existsSync(join(root, folder)) ? readdirSync(join(root, folder)) : []),
   found: (folder) => lookAtOnce(root, [folder]),
   spot: () => ({ isThere: false, other: undefined, isLink: false, isListed: true }),
+  real: (place) => join(root, place),
   id: newId,
 });

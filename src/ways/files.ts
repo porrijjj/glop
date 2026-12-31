@@ -1,8 +1,8 @@
 /** The files that the page shows, of projects and of extensions. */
-import { open, stat } from 'node:fs/promises';
+import { open } from 'node:fs/promises';
 import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:http';
 import type { Here } from '#backend/calls/here.ts';
-import { inInstalled, inProject, served, type Wanted } from '#backend/calls/served.ts';
+import { inInstalled, inProject, realOf, served, type Wanted } from '#backend/calls/served.ts';
 import { path as inside } from '#calls/shapes/ids.ts';
 import { namesIn } from './names.ts';
 import { FOREVER, mediaTypeFor, send } from './send.ts';
@@ -66,8 +66,5 @@ export async function fileFor(here: Here, at: string): Promise<string | undefine
     ['extensions', inInstalled],
   ]).get(url.pathname.split('/')[1] ?? '');
   const found = await find?.(here, namesIn(url));
-  if (!found || !isPlace(found.place)) return undefined;
-  const now = await stat(found.file ?? '').catch(() => null);
-  const known = await served(here, found, (one) => one.bytes === now?.size && one.changed === now.mtimeMs);
-  return known && found.file;
+  return found && isPlace(found.place) ? realOf(here, found) : undefined;
 }

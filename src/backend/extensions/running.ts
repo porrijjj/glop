@@ -1,4 +1,5 @@
 /** Runs the tools of extensions and of the project that somebody is in. Only one that somebody names ever runs. */
+import { resolve } from 'node:path';
 import { refusePointers } from '#backend/files/pointer.ts';
 import { NotSaved } from '#backend/files/write.ts';
 import { prepared, start } from './preparing.ts';
@@ -18,7 +19,7 @@ export async function runTool(
   if (problems.length > 0)
     throw new NotSaved([`${tool.name} cannot run until this is fixed in ${from.place}`, ...problems].join('\n'));
   for (const one of from.wrong(tool.id)) world.tell(`Notice: ${from.place}: ${one}`);
-  refusePointers(typed, folder);
+  refusePointers(new Map(typed.map((one) => [one, resolve(folder, one)]))); // only the tool understands the rest
   await prepared(home, from, world);
   try {
     return await start(home, from, tool.run, { folder, isAside: false, world, typed });

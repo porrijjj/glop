@@ -1,10 +1,9 @@
 /** Finds the files that records list. Extensions bring some of them, which are always on this computer. */
 import { inExtension } from '#backend/files/folders.ts';
-import type { Mark } from '#backend/files/look.ts';
 import { Disk } from './disk/disk.ts';
-import type { NotRead, Storage } from './storage.ts';
+import type { Storage } from './storage.ts';
 
-export type Listed = Pick<Storage, 'listed' | 'read'>;
+export type Listed = Pick<Storage, 'listed' | 'read' | 'real'>;
 
 export function withBrought(
   storage: Listed,
@@ -18,18 +17,28 @@ export function withBrought(
     const [id = '', ...names] = inside.split('/');
     return [disks.get(id), names.join('/')];
   };
-  return {
-    listed: async (places) => {
-      const all = new Map<string, Mark | NotRead>();
-      for (const [from, some] of Map.groupBy(places, (place) => find(place)[0])) {
-        const found = await from?.listed(some.map((place) => find(place)[1]));
-        for (const place of some) {
-          const file = found?.get(find(place)[1]);
-          if (file) all.set(place, file);
-        }
+  /** Asks each for its own files. */
+  const each = async <Of>(
+    places: readonly string[],
+    ask: (from: Listed, own: readonly string[]) => Promise<ReadonlyMap<string, Of>>,
+  ): Promise<ReadonlyMap<string, Of>> => {
+    const all = new Map<string, Of>();
+    for (const [from, some] of Map.groupBy(places, (place) => find(place)[0])) {
+      if (!from) continue;
+      const found = await ask(
+        from,
+        some.map((place) => find(place)[1]),
+      );
+      for (const place of some) {
+        const file = found.get(find(place)[1]);
+        if (file !== undefined) all.set(place, file);
       }
-      return all;
-    },
+    }
+    return all;
+  };
+  return {
+    listed: (places) => each(places, (from, own) => from.listed(own)),
+    real: (places) => each(places, (from, own) => from.real(own)),
     read: (place, onPiece) => {
       const [from, own] = find(place);
       return from ? from.read(own, onPiece) : Promise.resolve({ code: 'ENOENT' });
