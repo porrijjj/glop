@@ -38,8 +38,14 @@ export interface Stretch {
 export interface Screen {
   from: Pick<Found, 'asked' | 'moved'>;
   drawn: readonly Stretch[];
-  /** The lines from the top of the screen on that are here already. None at the very top, where what is new shows. */
-  top: { under: Group['key']; at: number; lines: Line['key'][] } | null;
+  /** The line at the top of the screen, also when it isn't here yet. None at the very top, where what is new shows. */
+  top: { under: Group['key']; at: number; follow: Follow | null } | null;
+}
+
+/** Some lines that are here already, the first of them at `at`. Wherever they are after a change, the screen goes along. */
+interface Follow {
+  at: number;
+  lines: Line['key'][];
 }
 
 /** The row at the top of the screen when a list was left. */
@@ -51,24 +57,57 @@ export const AT_ONCE = 50;
 /** What `find` takes at most, for one stretch and for all of them. */
 const LIMIT = { one: 200, all: 1000 };
 
-/** Whether both have the same lines in the same order, but for what is folded or kept and what has changed since. */
-function sameOrder(a: Asked, b: Asked) {
-  const named = (asked: Asked) => JSON.stringify({ ...asked, folds: null, keep: null });
-  return a === b || named(a) === named(b);
-}
+/** The same for all that have the same lines in the same order, but for what is folded or kept and what has changed since. */
+export const orderOf = (asked: Asked): string => JSON.stringify({ ...asked, folds: null, keep: null });
+const sameOrder = (a: Asked, b: Asked) => a === b || orderOf(a) === orderOf(b);
 
 /** By how many lines those under a heading moved from one answer to another. */
 export const movedBetween = (was: Found, now: Found, under: Group['key']) =>
   sameOrder(was.asked, now.asked) ? (now.moved[under] ?? 0) - (was.moved[under] ?? 0) : 0;
 
-/** All headings, and the lines on the screen wherever they are now, or the first ones when there is no screen yet. */
-export async function askList(client: Client, asked: Asked, screens: readonly Screen[], signal?: AbortSignal) {
+/** What each heading on the screen follows. Nothing in another order. */
+const followed = (asked: Asked, screens: readonly Screen[]) =>
+  new Map(
+    screens.flatMap(({ from, top }) =>
+      top?.follow && sameOrder(from.asked, asked) ? [[top.under, top.follow] as const] : [],
+    ),
+  );
+
+/**
+ * All headings, and the lines on the screen wherever they are now, or the first ones when there is no screen yet. Lines can
+ * arrive, or somebody can scroll, while Glopper is asked. When nothing that is followed then was asked for, nobody knows
+ * where it is now, so this asks again.
+ */
+export async function askList(
+  client: Client,
+  asked: Asked,
+  onScreen: () => readonly Screen[],
+  signal?: AbortSignal,
+): Promise<Found> {
+  const screens = onScreen();
+  const before = followed(asked, screens);
+  const found = await askOnce(client, asked, screens, signal);
+  const isKnown = ([under, { lines }]: readonly [Group['key'], Follow]) => {
+    const known = new Set(before.get(under)?.lines);
+    return lines.some((line) => known.has(line));
+  };
+  return [...followed(asked, onScreen())].every(isKnown) ? found : askList(client, asked, onScreen, signal);
+}
+
+async function askOnce(
+  client: Client,
+  asked: Asked,
+  screens: readonly Screen[],
+  signal: AbortSignal | undefined,
+): Promise<Found> {
   const ask = (more: Partial<Takes<'find'>>) => client.find.query({ ...asked, ...more }, signal ? { signal } : {});
-  const stretches = screens.flatMap(({ from, drawn, top }) => {
-    const { under, at, lines = [] } = top ?? {};
-    const follow = at !== undefined && lines.length > 0 && sameOrder(from.asked, asked) ? { at, lines } : undefined;
-    return cut(drawn).map((one) => Object.assign(one, one.under === under && follow ? { follow } : {}));
-  });
+  const follows = followed(asked, screens);
+  const stretches = screens.flatMap(({ drawn }) =>
+    cut(drawn).map((one) => {
+      const follow = follows.get(one.under);
+      return Object.assign(one, follow && { follow });
+    }),
+  );
   const answer = await ask({ take: AT_ONCE, ...(stretches.length > 0 && { stretches: within(stretches) }) });
   const moved = { ...screens[0]?.from.moved };
   for (const [under, by] of Object.entries(answer.moved)) {
@@ -114,7 +153,7 @@ export function useList(question: Question, place: string) {
     isPlaceholderData: isOld,
   } = useQuery({
     queryKey,
-    queryFn: ({ signal }) => askList(client, asked, onScreen(), signal),
+    queryFn: ({ signal }) => askList(client, asked, onScreen, signal),
     placeholderData: keepPreviousData,
   });
   const here = viewIn(place, found?.asked ?? asked);
@@ -143,7 +182,7 @@ const viewIn = (place: string, { view }: Asked) => `${place}/${view ?? ''}`;
 function screenOf({ under, line }: Left, from: Screen['from']): Screen {
   const at = line?.at ?? 0;
   const drawn = [{ under, from: Math.max(0, at - AT_ONCE), to: at + AT_ONCE }];
-  return { from, drawn, top: line ? { under, at, lines: [line.key] } : null };
+  return { from, drawn, top: line ? { under, at, follow: { at, lines: [line.key] } } : null };
 }
 
 export type List = ReturnType<typeof useList>;
@@ -202,6 +241,8 @@ export function useSpot(found: Found | undefined, id: string | undefined) {
 }
 
 export type LineAt = (under: Group['key'], at: number) => Line | undefined;
+/** Where the line is that stands closest to a place, of those under the same heading that are here. */
+export type Closest = (under: Group['key'], at: number) => number | undefined;
 
 const place = (under: string, at: number) => `${at} ${under}`;
 
@@ -231,13 +272,18 @@ export function useLines(found: Found | undefined, near: readonly (readonly Stre
     const lines = same.flatMap((part) => part.lines);
     const all = new Map([...lines.map((line) => [place(line.under, line.at), line] as const), ...first]);
     const lineAt: LineAt = (under, at) => all.get(place(under, at));
+    const closest: Closest = (under, at) => {
+      const far = (line: Line) => Math.abs(line.at - at);
+      const own = all.values().filter((line) => line.under === under);
+      return own.reduce<Line | null>((best, line) => (best && far(best) <= far(line) ? best : line), null)?.at;
+    };
     const names: Names = {};
     const about: About = {};
     for (const part of [...same, found]) {
       Object.assign(names, part?.names);
       Object.assign(about, part?.about);
     }
-    return { lineAt, names, about };
+    return { lineAt, closest, names, about };
   }, [rest, first, found, version]);
 }
 

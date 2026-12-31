@@ -115,7 +115,10 @@ export const memory = {
   row: visit('row', z.object({ under: key, line: z.object({ key, at: z.number() }).optional(), above: z.number() })),
   /** How high each row of a list was that somebody has seen, by its name, so it is as long as before when they come back. */
   heights: visit('heights', z.record(z.string(), z.number())),
-  /** The open record that a list was scrolled to last, or the line of an activity, so it goes to each only once. */
+  /**
+   * What a list was scrolled to last, so it goes to each only once: the open record, or the line of an activity. When the
+   * record is only the first one, it is the order of the list.
+   */
   shown: visit('shown', z.string()),
   /** Which side bar of a file is open. */
   side: visit('side', z.string()),

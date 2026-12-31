@@ -5,6 +5,7 @@ import {
   AT_ONCE,
   movedBetween,
   useLines,
+  type Closest,
   type Found,
   type Group,
   type Line,
@@ -19,7 +20,7 @@ import { RoomContext } from '#page/pieces/room.tsx';
 import type { Shown } from './facts.tsx';
 import { topOf, scrollItself, useGoTo, type Spot, type Virtual } from './go-to.ts';
 import { useShown } from './record.tsx';
-import { follow, isSplit, layRows, nameRows, stretches, type Row, type Rows } from './rows.ts';
+import { follow, isSplit, layRows, nameRows, stretches, topOfScreen, type Row, type Rows } from './rows.ts';
 
 /** A browser draws nothing taller than about 33.5 million pixels of the screen. */
 const TALLEST = 30_000_000;
@@ -65,9 +66,9 @@ export function Lines({ list, under, across = 1, heading, row: draw, heights, sp
   const count = Math.min(rows.count, Math.floor(TALLEST / devicePixelRatio / heights.row));
   const part = Math.ceil(AT_ONCE / across);
   const { near, setNear } = useNear(rows, count, part);
-  const { lineAt, names, about } = useLines(list.found, near);
+  const { lineAt, closest, names, about } = useLines(list.found, near);
   const shown = useShown()(names);
-  const { virtual, above } = useRows({ list, under, rows, count, across, heights, lineAt, box });
+  const { virtual, above } = useRows({ list, under, rows, count, across, heights, lineAt, closest, box });
   const isHere = (index: number) => !linesOf(rows.row(index), lineAt).includes(undefined);
   useGoTo({ spot, rows, virtual, isHere, box });
 
@@ -133,11 +134,12 @@ interface Laid extends Required<Pick<Props, 'list' | 'across' | 'heights'>> {
   rows: Rows;
   count: number;
   lineAt: LineAt;
+  closest: Closest;
   box: { readonly current: HTMLElement | null };
 }
 
 /** Where each row is, and which are near the screen. */
-function useRows({ list, under, rows, count, across, heights, lineAt, box }: Laid) {
+function useRows({ list, under, rows, count, across, heights, lineAt, closest, box }: Laid) {
   const id = useId();
   const { screens, found } = list;
   const room = use(RoomContext);
@@ -172,23 +174,12 @@ function useRows({ list, under, rows, count, across, heights, lineAt, box }: Lai
     screens.set(id, {
       from: found,
       drawn: stretches(rowsFrom(0)),
-      top: top === undefined ? null : topOfScreen(rowsFrom(top), lineAt),
+      top: top === undefined ? null : topOfScreen(rowsFrom(top), lineAt, closest),
     });
   });
   useLayoutEffect(() => () => void screens.delete(id), [screens, id]);
   useLeft({ list, under, rows, lineAt, box, virtual });
   return { virtual, above };
-}
-
-/** The line at the top, and those after it under the same heading as far as they are here. */
-function topOfScreen(rows: readonly Row[], lineAt: LineAt): Screen['top'] {
-  const [first] = rows;
-  if (!first?.lines) return null;
-  const under = first.group.key;
-  const all = rows.filter(({ group }) => group === first.group).flatMap((row) => linesOf(row, lineAt));
-  const gap = all.findIndex((line) => !line);
-  const lines = (gap < 0 ? all : all.slice(0, gap)).flatMap((line) => line?.key ?? []);
-  return { under, at: first.lines.from, lines: lines.slice(0, 200) };
 }
 
 /** The way the library takes heights along. It reads only the names and the heights. */
@@ -207,7 +198,7 @@ function useLeft({
   lineAt,
   box,
   virtual,
-}: Omit<Laid, 'count' | 'across' | 'heights'> & { virtual: Virtual }) {
+}: Omit<Laid, 'count' | 'across' | 'heights' | 'closest'> & { virtual: Virtual }) {
   const room = use(RoomContext);
   const now = useRef({ rows, lineAt, found });
   useLayoutEffect(() => {

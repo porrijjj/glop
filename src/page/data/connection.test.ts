@@ -86,12 +86,12 @@ test('one question brings all that is on the screen, wherever it is after a chan
   const { client, close } = connect(calls);
   ends.push(close);
   const asked = { project, tab: 'tasks/statuses' };
-  const first = await askList(client, asked, []);
+  const first = await askList(client, asked, () => []);
   const [todo, doing] = first.groups.map(({ key }) => key) as [Key, Key];
   const { lines } = await client.find.query({ ...asked, under: todo, from: 240, take: 10 });
   const { lines: others } = await client.find.query({ ...asked, under: doing, take: 8 });
   const [second = ''] = others.map(recordOf);
-  const top = { under: todo, at: 240, lines: lines.map(({ key }) => key) };
+  const top = { under: todo, at: 240, follow: { at: 240, lines: lines.map(({ key }) => key) } };
   const drawn = [
     { under: todo, from: 235, to: 250 },
     { under: doing, from: 0, to: 8 },
@@ -100,7 +100,7 @@ test('one question brings all that is on the screen, wherever it is after a chan
 
   glopper.toTop(241); // the line at the top, which is not followed there
   for (let i = 0; i < 20; i += 1) glopper.add(`New ${i}`);
-  const now = await askList(client, asked, [{ from: first, drawn, top }]);
+  const now = await askList(client, asked, () => [{ from: first, drawn, top }]);
   expect(finding).toHaveBeenCalledTimes(1);
   const at = (name: string) => now.lines.find((line) => recordOf(line) === name)?.at;
   expect(movedBetween(first, now, todo)).toBe(20);
