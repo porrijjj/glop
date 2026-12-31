@@ -20,7 +20,7 @@ import { RoomContext } from '#page/pieces/room.tsx';
 import type { Shown } from './facts.tsx';
 import { topOf, scrollItself, useGoTo, type Spot, type Virtual } from './go-to.ts';
 import { useShown } from './record.tsx';
-import { follow, isSplit, layRows, nameRows, stretches, topOfScreen, type Row, type Rows } from './rows.ts';
+import { follow, isSplit, layRows, movedSince, nameRows, stretches, topOfScreen, type Row, type Rows } from './rows.ts';
 
 /** A browser draws nothing taller than about 33.5 million pixels of the screen. */
 const TALLEST = 30_000_000;
@@ -178,7 +178,7 @@ function useRows({ list, under, rows, count, across, heights, lineAt, closest, b
     });
   });
   useLayoutEffect(() => () => void screens.delete(id), [screens, id]);
-  useLeft({ list, under, rows, lineAt, box, virtual });
+  useLeft({ list, under, rows, lineAt, closest, box, virtual });
   return { virtual, above };
 }
 
@@ -190,20 +190,21 @@ const asMeasured = (heights: Readonly<Record<string, number>> = {}) =>
 const heightsOf = (virtual: Virtual, rows: Rows) =>
   Object.fromEntries(virtual.takeSnapshot().map(({ index, size }) => [nameRows(rows).nameOf(index), size]));
 
-/** Comes back to the row that was at the top when the list was left, wherever that is now. */
+/** Comes back to where the list was left, wherever that is now, also when what stands there wasn't here yet. */
 function useLeft({
   list: { row, heights, found },
   under: column,
   rows,
   lineAt,
+  closest,
   box,
   virtual,
-}: Omit<Laid, 'count' | 'across' | 'heights' | 'closest'> & { virtual: Virtual }) {
+}: Omit<Laid, 'count' | 'across' | 'heights'> & { virtual: Virtual }) {
   const room = use(RoomContext);
-  const now = useRef({ rows, lineAt, found });
+  const now = useRef({ rows, lineAt, closest, found });
   useLayoutEffect(() => {
-    now.current = { rows, lineAt, found };
-  }, [rows, lineAt, found]);
+    now.current = { rows, lineAt, closest, found };
+  }, [rows, lineAt, closest, found]);
 
   useLayoutEffect(() => {
     const { current } = box;
@@ -213,8 +214,7 @@ function useLeft({
       if (!left || !room || !current) return;
       const { found: here, rows: all } = now.current;
       const { under, line } = left;
-      const same = here?.lines.find((one) => one.key === line?.key && one.under === under);
-      const index = all.indexOf(under, same?.at ?? line?.at);
+      const index = all.indexOf(under, line && line.at + movedSince(left, here?.lines ?? []));
       if (index === null) return;
       room.scrollTo({ top: topOf(room, current) + start(index) - start(0) + left.above });
       // Rows above are only about right until they are drawn, and move nothing once it knows where this is
@@ -222,16 +222,18 @@ function useLeft({
     };
     const leave = () => {
       if (!room || !current) return;
-      const { rows: all, lineAt: at } = now.current;
+      const { rows: all, lineAt: at, closest: near } = now.current;
       heights.remember(heightsOf(virtual, all), column);
       const below = room.scrollTop - topOf(room, current); // of the top of the list
       const item = virtual.getVirtualItemForOffset(start(0) + below);
       if (item && below > 0 && below < current.offsetHeight) {
-        const { group, lines } = all.row(item.index);
-        const line = lines ? at(group.key, lines.from) : undefined;
+        const last = virtual.getVirtualItemForOffset(start(0) + below + room.clientHeight) ?? item;
+        const seen = Array.from({ length: last.index - item.index + 1 }, (_, i) => all.row(item.index + i));
+        const top = topOfScreen(seen, at, near);
         const above = start(0) + below - item.start;
-        row.remember({ under: group.key, line: line && { key: line.key, at: line.at }, above }, column);
-      } else if (all.indexOf(row.recall(column)?.under ?? '', 0) !== null) row.forget(column);
+        const line = top ? { at: top.at, follow: top.follow } : undefined;
+        row.remember(column, { under: all.row(item.index).group.key, line, above });
+      } else if (all.indexOf(row.recall(column)?.under ?? '', 0) !== null) row.remember(column);
     };
     return untilLeft(come, leave);
   }, [room, box, virtual, row, heights, column]);

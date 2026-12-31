@@ -48,8 +48,9 @@ interface Follow {
   lines: Line['key'][];
 }
 
-/** The row at the top of the screen when a list was left. */
-type Left = Held<typeof memory.row>;
+/** Where each column of a view was left. The only one of a list has no name. */
+type Lefts = Held<typeof memory.row>;
+export type Left = NonNullable<Lefts[string]>;
 
 /** How many lines are asked for at a time. */
 export const AT_ONCE = 50;
@@ -143,9 +144,10 @@ export function useList(question: Question, place: string) {
   const [screens] = useState(() => new Map<string, Screen>());
   const onScreen = () => {
     const now = [...screens.values()].filter(({ from }) => from.asked.view === asked.view);
-    const left = memory.row.recall(project, viewIn(place, asked));
+    if (now.length > 0) return now;
     const { moved = {} } = queries.getQueryData<Found>(queryKey) ?? {};
-    return now.length > 0 || !left ? now : [screenOf(left, { asked, moved })];
+    const lefts = Object.values(memory.row.recall(project, viewIn(place, asked)) ?? {});
+    return lefts.flatMap((left) => (left ? screenOf(left, { asked, moved }) : []));
   };
   const {
     data: found,
@@ -160,9 +162,10 @@ export function useList(question: Question, place: string) {
   const { row, heights } = useMemo(
     () => ({
       row: {
-        recall: (column = '') => memory.row.recall(project, here + column),
-        remember: (left: Left, column = '') => memory.row.remember(project, here + column, left),
-        forget: (column = '') => memory.row.forget(project, here + column),
+        recall: (column = '') => memory.row.recall(project, here)?.[column],
+        /** Nothing, when it was left at its top. */
+        remember: (column = '', left?: Left) =>
+          memory.row.remember(project, here, { ...memory.row.recall(project, here), [column]: left }),
       },
       heights: {
         recall: (column = '') => memory.heights.recall(project, here + column),
@@ -175,14 +178,15 @@ export function useList(question: Question, place: string) {
   return { found, error, asking: asked, isOld, screens, row, heights };
 }
 
-/** A column of a board adds its own name, since each scrolls by itself. */
 const viewIn = (place: string, { view }: Asked) => `${place}/${view ?? ''}`;
 
-/** About what was on the screen when the list was left, so it is asked for at once. */
+/** About what was on the screen when the list was left, so it is asked for at once, and what says where that is now. */
 function screenOf({ under, line }: Left, from: Screen['from']): Screen {
   const at = line?.at ?? 0;
-  const drawn = [{ under, from: Math.max(0, at - AT_ONCE), to: at + AT_ONCE }];
-  return { from, drawn, top: line ? { under, at, follow: { at, lines: [line.key] } } : null };
+  const around = { under, from: Math.max(0, at - AT_ONCE), to: at + AT_ONCE };
+  const far = [line?.follow ?? []].flat().filter((follow) => follow.at < around.from || follow.at >= around.to);
+  const others = far.map((follow) => ({ under, from: follow.at, to: follow.at + follow.lines.length }));
+  return { from, drawn: [...others, around], top: line ? { under, ...line } : null };
 }
 
 export type List = ReturnType<typeof useList>;

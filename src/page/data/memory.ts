@@ -15,6 +15,16 @@ const key = under.unwrap();
 /** What records have to have, and what they must not. */
 const picks = z.strictObject({ filters: filters.unwrap(), not: not.unwrap() });
 
+/**
+ * The row at the top of the screen, and how much of it is above the edge. A heading has no line. What stands around may not
+ * have been here yet, so some lines that were say where it is after a change.
+ */
+const left = z.object({
+  under: key,
+  line: z.object({ at: z.number(), follow: z.object({ at: z.number(), lines: z.array(key) }).nullable() }).optional(),
+  above: z.number(),
+});
+
 /** What Glopper did, or what went wrong. `id` is the same for the same thing. */
 const past = z.object({
   id: z.string(),
@@ -111,8 +121,8 @@ export const memory = {
   folds: visit('folds', folds.unwrap()),
   /** How far something is scrolled. */
   scroll: visit('scroll', z.object({ left: z.number(), top: z.number() })),
-  /** The row at the top of a list, and how much of it is above the edge. A heading has no line. */
-  row: visit('row', z.object({ under: key, line: z.object({ key, at: z.number() }).optional(), above: z.number() })),
+  /** Where a list was left, or each column of a board by its name. */
+  row: visit('row', z.record(z.string(), left.optional())),
   /** How high each row of a list was that somebody has seen, by its name, so it is as long as before when they come back. */
   heights: visit('heights', z.record(z.string(), z.number())),
   /** What a list was scrolled to last, so it goes to each only once: the open record, or the line of an activity. */
