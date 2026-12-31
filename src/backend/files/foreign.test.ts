@@ -70,6 +70,12 @@ test('a checkout that names another repo than the one it is in is only a folder'
   expect(projectAround(copy)).toBe(copy);
 });
 
+test('a file outside of it, or one of Git or Glopper, counts as not there, however somebody names it', async () => {
+  const named = ['.git/config', `${MADE}/own.txt`, `../${basename(outside)}/secret.txt`, 'out/secret.txt', 'cream.txt'];
+  for (const place of ['.git/config', `${MADE}/own.txt`, 'cream.txt']) put(root, place, 'Cream');
+  expect([...(await new Disk(root).listed(named)).keys()]).toEqual(['cream.txt']);
+});
+
 const noted = (row: object) => JSON.stringify([{ ...row, sha256: fingerprint(join(outside, 'secret.txt')) }]);
 test.each([
   ['leads out of it', () => noted({ place: `../${basename(outside)}/secret.txt`, draft: '0.new' })],

@@ -36,7 +36,7 @@ export async function listedAt(root: string, places: readonly string[]): Promise
     const at = join(root, place);
     try {
       const row = await promises.lstat(at);
-      const isSure = !row.isSymbolicLink() && !OTHER_NAME.test(posix.basename(place));
+      const isSure = isListable(place) && !row.isSymbolicLink() && !OTHER_NAME.test(posix.basename(place));
       const file = isSure ? row : await promises.stat(at);
       if (file.isFile() && (isSure ? await isIn(posix.dirname(place)) : isInside(root, place)))
         files.set(place, markOf(file));
