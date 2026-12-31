@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { afterAll, afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { does, EXAMPLE, glopperWith, project, Refused } from '#page/testing/glopper.ts';
+import { holding } from '#page/testing/held.ts';
+import { drawn, layOut, main, scroll, TALL } from '#page/testing/laid-out.ts';
 import { soon } from '#page/testing/soon.ts';
 import { openPage } from './open.tsx';
 
@@ -43,7 +45,6 @@ function open(address: string) {
   return close;
 }
 
-const main = () => document.querySelector('main .keeps-place');
 const layer = () =>
   [...document.querySelectorAll<HTMLElement>('dialog > div')].find((one) => one.style.display !== 'none');
 const popup = (name: string) => soon(() => expect(layer()?.querySelector('h2')?.textContent).toBe(name));
@@ -105,37 +106,11 @@ test('a user who was set up in another window is that one here too', async () =>
   await later(() => expect(layer()?.querySelector('h2')?.textContent).toBe('Task 1'));
 });
 
-/** How high a row of the list is. */
-const TALL = 51;
-const scrolls = (one: Element) => one.closest('.keeps-place');
-
-/** happy-dom lays nothing out: what scrolls is 500 px high here, what is around the rows as high as 1000 of them, and the rest as one. */
-function layOut() {
-  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function height(this: HTMLElement) {
-    if (scrolls(this) === this) return 500;
-    return this.querySelector('[data-index]') ? 1000 * TALL : TALL;
-  });
-  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(500);
-  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800);
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function box(this: HTMLElement) {
-    return new DOMRect(0, scrolls(this) === this ? 0 : -(scrolls(this)?.scrollTop ?? 0), 800, TALL);
-  });
-}
-
-const scroll = (top: number) => {
-  main()?.scrollTo(0, top);
-  main()?.dispatchEvent(new Event('scroll'));
-};
-/** The names of the records on the screen, with nothing for one that isn't here yet. */
-const drawn = () =>
-  [...document.querySelectorAll('main [data-index]')].map((row) => row.querySelector('a')?.textContent ?? '');
-
 const shows = (name: string) => soon(() => expect(drawn()).toContain(name));
-
 const scrolled = (top: number) => soon(() => expect(main()?.scrollTop).toBe(top));
 
 test('a place is found again as it was left, also after the page is loaded again', async () => {
-  layOut();
+  ends.push(layOut());
   const close = open('#/tasks/all');
   await shows('Task 1');
   scroll(500 * TALL + 10);
@@ -162,7 +137,7 @@ function type(field: HTMLInputElement | HTMLTextAreaElement | null | undefined, 
 const search = () => layer()?.querySelector<HTMLInputElement>('input[type="search"]');
 
 test('a record holds what belongs to it, and what you look for there is still there on the way back', async () => {
-  layOut();
+  ends.push(layOut());
   open(`#/tasks/all?over=record/${EXAMPLE.harbor}%3Fin%3Dwork`);
   await soon(() => expect(link('Place barrels')).toBeDefined());
   const field = search();
@@ -202,7 +177,7 @@ test('an asset opens at its furthest stage, and a part leads back to where it wa
 const box = () => layer()?.querySelector('textarea');
 
 test('what you write stays until it is sent, and then is in the log of its record', async () => {
-  layOut();
+  ends.push(layOut());
   open('#/tasks/all');
   location.hash = `#/tasks/all?over=record/${EXAMPLE.lanterns}`;
   await soon(() => expect(box()).toBeInstanceOf(HTMLTextAreaElement));
@@ -226,32 +201,57 @@ test('what is gone or damaged never breaks the page', async () => {
 });
 
 test('a change keeps the rows on the screen, their focus and the place, also while someone scrolls up', async () => {
-  layOut();
+  ends.push(layOut());
   open('#/tasks/all');
   await shows('Task 1');
   scroll(500 * TALL);
-  await soon(() => expect(['Task 501', ''].map((name) => drawn().includes(name))).toEqual([true, false])); // and no gap
+  await shows('Task 501');
   const row = [...document.querySelectorAll<HTMLElement>('main a')].find((one) => one.textContent?.endsWith(' 505'));
   row?.focus();
-  const seen = new Set<number>();
-  const watching = new MutationObserver(() => seen.add(drawn().filter((text) => text === '').length));
+  const seen = new Set<boolean>();
+  const watching = new MutationObserver(() => seen.add(drawn().includes('Task 501')));
   watching.observe(document.body, { childList: true, subtree: true });
 
-  const { promise, resolve } = Promise.withResolvers<void>();
-  vi.mocked(does.find).mockImplementation(async (...asked) => {
-    const answer = await find(...asked);
-    await promise;
-    return answer;
-  });
+  const { held, answer } = holding(find);
+  vi.mocked(does.find).mockImplementation(answer);
   glopper.add(...Array.from({ length: 20 }, (_, i) => `New ${i}`));
   scroll(497 * TALL);
-  resolve();
-  await soon(() => expect(main()?.scrollTop).toBe(517 * TALL));
+  held.rows.resolve();
+  held.list.resolve();
+  await scrolled(517 * TALL);
   watching.disconnect();
   expect(drawn()).toContain('Task 501');
-  expect([...seen]).toEqual([0]);
+  expect([...seen]).toEqual([true]);
   expect(document.activeElement).toBe(row);
 });
+
+// Task 100 stood between the rows that are here and those that load, so the first ones move by one more. Until others are here, they count
+test.each([
+  { early: 'list', moved: 21 },
+  { early: 'rows', moved: 20 },
+] as const)(
+  'a list keeps its place in a change while rows load, when the $early comes first',
+  async ({ early, moved }) => {
+    ends.push(layOut());
+    open('#/tasks/all');
+    await shows('Task 1');
+    const { held, asked, answer } = holding(find);
+    vi.mocked(does.find).mockImplementation(answer);
+    scroll(500 * TALL);
+    await soon(() => expect(asked).toContain('rows 500'));
+    glopper.toTop(100, ...Array.from({ length: 20 }, (_, i) => `New ${i}`));
+    await soon(() => expect(asked.join(' ')).toContain('list'));
+    held[early].resolve();
+    await shows('Task 501');
+    held.list.resolve();
+    await scrolled((500 + moved) * TALL);
+    expect(drawn()).toContain('Task 501');
+    held.rows.resolve();
+    await says('New 19'); // the new first one is open beside it now, and nobody is taken there
+    glopper.add('Last');
+    await scrolled((501 + moved) * TALL);
+  },
+);
 
 async function* once(until: Promise<void>) {
   yield { project, version: null, why: 'This project needs a newer Glopper' };
@@ -286,7 +286,7 @@ test('what may be old is said, and Glopper is asked again by itself', async () =
 });
 
 test('a record that is opened while Glopper can’t be reached says so, and comes once it is back', async () => {
-  layOut();
+  ends.push(layOut());
   const port = Number(new URL(calls).port);
   open('#/tasks/all');
   await shows('Task 1');

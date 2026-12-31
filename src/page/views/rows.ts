@@ -1,5 +1,8 @@
 /** Which row of the screen holds what. A row is a heading or the lines side by side in it. */
-import type { Group, Stretch } from '#page/data/lines.ts';
+import type { Closest, Group, LineAt, Screen, Stretch } from '#page/data/lines.ts';
+
+/** How many lines `find` follows. */
+const MOST = 200;
 
 export interface Row {
   group: Group;
@@ -69,6 +72,30 @@ export function stretches(rows: readonly Row[]) {
     else all.push({ under: group.key, ...lines });
   }
   return all;
+}
+
+/**
+ * The line at the top of the screen, given the rows from there on, and what the screen follows: the first lines on it that are
+ * here. While there are none, it follows as many of the closest ones, since most changes are far above both.
+ */
+export function topOfScreen([first, ...rest]: readonly Row[], lineAt: LineAt, closest: Closest): Screen['top'] {
+  if (!first?.lines) return null;
+  const { key: under } = first.group;
+  const { from: at } = first.lines;
+  const to = rest.findLast(({ group }) => group === first.group)?.lines?.to ?? first.lines.to;
+  const keysFrom = (start: number, end: number) => {
+    const lines = [];
+    for (let line = lineAt(under, start); line && line.at < end; line = lineAt(under, line.at + 1))
+      lines.push(line.key);
+    return { at: start, lines: lines.slice(0, MOST) };
+  };
+
+  for (let line = at; line < to; line += 1) if (lineAt(under, line)) return { under, at, follow: keysFrom(line, to) };
+  const near = closest(under, at);
+  if (near === undefined) return { under, at, follow: null };
+  let start = near;
+  while (near - start < to - at - 1 && lineAt(under, start - 1)) start -= 1;
+  return { under, at, follow: keysFrom(start, start + to - at) };
 }
 
 /**

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import type { RecordId } from '#calls/shapes/ids.ts';
-import { useSpot, type Found } from '#page/data/lines.ts';
+import { usePlace } from '#page/data/address.ts';
+import { orderOf, useSpot, type Found } from '#page/data/lines.ts';
 import { memory, useMemory } from '#page/data/memory.ts';
 import { onAct, type Spot } from './go-to.ts';
 
@@ -23,8 +24,13 @@ export function useOnce(place: string, id: string | undefined, { spot, isComing 
   return shown === id ? null : spot;
 }
 
-/** Where another open record stands. */
+/**
+ * Where another open record stands. When nobody has chosen one, that is the first of the list, and a change can make another
+ * one the first. So the list goes to it only once for each order, or everything that is new would bring it back to the top.
+ */
 export function useNextSpot(place: string, found: Found, open: RecordId | undefined) {
+  const { on } = usePlace();
   const [shown] = useMemory(memory.shown, place);
-  return useOnce(place, open, useSpot(found, shown === open ? undefined : open));
+  const id = open === undefined || open === on ? open : orderOf(found.asked);
+  return useOnce(place, id, useSpot(found, shown === id ? undefined : open));
 }

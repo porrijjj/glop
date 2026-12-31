@@ -72,6 +72,11 @@ export async function glopperWith(count = 0) {
     ids.map((_, i) => `Task ${count - i}`),
   );
   const added: string[] = [];
+  const add = (names: readonly string[], ...changed: readonly number[]) => {
+    const own = names.map(newId);
+    added.push(...own);
+    saved([...changed.map((n) => ids[n - 1] ?? ''), ...own], [...changed.map((n) => `Task ${n}`), ...names]);
+  };
 
   return {
     /** Those of Task 1, Task 2 and so on. */
@@ -81,15 +86,11 @@ export async function glopperWith(count = 0) {
     /** Saves a file in the project. */
     save: (path: string, text: string) => put(root, path, text),
     /** New tasks, one after the other but all at once. */
-    add: (...names: readonly string[]) => {
-      const own = names.map(newId);
-      added.push(...own);
-      saved(own, names);
-    },
+    add: (...names: readonly string[]) => add(names),
     /** Takes those away again. */
     undo: () => takeCopies(root, added.splice(0)),
-    /** Changes Task 1, Task 2 or so, so it is the newest. */
-    toTop: (n: number) => saved([ids[n - 1] ?? ''], [`Task ${n}`]),
+    /** Changes Task 1, Task 2 or so, so it is the newest, or right under new ones that come in the same change. */
+    toTop: (n: number, ...names: readonly string[]) => add(names, n),
     beTheo: () => beTheo(home),
     beNobody: () => beNobody(home),
     /** Lets the page in at any free port, or at this one. */
