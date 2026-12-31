@@ -40,6 +40,18 @@ test('a change waits for another program before it is saved, and is never saved 
   expect(after.filter((name) => name === 'Yeast')).toHaveLength(1);
 });
 
+test('a change that can not even get in line is only refused, and Glopper goes on', async () => {
+  const ends = vi.fn<() => void>();
+  process.on('unhandledRejection', ends);
+  onTestFinished(() => {
+    process.off('unhandledRejection', ends);
+  });
+  await expect(here.change('nobody', () => names)).rejects.toThrow('Unknown project nobody');
+  await expect(here.change('nobody', Promise.reject(new Error('Not read')))).rejects.toThrow('Unknown project nobody');
+  await new Promise(setImmediate); // by then the system has said it
+  expect(ends).not.toHaveBeenCalled();
+});
+
 /** Adds one with this name, and gives the names there were before. */
 const adding = (name: string) => (now: Now, all: Change) => {
   const before = names(now);
