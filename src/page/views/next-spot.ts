@@ -26,8 +26,11 @@ export function useOnce(place: string, id: string | undefined, { spot, isComing 
 /** Where the record is that somebody has chosen. While nobody has, each new filter, search or order starts at the top. */
 export function useNextSpot(place: string, found: Found): Spot | 'top' | null {
   const { on } = usePlace();
-  const [shown] = useMemory(memory.shown, place);
+  const [shown, setShown] = useMemory(memory.shown, place);
   const spot = useOnce(place, on, useSpot(found, shown === on ? undefined : on));
+  useEffect(() => {
+    if (on === undefined) setShown(); // so the same one can be chosen again
+  }, [on, setShown]);
 
   const order = orderOf(found.asked);
   const [last, setLast] = useMemory(memory.sorted, place);

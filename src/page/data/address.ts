@@ -193,9 +193,17 @@ export function settingsAt(tab: string): string {
   return toAddress({ ...place, over: [...others, { kind: 'settings', tab }] });
 }
 
+const hearing = new Set<() => void>();
+const tellAll = () => {
+  for (const changed of hearing) changed();
+};
+/** All hear of it at once. With a listener for each, a browser would draw some with the new address inside others with the old one. */
 const listen = (changed: () => void) => {
-  addEventListener('hashchange', changed);
-  return () => removeEventListener('hashchange', changed);
+  hearing.add(changed);
+  addEventListener('hashchange', tellAll);
+  return () => {
+    hearing.delete(changed);
+  };
 };
 
 /** Takes the last one away, so the one before it shows again, or the page. */
