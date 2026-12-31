@@ -151,6 +151,20 @@ test('a change that waited for its turn never brings back the name from before',
   expect((await bakery.project()).users).toMatchObject([{ id: ANN, name: 'Zoe' }]);
 });
 
+test('a new name waits for no other project, and the last one stays everywhere', async () => {
+  const { bakery, cafe, folders } = its;
+  await bakery.you({ as: 'ann' });
+  const line = storageOf(folders.bakery).line();
+  const turn = await line.take();
+  const first = bakery.you({ name: 'Mia' });
+  await cafe.you({ name: 'Zoe' });
+  await turn.letGo(false);
+  await line.leave();
+  await first;
+  const [there, here] = [await bakery.project(), await cafe.project()];
+  expect([there.you?.name, here.you?.name, there.users[0]?.name]).toEqual(['Zoe', 'Zoe', 'Zoe']);
+});
+
 test('of two changes right after each other the last one stays, also when it knows first who asks', async () => {
   const { bakery } = its;
   await bakery.you({ name: 'Theo' });
