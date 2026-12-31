@@ -3,7 +3,7 @@ import { filesBeside } from '#backend/cache/activity/beside.ts';
 import { whoFrom } from '#backend/files/who.ts';
 import { attachedTo } from '#backend/rules/files.ts';
 import { revisionOf } from '#backend/rules/revision.ts';
-import { resultsAbout, type StepWorkflow } from '#backend/rules/step.ts';
+import type { StepWorkflow } from '#backend/rules/step.ts';
 import type { GivenStatus, ListedFile, Result as Saved } from '#backend/rules/shapes.ts';
 import { type Around, type Result, overriddenIn, resultOf } from './results.ts';
 import type { StagedHere } from './saved.ts';
@@ -63,7 +63,7 @@ export class Reviews {
   seen(key: string): Saved[] {
     const step = this.#own.history.step(key);
     const { results = [], status } = step;
-    if (status?.to === 'in review' && status.given) return resultsAbout(step, status.given);
+    if (status?.to === 'in review' && status.given) return [...this.#own.about(key, status.given)];
     return results.filter(({ id }) => status?.results?.includes(id) === true);
   }
 

@@ -6,7 +6,8 @@ import { type ExtensionHere, userWith } from '#backend/cache/setup.ts';
 import { type StoredRecord } from '#backend/cache/stored.ts';
 import { currentStaged } from '#backend/files/current.ts';
 import { addressOf, asFile, listedBy } from '#backend/rules/files.ts';
-import type { StagedType, ListedFile } from '#backend/rules/shapes.ts';
+import type { ListedFile, Result, StagedType } from '#backend/rules/shapes.ts';
+import { resultsAbout, type StepWorkflow } from '#backend/rules/step.ts';
 import { goesThroughStages, readRecord, userOf, type SavedStaged, type SavedRecord } from '#backend/files/read.ts';
 
 const readIn = ({ db }: Now, { id, row: { place = '', folder } }: StoredRecord): SavedRecord | undefined => {
@@ -39,6 +40,8 @@ export interface StagedHere extends Pick<Standing, 'history' | 'ever'> {
   readonly work: Standing['work'];
   readonly steps: NonNullable<Standing['now']>['steps'];
   readonly stages: NonNullable<Standing['now']>['whole']['stages'];
+  /** The last results about these files, for one of its steps. Which are the last is never worked out from only some of them. */
+  readonly about: (key: string, given: StepWorkflow['given']) => readonly Result[];
   /** Other work that it names a file of. */
   readonly other: (id: string) => StagedHere | undefined;
 }
@@ -82,6 +85,7 @@ function workIn(now: Now, record: StoredRecord): StagedHere | undefined {
     files: Array.from(steps.values()).flatMap(({ step, results }) => listedBy(step, results)),
     steps,
     stages: whole.stages,
+    about: (key, given) => resultsAbout(own.history.step(key), given),
     other: (id) => {
       const one = now.items.named(id);
       return one && savedStaged(now, one);
