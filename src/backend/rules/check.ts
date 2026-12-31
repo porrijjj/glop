@@ -1,11 +1,10 @@
 /** What can be wrong with a record whose steps can be planned. */
-import { attachedTo, evidenceIn, nameOfOther } from './files.ts';
-import { infoProblems, pathsOf } from './info.ts';
+import { attachedTo, evidenceIn, otherFile } from './files.ts';
+import { infoProblems, pathsIn, pathsOf } from './info.ts';
 import { dataProblems } from './own-data.ts';
 import type { StagedWork, StagedType } from './shapes.ts';
 import type { StepWorkflow } from './step.ts';
 import { nameOf } from './type-names.ts';
-import { hadUsed } from './uses.ts';
 
 type Steps = ReadonlyMap<string, StepWorkflow>;
 
@@ -36,21 +35,18 @@ function filesProblems(type: StagedType, steps: Steps, earlier: ReadonlySet<stri
     ...placed(({ step }) => attachedTo(step)),
     ...placed((found) => [...evidenceIn(found.results), ...(found.step.status?.evidence ?? [])]),
   ];
-  const known = pathsOf(lists.flat()).union(earlier);
+  // Whether other work ever had a file is for whoever can read that
+  const ofOthers = lists.flat().flatMap(({ file }) => pathsIn(file).filter((path) => otherFile(path)));
+  const known = pathsOf(lists.flat()).union(earlier).union(new Set(ofOthers));
   const kind = nameOf(type.record.type);
   const owner = { kind, definedBy: type.extension.name, properties: type.file_properties };
   return [...new Set(lists.flatMap((list) => infoProblems(list, owner, known)))];
 }
 
-/** `earlier` are the files it ever had. It can also name those of what it uses. */
+/** `earlier` are the files it ever had. */
 export const stagedProblems = (
   type: StagedType,
   work: StagedWork,
   steps: Steps,
   earlier: ReadonlySet<string>,
-): string[] => {
-  const known = earlier.union(
-    new Set(hadUsed(work).flatMap(({ id, paths }) => paths.map((path) => nameOfOther(id, path)))),
-  );
-  return [...ownDataProblems(type, work, steps), ...filesProblems(type, steps, known)];
-};
+): string[] => [...ownDataProblems(type, work, steps), ...filesProblems(type, steps, earlier)];

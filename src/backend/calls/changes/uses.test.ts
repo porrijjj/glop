@@ -1,8 +1,11 @@
 /** Work that uses the files of other work, which answers for them. */
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { Project } from '#backend/cache/project.ts';
-import { remove } from '#backend/files/sample.ts';
-import { FINDS, type Robots, robotsMade, STATUS } from './sample-robots.ts';
+import { Asking } from '#backend/calls/ask-all.ts';
+import { Here } from '#backend/calls/here.ts';
+import { Working } from '#backend/calls/sample-steps.ts';
+import { put, remove } from '#backend/files/sample.ts';
+import { FINDS, findsWith, type Robots, robotsMade, STATUS } from './sample-robots.ts';
 import { stepCalled } from './step-called.ts';
 
 let robots: Robots;
@@ -75,6 +78,72 @@ test('a dance that uses a robot and a sword needs files of its own, and is Chang
   await robots.approve('dance steps');
   await robots.make('robot shape', 'Bigger hands');
   expect(await robots.steps('dance')).toBe('steps: changed');
+});
+
+test('a stage that also uses another one is made from that, so it needs files of its own', async () => {
+  await robots.add('twin');
+  await robots.use('twin', { shape: ['robot shape', 'robot sketch'] });
+  await robots.make('twin sketch', 'Round');
+  expect(await robots.steps('twin')).toBe('shape: to do, sketch: done');
+  await robots.make('twin shape', 'Square');
+  await robots.make('robot sketch', 'Bigger hands');
+  await robots.approve('robot shape');
+  expect(await robots.steps('twin')).toBe('shape: changed, sketch: done');
+});
+
+test('a part that is Done stays so when the whole uses another shape, as when it has one of its own', async () => {
+  await robots.add('twin');
+  await robots.asking.plan(robots.at('twin smooth'));
+  await robots.asking.addPart({ name: robots.at('twin').name, part: 'head', stages: ['shape', 'smooth'] });
+  await robots.use('twin', { sketch: ['robot sketch'], shape: ['robot shape'] });
+  for (const step of ['head.shape', 'shape', 'head.smooth']) await robots.make(`twin ${step}`, 'Round');
+  const now = 'head.shape: done, head.smooth: done, shape: waiting, sketch: done, smooth: waiting';
+  await robots.open('robot shape');
+  expect(await robots.steps('twin')).toBe(now);
+  await robots.make('robot shape', 'Bigger hands');
+  expect(await robots.steps('twin')).toBe(now.replace('waiting', 'changed'));
+});
+
+test('a stage that its type got since keeps an asset finished that a used shape was the last to finish', async () => {
+  await robots.add('twin');
+  await robots.make('twin sketch', 'Round');
+  await robots.open('robot shape');
+  await robots.use('twin', { shape: ['robot shape'] });
+  await robots.make('robot shape', 'Bigger hands');
+  const here = new Here([{ id: 'bakery', folder: robots.root }], findsWith('ship'), robots.root);
+  try {
+    const later = new Working(new Asking(here, 'bakery'));
+    const [twin, shape] = [robots.at('twin').name, robots.at('robot shape')];
+    const steps = ['shape: done', 'ship: to do', 'sketch: done'];
+    expect(await later.progress(twin)).toEqual(['done', ...steps]);
+    put(robots.root, 'art/robot/shape.txt', 'Smaller hands');
+    await later.finish(shape, ['art/robot/shape.txt']);
+    await here.look('bakery');
+    expect(await later.progress(twin)).toEqual(['in progress', ...steps]);
+  } finally {
+    here.close();
+  }
+});
+
+test('other files in a stage that nobody reviews change what uses it at once, as they do in the same asset', async () => {
+  for (const name of ['dance', 'song']) await robots.add(name, 'dance');
+  await robots.finish('dance rest', 'Slow');
+  await robots.make('dance steps', 'Left, right');
+  await robots.use('song', { steps: ['dance rest'] });
+  await robots.make('song steps', 'Left, right');
+  await robots.begin('dance rest');
+  expect(await robots.steps('dance')).toBe('rest: done, steps: changed');
+  expect(await robots.steps('song')).toBe('steps: changed');
+});
+
+test('and so does another shape that such a stage uses', async () => {
+  for (const name of ['dance', 'song']) await robots.add(name, 'dance');
+  await robots.use('dance', { rest: ['robot shape'] });
+  await robots.finish('dance rest', 'Slow');
+  await robots.use('song', { steps: ['dance rest'] });
+  await robots.make('song steps', 'Left, right');
+  await robots.make('robot shape', 'Bigger hands');
+  expect(await robots.steps('song')).toBe('steps: changed');
 });
 
 test('nobody who changes something waits for what uses it, and nobody decides by what that said before', async () => {

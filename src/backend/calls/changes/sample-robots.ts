@@ -11,20 +11,27 @@ const [bake] = EXTENSION.stages;
 const [taste] = EXTENSION.validations;
 const [type] = EXTENSION.types;
 const STAGES = ['sketch', 'shape', 'smooth'];
+/** What a stage says besides: a part waits for the whole before smooth, and nobody reviews rest. */
+const HOW: Readonly<Record<string, object>> = { smooth: { parts_wait_for: 'whole' }, rest: { approval: null } };
 /** For each of its stages the steps of others that it uses, such as "robot shape". */
 type Uses = Readonly<Record<string, readonly string[]>>;
-const extensions = [
+/** `more` are stages that every robot gets besides. */
+const extensionsWith = (more: readonly string[]) => [
   installed({
-    stages: [...STAGES, 'rest', 'steps'].map((id) => Object.assign({}, bake, { id, name: id })),
+    stages: [...STAGES, ...more, 'rest', 'steps'].map((id) => Object.assign({}, bake, { id, name: id }, HOW[id])),
     types: [
-      { ...type, stages: STAGES, optional: ['smooth'] },
+      { ...type, stages: [...STAGES, ...more], optional: ['smooth'] },
       { ...type, id: 'dance', name: 'Dance', stages: ['rest', 'steps'], optional: ['rest'] },
     ],
     tools: [],
     validations: [{ ...taste, on: ['whole'], stages: ['smooth'], required: false }],
   }),
 ];
-export const FINDS = () => ({ ...INSTALLED(), ...broughtBy(extensions, []), extensions });
+export const findsWith = (...more: readonly string[]) => {
+  const extensions = extensionsWith(more);
+  return () => ({ ...INSTALLED(), ...broughtBy(extensions, []), extensions });
+};
+export const FINDS = findsWith();
 
 export const STATUS = "select value from facts join items using (n) where id = ? and property = 'status'";
 
@@ -36,10 +43,11 @@ export class Robots {
   readonly asking = this.#bakery.asking;
   readonly end = this.#bakery.end;
 
-  /** Such as "robot shape". */
+  /** Such as "robot shape" or "robot head.shape". */
   at(called: string) {
-    const [name = '', stage = ''] = called.split(' ');
-    return { name: this.#ids.get(name) ?? '', stage };
+    const [name = '', step = ''] = called.split(' ');
+    const [stage = '', part] = step.split('.').toReversed();
+    return { name: this.#ids.get(name) ?? '', stage, ...(part !== undefined && { part }) };
   }
 
   async add(name: string, assetType = 'cake'): Promise<void> {
@@ -48,15 +56,15 @@ export class Robots {
   }
 
   async approve(called: string): Promise<void> {
-    const { name, stage } = this.at(called);
-    const revision = await this.#working.revision(name, stage);
-    await this.asking.move({ name, stage, revision, status: 'done', note: 'Good', ...THEO });
+    const at = this.at(called);
+    const revision = await this.#working.revision(at.name, called.split(' ')[1] ?? '');
+    await this.asking.move({ ...at, revision, status: 'done', note: 'Good', ...THEO });
   }
 
   /** The first file of a stage that only uses others. Before that there is nothing to do in it. */
-  async begin(called: string): Promise<void> {
+  async begin(called: string, text = 'Own'): Promise<void> {
     const file = `art/${called.replace(' ', '/')}.txt`;
-    put(this.root, file, 'Own');
+    put(this.root, file, text);
     await this.asking.attach({ ...this.at(called), files: [file], by: 'ann' });
   }
 
@@ -69,6 +77,12 @@ export class Robots {
   async make(called: string, text: string): Promise<void> {
     await this.send(called, text);
     await this.approve(called);
+  }
+
+  /** A stage that nobody reviews. */
+  async finish(called: string, text: string): Promise<void> {
+    await this.begin(called, text);
+    await this.asking.move({ ...this.at(called), status: 'done', by: 'ann' });
   }
 
   /** As somebody else does, whose event another program still holds. Gives how it lets go. */
@@ -90,19 +104,19 @@ export class Robots {
   placeOf = (name: string): Promise<string> =>
     this.#bakery.here.ask('bakery', (now) => stagedThere(now, this.#ids.get(name) ?? '').saved.place);
 
-  /** Has a stage of it use steps of others, and gives it that stage if it has none. */
+  /** Has a stage of it use steps of others, and gives it that stage if it has none. Without any it stops. */
   async use(name: string, uses: Uses): Promise<void> {
     const place = `${await this.placeOf(name)}/work.json`;
     await this.#bakery.here.change('bakery', (_, all) => {
       all.edit(staged('asset'), place, (now) => {
         const own = now.steps.filter(({ stage }) => uses[stage] === undefined);
-        const using = Object.entries(uses).map(([stage, steps]) => ({
-          stage,
-          uses: steps.map((step) => {
+        const using = Object.entries(uses).map(([stage, steps]) => {
+          const used = steps.map((step) => {
             const { name: id, stage: at } = this.at(step);
             return { id, name: 'Robot', step: at };
-          }),
-        }));
+          });
+          return used.length > 0 ? { stage, uses: used } : { stage };
+        });
         return { ...now, steps: [...own, ...using] };
       });
       return () => {};

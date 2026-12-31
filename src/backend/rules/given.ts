@@ -36,6 +36,8 @@ export interface Required {
   readonly properties: Asked;
   /** The stages after its own. */
   readonly later: readonly string[];
+  /** All stages that its extension had. */
+  readonly known_stages?: readonly string[];
   /** The earlier steps that matter to it, when it was only about the files of its own step. Without it all of them do. */
   readonly steps?: readonly string[];
 }

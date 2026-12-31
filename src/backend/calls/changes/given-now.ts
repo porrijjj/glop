@@ -33,7 +33,7 @@ type Done = Required<Pick<Moved, 'given' | 'required'>>;
  * What Done is for, and what the rules of now ask for to set it. Nothing else is ever compared with what the step has later, so
  * this has all that takes. A stage without a review requires no validation.
  */
-export function doneFor({ type, work, step }: StepHere, found: StepWorkflow, isReview: boolean): Done {
+export function doneFor({ type, work, step, here }: StepHere, found: StepWorkflow, isReview: boolean): Done {
   const validations = isReview ? validationsFor(type, work, step) : [];
   const properties = askedAt(type, step, isReview);
   const stages = idsOf(type.stages);
@@ -47,6 +47,7 @@ export function doneFor({ type, work, step }: StepHere, found: StepWorkflow, isR
       validations: idsOf(validations.filter((one) => one.required)),
       properties,
       later: stages.slice(stages.indexOf(step.stage) + 1),
+      known_stages: idsOf(here.extension.stages),
       ...(reviewLooksAtStep(validations) && { steps: [...found.on.direct] }),
     },
   };

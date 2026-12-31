@@ -2,10 +2,8 @@
  * What a step uses of other work: the files of one of its steps, always by reference. That step answers for them. So all that
  * ever matters here is whether it is done, and with which files.
  */
-import { fingerprintOf } from './fingerprint.ts';
 import type { GivenFor } from './given.ts';
 import type { Named } from './lists.ts';
-import { revisionOf } from './revision.ts';
 import { type Sentence, within } from './sentence.ts';
 import type { StagedType, StagedWork, Step } from './shapes.ts';
 
@@ -22,8 +20,10 @@ interface StepSays {
   /** What people call it, such as "Base, Bake". */
   readonly title: string;
   readonly isDone: boolean;
-  /** The fingerprint of its files when it was last done. What somebody changes in them until it is done again is nobody else's business. */
+  /** The fingerprint of its files, with those that count for it. */
   readonly files?: string;
+  /** The stages that its extension had when it was last done. None while nobody knows. */
+  readonly known?: readonly string[];
   /** Whether one of its files is gone. */
   readonly isLacking?: true;
   /** What others can say their own files were made from: those of its stage and of all before it, and those that these use themselves. */
@@ -96,21 +96,6 @@ export const nameUsed = ({ name, step, says }: Used): string => `${says?.step?.t
  */
 export const standingIn = ({ extension }: Pick<StagedType, 'extension'>, { stage, uses = [] }: Step): Used[] =>
   uses.filter(({ step, says }) => says?.extension === extension.id && step.split('.').at(-1) === stage);
-
-/**
- * What the files of a step are to whatever uses it: its own when it was last done, and those that stood in for some then. While
- * it only uses files, that is what those are now.
- */
-export function filesSaid(type: StagedType, step: Step, onlyUses: boolean): string | undefined {
-  const { files, earlier = {} } = step.finished?.at(-1) ?? {};
-  const used = standingIn(type, step);
-  if (!onlyUses && (used.length === 0 || files === undefined)) return files;
-  const all = used.map((one) => [keyUsed(one), onlyUses ? one.says?.step?.files : earlier[keyUsed(one)]] as const);
-  return revisionOf({
-    files: onlyUses ? fingerprintOf({}) : (files ?? ''),
-    earlier: Object.fromEntries(all.flatMap(([key, print]) => (print === undefined ? [] : [[key, print]]))),
-  });
-}
 
 /**
  * Work as it was when somebody set a status for this. All that it uses was Done then, or nobody could have. `used` is that as it

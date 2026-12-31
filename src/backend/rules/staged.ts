@@ -4,6 +4,7 @@ import { STATUSES, type StatusOfStep, WITHOUT_REVIEW, type WorkflowProgress } fr
 import { hasFiles, type StepWorkflow } from './step.ts';
 import type { Unchosen } from './asked.ts';
 import { withMissing } from './plan.ts';
+import { knownBy, knownByUsed } from './says.ts';
 import type { StagedWork, StagedType } from './shapes.ts';
 
 const ORDER = definitions.workflow_progress.map((row) => row.id);
@@ -63,6 +64,17 @@ const between = (status: string, steps: readonly StepWorkflow[]) =>
   status === 'to do' && steps.some(isStarted) ? 'in progress' : status;
 
 /**
+ * Whether its type got all of these stages only after everything it has was finished. Nothing is saved here when a step of other
+ * work was what finished it, so then each Done says which stages there were.
+ */
+function areSince(missing: readonly string[], { had, steps }: StagedWork): boolean {
+  const byUsed = steps.flatMap(knownByUsed);
+  const known = had ? byUsed.map((one) => one ?? []) : steps.flatMap(knownBy);
+  const isFinished = had !== undefined || byUsed.length > 0;
+  return isFinished && known.every((one) => one !== undefined && !missing.some((stage) => one.includes(stage)));
+}
+
+/**
  * The stages that count for where a record stands. Once it was finished, one that its type got since changes nothing about
  * that, as long as all it had then is still there and done, with the same files. One that it has by its own choice always counts.
  */
@@ -73,11 +85,14 @@ export function countedStages(
 ): string[] {
   const { had } = work;
   const all = stagesIn(withMissing(type, work));
-  if (!had || !steps) return all;
-  const own = [...new Set([...had.stages, ...stagesIn(work)])];
+  if (!steps) return all;
+  const own = [...new Set([...(had?.stages ?? []), ...stagesIn(work)])];
   // Git can bring in other files that whoever finished it never saw
-  const isSame = Object.entries(had.files).every(([key, files]) => (steps.get(key)?.given.files ?? files) === files);
-  return isSame && areDone(own, steps) ? own : all;
+  const isSame = Object.entries(had?.files ?? {}).every(
+    ([key, files]) => (steps.get(key)?.given.files ?? files) === files,
+  );
+  const missing = all.filter((stage) => !own.includes(stage));
+  return isSame && areDone(own, steps) && areSince(missing, work) ? own : all;
 }
 
 const stagesIn = ({ steps }: StagedWork) => [...new Set(steps.map(({ stage }) => stage))];
