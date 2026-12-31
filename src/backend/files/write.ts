@@ -87,7 +87,7 @@ export interface Copy {
   readonly source: string;
   /** Of what is copied. */
   readonly sha256: string;
-  /** What it is called when it was copied before, as a large one is. Then it only has to be put in its place. */
+  /** What it is called when it was copied before, as in a change with much to read. Then it only has to be put in its place. */
   readonly ready?: string;
 }
 

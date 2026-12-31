@@ -4,7 +4,7 @@ import { Change } from './change.ts';
 import { Fingerprints } from './fingerprints.ts';
 import type { Copy } from './write.ts';
 
-/** Nothing was saved yet, because the large files of the change have to be read or copied first. */
+/** Nothing was saved yet, because the change has much to read or copy first. */
 export class Unread extends Error {
   override name = 'Unread';
 }
@@ -28,7 +28,7 @@ function tried<Of>(work: () => Of): Tried<Of> {
 
 export interface WorkedOut<Of> {
   readonly all: Change;
-  /** Those of the change, each large one with what is ready of it. */
+  /** Those of the change, each with what is ready of it. */
   readonly copies: readonly Copy[];
   readonly gives: Of;
 }

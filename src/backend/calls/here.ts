@@ -162,7 +162,7 @@ export class Here {
     const isReady = Promise.all([this.#kept.upToDate(id), work]);
     isReady.catch(() => {}); // it can fail before anybody waits for it, or when nobody ever does, and that would end Glopper
     // It gets in line before anything else, so that the last one to come is saved last. Only one that has to read or
-    // copy a large file first gets in line again after that, because nobody else waits for it meanwhile
+    // copy much first gets in line again after that, because nobody else waits for it meanwhile
     const saving = () =>
       onceRead((fingerprints) =>
         this.#inLine(id, isReady, async () => this.#kept.save(this.#kept.of(id), await work, { fingerprints, beside })),

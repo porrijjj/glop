@@ -23,7 +23,7 @@ export const knownAt = (root: string): Known => ({
   found: (folder) => lookAtOnce(root, [folder]),
   spot: () => ({ isThere: false, other: undefined, isLink: false, isListed: true }),
   place: (place) => place,
-  print: (file) => ({ sha256: fingerprint(resolve(root, file)), isPointer: false }),
+  print: (file) => ({ sha256: fingerprint(resolve(root, file)) }),
   real: (place) => join(root, place),
   id: newId,
 });

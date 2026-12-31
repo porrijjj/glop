@@ -45,7 +45,7 @@ export interface Asks extends Reads {
    */
   readonly real: (places: readonly string[]) => Promise<ReadonlyMap<string, string | NotRead>>;
   /**
-   * Copies a large file before anybody has the project, so that nobody waits for that. Its `source` is said as in `Copy`.
+   * Copies a file before anybody has the project, so that nobody waits for that. Its `source` is said as in `Copy`.
    * Refuses when it can't, and then nothing is left of it.
    */
   readonly copyFirst: (source: string) => Promise<ReadyCopy>;

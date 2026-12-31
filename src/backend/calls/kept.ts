@@ -259,13 +259,13 @@ export class Kept {
     return this.#named(id);
   }
 
-  save<Of>(open: Open, work: Work<Of>, how: Omit<Saving, 'again'>): Promise<Saved<Of>> {
-    const { id } = open.project;
+  save<Of>(open: Open, work: Work<Of>, how: Pick<Saving, 'fingerprints' | 'beside'>): Promise<Saved<Of>> {
     const locked = async () =>
-      (await this.#seen.named(open, this.#dueOf(id))) ?? (await this.#seen.all(open, { isLocked: true }));
+      (await this.#seen.named(open, this.#dueOf(open.project.id))) ?? (await this.#seen.all(open, { isLocked: true }));
     return this.#seen.save(open, work, {
       ...how,
-      again: (isLocked) => (isLocked ? locked() : this.upToDate(id)),
+      again: (isLocked) => (isLocked ? locked() : this.upToDate(open.project.id)),
+      onOthers: (version) => this.#measures.start(open.project, version),
     });
   }
 

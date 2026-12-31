@@ -12,7 +12,7 @@ import type { StepHere } from './step-called.ts';
 function isOther(own: StepHere, place: string, { print }: Known): boolean {
   const [known, now] = [own.look(place), print(place)];
   if (!known || !now) return false;
-  if (!('code' in now)) return now.sha256 !== known.sha256 && !(now.isPointer && known.toDownload !== undefined);
+  if (!('code' in now)) return (now.pointsTo ?? now.sha256) !== known.sha256;
   if (isGone(now)) return false; // that shows without reading it
   throw refusedAt(place, now);
 }
