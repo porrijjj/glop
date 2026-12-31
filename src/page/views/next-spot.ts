@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import type { RecordId } from '#calls/shapes/ids.ts';
 import { usePlace } from '#page/data/address.ts';
 import { orderOf, useSpot, type Found } from '#page/data/lines.ts';
 import { memory, useMemory } from '#page/data/memory.ts';
@@ -24,13 +23,14 @@ export function useOnce(place: string, id: string | undefined, { spot, isComing 
   return shown === id ? null : spot;
 }
 
-/**
- * Where another open record stands. When nobody has chosen one, that is the first of the list, and a change can make another
- * one the first. So the list goes to it only once for each order, or everything that is new would bring it back to the top.
- */
-export function useNextSpot(place: string, found: Found, open: RecordId | undefined) {
+/** Where the record is that somebody has chosen. While nobody has, each new filter, search or order starts at the top. */
+export function useNextSpot(place: string, found: Found): Spot | 'top' | null {
   const { on } = usePlace();
   const [shown] = useMemory(memory.shown, place);
-  const id = open === undefined || open === on ? open : orderOf(found.asked);
-  return useOnce(place, id, useSpot(found, shown === id ? undefined : open));
+  const spot = useOnce(place, on, useSpot(found, shown === on ? undefined : on));
+
+  const order = orderOf(found.asked);
+  const [last, setLast] = useMemory(memory.sorted, place);
+  useEffect(() => setLast(order), [order, setLast]);
+  return on === undefined && last !== order ? 'top' : spot;
 }
