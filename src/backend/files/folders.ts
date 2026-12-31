@@ -1,4 +1,4 @@
-/** Finds files by their place, those of a project and those that extensions bring. */
+/** Finds the files that extensions bring by their place. They are always on this computer. */
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import { PROJECT } from '#backend/rules/whole-ids.ts';
@@ -23,24 +23,21 @@ export const inExtension = (place: string): string | undefined =>
 type Lies = readonly [folder: string, path: string];
 
 export class Folders {
-  readonly #root: string;
   readonly #extensions: ReadonlyMap<string, string>;
 
-  /** `root` is the folder of the project. */
-  constructor(root: string, extensions: readonly { readonly id: string; readonly folder: string }[]) {
-    this.#root = root;
+  constructor(extensions: readonly { readonly id: string; readonly folder: string }[]) {
     this.#extensions = new Map(extensions.map(({ id, folder }) => [id, folder]));
   }
 
   #find(place: string): Lies | undefined {
     const inside = inExtension(place);
-    if (inside === undefined) return [this.#root, place];
+    if (inside === undefined) return undefined;
     const [id = '', ...names] = inside.split('/');
     const folder = this.#extensions.get(id);
     return folder === undefined ? undefined : [folder, names.join('/')];
   }
 
-  /** Its full path, also when it isn't there. None for one of an extension that isn't here. */
+  /** Its full path, also when it isn't there. None for one of a project, or of an extension that isn't here. */
   file(place: string): string | undefined {
     const lies = this.#find(place);
     return lies && join(...lies);

@@ -44,7 +44,7 @@ export const isWaiting = ({ db }: Now, path: string, names: readonly string[]): 
 
 /** The full path of a file that an extension brings. None for one of a project, whose place is enough. */
 export const fullOf = ({ folders }: Now, place: string): string | undefined =>
-  inExtension(place) === undefined ? undefined : folders.file(place)?.replaceAll('\\', '/');
+  folders.file(place)?.replaceAll('\\', '/');
 
 /** Where somebody finds the files that a validation or a tool lists: the full paths of those of an extension, the places of those in the project, and the addresses of links. */
 export const whereIn = (now: Now, extension: string, files: readonly (string | ListedFile)[] = []): string[] =>

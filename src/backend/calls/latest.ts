@@ -1,6 +1,8 @@
-/** Lets a change go only by files as they are now. The system names some of them late, such as one that a program still holds open. */
+/** Lets a change go only by files as they are right then. The system names some of them late, such as one that a program still holds open. */
+import { othersAmong, type Row } from '#backend/cache/media.ts';
 import type { Now } from '#backend/cache/now.ts';
-import { isOther } from '#backend/cache/unsaid.ts';
+import type { Project } from '#backend/cache/project.ts';
+import { seenLast } from '#backend/cache/unsaid.ts';
 import type { Names } from '#backend/files/names.ts';
 
 /** Nothing was saved, because these files are others than what was taken in. */
@@ -14,21 +16,26 @@ export class Outdated extends Error {
   }
 }
 
-/** What was decided by a file that is another one by now counts for nothing, also when it was to refuse. */
-export function byLatest<Of>(now: Now, work: (now: Now) => Of): Of {
-  const others = new Set<string>();
-  const known = new Map<string, ReturnType<Now['look']>>(); // it asks about each a few times
-  const look = (place: string) => {
-    if (!known.has(place)) {
-      if (isOther(now, place)) others.add(place);
-      known.set(place, now.look(place));
-    }
-    return known.get(place);
+/** Notes the files that a change goes by. Nobody can wait in the middle of one, so all are asked for together at its end. */
+export function goingBy() {
+  const rows = new Map<string, Row | undefined>();
+  return {
+    /** A change can be worked out a few times, and only the last time counts. */
+    noted<Of>(now: Now, work: (now: Now) => Of): Of {
+      rows.clear();
+      const look = (place: string) => {
+        if (!rows.has(place)) rows.set(place, seenLast(now.db, place));
+        return now.look(place);
+      };
+      return work({ ...now, look, others: { ...now.others, look } });
+    },
+    /** What was decided by a file that is another one by now counts for nothing, also when it was to refuse. */
+    async refuseOthers({ taking }: Project): Promise<void> {
+      const others = await othersAmong(
+        taking,
+        [...rows.values()].filter((row) => row !== undefined),
+      );
+      if (others.length > 0) throw new Outdated(others);
+    },
   };
-  try {
-    return work({ ...now, look, others: { ...now.others, look } });
-  } finally {
-    // oxlint-disable-next-line no-unsafe-finally -- it is meant to take the place of whatever came out
-    if (others.size > 0) throw new Outdated(others);
-  }
 }

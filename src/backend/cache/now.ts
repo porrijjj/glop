@@ -36,6 +36,7 @@ export interface Now {
   readonly previews: Pictures;
   /** Those that websites have for links. */
   readonly fromWebsites: Pictures;
+  /** Those of the extensions. */
   readonly folders: Folders;
   /** What somebody has to correct, one sentence each. */
   readonly notices: Readonly<Notices>;
@@ -67,7 +68,7 @@ export function nowOf(version: string, columns: Columns, installed: Installed, {
     say,
     previews: new Pictures(root, 'previews'),
     fromWebsites: new Pictures(root, 'websites'),
-    folders: new Folders(root, installed.extensions),
+    folders: new Folders(installed.extensions),
     setup,
     types: typesFor(installed, setup),
     wrongTypes: new Set(wrong.map(({ type }) => type)),
