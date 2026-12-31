@@ -12,10 +12,10 @@ interface Texts {
   /** Another number after each change, also when it says the same again. */
   readonly changed: (name: string) => Promise<number>;
   /**
-   * Saves what `work` makes of what it says then, as a whole or not at all. Nobody else changes it meanwhile, in no other program
+   * Saves what `work` makes of what it says then, as a whole or not at all. That fails when nobody can read it. Nobody else changes it meanwhile, in no other program
    * either. Those that one program asks for come one after the other, so the last one stays.
    */
-  readonly change: (name: string, work: (before: string | undefined) => Promise<string>) => Promise<void>;
+  readonly change: (name: string, work: (before: Promise<string | undefined>) => Promise<string>) => Promise<void>;
   /** Where it is, for whoever has to correct it. */
   readonly called: (name: string) => string;
 }
