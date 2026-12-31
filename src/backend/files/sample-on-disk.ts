@@ -9,6 +9,7 @@ import {
   renameSync,
   rmSync,
   statSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -33,6 +34,11 @@ export const namesIn = (folder: string): string[] => readdirSync(folder);
 export const write = (file: string, content: string | Buffer): void => {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, content);
+};
+/** Always with this date, as some programs put back the one a file had. */
+export const writeDated = (file: string, content: string, date: Date): void => {
+  write(file, content);
+  utimesSync(file, date, date);
 };
 /** A file, or a folder with all that is in it. */
 export const remove = (place: string): void => {

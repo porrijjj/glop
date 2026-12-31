@@ -8,7 +8,7 @@ import type { Open, Lookers } from './lookers.ts';
 import type { Looked, Wants } from './looking.ts';
 import type { Due } from './due.ts';
 import { goingBy, Outdated } from './latest.ts';
-import { lineUp, shared, stillWritten } from './patience.ts';
+import { lineUp, patiently, shared, stillWritten } from './patience.ts';
 
 export type { Finds } from '#backend/cache/from.ts';
 
@@ -108,7 +108,10 @@ export class Looks {
       if (saved instanceof Outdated) {
         outdated += 1;
         if (outdated === OUTDATED) throw stillWritten();
-        if ((await this.lookers.some(open, saved.names)) === undefined) await this.all(open);
+        const { names, refusal } = saved;
+        if (refusal) await patiently(() => open.project.doubt(names.keys()));
+        if ((await this.lookers.some(open, names)) === undefined) await this.all(open);
+        if (refusal) throw refusal;
         continue;
       }
       if (saved) return saved;

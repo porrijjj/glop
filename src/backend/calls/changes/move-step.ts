@@ -8,7 +8,7 @@ import { statusCalled, statusNamed } from './status-called.ts';
 import { stepCalled } from './step-called.ts';
 import { addEvent } from './step-event.ts';
 import { refuseUnset } from './unset.ts';
-import { refuseLost, refuseWithoutOthers } from './whole-files.ts';
+import { refuseNotWhole } from './whole-files.ts';
 
 export function moveStep(now: Before, takes: TakesOf<'move'>, all: Change): ReturnType<typeof shownWithNext> {
   const own = stepCalled(now, takes, 'move');
@@ -16,11 +16,10 @@ export function moveStep(now: Before, takes: TakesOf<'move'>, all: Change): Retu
   const named = statusNamed(own, takes);
   const setting = statusCalled(own, named, standingAt(now, own, step, named.to), takes);
   if (!setting) return shownWithNext(now, own, undefined, takes, all);
-  const { found, to } = setting;
+  const { found } = setting;
   const { event, setter, evidence } = setBy(now, own, setting, takes, all);
   refuseUnset(own, setting, setter, takes.revision);
-  if (to === 'in review') refuseWithoutOthers(now, own, all.known);
-  if (to === 'done') refuseLost(own, found);
+  refuseNotWhole(now, own, found, event, all.known);
   const after = addEvent(now, own, { event, id: takes.id, fresh: evidence }, all);
   return shownWithNext(now, own, after, takes, all);
 }

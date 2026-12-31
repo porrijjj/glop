@@ -69,9 +69,11 @@ export class Kept {
     for (const { onNews } of this.listeners) onNews(place, isMoved);
   }
 
-  put(place: string, content: Buffer): void {
+  /** `changed` is for one that keeps a date. */
+  put(place: string, content: Buffer, changed?: number): void {
     const before = this.files.get(place);
-    this.files.set(place, { content, mark: markOf(content, before?.mark) });
+    const mark = markOf(content, before?.mark);
+    this.files.set(place, { content, mark: { ...mark, changed: changed ?? mark.changed } });
     if (isProjectFile(place)) {
       mkdirSync(dirname(join(this.folder, place)), { recursive: true });
       writeFileSync(join(this.folder, place), content);

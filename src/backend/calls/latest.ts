@@ -9,10 +9,13 @@ import type { Names } from '#backend/files/names.ts';
 export class Outdated extends Error {
   override name = 'Outdated';
   readonly names: Names;
+  /** What to say once they are taken in, when neither their size nor their date tells that they are others. Without it the change is tried again. */
+  readonly refusal: Error | undefined;
 
-  constructor(places: Iterable<string>) {
+  constructor(places: Iterable<string>, refusal?: Error) {
     super();
     this.names = new Map(Array.from(places, (place) => [place, true]));
+    this.refusal = refusal;
   }
 }
 

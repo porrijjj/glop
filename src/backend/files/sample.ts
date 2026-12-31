@@ -7,7 +7,7 @@ import { EDITION } from './edition.ts';
 import { newId } from './ids.ts';
 import * as places from './places.ts';
 import { goesThroughStages, readRecord, type SavedStaged, type SavedRecord, type SavedTask } from './read.ts';
-import { copyAll, fingerprint, moveAll, newProject, write } from './sample-files.ts';
+import { copyAll, fingerprint, moveAll, newProject, write, writeDated } from './sample-files.ts';
 import { knownAt, lookAt, type Project } from './sample-look.ts';
 
 export { fingerprint, lookAtOnce, newProject, remove, textsIn } from './sample-files.ts';
@@ -51,6 +51,10 @@ export const linkTo = (folder: string, place: string): void => {
 
 export const put = (root: string, place: string, text: string | Buffer): void => {
   write(join(root, place), text);
+};
+/** Every time with the same date, so only its size can say that it is another one. */
+export const putDated = (root: string, place: string, text: string): void => {
+  writeDated(join(root, place), text, new Date('2026-01-01'));
 };
 /** Writes into a file like a program that isn't done with it yet. Gives what closes it. */
 export function holdOpen(root: string, place: string, text: string): () => void {
