@@ -1,8 +1,7 @@
 /** The files that somebody adds to what they write, at `/unsent/PROJECT/ID/NAME`. */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Here } from '#backend/calls/here.ts';
-import { addedAt, keepAdded } from '#backend/calls/unsent.ts';
-import { openAt } from '#backend/storage/disk/opened.ts';
+import { keepAdded, openAdded } from '#backend/calls/unsent.ts';
 import { draftId } from '#calls/shapes/ids.ts';
 import { namesIn } from './names.ts';
 import { FOREVER, send } from './send.ts';
@@ -27,12 +26,12 @@ export async function sendUnsent(
   response: ServerResponse,
 ): Promise<boolean> {
   const wanted = named(here, url);
-  const found = wanted && (await addedAt(here, wanted));
-  const file = found && (await openAt(found.place).catch(() => null));
-  if (!file) return false;
+  const found = wanted && (await openAdded(here, wanted));
+  if (!found) return false;
+  const { file, mediaType } = found;
   try {
     // Whatever it has in it, it can't act as the page
-    await send(file, found.mediaType, request, response, { ...FOREVER, 'content-security-policy': 'sandbox' });
+    await send(file, mediaType, request, response, { ...FOREVER, 'content-security-policy': 'sandbox' });
     return true;
   } finally {
     await file.close();

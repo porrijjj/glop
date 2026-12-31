@@ -16,7 +16,7 @@ export const ofComputer: Pick<Does<'change'>, 'open' | 'init' | 'you' | 'setting
   open,
   init,
   you,
-  settings: async ({ home }, { theme }) => ({ theme: await setTheme(home, theme) }),
+  settings: async ({ keeps }, { theme }) => ({ theme: await setTheme(keeps, theme) }),
   emoji,
   keepDraft,
 };

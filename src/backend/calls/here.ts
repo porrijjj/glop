@@ -1,9 +1,9 @@
 /** The projects on this computer, each open from the first question on. */
-import type { Finds } from '#backend/cache/from.ts';
 import type { Project } from '#backend/cache/project.ts';
+import { keepsFor } from '#backend/storage/keeps-for.ts';
 import { type Folder, Folders } from './folders.ts';
 import { Kept, type KeptOptions } from './kept.ts';
-import type { Question, Work } from './looks.ts';
+import type { Finds, Question, Work } from './looks.ts';
 import { Notifications } from './notifications.ts';
 import { NOWHERE, type Outside } from './outside.ts';
 import { onceRead, oneAtATime, patiently, StillReading } from './patience.ts';
@@ -25,6 +25,8 @@ export class Here {
   readonly #inLine = oneAtATime();
   /** The folder of whoever uses this computer. */
   readonly home: string;
+  /** What that person set and wrote, whatever the project. */
+  readonly keeps: ReturnType<typeof keepsFor>;
   /** What the page can get from GitHub. */
   readonly outside: Outside;
   /** What it does for the page that takes long. */
@@ -35,6 +37,7 @@ export class Here {
     const { outside = NOWHERE, ...how } = options;
     this.outside = outside;
     this.home = home;
+    this.keeps = keepsFor(home);
     this.#folders = new Folders(folders);
     this.#finds = finds;
     this.#kept = new Kept(this.#folders, finds, how);

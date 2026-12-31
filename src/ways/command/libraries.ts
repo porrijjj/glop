@@ -1,5 +1,6 @@
 /** The commands for libraries. Whoever adds one trusts everything it lists. */
 import { z } from 'zod';
+import { keepsFor } from '#backend/calls/at-home.ts';
 import { addLibrary, librariesFor, Outside, removeLibrary } from '#backend/calls/libraries.ts';
 import { call } from '#calls/call.ts';
 import type { Own } from './own.ts';
@@ -15,7 +16,11 @@ type Known = Awaited<ReturnType<typeof librariesFor>>[number];
 const line = (one: Known) =>
   'why' in one ? `${one.address}\n  ${one.why}` : `${one.name} (${one.address}): ${count(one.extensions)}`;
 
-export const outsideOf = (terminal: Terminal) => ({ home: terminal.home, outside: new Outside(terminal) });
+export const outsideOf = (terminal: Terminal) => ({
+  home: terminal.home,
+  keeps: keepsFor(terminal.home),
+  outside: new Outside(terminal),
+});
 
 export const libraries: Readonly<Record<string, Own>> = {
   libraries: {
@@ -49,6 +54,6 @@ export const libraries: Readonly<Record<string, Own>> = {
       gives: z.null(),
     }),
     does: ({ terminal, takes }) =>
-      removeLibrary(terminal.home, address.parse(takes).address).then((one) => `Removed ${one}`),
+      removeLibrary(keepsFor(terminal.home), address.parse(takes).address).then((one) => `Removed ${one}`),
   },
 };

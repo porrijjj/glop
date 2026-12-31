@@ -10,6 +10,8 @@ import type { Due } from './due.ts';
 import { goingBy, Outdated } from './latest.ts';
 import { lineUp, shared, stillWritten } from './patience.ts';
 
+export type { Finds } from '#backend/cache/from.ts';
+
 /** How often it looks again because somebody changed something meanwhile. */
 const TRIES = 3;
 /** How often it tries again because a file that it is about was another one than what is known. */

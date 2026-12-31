@@ -1,20 +1,18 @@
-/** What the user of this computer writes and hasn't sent. It is in no project, where it would end up in Git. */
-import { join } from 'node:path';
+/** What somebody writes and hasn't sent. It is in no project, where it would end up in Git. */
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { ListAtHome } from './list-at-home.ts';
 import { idFor } from './ids.ts';
-import { Unreadable } from './json.ts';
+import { saved, Unreadable } from './json.ts';
+import type { Keeps } from './keeps.ts';
+import { OwnText } from './own-text.ts';
 import { anything, id, moment, text } from './pieces.ts';
-import { MADE } from './places.ts';
-import { forgetUnsent } from './unsent-files.ts';
 import { NotSaved } from './write.ts';
 
 /** Which window wrote it, and how often that one had written before. */
 const turn = z.strictObject({ window: text, turn: z.number() });
 type Turn = Readonly<z.infer<typeof turn>>;
 
-/** A file that is added to it. `unsent-files.ts` has it. */
+/** A file that is added to it. `Keeps` has it. */
 const added = z.strictObject({ id, name: text, bytes: z.number(), type: z.string().nullable() });
 /** The text can be empty when there are files. */
 const draft = z.strictObject({
@@ -31,14 +29,13 @@ type Place = Readonly<z.infer<typeof place>>;
 
 const one = place.extend({ draft, from: turn, at: moment });
 type One = Readonly<z.infer<typeof one>>;
-const NAME = 'drafts.json';
-const drafts = new ListAtHome(NAME, 'drafts', 1, one);
+const drafts = new OwnText('drafts', saved(1, z.strictObject({ drafts: z.array(one) })));
 
 export const draftsChanged = drafts.changed;
 
 /** Why nobody can read or write them, in words for whoever writes. None when what was thrown says it. */
-function whyNot(home: string, error: unknown): string | undefined {
-  const file = join(home, MADE, NAME);
+function whyNot(keeps: Keeps, error: unknown): string | undefined {
+  const file = drafts.called(keeps);
   const cause = error instanceof Unreadable ? error.cause : error; // what was wrong when the file was read
   if (cause instanceof Unreadable) {
     if (cause.format === 'none') return undefined;
@@ -53,16 +50,17 @@ function whyNot(home: string, error: unknown): string | undefined {
   return undefined;
 }
 
-function inWords(home: string, error: unknown): unknown {
-  const why = whyNot(home, error);
+function inWords(keeps: Keeps, error: unknown): unknown {
+  const why = whyNot(keeps, error);
   return why === undefined ? error : new NotSaved(why, { cause: error });
 }
 
-function readIn(home: string): readonly One[] {
+/** All of them, whosever they are. */
+export async function draftsIn(keeps: Keeps): Promise<readonly One[]> {
   try {
-    return drafts.read(home);
+    return (await drafts.read(keeps))?.drafts ?? [];
   } catch (error) {
-    throw inWords(home, error);
+    throw inWords(keeps, error);
   }
 }
 
@@ -93,12 +91,13 @@ const left = (all: readonly One[], project: string, isSaved: IsSaved) =>
 type Kept = Draft & { readonly from: Turn };
 const keptIn = (all: readonly One[]): Kept[] => all.map((own) => ({ ...own.draft, from: own.from }));
 
-export const draftsOn = (
-  home: string,
+/** Those of one user in one project, given all there are. */
+export const draftsOf = (
+  every: readonly One[],
   { project, user }: Omit<Place, 'place'>,
   isSaved: IsSaved,
 ): Record<string, Kept[]> => {
-  const all = left(readIn(home), project, isSaved).filter((own) => own.project === project && own.user === user);
+  const all = left(every, project, isSaved).filter((own) => own.project === project && own.user === user);
   return Object.fromEntries([...Map.groupBy(all, (own) => own.place)].map(([at, own]) => [at, keptIn(own)]));
 };
 
@@ -119,7 +118,7 @@ type Asks = <Of>(question: (isSaved: IsSaved) => Of) => Promise<Of>;
  * beside it, so it is still the same draft when it turns out to be sent. One that was sent is nothing to keep, and that is
  * asked only once its turn has come. While it goes on, nobody in this program may keep another one.
  */
-export async function keepDraft(home: string, its: Place, written: Write, asks: Asks): Promise<Kept[]> {
+export async function keepDraft(keeps: Keeps, its: Place, written: Write, asks: Asks): Promise<Kept[]> {
   const { draft: now, from } = written;
   let here: readonly One[] = [];
   const next = (before: readonly One[], isSaved: IsSaved) => {
@@ -135,10 +134,12 @@ export async function keepDraft(home: string, its: Place, written: Write, asks: 
     return [...others, ...here];
   };
   try {
-    const all = await drafts.change(home, (before) => asks((isSaved) => next(before, isSaved)));
-    forgetUnsent(home, filesIn(all));
+    const all = await drafts.change(keeps, (before) =>
+      asks((isSaved) => ({ drafts: next(before?.drafts ?? [], isSaved) })),
+    );
+    await keeps.forgetUnsent(filesIn(all.drafts));
   } catch (error) {
-    throw inWords(home, error);
+    throw inWords(keeps, error);
   }
   return keptIn(here);
 }
@@ -147,7 +148,8 @@ const filesIn = (all: readonly One[]) =>
   new Set(all.flatMap(({ draft: { files = [] } }) => files.map((file) => file.id)));
 
 /** Forgets the files of a draft once they are saved under this ID, unless another draft has them too. */
-export function forgetSent(home: string, saved: string, files: readonly string[]): void {
-  const { saved: all, why } = drafts.tried(home);
-  if (why === undefined) forgetUnsent(home, filesIn(all.filter((own) => sentAs(own.draft) !== saved)), files);
+export async function forgetSent(keeps: Keeps, as: string, files: readonly string[]): Promise<void> {
+  const { saved: all, why } = await drafts.tried(keeps);
+  const others = all?.drafts.filter((own) => sentAs(own.draft) !== as) ?? [];
+  if (why === undefined) await keeps.forgetUnsent(filesIn(others), files);
 }

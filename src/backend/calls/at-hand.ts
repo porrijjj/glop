@@ -1,5 +1,6 @@
 /** The emoji that somebody has at hand on this computer. */
-import { changeEmoji, emojiOn, type UsedEmoji } from '#backend/files/emoji.ts';
+import { changeEmoji, emojiIn, type UsedEmoji } from '#backend/files/emoji.ts';
+import type { Keeps } from '#backend/files/keeps.ts';
 import { QUICK } from '#calls/projects.ts';
 import type { All, Does } from './does.ts';
 import type { Given } from '#calls/call.ts';
@@ -16,10 +17,10 @@ function shown({ quick = [...QUICK], used = [], tone }: UsedEmoji): AtHand {
   return { quick, often: often.map(([one]) => one), tone: tone ?? null };
 }
 
-export const atHand = (home: string): AtHand => shown(emojiOn(home));
+export const atHand = async (keeps: Keeps): Promise<AtHand> => shown(await emojiIn(keeps));
 
-export const emoji: Does<'change'>['emoji'] = async ({ home }, { quick, used, tone }) => {
-  const now = await changeEmoji(home, ({ tone: last, ...before }) => {
+export const emoji: Does<'change'>['emoji'] = async ({ keeps }, { quick, used, tone }) => {
+  const now = await changeEmoji(keeps, ({ tone: last, ...before }) => {
     const next = tone === undefined ? last : tone;
     return {
       ...before,

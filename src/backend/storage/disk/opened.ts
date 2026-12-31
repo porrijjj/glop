@@ -1,6 +1,6 @@
 /** Opens files of this computer, so that somebody can have parts of them. */
 import { promises } from 'node:fs';
-import type { OpenFile } from '#backend/storage/storage.ts';
+import type { OpenFile } from '#backend/files/open-file.ts';
 import { markOf } from './walk.ts';
 
 /** `at` is its full path. Fails when nobody can open it. */

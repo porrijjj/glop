@@ -11,6 +11,8 @@ const ALWAYS_HERE = [
   'src/ways/{previews,websites/send}.ts',
   // How it writes that, and lets only one program at a time do so
   'src/backend/files/{flushed,lock,move}.ts',
+  // Where projects and extensions are on it, and which Glopper runs on it
+  'src/backend/files/at-home.ts',
   // Extensions and the programs they need are installed on it
   'src/backend/extensions/{file-types,guides,installed,installing,missing,preparing,programs,skills,source,unpacked,with-code}.ts',
   'src/backend/files/folders.ts',
@@ -29,29 +31,23 @@ const ALWAYS_HERE = [
   'src/backend/files/{made-up,no-disk-waits}.ts',
 ];
 
-/**
- * These still use the disk for what somebody set for all projects, and haven't moved to the storage yet. A file only ever leaves
- * this list. Nothing new comes onto it.
- */
-const NOT_MOVED = ['src/backend/files/{at-home,unsent-files}.ts', 'src/ways/unsent.ts'];
-
 const FROM_DISK = /from '(?:node:fs|node:fs\/promises|#backend\/storage\/disk\/[^']+)'/u;
 
-/** One that doesn't use the disk has to leave its list. */
+/** One that doesn't use the disk has to leave the list. */
 const filesOf = (list: string[]): string[] =>
   list.flatMap((one) => {
     const [, before = '', names = '', after = ''] = /^(.*)\{(.*)\}(.*)$/u.exec(one) ?? [];
     const files = names === '' ? [one] : names.split(',').map((name) => before + name + after);
     const other = files.find((file) => !FROM_DISK.test(readFileSync(file, 'utf8')));
     if (other !== undefined)
-      throw new Error(`${other} no longer uses the disk, so take it off its list in scripts/disk-users.ts`);
+      throw new Error(`${other} no longer uses the disk, so take it off the list in scripts/disk-users.ts`);
     return files;
   });
 
-/** All of both in a folder, the storage itself, and what only tests use there. */
+/** All of those in a folder, the storage itself, and what only tests use there. */
 export const diskUsers = (folder: string): string[] => [
   ...(folder === 'src/backend/storage' ? [`${folder}/disk/**`] : []),
-  ...filesOf([...ALWAYS_HERE, ...NOT_MOVED]).filter((file) => file.startsWith(`${folder}/`)),
+  ...filesOf(ALWAYS_HERE).filter((file) => file.startsWith(`${folder}/`)),
   `${folder}/**/{sample*,merge.{asked,rows}}.ts`,
 ];
 
@@ -59,7 +55,7 @@ export const diskUsers = (folder: string): string[] => [
 export const DISK = ['node:fs', 'node:fs/promises'].map((name) => ({
   name,
   message:
-    'Ask the storage of the project, see src/backend/storage/storage.ts and the two lists in scripts/disk-users.ts.',
+    'Ask the storage of the project, see src/backend/storage/storage.ts, or what keeps the settings of somebody, see src/backend/files/keeps.ts. The list in scripts/disk-users.ts says who may use the disk.',
 }));
 
 /** Which folders that is about. The page and the app have rules of their own. */

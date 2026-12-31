@@ -10,7 +10,7 @@ import { ofProject } from '#backend/rules/whole-ids.ts';
 import { storageOf } from '#backend/storage/storage-of.ts';
 import type { Toolbox } from './toolbox.ts';
 
-const PREPARED = 'prepared.json';
+const PREPARED = 'prepared';
 /** What they were prepared with. It is in the folder that Git leaves out, so every copy of the project prepares its own. */
 const prepared = new AtHome(PREPARED, saved(1, z.strictObject({ mark: z.string().nullable() })));
 
@@ -46,5 +46,5 @@ export const toolboxIn = async (root: string, says: Says): Promise<Toolbox> => (
     read: () => prepared.read(root)?.mark ?? undefined,
     keep: (mark) => prepared.change(root, () => ({ mark: mark ?? null })),
   },
-  again: `delete ${MADE}/${PREPARED} and run it again`,
+  again: `delete ${MADE}/${PREPARED}.json and run it again`,
 });

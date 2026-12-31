@@ -2,7 +2,8 @@ import { afterEach, expect, test } from 'vitest';
 import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
 import { broughtBy } from '#backend/extensions/brought.ts';
 import { ANN, put } from '#backend/files/sample.ts';
-import { beOn } from '#backend/files/you.ts';
+import { become } from '#backend/files/you.ts';
+import { keepsFor } from '#backend/storage/keeps-for.ts';
 import { bakery } from './sample.ts';
 
 const EGGS = 'Buy eggs lantern-0';
@@ -86,7 +87,7 @@ test('me is whoever asks, in a tab and in every filter for a user', async () => 
     Promise.all(
       [eggs, lantern].map(async ({ id }) => (await asking.find({ tab: 'mine/own', records: [id], ...asked })).count),
     );
-  const be = (id: string, name: string) => beOn(root, () => ({ id, name, color: 'teal' }));
+  const be = (id: string, name: string) => become(keepsFor(root), () => ({ id, name, color: 'teal' }));
   await be(ANN, 'Ann');
   expect([await own(), await own({ me: 'Bo' })]).toEqual([
     [1, 1],
@@ -116,7 +117,7 @@ test('a tab can start with filters that leave records out, until somebody filter
   const tabs = Object.entries({ open, twice }).map(([id, picked]) => ({ id, name: id, data: 'work', picked }));
   put(root, 'glopper/pages.json', JSON.stringify({ format: 1, pages: [{ id: 'mine', name: 'Mine', tabs }] }));
   await here.look('bakery');
-  await beOn(root, () => ({ id: ANN, name: 'Ann', color: 'teal' }));
+  await become(keepsFor(root), () => ({ id: ANN, name: 'Ann', color: 'teal' }));
   const bo = (await asking.add({ type: 'user', name: 'Bo', userType: 'person' })).row.id;
   const task = async (name: string, assignee: string | null, status: string, by = 'Ann') =>
     (await asking.add({ type: 'task', name, status, properties: { 'requested-by': 'Ann', assignee }, by })).row.id;

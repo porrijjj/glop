@@ -1,11 +1,11 @@
 /** Opens the files that records list, wherever they are. */
 import { withBrought } from '#backend/storage/brought.ts';
 import { storageOf } from '#backend/storage/storage-of.ts';
-import type { OpenFile } from '#backend/storage/storage.ts';
+import type { OpenFile } from '#backend/files/open-file.ts';
 import type { Here } from './here.ts';
 import { served, type Wanted } from './served.ts';
 
-export type { OpenFile } from '#backend/storage/storage.ts';
+export type { OpenFile } from '#backend/files/open-file.ts';
 
 const filesOf = (here: Here, { project }: Wanted) =>
   withBrought(storageOf(here.folder(project)), here.installed.extensions);

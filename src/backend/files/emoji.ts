@@ -1,7 +1,8 @@
-/** Which emoji somebody uses on this computer, for every project on it. */
+/** Which emoji somebody uses, for every project. */
 import { z } from 'zod';
-import { AtHome } from './at-home.ts';
 import { saved } from './json.ts';
+import type { Keeps } from './keeps.ts';
+import { OwnText } from './own-text.ts';
 
 const format = z.strictObject({
   /** Those they chose for one click. */
@@ -12,10 +13,10 @@ const format = z.strictObject({
   tone: z.number().int().min(1).max(5).exactOptional(),
 });
 export type UsedEmoji = z.infer<typeof format>;
-const emoji = new AtHome('emoji.json', saved(1, format));
+const emoji = new OwnText('emoji', saved(1, format));
 
 /** Nothing when nobody can read it, so somebody can still react. */
-export const emojiOn = (home: string): UsedEmoji => emoji.tried(home).saved ?? {};
+export const emojiIn = async (keeps: Keeps): Promise<UsedEmoji> => (await emoji.tried(keeps)).saved ?? {};
 
-export const changeEmoji = (home: string, work: (before: UsedEmoji) => UsedEmoji): Promise<UsedEmoji> =>
-  emoji.change(home, (before = {}) => work(before));
+export const changeEmoji = (keeps: Keeps, work: (before: UsedEmoji) => UsedEmoji): Promise<UsedEmoji> =>
+  emoji.change(keeps, (before = {}) => work(before));

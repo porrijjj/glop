@@ -7,7 +7,7 @@ import { realPath } from './real-path.ts';
 /** Its ID is in the addresses of the page, so it stays the same. Two checkouts of one project have two. */
 const known = z.strictObject({ id: z.string().min(1), folder: z.string().min(1) });
 export type Known = Readonly<z.infer<typeof known>>;
-const projects = new ListAtHome('projects.json', 'projects', 1, known);
+const projects = new ListAtHome('projects', 'projects', 1, known);
 
 /**
  * `why` is set when nobody can read which ones those are. That stops none of them, so Glopper goes on without the list.
