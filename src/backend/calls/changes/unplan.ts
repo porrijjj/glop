@@ -17,7 +17,7 @@ export const unplan: Changes<typeof calls.unplan> = (now, { name, stage: called 
     throw new Refused(`${title} is required for every ${type?.name ?? saved.stagedType} and cannot be removed`);
   const part = [...saved.parts.values()].find(({ steps }) => steps.some((one) => one.stage === stage));
   if (part) throw new Refused(`Part ${part.name} uses stage ${title}. Remove it from that part first`);
-  const kept = takenOut(own, (step) => step === stage);
+  const kept = takenOut(now, own, (step) => step === stage);
   const steps = saved.text.steps.filter((one) => one.stage !== stage);
   const isNew = saveSteps(now, own, steps, all);
   return (after) => ({ ...shownStaged(saved.id)(after), isNew, kept });

@@ -4,7 +4,8 @@
  */
 import type { GivenFor } from './given.ts';
 import type { Named } from './lists.ts';
-import { type Sentence, within } from './sentence.ts';
+import { planning } from './plan.ts';
+import { eachOnce, type Sentence, within } from './sentence.ts';
 import type { ListedFile, StagedType, StagedWork, Step } from './shapes.ts';
 
 /** Files that work listed at some time, by their paths in its folder. */
@@ -149,16 +150,20 @@ export function hadUsed({ steps }: { readonly steps: readonly Uses[] }): Had[] {
 }
 
 /** Why nobody can say where the steps stand of work that uses others. */
-export function usedProblems({ name, steps }: Pick<StagedWork, 'name' | 'steps'>): string[] {
-  const all = [...usedIn({ steps }).values()].flatMap((one) => {
+export function usedProblems({ id, name, steps }: Pick<StagedWork, 'id' | 'name' | 'steps'>): Sentence[] {
+  const problemOf = (step: Step, one: Used): Sentence | undefined => {
     const { says } = one;
     const other = says?.name ?? one.name;
-    if (!says) return `${name} uses ${one.step} of ${other}, but ${other} is missing. Restore ${other} from Git`;
-    if (one.isLoop) return `${name} uses itself through ${other}. Change what one of them uses`;
-    if (says.why !== undefined || says.step) return [];
-    return `${name} uses ${one.step} of ${other}, but ${other} has no such step. Restore that step`;
-  });
-  return [...new Set(all)];
+    if (says && one.isLoop) return `${name} uses itself through ${other}. Change what one of them uses`;
+    if (says?.why !== undefined || says?.step) return undefined;
+    const [lost, restore] = says ? ['has no such step', 'that step'] : ['is missing', `${other} from Git`];
+    const why = `${name} uses ${one.step} of ${other}, but ${other} ${lost}. Restore ${restore}, or`;
+    return {
+      page: `${why} ask an agent to stop using it`,
+      typed: `${why} stop using it with ${planning(id, step)} --uses none`,
+    };
+  };
+  return eachOnce(steps.flatMap((step) => (step.uses ?? []).flatMap((one) => problemOf(step, one) ?? [])));
 }
 
 /** Why it can't go on before somebody corrects something in what it uses, however many others further that is. */

@@ -28,7 +28,7 @@ export const setPart: Changes<typeof calls.setPart> = (now, takes, all) => {
   if (rename !== undefined) refuseTwice(own, rename, id);
   const steps = stages ? stepsWith(now, own, stages, text.steps) : text.steps;
   const stays = new Set(steps.map(({ stage }) => `${id}.${stage}`));
-  const kept = takenOut(own, (step) => step.startsWith(`${id}.`) && !stays.has(step));
+  const kept = takenOut(now, own, (step) => step.startsWith(`${id}.`) && !stays.has(step));
   const above = typeof inside === 'string' ? partCalled(own, inside).id : inside;
   const isNew = savePart(
     now,
@@ -45,7 +45,7 @@ export const removePart: Changes<typeof calls.removePart> = (now, { name, part: 
   const { id, text } = partCalled(own, called);
   const within = [...own.saved.parts.values()].find(({ parent }) => parent === id);
   if (within) throw new Refused(`${within.name} is nested inside ${text.name}. Move or remove it first`);
-  const kept = takenOut(own, (step) => step.startsWith(`${id}.`));
+  const kept = takenOut(now, own, (step) => step.startsWith(`${id}.`));
   const isNew = savePart(now, own, id, { ...text, deleted: true }, all);
   return (after) => ({ ...shownStaged(own.saved.id)(after), part: id, isNew, kept });
 };

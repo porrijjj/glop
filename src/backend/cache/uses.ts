@@ -60,5 +60,9 @@ export class Uses {
 export const dueUsing = (db: Database, most = -1): string[] =>
   db.all<[string]>('select distinct id from uses where due = 1 order by id limit ?', most).flat();
 
+/** The records that use this step. */
+export const usersOf = (db: Database, id: string, step: string): string[] =>
+  db.all<[string]>('select id from uses where named = ? and step = ? order by id', id, step).flat();
+
 export const isDue = (db: Database, id: string): boolean =>
   db.one('select 1 from uses where id = ? and due = 1', id) !== undefined;

@@ -67,3 +67,27 @@ test('a step starts and stops using others, whole or a part, and needs its own f
   await asking.plan({ ...hand, uses: [] });
   expect((await used(hand.name))['hand.sketch']).toEqual([]);
 });
+
+test('nobody takes a step away that other work uses, and one that a merge took away can be let go', async () => {
+  const { asking } = robots;
+  const [{ name }, walk] = [robots.at('bare'), robots.at('walk').name];
+  await asking.addPart({ name, part: 'Hand', stages: ['sketch', 'smooth'] });
+  await robots.add('dance', 'dance');
+  const steps = { name: robots.at('dance').name, stage: 'steps' };
+  await asking.plan({ ...steps, uses: ['bare/Hand, smooth'] });
+  const stops = `dance uses Hand, smooth. Stop using it in dance first: glopper plan ${steps.name} steps --uses none`;
+  await expect(asking.removePart({ name, part: 'Hand' })).rejects.toThrow(stops);
+  await expect(asking.setPart({ name, part: 'Hand', stages: ['sketch'] })).rejects.toThrow(stops);
+  await asking.plan({ ...steps, uses: [] });
+  await asking.removePart({ name, part: 'Hand' });
+  await expect(asking.unplan({ name, stage: 'smooth' })).rejects.toThrow(
+    'walk uses smooth. Stop using it in walk first: ',
+  );
+
+  await robots.merge('walk smooth', 'bare rest');
+  await robots.stand();
+  expect((await asking.show({ name: walk })).problems).toEqual([expect.stringContaining('has no such step')]);
+  await asking.plan({ name: walk, stage: 'smooth', uses: [] });
+  expect((await asking.show({ name: walk })).problems).toEqual([]);
+  await asking.unplan({ name, stage: 'smooth' });
+});

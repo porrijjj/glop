@@ -183,8 +183,8 @@ test.each<[string, () => Promise<unknown>, string, string[]]>([
     },
     'invalid, invalid',
     [
-      'bare uses sketch of robot, but robot is missing. Restore robot from Git',
-      'bare uses shape of robot, but robot is missing. Restore robot from Git',
+      expect.stringContaining('bare uses sketch of robot, but robot is missing. Restore robot from Git, or'),
+      expect.stringContaining('bare uses shape of robot, but robot is missing. Restore robot from Git, or'),
     ],
   ],
   [

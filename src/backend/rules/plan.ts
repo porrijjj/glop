@@ -177,6 +177,10 @@ function withoutCircles(steps: Steps, own: Graph, whole: ReadonlyMap<string, str
   return new Map([...whole].filter(([key, other]) => !isDone(key) || groups.get(key) !== groups.get(other)));
 }
 
+/** The command that changes what is planned for a step of the record with this ID. */
+export const planning = (id: string, { part, stage }: Pick<Step, 'part' | 'stage'>): string =>
+  `glopper plan ${id} ${stage}${part === undefined ? '' : ` --part ${part}`}`;
+
 /** What to do about steps that each wait for the next one. One of them is planned to, or its extension has it wait. */
 function circleProblem(
   loop: readonly string[],
@@ -187,13 +191,12 @@ function circleProblem(
   const pairs = loop.map((key, i) => ({ key, next: loop[i + 1] ?? first }));
   const { key } = pairs.find((one) => whole.get(one.key) === one.next) ??
     pairs.find((one) => steps.get(one.key)?.after?.includes(one.next) === true) ?? { key: first };
-  const { part, stage } = steps.get(key) ?? { stage: key };
+  const step = steps.get(key) ?? { stage: key };
   // In the order they would be done, so the first one comes again at the end
   const why = `Circular step dependency: ${[...loop, first].toReversed().join(' -> ')}`;
-  const command = `glopper plan ${id} ${stage}${part === undefined ? '' : ` --part ${part}`} --after none`;
   return {
     page: `${why}. Ask an agent to break the loop on ${key}`,
-    typed: `${why}. Break the loop on ${key}: ${command}`,
+    typed: `${why}. Break the loop on ${key}: ${planning(id, step)} --after none`,
   };
 }
 
