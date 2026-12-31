@@ -12,14 +12,20 @@
 ; For what is inside a shortcut
 !include Win\COM.nsh
 !include Win\Propkey.nsh
+; For `takeTurn`
+!include WordFunc.nsh
 
 ; Each is a program of Glopper that this one holds until the old Glopper is gone, so that nobody can start it: no app,
 ; agent or terminal
 Var heldNode
-Var heldCommand
 Var heldApp
 
 !ifndef BUILD_UNINSTALLER
+  ; What says that it is the turn of this one, while it is
+  Var turn
+  ; The folder of Glopper as `command.cs` writes it in names
+  Var itsName
+
   ; For each shortcut, 1 when it has to be there and 0 when not
   Var inMenu
   Var onDesktop
@@ -48,8 +54,32 @@ Var heldApp
 
 !macro letAllGo
   !insertmacro letGo $heldNode
-  !insertmacro letGo $heldCommand
   !insertmacro letGo $heldApp
+!macroend
+
+; Commands and an installer take turns, by two signs that `command.cs` has too. While it is the turn of this one, a new command
+; waits and starts nothing. Those that run already go on, and `resources\node.exe` can't be held before the last of them has
+; ended. Windows takes the turn back from an installer that ends in any way
+!macro takeTurn
+  ${if} $turn == ""
+    ${WordReplace} "$INSTDIR" "\" "/" "+" $itsName
+    System::Call '*(&w${NSIS_MAX_STRLEN} "$itsName") p .R0'
+    System::Call 'user32::CharLowerW(p R0)'
+    System::Call '*$R0(&w${NSIS_MAX_STRLEN} .s)'
+    Pop $itsName
+    System::Free $R0
+    System::Call 'kernel32::CreateMutexW(p 0, i 0, w "Local\Glopper updates $itsName") p .s'
+    Pop $turn
+    System::Call 'kernel32::WaitForSingleObject(p $turn, i 1000)' ; a command only has it for a moment
+  ${endIf}
+!macroend
+
+!macro giveTurn
+  ${if} $turn != ""
+    System::Call 'kernel32::ReleaseMutex(p $turn)'
+    System::Call 'kernel32::CloseHandle(p $turn)'
+    StrCpy $turn ""
+  ${endIf}
 !macroend
 
 ; electron-builder puts this where functions can stand, once it has said the names of all programs
@@ -108,8 +138,9 @@ Var heldApp
   MessageBox MB_OK|MB_ICONSTOP|MB_TOPMOST|MB_SETFOREGROUND "Glopper could not be updated and cannot start right now. Your projects and settings are safe. To fix this, download the installer from https://github.com/porrijjj/glopper/releases and run it."
 !macroend
 
-; With this number an update ends that has too little room
+; With these numbers an update ends that has too little room, or waited for a command for too long
 !define NO_ROOM 3
+!define IN_USE 4
 !define STOPPED 2
 
 ; Ends an update before anything has changed. The Glopper that started it is still open and says so itself. One before
@@ -219,6 +250,10 @@ Var heldApp
 ; In the place of what electron-builder does, which unpacks only now and then copies. Windows would look for viruses in each
 ; copy once more. The app comes last, or somebody could open it before the rest is there
 !macro putInPlace
+  ; With $TEMP on another drive, a command that waits right now is still there, since nobody can delete what runs. It can be
+  ; moved, and goes with the next update
+  Rename "$INSTDIR\bin\glopper.exe" "$INSTDIR\waited.exe"
+  RMDir "$INSTDIR\bin"
   FindFirst $0 $1 "$PLUGINSDIR\new\*.*"
   ${doWhile} $1 != ""
     ${if} $1 != "."
@@ -233,20 +268,66 @@ Var heldApp
   ClearErrors
 !macroend
 
+; When somebody doesn't want the update any more, which `installing.ts` says
+!macro endIfStays
+  ${if} ${FileExists} "$EXEDIR\stays"
+    SetErrorLevel ${STOPPED}
+    Quit
+  ${endIf}
+!macroend
+
+; Waits until no command runs, while Glopper is still open. It has the turn for 10 seconds at most, and then the others have
+; 20, so no command waits for long because another one takes minutes. `waits` says so to `installing.ts`. It ends with the turn
+; or, after half an hour, the update. Once Glopper is closed nobody would see that it waits, so then this ends right away.
+; All of it counts in quarters of a second
+!macro waitForCommands
+  StrCpy $R1 0
+  ${do}
+    !insertmacro endIfStays
+    Call holdOnceClosed
+    ${if} $heldApp != ""
+      ${break}
+    ${endIf}
+    IntOp $R2 $R1 % 120
+    ${if} $R2 < 40
+      !insertmacro takeTurn
+      System::Call 'kernel32::OpenEventW(i 0x100000, i 0, w "Local\Glopper runs $itsName") p .R0'
+      ${if} $R0 P= 0
+        ${break}
+      ${endIf}
+      System::Call 'kernel32::CloseHandle(p R0)'
+    ${else}
+      !insertmacro giveTurn
+      CreateDirectory "$EXEDIR\waits"
+    ${endIf}
+    ${if} $R1 > 7200
+      !insertmacro giveTurn
+      !insertmacro stopUpdate use ${IN_USE}
+    ${endIf}
+    IntOp $R1 $R1 + 1
+    Sleep 250
+  ${loop}
+  RMDir "$EXEDIR\waits"
+  ClearErrors
+!macroend
+
 ; Waits until the Glopper that started this has closed itself, for as long as somebody there thinks about it. It takes
 ; `ready` away once it has seen that, and leaves `stays` when somebody keeps it open. `installing.ts` does that. Another
-; one doesn't, such as when somebody has opened it again meanwhile, and is asked to close like any other
+; one doesn't, such as when somebody has opened it again meanwhile, and is asked to close like any other. Commands get the
+; turn back when that takes long
 !macro waitUntilClosed
   CreateDirectory "$EXEDIR\ready"
   StrCpy $R1 0
+  StrCpy $R2 0
   ${do}
     !insertmacro hold $heldApp "${APP_EXECUTABLE_FILENAME}"
     ${if} $R0 != -1 ; and it stays held, or somebody could open it before the new one is there
       ${break}
     ${endIf}
-    ${if} ${FileExists} "$EXEDIR\stays"
-      SetErrorLevel ${STOPPED}
-      Quit
+    !insertmacro endIfStays
+    IntOp $R2 $R2 + 1
+    ${if} $R2 == 100
+      !insertmacro giveTurn
     ${endIf}
     ${if} ${FileExists} "$EXEDIR\ready"
       IntOp $R1 $R1 + 1
@@ -284,11 +365,15 @@ Var heldApp
     ${endIf}
     !insertmacro unpack
     ${if} ${isUpdated}
+      !insertmacro waitForCommands
       !insertmacro waitUntilClosed
     ${endIf}
   !endif
   ${if} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
     ${do}
+      !ifndef BUILD_UNINSTALLER
+        !insertmacro takeTurn
+      !endif
       StrCpy $R1 0
       ${doWhile} $R1 < 40
         ; Again every two seconds, since somebody can open it until it is held
@@ -309,9 +394,6 @@ Var heldApp
         !endif
         !insertmacro hold $heldApp "${APP_EXECUTABLE_FILENAME}"
         ${if} $R0 != -1
-          !insertmacro hold $heldCommand "bin\glopper.exe"
-        ${endIf}
-        ${if} $R0 != -1
           !insertmacro hold $heldNode "resources\node.exe"
         ${endIf}
         ${if} $R0 != -1
@@ -324,6 +406,9 @@ Var heldApp
         ${break}
       ${endIf}
       !insertmacro letAllGo
+      !ifndef BUILD_UNINSTALLER
+        !insertmacro giveTurn
+      !endif
       MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(appCannotBeClosed)" /SD IDCANCEL IDRETRY again
       !ifndef BUILD_UNINSTALLER ; which is always told that it is an update
         ${if} ${isUpdated}
@@ -345,6 +430,7 @@ Var heldApp
   ${if} ${errors}
     DetailPrint "Could not start the uninstaller"
   ${elseIf} $R0 != 0
+    !insertmacro giveTurn
     ${if} ${isUpdated}
       ; It has put back what it moved, unless that failed too
       nsExec::Exec /TIMEOUT=60000 `"$INSTDIR\bin\glopper.exe" --version`
@@ -505,6 +591,7 @@ Var heldApp
 !macroend
 
 !macro customInstall
+  !insertmacro giveTurn
   !insertmacro putShortcuts
 
   ; electron-builder keeps this installer for the next update, which would then only download what changed. Glopper

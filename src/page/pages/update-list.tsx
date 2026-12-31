@@ -15,7 +15,7 @@ import { Failed } from '#page/pieces/notice.tsx';
 import { useRefocus } from '#page/pieces/refocus.ts';
 import { canWork } from './extension-row.tsx';
 import { Facts, WhatsNew } from './facts.tsx';
-import { DOWNLOADING, GLOPPER, UpdateGlopper, UPDATING } from './updates.tsx';
+import { DOWNLOADING, GLOPPER, UpdateGlopper, UPDATING, Waits } from './updates.tsx';
 
 interface ListProps {
   glopper: ReturnType<typeof useNewGlopper>;
@@ -36,6 +36,7 @@ export function List({ glopper: { ready, coming, why }, extensions }: ListProps)
           repo={GLOPPER}
           running={coming ? DOWNLOADING : isRunning && !isAlone ? UPDATING : undefined}
           failed={isRunning ? undefined : why}
+          waits={<Waits />}
         />
       )}
       {extensions.map((one) => {
@@ -102,12 +103,14 @@ interface RowProps {
   /** What happens with it right now. */
   running: string | undefined;
   failed: string | undefined;
+  /** What it waits for, if anything. */
+  waits?: ReactNode;
 }
 
-const Row = ({ name, version, repo, running, failed }: RowProps): ReactNode => (
+const Row = ({ name, version, repo, running, failed, waits }: RowProps): ReactNode => (
   <Entry
     name={name}
     quiet={<Facts all={[`Version ${version}`, <WhatsNew key="new" repo={repo} />, running]} />}
-    notice={<Failed why={failed} />}
+    notice={failed === undefined ? waits : <Failed why={failed} />}
   />
 );

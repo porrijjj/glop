@@ -8,6 +8,7 @@ export const UPDATE = 'update';
 /** What the page asks for when somebody wants to know that right now. */
 export const LOOK = 'look-for-update';
 export const RESTART = 'restart-to-update';
+export const STOP_WAITING = 'stop-waiting';
 /** Which extensions it still has to update after that. */
 export const UNFINISHED = 'unfinished';
 /** What the page says when it doesn't want to go. */

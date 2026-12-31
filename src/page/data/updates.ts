@@ -52,7 +52,13 @@ export function useNewGlopper() {
     why: update?.why ?? (stopped && `${notUpdatedTo(stopped.version)}. ${stopped.why}`),
     isTold: update !== undefined,
     isGoingOn: update?.isGoingOn === true,
+    isWaiting: update?.isWaiting === true,
   };
+}
+
+/** Gives up the update of Glopper while it waits for commands. */
+export function stopWaiting(): void {
+  void window.glopper?.stopWaiting();
 }
 
 /** Looks for all of them right now. `why` is why it couldn't, until somebody looks anew. */

@@ -2,15 +2,18 @@
 import { useEffect, useRef } from 'react';
 import { usePlaceIn } from '#page/data/address.ts';
 import { toLine } from '#page/data/line-link.ts';
-import { hush, useGoesOn, useLoud } from '#page/data/notifications.ts';
+import { hush, type Job, useGoesOn, useLoud } from '#page/data/notifications.ts';
 import { useNewGlopper } from '#page/data/updates.ts';
 import { Toasts } from '#page/pieces/toast.tsx';
 import { hideToast, showToast } from '#page/pieces/toasts.ts';
 import { sayPart } from '#page/pieces/words.ts';
 
+const WAITING: Job = { id: 'waiting', title: 'Waiting to update Glopper', done: () => {} };
+
 export function Telling() {
   useLoudToasts();
   useDownload();
+  useWaiting();
   return <Toasts />;
 }
 
@@ -54,4 +57,10 @@ function useDownload() {
         },
     { isFailed: !ready },
   );
+}
+
+/** An update that waits for commands closes the page later, when somebody may do something else. */
+function useWaiting() {
+  const { isWaiting } = useNewGlopper();
+  useGoesOn(isWaiting ? WAITING : null);
 }

@@ -8,7 +8,7 @@ import { Failed } from '#page/pieces/notice.tsx';
 import { Section } from '#page/pieces/section.tsx';
 import { QuickEmoji } from './settings-emoji.tsx';
 import { Facts, WhatsNew } from './facts.tsx';
-import { GLOPPER, UpdateGlopper } from './updates.tsx';
+import { GLOPPER, UpdateGlopper, Waits } from './updates.tsx';
 
 const THEMES: readonly { id: Theme; name: string }[] = [
   { id: 'system', name: 'System' },
@@ -45,7 +45,7 @@ export function General() {
                 <Facts all={[`Version ${update.version} available`, <WhatsNew key="new" repo={GLOPPER} />]} />
               ) : undefined
             }
-            notice={<Failed why={why} />}
+            notice={why === undefined ? <Waits /> : <Failed why={why} />}
           >
             {update && <UpdateGlopper />}
           </Entry>

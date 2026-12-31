@@ -54,17 +54,10 @@ test('somebody who has only the app sees a project, in one window that nothing e
     expect(await page(`${high}.map(({ height }) => height).join()`), 'the buttons of the window and the header').toBe(
       '40,40',
     );
-    expect(await page('[typeof require, typeof process, ...Object.keys(glopper)]')).toEqual([
-      'undefined',
-      'undefined',
-      'chooseFolder',
-      'showInFolder',
-      'onUpdate',
-      'lookForUpdate',
-      'restartToUpdate',
-      'unfinished',
-      'unkept',
-    ]);
+    const reached = '[typeof require, typeof process, ...Object.keys(glopper)].join()';
+    expect(await page(reached)).toBe(
+      'undefined,undefined,chooseFolder,showInFolder,onUpdate,lookForUpdate,restartToUpdate,stopWaiting,unfinished,unkept',
+    );
 
     await page(leaving);
     await expect.poll(() => run('opened')).toEqual(['https://example.com/_blank', 'https://example.com/']);
