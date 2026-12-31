@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { isInMemory } from '#backend/files/sample-files.ts';
 import { Project } from '#backend/cache/project.ts';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { newProject, put, remove } from './sample.ts';
@@ -62,19 +63,22 @@ test('what lies outside of the project is asked for every two seconds', async ()
   expect(next(true)).toBe('all');
 });
 
-test('where the system says nothing, it is time every two seconds, until it does again', async () => {
-  const later = `${own.root}/later`;
-  await hear(later);
-  look();
-  vi.advanceTimersByTime(2000);
-  expect(next()).toBe('all');
-  put(later, 'a.txt', 'back');
-  vi.advanceTimersByTime(60_000);
-  await hear(later);
-  look();
-  vi.advanceTimersByTime(50_000);
-  expect(next()).toBeUndefined();
-});
+test.skipIf(isInMemory)(
+  'where the system says nothing, it is time every two seconds, until it does again',
+  async () => {
+    const later = `${own.root}/later`;
+    await hear(later);
+    look();
+    vi.advanceTimersByTime(2000);
+    expect(next()).toBe('all');
+    put(later, 'a.txt', 'back');
+    vi.advanceTimersByTime(60_000);
+    await hear(later);
+    look();
+    vi.advanceTimersByTime(50_000);
+    expect(next()).toBeUndefined();
+  },
+);
 
 test('whoever asks while somebody looks at everything never makes another look necessary', async () => {
   const project = new Project('bakery', own.root, INSTALLED);

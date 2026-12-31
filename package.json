@@ -17,6 +17,7 @@
     "app": "node scripts/app.ts",
     "installer": "node scripts/installer.ts",
     "test-app": "vitest run --config vitest.app.config.ts",
+    "test-late": "vitest run --config vitest.late.config.ts",
     "glopper": "node scripts/glopper.ts",
     "serve": "node scripts/serve.ts",
     "fix": "oxlint --fix && oxfmt"

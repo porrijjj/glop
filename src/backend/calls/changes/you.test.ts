@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, onTestFinished, test } from 'vitest';
+import { isInMemory } from '#backend/files/sample-files.ts';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import { firstReadLast } from '#backend/files/sample-disk.ts';
@@ -107,23 +108,26 @@ test('whoever comes back has the name that others gave them in a project meanwhi
   expect((await bakery.you({ as: 'ann miller' })).you).toMatchObject({ id: ANN, name: 'Ann Miller' });
 });
 
-test('a project that nobody can open hides no other, and nobody is said to be on no team because of it', async () => {
-  const { bakery, folders } = its;
-  const ann = String(teamOf(folders.bakery)[0]);
-  put(folders.cafe, ann, textsIn(folders.bakery).text(ann));
-  const open = ['glopper/project.json', 'glopper/team', 'glopper'].map((place) => shut(folders.cafe, place));
-  try {
-    const { projects } = await bakery.projects();
-    expect(projects.map(({ id, state }) => [id, state])).toEqual([
-      ['bakery', 'reading'],
-      ['cafe', 'closed'],
-    ]);
-    expect((await bakery.people()).people.map(({ name }) => name)).toEqual(['Ann']);
-    await expect(bakery.you({ as: 'Zoe' })).rejects.toThrow('could not be opened');
-  } finally {
-    for (const one of open.toReversed()) one();
-  }
-});
+test.skipIf(isInMemory)(
+  'a project that nobody can open hides no other, and nobody is said to be on no team because of it',
+  async () => {
+    const { bakery, folders } = its;
+    const ann = String(teamOf(folders.bakery)[0]);
+    put(folders.cafe, ann, textsIn(folders.bakery).text(ann));
+    const open = ['glopper/project.json', 'glopper/team', 'glopper'].map((place) => shut(folders.cafe, place));
+    try {
+      const { projects } = await bakery.projects();
+      expect(projects.map(({ id, state }) => [id, state])).toEqual([
+        ['bakery', 'reading'],
+        ['cafe', 'closed'],
+      ]);
+      expect((await bakery.people()).people.map(({ name }) => name)).toEqual(['Ann']);
+      await expect(bakery.you({ as: 'Zoe' })).rejects.toThrow('could not be opened');
+    } finally {
+      for (const one of open.toReversed()) one();
+    }
+  },
+);
 
 test('a change belongs to whoever asked for it, also when somebody else is the user by its turn', async () => {
   const { bakery, folders } = its;
@@ -164,14 +168,17 @@ test('a new name waits for no other project, and the last one stays everywhere',
   expect([there.you?.name, here.you?.name, there.users[0]?.name]).toEqual(['Zoe', 'Zoe', 'Zoe']);
 });
 
-test('of two changes right after each other the last one stays, also when it knows first who asks', async () => {
-  const { bakery } = its;
-  await bakery.you({ name: 'Theo' });
-  onTestFinished(firstReadLast('you.json'));
-  const name = 'Buy eggs lantern-0';
-  await Promise.all(['Ten', 'Six'].map((description) => bakery.set({ name, description })));
-  expect((await bakery.show({ name })).about).toBe('Six');
-});
+test.skipIf(isInMemory)(
+  'of two changes right after each other the last one stays, also when it knows first who asks',
+  async () => {
+    const { bakery } = its;
+    await bakery.you({ name: 'Theo' });
+    onTestFinished(firstReadLast('you.json'));
+    const name = 'Buy eggs lantern-0';
+    await Promise.all(['Ten', 'Six'].map((description) => bakery.set({ name, description })));
+    expect((await bakery.show({ name })).about).toBe('Six');
+  },
+);
 
 test('with a new name you are still the one a project knows by another name', async () => {
   const { bakery } = its;

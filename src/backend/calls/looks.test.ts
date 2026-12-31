@@ -1,4 +1,5 @@
 import { afterAll, expect, test } from 'vitest';
+import { isInMemory } from '#backend/files/sample-files.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Project } from '#backend/cache/project.ts';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
@@ -52,7 +53,7 @@ test('a command believes another Glopper only about the very cache it has itself
   }
 });
 
-test('a change that a program left halfway is undone before anybody sees it', async () => {
+test.skipIf(isInMemory)('a change that a program left halfway is undone before anybody sees it', async () => {
   const project = new Project('bakery', root, INSTALLED);
   try {
     const place = 'glopper/work/half-hhhhhhhhhh/work.json';

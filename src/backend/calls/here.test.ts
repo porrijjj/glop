@@ -1,4 +1,5 @@
 import { afterAll, expect, onTestFinished, test, vi } from 'vitest';
+import { isInMemory } from '#backend/files/sample-files.ts';
 import { Database } from '#backend/cache/database.ts';
 import type { Now } from '#backend/cache/now.ts';
 import type { Change } from '#backend/files/change.ts';
@@ -58,24 +59,27 @@ const adding = (name: string) => (now: Now, all: Change) => {
   add(name)(all);
   return () => before;
 };
-test('while the disk takes long, everything else goes on, and nobody sees what is not saved yet', async () => {
-  await here.look('bakery');
-  const disk = busyDisk();
-  try {
-    const [rye, oats] = [here.change('bakery', adding('Rye')), here.change('bakery', adding('Oats'))];
-    await vi.waitFor(() => {
-      expect(disk.waiting()).toBe(1);
-    });
+test.skipIf(isInMemory)(
+  'while the disk takes long, everything else goes on, and nobody sees what is not saved yet',
+  async () => {
     await here.look('bakery');
-    expect(await here.ask('bakery', names)).not.toContain('Rye');
-    disk.letGo();
-    await rye;
-    expect(await oats).toContain('Rye');
-    expect(await here.ask('bakery', names)).toContain('Oats');
-  } finally {
-    disk.letGo();
-  }
-});
+    const disk = busyDisk();
+    try {
+      const [rye, oats] = [here.change('bakery', adding('Rye')), here.change('bakery', adding('Oats'))];
+      await vi.waitFor(() => {
+        expect(disk.waiting()).toBe(1);
+      });
+      await here.look('bakery');
+      expect(await here.ask('bakery', names)).not.toContain('Rye');
+      disk.letGo();
+      await rye;
+      expect(await oats).toContain('Rye');
+      expect(await here.ask('bakery', names)).toContain('Oats');
+    } finally {
+      disk.letGo();
+    }
+  },
+);
 
 const full = () => {
   throw new Error('disk is full');
