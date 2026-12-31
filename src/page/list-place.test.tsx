@@ -8,6 +8,10 @@ import { openPage } from './open.tsx';
 
 /** A long list, the newest first, with nothing chosen in it. */
 async function opened() {
+  onTestFinished(() => {
+    sessionStorage.clear(); // what the page has remembered
+    dispatchEvent(new StorageEvent('storage'));
+  });
   const glopper = await glopperWith(1000);
   onTestFinished(glopper.close);
   vi.spyOn(does, 'find');
@@ -74,4 +78,23 @@ test('a chosen record comes onto the screen each time, and stays there when nobo
   await shows('Task 1');
   location.hash = `#/tasks/all?on=${ids[500]}`;
   await shows('Task 501');
+});
+
+test('a list that somebody leaves before its rows are here comes back to them, also after a change', async () => {
+  const { find } = does;
+  const glopper = await opened();
+  await shows('Task 1');
+  const { held, asked, answer } = holding(find);
+  vi.mocked(does.find).mockImplementation(answer);
+  held.list.resolve();
+  scroll(500 * TALL);
+  await soon(() => expect(asked).toContain('rows 500'));
+  location.hash = '#/tasks/statuses';
+  await isAtTop();
+  glopper.add(...Array.from({ length: 20 }, (_, i) => `New ${i}`));
+  location.hash = '#/tasks/all';
+  await soon(() => expect(main()?.scrollTop).toBe(520 * TALL));
+  held.rows.resolve();
+  await shows('Task 501');
+  expect(main()?.scrollTop).toBe(520 * TALL);
 });

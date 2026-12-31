@@ -1,5 +1,5 @@
 /** Which row of the screen holds what. A row is a heading or the lines side by side in it. */
-import type { Closest, Group, LineAt, Screen, Stretch } from '#page/data/lines.ts';
+import type { Closest, Group, Left, Line, LineAt, Screen, Stretch } from '#page/data/lines.ts';
 
 /** How many lines `find` follows. */
 const MOST = 200;
@@ -96,6 +96,14 @@ export function topOfScreen([first, ...rest]: readonly Row[], lineAt: LineAt, cl
   let start = near;
   while (near - start < to - at - 1 && lineAt(under, start - 1)) start -= 1;
   return { under, at, follow: keysFrom(start, start + to - at) };
+}
+
+/** By how many lines most of those moved that a list followed when it was left. None that jumped elsewhere counts. */
+export function movedSince({ under, line }: Left, lines: readonly Line[]): number {
+  const { at = 0, lines: keys = [] } = line?.follow ?? {};
+  const known = lines.filter((one) => one.under === under && keys.includes(one.key));
+  const moved = known.map((one) => one.at - at - keys.indexOf(one.key)).toSorted((a, b) => a - b);
+  return moved[Math.floor(moved.length / 2)] ?? 0;
 }
 
 /**
