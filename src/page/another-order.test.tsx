@@ -30,6 +30,8 @@ function sortBy(order: { by: string; down: boolean } | null) {
 }
 
 const shows = (name: string) => soon(() => expect(drawn()).toContain(name));
+/** The record beside the list. */
+const beside = (name: string) => soon(() => expect(document.querySelector('main h2')?.textContent).toBe(name));
 const isAtTop = () => soon(() => expect(main()?.scrollTop).toBe(0));
 
 test('another order starts at the top, also after a change and when somebody goes on before all of it is here', async () => {
@@ -57,4 +59,19 @@ test('another order starts at the top, also after a change and when somebody goe
   held.rows.resolve();
   await shows('A newer one');
   await isAtTop();
+});
+
+test('a chosen record comes onto the screen each time, and stays there when nobody has chosen one any more', async () => {
+  const { ids } = await opened();
+  await beside('Task 1');
+  location.hash = `#/tasks/all?on=${ids[500]}`;
+  await shows('Task 501');
+  const top = main()?.scrollTop;
+  location.hash = '#/tasks/all';
+  await beside('Task 1');
+  expect(main()?.scrollTop).toBe(top);
+  scroll(0);
+  await shows('Task 1');
+  location.hash = `#/tasks/all?on=${ids[500]}`;
+  await shows('Task 501');
 });
