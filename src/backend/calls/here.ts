@@ -143,17 +143,20 @@ export class Here {
       await patiently(() => this.#kept.of(id).project.learn(all));
     });
 
-  /** Changes a project while nobody else can, and answers once that is taken in. `work` finds everything as it is then. */
-  change = <Of>(id: string, work: Work<Question<Of>>): Promise<Of> =>
+  /**
+   * Changes a project while nobody else can, and answers once that is taken in. `work` finds everything as it is then. Whoever
+   * has to ask for something first gives it as a promise, since a change has its place in line from this call on.
+   */
+  change = <Of>(id: string, work: Work<Question<Of>> | Promise<Work<Question<Of>>>): Promise<Of> =>
     this.#kept.during(id, () => this.#change(id, work));
 
-  async #change<Of>(id: string, work: Work<Question<Of>>): Promise<Of> {
-    const isReady = this.#kept.upToDate(id);
+  async #change<Of>(id: string, work: Work<Question<Of>> | Promise<Work<Question<Of>>>): Promise<Of> {
+    const isReady = Promise.all([this.#kept.upToDate(id), work]);
     // It gets in line before anything else, so that the last one to come is saved last. Only one that has to read or
     // copy a large file first gets in line again after that, because nobody else waits for it meanwhile
     const saving = () =>
       onceRead((fingerprints) =>
-        this.#inLine(id, isReady, () => this.#kept.save(this.#kept.of(id), work, fingerprints)),
+        this.#inLine(id, isReady, async () => this.#kept.save(this.#kept.of(id), await work, fingerprints)),
       );
     const saved = await this.#kept.using(id, saving, true);
     // From here on it is saved, so nothing may do that again
