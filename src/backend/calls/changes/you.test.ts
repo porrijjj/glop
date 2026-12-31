@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, onTestFinished, test } from 'vitest';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
+import { firstReadLast } from '#backend/files/sample-disk.ts';
 import { shut } from '#backend/files/sample-shut.ts';
 import { ANN, addProject, newProject, put, remove } from '#backend/files/sample.ts';
 import { lookAtOnce, textsIn } from '#backend/storage/disk/at-once.ts';
@@ -135,6 +136,15 @@ test('a change belongs to whoever asked for it, also when somebody else is the u
   await turn.letGo(false);
   await line.leave();
   expect(JSON.stringify((await saying).comment.who)).toContain(you.id);
+});
+
+test('of two changes right after each other the last one stays, also when it knows first who asks', async () => {
+  const { bakery } = its;
+  await bakery.you({ name: 'Theo' });
+  onTestFinished(firstReadLast('you.json'));
+  const name = 'Buy eggs lantern-0';
+  await Promise.all(['Ten', 'Six'].map((description) => bakery.set({ name, description })));
+  expect((await bakery.show({ name })).about).toBe('Six');
 });
 
 test('with a new name you are still the one a project knows by another name', async () => {
