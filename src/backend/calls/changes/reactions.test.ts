@@ -1,8 +1,7 @@
 import { afterAll, expect, test } from 'vitest';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
-import { lookAtOnce } from '#backend/storage/disk/at-once.ts';
-import { put, remove } from '#backend/files/sample.ts';
+import { lookAtOnce, put, remove } from '#backend/files/sample.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
 import { event } from '#calls/shapes/activity.ts';

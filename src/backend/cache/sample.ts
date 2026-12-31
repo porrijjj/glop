@@ -1,9 +1,9 @@
 /** A small project that somebody changes again and again, for tests. */
-import { existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as formats from '#backend/files/formats.ts';
 import { newId } from '#backend/files/ids.ts';
 import * as places from '#backend/files/places.ts';
+import { contentOf, isThere, moveAll, namesIn, remove, write } from '#backend/files/sample-files.ts';
 import { ANN, addProject, addSample, addUser, fill, newProject, put, type Sample } from '#backend/files/sample.ts';
 import { Random } from './random.ts';
 import { discuss } from './sample-comments.ts';
@@ -76,12 +76,14 @@ export class RandomProject {
   }
   /** Nothing can happen to one whose text nobody can read, since only that says what it is. */
   #isReadable = ({ place }: Sample['milk']): boolean =>
-    !readFileSync(join(this.root, places.textOf(place)), 'utf8').startsWith('<');
+    !contentOf(join(this.root, places.textOf(place)))
+      .toString()
+      .startsWith('<');
 
   /** Where the files of a sample are now. */
   #folder({ name }: Sample): string {
     const folder = join(this.root, 'art', name);
-    return existsSync(folder) ? folder : `${folder}-moved`;
+    return isThere(folder) ? folder : `${folder}-moved`;
   }
 
   readonly #add = (): void => {
@@ -106,7 +108,7 @@ export class RandomProject {
       });
       return;
     }
-    for (const one of [sample?.eggs, sample?.lantern]) if (one) rmSync(join(this.root, one.place), { recursive: true });
+    for (const one of [sample?.eggs, sample?.lantern]) if (one) remove(join(this.root, one.place));
   };
 
   readonly #move = (): void => {
@@ -193,13 +195,13 @@ export class RandomProject {
     const sample = this.#sample();
     const event = { what: 'attached', who: WHO, step: 'pack', files: [{ path: 'idea.txt' }] } as const;
     fill(this.root, (all) => all.happened(sample.lantern.place, event));
-    writeFileSync(join(this.#folder(sample), 'idea.txt'), `Idea ${this.#count}`);
+    write(join(this.#folder(sample), 'idea.txt'), `Idea ${this.#count}`);
   };
 
   /** Without telling Glopper. */
   readonly #overwrite = (): void => {
     const file = join(this.#folder(this.#sample()), this.#random.one(['base.txt', 'top.txt', 'idea.txt']));
-    writeFileSync(file, 'more\n'.repeat(this.#count));
+    write(file, 'more\n'.repeat(this.#count));
   };
 
   /** Windows refuses while Glopper has something in there open, so then the folder stays where it is. */
@@ -208,7 +210,7 @@ export class RandomProject {
     const home = join(this.root, 'art', sample.name);
     const now = this.#folder(sample);
     try {
-      renameSync(now, now === home ? `${home}-moved` : home);
+      moveAll(now, now === home ? `${home}-moved` : home);
     } catch (error) {
       if (!String(error).includes('EPERM')) throw error;
     }
@@ -217,8 +219,8 @@ export class RandomProject {
   /** So that nobody can read it, and back again the next time. */
   readonly #break = (): void => {
     const file = join(this.root, places.textOf(this.#sample().milk.place));
-    const text = readFileSync(file, 'utf8');
-    writeFileSync(file, text.startsWith('<') ? text.slice(1) : `<${text}`);
+    const text = contentOf(file).toString();
+    write(file, text.startsWith('<') ? text.slice(1) : `<${text}`);
   };
 
   /** Half of a new event, and the rest of it the next time. */
@@ -226,7 +228,7 @@ export class RandomProject {
     if (this.#half) {
       const { file, text } = this.#half;
       this.#half = undefined;
-      if (existsSync(file)) writeFileSync(file, text);
+      if (isThere(file)) write(file, text);
       return;
     }
     const { milk } = this.#sample();
@@ -234,10 +236,10 @@ export class RandomProject {
     const { place } = milk;
     const events = join(this.root, places.eventsOf(place));
     fill(this.root, (all) => all.happened(place, { what: 'moved', to: 'done' }));
-    const file = join(events, readdirSync(events).toSorted().at(-1) ?? '');
-    const text = readFileSync(file, 'utf8');
+    const file = join(events, namesIn(events).toSorted().at(-1) ?? '');
+    const text = contentOf(file).toString();
     this.#half = { file, text };
-    writeFileSync(file, text.slice(0, text.length / 2));
+    write(file, text.slice(0, text.length / 2));
   };
 
   readonly #renameStatus = (): void => {

@@ -1,6 +1,6 @@
 /** Takes in what somebody changed in a project of a test, as a Glopper does that knows where that was. */
+import { lookAtOnce } from '#backend/files/sample.ts';
 import type { Names } from '#backend/files/names.ts';
-import { lookAtOnce } from '#backend/storage/disk/at-once.ts';
 import type { Database } from './database.ts';
 import { differing } from './differing.ts';
 import { INSTALLED } from './sample-extension.ts';

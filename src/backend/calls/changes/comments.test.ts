@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { RandomProject } from '#backend/cache/sample.ts';
 import { newId } from '#backend/files/ids.ts';
-import { lookAtOnce } from '#backend/storage/disk/at-once.ts';
 import * as places from '#backend/files/places.ts';
-import { ANN, linkOut, put, remove } from '#backend/files/sample.ts';
+import { ANN, linkOut, lookAtOnce, put, remove } from '#backend/files/sample.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
 import { eventsIn, INSTALLED } from '#backend/calls/sample.ts';

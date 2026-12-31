@@ -3,8 +3,7 @@ import { hashOf } from '#backend/rules/hash.ts';
 import { bakery } from '#backend/calls/sample.ts';
 import { THEO, Working } from '#backend/calls/sample-steps.ts';
 import { newId } from '#backend/files/ids.ts';
-import { lookAtOnce } from '#backend/storage/disk/at-once.ts';
-import { linkOut, put, remove, rename } from '#backend/files/sample.ts';
+import { linkOut, lookAtOnce, put, remove, rename } from '#backend/files/sample.ts';
 
 const { root, here, asking, end } = bakery();
 const CAKE = 'Lantern lantern-0';

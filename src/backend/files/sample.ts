@@ -1,27 +1,17 @@
 /** Small records for tests. Everything of one sample has its name in its place, so many can be in one project. */
-import {
-  closeSync,
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  openSync,
-  renameSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-  writeSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { closeSync, openSync, symlinkSync, writeSync } from 'node:fs';
+import { join } from 'node:path';
 import { Change } from './change.ts';
 import * as formats from './formats.ts';
 import { EDITION } from './edition.ts';
 import { newId } from './ids.ts';
 import * as places from './places.ts';
 import { goesThroughStages, readRecord, type SavedStaged, type SavedRecord, type SavedTask } from './read.ts';
-import { fingerprint, knownAt, lookAt, type Project } from './sample-look.ts';
+import { copyAll, fingerprint, moveAll, newProject, write } from './sample-files.ts';
+import { knownAt, lookAt, type Project } from './sample-look.ts';
 
-export { fingerprint, lookAt, type Project } from './sample-look.ts';
+export { fingerprint, lookAtOnce, newProject, remove, textsIn } from './sample-files.ts';
+export { lookAt, type Project } from './sample-look.ts';
 
 export const ANN = newId();
 export const HASH = '1'.repeat(64);
@@ -46,10 +36,6 @@ export const assetNamed = (name: string): formats.StagedWork => ({
   data: null,
 });
 
-export const newProject = (): string => mkdtempSync(join(tmpdir(), 'glopper-'));
-export const remove = (root: string): void => {
-  rmSync(root, { recursive: true, force: true, maxRetries: 5 });
-};
 /** Makes many files at once. Nobody else knows the project yet, so nothing has to be safe. */
 export function fill<Of>(root: string, work: (all: Change) => Of): Of {
   const all = new Change(root, knownAt(root));
@@ -64,8 +50,7 @@ export const linkTo = (folder: string, place: string): void => {
 };
 
 export const put = (root: string, place: string, text: string | Buffer): void => {
-  mkdirSync(dirname(join(root, place)), { recursive: true });
-  writeFileSync(join(root, place), text);
+  write(join(root, place), text);
 };
 /** Writes into a file like a program that isn't done with it yet. Gives what closes it. */
 export function holdOpen(root: string, place: string, text: string): () => void {
@@ -83,7 +68,7 @@ export const putHalf = (root: string, place: string, text: string): void => {
   put(root, `${places.MADE}/saving/note.json`, JSON.stringify(rows));
 };
 export const copyFolder = (root: string, from: string, to: string): void => {
-  cpSync(join(root, from), join(root, to), { recursive: true });
+  copyAll(join(root, from), join(root, to));
 };
 /** A new folder with a secret in it, somewhere else, and a link that leads there. */
 export const linkOut = (root: string, from: string): string => {
@@ -93,7 +78,7 @@ export const linkOut = (root: string, from: string): string => {
   return outside;
 };
 export const rename = (root: string, from: string, to: string): void => {
-  renameSync(join(root, from), join(root, to));
+  moveAll(join(root, from), join(root, to));
 };
 /** Says what the project is, without which nothing can be saved. */
 export const putProject = (root: string, { name = 'Bakery', extensions = [] }: Partial<formats.Project>): void => {

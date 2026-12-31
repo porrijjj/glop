@@ -1,7 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { currentStaged } from '#backend/files/current.ts';
 import type { StagedEvent } from '#backend/files/events.ts';
+import { contentOf, isThere } from '#backend/files/sample-files.ts';
 import { fill, lookAt, savedAt } from '#backend/files/sample.ts';
 import { goesThroughStages } from '#backend/files/read.ts';
 import { Content } from './content.ts';
@@ -12,8 +12,8 @@ import { SETUP } from './sample-extension.ts';
 const lookIn = (root: string) => ({
   look: (place: string) => {
     const content = new Content();
-    if (existsSync(join(root, place))) content.add(readFileSync(join(root, place)));
-    return existsSync(join(root, place)) ? content.end() : undefined;
+    if (isThere(join(root, place))) content.add(contentOf(join(root, place)));
+    return isThere(join(root, place)) ? content.end() : undefined;
   },
 });
 

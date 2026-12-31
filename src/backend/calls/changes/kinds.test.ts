@@ -2,9 +2,8 @@
 import { afterAll, expect, test } from 'vitest';
 import { bakery, put } from '#backend/calls/sample.ts';
 import * as formats from '#backend/files/formats.ts';
-import { lookAtOnce, textsIn } from '#backend/storage/disk/at-once.ts';
 import * as places from '#backend/files/places.ts';
-import { fill } from '#backend/files/sample.ts';
+import { fill, lookAtOnce, textsIn } from '#backend/files/sample.ts';
 
 const EGGS = 'Buy eggs lantern-0';
 const LANTERN = 'Lantern lantern-0';

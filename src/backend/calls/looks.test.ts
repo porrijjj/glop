@@ -5,8 +5,7 @@ import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import type { Change } from '#backend/files/change.ts';
 import { changeAlone } from '#backend/files/sample-change.ts';
-import { put, putHalf, remove, taskNamed } from '#backend/files/sample.ts';
-import { lookAtOnce } from '#backend/storage/disk/at-once.ts';
+import { lookAtOnce, put, putHalf, remove, taskNamed } from '#backend/files/sample.ts';
 import { looksOf } from './sample-looks.ts';
 
 const { root } = new RandomProject(1);
