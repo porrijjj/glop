@@ -6,6 +6,7 @@ import { moveTo } from '#backend/files/move.ts';
 import { placeOf, whyNot } from '#backend/files/why-not.ts';
 import { alreadyThere, type Copy, isOther, NotSaved, type Write } from '#backend/files/write.ts';
 import { forgetOld, readyAt } from './copies.ts';
+import { holdReads } from './reads.ts';
 import { copied, type Fills, foldersOf, type Row, Saving, SAVING } from './saving.ts';
 
 /** Why, when somebody else changed what is in there. */
@@ -48,6 +49,12 @@ function refuseTaken(root: string, writes: readonly Write[]): void {
 function refuseChanged(root: string, writes: readonly Write[]): void {
   const changed = writes.find((one) => !isAsBefore(root, one));
   if (changed) throw meanwhile(changed.place);
+}
+
+/** Somebody who had one of them open can still have written what was there before, when Windows let us move it. */
+function refuseLate(saving: Saving, rows: readonly Row[], writes: ReadonlyMap<string, Write>): void {
+  const late = rows.find((row) => saving.replaced(row)?.equals(writes.get(row.place)?.before ?? Buffer.of()) === false);
+  if (late) throw meanwhile(late.place);
 }
 
 /** Refuses to make a folder where a file is, and names that file. */
@@ -93,8 +100,9 @@ function everything(root: string, copies: readonly Copy[], writes: readonly Writ
 }
 
 /**
- * Only while the project is locked. Everything else goes on while it waits for the disk. Once the last of these files is on
- * the disk, it goes on to the end without a stop, so nothing here ever sees half of a change.
+ * Only while the project is locked. Everything else goes on while it waits for the disk. Once all of these files are on the
+ * disk and nobody here reads what they replace, it goes on to the end without a stop, so nothing here ever sees half of a
+ * change.
  */
 export async function writeAll(root: string, copies: readonly Copy[], writes: readonly Write[]): Promise<void> {
   refuseTaken(root, writes);
@@ -106,6 +114,7 @@ export async function writeAll(root: string, copies: readonly Copy[], writes: re
   const rows: Row[] = [];
   const byPlace = new Map(writes.map((one) => [one.place, one]));
   let now = '';
+  let letGo: (() => void) | undefined;
   try {
     saving.start();
     for (const [n, one] of everything(root, copies, writes).entries()) {
@@ -116,17 +125,14 @@ export async function writeAll(root: string, copies: readonly Copy[], writes: re
       if (sha256 !== undefined && row.sha256 !== sha256) throw meanwhile(from);
     }
     if (rows.length > 1) await saving.note(rows); // one file alone is there as a whole or not at all
+    letGo = await holdReads(writes.map(({ place }) => join(root, place)));
     refuseChanged(root, writes); // the disk can have taken seconds
     for (const row of rows) {
       now = row.place;
       const write = byPlace.get(row.place) ?? { place: row.place, content: '', before: undefined };
       if (!saving.put(row, () => isAsBefore(root, write))) throw meanwhile(row.place);
     }
-    // Somebody who had one of them open can still have written what was there before, when Windows let us move it
-    const late = rows.find(
-      (row) => saving.replaced(row)?.equals(byPlace.get(row.place)?.before ?? Buffer.of()) === false,
-    );
-    if (late) throw meanwhile(late.place);
+    refuseLate(saving, rows, byPlace);
   } catch (error) {
     const why = whyNot(now, error);
     const left = saving.undo(rows);
@@ -137,6 +143,8 @@ export async function writeAll(root: string, copies: readonly Copy[], writes: re
       );
     saving.end();
     throw error instanceof NotSaved ? error : new NotSaved(`Nothing was saved because ${why}`, { cause: error });
+  } finally {
+    letGo?.();
   }
   try {
     saving.end();

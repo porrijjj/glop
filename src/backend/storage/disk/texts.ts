@@ -6,6 +6,7 @@ import { alone, folderFor, PATIENCE } from '#backend/files/lock.ts';
 import { moveBeside } from '#backend/files/move.ts';
 import { MADE } from '#backend/files/places.ts';
 import { whyShut } from '#backend/files/shut.ts';
+import { holdReads, inTurn } from './reads.ts';
 
 /** `home` is that folder. */
 export const fileOf = (home: string, name: string): string => join(home, MADE, `${name}.json`);
@@ -14,29 +15,15 @@ const ifThere = (error: unknown): undefined => {
   if (whyShut(error) !== undefined) throw error;
 };
 
-/** What this program reads of each file right now, and which it is about to put in its place. */
-const reads = new Map<string, Set<Promise<unknown>>>();
-const puts = new Map<string, Promise<void>>();
+export const textOf = (home: string, name: string): Promise<string | undefined> =>
+  inTurn(fileOf(home, name), (file) => promises.readFile(file, 'utf8')).catch(ifThere);
 
-export async function textOf(home: string, name: string): Promise<string | undefined> {
-  const file = fileOf(home, name);
-  while (puts.has(file)) await puts.get(file);
-  const read = promises.readFile(file, 'utf8').catch(ifThere);
-  const all = reads.get(file) ?? new Set();
-  reads.set(file, all.add(read));
-  return read.finally(() => all.delete(read));
-}
-
-/** Puts it there once nobody here reads what was there before, since Windows refuses that while somebody has it open. */
 async function put(draft: string, file: string): Promise<void> {
-  const { promise, resolve } = Promise.withResolvers<void>();
-  puts.set(file, promise);
+  const letGo = await holdReads([file]);
   try {
-    await Promise.allSettled(reads.get(file) ?? new Set<Promise<unknown>>());
     await moveBeside(draft, file);
   } finally {
-    puts.delete(file);
-    resolve();
+    letGo();
   }
 }
 

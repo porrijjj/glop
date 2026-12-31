@@ -5,6 +5,7 @@ import { fewAtATime } from '#backend/files/few.ts';
 import type { Mark } from '#backend/files/look.ts';
 import { codeOf, isGone } from '#backend/files/shut.ts';
 import type { NotRead } from '#backend/storage/storage.ts';
+import { inTurn } from './reads.ts';
 import { markOf } from './walk.ts';
 
 const notRead = (error: unknown): NotRead => ({ code: codeOf(error) });
@@ -36,7 +37,7 @@ export async function contentsAt(
 ): Promise<ReadonlyMap<string, Buffer | NotRead>> {
   const contents = new Map<string, Buffer | NotRead>();
   await fewAtATime(places, async (place) => {
-    contents.set(place, await promises.readFile(join(root, place)).catch(notRead));
+    contents.set(place, await inTurn(join(root, place), (file) => promises.readFile(file)).catch(notRead));
   });
   return contents;
 }
@@ -44,7 +45,7 @@ export async function contentsAt(
 export async function textsAt(root: string, places: readonly string[]): Promise<ReadonlyMap<string, string | NotRead>> {
   const texts = new Map<string, string | NotRead>();
   await fewAtATime(places, async (place) => {
-    texts.set(place, await promises.readFile(join(root, place), 'utf8').catch(notRead));
+    texts.set(place, await inTurn(join(root, place), (file) => promises.readFile(file, 'utf8')).catch(notRead));
   });
   return texts;
 }
