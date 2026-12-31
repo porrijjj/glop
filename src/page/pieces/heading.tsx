@@ -9,6 +9,8 @@ interface NameProps {
   children?: ReactNode;
   /** It is a record, which opens. */
   record?: { href: string; sign: Sign };
+  /** What goes before the name of a record, such as From. */
+  before?: string;
   count: number;
 }
 
@@ -18,7 +20,7 @@ export const Words = ({ name, look }: { name: string; look: ReactNode }) =>
 
 const Count = ({ count }: { count: number }) => <span className="text-1 font-1 text-soft">{count}</span>;
 
-function Name({ name, children, record, count }: NameProps) {
+function Name({ name, children, record, before, count }: NameProps) {
   if (!record)
     return (
       <span className="flex items-baseline gap-2">
@@ -30,6 +32,7 @@ function Name({ name, children, record, count }: NameProps) {
     <span className="relative isolate flex items-center rounded-2 pr-2 pl-1 hover:bg-point">
       <span className="flex items-baseline gap-2">
         <a href={record.href} className="covers flex items-baseline gap-1">
+          {before}
           <TypeIcon {...record.sign} />
           <span className="truncate">{name}</span>
         </a>

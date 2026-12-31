@@ -141,6 +141,8 @@ export interface OwnProperty extends Named {
   readonly required?: true;
   /** Each change of a value is saved as something that happened, and Activity shows it. */
   readonly activity?: true;
+  /** It is about a single record, so a fork begins without the value of its origin. */
+  readonly clear_on_fork?: true;
   /** What Activity says before the new value, and which event that is there, when it isn't what it says of any other. */
   readonly change?: { readonly event: 'assigned'; readonly says: string };
   readonly none?: string;

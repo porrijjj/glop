@@ -28,6 +28,7 @@ The assignee of a step is whoever acts next. When set to In review, that is whoe
 - `glopper choices asset-type` and `glopper choices tags` explain when to pick each choice. This works for any property.
 - `glopper add-part NAME PART STAGES` adds a part that is made and reviewed on its own.
 - `glopper plan NAME STAGE` adds an optional stage. Use `--after STEP` to add extra dependencies beyond the default stage order, or `--part PART --after none` to let one part start without waiting for the whole when the extension requires it.
+- `glopper plan NAME STAGE --uses OTHER/STAGE` uses files from another record's stage without copying them (for example, a rig used by an animation). The step waits until that stage is Done and shows as Changed if its files later change. With `--uses OTHER`, it uses the same stage of `OTHER` and needs no files of its own; attach files of your own if you want both, and it then needs its own review.
 - When only one part needs new files in an earlier stage, add that stage to the part with `glopper set-part NAME PART --stages STAGE` (repeat `--stages` for every stage the part has, since it replaces the list). Attach the files to the part instead of the whole record so the other parts do not need a new review. They wait until the new files and the whole stage are reviewed, then return to Done on their own. The part's next stage then depends only on its own files in `STAGE`. To make it follow the whole record's files too, run `glopper plan NAME NEXT-STAGE --part PART --after STAGE`.
 
 Whoever attaches a file counts as one of its makers, and so does whoever edits it and sets the step to In review. Makers cannot review those files.
@@ -45,6 +46,7 @@ Do not change the files while the step is In review, or nobody can set it to Don
 Never copy an asset's folder to continue somewhere else. Glopper does not know about the copy, so nobody sees it or can review it.
 
 - **A new version or new request:** set each affected stage to In progress with `glopper move NAME in-progress --stage STAGE` (a new request does not reopen a Done stage by itself). If someone else last set it to In review, add `--assignee USER` with your own name, or the step goes to them. Earlier files, reviews, and results stay in Activity.
+- **Another version from the same start:** `glopper fork NAME STAGE FOLDER` adds new work (omit `FOLDER` for non-asset types) that uses every stage of `NAME` before `STAGE`. You make the rest from `STAGE` on. If a used stage changes later, what you built on it shows Changed.
 
 When the files of a Done stage or an earlier stage change, the stage shows as Changed and needs another review. If its own files have not changed since it was last Done, `glopper show` says so. See whether they need updating before you set it to In review. Some stages depend only on the stage directly before them, so changes further back do not mark them Changed.
 

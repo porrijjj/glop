@@ -3,7 +3,8 @@ import { changing } from './changing.ts';
 import { attach } from './attach.ts';
 import { detach } from './detach.ts';
 import { addPart, removePart, setPart } from './parts.ts';
-import { plan, unplan } from './plan.ts';
+import { plan } from './plan.ts';
+import { unplan } from './unplan.ts';
 import { result } from './result.ts';
 
 export const ofSteps = {

@@ -8,6 +8,7 @@ import {
   mark,
   moment,
   propertyId,
+  recordId,
   stepId,
   toolId,
   validationId,
@@ -112,15 +113,21 @@ const step = z.object({
         /** Its ID here. */
         step: earlierStepId,
         /** The ID of that work, and of the step in it. */
-        record: z.string(),
+        record: recordId,
         at: stepId,
-        /** What people call the step with its work, such as "Refinement of Robot". */
+        /** What people call that step, such as "Refinement". */
+        title: z.string(),
+        /** The same with its work, such as "Refinement of Robot". */
         name: z.string(),
+        /** It is the same stage, so its files stand for some of this step. Without that this one is only made from them. */
+        same: z.literal(true).exactOptional(),
       }),
     )
     .min(1)
     .exactOptional(),
-  /** Left out when it has a file. */
+  /** All its files are those of others, so nobody makes or reviews anything here. */
+  onlyUses: z.literal(true).exactOptional(),
+  /** Left out when it has a file, its own or one of the same stage of other work. */
   empty: empty.exactOptional(),
   /** The fingerprint of its files as they are, also while it waits. A result and a review name it. None without files. */
   revision: mark.exactOptional(),

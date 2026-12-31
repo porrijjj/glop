@@ -1,5 +1,5 @@
 /** The open stage of an asset: its subtabs, and under them what the open one holds. */
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { Inside } from '#page/data/address.ts';
 import { Tabs } from '#page/pieces/tabs.tsx';
 import type { GivenSection } from '#page/views/section-code.ts';
@@ -14,9 +14,11 @@ interface Props {
   place: string;
   /** Where something else in it opens. */
   to: (change: Inside) => string;
+  /** What it has from other work. */
+  about: ReactNode;
 }
 
-export function StageTabs({ given: { shown, record }, workflow, open, place, to }: Props) {
+export function StageTabs({ given: { shown, record }, workflow, open, place, to, about }: Props) {
   const [above, setAbove] = useState<Element | null>(null);
   return (
     <>
@@ -24,6 +26,7 @@ export function StageTabs({ given: { shown, record }, workflow, open, place, to 
         label="Subtabs"
         open={open.sub.id}
         tabs={open.subs.map((sub) => ({ id: sub.id, name: sub.name, href: to({ sub: saidOf(sub) }) }))}
+        about={about}
         end={<span ref={setAbove} className="contents" />}
       />
       <open.sub.Code

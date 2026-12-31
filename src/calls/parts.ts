@@ -67,7 +67,7 @@ export const removePart = call({
 
 export const plan = call({
   kind: 'change',
-  help: 'Plan an optional stage or set step dependencies',
+  help: 'Plan an optional stage, set step dependencies, or use a stage of other work',
   words: ['name', 'stage'],
   takes: z.strictObject({
     ...inProject,
@@ -78,6 +78,11 @@ export const plan = call({
       .optional()
       .describe(
         'Steps that must finish first (STAGE or PART.STAGE), replacing previous ones. Built-in stage order is already included. Use none to let a part start without waiting for the whole where the extension requires it',
+      ),
+    uses: allOf(words)
+      .optional()
+      .describe(
+        'Steps of other work whose files this step uses (NAME for the same stage, or NAME/STAGE or NAME/PART.STAGE), replacing previous ones. Files are never copied. Use none to stop using them',
       ),
   }),
   gives: gives.extend({

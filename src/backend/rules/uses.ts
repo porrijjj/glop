@@ -5,7 +5,7 @@
 import type { GivenFor } from './given.ts';
 import type { Named } from './lists.ts';
 import { type Sentence, within } from './sentence.ts';
-import type { StagedType, StagedWork, Step } from './shapes.ts';
+import type { ListedFile, StagedType, StagedWork, Step } from './shapes.ts';
 
 /** Files that work listed at some time, by their paths in its folder. */
 export interface Had {
@@ -13,6 +13,12 @@ export interface Had {
   readonly id: string;
   readonly folder: string;
   readonly paths: readonly string[];
+}
+
+/** Files that a step has now, in the folder of the work they belong to. */
+export interface FilesIn {
+  readonly folder: string;
+  readonly files: readonly ListedFile[];
 }
 
 /** What a step says to whatever uses it. */
@@ -28,6 +34,8 @@ interface StepSays {
   readonly isLacking?: true;
   /** What others can say their own files were made from: those of its stage and of all before it, and those that these use themselves. */
   readonly had?: readonly Had[];
+  /** What is there to see: its own files, and then those that stand for some of it. */
+  readonly shows?: readonly FilesIn[];
 }
 
 /** What work says to whatever uses a step of it. */
@@ -96,6 +104,12 @@ export const nameUsed = ({ name, step, says }: Used): string => `${says?.step?.t
  */
 export const standingIn = ({ extension }: Pick<StagedType, 'extension'>, { stage, uses = [] }: Step): Used[] =>
   uses.filter(({ step, says }) => says?.extension === extension.id && step.split('.').at(-1) === stage);
+
+/** Everything to see in a step, its own files first. */
+export const shownIn = (type: Pick<StagedType, 'extension'>, step: Step, folder: string): FilesIn[] => [
+  { folder, files: step.files ?? [] },
+  ...standingIn(type, step).flatMap(({ says }) => says?.step?.shows ?? []),
+];
 
 /**
  * Work as it was when somebody set a status for this. All that it uses was Done then, or nobody could have. `used` is that as it

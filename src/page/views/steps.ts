@@ -7,6 +7,11 @@ export type Workflow = NonNullable<Known['workflow']>;
 export type Step = Workflow['steps'][number];
 export type Stage = Workflow['stages'][number];
 
+export type Used = NonNullable<Step['uses']>[number];
+
+/** The same stage of others, whose files stand for some of a step. */
+export const standIns = (step: Step | undefined): Used[] => step?.uses?.filter(({ same }) => same) ?? [];
+
 const isThere = ({ state }: File) => state !== 'missing';
 /** The file that stands for a step in a stage that holds one. */
 export const mainOf = (all: readonly File[]) => all.find(isThere) ?? all[0];

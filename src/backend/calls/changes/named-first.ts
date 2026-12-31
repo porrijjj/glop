@@ -6,7 +6,7 @@ import type { Change } from '#backend/files/change.ts';
 import { allCalled } from '#backend/rules/names.ts';
 import { nameNext } from './next.ts';
 
-type Takes = TakesOf<'add'>;
+type Takes = Pick<TakesOf<'add'>, 'name' | 'properties' | 'by' | 'info'>;
 type About = Omit<Parameters<typeof nameNext>[1], 'key' | 'title'>;
 
 /** What else is said about it, and what names them once it is there. */

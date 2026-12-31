@@ -59,7 +59,7 @@ test('a source stays the one somebody named, whatever else has a file with the s
 test('a source stays right when what the asset uses stops using the one it is from', async () => {
   await robots.arms('robot sketch', 'Ann');
   await robots.legsFrom('arms.txt');
-  await robots.use('walk', { sketch: [] });
+  await robots.use('walk', { sketch: [], shape: [] });
   await robots.use('bare', { sketch: [], shape: [] });
   await robots.stand();
   expect((await robots.asking.show({ name: robots.at('walk').name })).problems).toEqual([]);

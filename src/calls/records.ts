@@ -4,7 +4,7 @@ import { atStep, call, inProject, nextIs, record, signed, version } from './call
 import { workflow } from './shapes/workflow.ts';
 import { leftOut } from './shapes/files.ts';
 import { looked } from './shapes/looked.ts';
-import { allOf, anyPath, eventId, newRecordId, path, stepId, words } from './shapes/ids.ts';
+import { allOf, anyPath, choiceId, eventId, newRecordId, path, propertyId, stepId, words } from './shapes/ids.ts';
 import { mismatches, names, row, userType } from './shapes/records.ts';
 
 /** The record as it is afterwards. */
@@ -60,6 +60,40 @@ export const add = call({
     ...signed,
   }),
   gives,
+});
+
+/** The new record, with what it begins with of the one it is forked from. Left out when it was there already. */
+const givesFork = gives.extend({
+  /** Left out while nobody can say where it stands. */
+  workflow: workflow.exactOptional(),
+  taken: z
+    .object({
+      from: z.string(),
+      properties: z.array(propertyId),
+      /** Those that not every record of its type goes through. */
+      stages: z.array(choiceId),
+      parts: z.array(z.string()),
+    })
+    .exactOptional(),
+});
+
+export const fork = call({
+  kind: 'change',
+  help: 'Add new work that uses every stage of NAME before STAGE and makes the rest itself',
+  words: ['name', 'stage', 'folder'],
+  others: 'properties',
+  takes: z.strictObject({
+    ...inProject,
+    name: record,
+    stage: words.describe('First stage to make in the new record (ID or name). It uses every stage before that one'),
+    folder: path.optional().describe('Folder path relative to the project folder (assets only, may already exist)'),
+    called: words.optional().describe('Name for the new record (defaults to the folder name)'),
+    description: said.description,
+    properties: said.properties,
+    id: newRecordId.optional().describe('Optional idempotency ID so retries do not duplicate the record'),
+    ...signed,
+  }),
+  gives: givesFork,
 });
 
 export const newId = call({

@@ -5,7 +5,7 @@ import { goesThroughStages, isDeleted, type Read, type SavedRecord, type SavedSt
 import { filesSaid, knownSaid } from '#backend/rules/says.ts';
 import type { StagedWork } from '#backend/rules/shapes.ts';
 import { typeWith } from '#backend/rules/staged-type.ts';
-import { saysFor, standingIn, titleIn, type WorkSays } from '#backend/rules/uses.ts';
+import { saysFor, shownIn, standingIn, titleIn, type WorkSays } from '#backend/rules/uses.ts';
 import { hadBy } from './had.ts';
 import type { Judged } from './judged.ts';
 import { goneFrom, placeIn } from './on-disk.ts';
@@ -82,6 +82,7 @@ export function stepsSay(
       ...(known && { known }),
       ...(isLacking && { isLacking: true as const }),
       had: had.get(step.stage) ?? [],
+      shows: shownIn(type, step, saved.folder ?? ''),
     };
     return [key, says] as const;
   });
