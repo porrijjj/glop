@@ -1,5 +1,5 @@
 /** Collects a change to the saved files, so whatever refuses it leaves every file as it was. */
-import { join, parse, resolve } from 'node:path';
+import { parse } from 'node:path';
 import type { Known } from './asked-for.ts';
 import { ATTRIBUTES, keepingLineEndings } from './attributes.ts';
 import * as formats from './formats.ts';
@@ -222,7 +222,7 @@ export class Change {
       const pending = this.copies.find((one) => isSameFile(one.place, `${folder}/${name}`));
       const there = names.find((one) => isSameFile(one, name));
       if (!pending && there === undefined) {
-        this.copies.push({ place: `${folder}/${name}`, source: resolve(this.root, source), sha256: made });
+        this.copies.push({ place: `${folder}/${name}`, source, sha256: made });
         return `${folder}/${name}`;
       }
       const place = pending?.place ?? `${folder}/${there}`;
@@ -236,7 +236,7 @@ export class Change {
     to: string,
     { path, sha256, as = path }: { readonly path: string; readonly sha256: string; readonly as?: string },
   ): void {
-    this.copies.push({ place: `${to}/${as}`, source: join(this.root, from, path), sha256 });
+    this.copies.push({ place: `${to}/${as}`, source: `${from}/${path}`, sha256 });
   }
 
   /** Adds a file with this in it. Whether there is one already shows once it is saved. */

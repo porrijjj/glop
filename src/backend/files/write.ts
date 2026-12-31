@@ -67,8 +67,19 @@ export const isOther = ({ content, before }: Write): boolean => before?.toString
 
 export interface Copy {
   readonly place: string;
-  /** The full path of a file on this computer. */
+  /** The place of a file in the project, or the full path of one that lies elsewhere on this computer. */
   readonly source: string;
   /** Of what is copied. */
   readonly sha256: string;
+  /** What it is called when it was copied before, as a large one is. Then it only has to be put in its place. */
+  readonly ready?: string;
+}
+
+/** A copy of a file that has no place in the project yet. */
+export interface ReadyCopy {
+  readonly name: string;
+  /** Of what was copied, which can be another one than whoever asked for it knew. */
+  readonly sha256: string;
+  /** Deletes it, unless it is in its place by now. */
+  readonly drop: () => Promise<void>;
 }

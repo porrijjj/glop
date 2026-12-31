@@ -1,10 +1,11 @@
 /** Writes several files as one: all of them, or none. */
-import { existsSync, readFileSync, statSync, utimesSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, renameSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { staysInside } from '#backend/files/inside.ts';
 import { placeOf, whyNot } from '#backend/files/why-not.ts';
 import { alreadyThere, type Copy, isOther, NotSaved, type Write } from '#backend/files/write.ts';
-import { copied, foldersOf, type Row, Saving, SAVING } from './saving.ts';
+import { forgetOld, readyAt } from './copies.ts';
+import { copied, type Fills, foldersOf, type Row, Saving, SAVING } from './saving.ts';
 
 /** Why, when somebody else changed what is in there. */
 const meanwhile = (place: string) =>
@@ -28,6 +29,7 @@ export function settle(root: string): boolean {
   const [why] = rows.every((row) => saving.isPut(row)) ? [] : saving.undo(rows);
   if (why !== undefined) throw new NotSaved(`Could not roll back an interrupted save: ${why}`);
   saving.end();
+  forgetOld(root);
   return isBegun;
 }
 
@@ -54,21 +56,29 @@ function refuseBlocked(root: string, place: string): void {
     throw new NotSaved(`Nothing was saved because ${folder} is a file, not a folder`);
 }
 
-/** What is written, each with the file to name when that fails. */
-function everything(root: string, copies: readonly Copy[], writes: readonly Write[]) {
+/** What is written. */
+interface Filled extends Fills {
+  /** The file to name when that fails. */
+  readonly from: string;
+  /** What has to be in it. */
+  readonly sha256?: string;
+}
+
+function everything(root: string, copies: readonly Copy[], writes: readonly Write[]): Filled[] {
   return [
-    ...copies.map(({ place, source, sha256 }) => ({
+    ...copies.map(({ place, source, sha256, ready }) => ({
       place,
       sha256,
-      from: placeOf(root, source),
+      from: placeOf(root, resolve(root, source)),
       isNew: true,
+      ready: ready === undefined ? undefined : sha256,
       fill: (draft: string) => {
-        copied(source, draft);
+        if (ready === undefined) copied(resolve(root, source), draft);
+        else renameSync(readyAt(root, ready), draft);
       },
     })),
     ...writes.map((write) => ({
       place: write.place,
-      sha256: undefined,
       from: write.place,
       isNew: write.before === undefined,
       fill: (draft: string) => {
@@ -97,9 +107,10 @@ export async function writeAll(root: string, copies: readonly Copy[], writes: re
   let now = '';
   try {
     saving.start();
-    for (const [n, { place, from, fill, isNew, sha256 }] of everything(root, copies, writes).entries()) {
+    for (const [n, one] of everything(root, copies, writes).entries()) {
+      const { from, sha256 } = one;
       now = from;
-      const row = await saving.prepare(n, place, fill, isNew);
+      const row = await saving.prepare(n, one);
       rows.push(row);
       if (sha256 !== undefined && row.sha256 !== sha256) throw meanwhile(from);
     }

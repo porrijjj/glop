@@ -36,10 +36,10 @@ async function saving<Of>(stored: Stored, work: Work<Of>, line: Line, { fingerpr
     refuseUnknown(isSettled ? await saysNow(asks) : says);
     const changes = isSettled ? undefined : turn.changes;
     await first?.(changes);
-    const { all, gives } = await workedOut(stored, (one) => work(one, changes), fingerprints);
+    const { all, copies, gives } = await workedOut(stored, (one) => work(one, changes), fingerprints);
     if (all.copies.length + all.writes.length > 0) {
       isChanged = true;
-      await turn.save(all.copies, all.writes);
+      await turn.save(copies, all.writes);
       isChanged = isSettled || all.copies.length > 0 || all.writes.some(isOther);
     }
     return gives;

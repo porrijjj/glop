@@ -146,8 +146,8 @@ export class Here {
 
   async #change<Of>(id: string, work: Work<Question<Of>>): Promise<Of> {
     const isReady = this.#kept.upToDate(id);
-    // It gets in line before anything else, so that the last one to come is saved last. Only one that has to read a large
-    // file first gets in line again after that, because nobody else waits for it meanwhile
+    // It gets in line before anything else, so that the last one to come is saved last. Only one that has to read or
+    // copy a large file first gets in line again after that, because nobody else waits for it meanwhile
     const saving = () =>
       onceRead((fingerprints) =>
         this.#inLine(id, isReady, () => this.#kept.save(this.#kept.of(id), work, fingerprints)),

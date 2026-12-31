@@ -36,7 +36,7 @@ async function beginning(stored: Stored, name: string, line: Line): Promise<void
   try {
     await turn.settle();
     refuse(folder);
-    const { all } = await workedOut(stored, (one) => {
+    const { all, copies } = await workedOut(stored, (one) => {
       one.add(formats.project, places.PROJECT, { edition: EDITION, name, extensions: [] });
       one.add(formats.statuses, places.STATUSES, { statuses: STATUSES });
       one.add(formats.properties, places.PROPERTIES, { properties: [] });
@@ -44,7 +44,7 @@ async function beginning(stored: Stored, name: string, line: Line): Promise<void
       one.keep(places.HOME, 'the project');
       one.addLine(AGENTS, LINE);
     });
-    await turn.save(all.copies, all.writes);
+    await turn.save(copies, all.writes);
   } finally {
     await turn.letGo(true);
   }

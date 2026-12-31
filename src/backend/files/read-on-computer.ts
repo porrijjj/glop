@@ -10,16 +10,23 @@ import { codeOf, type NotRead, whyShut } from './shut.ts';
 const FIRST = 1 << 16;
 const PIECE = 1 << 20;
 
-/** One piece takes the place of the one before, so that a video never needs more memory than any other file. */
+/**
+ * Two pieces take turns, so that a video never needs more memory than any other file. The next one is read while `onPiece` is
+ * at the last one, which takes about as long.
+ */
 export async function readAll(file: string, onPiece: (piece: Buffer) => void): Promise<NotRead | undefined> {
   let open: promises.FileHandle | undefined;
   try {
     open = await promises.open(file);
-    for (let piece = Buffer.allocUnsafe(FIRST); ;) {
-      const { bytesRead } = await open.read(piece, 0, piece.length);
+    let [now, next] = [Buffer.allocUnsafe(FIRST), Buffer.allocUnsafe(FIRST)];
+    let reading = open.read(now);
+    while (true) {
+      const { bytesRead } = await reading;
       if (bytesRead === 0) return undefined;
-      onPiece(piece.subarray(0, bytesRead));
-      if (bytesRead === FIRST) piece = Buffer.allocUnsafe(PIECE); // most files end before that
+      if (bytesRead >= FIRST && next.length < PIECE) next = Buffer.allocUnsafe(PIECE); // most files end before that
+      reading = open.read(next);
+      onPiece(now.subarray(0, bytesRead));
+      [now, next] = [next, now];
     }
   } catch (error) {
     return { code: codeOf(error) };

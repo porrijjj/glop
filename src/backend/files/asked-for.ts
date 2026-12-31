@@ -8,6 +8,7 @@ import { newId } from './ids.ts';
 import { Gathering, type Portion, type Whole } from './look.ts';
 import type { Print, Reads } from './prints.ts';
 import type { NotRead } from './shut.ts';
+import type { ReadyCopy } from './write.ts';
 
 /** What is at the place of a folder, for whoever wants to put something there. */
 export interface Spot {
@@ -43,6 +44,11 @@ export interface Asks extends Reads {
    * the project has none.
    */
   readonly real: (places: readonly string[]) => Promise<ReadonlyMap<string, string | NotRead>>;
+  /**
+   * Copies a large file before anybody has the project, so that nobody waits for that. Its `source` is said as in `Copy`.
+   * Refuses when it can't, and then nothing is left of it.
+   */
+  readonly copyFirst: (source: string) => Promise<ReadyCopy>;
 }
 
 /** Each gives nothing while that isn't known yet. */
