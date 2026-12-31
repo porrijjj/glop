@@ -57,6 +57,12 @@ export const tool = z.object({
  */
 export const empty = z.enum(['waiting', 'in parts', 'needs a choice', 'nothing']);
 
+/** A review with the results its reviewer saw. */
+const judged = z.object({ review, results: z.array(result) });
+
+/** What was found about one revision of a step: the results that no reviewer of it knew of, and its reviews, the newest first. */
+export const foundAbout = z.object({ results: z.array(result), reviews: z.array(judged) });
+
 const step = z.object({
   id: stepId,
   stage: choiceId,
@@ -142,10 +148,12 @@ const step = z.object({
   validations: z.array(applied),
   /** The last status that somebody set, when that was a review. */
   review: review.exactOptional(),
-  /** The same in the words of a validation. None when it is no longer about what is there now. */
+  /** What that reviewer saw and is no longer about what is there now. Only while it Needs changes, since `since` says it otherwise. */
+  seen: z.array(result).min(1).exactOptional(),
+  /** The same review in the words of a validation. None when it is no longer about what is there now. */
   outcome: z.enum(['pass', 'fail']).exactOptional(),
   /** Every other review it had, the newest first, each with the results its reviewer saw. */
-  earlier: z.array(z.object({ review, results: z.array(result) })),
+  earlier: z.array(judged),
   data: z.json().exactOptional(),
 });
 

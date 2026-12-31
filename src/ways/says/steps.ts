@@ -6,7 +6,6 @@ import {
   judged,
   filesIn,
   resultsOf,
-  reviewLines,
   shortReview,
   type Shown,
   type Step,
@@ -72,7 +71,7 @@ function openStep(step: Step, about: About): string[] {
   const results = resultsOf(step);
   const left = [
     ...results.filter(({ outcome }) => review !== undefined || outcome === 'pass'),
-    ...((step.since ?? step.edited ?? last)?.results ?? []),
+    ...((step.since ?? step.edited ?? last)?.results ?? step.seen ?? []),
   ];
   const own = [
     ...nextLines(step, about),
@@ -102,8 +101,7 @@ function lastLines({ review, results }: Step['earlier'][number], step: Step, abo
   const passed = results.filter(({ outcome }) => outcome === 'pass').length;
   const open = commandFor(about, step, shortOf(revision));
   return [
-    ...reviewLines(review, words, step.revision),
-    ...badLines(results, words),
+    ...judged({ review, results: results.filter(({ outcome }) => outcome !== 'pass') }, words, step.revision),
     ...(passed > 0 ? [`${count(passed, 'result')} passed (${open})`] : []),
   ];
 }
@@ -113,7 +111,8 @@ function wholeStep(step: Step, about: About): string[] {
   const { workflowProgress, revision, files, supporting, note, needs, review, earlier } = step;
   const { workflow, words } = about;
   const results = resultsOf(step);
-  const last = review ? { review, results: (step.since ?? step.edited)?.results ?? [] } : earlier[0];
+  const before = (step.since ?? step.edited)?.results ?? step.seen ?? [];
+  const [last] = review ? [] : earlier;
   const own = [
     ...nextLines(step, about),
     ...(revision === undefined ? [] : [`Revision ${shortOf(revision)} by ${byMakers(step, words)}`]),
@@ -122,8 +121,8 @@ function wholeStep(step: Step, about: About): string[] {
     ...(note === undefined ? [] : [`Note: ${note}`]),
     ...needs,
     ...(results.length > 0 ? ['Results', ...foundLines(results, words).flatMap((line) => inside(line))] : []),
-    ...(review && last ? foundIn(step, judged(last, words, revision)) : []),
-    ...(!review && last ? ['Last review', ...lastLines(last, step, about).flatMap((line) => inside(line))] : []),
+    ...foundIn(step, review ? judged({ review, results: before }, words, revision) : foundLines(before, words)),
+    ...(last ? ['Last review', ...lastLines(last, step, about).flatMap((line) => inside(line))] : []),
     ...revisionLines(step, about, last),
   ];
   return [

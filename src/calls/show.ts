@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { call, inProject, me, record, version } from './call.ts';
 import { comment as written } from './shapes/activity.ts';
-import { earlierFiles, workflow } from './shapes/workflow.ts';
+import { earlierFiles, foundAbout, workflow } from './shapes/workflow.ts';
 import { file } from './shapes/files.ts';
 import { commentId, mark, path, stepId, words } from './shapes/ids.ts';
 import { looked } from './shapes/looked.ts';
@@ -64,11 +64,13 @@ export const show = call({
     step: stepId.exactOptional(),
     /** The revision of that step that was asked for. */
     revision: mark.exactOptional(),
+    /** What was found about that revision. */
+    found: foundAbout.exactOptional(),
     /** What that step had before the files it has now, the newest first. */
     earlierFiles: z.array(earlierFiles).exactOptional(),
     /**
      * What is left out here, since whoever asks has to review a step and should look at its files first: what others said since
-     * its last review. Left out when that is nothing.
+     * its last review. With `revision` it says only what is left out about that one. Left out when that is nothing.
      */
     hidden: z
       .object({
