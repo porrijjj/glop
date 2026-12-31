@@ -134,10 +134,12 @@ export async function keepDraft(keeps: Keeps, its: Place, written: Write, asks: 
     return [...others, ...here];
   };
   try {
-    const all = await drafts.change(keeps, (before) =>
-      asks((isSaved) => ({ drafts: next(before?.drafts ?? [], isSaved) })),
-    );
-    await keeps.forgetUnsent(filesIn(all.drafts));
+    await drafts.change(keeps, async (saidBefore) => {
+      const before = saidBefore?.drafts ?? [];
+      const after = await asks((isSaved) => next(before, isSaved));
+      await forget(keeps, filesIn(before), filesIn(after));
+      return { drafts: after };
+    });
   } catch (error) {
     throw inWords(keeps, error);
   }
@@ -147,9 +149,10 @@ export async function keepDraft(keeps: Keeps, its: Place, written: Write, asks: 
 const filesIn = (all: readonly One[]) =>
   new Set(all.flatMap(({ draft: { files = [] } }) => files.map((file) => file.id)));
 
-/** Forgets the files of a draft once they are saved under this ID, unless another draft has them too. */
-export async function forgetSent(keeps: Keeps, as: string, files: readonly string[]): Promise<void> {
-  const { saved: all, why } = await drafts.tried(keeps);
-  const others = all?.drafts.filter((own) => sentAs(own.draft) !== as) ?? [];
-  if (why === undefined) await keeps.forgetUnsent(filesIn(others), files);
-}
+/**
+ * Forgets the files that nobody needs any more, while nobody else can put one into a draft. Another window can still write in
+ * a draft that was sent, so a file stays for a while after it has left the last one. It never touches one that was in a draft
+ * before, so nothing is lost when the drafts can't be saved.
+ */
+const forget = (keeps: Keeps, before: ReadonlySet<string>, after: ReadonlySet<string>): Promise<void> =>
+  keeps.forgetUnsent(after, before.difference(after)).catch(() => {}); // the words matter more, and it goes another time

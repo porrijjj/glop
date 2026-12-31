@@ -10,7 +10,7 @@ import { whyShut } from '#backend/files/shut.ts';
 import { NotSaved } from '#backend/files/write.ts';
 
 const UNSENT = 'unsent';
-/** One can be in a draft that its page couldn't save yet. */
+/** One can be in a draft that its page couldn't save yet, or that another window has sent. */
 const LONGEST = 86_400_000;
 
 /**
@@ -65,20 +65,19 @@ export async function unsentAt(home: string, id: string): Promise<string | undef
   return name === undefined ? undefined : join(folder, name).replaceAll('\\', '/');
 }
 
-async function forgetOne(folder: string, isSent: boolean): Promise<void> {
+/** The date of its folder says since when it is in no draft. */
+async function forgetOne(folder: string, hasLeft: boolean): Promise<void> {
+  const now = new Date();
   try {
-    if (isSent || Date.now() - (await promises.stat(folder)).mtimeMs > LONGEST)
+    if (hasLeft) await promises.utimes(folder, now, now);
+    else if (now.getTime() - (await promises.stat(folder)).mtimeMs > LONGEST)
       await promises.rm(folder, { recursive: true, force: true });
   } catch {
     // Another program has it open, or has just deleted it. In the first case it goes another time
   }
 }
 
-export async function forgetUnsent(
-  home: string,
-  used: ReadonlySet<string>,
-  sent: readonly string[] = [],
-): Promise<void> {
+export async function forgetUnsent(home: string, used: ReadonlySet<string>, left: ReadonlySet<string>): Promise<void> {
   const all = join(home, MADE, UNSENT);
-  for (const id of await namesIn(all)) if (!used.has(id)) await forgetOne(join(all, id), sent.includes(id));
+  for (const id of await namesIn(all)) if (!used.has(id)) await forgetOne(join(all, id), left.has(id));
 }

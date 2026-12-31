@@ -19,5 +19,5 @@ export const keepsOn = (home: string): Keeps => ({
     const place = await unsentAt(home, id);
     return place === undefined ? null : openAt(place).catch(() => null);
   },
-  forgetUnsent: (used, sent) => forgetUnsent(home, used, sent),
+  forgetUnsent: (used, left) => forgetUnsent(home, used, left),
 });

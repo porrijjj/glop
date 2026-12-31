@@ -38,8 +38,11 @@ interface Unsent {
   readonly unsent: (ids: readonly string[]) => Promise<ReadonlyMap<string, string>>;
   /** Null when nobody can open it. */
   readonly openUnsent: (id: string) => Promise<OpenFile | null>;
-  /** Forgets those that nobody is about to send. `used` are the IDs of those in a draft, and `sent` of those just sent. */
-  readonly forgetUnsent: (used: ReadonlySet<string>, sent?: readonly string[]) => Promise<void>;
+  /**
+   * Forgets those that were in no draft for a day. `used` are the IDs of those in one, and `left` of those that are in none from
+   * now on.
+   */
+  readonly forgetUnsent: (used: ReadonlySet<string>, left: ReadonlySet<string>) => Promise<void>;
 }
 
 export interface Keeps extends Texts, Unsent {}
