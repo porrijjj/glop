@@ -5,8 +5,7 @@ import { bakery, eventsIn } from '#backend/calls/sample.ts';
 import { broughtBy } from '#backend/extensions/brought.ts';
 import { extensionIn } from '#backend/files/extension.ts';
 import * as formats from '#backend/files/formats.ts';
-import { lookAtOnce } from '#backend/storage/disk/at-once.ts';
-import { fill, put, putProject } from '#backend/files/sample.ts';
+import { fill, lookAtOnce, put, putProject } from '#backend/files/sample.ts';
 import { VERSION } from '#backend/files/version.ts';
 
 const EGGS = 'Buy eggs lantern-0';

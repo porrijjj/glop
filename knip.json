@@ -1,6 +1,7 @@
 {
   "entry": [
     "src/app/{main,preload}.ts",
+    "src/backend/storage/memory/*.ts",
     "src/calls/**/*.ts",
     "src/page/main.tsx",
     "src/page/for-extensions.ts",
@@ -12,6 +13,6 @@
   ],
   "ignoreDependencies": ["@types/debug", "@types/semver"],
   "project": ["**/*.{ts,tsx}", "src/page/**/*.css"],
-  "vitest": { "config": ["vitest.config.ts", "vitest.app.config.ts"] },
+  "vitest": { "config": ["vitest.config.ts", "vitest.app.config.ts", "vitest.late.config.ts"] },
   "vite": { "config": ["src/page/vite.config.ts", "scripts/vite.config.ts"] }
 }

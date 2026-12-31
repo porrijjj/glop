@@ -4,8 +4,7 @@ import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
 import { bakery, INSTALLED, put } from '#backend/calls/sample.ts';
 import { Working } from '#backend/calls/sample-steps.ts';
-import { lookAtOnce, textsIn } from '#backend/storage/disk/at-once.ts';
-import { copyFolder } from '#backend/files/sample.ts';
+import { copyFolder, lookAtOnce, textsIn } from '#backend/files/sample.ts';
 
 const { root, end, ...first } = bakery();
 let { here, asking } = first;

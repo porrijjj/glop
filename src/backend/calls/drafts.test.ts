@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { isInMemory } from '#backend/files/sample-files.ts';
 import { newId } from '#backend/files/ids.ts';
 import { put } from '#backend/files/sample.ts';
 import { busyDisk } from '#backend/files/sample-disk.ts';
@@ -101,17 +102,20 @@ test('of two edits written apart, the one that was saved is left nowhere, and it
   expect(await save('Ten eggs')).toBe('Ten eggs');
 });
 
-test('while the disk is busy everything else goes on, and in the end the last words of each window are there', async () => {
-  const { here, draftsOf, write, be } = its;
-  const ann = await be('Ann');
-  await here.look('bakery');
-  const { waiting, letGo } = busyDisk();
-  const first = write(ann, ['a', 1], 'Six');
-  await expect.poll(waiting).toBe(1);
-  const others = [write(ann, ['b', 1], 'Ten'), write(ann, ['a', 2], 'Six eggs'), write(ann, ['b', 2])];
-  expect(await here.ask('bakery', ({ items }) => items.named('bakery'))).toBeUndefined();
-  expect(await draftsOf(ann)).toEqual({});
-  letGo();
-  await Promise.all([first, ...others]);
-  expect(await draftsOf(ann)).toMatchObject({ 'say/eggs': [{ text: 'Six eggs' }] });
-});
+test.skipIf(isInMemory)(
+  'while the disk is busy everything else goes on, and in the end the last words of each window are there',
+  async () => {
+    const { here, draftsOf, write, be } = its;
+    const ann = await be('Ann');
+    await here.look('bakery');
+    const { waiting, letGo } = busyDisk();
+    const first = write(ann, ['a', 1], 'Six');
+    await expect.poll(waiting).toBe(1);
+    const others = [write(ann, ['b', 1], 'Ten'), write(ann, ['a', 2], 'Six eggs'), write(ann, ['b', 2])];
+    expect(await here.ask('bakery', ({ items }) => items.named('bakery'))).toBeUndefined();
+    expect(await draftsOf(ann)).toEqual({});
+    letGo();
+    await Promise.all([first, ...others]);
+    expect(await draftsOf(ann)).toMatchObject({ 'say/eggs': [{ text: 'Six eggs' }] });
+  },
+);

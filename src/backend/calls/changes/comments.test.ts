@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
+import { isInMemory } from '#backend/files/sample-files.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import { newId } from '#backend/files/ids.ts';
-import { lookAtOnce } from '#backend/storage/disk/at-once.ts';
 import * as places from '#backend/files/places.ts';
-import { ANN, linkOut, put, remove } from '#backend/files/sample.ts';
+import { ANN, linkOut, lookAtOnce, put, remove } from '#backend/files/sample.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
 import { eventsIn, INSTALLED } from '#backend/calls/sample.ts';
@@ -13,19 +13,16 @@ import type { Question } from '#calls/shapes/activity.ts';
 vi.useFakeTimers({ toFake: ['Date'], now: new Date().setHours(12, 0, 0, 0) });
 
 const { root } = new RandomProject(1);
-let outside: string;
 const here = new Here([{ id: 'bakery', folder: root }], INSTALLED, root);
 const asking = new Asking(here, 'bakery');
 beforeAll(() => {
   put(root, 'notes/oven.txt', 'Hot');
   put(root, '.git/config', 'url = 1');
-  outside = linkOut(root, 'notes/out');
 });
 afterAll(() => {
   vi.useRealTimers();
   here.close();
   remove(root);
-  remove(outside);
 });
 
 const LANTERN = 'Lantern lantern-0';
@@ -285,10 +282,18 @@ test.each([
   ['a file of Git', { files: ['.git/config'] }, 'cannot reference files inside .git'],
   ['what Glopper makes for itself', { files: ['.glopper/cache.db'] }, 'cannot reference files inside .glopper'],
   ['the same by its short name', { files: ['GLOPPE~1/cache.db'] }, 'File not found: GLOPPE~1/cache.db'],
-  ['a file behind a link', { files: ['notes/out/secret.txt'] }, 'File not found: notes/out/secret.txt'],
   ['a file nobody attached', { name: LANTERN, on: { path: 'idea.txt' } }, 'has no file idea.txt'],
 ])('a comment is refused with %s, and nothing is saved', async (_, wrong, why) => {
   const before = saved();
   await expect(asking.comment({ name: EGGS, text: 'So', ...byAnn, ...wrong })).rejects.toThrow(why);
   expect(saved()).toEqual(before);
+});
+
+test.skipIf(isInMemory)('a comment is refused with a file behind a link', async () => {
+  const outside = linkOut(root, 'notes/out');
+  const files = ['notes/out/secret.txt'];
+  await expect(asking.comment({ name: EGGS, text: 'So', ...byAnn, files })).rejects.toThrow(
+    `File not found: ${files[0]}`,
+  );
+  remove(outside);
 });

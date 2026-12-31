@@ -1,6 +1,6 @@
+import { textsIn } from '#backend/files/sample.ts';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { alone } from '#backend/files/lock.ts';
-import { textsIn } from '#backend/storage/disk/at-once.ts';
 import { busyDisk } from '#backend/files/sample-disk.ts';
 import { setTheme } from '#backend/files/settings.ts';
 import { Asking } from './ask-all.ts';

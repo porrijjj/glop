@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
+import { isInMemory } from '#backend/files/sample-files.ts';
 import { hashOf } from '#backend/rules/hash.ts';
 import { bakery } from '#backend/calls/sample.ts';
 import { THEO, Working } from '#backend/calls/sample-steps.ts';
 import { newId } from '#backend/files/ids.ts';
-import { lookAtOnce } from '#backend/storage/disk/at-once.ts';
-import { linkOut, put, remove, rename } from '#backend/files/sample.ts';
+import { linkOut, lookAtOnce, put, remove, rename } from '#backend/files/sample.ts';
 
 const { root, here, asking, end } = bakery();
 const CAKE = 'Lantern lantern-0';
@@ -110,7 +110,7 @@ test('a file that Git LFS has not downloaded is still the same one, and nobody s
   expect(whole?.files[0]).toHaveProperty('url');
 });
 
-test('nothing behind a link that leads out of the project is attached or shown', async () => {
+test.skipIf(isInMemory)('nothing behind a link that leads out of the project is attached or shown', async () => {
   const revision = await baked('Flour');
   const outside = linkOut(root, `${FOLDER}/out`);
   const before = saved();

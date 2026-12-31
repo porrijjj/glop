@@ -1,8 +1,7 @@
 import { expect, onTestFinished, test } from 'vitest';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
-import { lookAtOnce } from '#backend/storage/disk/at-once.ts';
-import { holdOpen, put, remove, rename } from '#backend/files/sample.ts';
+import { holdOpen, lookAtOnce, put, remove, rename } from '#backend/files/sample.ts';
 import { Asking } from './ask-all.ts';
 import { Here } from './here.ts';
 import { Working } from './sample-steps.ts';

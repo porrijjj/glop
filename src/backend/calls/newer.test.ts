@@ -1,13 +1,12 @@
 /** What a project says while one of its files was saved by a newer Glopper. */
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import * as formats from '#backend/files/formats.ts';
-import { onDisk, textsIn } from '#backend/storage/disk/at-once.ts';
 import * as places from '#backend/files/places.ts';
-import { ANN, fill, put } from '#backend/files/sample.ts';
+import { ANN, fill, lookAtOnce, put, textsIn } from '#backend/files/sample.ts';
 import { bakery } from './sample.ts';
 
 const { root, asking, end } = bakery();
-const all = [...onDisk(root).places.keys()];
+const all = [...lookAtOnce(root).files.keys()];
 const placeOf = (...parts: readonly string[]) => all.find((place) => parts.every((part) => place.includes(part))) ?? '';
 const ASSET = placeOf('/lantern', 'work.json');
 const EGGS = placeOf('/buy-eggs', 'work.json');

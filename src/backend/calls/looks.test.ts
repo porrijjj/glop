@@ -1,12 +1,12 @@
 import { afterAll, expect, test } from 'vitest';
+import { isInMemory } from '#backend/files/sample-files.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Project } from '#backend/cache/project.ts';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import type { Change } from '#backend/files/change.ts';
 import { changeAlone } from '#backend/files/sample-change.ts';
-import { put, putHalf, remove, taskNamed } from '#backend/files/sample.ts';
-import { lookAtOnce } from '#backend/storage/disk/at-once.ts';
+import { lookAtOnce, put, putHalf, remove, taskNamed } from '#backend/files/sample.ts';
 import { looksOf } from './sample-looks.ts';
 
 const { root } = new RandomProject(1);
@@ -53,7 +53,7 @@ test('a command believes another Glopper only about the very cache it has itself
   }
 });
 
-test('a change that a program left halfway is undone before anybody sees it', async () => {
+test.skipIf(isInMemory)('a change that a program left halfway is undone before anybody sees it', async () => {
   const project = new Project('bakery', root, INSTALLED);
   try {
     const place = 'glopper/work/half-hhhhhhhhhh/work.json';

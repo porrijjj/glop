@@ -16,7 +16,7 @@ export interface Reads {
   readonly listed: (places: readonly string[]) => Promise<ReadonlyMap<string, Mark | NotRead>>;
   /**
    * Reads one that `listed` has a mark of, however large it is. The first piece has at least 8000 bytes, or all there are, and
-   * each is only there until `onPiece` is done with it. Says why when nobody can read all of it.
+   * each is only there until `onPiece` is done with it. A large file comes in many, so that somebody can say how far it is. Says why when nobody can read all of it.
    */
   readonly read: (place: string, onPiece: (piece: Buffer) => void) => Promise<NotRead | undefined>;
 }

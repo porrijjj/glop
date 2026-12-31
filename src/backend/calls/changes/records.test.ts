@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { newId } from '#backend/files/ids.ts';
-import { lookAtOnce } from '#backend/storage/disk/at-once.ts';
-import { ANN, put } from '#backend/files/sample.ts';
+import { ANN, lookAtOnce, put } from '#backend/files/sample.ts';
 import { bakery, eventsIn } from '#backend/calls/sample.ts';
 
 const { root, asking, end } = bakery();
