@@ -2,8 +2,9 @@
 import { AskedFor, type Asks } from './asked-for.ts';
 import { Change } from './change.ts';
 import { Fingerprints } from './fingerprints.ts';
+import type { Copy } from './write.ts';
 
-/** Nothing was saved yet, because the large files of the change have to be read first. */
+/** Nothing was saved yet, because the large files of the change have to be read or copied first. */
 export class Unread extends Error {
   override name = 'Unread';
 }
@@ -27,6 +28,8 @@ function tried<Of>(work: () => Of): Tried<Of> {
 
 export interface WorkedOut<Of> {
   readonly all: Change;
+  /** Those of the change, each large one with what is ready of it. */
+  readonly copies: readonly Copy[];
   readonly gives: Of;
 }
 
@@ -46,6 +49,10 @@ export async function workedOut<Of>(
     if (known.isMissing) await known.fetch();
     else if (fingerprints.isMissing) throw new Unread();
     else if ('refuses' in result) throw result.refuses;
-    else return { all, gives: result.gives };
+    else {
+      const copies = fingerprints.ready(asks, all.copies);
+      if (fingerprints.isMissing) throw new Unread();
+      return { all, copies, gives: result.gives };
+    }
   }
 }

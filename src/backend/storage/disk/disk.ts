@@ -1,9 +1,9 @@
 /** The storage that is a folder on this computer. */
 import type { Storage } from '#backend/storage/storage.ts';
-import { openAll } from './calm.ts';
+import { copyFirst } from './copies.ts';
 import { isGitAtWork } from './git.ts';
 import { listedAt, openedAt, placesAt, readAt, realAt, withinAt } from './listed.ts';
-import { Messages } from './messages.ts';
+import { listening } from './messages.ts';
 import { contentsAt, marksAt, namesIn, textsAt } from './reading.ts';
 import { leftAt, nowAt } from './some.ts';
 import { spotsAt } from './spots.ts';
@@ -32,6 +32,8 @@ export class Disk implements Storage {
   open: Storage['open'] = (place) => openedAt(this.#root, place);
   within: Storage['within'] = (folders) => withinAt(this.#root, folders);
 
+  copyFirst: Storage['copyFirst'] = (source) => copyFirst(this.#root, source);
+
   now: Storage['now'] = (names) => nowAt(this.#root, names);
   left: Storage['left'] = (names) => leftAt(this.#root, names);
 
@@ -40,8 +42,5 @@ export class Disk implements Storage {
   changes: Storage['changes'] = () => Promise.try(settledChanges, this.#root);
   isChanging: Storage['isChanging'] = () => Promise.try(isGitAtWork, this.#root);
 
-  listen: Storage['listen'] = async (listener) => {
-    if (process.platform === 'win32') await openAll(this.#root);
-    return new Messages(this.#root, listener);
-  };
+  listen: Storage['listen'] = (listener) => listening(this.#root, listener);
 }

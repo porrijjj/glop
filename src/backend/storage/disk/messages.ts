@@ -5,6 +5,7 @@ import { SKIP } from '#backend/files/look.ts';
 import { HOME, isIn, TOOL_FILES } from '#backend/files/places.ts';
 import { asked } from '#backend/files/shut.ts';
 import type { Listener, Listening } from '#backend/storage/storage.ts';
+import { openAll } from './calm.ts';
 import { canSign, isSign, leaveSign, newSign } from './sign.ts';
 
 /** The system names something within a few milliseconds. After this long it doesn't, or too much else comes first. */
@@ -108,4 +109,9 @@ export class Messages implements Listening {
     this.#isClosed = true;
     this.#close();
   };
+}
+
+export async function listening(root: string, listener: Listener): Promise<Listening> {
+  if (process.platform === 'win32') await openAll(root);
+  return new Messages(root, listener);
 }

@@ -155,17 +155,21 @@ const TRIES = 5;
 export const stillWritten = (): NotSaved =>
   new NotSaved('Nothing was saved because a file is still being written. Wait for it to finish and try again');
 
-/** Reads the large files of a change before anybody has to wait for it. `save` saves nothing as long as it throws `Unread`. */
+/** Reads and copies the large files of a change before anybody has to wait for it. `save` saves nothing as long as it throws `Unread`. */
 export async function onceRead<Of>(save: (fingerprints: Fingerprints) => Promise<Of>): Promise<Of> {
   const fingerprints = new Fingerprints(LARGE);
-  for (let tries = 0; tries < TRIES; tries += 1)
-    try {
-      return await save(fingerprints);
-    } catch (error) {
-      if (!(error instanceof Unread)) throw error;
-      await fingerprints.read();
-    }
-  throw stillWritten();
+  try {
+    for (let tries = 0; tries < TRIES; tries += 1)
+      try {
+        return await save(fingerprints);
+      } catch (error) {
+        if (!(error instanceof Unread)) throw error;
+        await fingerprints.read();
+      }
+    throw stillWritten();
+  } finally {
+    await fingerprints.end();
+  }
 }
 
 /** Looks at the files of a project once Git is done with them. */

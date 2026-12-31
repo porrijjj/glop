@@ -75,6 +75,15 @@ function noteIn(text: string): readonly Row[] | undefined {
   }
 }
 
+/** What fills a file of a change. */
+export interface Fills {
+  readonly place: string;
+  readonly fill: (draft: string) => void;
+  readonly isNew: boolean;
+  /** Its fingerprint when it was finished before. */
+  readonly ready?: string | undefined;
+}
+
 export class Saving {
   readonly #root: string;
   readonly #folder: string;
@@ -100,13 +109,19 @@ export class Saving {
    * Finishes a file before anything changes, so that it is whole even when the power goes out, and keeps the one whose place
    * it takes.
    */
-  async prepare(n: number, place: string, fill: (draft: string) => void, isNew: boolean): Promise<Row> {
+  async prepare(n: number, { place, fill, isNew, ready }: Fills): Promise<Row> {
     const [draft, old] = [`${n}.new`, `${n}.old`];
     fill(this.#in(draft));
-    await flush(this.#in(draft));
+    if (ready === undefined) await flush(this.#in(draft));
     if (!isNew) await kept(this.#at(place), this.#in(old));
     const made = foldersOf(place).filter((folder) => !existsSync(this.#at(folder))).length;
-    return { place, draft, ...(!isNew && { old }), ...(made > 0 && { made }), sha256: fingerprint(this.#in(draft)) };
+    return {
+      place,
+      draft,
+      ...(!isNew && { old }),
+      ...(made > 0 && { made }),
+      sha256: ready ?? fingerprint(this.#in(draft)),
+    };
   }
 
   async note(rows: readonly Row[]): Promise<void> {
