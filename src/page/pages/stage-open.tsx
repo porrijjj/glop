@@ -3,10 +3,10 @@ import type { ReactNode } from 'react';
 import type { Row } from '#calls/shapes/records.ts';
 import { Room } from '#page/pieces/room.tsx';
 import type { Shown } from '#page/views/facts.tsx';
-import { Found } from '#page/views/found.tsx';
 import { Kept } from '#page/views/kept.tsx';
 import { PartsShelf } from '#page/views/parts-shelf.tsx';
-import type { Workflow, Stage, stepsAt } from '#page/views/steps.ts';
+import { standIns, type Workflow, type Stage, type stepsAt } from '#page/views/steps.ts';
+import { StepFound } from './step-found.tsx';
 import { StepFile } from './step-file.tsx';
 import { StepHolds } from './step-holds.tsx';
 
@@ -36,7 +36,7 @@ const InRoom = ({ kind, place, children }: InRoomProps) => (
 
 export function Main({ shown, workflow, stage, whole, record, place, above }: Holds) {
   const hasFiles = stage.empty === undefined;
-  if (stage.several !== true && hasFiles && whole)
+  if (stage.several !== true && hasFiles && whole && standIns(whole).length === 0)
     return <StepFile record={record.id} {...{ place, above }} step={whole} />;
   return (
     <InRoom kind={hasFiles ? 'shelf' : 'stage'} place={place}>
@@ -47,7 +47,7 @@ export function Main({ shown, workflow, stage, whole, record, place, above }: Ho
 
 export const Validations = ({ shown, workflow, stage, whole, parts, place }: Holds) => (
   <InRoom kind="stage" place={place}>
-    <Found {...{ shown, workflow, stage, whole, parts, place }} />
+    <StepFound {...{ shown, workflow, stage, whole, parts, place }} />
   </InRoom>
 );
 

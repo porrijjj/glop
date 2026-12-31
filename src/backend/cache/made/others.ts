@@ -52,7 +52,7 @@ export function helpItem({ id, kind, extension, one }: Help, { ids }: Setup['col
   const folder = placeOfRows(extension.id);
   const { files = [] } = one;
   by.media.know(shownIn(folder, [], files));
-  const cover = coverAmong(files, folder, by);
+  const cover = coverAmong([{ folder, files }], by);
   return Object.assign(itemOf(id, one.name, about), {
     kind,
     type: TYPES[kind],

@@ -3,6 +3,7 @@ import type { Before } from '#backend/calls/does.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type * as formats from '#backend/files/formats.ts';
 import type { SavedStaged } from '#backend/files/read.ts';
+import type { Saying } from '#backend/files/values.ts';
 import { aRecord } from '#backend/rules/type-names.ts';
 import type { Said } from './said.ts';
 import { type Sets, valuesWith } from './values-text.ts';
@@ -10,7 +11,7 @@ import { type Sets, valuesWith } from './values-text.ts';
 /** The same with what somebody says about it now, and what happens to it with that. */
 export function stagedWith(
   now: Before,
-  { type, subtype, text, events }: Pick<SavedStaged, 'type' | 'subtype' | 'text' | 'events'>,
+  { type, subtype, text, events }: Pick<SavedStaged, 'type' | 'subtype' | 'text'> & Pick<Saying, 'events'>,
   said: Said,
   id?: string,
 ): { readonly text: formats.StagedWork; readonly sets: Sets } {

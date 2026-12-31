@@ -279,3 +279,18 @@ test.each([
 ])('glopper help %s says that none clears a value: %s', async (name, says) => {
   expect((await run('help', name)).text.endsWith('\n\nUse none to clear a value')).toBe(says);
 });
+
+test('a new asset and a fork go to whoever the command names', async () => {
+  const [id = ''] = (
+    await run('add', 'asset', 'Pie', '--asset-type', 'cake', '--folder', 'art/pie', '--assignee', 'Cy')
+  ).text.split(' ');
+  expect((await run('show', id)).text).toContain('Assigned to Cy');
+  mkdirSync(join(root, 'art/pie'), { recursive: true });
+  writeFileSync(join(root, 'art/pie/pie.txt'), 'Plum');
+  const { text } = await run('attach', id, 'pie/pie.txt');
+  await run('move', id, 'in-review');
+  await run('move', id, 'done', 'Good', ...revisionIn(text), ...THEO);
+  const forked = await run('fork', id, 'pack', '--folder', 'art/forked', '--assignee', 'Cy');
+  const [fork = ''] = forked.text.split(' ');
+  expect((await run('show', fork)).text).toContain('Assigned to Cy');
+});

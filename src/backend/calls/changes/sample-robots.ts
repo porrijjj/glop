@@ -104,22 +104,24 @@ export class Robots {
   placeOf = (name: string): Promise<string> =>
     this.#bakery.here.ask('bakery', (now) => stagedThere(now, this.#ids.get(name) ?? '').saved.place);
 
-  /** Has a stage of it use steps of others, and gives it that stage if it has none. Without any it stops. */
+  /** Has each of these stages use steps of others. Without any it stops. */
   async use(name: string, uses: Uses): Promise<void> {
-    const place = `${await this.placeOf(name)}/work.json`;
-    await this.#bakery.here.change('bakery', (_, all) => {
-      all.edit(staged('asset'), place, (now) => {
-        const own = now.steps.filter(({ stage }) => uses[stage] === undefined);
-        const using = Object.entries(uses).map(([stage, steps]) => {
-          const used = steps.map((step) => {
-            const { name: id, stage: at } = this.at(step);
-            return { id, name: 'Robot', step: at };
-          });
-          return used.length > 0 ? { stage, uses: used } : { stage };
-        });
-        return { ...now, steps: [...own, ...using] };
-      });
-      return () => {};
+    for (const [stage, steps] of Object.entries(uses)) {
+      const called = steps.map((step) => Object.values(this.at(step)).join('/'));
+      await this.asking.plan({ name: this.at(name).name, stage, uses: called });
+    }
+  }
+
+  /** Has the first of these use the second, although no command would. A merge can bring that. */
+  async merge(first: string, second: string): Promise<void> {
+    const [own, other] = [this.at(first), this.at(second)];
+    const place = `${await this.placeOf(first.split(' ')[0] ?? '')}/work.json`;
+    const uses = [{ id: other.name, name: 'Robot', step: other.stage }];
+    fill(this.root, (all) => {
+      all.edit(staged('asset'), place, (now) => ({
+        ...now,
+        steps: now.steps.map((one) => (one.stage === own.stage ? { ...one, uses } : one)),
+      }));
     });
   }
 

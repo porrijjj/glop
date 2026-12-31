@@ -11,8 +11,10 @@ export type Workflow = NonNullable<Given<(typeof show)['gives']>['workflow']>;
 export type Step = Workflow['steps'][number];
 
 /** Something of the whole record can be seen in it. */
-const isSeen = ({ part, files }: Step) => part === undefined && files.some(({ state }) => state !== 'missing');
-const hasFile = ({ files }: Step) => files.length > 0;
+const isSeen = ({ part, files, onlyUses, workflowProgress }: Step) =>
+  part === undefined &&
+  (files.some(({ state }) => state !== 'missing') || (onlyUses === true && workflowProgress === 'done'));
+const hasFile = ({ files, uses = [] }: Step) => files.length > 0 || uses.some(({ same }) => same);
 
 /** `here` are the steps at a stage, and `isUnchosen` says that something has to be chosen for it. Nothing when there is a file. */
 function whyEmpty(here: readonly Step[], part: string | undefined, isUnchosen: boolean): Pick<Step, 'empty'> {

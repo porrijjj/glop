@@ -3,6 +3,7 @@ import type { Given } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import type { Around } from './around.ts';
 import { told } from './step.ts';
+import { usedLines } from './step-names.ts';
 import { stepLines } from './steps.ts';
 import { Words } from './words.ts';
 
@@ -50,12 +51,18 @@ function wholeText({ row, step, waitsForWhole }: Planned): string[] {
       ];
 }
 
-export const planText = (shown: Planned, around: Around): string[] => {
+export const planText = (
+  shown: Planned,
+  around: Around,
+  { uses }: { readonly uses?: readonly string[] | undefined },
+): string[] => {
   const [first = '', ...others] = told(shown, around, (step) => {
     const waits = step?.waiting ?? [];
     return `${shown.isNew ? 'planned' : 'unchanged'}${waits.length > 0 ? `, waiting for ${waits.join(', ')}` : ''}`;
   });
-  return [first, ...wholeText(shown), ...others];
+  const { workflow, names } = shown;
+  const used = uses && workflow ? usedLines({ workflow, words: new Words(around.project, names) }) : [];
+  return [first, ...wholeText(shown), ...others, ...used];
 };
 export const unplanText = (shown: Kept, _around: Around, { stage }: { readonly stage: string }): string[] => [
   `${shown.row.name}, ${stage}: ${shown.isNew ? 'removed from plan' : 'was not planned'}`,

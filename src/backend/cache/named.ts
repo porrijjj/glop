@@ -26,6 +26,15 @@ const isOne = (types: readonly string[] | undefined, [, , , type, kind]: Row) =>
 export const whyUnread = ({ name, row }: Unread): Sentence =>
   within(row.problems?.[0] ?? '', (why) => `${name} cannot be read. Fix this first: ${why}`);
 
+/** Whether one has exactly this name. */
+export const isName = (db: Database, called: string, types: readonly string[]): boolean =>
+  db
+    .all<Row>(
+      "select n, id, name, type, kind from items where name = ? collate nocase and kind not in ('activity', 'deleted')",
+      called,
+    )
+    .some((row) => isOne(types, row));
+
 /** The number of the one record with this ID or name, or of the only one that has all these words in them. `whyNot` says why another one with that name can't be it, by its type if anybody can read that. */
 export function recordNamed(
   db: Database,

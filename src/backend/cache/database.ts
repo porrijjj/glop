@@ -13,7 +13,7 @@ export { isOfNoUse } from './ours.ts';
 export const cacheOf = (root: string): string => join(folderFor(root), 'cache.db');
 
 /** Another number makes every cache again. Raise it whenever something in a cache would come out differently. What is known about files has one of its own, see `carried.ts`. */
-const FORM = 94;
+const FORM = 95;
 
 /**
  * An item is whatever a list can show: a record or an event. Everything lists filter, group or sort by is a fact, one row

@@ -6,7 +6,7 @@ import { AddedTab } from './added-tab.tsx';
 import { Details } from './details.tsx';
 import { RecordRow } from './record-row.tsx';
 import { addedTo, DETAILS, hasTabs } from './record-tabs.ts';
-import { StageTabs } from './stage-tabs.tsx';
+import { StageHere } from './stage-here.tsx';
 import { openAt } from './subtabs.ts';
 
 interface Props extends Omit<ComponentProps<typeof Details>, 'at'> {
@@ -31,9 +31,9 @@ export function RecordOpen({ known, place, inside, to }: Props) {
   const open = tab?.id ?? (stage ? String(stage.stage.id) : DETAILS.id);
   return (
     <>
-      {hasTabs(shown, known) && <RecordRow {...{ shown, added, open, to }} stages={workflow?.stages ?? []} />}
+      {hasTabs(shown, known) && <RecordRow {...{ shown, added, open, to }} workflow={workflow} />}
       {tab && <AddedTab key={open} {...{ tab, given }} place={`${place}/${open}`} />}
-      {workflow && stage && <StageTabs {...{ given, workflow, place, to }} open={stage} />}
+      {workflow && stage && <StageHere {...{ given, workflow, place, to, inside }} open={stage} />}
       {!tab && !stage && <Details {...{ known, place }} at={inside.at} />}
     </>
   );

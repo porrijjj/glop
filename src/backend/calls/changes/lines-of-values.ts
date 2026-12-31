@@ -17,7 +17,7 @@ export const inOrder = (values: Iterable<readonly [string, Values[string]]>): Va
   Object.fromEntries([...values].toSorted(([a], [b]) => OWN.indexOf(a) - OWN.indexOf(b) || byCharacter(a, b)));
 
 /** Whether a record of this type says a value for it itself. */
-const isSaved = (one: Added, whose: Whose) => isOf(one, whose) && !isCalculated(one, whose);
+export const isSaved = (one: Added, whose: Whose) => isOf(one, whose) && !isCalculated(one, whose);
 
 /** For a new record, one for all that it can have, without a value. What Activity shows is only in what happened. */
 export const withoutValues = ({ withOwn: all }: AddedProperties, whose: Whose): Values =>

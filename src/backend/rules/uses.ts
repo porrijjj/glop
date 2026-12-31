@@ -4,8 +4,9 @@
  */
 import type { GivenFor } from './given.ts';
 import type { Named } from './lists.ts';
-import { type Sentence, within } from './sentence.ts';
-import type { StagedType, StagedWork, Step } from './shapes.ts';
+import { planning } from './plan.ts';
+import { eachOnce, type Sentence, within } from './sentence.ts';
+import type { ListedFile, StagedType, StagedWork, Step } from './shapes.ts';
 
 /** Files that work listed at some time, by their paths in its folder. */
 export interface Had {
@@ -13,6 +14,12 @@ export interface Had {
   readonly id: string;
   readonly folder: string;
   readonly paths: readonly string[];
+}
+
+/** Files that a step has now, in the folder of the work they belong to. */
+export interface FilesIn {
+  readonly folder: string;
+  readonly files: readonly ListedFile[];
 }
 
 /** What a step says to whatever uses it. */
@@ -28,6 +35,8 @@ interface StepSays {
   readonly isLacking?: true;
   /** What others can say their own files were made from: those of its stage and of all before it, and those that these use themselves. */
   readonly had?: readonly Had[];
+  /** What is there to see: its own files, and then those that stand for some of it. */
+  readonly shows?: readonly FilesIn[];
 }
 
 /** What work says to whatever uses a step of it. */
@@ -97,6 +106,12 @@ export const nameUsed = ({ name, step, says }: Used): string => `${says?.step?.t
 export const standingIn = ({ extension }: Pick<StagedType, 'extension'>, { stage, uses = [] }: Step): Used[] =>
   uses.filter(({ step, says }) => says?.extension === extension.id && step.split('.').at(-1) === stage);
 
+/** Everything to see in a step, its own files first. */
+export const shownIn = (type: Pick<StagedType, 'extension'>, step: Step, folder: string): FilesIn[] => [
+  { folder, files: step.files ?? [] },
+  ...standingIn(type, step).flatMap(({ says }) => says?.step?.shows ?? []),
+];
+
 /**
  * Work as it was when somebody set a status for this. All that it uses was Done then, or nobody could have. `used` is that as it
  * is now.
@@ -135,16 +150,20 @@ export function hadUsed({ steps }: { readonly steps: readonly Uses[] }): Had[] {
 }
 
 /** Why nobody can say where the steps stand of work that uses others. */
-export function usedProblems({ name, steps }: Pick<StagedWork, 'name' | 'steps'>): string[] {
-  const all = [...usedIn({ steps }).values()].flatMap((one) => {
+export function usedProblems({ id, name, steps }: Pick<StagedWork, 'id' | 'name' | 'steps'>): Sentence[] {
+  const problemOf = (step: Step, one: Used): Sentence | undefined => {
     const { says } = one;
     const other = says?.name ?? one.name;
-    if (!says) return `${name} uses ${one.step} of ${other}, but ${other} is missing. Restore ${other} from Git`;
-    if (one.isLoop) return `${name} uses itself through ${other}. Change what one of them uses`;
-    if (says.why !== undefined || says.step) return [];
-    return `${name} uses ${one.step} of ${other}, but ${other} has no such step. Restore that step`;
-  });
-  return [...new Set(all)];
+    if (says && one.isLoop) return `${name} uses itself through ${other}. Change what one of them uses`;
+    if (says?.why !== undefined || says?.step) return undefined;
+    const [lost, restore] = says ? ['has no such step', 'that step'] : ['is missing', `${other} from Git`];
+    const why = `${name} uses ${one.step} of ${other}, but ${other} ${lost}. Restore ${restore}, or`;
+    return {
+      page: `${why} ask an agent to stop using it`,
+      typed: `${why} stop using it with ${planning(id, step)} --uses none`,
+    };
+  };
+  return eachOnce(steps.flatMap((step) => (step.uses ?? []).flatMap((one) => problemOf(step, one) ?? [])));
 }
 
 /** Why it can't go on before somebody corrects something in what it uses, however many others further that is. */

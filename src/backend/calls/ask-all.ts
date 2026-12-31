@@ -50,6 +50,7 @@ export class Asking {
   assign = this.#asks(calls.assign, does.assign);
   archiveUser = this.#asks(calls.archiveUser, does.archiveUser);
   restoreUser = this.#asks(calls.restoreUser, does.restoreUser);
+  fork = this.#asks(calls.fork, does.fork);
   newId = this.#asks(calls.newId, does.newId);
   addPart = this.#asks(calls.addPart, does.addPart);
   setPart = this.#asks(calls.setPart, does.setPart);

@@ -43,18 +43,20 @@ interface Props {
   /** The ID of the open one. */
   open: string | undefined;
   look?: keyof typeof looks;
+  /** A fact about all of them, which stays in their row. */
+  about?: ReactNode;
   /** What stays at the right end of the row, and moves under the tabs when both no longer fit. */
   end?: ReactNode;
 }
 
-export function Tabs({ label, tabs, open, look: kind = 'usual', end }: Props) {
+export function Tabs({ label, tabs, open, look: kind = 'usual', about, end }: Props) {
   const its = looks[kind];
   const row = useRef<HTMLElement>(null);
   const at = tabs.findIndex(({ id }) => id === open);
   const { more, look } = useEnds(row, at);
   useEffect(() => (row.current ? moveByHand(row.current) : undefined), []);
   return (
-    <div className="flex flex-none flex-wrap border-b border-line px-side">
+    <div className="flex flex-none flex-wrap gap-x-3 border-b border-line px-side">
       <div className={`relative max-w-full ${end === undefined ? 'flex-1' : 'flex-auto'}`}>
         <nav
           ref={row}
@@ -86,8 +88,9 @@ export function Tabs({ label, tabs, open, look: kind = 'usual', end }: Props) {
         {more.before && <Arrow side="left" row={row} />}
         {more.after && <Arrow side="right" row={row} />}
       </div>
+      {about !== undefined && <div className="flex max-w-full min-w-0 items-center text-2 text-soft">{about}</div>}
       {end !== undefined && (
-        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1 pl-3">{end}</div>
+        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1">{end}</div>
       )}
     </div>
   );

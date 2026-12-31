@@ -181,15 +181,15 @@ test.each<[string, () => Promise<unknown>, string, string[]]>([
     async () => {
       remove(`${robots.root}/${await robots.placeOf('robot')}`);
     },
-    'invalid, in progress',
+    'invalid, invalid',
     [
-      'bare uses sketch of Robot, but Robot is missing. Restore Robot from Git',
-      'bare uses shape of Robot, but Robot is missing. Restore Robot from Git',
+      expect.stringContaining('bare uses sketch of robot, but robot is missing. Restore robot from Git, or'),
+      expect.stringContaining('bare uses shape of robot, but robot is missing. Restore robot from Git, or'),
     ],
   ],
   [
     'using it too',
-    () => robots.use('robot', { sketch: ['walk smooth'] }),
+    () => robots.merge('robot sketch', 'walk smooth'),
     'invalid, invalid, invalid',
     ['bare uses itself through robot. Change what one of them uses'],
   ],

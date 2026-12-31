@@ -26,7 +26,7 @@ export function stagedItem(
   const { ids } = setup.collections;
   const { id, category } = statusOfStaged(standing.work, now?.whole);
   const { id: owner } = here.extension;
-  const cover = coverOfStaged(standing, saved.folder, by);
+  const cover = coverOfStaged(standing, here, saved.folder, by);
   const stages = stagesOf(standing, owner, setup);
   const steps = stepsOf(standing, setup);
   const item = recordItem(
