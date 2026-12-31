@@ -18,6 +18,8 @@ const LONGEST = 86_400_000;
 
 /** When it was made, and an ID. A copy can have the date of its file, so only the name says that. */
 const NAME = /^(\d{13})-[a-z0-9]{10}$/u;
+/** Those of this program that a change can still move. They can be old, since a computer can sleep meanwhile. */
+const used = new Set<string>();
 
 /** Its full path. */
 export const readyAt = (root: string, name: string): string => join(root, COPIES, name);
@@ -27,7 +29,11 @@ export async function copyFirst(root: string, source: string): Promise<ReadyCopy
   const name = `${Date.now()}-${newId()}`;
   const [file, called] = [readyAt(root, name), placeOf(root, from)];
   // While another program has it open it stays, until `forgetOld`. By then the change can be saved, so this never fails
-  const drop = () => promises.rm(file, { force: true, maxRetries: 3 }).catch(() => {});
+  const drop = async () => {
+    used.delete(name);
+    await promises.rm(file, { force: true, maxRetries: 3 }).catch(() => {});
+  };
+  used.add(name);
   try {
     await promises.mkdir(join(root, COPIES), { recursive: true });
     await promises.copyFile(from, file);
@@ -48,7 +54,8 @@ export function forgetOld(root: string): void {
   try {
     for (const name of existsSync(join(root, COPIES)) ? readdirSync(join(root, COPIES)) : []) {
       const [, at] = NAME.exec(name) ?? [];
-      if (at !== undefined && Date.now() - Number(at) > LONGEST) rmSync(readyAt(root, name), { force: true });
+      if (at !== undefined && !used.has(name) && Date.now() - Number(at) > LONGEST)
+        rmSync(readyAt(root, name), { force: true });
     }
   } catch {
     // another program has it open, and the next change tries again

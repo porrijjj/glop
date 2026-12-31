@@ -1,7 +1,8 @@
 /** Writes several files as one: all of them, or none. */
-import { existsSync, readFileSync, renameSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { staysInside } from '#backend/files/inside.ts';
+import { moveTo } from '#backend/files/move.ts';
 import { placeOf, whyNot } from '#backend/files/why-not.ts';
 import { alreadyThere, type Copy, isOther, NotSaved, type Write } from '#backend/files/write.ts';
 import { forgetOld, readyAt } from './copies.ts';
@@ -69,12 +70,12 @@ function everything(root: string, copies: readonly Copy[], writes: readonly Writ
     ...copies.map(({ place, source, sha256, ready }) => ({
       place,
       sha256,
-      from: placeOf(root, resolve(root, source)),
+      from: placeOf(root, ready === undefined ? resolve(root, source) : readyAt(root, ready)),
       isNew: true,
       ready: ready === undefined ? undefined : sha256,
       fill: (draft: string) => {
         if (ready === undefined) copied(resolve(root, source), draft);
-        else renameSync(readyAt(root, ready), draft);
+        else moveTo(readyAt(root, ready), draft);
       },
     })),
     ...writes.map((write) => ({
