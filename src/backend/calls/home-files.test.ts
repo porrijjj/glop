@@ -2,9 +2,9 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { alone } from '#backend/files/lock.ts';
 import { textsIn } from '#backend/storage/disk/at-once.ts';
 import { busyDisk } from '#backend/files/sample-disk.ts';
-import { setTheme, themeOn } from '#backend/files/settings.ts';
+import { setTheme } from '#backend/files/settings.ts';
 import { Asking } from './ask-all.ts';
-import { know, knownOn, servingOn } from './at-home.ts';
+import { keepsFor, know, knownOn, servingOn, themeOn } from './at-home.ts';
 import { Here } from './here.ts';
 import { finding } from './installed.ts';
 import { bakery, EXTENSION, newProject, put, putProject, remove } from './sample.ts';
@@ -77,7 +77,7 @@ test('of two saves right after each other the last one stays, and everything els
   const asking = new Asking(here, 'bakery');
   const disk = busyDisk();
   try {
-    const both = [setTheme(home, 'dark'), setTheme(home, 'light')];
+    const both = [setTheme(keepsFor(home), 'dark'), setTheme(keepsFor(home), 'light')];
     await vi.waitFor(() => {
       expect(disk.waiting()).toBe(1);
     });
@@ -92,13 +92,22 @@ test('of two saves right after each other the last one stays, and everything els
   }
 });
 
+test('whoever reads a file all the time never keeps it from being saved', async () => {
+  const reading = Array.from({ length: 4 }, async () => {
+    for (let times = 0; times < 300; times += 1) await themeOn(home);
+  });
+  for (const theme of Array.from({ length: 5 }, () => ['dark', 'light'] as const).flat())
+    expect(await setTheme(keepsFor(home), theme)).toBe(theme);
+  await Promise.all(reading);
+});
+
 test('a save gives up and says so when another program never lets go, and the next one works again', async () => {
   const stuck = Promise.withResolvers<void>();
   const other = alone(home, 'settings', { work: () => stuck.promise });
   vi.useFakeTimers({ toFake: ['performance', 'setTimeout'] });
   try {
     await Promise.all([
-      expect(setTheme(home, 'dark')).rejects.toThrow('settings.db'),
+      expect(setTheme(keepsFor(home), 'dark')).rejects.toThrow('settings.db'),
       vi.advanceTimersByTimeAsync(31_000),
     ]);
   } finally {
@@ -106,7 +115,7 @@ test('a save gives up and says so when another program never lets go, and the ne
     stuck.resolve();
     await other;
   }
-  expect(await setTheme(home, 'dark')).toBe('dark');
+  expect(await setTheme(keepsFor(home), 'dark')).toBe('dark');
 });
 
 test('while nobody can read who you are, a project can be read and nobody becomes a new person', async () => {

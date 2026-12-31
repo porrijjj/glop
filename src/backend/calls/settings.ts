@@ -1,8 +1,8 @@
 /** What Settings and every page ask about this computer. */
-import { isBuiltIn, librariesOn } from '#backend/files/libraries.ts';
-import { themeOn } from '#backend/files/settings.ts';
+import { isBuiltIn, librariesIn } from '#backend/files/libraries.ts';
+import { themeIn } from '#backend/files/settings.ts';
 import { VERSION } from '#backend/files/version.ts';
-import { youOn } from '#backend/files/you.ts';
+import { youIn } from '#backend/files/you.ts';
 import { atHand } from './at-hand.ts';
 import type { Does } from './does.ts';
 import { librariesFor, newLibrary, shownLibrary } from './libraries.ts';
@@ -13,13 +13,14 @@ import { updatesFor } from './updates.ts';
 type Asks = Does<'ask'>;
 
 const projects: Asks['projects'] = async (here) => {
-  const theme = await themeOn(here.home);
+  const { keeps } = here;
+  const [theme, you, emoji] = await Promise.all([themeIn(keeps), youIn(keeps), atHand(keeps)]);
   const why = here.whyLost();
   return {
-    you: shownYou(youOn(here.home)),
+    you: shownYou(you),
     projects: await here.all(),
     theme,
-    emoji: atHand(here.home),
+    emoji,
     version: VERSION,
     notices: why === undefined ? [] : [why],
   };
@@ -31,7 +32,7 @@ const updates: Asks['updates'] = async (here, options) => {
 };
 
 const libraries: Asks['libraries'] = async (here, { retries = false }) => {
-  const { why } = librariesOn(here.home);
+  const { why } = await librariesIn(here.keeps);
   const all = await librariesFor(here, retries);
   return {
     libraries: all.map(({ id, address, ...rest }) => {

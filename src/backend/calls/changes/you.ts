@@ -1,7 +1,7 @@
 import type { Here } from '#backend/calls/here.ts';
 import { writeSkills } from '#backend/calls/installed.ts';
 import { shownUser } from '#backend/calls/people.ts';
-import { beOn, youOn } from '#backend/files/you.ts';
+import { become, youIn } from '#backend/files/you.ts';
 import type { Given, Taken } from '#calls/call.ts';
 import type { you as definition } from '#calls/projects.ts';
 import { becomes } from './becomes.ts';
@@ -16,9 +16,9 @@ export async function you(here: Here, takes: Taken<typeof definition>): Promise<
   const { name, color, project } = takes;
   const next = await becomes(here, takes);
   // First, because it can be refused, and then nothing is saved
-  if (project !== undefined && (name ?? color) !== undefined) await tell(here, project, next(youOn(here.home)));
+  if (project !== undefined && (name ?? color) !== undefined) await tell(here, project, next(await youIn(here.keeps)));
   let skills: string[] = [];
-  const now = await beOn(here.home, (before) => {
+  const now = await become(here.keeps, (before) => {
     const said = next(before);
     if (before === undefined) skills = writeSkills(here.home);
     return said;

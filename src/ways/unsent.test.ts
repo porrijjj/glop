@@ -1,5 +1,4 @@
 import fs, { existsSync, readFileSync, utimesSync } from 'node:fs';
-import { syncBuiltinESMExports } from 'node:module';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, onTestFinished, test, vi } from 'vitest';
 import { doing } from '#backend/calls/list.ts';
@@ -67,15 +66,13 @@ test('only a page of Glopper brings one, never over another, and it comes back a
 
 /** Refuses to delete this, as Windows does while another program has it open. */
 function keepThere(place: string): void {
-  const { rmSync } = fs;
-  const deletes = vi.spyOn(fs, 'rmSync').mockImplementation((path, how) => {
+  const { rm } = fs.promises;
+  const deletes = vi.spyOn(fs.promises, 'rm').mockImplementation(async (path, how) => {
     if (path === place) throw Object.assign(new Error('busy'), { code: 'EBUSY' });
-    rmSync(path, how);
+    await rm(path, how);
   });
-  syncBuiltinESMExports(); // for everything that imported it by name
   onTestFinished(() => {
     deletes.mockRestore();
-    syncBuiltinESMExports();
   });
 }
 

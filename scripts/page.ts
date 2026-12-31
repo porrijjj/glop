@@ -8,7 +8,8 @@
 import { putCopies } from '#backend/cache/sample-copies.ts';
 import { Here } from '#backend/calls/here.ts';
 import { newId } from '#backend/files/ids.ts';
-import { beOn } from '#backend/files/you.ts';
+import { become } from '#backend/files/you.ts';
+import { keepsFor } from '#backend/storage/keeps-for.ts';
 import { serve } from '#ways/server.ts';
 import { copyExample } from './example.ts';
 import { page, startVite } from './vite-page.ts';
@@ -20,7 +21,7 @@ const HOUR = 3_600_000;
 
 const count = Number(process.argv[2] ?? 0);
 const { root, home, finds, remove } = await copyExample();
-await beOn(home, () => ({ id: 'mnq2whrbbs', name: 'Theo', color: 'teal' }));
+await become(keepsFor(home), () => ({ id: 'mnq2whrbbs', name: 'Theo', color: 'teal' }));
 const here = new Here([{ id: PROJECT, folder: root }], finds, home);
 await here.look(PROJECT);
 

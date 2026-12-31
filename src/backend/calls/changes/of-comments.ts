@@ -5,15 +5,16 @@ import { deleteComment, editComment } from './own-comment.ts';
 import { answer, closeQuestion, deleteAnswer } from './questions.ts';
 import { deleteReaction, react } from './reactions.ts';
 import { reopen, resolve } from './resolving.ts';
+import { sending } from './sending.ts';
 
 export const ofComments = {
-  comment: changing(comment),
-  reply: changing(reply),
-  resolve: changing(resolve),
-  reopen: changing(reopen),
+  comment: sending(comment),
+  reply: sending(reply),
+  resolve: sending(resolve),
+  reopen: sending(reopen),
   editComment: changing(editComment),
   deleteComment: changing(deleteComment),
-  answer: changing(answer),
+  answer: sending(answer),
   deleteAnswer: changing(deleteAnswer),
   closeQuestion: changing(closeQuestion),
   react: changing(react),

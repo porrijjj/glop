@@ -6,6 +6,7 @@ import type { Mark } from '#backend/files/look.ts';
 import type { Names } from '#backend/files/names.ts';
 import type { NotRead } from '#backend/files/shut.ts';
 import type { Asks } from '#backend/files/asked-for.ts';
+import type { OpenFile } from '#backend/files/open-file.ts';
 import type { Line } from '#backend/files/turn.ts';
 
 export type { NotRead } from '#backend/files/shut.ts';
@@ -36,15 +37,6 @@ export interface Now {
   readonly gone: ReadonlySet<string>;
   /** Those of the files that all records share that nobody can read, as `list` says it. Then only that can tell what changed. */
   readonly shut: ReadonlyMap<string, string>;
-}
-
-/** An open file. It stays the same one until somebody closes it, whatever lies in its place meanwhile. */
-export interface OpenFile {
-  readonly mark: Mark;
-  /** What is in it from one byte to another, both included. Whoever stops halfway only has to close the file. */
-  readonly part: (from: number, to: number) => AsyncIterable<Buffer>;
-  /** Everybody has to, also when something went wrong. Until then nobody can put another file in its place on some systems. */
-  readonly close: () => Promise<void>;
 }
 
 export interface Storage extends Asks {

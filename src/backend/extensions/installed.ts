@@ -22,7 +22,7 @@ const known = z.strictObject({
   prepared: z.string().exactOptional(),
 });
 export type Known = z.infer<typeof known>;
-export const list = new ListAtHome('extensions.json', 'extensions', 1, known);
+export const list = new ListAtHome('extensions', 'extensions', 1, known);
 
 /** Where Glopper puts extensions. Each has a folder, and each of its versions one of its own in there. */
 export const allIn = (home: string): string => join(home, MADE, 'extensions');

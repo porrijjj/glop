@@ -4,6 +4,7 @@ import { RandomProject } from '#backend/cache/sample.ts';
 import { shut } from '#backend/files/sample-shut.ts';
 import { ANN, addProject, newProject, put, remove } from '#backend/files/sample.ts';
 import { lookAtOnce, textsIn } from '#backend/storage/disk/at-once.ts';
+import { storageOf } from '#backend/storage/storage-of.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
 
@@ -122,6 +123,18 @@ test('a project that nobody can open hides no other, and nobody is said to be on
   } finally {
     for (const one of open.toReversed()) one();
   }
+});
+
+test('a change belongs to whoever asked for it, also when somebody else is the user by its turn', async () => {
+  const { bakery, folders } = its;
+  const { you } = await bakery.you({ name: 'Theo' });
+  const line = storageOf(folders.bakery).line();
+  const turn = await line.take();
+  const saying = bakery.comment({ name: 'Buy eggs lantern-0', text: 'Six', by: 'theo' });
+  await bakery.you({ as: 'ann', ...IN_NONE });
+  await turn.letGo(false);
+  await line.leave();
+  expect(JSON.stringify((await saying).comment.who)).toContain(you.id);
 });
 
 test('with a new name you are still the one a project knows by another name', async () => {

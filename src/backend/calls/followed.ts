@@ -1,6 +1,6 @@
 /** Lists each change that the page asks for among what Glopper is doing. All of them pass here, so none can be left out. */
 import { list } from '#backend/extensions/installed.ts';
-import { librariesOn } from '#backend/files/libraries.ts';
+import { librariesIn } from '#backend/files/libraries.ts';
 import { nameOf, repoIn } from '#backend/files/repo.ts';
 import type { AnyCall, Given, Taken } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
@@ -16,9 +16,9 @@ const installed = (here: Here, { id }: { id: string }): About => ({
 });
 
 /** What each is about, as far as somebody can say it better than its project. It never asks a website for that. */
-const ABOUT: { readonly [Name in Change]?: (here: Here, takes: Taken<Of<Name>>) => About } = {
-  installListed: ({ home, outside }, { library, id }) => {
-    const address = librariesOn(home).all.find((one) => nameOf(one) === library) ?? '';
+const ABOUT: { readonly [Name in Change]?: (here: Here, takes: Taken<Of<Name>>) => About | Promise<About> } = {
+  installListed: async ({ keeps, outside }, { library, id }) => {
+    const address = (await librariesIn(keeps)).all.find((one) => nameOf(one) === library) ?? '';
     return { name: outside.lastLibrary(address)?.extensions.find((one) => one.id === id)?.name ?? id };
   },
   updateExtension: (here, takes) => {
@@ -51,14 +51,15 @@ export function followed<Gives>(
   takes: { readonly project?: string },
   work: () => Promise<Gives>,
 ): Promise<Gives> {
-  const saving = () => here.unsaved.during(work);
-  if (UNSAID.has(what)) return saving();
+  if (UNSAID.has(what)) return here.unsaved.during(work);
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- both only forget what the call takes and gives
   const [about, came] = [ABOUT, CAME] as unknown as [
-    Loosely<(here: Here, takes: object) => About>,
+    Loosely<(here: Here, takes: object) => About | Promise<About>>,
     Loosely<(gives: Gives) => About | null>,
   ];
   const project = FOR_ALL.has(what) ? undefined : takes.project;
-  const known = { about: about[what]?.(here, takes) ?? {}, came: came[what] ?? (() => ({})) };
-  return here.notifications.follow({ what, project, ...known }, saving);
+  return here.unsaved.during(async () => {
+    const known = { about: (await about[what]?.(here, takes)) ?? {}, came: came[what] ?? (() => ({})) };
+    return here.notifications.follow({ what, project, ...known }, work);
+  });
 }

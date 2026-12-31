@@ -20,8 +20,6 @@ export class ListAtHome<Of> {
     return { saved: all?.[this.#called] ?? [], ...rest };
   }
 
-  changed = (home: string): number => this.#file.changed(home);
-
   async change(
     home: string,
     work: (before: readonly Of[]) => readonly Of[] | Promise<readonly Of[]>,

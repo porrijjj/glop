@@ -1,7 +1,7 @@
 /** What does a call: the question or the change behind its definition. */
 import type { Now } from '#backend/cache/now.ts';
 import type { Change } from '#backend/files/change.ts';
-import type { You } from '#backend/files/you.ts';
+import type { TriedYou, You } from '#backend/files/you.ts';
 import type { AnyCall, Given, Kind, Taken } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import type { Me } from './agent.ts';
@@ -14,17 +14,19 @@ export type TakesOf<Name extends keyof All> = Omit<Taken<All[Name]>, 'project'>;
 
 /** A project as it is for whoever asks about it. */
 export interface Asking extends Now {
+  /** Who uses this computer, once they have said so. */
+  readonly user: TriedYou;
   readonly me: Me;
 }
 
 /** Answers from one version of a project. */
 export type Answers<Of extends AnyCall> = (now: Asking, takes: Omit<Taken<Of>, 'project'>) => Given<Of['gives']>;
 
-/** A project as it is right before a change, and the user of this computer, once they have said who they are. */
+/** A project as it is right before a change, and who used this computer when somebody asked for it, once they have said who they are. */
 export interface Before extends Now {
   readonly you: You | undefined;
-  /** Their own folder. */
-  readonly home: string;
+  /** The full path of each file that somebody added to what they send now, by its ID. */
+  readonly added?: ReadonlyMap<string, string>;
   /** What the project called them until now, when that is another name. */
   readonly formerly?: string;
 }

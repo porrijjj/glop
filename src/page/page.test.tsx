@@ -230,7 +230,7 @@ test('a change keeps the rows on the screen, their focus and the place, also whi
   open('#/tasks/all');
   await shows('Task 1');
   scroll(500 * TALL);
-  await shows('Task 501');
+  await soon(() => expect(['Task 501', ''].map((name) => drawn().includes(name))).toEqual([true, false])); // and no gap
   const row = [...document.querySelectorAll<HTMLElement>('main a')].find((one) => one.textContent?.endsWith(' 505'));
   row?.focus();
   const seen = new Set<number>();

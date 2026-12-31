@@ -3,6 +3,7 @@ import type { Now } from '#backend/cache/now.ts';
 import { userWith } from '#backend/cache/setup.ts';
 import { openQuestions, repliesTo, type StoredEvent } from '#backend/cache/stored.ts';
 import { calledOf } from '#backend/files/who.ts';
+import { triedYou } from '#backend/files/you.ts';
 import { meIn } from './agent.ts';
 import type { Here } from './here.ts';
 
@@ -40,8 +41,10 @@ function newsOf(now: Now, asked: StoredEvent, me: string): News[] {
 }
 
 /** Of the questions of whoever works as `by`, or else of the user of this computer. The oldest first. */
-export const newsFor = (here: Here, project: string, by: string | undefined): Promise<News[]> =>
-  here.ask(project, (now) => {
-    const { id: me = by } = meIn(now, here.home, by); // what somebody asks who isn't on the team is saved with their name
+export async function newsFor(here: Here, project: string, by: string | undefined): Promise<News[]> {
+  const user = await triedYou(here.keeps);
+  return here.ask(project, (now) => {
+    const { id: me = by } = meIn(now, user, by); // what somebody asks who isn't on the team is saved with their name
     return me === undefined ? [] : openQuestions(now.db, me).flatMap((asked) => newsOf(now, asked, me));
   });
+}

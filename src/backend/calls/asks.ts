@@ -5,7 +5,7 @@ import type { Does } from './does.ts';
 import type { Here } from './here.ts';
 import { file } from './file.ts';
 import { find } from './find.ts';
-import { projectFor } from './project.ts';
+import { project } from './project.ts';
 import { ofComputer } from './settings.ts';
 import { show } from './show.ts';
 import { tools, validation } from './tools.ts';
@@ -30,7 +30,7 @@ const opened = ({ name }: Opens): string[] => (name === undefined ? [] : [name])
 
 export const asks: Does<'ask'> = {
   ...ofComputer,
-  project: (here, takes) => about(projectFor(here.home))(here, takes),
+  project: about(project),
   find: showing(about(find), (_, { lines }) => lines.flatMap((line) => ('row' in line ? [line.row.id] : []))),
   choices: about(choices),
   tools: about(tools),

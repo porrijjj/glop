@@ -9,7 +9,7 @@ export const ofLibraries: Pick<Does<'change'>, 'addLibrary' | 'removeLibrary'> =
       return { ...shownLibrary(found), isAdded };
     }),
   removeLibrary: async (here, { library }) => {
-    await removeKnown(here.home, library);
+    await removeKnown(here.keeps, library);
     return {};
   },
 };

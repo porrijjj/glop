@@ -2,7 +2,7 @@
 import { pictureOf } from '#backend/cache/made/picture.ts';
 import { sortKey } from '#backend/cache/order.ts';
 import type { Problem } from '#backend/files/problems.ts';
-import { knownOn, type You } from '#backend/files/you.ts';
+import { knownIn, type You } from '#backend/files/you.ts';
 import type { User } from '#backend/rules/team.ts';
 import { teamOf } from '#backend/storage/single.ts';
 import type { Given, Taken } from '#calls/call.ts';
@@ -32,7 +32,7 @@ interface People {
  * the first project they are in says, and somebody who was the user here and is in none as they were last.
  */
 export async function peopleOn(here: Here): Promise<People> {
-  const [you, ...before] = knownOn(here.home).map((one): Known =>
+  const [you, ...before] = (await knownIn(here.keeps)).map((one): Known =>
     Object.assign({ type: 'person' as const, projects: [] }, one),
   );
   const all = new Map(you && [[you.id, you]]);

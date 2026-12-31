@@ -2,9 +2,9 @@
 import type { Before } from '#backend/calls/does.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Change } from '#backend/files/change.ts';
-import { forgetSent, sentAs } from '#backend/files/drafts.ts';
+import { sentAs } from '#backend/files/drafts.ts';
 import { commented, type Shows, showsSame } from '#backend/files/listed.ts';
-import { allUnsent } from '#backend/files/unsent-files.ts';
+import { NotSaved } from '#backend/files/write.ts';
 import { hasComments } from '#backend/rules/comments.ts';
 import { changeable, type Named } from './changeable.ts';
 import { shownComment } from './shown-comment.ts';
@@ -49,6 +49,15 @@ function sentBefore(
   return id;
 }
 
+/** Where each of these files is, for the comment that gets it. */
+const unsentIn = ({ added }: Before, ids: readonly string[]): string[] =>
+  ids.map((id) => {
+    const place = added?.get(id);
+    if (place === undefined)
+      throw new NotSaved('An attached file is no longer available. Remove it and attach it again');
+    return place;
+  });
+
 /** `about` says which file it is about, and refuses what can't be said. */
 export function say(now: Before, takes: Said, all: Change, answering: Answering, about: (one: Named) => About) {
   const one = changeable(now, takes.name, hasComments);
@@ -61,7 +70,7 @@ export function say(now: Before, takes: Said, all: Change, answering: Answering,
   const isDraft = draft !== undefined && (text !== undefined || ids !== undefined);
   const wanted = isDraft ? sentAs({ id: draft, text: text ?? '', files: ids?.map((id) => ({ id })) }) : takes.id;
   const isThere = isDraft && saved.events.some((event) => event.id === wanted); // and then its files can be gone
-  const added = ids && !isThere ? allUnsent(now.home, ids) : undefined;
+  const added = ids && !isThere ? unsentIn(now, ids) : undefined;
   const who = signedBy(now, takes);
   const save = () => {
     const said = {
@@ -82,8 +91,5 @@ export function say(now: Before, takes: Said, all: Change, answering: Answering,
     sentBefore(one, wanted, { text, files, added, isDraft }, { ...answering, ...(question && { question }) }, all) ??
     save();
   const shown = shownComment(record.id, answering.answers ?? id, id);
-  return (after: Parameters<typeof shown>[0]) => {
-    if (ids && wanted !== undefined) forgetSent(now.home, wanted, ids);
-    return shown(after);
-  };
+  return shown;
 }

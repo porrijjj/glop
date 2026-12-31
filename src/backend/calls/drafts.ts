@@ -1,7 +1,7 @@
 /** Keeps what somebody writes until they send it, and tells every window of it. */
 import { isSavedAs } from '#backend/cache/kept.ts';
-import { draftsChanged, draftsOn, type IsSaved, keepDraft as keep } from '#backend/files/drafts.ts';
-import { youOn } from '#backend/files/you.ts';
+import { draftsChanged, draftsIn, draftsOf, type IsSaved, keepDraft as keep } from '#backend/files/drafts.ts';
+import { youIn } from '#backend/files/you.ts';
 import type { Given, Taken } from '#calls/call.ts';
 import type { drafts as all, keepDraft as definition } from '#calls/comments.ts';
 import type { Here } from './here.ts';
@@ -21,11 +21,11 @@ const besides = <Of>(here: Here, project: string, question: (isSaved: IsSaved) =
     : Promise.resolve(question(() => false));
 
 /** Only those of the user this computer has now, since another one may have used it before. */
-async function draftsOf(here: Here, { project, by }: Taken<typeof all>): Promise<Given<(typeof all)['gives']>> {
-  const { home } = here;
+async function draftsNow(here: Here, { project, by }: Taken<typeof all>): Promise<Given<(typeof all)['gives']>> {
   try {
-    if (youOn(home)?.id !== by) return { drafts: {} };
-    return { drafts: await besides(here, project, (isSaved) => draftsOn(home, { project, user: by }, isSaved)) };
+    if ((await youIn(here.keeps))?.id !== by) return { drafts: {} };
+    const all = await draftsIn(here.keeps); // first, so that one which is sent meanwhile is known to be
+    return { drafts: await besides(here, project, (isSaved) => draftsOf(all, { project, user: by }, isSaved)) };
   } catch (error) {
     const why = refusalIn(error);
     if (why === undefined) throw error;
@@ -43,8 +43,8 @@ export async function* drafts(
   const isLeft = () => left?.aborted === true;
   while (!isLeft()) {
     // One can be saved and sent between two looks, and the window it is from still shows what it heard when it was saved
-    const changed = draftsChanged(here.home);
-    const now = await draftsOf(here, takes);
+    const changed = await draftsChanged(here.keeps);
+    const now = await draftsNow(here, takes);
     const said = JSON.stringify([changed, now]);
     if (said !== told) yield now;
     told = said;
@@ -58,7 +58,7 @@ const inLine = oneAtATime();
 function kept(here: Here, { project, by, place, ...written }: Taken<typeof definition>) {
   here.folder(project); // or it is none of this computer
   return inLine(here.home, Promise.resolve(), async () => ({
-    now: await keep(here.home, { project, user: by, place }, written, (question) => besides(here, project, question)),
+    now: await keep(here.keeps, { project, user: by, place }, written, (question) => besides(here, project, question)),
   }));
 }
 

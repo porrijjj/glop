@@ -16,7 +16,7 @@ const format = z.strictObject({
   secret: z.string().min(43),
 });
 export type Serving = Readonly<z.infer<typeof format>>;
-const serving = new AtHome('serve.json', saved(1, format));
+const serving = new AtHome('serve', saved(1, format));
 
 const fresh = (): Serving => ({ port: randomInt(...PORTS), secret: randomBytes(32).toString('base64url') });
 
