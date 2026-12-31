@@ -41,11 +41,11 @@ const last = new Map<string, Promise<unknown>>();
 export function changeText(
   home: string,
   name: string,
-  work: (before: string | undefined) => Promise<string>,
+  work: (before: Promise<string | undefined>) => Promise<string>,
 ): Promise<void> {
   const file = fileOf(home, name);
   const save = async () => {
-    const now = await work(await textOf(home, name));
+    const now = await work(textOf(home, name));
     const draft = join(folderFor(home), `${name}.json.new`);
     writeFileSync(draft, now, { mode: 0o600 });
     await flush(draft);

@@ -45,12 +45,14 @@ export class OwnText<Of> {
     return new Unreadable(`Could not read ${called}: ${why}${isBroken ? `. ${this.#advice}` : ''}`, { cause: error });
   }
 
-  async read(keeps: Keeps): Promise<Of | undefined> {
-    const text = await keeps.text(this.#name).catch((error: unknown) => {
+  async #once(keeps: Keeps, text: Promise<string | undefined>): Promise<Of | undefined> {
+    const said = await text.catch((error: unknown) => {
       throw this.unreadable(this.called(keeps), error);
     });
-    return this.in(this.called(keeps), text);
+    return this.in(this.called(keeps), said);
   }
+
+  read = (keeps: Keeps): Promise<Of | undefined> => this.#once(keeps, keeps.text(this.#name));
 
   tried = (keeps: Keeps): Promise<Tried<Of>> => this.read(keeps).then((saved) => ({ saved }), without);
 
@@ -62,7 +64,7 @@ export class OwnText<Of> {
   async change<Now extends Of>(keeps: Keeps, work: (before: Of | undefined) => Now | Promise<Now>): Promise<Now> {
     const made = Promise.withResolvers<Now>();
     await keeps.change(this.#name, async (text) => {
-      const now = await work(this.in(this.called(keeps), text));
+      const now = await work(await this.#once(keeps, text));
       made.resolve(now);
       return written(this.#format, now);
     });
