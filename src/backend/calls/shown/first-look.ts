@@ -26,10 +26,10 @@ export const NOTHING: Hidden = { notes: new Set(), results: new Set(), comments:
 
 const lastReview = ({ history }: StagedHere, key: string): string => history.statuses(key).findLast(isReview)?.at ?? '';
 
-/** Those of its results that are about the files it has, or had when it was set to In review. */
-function resultsIn({ type, work, about }: StagedHere, key: string, { step, results }: StepWorkflow) {
-  const before = step.status?.given ? about(key, step.status.given) : [];
-  return resultsFor(validationsFor(type, work, step), [...results, ...before]);
+/** Those of its results that are about the files it has, or had when it was set to In review. Of those before all are shown, whatever applies now. */
+function resultsIn({ type, work, about }: StagedHere, key: string, { step, results, isLocked }: StepWorkflow) {
+  const before = step.status?.given && !isLocked ? about(key, step.status.given) : [];
+  return [...resultsFor(validationsFor(type, work, step), results), ...before];
 }
 
 /** `cuts` is when each step had its last review. A comment about no file can be about any of them. */
