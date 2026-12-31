@@ -27,6 +27,8 @@ export type Work<Of> = (now: Now, all: Change) => Of;
 
 export interface Saving {
   readonly fingerprints?: Fingerprints | undefined;
+  /** Reads what `work` goes by besides the project, each time right before it. */
+  readonly beside?: (() => Promise<unknown>) | undefined;
   /** Takes in what others changed since the last look, before it tries again. */
   readonly again: (isLocked: boolean) => Promise<unknown>;
 }
@@ -94,13 +96,13 @@ export class Looks {
    * its turn comes. It also tries again when a file that it is about is another one than
    * anybody heard of. Once this gives something, that is saved, so only `follow` may be tried again from then on.
    */
-  async save<Of>(open: Open, work: Work<Of>, { fingerprints, again }: Saving): Promise<Saved<Of>> {
+  async save<Of>(open: Open, work: Work<Of>, { again, ...how }: Saving): Promise<Saved<Of>> {
     let outdated = 0;
     for (let tries = 1; ;) {
       const isLast = tries === TRIES;
       const saved = await lineUp(
         open.folder,
-        (line) => this.#save(open, work, { line, fingerprints, again, isLast }),
+        (line) => this.#save(open, work, { ...how, line, again, isLast }),
         LONGEST,
       );
       if (saved instanceof Outdated) {
@@ -119,7 +121,7 @@ export class Looks {
   #save<Of>(
     open: Open,
     work: Work<Of>,
-    { line, fingerprints, again, isLast }: Saving & { readonly line: Line; readonly isLast: boolean },
+    { line, fingerprints, beside, again, isLast }: Saving & { readonly line: Line; readonly isLast: boolean },
   ): Promise<Saved<Of> | Outdated | null> {
     this.lookers.goOn();
     const { project, folder } = open;
@@ -141,6 +143,7 @@ export class Looks {
       line,
       {
         fingerprints,
+        beside,
         first: (changes) => (isLast && isOld(changes) ? again(true) : undefined),
         last: () => by.refuseOthers(project),
       },

@@ -2,13 +2,12 @@
 import * as formats from '#backend/files/formats.ts';
 import { type Adding, isElsewhere, needing, type New, type Wanted } from '#backend/files/needs.ts';
 import { PROJECT } from '#backend/files/places.ts';
-import { within } from '#backend/rules/sentence.ts';
 import { changeAt, needsAt } from '#backend/storage/change-at.ts';
 import type { Installing } from './extensions.ts';
 import type { Here } from './here.ts';
 import { whyNeeded } from './missing.ts';
 import { lineUp } from './patience.ts';
-import { isFinal, refusalIn, Refused, typedIn, Unseen } from './refusal.ts';
+import { butHere, Refused } from './refusal.ts';
 
 /** What a project needs, by its own file as it is right now. */
 export const needsNow = (here: Here, project: string): Promise<readonly Wanted[]> => needsAt(here.folder(project));
@@ -69,11 +68,11 @@ export async function needNew(here: Here, project: string, installing: Installin
   try {
     return await need(here, project, installing, adding);
   } catch (error) {
-    const [page, typed] = [refusalIn(error), typedIn(error)];
-    if (page === undefined || typed === undefined || error instanceof Unseen) throw error;
     const { name, version } = installing.extension;
-    const saying = (why: string) =>
-      `${name} ${version} is installed on this computer, but changes to this project could not be saved. ${why}`;
-    throw new Refused(within({ page, typed }, saying), undefined, { cause: error, isFinal: isFinal(error) });
+    throw butHere(
+      error,
+      (why) =>
+        `${name} ${version} is installed on this computer, but changes to this project could not be saved. ${why}`,
+    );
   }
 }

@@ -18,15 +18,22 @@ export type Work<Of> = (change: Change, changes: number | undefined) => Of;
 export interface Options extends Working {
   /** What has to happen while nobody else can change the project, and before `work`. */
   readonly first?: ((changes: number | undefined) => Promise<unknown> | undefined) | undefined;
+  /** What `work` goes by that isn't in the project, and has to be the newest. It is read while nobody else can change the project. */
+  readonly beside?: (() => Promise<unknown>) | undefined;
 }
 
-async function saving<Of>(stored: Stored, work: Work<Of>, line: Line, { first, ...options }: Options): Promise<Of> {
+async function saving<Of>(
+  stored: Stored,
+  work: Work<Of>,
+  line: Line,
+  { first, beside, ...options }: Options,
+): Promise<Of> {
   const { asks } = stored;
   refuseOther(await saysNow(asks)); // before anything is written to take a turn
   const turn = await line.take();
   let isChanged = true; // until it is known that nothing was
   try {
-    const says = await saysNow(asks);
+    const [says] = await Promise.all([saysNow(asks), beside?.()]);
     refuseOther(says); // Git can have brought another one meanwhile
     const isSettled = await turn.settle();
     isChanged = isSettled;

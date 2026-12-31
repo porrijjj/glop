@@ -38,6 +38,10 @@ export async function triedYou(keeps: Keeps): Promise<TriedYou> {
 /** Everybody who was set up on this computer, so they can come back before they are in any project. */
 export const knownIn = async (keeps: Keeps): Promise<readonly You[]> => everybody(await you.read(keeps));
 
+/** Somebody with the name and color they have by now. */
+export const asNow = async (keeps: Keeps, before: You): Promise<You> =>
+  (await knownIn(keeps)).find((one) => one.id === before.id) ?? before;
+
 /** Remembers what `work` makes of whoever it was before. */
 export async function become(keeps: Keeps, work: (before: You | undefined) => You): Promise<You> {
   const { others: _, ...now } = await you.change(keeps, (before) => {
