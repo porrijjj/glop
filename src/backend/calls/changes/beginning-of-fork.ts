@@ -22,7 +22,7 @@ export function beginningOf(now: Before, origin: StagedHere, called: string): Be
   const [before, own] = [all.slice(0, all.indexOf(stage)), all.slice(all.indexOf(stage))];
   if (before.length === 0)
     throw new Refused(
-      `${titleOf(origin, { stage })} is the first stage of ${saved.text.name}, so a fork would use nothing. Add new work instead`,
+      `${titleOf(origin, { stage })} is the first stage of ${saved.text.name}, so a fork would use nothing. Add new work, or specify a later stage`,
       'stage',
     );
   const { steps, parts } = plannedFrom(origin, before, own);

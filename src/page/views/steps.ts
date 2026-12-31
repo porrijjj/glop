@@ -46,6 +46,7 @@ function namesFrom(shown: Shown, { steps, stages, parts }: Workflow, from: Step,
     if (theirs) return theirs.name;
     const step = steps.find(({ id }) => id === wanted);
     const at = stages.find(({ id }) => id === step?.stage);
+    if (wanted.includes('/')) return 'what it uses';
     if (!step || !at) return wanted.includes('.') ? 'a removed part' : 'a removed stage';
     const stage = stageIn(shown, at).name;
     const part = parts.find(({ id }) => id === step.part)?.name;
@@ -62,7 +63,7 @@ export function changedSince(shown: Shown, workflow: Workflow, from: Step): stri
   const { files = false } = from.since ?? {};
   const { steps = [], properties = [] } = from.since ?? from.same ?? {};
   const names = properties.map((id) => shown.byId.properties.get(String(id))?.name ?? String(id));
-  const all = [...(files ? ['Files'] : []), ...namesFrom(shown, workflow, from, steps), ...names];
+  const all = [...(files ? ['Files'] : []), ...new Set(namesFrom(shown, workflow, from, steps)), ...names];
   if (all.length === 0) return undefined;
   const since = 'since this stage was last set to Done';
   const says = all.length > 1 ? `Changed ${since}: ${all.join(', ')}.` : `${capital(all.join(''))} changed ${since}.`;

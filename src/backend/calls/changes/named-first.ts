@@ -17,8 +17,9 @@ export function namedFirst(now: Before, takes: Takes) {
     const [one, ...others] = allCalled(now.setup.properties.withOwn, called);
     return one?.id === 'assignee' && others.length === 0;
   };
-  const named = said.find(([called]) => isIt(called))?.[1] ?? undefined;
-  if (named !== undefined && typeof named !== 'string') throw new Refused('Name one user as the assignee, or omit it');
+  // A command always gives a list
+  const [named, ...more] = [said.find(([called]) => isIt(called))?.[1] ?? []].flat().map(String);
+  if (more.length > 0) throw new Refused('Name one user as the assignee, or omit it');
   const { by, info, name: title } = takes;
   return {
     others: { ...takes, properties: Object.fromEntries(said.filter(([called]) => !isIt(called))) },

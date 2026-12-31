@@ -11,14 +11,15 @@ interface NameProps {
   record?: { href: string; sign: Sign };
   /** What goes before the name of a record, such as From. */
   before?: string;
-  count: number;
+  /** Left out while nobody knows it. */
+  count?: number | undefined;
 }
 
 /** What a value of a group is called, or how it looks. A status is bold. */
 export const Words = ({ name, look }: { name: string; look: ReactNode }) =>
   look === undefined ? name : <span className="font-3">{look}</span>;
 
-const Count = ({ count }: { count: number }) => <span className="text-1 font-1 text-soft">{count}</span>;
+const Count = ({ count }: Pick<NameProps, 'count'>) => <span className="text-1 font-1 text-soft">{count}</span>;
 
 function Name({ name, children, record, before, count }: NameProps) {
   if (!record)

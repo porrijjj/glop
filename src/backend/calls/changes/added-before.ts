@@ -1,6 +1,10 @@
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
+import type { TakesOf } from '#backend/calls/does.ts';
+import { nameFor } from '#backend/files/home.ts';
+import { hasType } from '#backend/rules/definitions.ts';
 import { refuseArchived } from './archived.ts';
+import { STAGED } from './changeable.ts';
 
 /** The ID of what is there already, because somebody sent it twice. */
 export function addedBefore(now: Now, id: string | undefined, type: string, name: string): string | undefined {
@@ -13,4 +17,15 @@ export function addedBefore(now: Now, id: string | undefined, type: string, name
   if (before && (before.type !== type || before.name !== name))
     throw new Refused(`${before.name} already has the ID ${id}`);
   return before?.id;
+}
+
+/** The same for a fork, before anybody looks for the work that is from, since the fork itself can fit the name of that. */
+export function forkedBefore(now: Now, { id, called, folder }: TakesOf<'fork'>): string | undefined {
+  const { type = '' } = now.items.named(id ?? '') ?? {};
+  return addedBefore(
+    now,
+    id,
+    hasType(STAGED, type) ? type : '',
+    called ?? (folder === undefined ? '' : nameFor(folder)),
+  );
 }

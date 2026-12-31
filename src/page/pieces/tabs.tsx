@@ -56,7 +56,7 @@ export function Tabs({ label, tabs, open, look: kind = 'usual', about, end }: Pr
   const { more, look } = useEnds(row, at);
   useEffect(() => (row.current ? moveByHand(row.current) : undefined), []);
   return (
-    <div className="flex flex-none flex-wrap border-b border-line px-side">
+    <div className="flex flex-none flex-wrap gap-x-3 border-b border-line px-side">
       <div className={`relative max-w-full ${end === undefined ? 'flex-1' : 'flex-auto'}`}>
         <nav
           ref={row}
@@ -88,9 +88,9 @@ export function Tabs({ label, tabs, open, look: kind = 'usual', about, end }: Pr
         {more.before && <Arrow side="left" row={row} />}
         {more.after && <Arrow side="right" row={row} />}
       </div>
-      {about !== undefined && <div className="ml-3 flex flex-none items-center text-2 text-soft">{about}</div>}
+      {about !== undefined && <div className="flex max-w-full min-w-0 items-center text-2 text-soft">{about}</div>}
       {end !== undefined && (
-        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1 pl-3">{end}</div>
+        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1">{end}</div>
       )}
     </div>
   );

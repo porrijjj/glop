@@ -46,8 +46,10 @@ function withStages(now: Now, item: number): SavedStaged {
   if (!goesThroughStages(saved)) throw new Refused(whyNoStages(saved.text.name));
   return saved;
 }
+/** Everything that can go through stages. */
+export const STAGED = [...stagedTypes, BROUGHT];
 export const stagedCalled = (now: Now, name: string): SavedStaged =>
-  withStages(now, recordNamed(now.db, name, [...stagedTypes, BROUGHT], whyNoStages));
+  withStages(now, recordNamed(now.db, name, STAGED, whyNoStages));
 /** Only one that has a folder of the project and can be in several epics. */
 export const assetCalled = (now: Now, name: string): SavedStaged =>
   withStages(now, recordNamed(now.db, name, stagedTypes));

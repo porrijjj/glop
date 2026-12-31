@@ -1,9 +1,11 @@
 /** The steps of other work that somebody names to use their files. */
+import { isName } from '#backend/cache/named.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { StagedWork } from '#backend/files/formats.ts';
 import { toUse } from '#backend/rules/lists.ts';
 import { keyUsed, standingIn } from '#backend/rules/uses.ts';
+import { STAGED } from './changeable.ts';
 import { choose } from './choose.ts';
 import { planned, type StagedHere, stagedThere, titleOf, toCorrect } from './staged-here.ts';
 
@@ -23,9 +25,9 @@ export const usesOf = (now: Now, steps: readonly { readonly there: StagedHere; r
   ...new Map(steps.flatMap(({ there, step }) => madeIn(now, there, step)).map((one) => [keyUsed(one), one])).values(),
 ];
 
-/** `called` is the work, and after a slash its step. Without that it is the same stage, which only one of the same extension has. */
+/** `called` is the work, and after a slash its step, unless a name has that slash itself. Without that it is the same stage, which only one of the same extension has. */
 function stepUsed(now: Now, { here }: StagedHere, stage: string, called: string) {
-  const at = called.lastIndexOf('/');
+  const at = isName(now.db, called, STAGED) ? -1 : called.lastIndexOf('/');
   const there = stagedThere(now, at < 0 ? called : called.slice(0, at));
   const steps = Array.from(planned(there), ([id, one]) => ({ id, name: titleOf(there, one) }));
   const { name } = there.saved.text;

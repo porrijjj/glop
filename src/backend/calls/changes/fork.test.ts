@@ -91,3 +91,20 @@ test('nobody takes a step away that other work uses, and one that a merge took a
   expect((await asking.show({ name: walk })).problems).toEqual([]);
   await asking.unplan({ name, stage: 'smooth' });
 });
+
+test('a fork that somebody sends twice is there once, also when its name fits what it is from', async () => {
+  const { asking } = robots;
+  const again = { name: 'rob', stage: 'shape', folder: 'art/rob-two', id: 'b2c3d4f5g6', by: 'ann' };
+  const { row } = await asking.fork(again);
+  expect((await asking.fork(again)).row).toMatchObject({ id: row.id, name: 'rob-two' });
+});
+
+test('a name with a slash is that work, before it is a step of other work', async () => {
+  const { asking } = robots;
+  await robots.add('dance', 'dance');
+  const at = { name: robots.at('dance').name, stage: 'steps' };
+  await asking.set({ name: robots.at('walk').name, rename: 'bare/smooth' });
+  await asking.plan({ ...at, uses: ['bare/smooth/smooth'] });
+  expect(await used(at.name)).toEqual({ steps: ['smooth of bare/smooth'] });
+  await expect(asking.plan({ ...at, uses: ['bare/smooth'] })).rejects.toThrow('which stage of bare/smooth');
+});

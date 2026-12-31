@@ -13,15 +13,18 @@ export const nameOf = ({ stage, part }: Step, { parts }: Workflow, words: Words)
 export type Known = { readonly workflow: Workflow; readonly words: Words };
 
 export const namesOf = (ids: readonly string[], { workflow, words }: Known) =>
-  ids
-    .map((id) => {
-      const step = workflow.steps.find((one) => one.id === id);
-      if (step) return nameOf(step, workflow, words);
-      const used = workflow.steps.flatMap(({ uses = [] }) => uses).find((one) => one.step === id);
-      if (used) return used.name;
-      return id.includes('.') ? 'a removed part' : 'a removed stage';
-    })
-    .join('; ');
+  [
+    ...new Set(
+      ids.map((id) => {
+        const step = workflow.steps.find((one) => one.id === id);
+        if (step) return nameOf(step, workflow, words);
+        const used = workflow.steps.flatMap(({ uses = [] }) => uses).find((one) => one.step === id);
+        if (used) return used.name;
+        if (id.includes('/')) return 'what it uses';
+        return id.includes('.') ? 'a removed part' : 'a removed stage';
+      }),
+    ),
+  ].join('; ');
 
 /** What is used now, and what somebody still has to make. For whoever just planned that. */
 export function usedLines({ workflow, words }: Known): string[] {

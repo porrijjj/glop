@@ -1,8 +1,9 @@
 /** The parts of an asset at one stage, each as the first file it has. */
 import type { RecordId } from '#calls/shapes/ids.ts';
 import { toAddress, usePlace, withLink } from '#page/data/address.ts';
-import { useRecord } from '#page/data/record.ts';
+import { useRecord, type Known } from '#page/data/record.ts';
 import { Tile } from '#page/pieces/shelf.tsx';
+import { Skeleton, SkeletonBox } from '#page/pieces/skeleton.tsx';
 import { Thumb } from '#page/pieces/thumb.tsx';
 import { FileTile } from './files.tsx';
 import { Grouped } from './grouped.tsx';
@@ -25,11 +26,15 @@ export function PartsShelf({ place, parts, ...props }: Props) {
   return <Grouped place={place} all={tiles} />;
 }
 
+/** Nobody can say what there is in work that is Invalid. */
+const absentIn = (known: Known | undefined) =>
+  known && !known.workflow ? { says: `${known.row.name} is Invalid`, bad: true } : { says: 'No files yet' };
+
 /** One without files of its own shows the first that it uses. */
 function PartTile({ record, several, step, name }: Omit<Props, 'place' | 'parts'> & Props['parts'][number]) {
   const here = usePlace();
   const [used] = standIns(step);
-  const { data } = useRecord(used?.record);
+  const { data, error } = useRecord(used?.record);
   const theirs = data?.workflow?.steps.find(({ id }) => id === used?.at)?.files ?? [];
   const file = mainOf(step.files) ?? mainOf(theirs);
   const comments = step.files.reduce((sum, one) => sum + (one.comments ?? 0), 0);
@@ -38,7 +43,13 @@ function PartTile({ record, several, step, name }: Omit<Props, 'place' | 'parts'
   if (!file)
     return (
       <Tile name={name} {...(isWhole && { href: part })}>
-        <Thumb place="tile" preview={null} icon="file" absent={{ says: 'No files yet' }} />
+        {used && !data && !error ? (
+          <Skeleton>
+            <SkeletonBox size="aspect-tile" />
+          </Skeleton>
+        ) : (
+          <Thumb place="tile" preview={null} icon="file" absent={absentIn(data)} />
+        )}
       </Tile>
     );
   const href = isWhole ? part : toAddress(withLink(here, { kind: 'file', path: file.path }));
