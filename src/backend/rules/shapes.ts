@@ -245,8 +245,8 @@ export interface Step {
   readonly status?: GivenStatus;
   /** Every Needs changes that nobody knew of who set Done, by its ID. */
   readonly needed?: Ids;
-  /** What it was given for each time somebody set it to Done, and the stages that came after its own then, oldest first. */
-  readonly finished?: readonly (GivenFor & { readonly place: number; readonly later: Ids })[];
+  /** What it was given for each time somebody set it to Done, with the stages that came after its own and all there were then, oldest first. */
+  readonly finished?: readonly (GivenFor & { readonly place: number; readonly later: Ids; readonly known?: Ids })[];
   /** Everything that was found, whatever it is about. Of several about the same the last one counts. */
   readonly results?: readonly Result[];
   readonly data?: Data;

@@ -154,10 +154,7 @@ const given = z.strictObject({
   values: z.record(anyWord, valueThen).exactOptional(),
 });
 
-/**
- * What the rules asked for when somebody set Done. They can be others later, so without this nobody can say whether it was
- * right, or whether anything is different since that mattered to them.
- */
+/** What the rules asked for when somebody set Done. They can be others later, and then only this says whether it was right. */
 const required = z.strictObject({
   /** Whether its stage needed a review. */
   review: z.boolean(),
@@ -167,6 +164,8 @@ const required = z.strictObject({
   properties: z.record(anyWord, z.array(z.string()).readonly().nullable()),
   /** The stages that came after its own. Other rules can put one of them before it, and then none of its steps is new. */
   later: z.array(word).readonly(),
+  /** All stages that its extension had, since other work can be finished by this. A type can get one only after that. */
+  known_stages: z.array(word).readonly().exactOptional(),
   /** The earlier steps that mattered, when every validation was only about the files of its own step. Without it all did. */
   steps: z.array(anyStep).readonly().exactOptional(),
 });

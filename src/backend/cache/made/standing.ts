@@ -54,7 +54,7 @@ function standingBy(saved: SavedStaged, { setup, ...here }: Around, reads: Reads
   if (unknown !== undefined || closed.length > 0)
     return { ...known, work: recorded, recorded, now: undefined, problems: [...wrong, ...closed] };
   const work = found ? asOnDisk(recorded, found) : recorded;
-  const { now, problems } = judged(work, { ...here, setup }, { found, shut: saved.shut, ever: known.ever });
+  const { now, problems } = judged(work, { ...here, setup }, { found, shut: saved.shut, ever: known.ever, others });
   return { ...known, work, recorded, now, problems: now ? [...wrong, ...problems] : alsoWrong(wrong, problems) };
 }
 

@@ -1,12 +1,12 @@
 /** Finds what a record uses, and what the steps of that work say to it. */
 import type { Media } from '#backend/cache/media.ts';
 import type { ExtensionHere } from '#backend/cache/setup.ts';
-import { filesIn } from '#backend/files/ever.ts';
 import { goesThroughStages, isDeleted, type Read, type SavedRecord, type SavedStaged } from '#backend/files/read.ts';
-import { withoutLinks } from '#backend/rules/files.ts';
+import { filesSaid, knownSaid } from '#backend/rules/says.ts';
 import type { StagedWork } from '#backend/rules/shapes.ts';
 import { typeWith } from '#backend/rules/staged-type.ts';
-import { filesSaid, type Had, hadUsed, saysFor, standingIn, titleIn, type WorkSays } from '#backend/rules/uses.ts';
+import { saysFor, standingIn, titleIn, type WorkSays } from '#backend/rules/uses.ts';
+import { hadBy } from './had.ts';
 import type { Judged } from './judged.ts';
 import { goneFrom, placeIn } from './on-disk.ts';
 
@@ -56,46 +56,30 @@ export function withUses(
   return { ...work, steps };
 }
 
-type Of = Pick<SavedStaged, 'id' | 'events' | 'folder'>;
-
 interface Stands extends Pick<ExtensionHere, 'extension' | 'types'> {
   readonly work: StagedWork;
   readonly steps: NonNullable<Judged['now']>['steps'];
 }
 
-/** What can be named of a stage: what was listed at any time for it or one before it, and what these use themselves. */
-function hadBy({ id, events, folder = '' }: Of, { steps }: StagedWork, stages: readonly { readonly id: string }[]) {
-  const named = Map.groupBy(
-    events.flatMap((event) => ('step' in event ? { stage: event.step.split('.').at(-1), files: filesIn(event) } : [])),
-    ({ stage }) => stage,
-  );
-  const paths = new Set<string>();
-  const all = stages.map((stage, i): [string, Had[]] => {
-    for (const { files } of named.get(stage.id) ?? []) for (const { path } of withoutLinks(files)) paths.add(path);
-    const upTo = new Set(stages.slice(0, i + 1).map((one) => one.id));
-    const used = hadUsed({ steps: steps.filter((step) => upTo.has(step.stage)) });
-    return [stage.id, [...(paths.size > 0 ? [{ id, folder, paths: [...paths] }] : []), ...used]];
-  });
-  return new Map(all);
-}
-
 /** What each step says to whatever uses it. */
 export function stepsSay(
   { work, steps, ...here }: Stands,
-  saved: Of,
+  saved: Pick<SavedStaged, 'id' | 'events' | 'folder'>,
   { look }: Pick<Media, 'look'>,
 ): WorkSays['steps'] {
   const has = (path: string) => look(placeIn(saved.folder ?? '', path)) !== undefined;
   const type = typeWith(here, work.type);
   const had = hadBy(saved, work, type.stages);
-  const all = Array.from(steps, ([key, { step, workflowProgress, onlyUses }]) => {
-    const files = filesSaid(type, step, onlyUses);
+  const all = Array.from(steps, ([key, found]) => {
+    const { step, workflowProgress } = found;
+    const [files, known] = [filesSaid(type, found), knownSaid(step)];
     const isLacking =
       goneFrom(step, { has }).length > 0 || standingIn(type, step).some(({ says }) => says?.step?.isLacking);
     const says = {
       title: titleIn(here.extension, work, step),
       isDone: workflowProgress === 'done',
       ...(files !== undefined && { files }),
+      ...(known && { known }),
       ...(isLacking && { isLacking: true as const }),
       had: had.get(step.stage) ?? [],
     };

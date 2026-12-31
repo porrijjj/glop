@@ -55,3 +55,14 @@ test('a source stays the one somebody named, whatever else has a file with the s
   await robots.legsFrom('arms.txt');
   expect(await robots.credited()).toEqual(['art/walk/arms.txt', 'Cleo']);
 });
+
+test('a source stays right when what the asset uses stops using the one it is from', async () => {
+  await robots.arms('robot sketch', 'Ann');
+  await robots.legsFrom('arms.txt');
+  await robots.use('walk', { sketch: [] });
+  await robots.use('bare', { sketch: [], shape: [] });
+  await robots.stand();
+  expect((await robots.asking.show({ name: robots.at('walk').name })).problems).toEqual([]);
+  expect(await robots.credited()).toEqual(['art/robot/arms.txt', 'Ann']);
+  await expect(robots.legsFrom('art/robot/arms.txt')).rejects.toThrow('arms.txt');
+});

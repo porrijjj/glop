@@ -2,6 +2,7 @@
 import { type Difference, type GivenFor, otherValues } from './given.ts';
 import { keyOf } from './plan.ts';
 import type { StagedWork, Step } from './shapes.ts';
+import { usedIn } from './uses.ts';
 
 export interface Since extends Difference {
   /** The earlier steps that changed too and don't matter to it. */
@@ -50,6 +51,7 @@ interface Seen {
 export function seenFrom(steps: StagedWork['steps'], { step, on: { below } }: Pick<Now, 'step' | 'on'>) {
   const { given, required } = step.status ?? {};
   const own = step.finished?.at(-1)?.place ?? 0;
+  const used = usedIn({ steps });
   return (key: string): Seen => {
     const other = steps.find((one) => keyOf(one) === key);
     const { stage = '', finished = [] } = other ?? {};
@@ -58,7 +60,8 @@ export function seenFrom(steps: StagedWork['steps'], { step, on: { below } }: Pi
     const wasBefore = key in (given?.earlier ?? {});
     const wasAfter = !wasBefore && (after !== undefined || required?.later.includes(stage) === true);
     const isSince = finished.some(({ place, later }) => place > own && later.includes(step.stage));
-    const counts = !other || isByPlan || (below.includes(key) && (isSince || !wasAfter));
+    const isGone = !other && !used.has(key);
+    const counts = isGone || isByPlan || (below.includes(key) && (isSince || !wasAfter));
     return { counts, isByPlan, after };
   };
 }

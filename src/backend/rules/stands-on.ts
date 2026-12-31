@@ -39,15 +39,17 @@ const rightBefore = (waitsFor: WaitsFor, key: string, has: Is, isJudged: Is): st
 
 /**
  * The steps that only have the files of the same stage of other work, with none of their own and no parts of their own in that
- * stage. Nobody makes or reviews anything there.
+ * stage. Nobody makes or reviews anything there. One that also uses another stage is made from that, so somebody has to.
  */
 function onlyUsing(type: StagedType, work: StagedWork, steps: ReadonlyMap<string, Step>): ReadonlySet<string> {
   const hasInside = ({ part, stage }: Step) =>
     work.steps.some((one) => one.stage === stage && one.part !== part && around(work, one.part).includes(part));
   return new Set(
-    [...steps].flatMap(([key, step]) =>
-      !hasAny(step) && standingIn(type, step).length > 0 && !hasInside(step) ? [key] : [],
-    ),
+    [...steps].flatMap(([key, step]) => {
+      const { uses = [] } = step;
+      const isStoodIn = uses.length > 0 && standingIn(type, step).length === uses.length;
+      return isStoodIn && !hasAny(step) && !hasInside(step) ? [key] : [];
+    }),
   );
 }
 

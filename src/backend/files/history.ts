@@ -101,11 +101,13 @@ function madeOf({ attached, asked, moves }: StepNow): Made {
   };
 }
 
-/** What it was each time somebody set it to Done, with the stages that came after its own then. */
+/** What it was each time somebody set it to Done, with the stages that came after its own and all there were then. */
 const finishedOf = ({ moves }: StepNow): NonNullable<Step['finished']> =>
-  moves.flatMap(({ place, event: { to, given, required } }) =>
-    to === 'done' && given && required ? [{ ...given, place, later: required.later }] : [],
-  );
+  moves.flatMap(({ place, event: { to, given, required } }) => {
+    if (to !== 'done' || !given || !required) return [];
+    const { later, known_stages: known } = required;
+    return [{ ...given, place, later, ...(known && { known }) }];
+  });
 
 /**
  * Every Needs changes that no Done knew of, oldest first, since somebody can have set it on another branch. A Done that doesn't
