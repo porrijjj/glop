@@ -45,7 +45,8 @@ test('files that somebody adds on the page go into their comment once, and none 
     'a-b-',
   ]);
   expect(readFileSync(join(root, String(comment.files?.[1]?.path)), 'utf8')).toBe('1');
-  expect(added.map((id) => existsSync(join(here.home, '.glopper/unsent', id)))).not.toContain(true);
+  // Another window can still write in the same draft, with the same files
+  expect((await asking.comment({ ...sent, text: 'Two' })).comment.files).toHaveLength(names.length);
   await expect(asking.comment({ ...sent, added: [newId()] })).rejects.toThrow('no longer available');
 });
 
@@ -76,19 +77,29 @@ function keepThere(place: string): void {
   });
 }
 
-test('one that is in no draft goes after a day, and one that nobody can delete stops nothing', async () => {
+test('one goes a day after it left its last draft, and one that nobody can delete stops nothing', async () => {
   const { you } = await doing('you')(here, { name: 'Ann' });
   const [kept, left, stuck] = [newId(), newId(), newId()];
   const folder = (id: string) => join(here.home, '.glopper/unsent', id);
-  for (const id of [kept, left, stuck]) {
-    await bring(id, 'Cake.txt');
-    utimesSync(folder(id), 0, 0);
-  }
+  const longAgo = () => {
+    for (const id of [kept, left, stuck].filter((one) => existsSync(folder(one)))) utimesSync(folder(id), 0, 0);
+  };
+  for (const id of [kept, left, stuck]) await bring(id, 'Cake.txt');
+  longAgo();
   keepThere(folder(stuck));
   const files = [{ id: kept, name: 'Cake.txt', bytes: 8, type: null }];
   const draft = { id: newId(), text: '', files };
-  const written = { project: 'bakery', by: you.id, place: 'say/a', draft, from: { window: 'a', turn: 1 }, was: [] };
-  const { now } = await doing('keepDraft')(here, keepDraft.takes.parse(written));
-  expect(now).toMatchObject([{ files }]);
-  expect([kept, left, stuck].map((id) => existsSync(folder(id)))).toEqual([true, false, true]);
+  const written = { project: 'bakery', by: you.id, place: 'say/a', was: [] };
+  /** How many drafts and which files are there once a window has written this for the `turn`th time. */
+  const after = async (turn: number, says: object | null) => {
+    const said = keepDraft.takes.parse({ ...written, draft: says, from: { window: 'a', turn } });
+    const { now } = await doing('keepDraft')(here, said);
+    return [now.length, ...[kept, left, stuck].map((id) => existsSync(folder(id)))];
+  };
+  expect(await after(1, draft)).toEqual([1, true, false, true]);
+  longAgo();
+  expect(await after(2, null)).toEqual([0, true, false, true]);
+  expect(await after(3, null)).toEqual([0, true, false, true]);
+  longAgo();
+  expect(await after(4, null)).toEqual([0, false, false, true]);
 });
