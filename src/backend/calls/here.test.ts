@@ -6,6 +6,7 @@ import type { Change } from '#backend/files/change.ts';
 import { busyDisk } from '#backend/files/sample-disk.ts';
 import { changeAlone } from '#backend/files/sample-change.ts';
 import { rename, taskNamed } from '#backend/files/sample.ts';
+import { pause } from './patience.ts';
 import { bakery } from './sample.ts';
 
 const { root, here, end } = bakery();
@@ -84,6 +85,24 @@ test.skipIf(isInMemory)(
 const full = () => {
   throw new Error('disk is full');
 };
+test('a change waits for what it goes by that is not in the project', async () => {
+  let newest = 'Ann';
+  const beside = async () => {
+    await pause(100);
+    newest = 'Anna';
+  };
+  const known = await here.change(
+    'bakery',
+    () =>
+      (
+        (name) => () =>
+          name
+      )(newest),
+    beside,
+  );
+  expect(known).toBe('Anna');
+});
+
 test('what is saved is never said to have failed, whatever goes wrong after that', async () => {
   const saving = here.change('bakery', (_, all) => {
     add('Salt')(all);

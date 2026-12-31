@@ -36,11 +36,20 @@ const markOf = (content: Buffer, before?: Mark): Mark => ({
 });
 
 /** Whoever has it open keeps what was in it then. */
-export const opened = (content: Buffer, mark: Mark = markOf(content)): OpenFile => ({
-  mark,
-  part: (from, to) => Readable.from([content.subarray(from, to + 1)]),
-  close: () => Promise.resolve(),
-});
+export function opened(content: Buffer, mark: Mark = markOf(content)): OpenFile {
+  let isClosed = false;
+  return {
+    mark,
+    part: (from, to) => {
+      if (isClosed) throw new Error('Somebody closed this file before');
+      return Readable.from([content.subarray(from, to + 1)]);
+    },
+    close: () => {
+      isClosed = true;
+      return Promise.resolve();
+    },
+  };
+}
 
 export class Kept {
   /** Where it would be on this computer. */

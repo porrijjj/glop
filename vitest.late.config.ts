@@ -11,7 +11,7 @@ const ON_DISK = ['early', 'latest', 'looking-apart', 'using-due', 'home-files'];
 const A_SECOND = 'src/backend/calls/a-second-late.test.ts';
 
 /** What stands in for a file of that name. */
-const alias = ['storage-of', 'keeps-for', 'sample-files', 'sample-shut'].map((name) => ({
+const alias = ['storage-of', 'keeps-for', 'sample-files', 'sample-shut', 'thread'].map((name) => ({
   find: new RegExp(`^.*/${name}\\.ts$`, 'u'),
   replacement: resolve(`src/backend/storage/memory/${name}.ts`),
 }));
