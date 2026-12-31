@@ -4,7 +4,7 @@ import { History } from '#backend/files/history.ts';
 import { commentsOf } from '#backend/files/now.ts';
 import { threadsOf } from '#backend/rules/comments.ts';
 import { idsOf } from '#backend/rules/lists.ts';
-import { resultsAbout, type StepWorkflow } from '#backend/rules/step.ts';
+import type { StepWorkflow } from '#backend/rules/step.ts';
 import { resultsFor, validationsFor } from '#backend/rules/validations.ts';
 import { Reviewer } from './reviewer.ts';
 import { isReview } from './reviews.ts';
@@ -27,8 +27,8 @@ export const NOTHING: Hidden = { notes: new Set(), results: new Set(), comments:
 const lastReview = ({ history }: StagedHere, key: string): string => history.statuses(key).findLast(isReview)?.at ?? '';
 
 /** Those of its results that are about the files it has, or had when it was set to In review. */
-function resultsIn({ type, work }: StagedHere, { step, results }: StepWorkflow) {
-  const before = step.status?.given ? resultsAbout(step, step.status.given) : [];
+function resultsIn({ type, work, about }: StagedHere, key: string, { step, results }: StepWorkflow) {
+  const before = step.status?.given ? about(key, step.status.given) : [];
   return resultsFor(validationsFor(type, work, step), [...results, ...before]);
 }
 
@@ -64,7 +64,7 @@ export function hiddenFrom(now: Asking, own: StagedHere, { me = now.me.id, step,
       .filter((one) => one.note !== undefined && !isReview(one) && reviewer.isNew(one, cuts.get(key) ?? '')),
   );
   const results = asked.flatMap(([key, found]) =>
-    [...resultsIn(own, found), ...also].filter((one) => reviewer.isNew(one, cuts.get(key) ?? '')),
+    [...resultsIn(own, key, found), ...also].filter((one) => reviewer.isNew(one, cuts.get(key) ?? '')),
   );
   return { notes: new Set(idsOf(notes)), results: new Set(idsOf(results)), comments: commentsIn(own, reviewer, cuts) };
 }
@@ -75,7 +75,7 @@ export function hiddenSaid({ notes, results, comments }: Hidden) {
   return { hidden: { note: notes.size > 0, results: results.size, comments: [...comments] } };
 }
 
-/** The same record as if nobody had said that. How far each step is stays. */
+/** The same record as if nobody had said that. How far each step is stays, and what a hidden result replaced stays replaced. */
 export function withoutHidden(own: StagedHere, { notes, results }: Hidden): StagedHere {
   if (notes.size + results.size === 0) return own;
   const events = own.saved.events.flatMap((event): typeof event | [] => {
@@ -84,9 +84,10 @@ export function withoutHidden(own: StagedHere, { notes, results }: Hidden): Stag
     const { note: _, ...rest } = event;
     return rest;
   });
+  const about: StagedHere['about'] = (key, given) => own.about(key, given).filter(({ id }) => !results.has(id));
   const steps = Array.from(own.steps, ([key, found]) => {
     const left = found.results.filter(({ id }) => !results.has(id));
     return [key, Object.assign({}, found, { results: left })] as const;
   });
-  return { ...own, saved: { ...own.saved, events }, history: new History(events), steps: new Map(steps) };
+  return { ...own, saved: { ...own.saved, events }, history: new History(events), steps: new Map(steps), about };
 }

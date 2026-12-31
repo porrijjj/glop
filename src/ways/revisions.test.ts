@@ -58,3 +58,17 @@ test('a revision shows all that was found about its own files, and nothing about
   await send('one');
   expect(await as('Ann', 'show', ...BASE)).toMatch(/\n {4}\w{8} \(current files\): Needs changes by Ben/u);
 });
+
+test('a result that a hidden one replaced stays hidden too', async () => {
+  const revision = await make('four', 'fail');
+  await as('Ann', 'result', ...BASE, 'taste', 'pass', 'Better now', '--file', 'base.txt', ...revision);
+  await send('four');
+  const hidden = await as('Ben', 'show', ...BASE, ...revision);
+  expect(hidden).toMatch(/: the maker's note, 1 result\./u);
+  expect(hidden).not.toMatch(/Taste of four|Better now/u);
+  expect(await as('Ben', 'show', ...BASE, ...revision, '--all')).toMatch(/Note on four[^]*Better now$/u);
+
+  // Now that is about files that it no longer has
+  writeFileSync(join(root, 'art/lantern-0/base.txt'), 'five');
+  expect(await as('Ben', 'show', ...BASE)).not.toMatch(/Taste of four|Better now/u);
+});

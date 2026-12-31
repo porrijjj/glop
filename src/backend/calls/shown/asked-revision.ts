@@ -2,7 +2,7 @@
 import { Refused } from '#backend/cache/refused.ts';
 import { idsOf, toUse } from '#backend/rules/lists.ts';
 import { revisionOf } from '#backend/rules/revision.ts';
-import { hasAny, resultsAbout } from '#backend/rules/step.ts';
+import { hasAny } from '#backend/rules/step.ts';
 import type { earlierFilesOf } from './earlier-files.ts';
 import type { Hidden } from './first-look.ts';
 import { isReview, type Reviews } from './reviews.ts';
@@ -26,18 +26,17 @@ export function revisionAsked({ steps, history }: StagedHere, key: string, calle
 }
 
 /** Its reviews, the newest first, and the results that none of them knew of. Nothing here is about other files. */
-export function foundAbout({ steps, history }: StagedHere, key: string, revision: string) {
-  const step = history.step(key);
-  const { results = [] } = step;
+export function foundAbout({ steps, history, about }: StagedHere, key: string, revision: string) {
+  const { results = [] } = history.step(key);
   const statuses = history.statuses(key);
-  const all = [steps.get(key)?.given, ...statuses.map(({ given }) => given), ...results.map(({ about }) => about)];
+  const all = [steps.get(key)?.given, ...statuses.map(({ given }) => given), ...results.map((one) => one.about)];
   const own = all.flatMap((given) => (given && revisionOf(given) === revision ? given : []));
   const reviews = statuses
     .filter(isReview)
     .filter(({ given }) => given !== undefined && revisionOf(given) === revision);
   const seen = new Set(reviews.flatMap((one) => one.results ?? []));
-  const about = new Map(own.flatMap((given) => resultsAbout(step, given)).map((one) => [one.id, one]));
-  return { reviews: reviews.toReversed(), results: [...about.values()].filter(({ id }) => !seen.has(id)) };
+  const last = new Map(own.flatMap((given) => about(key, given)).map((one) => [one.id, one]));
+  return { reviews: reviews.toReversed(), results: [...last.values()].filter(({ id }) => !seen.has(id)) };
 }
 
 /** The same for whoever asks. */
