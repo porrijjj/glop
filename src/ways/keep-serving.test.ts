@@ -153,6 +153,11 @@ test.each(['leave', 'end'] as const)('what the page changed last is saved before
   remove(`${home}/.git`);
   await expect.poll(comments).toBe(before + 1);
   await ending;
-  vi.advanceTimersByTime(MOMENT);
-  await glopper?.over;
+  let isOver = false;
+  void glopper?.over.then(() => (isOver = true));
+  // The comment can be in its file before the call has ended, and then Glopper looks once more
+  await vi.waitUntil(() => {
+    vi.advanceTimersByTime(MOMENT);
+    return isOver;
+  });
 });
