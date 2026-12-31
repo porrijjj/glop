@@ -13,7 +13,7 @@ export interface Spot {
 export type Virtual = Virtualizer<HTMLElement, Element>;
 
 interface Going {
-  spot: Spot | null;
+  spot: Spot | 'top' | null;
   rows: Rows;
   virtual: Virtual;
   /** Whether all that a row holds has arrived. */
@@ -48,7 +48,7 @@ export function onAct(does: () => void): () => void {
  */
 export function useGoTo({ spot, rows, virtual, isHere, box }: Going) {
   const room = use(RoomContext);
-  const next = useRef<Spot>(null);
+  const next = useRef<Spot | 'top'>(null);
   useLayoutEffect(() => {
     next.current = spot ?? next.current;
   }, [spot]);
@@ -73,8 +73,15 @@ export function useGoTo({ spot, rows, virtual, isHere, box }: Going) {
   useLayoutEffect(() => {
     const { current: to } = next;
     const { current: list } = box;
-    const index = to && rows.indexOf(to.under, to.at);
-    if (index === null || !room || !list) return;
+    if (to === null || !room || !list) return;
+    if (to === 'top') {
+      next.current = null;
+      room.scrollTo({ top: 0 });
+      tell(virtual, room);
+      return;
+    }
+    const index = rows.indexOf(to.under, to.at);
+    if (index === null) return;
     const row = list.querySelector(`[data-index="${index}"]`);
     if (!row) {
       const start = (at: number) => virtual.measurementsCache[at]?.start ?? 0;

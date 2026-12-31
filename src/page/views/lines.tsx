@@ -52,7 +52,7 @@ interface Props {
   /** About how high a heading and a row are, until they have been drawn. */
   heights: { heading: number; row: number };
   /** What has to be seen. Another one scrolls there, unless it is on the screen already. */
-  spot?: Spot | null;
+  spot?: Spot | 'top' | null;
 }
 
 export function Lines({ list, under, across = 1, heading, row: draw, heights, spot = null }: Props) {
