@@ -42,6 +42,9 @@ async function kept(file: string, name: string): Promise<void> {
   }
 }
 
+/** Windows refuses to delete a file while someone has it open. Each try waits a tenth of a second longer, so that is about one in all. */
+const maxRetries = 4;
+
 export const SAVING = `${MADE}/saving`;
 const NOTE = 'note.json';
 
@@ -175,11 +178,11 @@ export class Saving {
     });
   }
 
-  #takeBack({ place, old, sha256 }: Row): void {
+  #takeBack({ place, draft, old, sha256 }: Row): void {
     const file = this.#at(place);
     const isOurs = () => existsSync(file) && fingerprint(file) === sha256;
-    if (old !== undefined) moveTo(this.#in(old), file, isOurs);
-    else if (isOurs()) rmSync(file);
+    if (old === undefined) moveTo(file, this.#in(draft), isOurs);
+    else moveTo(this.#in(old), file, isOurs);
   }
 
   /** Deletes the folders made for a file, as far as nothing is in them. */
@@ -194,7 +197,7 @@ export class Saving {
 
   /** Forgets the note first, since without it the rest means nothing. */
   end(): void {
-    rmSync(this.#in(NOTE), { force: true });
-    rmSync(this.#folder, { recursive: true, force: true });
+    rmSync(this.#in(NOTE), { force: true, maxRetries });
+    rmSync(this.#folder, { recursive: true, force: true, maxRetries });
   }
 }
