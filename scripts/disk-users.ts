@@ -46,7 +46,7 @@ const filesOf = (list: string[]): string[] =>
 
 /** All of those in a folder, the storage itself, and what only tests use there. */
 export const diskUsers = (folder: string): string[] => [
-  ...(folder === 'src/backend/storage' ? [`${folder}/disk/**`] : []),
+  ...(folder === 'src/backend/storage' ? [`${folder}/{disk,memory}/**`] : []),
   ...filesOf(ALWAYS_HERE).filter((file) => file.startsWith(`${folder}/`)),
   `${folder}/**/{sample*,merge.{asked,rows}}.ts`,
 ];

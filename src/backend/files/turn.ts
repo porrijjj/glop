@@ -29,7 +29,7 @@ export interface Turn {
  * each other.
  */
 export interface Line {
-  /** Refuses at once when it isn't the next one, or somebody still has the project. */
+  /** Refuses at once with a `NotSaved` that `isBusy` when it isn't the next one, or somebody still has the project. */
   readonly take: () => Promise<Turn>;
   readonly leave: () => Promise<void>;
 }

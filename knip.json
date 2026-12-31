@@ -1,6 +1,7 @@
 {
   "entry": [
     "src/app/{main,preload}.ts",
+    "src/backend/storage/memory/*.ts",
     "src/calls/**/*.ts",
     "src/page/main.tsx",
     "src/page/for-extensions.ts",

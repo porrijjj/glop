@@ -14,7 +14,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { Disk } from '#backend/storage/disk/disk.ts';
-import { rowsIn, Walk } from '#backend/storage/disk/walk.ts';
+import { markOf, rowsIn, Walk } from '#backend/storage/disk/walk.ts';
 import { type Files, Gathering, type Whole } from './look.ts';
 import { asked } from './shut.ts';
 
@@ -65,7 +65,7 @@ export function lookAtOnce(root: string, from: readonly string[] = ['']): Whole 
   for (const place of walk.others())
     walk.mark(
       place,
-      asked(() => statSync(join(root, place))),
+      asked(() => markOf(statSync(join(root, place)))),
     );
   all.add(walk.found());
   return all.whole;

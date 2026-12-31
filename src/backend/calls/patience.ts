@@ -11,8 +11,7 @@ import { storageOf } from '#backend/storage/storage-of.ts';
 export { isDamaged } from '#backend/files/sqlite.ts';
 
 /** Whether another program is at the same project right now. Then nothing of this has been saved. */
-export const isBusy = (error: unknown): boolean =>
-  isBusyNow(error) || (error instanceof NotSaved && isBusyNow(error.cause));
+export const isBusy = (error: unknown): boolean => isBusyNow(error) || (error instanceof NotSaved && error.isBusy);
 
 /** A first look at a large project can take longer. */
 const PATIENCE = 10_000;

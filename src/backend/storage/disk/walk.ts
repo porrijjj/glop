@@ -7,6 +7,9 @@ import { isOurs, type Mark, NEVER_CHANGES, type Portion, SKIP } from '#backend/f
 import * as places from '#backend/files/places.ts';
 import { type Answer, asked, whyShut } from '#backend/files/shut.ts';
 
+/** What is in a folder. */
+export type Row = Pick<Dirent, 'name' | 'isFile' | 'isDirectory' | 'isSymbolicLink'>;
+
 /** So many folders are read before somebody hears what is in them. */
 const SOME = 2000;
 
@@ -15,7 +18,7 @@ export const markOf = ({ size, mtimeMs: changed }: Stats): Mark => ({ size, chan
 export const rowsIn = (folder: string) => asked((): readonly Dirent[] => readdirSync(folder, { withFileTypes: true }));
 
 /** Whether a folder is another project or another checkout, whose files are not ours. */
-export const isOthers = (root: string, folder: string, rows: readonly Dirent[]): boolean =>
+export const isOthers = (root: string, folder: string, rows: readonly Row[]): boolean =>
   rows.some((row) => row.name === '.git' || (row.name === places.HOME && isProject(join(root, folder))));
 
 /** A folder and each that it is in, the outermost first. */
@@ -30,7 +33,7 @@ export const isSkipped = (folder: string): boolean =>
     .some((name) => SKIP.has(name));
 
 /** Why a row is no file that all records share, although it has the name of one. */
-function whyNoSetting(setting: string, place: string, row: Dirent): string | undefined {
+function whyNoSetting(setting: string, place: string, row: Row): string | undefined {
   if (row.isSymbolicLink()) return 'LINK';
   if (!row.isFile()) return 'EISDIR';
   return setting === place ? undefined : 'CAPITALS';
@@ -40,7 +43,7 @@ function whyNoSetting(setting: string, place: string, row: Dirent): string | und
  * Which of the files that all records share nobody can read, and why, given what is in the folder of Glopper. Where names count
  * as they are written, one can be there twice, and then the right one counts.
  */
-export function shutSettings(rows: readonly Dirent[]): [string, string][] {
+export function shutSettings(rows: readonly Row[]): [string, string][] {
   const names = new Set(rows.map(({ name }) => `${places.HOME}/${name}`));
   return rows.flatMap((row) => {
     const place = `${places.HOME}/${row.name}`;
@@ -72,7 +75,7 @@ export class Walk {
   }
 
   /** Takes what is in a folder. Gives the folders in it to go on with. */
-  take(folder: string, answer: Answer<readonly Dirent[]>): string[] {
+  take(folder: string, answer: Answer<readonly Row[]>): string[] {
     const rows = this.#open(folder, answer) ?? [];
     const inside = folder === '' ? '' : `${folder}/`;
     const isAtHome = inside.startsWith(`${places.HOME}/`);
@@ -104,9 +107,9 @@ export class Walk {
   }
 
   /** Takes what the system says about one of the others. One that was just deleted has nothing. */
-  mark(place: string, answer: Answer<Stats>): void {
-    const file = this.#open(place, answer);
-    if (file) this.#files.push([place, markOf(file)]);
+  mark(place: string, answer: Answer<Mark>): void {
+    const mark = this.#open(place, answer);
+    if (mark) this.#files.push([place, mark]);
   }
 
   /** What it has found since somebody asked for it the last time. */
@@ -127,7 +130,7 @@ export async function* walking(root: string, from: readonly string[]): AsyncIter
       folders.push(...walk.take(folder, rows));
     });
     await fewAtATime(walk.others(), async (place) => {
-      walk.mark(place, await promises.stat(join(root, place)).catch(whyShut));
+      walk.mark(place, await promises.stat(join(root, place)).then(markOf).catch(whyShut));
     });
     yield walk.found();
   }

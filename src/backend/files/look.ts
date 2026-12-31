@@ -12,6 +12,7 @@ import { canBeIts, tellShut } from './tell-shut.ts';
 /** As long as both are the same, nobody changed the file: Glopper and Git put a new one in its place. */
 export interface Mark {
   readonly size: number;
+  /** When somebody last changed it, in milliseconds as `Date` counts them. */
   readonly changed: number;
 }
 

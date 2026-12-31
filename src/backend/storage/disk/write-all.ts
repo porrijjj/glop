@@ -4,14 +4,18 @@ import { join, resolve } from 'node:path';
 import { staysInside } from '#backend/files/inside.ts';
 import { moveTo } from '#backend/files/move.ts';
 import { placeOf, whyNot } from '#backend/files/why-not.ts';
-import { alreadyThere, type Copy, isOther, NotSaved, type Write } from '#backend/files/write.ts';
+import {
+  alreadyThere,
+  changedMeanwhile,
+  type Copy,
+  isOther,
+  noFolder,
+  NotSaved,
+  type Write,
+} from '#backend/files/write.ts';
 import { forgetOld, readyAt } from './copies.ts';
 import { holdReads } from './reads.ts';
 import { copied, type Fills, foldersOf, type Row, Saving, SAVING } from './saving.ts';
-
-/** Why, when somebody else changed what is in there. */
-const meanwhile = (place: string) =>
-  new NotSaved(`Nothing was saved because ${place} changed at the same time. Try again`);
 
 /** Whether a change has begun and not ended, because it goes on right now or a program was stopped. */
 export const isUnfinished = (root: string): boolean => new Saving(root).isNoted();
@@ -48,20 +52,19 @@ function refuseTaken(root: string, writes: readonly Write[]): void {
 
 function refuseChanged(root: string, writes: readonly Write[]): void {
   const changed = writes.find((one) => !isAsBefore(root, one));
-  if (changed) throw meanwhile(changed.place);
+  if (changed) throw changedMeanwhile(changed.place);
 }
 
 /** Somebody who had one of them open can still have written what was there before, when Windows let us move it. */
 function refuseLate(saving: Saving, rows: readonly Row[], writes: ReadonlyMap<string, Write>): void {
   const late = rows.find((row) => saving.replaced(row)?.equals(writes.get(row.place)?.before ?? Buffer.of()) === false);
-  if (late) throw meanwhile(late.place);
+  if (late) throw changedMeanwhile(late.place);
 }
 
 /** Refuses to make a folder where a file is, and names that file. */
 function refuseBlocked(root: string, place: string): void {
   const folder = foldersOf(place).find((one) => existsSync(join(root, one)));
-  if (folder !== undefined && !statSync(join(root, folder)).isDirectory())
-    throw new NotSaved(`Nothing was saved because ${folder} is a file, not a folder`);
+  if (folder !== undefined && !statSync(join(root, folder)).isDirectory()) throw noFolder(folder);
 }
 
 /** What is written. */
@@ -122,7 +125,7 @@ export async function writeAll(root: string, copies: readonly Copy[], writes: re
       now = from;
       const row = await saving.prepare(n, one);
       rows.push(row);
-      if (sha256 !== undefined && row.sha256 !== sha256) throw meanwhile(from);
+      if (sha256 !== undefined && row.sha256 !== sha256) throw changedMeanwhile(from);
     }
     if (rows.length > 1) await saving.note(rows); // one file alone is there as a whole or not at all
     letGo = await holdReads(writes.map(({ place }) => join(root, place)));
@@ -130,7 +133,7 @@ export async function writeAll(root: string, copies: readonly Copy[], writes: re
     for (const row of rows) {
       now = row.place;
       const write = byPlace.get(row.place) ?? { place: row.place, content: '', before: undefined };
-      if (!saving.put(row, () => isAsBefore(root, write))) throw meanwhile(row.place);
+      if (!saving.put(row, () => isAsBefore(root, write))) throw changedMeanwhile(row.place);
     }
     refuseLate(saving, rows, byPlace);
   } catch (error) {
