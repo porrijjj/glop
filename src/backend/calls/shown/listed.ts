@@ -55,7 +55,7 @@ export class StepFile {
     return StepFile.all(now, record, step, mentioned).find(({ file }) => file.path === path);
   }
 
-  /** The same file in all that it has files in common with, as far as they have it. */
+  /** One to compare it with from all that its record has files in common with, as far as they have it. What is in them can differ. */
   alike = (now: Now, mentioned: Mentioned): { record: string; file: File }[] =>
     familyOf(now.db, this.record.id).flatMap((id) => {
       const found = now.items.named(id);

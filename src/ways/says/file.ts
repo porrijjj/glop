@@ -59,6 +59,6 @@ export function fileText({ file, of, comments, alike, names }: Shown, { project 
     ...(note === undefined ? [] : [note]),
     ...(comments.length > 0 ? ['Comments'] : []),
     ...comments.flatMap((one) => commentLines(one, words)).flatMap((line) => inside(line)),
-    ...alike.map((other) => `Same file in ${other.record} ${words.record(other.record)}: ${other.file.path}`),
+    ...alike.map((other) => `Compare with ${other.record} ${words.record(other.record)}: ${other.file.path}`),
   ];
 }
