@@ -48,10 +48,10 @@ export default function Types() {
       </Example>
       <Example
         name="Edge cases"
-        about="A forked asset with a badge after its name, a task with a long title and description, and an asset without a thumbnail."
+        about="A task with a long title and description, and an asset without a thumbnail."
         wide
       >
-        <Cards of={['narrow', 'bracket', 'rope']} />
+        <Cards of={['bracket', 'rope']} />
       </Example>
     </Topic>
   );

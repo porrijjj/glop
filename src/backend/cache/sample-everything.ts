@@ -6,7 +6,7 @@ import { takeIn } from './sample-take.ts';
 export const everything = (own: Database) => ({
   items: own.all('select id, kind, type, record, name, called, sort, said, row, own, worked from items order by id'),
   facts: own.all('select id, property, place, value from facts join items using (n) order by id, property, place'),
-  forks: own.all('select id, named, step, says, due from forks order by id'),
+  uses: own.all('select id, named, step, says, due from uses order by id, named, step'),
   notices: own.all("select value from notes where name = 'notices'"),
 });
 

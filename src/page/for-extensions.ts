@@ -10,7 +10,7 @@
  *   only `GivenAlone` when it shows no records. What is in its `list`, `group` and `shown` is only for the pieces below. Of a
  *   record, its `id`, its `name` and its `about` count
  * - what the `page` of a section or of a tab of a record gives as its default, which is a component, and what that gets, which
- *   is `GivenSection` without `known` and `toOrigin`. Of its `record`, the `id`, the `name` and the `properties` count
+ *   is `GivenSection` without `known`. Of its `record`, the `id`, the `name` and the `properties` count
  * - what the `page` of a kind of property gives as its default, which is a component, and what that gets, which is `GivenValue`
  * - the pieces below, with what they take
  * - the version of React in `package.json`

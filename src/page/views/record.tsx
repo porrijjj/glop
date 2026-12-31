@@ -23,15 +23,14 @@ export const RecordCard = ({ shown, row }: { shown: Shown; row: Row | undefined 
   row ? <Known shown={shown} row={row} /> : <CardComing />;
 
 function Known({ shown, row }: { shown: Shown; row: Row }) {
-  const { byId, names, hrefOf } = shown;
-  const { fork, problem } = marksOf(byId, names, row);
+  const { byId, hrefOf } = shown;
+  const { problem } = marksOf(row);
   const cover = useSeen(row.cover);
   return (
     <Card
       name={row.name}
       href={hrefOf(row.id)}
       sign={signOf(byId, row)}
-      {...(fork !== undefined && { fork })}
       {...(row.about !== undefined && { about: row.about })}
       {...(row.problems && problem !== undefined && { problem: { first: row.problems.first, says: problem } })}
       middle={

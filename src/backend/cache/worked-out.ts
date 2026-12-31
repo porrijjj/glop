@@ -71,7 +71,7 @@ export function workedOut(
         ...held.facts,
         ...own,
         works: told?.type === 'user' ? worksOf(id).newest : [],
-        ...(told?.origin !== undefined && { origin: told.origin }),
+        ...(told?.uses && { uses: told.uses }),
       };
       return [id, { facts, refused: [...(refused.get(id) ?? []), ...held.refused] }];
     }),

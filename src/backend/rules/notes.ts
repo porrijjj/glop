@@ -3,6 +3,7 @@ import { type Obstacle, obstaclesTo, type Setting } from './conditions.ts';
 import type { StatusOfStep } from './progress.ts';
 import type { StagedType, StagedWork } from './shapes.ts';
 import { hasFiles, hasReview, type StepWorkflow } from './step.ts';
+import { nameUsed } from './uses.ts';
 import { resultsFor, unsettledIn, type Unsettled, validationsFor, whyNoneDone, whyWrong } from './validations.ts';
 
 /** A step with what the rules go by. */
@@ -32,6 +33,7 @@ export function whyNot(to: StatusOfStep, asked: Asked, setter: Setter): Obstacle
     ...setter,
     progress: found.workflowProgress,
     hasReview: hasReview(type, found.step.stage),
+    onlyUses: found.onlyUses,
     hasFiles: hasFiles(found.step),
     isLacking: gone.length > 0,
     isLocked: found.isLocked && gone.length === 0,
@@ -47,6 +49,9 @@ export function whyNot(to: StatusOfStep, asked: Asked, setter: Setter): Obstacle
 
 /** What has to be there, in a sentence each. The others are about whoever sets it, or about other steps. */
 const WORDS: Partial<Record<Obstacle, (asked: Asked) => string[]>> = {
+  'only uses files': ({ found }) => [
+    `This stage only uses ${(found.step.uses ?? []).map(nameUsed).join(' and ')}. Attach files of its own first`,
+  ],
   'has no files': () => ['Needs files'],
   'lacks files': ({ gone }) => gone.map((path) => `Missing file ${path}`),
   'needs a choice': ({ found }) => found.unchosen.map(({ property }) => `Needs a choice for ${property.name}`),
@@ -73,7 +78,7 @@ const SOMEBODY: Setter = { hasNote: true, isOwnWork: false, mayReview: true };
 export function needsOf(asked: Asked, isHiding = false): string[] {
   const { type, found } = asked;
   const { workflowProgress, step } = found;
-  if (workflowProgress === 'done') return [];
+  if (workflowProgress === 'done' || found.onlyUses) return [];
   // Whoever has to review it can only do that with the files it was set to In review with
   const isReviewed = found.isLocked && (workflowProgress === 'in review' || workflowProgress === 'changed');
   const next = isReviewed || !hasReview(type, step.stage) ? 'done' : 'in review';

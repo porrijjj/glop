@@ -50,7 +50,6 @@ export function rowOf(now: Now, item: number, mentioned: Mentioned): Row {
     return value === undefined ? [] : [[property.id, value]];
   });
   const [status] = facts.get(standing) ?? [];
-  const [origin] = facts.get('origin') ?? [];
   const works = (facts.get('works') ?? []).map(String);
   const problems = [...refused, ...(own.problems ?? []).map(now.say)];
   const cover = own.cover && coverOf(now, own.cover);
@@ -65,7 +64,6 @@ export function rowOf(now: Now, item: number, mentioned: Mentioned): Row {
     ...(cover && { cover }),
     properties: Object.fromEntries(properties),
     ...(own.stages && { stages: [...own.stages] }),
-    ...(own.fork && { fork: { ...own.fork, ...(origin !== undefined && { origin: mentioned.add(String(origin)) }) } }),
     ...(works.length > 0 && {
       works: {
         records: works.map(mentioned.add),

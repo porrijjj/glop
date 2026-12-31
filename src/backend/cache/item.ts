@@ -1,7 +1,7 @@
 /** What a list can show, as the cache saves it. */
 import { BROUGHT } from '#backend/rules/definitions.ts';
-import type { ForkedFrom } from '#backend/rules/fork.ts';
 import type { Row } from '#backend/rules/calculated.ts';
+import type { Used } from '#backend/rules/uses.ts';
 import { isWhole } from '#backend/rules/whole-ids.ts';
 import { hasStages, workTypes } from '#backend/rules/work.ts';
 import type { Fact } from './database.ts';
@@ -64,8 +64,8 @@ export interface Own {
   readonly refers?: readonly Refers[];
   /** Whether it is wrong to name it, because somebody deleted it. */
   readonly isDeleted?: true;
-  /** The record it is a fork of. */
-  readonly origin?: string;
+  /** The records whose files it uses. */
+  readonly uses?: readonly string[];
 }
 
 export type Facts = Readonly<Record<string, Fact | readonly Fact[]>>;
@@ -87,8 +87,8 @@ export interface Item {
   /** What else is shown of it. */
   readonly row: object;
   readonly own?: Own;
-  /** What it is forked from, with what that said. */
-  readonly on?: ForkedFrom;
+  /** The steps of others that it uses, with what those said. */
+  readonly uses?: readonly Used[];
 }
 
 /** Without those that say nothing. */

@@ -4,11 +4,11 @@ import type { CurrentStaged } from '#backend/files/current.ts';
 import { History } from '#backend/files/history.ts';
 import { stagedNow } from '#backend/files/now.ts';
 import type { SavedStaged } from '#backend/files/read.ts';
-import { typeFrom, withDoneBelow } from '#backend/rules/fork.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
 import type { WorkflowProgress } from '#backend/rules/progress.ts';
 import { stagedStatus } from '#backend/rules/staged.ts';
 import { workflowThen } from '#backend/rules/steps.ts';
+import { givenOfOthers, usedIn, withDoneUsed } from '#backend/rules/uses.ts';
 
 type Event<What = unknown> = Extract<SavedStaged['events'][number], { readonly what: What }>;
 
@@ -39,18 +39,19 @@ export interface Moment {
 
 export function* replay(
   saved: SavedStaged,
+  { work: today }: Pick<Now, 'work'>,
   { types }: ExtensionHere,
   { users }: Pick<Setup, 'users'>,
 ): Generator<Moment> {
-  const own = types.get(saved.stagedType);
-  const type = own && typeFrom(own, saved.text);
+  const type = types.get(saved.stagedType);
+  const used = usedIn(today);
   const history = new History();
   let before = NOTHING;
-  /** What somebody last set a status for. Of the origin of a fork, nothing here says more. */
-  let given: Event<'moved'>['given'];
+  /** With which files each step of others was last used. Nothing here says more about those. */
+  const earlier: ReturnType<typeof givenOfOthers> = {};
   for (const event of saved.events) {
     history.add(event);
-    if (event.what === 'moved') given = event.given ?? given;
+    if (event.what === 'moved') Object.assign(earlier, givenOfOthers(event.given ?? {}));
     const after = MOVES.has(event.what) ? standing() : before;
     yield { event, before, after, history };
     before = after;
@@ -60,7 +61,7 @@ export function* replay(
   function standing(): Then {
     if (!type) return NOTHING;
     try {
-      const work = withDoneBelow(stagedNow(saved, history), given);
+      const work = withDoneUsed(stagedNow(saved, history), used, { earlier });
       const steps = workflowThen(type, work, users);
       const all = Array.from(steps);
       return {

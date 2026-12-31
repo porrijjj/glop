@@ -20,7 +20,6 @@ interface Shows {
     readonly planned: number;
     readonly finished: number;
   }[];
-  readonly fork?: { readonly name: string; readonly stage: string };
   readonly face?: {
     readonly letters: string;
     readonly color: string;

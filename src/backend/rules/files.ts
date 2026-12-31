@@ -6,7 +6,7 @@ export const asFile = (file: string | ListedFile): ListedFile => (typeof file ==
 /** Whether what something is called is the address of a link. No path has a colon. */
 export const isAddress = (called: string): boolean => called.includes('://');
 
-/** How a fork names a file of the work below it: with the ID of that work in front, such as `ID:arms.txt`. */
+/** How a record names a file of other work that it uses: with the ID of that work in front, such as `ID:arms.txt`. */
 export const nameOfOther = (id: string, path: string): string => `${id}:${path}`;
 
 /** Whose file such a name means, and its path in the folder of that work. None for one of the record itself. */

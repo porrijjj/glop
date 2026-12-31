@@ -6,6 +6,8 @@ import { WITHOUT_REVIEW } from './progress.ts';
 export type Obstacle =
   /** Its stage has no such status. */
   | 'has no review'
+  /** Its files are of other work, which answers for them. */
+  | 'only uses files'
   | 'is waiting'
   | 'has no files'
   | 'lacks files'
@@ -27,6 +29,8 @@ export interface Setting {
   /** How far it is before. */
   readonly progress: WorkflowProgress;
   readonly hasReview: boolean;
+  /** Whether it only has files of other work. */
+  readonly onlyUses: boolean;
   readonly hasFiles: boolean;
   /** Whether one of them is gone. */
   readonly isLacking: boolean;
@@ -91,6 +95,7 @@ const doneByHand = (at: Setting): Rows => [
 ];
 
 export function obstaclesTo(to: StatusOfStep, at: Setting): Obstacle[] {
+  if (at.onlyUses) return ['only uses files'];
   if (at.hasReview) return those(NEEDS[to](at));
   if (!WITHOUT_REVIEW.includes(to)) return ['has no review'];
   return those(to === 'done' ? doneByHand(at) : NEEDS[to](at));

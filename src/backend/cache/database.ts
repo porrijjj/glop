@@ -13,7 +13,7 @@ export { isOfNoUse } from './ours.ts';
 export const cacheOf = (root: string): string => join(folderFor(root), 'cache.db');
 
 /** Another number makes every cache again. Raise it whenever something in a cache would come out differently. What is known about files has one of its own, see `carried.ts`. */
-const FORM = 92;
+const FORM = 93;
 
 /**
  * An item is whatever a list can show: a record or an event. Everything lists filter, group or sort by is a fact, one row
@@ -36,8 +36,8 @@ const FORM = 92;
  * found out about it, by its fingerprint, and so once for the same file in two places. `websites` has what a website says about
  * the page behind a link. `sources` says which folder each record has, what it
  * was made from, and with `made` whether its items came out the same. Users aren't there, since only the shared files say something about them.
- * `forks` says on which step of which work each fork is, what that said when the fork was taken in, and whether that is
- * something else by now.
+ * `uses` says which steps of which work each record uses, what those said when it was taken in, and whether that is something
+ * else by now.
  * `listed` says which files and links each record or its history lists, by their place or their address.
  *
  * An index has all that its query asks for, also the order. SQLite doesn't know how many rows each one saves, so with a choice
@@ -122,15 +122,16 @@ const TABLES = `
     folded text not null,
     primary key (record, place)
   ) strict, without rowid;
-  create table forks (
-    id text primary key,
+  create table uses (
+    id text not null,
     named text not null,
     step text not null,
     says text not null,
-    due integer not null
+    due integer not null,
+    primary key (id, named, step)
   ) strict, without rowid;
-  create index forks_on on forks (named);
-  create index forks_due on forks (id) where due = 1;
+  create index uses_by_named on uses (named);
+  create index uses_due on uses (id) where due = 1;
   create index listed_by_folded on listed (folded, record);
   create index listed_by_place on listed (place, record);
   create table changes (version integer not null, n integer not null, primary key (version, n)) strict, without rowid;

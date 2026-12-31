@@ -34,14 +34,11 @@ export function stepsAt(workflow: Workflow, stage: Stage) {
 }
 
 /** What other steps are called beside `from`. What both share goes without saying. */
-function namesFrom(
-  shown: Shown,
-  { steps, stages, parts, forkedFrom }: Workflow,
-  from: Step,
-  ids: readonly string[],
-): string[] {
+function namesFrom(shown: Shown, { steps, stages, parts }: Workflow, from: Step, ids: readonly string[]): string[] {
+  const used = steps.flatMap(({ uses = [] }) => uses);
   return ids.map((wanted) => {
-    if (wanted === forkedFrom?.step) return forkedFrom.name;
+    const theirs = used.find((one) => one.step === wanted);
+    if (theirs) return theirs.name;
     const step = steps.find(({ id }) => id === wanted);
     const at = stages.find(({ id }) => id === step?.stage);
     if (!step || !at) return wanted.includes('.') ? 'a removed part' : 'a removed stage';

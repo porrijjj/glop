@@ -53,7 +53,6 @@ export const lineIcon = z.enum([
   'clock',
   'sound',
   'grid',
-  'fork',
   'repeat',
   'search',
   'down',

@@ -8,7 +8,7 @@ import { useShown } from '#page/views/record.tsx';
 
 export type Known = NonNullable<ReturnType<typeof useFile>['data']>;
 
-/** The same file in the other forks, each under the name of its record. */
+/** The same file in all that have files in common with it, each under the name of its record. */
 const alikeOf = ({ of, alike }: Known, shown: Shown): Alike | undefined =>
   of && alike.length > 0
     ? {

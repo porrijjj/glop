@@ -105,6 +105,21 @@ const step = z.object({
   note: z.string().exactOptional(),
   files: z.array(file),
   supporting: z.array(file),
+  /** The steps of other work whose files it uses. */
+  uses: z
+    .array(
+      z.object({
+        /** Its ID here. */
+        step: earlierStepId,
+        /** The ID of that work, and of the step in it. */
+        record: z.string(),
+        at: stepId,
+        /** What people call the step with its work, such as "Refinement of Robot". */
+        name: z.string(),
+      }),
+    )
+    .min(1)
+    .exactOptional(),
   /** Left out when it has a file. */
   empty: empty.exactOptional(),
   /** The fingerprint of its files as they are, also while it waits. A result and a review name it. None without files. */
@@ -145,17 +160,6 @@ export const earlierFiles = z.object({
 export const workflow = z.object({
   /** Only while it is canceled. */
   canceled: z.object({ who, at: moment, why: z.string() }).exactOptional(),
-  /** The step of its origin that a fork goes on from. */
-  forkedFrom: z
-    .object({
-      step: earlierStepId,
-      /** The ID of that work and of its step. */
-      record: z.string(),
-      at: stepId,
-      /** What people call the step with its work, such as "Refinement of Robot". */
-      name: z.string(),
-    })
-    .exactOptional(),
   /** The furthest stage with something to see. */
   opens: choiceId.exactOptional(),
   stages: z.array(

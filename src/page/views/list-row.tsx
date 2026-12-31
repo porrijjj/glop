@@ -28,7 +28,7 @@ interface RecordProps extends Props {
 
 /** A click on it opens the record beside the list. */
 export function RecordRow({ shown, found: { picture, uses }, open, row, ...line }: RecordProps) {
-  const { byId, names, hrefOf } = shown;
+  const { byId, hrefOf } = shown;
   const own = usePicture(shown, row);
   const by = byId.properties.get(uses.sort);
   const value = by && BRIEF.has(by.kind) ? valueOf(shown, row, by) : null;
@@ -39,7 +39,7 @@ export function RecordRow({ shown, found: { picture, uses }, open, row, ...line 
       href={hrefOf(row.id)}
       open={row.id === open}
       picture={{ widest: picture, ...own }}
-      marks={marksOf(byId, names, row)}
+      marks={marksOf(row)}
       {...statusOf(shown, row)}
       {...(value && { value: <Value value={value} /> })}
     />

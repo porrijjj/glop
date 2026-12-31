@@ -25,12 +25,14 @@ export function refuseOther({ title }: StepHere, { revision }: StepWorkflow, loo
 /** Why nobody can say anything about the earlier files that these validations look at, such as that one is gone. Empty when everybody can. */
 export function whyUnseen(own: StepHere, found: StepWorkflow, validations: readonly Validation[]): string {
   if (looksAtStep(validations)) return '';
+  const notYet = whyNotYet(own, found);
+  if (notYet !== undefined) return notYet;
   const gone = stepsBelow(own, found).flatMap(({ step, folder = '' }) =>
     goneFrom(step, { has: (path) => own.look(placeIn(folder, path)) !== undefined }).map((path) =>
       placeIn(folder, path),
     ),
   );
-  return whyNotYet(own, found) ?? missing(gone);
+  return missing(gone);
 }
 
 /** Refuses a result about earlier files that aren't there. */

@@ -21,7 +21,7 @@ export function filesIn(event: StagedEvent | TaskEvent): readonly Listed[] {
 /** A file as somebody listed it, and when. */
 interface Before {
   readonly at: Date;
-  /** The ID of the event. None for one that a fork only knows from its origin. */
+  /** The ID of the event. None for one of what the record uses. */
   readonly event?: string;
   readonly file: Exclude<Listed, { link: string }>;
 }

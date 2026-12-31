@@ -25,7 +25,7 @@ export const file = call({
     comments: z.array(comment),
     /** All files of the comment that has it, with this one, in the order it has them. None for any other file. */
     beside: z.array(cover.pick({ path: true, type: true, state: true })),
-    /** The same file in each fork it can be compared with. */
+    /** The same file in each record it can be compared with, because one uses files of the other or both of a third. */
     alike: z.array(z.object({ record: recordId, file: shown })),
     names,
   }),

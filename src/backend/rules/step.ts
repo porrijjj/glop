@@ -13,6 +13,8 @@ import { type Printed, seenFrom, type Since, sinceDone, type StandsOn, UNCHANGED
 export interface StepWorkflow {
   readonly step: Step;
   readonly workflowProgress: WorkflowProgress;
+  /** Whether it only has files of other work, with none of its own. Then no status that somebody set here counts. */
+  readonly onlyUses: boolean;
   /** What somebody would set a status for now. */
   readonly given: GivenFor;
   readonly on: StandsOn;
@@ -95,27 +97,29 @@ interface About extends Printed {
   readonly team: readonly User[];
 }
 
-type Own = Pick<StepWorkflow, 'step' | 'given' | 'on'>;
+type Own = Pick<StepWorkflow, 'step' | 'given' | 'on' | 'onlyUses'>;
 /** Which steps aren't done yet right before it. In place of one that doesn't count, it gives those before that one. */
 type OpenBefore = (counts: (key: string) => boolean) => readonly string[];
 
 /** Where a step stands. */
 export function standing(about: About, own: Own, openBefore: OpenBefore): StepWorkflow {
   const { type, work, team } = about;
-  const { step, given } = own;
+  const { step, given, onlyUses } = own;
   const { status, made } = step;
   const stage = type.stages.find(({ id }) => id === step.stage);
   const since = sinceDone(about, own);
   const isReviewed = hasReview(type, step.stage);
   const seen = seenFrom(work.steps, own);
   // Once anything opens it again, it waits for all that comes before it today
-  const waiting = openBefore((key) => status?.to !== 'done' || !isSame(since) || seen(key).counts);
-  const wrong = isReviewed
-    ? countingProblems(team, step, (id) => type.validations.find((one) => one.id === id)?.name ?? id)
-    : [];
+  const waiting = openBefore((key) => onlyUses || status?.to !== 'done' || !isSame(since) || seen(key).counts);
+  const wrong =
+    isReviewed && !onlyUses
+      ? countingProblems(team, step, (id) => type.validations.find((one) => one.id === id)?.name ?? id)
+      : [];
   const workflowProgress = progressOf({
     status: status?.to ?? 'to do',
     hasReview: isReviewed,
+    onlyUses,
     isWaiting: waiting.length > 0,
     isWrong: wrong.length > 0,
     since,
@@ -127,7 +131,7 @@ export function standing(about: About, own: Own, openBefore: OpenBefore): StepWo
     prints: about.prints,
     workflowProgress,
     revision: revisionOf(given),
-    since: status?.to === 'done' ? since : UNCHANGED,
+    since: status?.to === 'done' && !onlyUses ? since : UNCHANGED,
     wrong,
     unchosen: stage && isOpen ? unchosenFor(type, work, stage) : [],
     results: resultsAbout(step, given),

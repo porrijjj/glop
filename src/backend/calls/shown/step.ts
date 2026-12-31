@@ -28,7 +28,7 @@ export function stepOf(
   reviews: Reviews,
 ): Step {
   const { work, type, saved } = own;
-  const { step, workflowProgress, waiting } = found;
+  const { step, workflowProgress, waiting, onlyUses } = found;
   const gone = goneFrom(step, { has: (path) => look(placeIn(saved.folder ?? '', path)) !== undefined });
   return {
     id: key,
@@ -44,7 +44,7 @@ export function stepOf(
     tools: toolsFor(type, work, step).map(({ id, name, use, args }) =>
       Object.assign({ id, name, use }, args !== undefined && { args }),
     ),
-    ...foundOf(own, [key, found], reviews),
+    ...(onlyUses ? { validations: [] } : foundOf(own, [key, found], reviews)),
     earlier: reviews.earlier(key),
   };
 }

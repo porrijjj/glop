@@ -101,10 +101,10 @@ function madeOf({ attached, asked, moves }: StepNow): Made {
   };
 }
 
-/** What its files were each time somebody set it to Done, with the stages that came after its own then. */
+/** What it was each time somebody set it to Done, with the stages that came after its own then. */
 const finishedOf = ({ moves }: StepNow): NonNullable<Step['finished']> =>
   moves.flatMap(({ place, event: { to, given, required } }) =>
-    to === 'done' && given && required ? [{ place, files: given.files, later: required.later }] : [],
+    to === 'done' && given && required ? [{ ...given, place, later: required.later }] : [],
   );
 
 /**

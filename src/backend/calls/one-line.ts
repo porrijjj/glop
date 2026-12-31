@@ -15,8 +15,8 @@ const JOBS = [
   'look',
   /** Taking in what a look found. */
   'found',
-  /** The forks whose work below changed. */
-  'forks',
+  /** The records that use something that changed. */
+  'using',
 ] as const;
 export type Job = (typeof JOBS)[number];
 
@@ -73,5 +73,5 @@ export class OneLine {
   };
 
   /** Resolves once nobody has it any more. */
-  isDone = (): Promise<void> => this.#ask('forks', () => {});
+  isDone = (): Promise<void> => this.#ask('using', () => {});
 }

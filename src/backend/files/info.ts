@@ -5,7 +5,7 @@ import { licenseCopies } from '#backend/rules/info.ts';
 import { listedWithStaged, pathIn } from './staged-files.ts';
 import type { Files } from './attach.ts';
 import type { Change } from './change.ts';
-import { fileBelow, type Its, ownListed } from './from-below.ts';
+import { fileUsed, type Its, ownListed } from './from-used.ts';
 import type { kept } from './pieces.ts';
 
 /** All that can be said about a file. */
@@ -29,7 +29,7 @@ interface Naming extends Pick<Change, 'root'> {
 
 /** The path of a source or a tool. An earlier file of the record can be gone by now, and any other has to be there. */
 const namedIn = (its: Its, place: string, all: Naming): string =>
-  ownListed(its, place, all.attached) ?? fileBelow(its, place) ?? pathIn(its.saved, place, all.root);
+  ownListed(its, place, all.attached) ?? fileUsed(its, place) ?? pathIn(its.saved, place, all.root);
 
 function infoOf(its: Its, { sources, tools, ...said }: ToldInfo, all: Naming): Info {
   const origin = ({ file, license, ...one }: Told): Origin => {

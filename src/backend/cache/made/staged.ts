@@ -4,7 +4,7 @@ import type { ExtensionHere, Setup } from '#backend/cache/setup.ts';
 import type { Read, SavedStaged } from '#backend/files/read.ts';
 import { eachOnce } from '#backend/rules/sentence.ts';
 import { statusOfStaged } from '#backend/rules/statuses.ts';
-import { factsOf, stagesOf, stepsOf, workersIn } from './staged-facts.ts';
+import { factsOf, stagesOf, stepsOf, usesOf, workersIn } from './staged-facts.ts';
 import { type Choosing, coverOfStaged } from './cover.ts';
 import { recordItem } from './record.ts';
 import type { Standing } from './standing.ts';
@@ -21,8 +21,8 @@ export function stagedItem(
   standing: Standing,
   { here, setup, ...by }: Around,
 ): Item {
-  const { now, recorded } = standing;
-  const { forked_from: on } = recorded;
+  const { now } = standing;
+  const uses = usesOf(standing);
   const { ids } = setup.collections;
   const { id, category } = statusOfStaged(standing.work, now?.whole);
   const { id: owner } = here.extension;
@@ -38,14 +38,13 @@ export function stagedItem(
       row: {
         ...(stages && { stages }),
         ...(cover && { cover }),
-        ...(on && now && { fork: { name: on.origin.name, stage: ids.choice(owner, 'stage', on.stage) } }),
       },
       names: { assignee: workersIn(steps, category) },
-      ...(on && now && { origin: on.origin.id }),
+      ...(now && uses.length > 0 && { uses: [...new Set(uses.map((one) => one.id))] }),
       ...(now && { steps: [...steps.values()] }),
       problems: eachOnce([...told(problems), ...standing.problems]),
     },
     setup,
   );
-  return on ? { ...item, on } : item;
+  return uses.length > 0 ? { ...item, uses } : item;
 }

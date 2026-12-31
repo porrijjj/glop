@@ -61,7 +61,7 @@ export class Files {
   seen = (path: string): SeenFile | undefined =>
     this.#folder === undefined ? undefined : fileAt(this.#now.db, this.placeOf(path));
 
-  /** The files of other work, which a fork can name. None when that is gone. */
+  /** The files of other work, which one that uses it can name. None when that is gone. */
   #of(id: string): Files | undefined {
     if (!this.#others.has(id)) {
       const own = this.#past?.()?.other(id);
@@ -155,7 +155,7 @@ export class Files {
     };
   }
 
-  /** What others are compared with: one of `all`, or one that a fork has from below. */
+  /** What others are compared with: one of `all`, or one of what the record uses. */
   compared(path: string, all: readonly ListedFile[]): File {
     const other = otherFile(path);
     const its = other && this.#of(other.id);

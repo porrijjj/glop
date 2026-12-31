@@ -10,8 +10,6 @@ interface Props {
   name: string;
   href: string;
   sign: Sign;
-  /** What it was forked from, in words. */
-  fork?: string;
   about?: string;
   /** The first thing that is wrong with its data, and what its mark says about all of them. */
   problem?: { first: string; says: string };
@@ -24,7 +22,7 @@ interface Props {
   foot?: FootProps;
 }
 
-export function Card({ name, href, sign, fork, about, problem, middle, progress, more, foot }: Props) {
+export function Card({ name, href, sign, about, problem, middle, progress, more, foot }: Props) {
   const hasMiddle = Boolean(middle ?? progress);
   return (
     <article
@@ -37,7 +35,7 @@ export function Card({ name, href, sign, fork, about, problem, middle, progress,
           </span>
           <span>
             {name}
-            <Marks {...(fork !== undefined && { fork })} {...(problem && { problem: problem.says })} />
+            <Marks {...(problem && { problem: problem.says })} />
           </span>
         </a>
       </h3>

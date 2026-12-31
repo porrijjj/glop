@@ -1,7 +1,6 @@
 /** A record that is open over the page. */
 import { placeOver, toAddress, usePlace, withInside, type Link, type LinkInProject } from '#page/data/address.ts';
 import { useRecord } from '#page/data/record.ts';
-import { useLinks } from '#page/views/named.ts';
 import { LinkTo, RecordTitle } from '#page/views/record-title.tsx';
 import { useShown } from '#page/views/record.tsx';
 import { NoAnswer } from './no-answer.tsx';
@@ -18,7 +17,6 @@ interface Props {
 
 export function RecordOver({ link, before, title }: Props) {
   const { data, error } = useRecord(link.record);
-  const { linkTo } = useLinks();
   const here = usePlace();
   const shownWith = useShown();
   const known = error ? undefined : data;
@@ -30,15 +28,11 @@ export function RecordOver({ link, before, title }: Props) {
         open={known !== undefined && hasTabs(shownWith(known.names), known)}
         end={known && <LinkTo row={known.row} />}
       >
-        {known ? (
-          <RecordTitle row={known.row} names={known.names} />
-        ) : (
-          error === null && <TitleComing record={link.record} />
-        )}
+        {known ? <RecordTitle row={known.row} /> : error === null && <TitleComing record={link.record} />}
       </PopupTitle>
       {known ? (
         <RecordOpen
-          {...{ known, inside: link, toOrigin: linkTo }}
+          {...{ known, inside: link }}
           place={placeOver(link)}
           to={(change) => toAddress(withInside(here, link.record, change))}
         />

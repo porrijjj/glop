@@ -12,7 +12,6 @@ import {
   TypeIcon,
   useShown,
 } from '#page/for-pieces.ts';
-import { HERE } from '#extensions/look-dev/page/topic.tsx';
 import { logFor } from './events.ts';
 import { FILES } from './files.ts';
 import { typeSign } from './looks.ts';
@@ -58,7 +57,7 @@ export function Details({ of }: { of: string }) {
         </Section>
       )}
       <Section title="Properties" first={words === ''}>
-        <Properties {...{ shown, known, files }} record={row} toOrigin={() => HERE} />
+        <Properties {...{ shown, known, files }} record={row} />
       </Section>
       <Section title="Activity" first={false} beside={<Status {...statusOf(String(row.status))} size="title" />}>
         <InSectionContext value>

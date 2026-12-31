@@ -33,7 +33,7 @@ export interface Named {
   readonly isThere: boolean;
   /** What became of it since. */
   readonly state?: NonNullable<Shown['state']>;
-  /** What the record that has it was made from, when that is another one, such as the one below a fork. */
+  /** What the record that has it was made from, when that is another one, such as one that it uses. */
   readonly of?: Origins;
 }
 

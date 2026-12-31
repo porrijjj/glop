@@ -82,13 +82,10 @@ export function useLinks() {
   return { linkTo, hrefOf: isBeside ? beside : linkTo };
 }
 
-/** What follows the name of a record: that it is a fork, and what is wrong with its data. */
-export function marksOf(byId: ById, names: Names, { fork, problems }: Pick<Row, 'fork' | 'problems'>) {
-  const { stages } = byId;
+/** What follows the name of a record: what is wrong with its data. */
+export function marksOf({ problems }: Pick<Row, 'problems'>) {
   const more = problems && problems.count > 1 ? ` (and ${problems.count - 1} more)` : '';
   return {
-    ...(fork &&
-      stages && { fork: `Forked from ${fork.name} at ${namedIn(byId, names, stages, String(fork.stage)).name}` }),
     ...(problems && { problem: `${problems.first.split('\n')[0]}${more}` }),
   };
 }

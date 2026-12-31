@@ -38,9 +38,7 @@ export function RecordBeside({ record, back }: Props) {
             <Icon name="left" label={`Back to ${back.name}`} />
           </a>
         )}
-        <h2>
-          {known ? <RecordTitle row={known.row} names={known.names} /> : isComing && <TitleComing record={record} />}
-        </h2>
+        <h2>{known ? <RecordTitle row={known.row} /> : isComing && <TitleComing record={record} />}</h2>
         {known && (
           <span className="popup-corner ml-auto">
             <LinkTo row={known.row} />
@@ -71,7 +69,6 @@ function Beside({ known }: { known: Known }) {
       {...{ known, inside }}
       place={placeBeside(id)}
       to={(change) => toAddress(withInside({ ...here, ...inside, on: id }, null, change))}
-      toOrigin={(to: RecordId) => toAddress({ ...here, on: to, ...NOTHING_INSIDE })}
     />
   );
 }

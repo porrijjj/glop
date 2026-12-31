@@ -2,9 +2,9 @@ import { type Standing, standingOf } from '#backend/cache/made/standing.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { type CurrentStaged, currentStaged } from '#backend/files/current.ts';
-import { titleIn, typeFrom } from '#backend/rules/fork.ts';
 import { keyOf, withMissing } from '#backend/rules/plan.ts';
 import type { StagedType } from '#backend/rules/shapes.ts';
+import { titleIn } from '#backend/rules/uses.ts';
 import { stagedCalled } from './changeable.ts';
 import { type ExtensionHere, extensionFor, notFit } from './checked.ts';
 import { nameOf } from './signed.ts';
@@ -37,7 +37,7 @@ function currentIn(now: Now, name: string): Current {
   const saved = stagedCalled(now, name);
   const here = extensionFor(now, saved);
   const type = here.types.get(saved.stagedType);
-  return { saved, here, type: type && typeFrom(type, saved.text), current: currentStaged(saved) };
+  return { saved, here, type, current: currentStaged(saved) };
 }
 
 /** The record with this name, unless somebody canceled it. */

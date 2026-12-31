@@ -5,14 +5,14 @@ import type { Database } from './database.ts';
 import { INSTALLED } from './sample-extension.ts';
 import { ALONE } from './sample-open.ts';
 import { takeIn } from './sample-take.ts';
-import { takeForks } from './take-forks.ts';
 import { takeSome } from './take-some.ts';
+import { takeUsing } from './take-using.ts';
 
-/** The forks on what changed come after that. When these places aren't enough, a look at everything follows. */
+/** Those that use what changed come after that. When these places aren't enough, a look at everything follows. */
 export async function takeInSome(db: Database, root: string, names: Names | undefined): Promise<void> {
   const project = { db, root, installed: INSTALLED(), storage: storageOf(root) };
   if (!names || !(await takeSome(project, names, ALONE))) await takeIn(db, root, project.installed);
   let version: string | undefined;
-  do version = await takeForks(project, ALONE, () => {});
+  do version = await takeUsing(project, ALONE, () => {});
   while (version !== undefined);
 }

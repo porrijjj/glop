@@ -171,9 +171,20 @@ const broughtByHand = byHand(whole);
 /** How work of this type is saved that somebody moves by hand. */
 export const moved = (type: string): Format<Task> => (isWhole(type) ? broughtByHand : task);
 
-/** What is planned: which stages, and what has to be done first beyond what its extension says. */
+/** The steps of other work whose files a step uses, each with the name that work had then. */
+const uses = z
+  .array(z.strictObject({ id, name: text, step }))
+  .min(1)
+  .refine((all) => new Set(all.map((one) => `${one.id}/${one.step}`)).size === all.length, 'uses the same step twice');
+
+/** What is planned: which stages, what has to be done first beyond what its extension says, and what they use of other work. */
 const plan = z.array(
-  z.strictObject({ stage: word, after: z.array(step).exactOptional(), data: anything.exactOptional() }),
+  z.strictObject({
+    stage: word,
+    after: z.array(step).exactOptional(),
+    uses: uses.exactOptional(),
+    data: anything.exactOptional(),
+  }),
 );
 
 /** Work that goes through stages. */
@@ -185,8 +196,6 @@ const throughStages = {
   properties: valuesOfWork,
   steps: plan,
   data: anything.nullable(),
-  /** The step of its origin that it goes on from, and its own first stage. Everything before that stays there. */
-  forked_from: z.strictObject({ origin: z.strictObject({ id, name: text }), step, stage: word }).exactOptional(),
 };
 /** A fork was a copy before the edition 6, which only its old files say. Without its field it would seem to be no fork. */
 const wasCopy = {

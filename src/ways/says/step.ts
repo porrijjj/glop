@@ -4,7 +4,8 @@ import type { calls } from '#calls/list.ts';
 import type { Around } from './around.ts';
 import { leftOutText, recordText } from './changed.ts';
 import { shortOf } from './cut.ts';
-import { nameOf, stepLines } from './steps.ts';
+import { nameOf } from './step-names.ts';
+import { stepLines } from './steps.ts';
 import { inside, Words } from './words.ts';
 
 type Shown = Given<(typeof calls.result)['gives']>;

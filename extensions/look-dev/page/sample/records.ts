@@ -109,8 +109,13 @@ export const ROWS = row.array().parse([
     about: 'Slimmer glass for wall brackets along narrow alleys.',
     cover: outline,
     stages: stagesOf('done', 'in review'),
-    fork: { origin: 'lantern', name: 'Harbor lantern', stage: 'build' },
-    properties: { stage: ['build'], 'asset-type': ['still'], tags: ['metal'], at: '2026-03-11T18:40:00Z' },
+    properties: {
+      stage: ['build'],
+      'asset-type': ['still'],
+      tags: ['metal'],
+      uses: ['lantern'],
+      at: '2026-03-11T18:40:00Z',
+    },
   },
   {
     id: 'boat',
