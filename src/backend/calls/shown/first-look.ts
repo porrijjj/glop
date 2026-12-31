@@ -11,11 +11,16 @@ import { isReview } from './reviews.ts';
 import type { StagedHere } from './saved.ts';
 
 /** What is hidden, by the IDs of the events that say it. */
-interface Hidden {
+export interface Hidden {
   readonly notes: ReadonlySet<string>;
   readonly results: ReadonlySet<string>;
   /** Comments and replies. */
   readonly comments: readonly string[];
+}
+interface Asked {
+  readonly me: string | undefined;
+  readonly step: string | undefined;
+  readonly also?: StepWorkflow['results'];
 }
 export const NOTHING: Hidden = { notes: new Set(), results: new Set(), comments: [] };
 
@@ -45,13 +50,10 @@ function commentsIn({ saved }: StagedHere, reviewer: Reviewer, cuts: ReadonlyMap
 
 /**
  * What of a record is hidden from whoever asks, while they have to review one of its steps: all that others said about it since
- * its last review. `step` is the only one they ask for, if there is one.
+ * its last review. `step` is the only one they ask for, if there is one. `also` are results of it about
+ * files that it no longer has.
  */
-export function hiddenFrom(
-  now: Asking,
-  own: StagedHere,
-  { me = now.me.id, step }: { readonly me: string | undefined; readonly step: string | undefined },
-): Hidden {
+export function hiddenFrom(now: Asking, own: StagedHere, { me = now.me.id, step, also = [] }: Asked): Hidden {
   if (me === undefined || own.work.canceled) return NOTHING;
   const reviewer = new Reviewer(now, me);
   const asked = [...own.steps].filter((one) => (step === undefined || one[0] === step) && reviewer.isAsked(own, one));
@@ -62,7 +64,7 @@ export function hiddenFrom(
       .filter((one) => one.note !== undefined && !isReview(one) && reviewer.isNew(one, cuts.get(key) ?? '')),
   );
   const results = asked.flatMap(([key, found]) =>
-    resultsIn(own, found).filter((one) => reviewer.isNew(one, cuts.get(key) ?? '')),
+    [...resultsIn(own, found), ...also].filter((one) => reviewer.isNew(one, cuts.get(key) ?? '')),
   );
   return { notes: new Set(idsOf(notes)), results: new Set(idsOf(results)), comments: commentsIn(own, reviewer, cuts) };
 }

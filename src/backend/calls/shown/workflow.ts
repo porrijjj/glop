@@ -12,6 +12,19 @@ import { stepOf } from './step.ts';
 
 const NONE: ReadonlySet<string> = new Set();
 
+export function reviewsOf(
+  now: Now,
+  own: StagedHere,
+  mentioned: Mentioned,
+  files = new StagedFiles(now, own, mentioned.add),
+): Reviews {
+  const { extension } = own.here;
+  const { named } = now.setup.own;
+  const validations = [...extension.validations, ...named.validations];
+  const tools = [...extension.tools, ...named.tools];
+  return new Reviews(own, { now, files: files.all, validations, tools, mentioned });
+}
+
 /** `hidden` are the results that `own` leaves out, so nothing says that there are none. */
 export function workflowOfRecord(
   now: Now,
@@ -24,10 +37,7 @@ export function workflowOfRecord(
   const { ids } = now.setup.collections;
   const stageId = (stage: string) => ids.choice(here.extension.id, 'stage', stage);
   const files = new StagedFiles(now, own, mentioned.add);
-  const { named } = now.setup.own;
-  const validations = [...here.extension.validations, ...named.validations];
-  const tools = [...here.extension.tools, ...named.tools];
-  const reviews = new Reviews(own, { now, files: files.all, validations, tools, mentioned });
+  const reviews = reviewsOf(now, own, mentioned, files);
   const before = doneBefore(type, work, steps);
   const shown = Array.from(steps, (one) => {
     const [key, { step }] = one;

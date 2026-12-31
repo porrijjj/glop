@@ -45,6 +45,7 @@ export function stepOf(
       Object.assign({ id, name, use }, args !== undefined && { args }),
     ),
     ...(onlyUses ? { validations: [] } : foundOf(own, [key, found], reviews)),
+    ...reviews.left(found, key),
     earlier: reviews.earlier(key),
   };
 }

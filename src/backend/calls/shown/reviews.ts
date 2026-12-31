@@ -3,7 +3,7 @@ import { filesBeside } from '#backend/cache/activity/beside.ts';
 import { whoFrom } from '#backend/files/who.ts';
 import { attachedTo } from '#backend/rules/files.ts';
 import { revisionOf } from '#backend/rules/revision.ts';
-import { resultsAbout } from '#backend/rules/step.ts';
+import { resultsAbout, type StepWorkflow } from '#backend/rules/step.ts';
 import type { GivenStatus, ListedFile, Result as Saved } from '#backend/rules/shapes.ts';
 import { type Around, type Result, overriddenIn, resultOf } from './results.ts';
 import type { StagedHere } from './saved.ts';
@@ -67,18 +67,31 @@ export class Reviews {
     return results.filter(({ id }) => status?.results?.includes(id) === true);
   }
 
+  /** What the reviewer of a step that needs changes saw, once it is no longer about what is there now. */
+  left({ step: { status }, results }: StepWorkflow, key: string): Pick<Step, 'seen'> {
+    const now = new Set(results.map(({ id }) => id));
+    const seen = status?.to === 'needs changes' ? this.seen(key).filter(({ id }) => !now.has(id)) : [];
+    return seen.length > 0 ? { seen: this.results(seen) } : {};
+  }
+
+  /** A review with the results its reviewer saw. */
+  judged = (key: string, one: Reviewed): Step['earlier'][number] => {
+    const { results = [] } = this.#own.history.step(key);
+    return {
+      review: this.review(one),
+      results: this.results(results.filter(({ id }) => one.results?.includes(id) === true)),
+    };
+  };
+
   /** The reviews of a step besides the one it has now, the newest first, each with the results its reviewer saw. */
   earlier(key: string): Step['earlier'] {
     const { history } = this.#own;
-    const { results = [], status } = history.step(key);
+    const { status } = history.step(key);
     return history
       .statuses(key)
       .filter(isReview)
       .filter(({ id }) => id !== status?.id)
       .toReversed()
-      .map((one) => ({
-        review: this.review(one),
-        results: this.results(results.filter(({ id }) => one.results?.includes(id) === true)),
-      }));
+      .map((one) => this.judged(key, one));
   }
 }

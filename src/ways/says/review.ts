@@ -18,7 +18,7 @@ export const outcomeOf = ({ who, at, status }: Review, words: Words): string =>
   `${words.workflowProgress(status)} by ${words.who(who)}, ${dayOf(at)}`;
 
 /** `above` is the revision that already stands there, so a review says its own only when that is another one. */
-export function reviewLines(review: Review, words: Words, above: string | undefined) {
+function reviewLines(review: Review, words: Words, above: string | undefined) {
   const { revision, who, at, status, note } = review;
   const about = revision === undefined || revision === above ? '' : ` of revision ${shortOf(revision)}`;
   const says = `Review${about} by ${words.who(who)}, ${dayOf(at)}, ${words.workflowProgress(status)}`;
