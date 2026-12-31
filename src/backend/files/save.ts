@@ -4,10 +4,9 @@
  * All of a change is collected first and saved at the end.
  */
 import type { Change } from './change.ts';
-import type { Fingerprints } from './fingerprints.ts';
 import { refuseOther, refuseUnknown, saysNow } from './fits.ts';
 import type { Line } from './turn.ts';
-import { type Stored, workedOut } from './worked-out.ts';
+import { type Options as Working, type Stored, workedOut } from './worked-out.ts';
 import { isOther, worded } from './write.ts';
 
 /**
@@ -16,14 +15,12 @@ import { isOther, worded } from './write.ts';
  */
 export type Work<Of> = (change: Change, changes: number | undefined) => Of;
 
-export interface Options {
-  /** Those that only `read` reads. */
-  readonly fingerprints?: Fingerprints | undefined;
+export interface Options extends Working {
   /** What has to happen while nobody else can change the project, and before `work`. */
   readonly first?: ((changes: number | undefined) => Promise<unknown> | undefined) | undefined;
 }
 
-async function saving<Of>(stored: Stored, work: Work<Of>, line: Line, { fingerprints, first }: Options): Promise<Of> {
+async function saving<Of>(stored: Stored, work: Work<Of>, line: Line, { first, ...options }: Options): Promise<Of> {
   const { asks } = stored;
   refuseOther(await saysNow(asks)); // before anything is written to take a turn
   const turn = await line.take();
@@ -36,7 +33,7 @@ async function saving<Of>(stored: Stored, work: Work<Of>, line: Line, { fingerpr
     refuseUnknown(isSettled ? await saysNow(asks) : says);
     const changes = isSettled ? undefined : turn.changes;
     await first?.(changes);
-    const { all, copies, gives } = await workedOut(stored, (one) => work(one, changes), fingerprints);
+    const { all, copies, gives } = await workedOut(stored, (one) => work(one, changes), options);
     if (all.copies.length + all.writes.length > 0) {
       isChanged = true;
       await turn.save(copies, all.writes);

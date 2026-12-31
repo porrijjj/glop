@@ -37,9 +37,8 @@ const markIn = ([, size, changed]: Row): Mark | undefined =>
   size === null || changed === null ? undefined : { size, changed };
 
 /** The places of those that are other files now. */
-export function* othersIn({ storage, installed }: Taking, rows: readonly Row[]): Steps<string[]> {
-  const files = withBrought(storage, installed.extensions);
-  const marks = yield* answered(files.listed(rows.map(([place]) => place)));
+export async function othersAmong({ storage, installed }: Taking, rows: readonly Row[]): Promise<string[]> {
+  const marks = await withBrought(storage, installed.extensions).listed(rows.map(([place]) => place));
   const isOther = (row: Row) => {
     const now = marks.get(row[0]);
     return !isSame(markIn(row), now && 'code' in now ? UNKNOWN : now);
@@ -47,18 +46,19 @@ export function* othersIn({ storage, installed }: Taking, rows: readonly Row[]):
   return rows.filter(isOther).map(([place]) => place);
 }
 
-/** The same for one that somebody has to know of at once. */
-export function isAnother(folders: Folders, row: Row): boolean {
-  const [place, before] = [row[0], markIn(row)];
-  const now = folders.mark(place, (one) => isSame(before, one));
-  return !isSame(before, typeof now === 'string' ? UNKNOWN : now);
-}
+/** The same for whoever takes a rest until there is an answer. */
+export const othersIn = (project: Taking, rows: readonly Row[]): Steps<string[]> =>
+  answered(othersAmong(project, rows));
 
-/** Whether a file that an extension brings, and a record lists, is another one than when it was last seen. */
-export function isAnyBroughtChanged({ db, root, installed }: Taking): boolean {
-  const folders = new Folders(root, installed.extensions);
+/** Whether a file that an extension brings, and a record lists, is another one than when it was last seen. Somebody has to know that at once. */
+export function isAnyBroughtChanged({ db, installed }: Taking): boolean {
+  const folders = new Folders(installed.extensions);
   const rows = db.all<Row>("select place, size, changed from media where place like ? || '%'", placeOfExtension(''));
-  return rows.some((row) => isAnother(folders, row));
+  return rows.some((row) => {
+    const before = markIn(row);
+    const now = folders.mark(row[0], (one) => isSame(before, one));
+    return !isSame(before, typeof now === 'string' ? UNKNOWN : now);
+  });
 }
 
 /** Nothing is taken in before somebody asked for all files that these records listed the last time, or for all there are. */

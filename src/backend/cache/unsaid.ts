@@ -1,11 +1,10 @@
 /** Finds what is another one now without the system ever naming it. There is little of that, so it takes a moment. */
-import type { Folders } from '#backend/files/folders.ts';
 import type { Names } from '#backend/files/names.ts';
 import { isSame, type Mark, SKIP } from '#backend/files/look.ts';
 import { isAddress } from '#backend/rules/files.ts';
 import { type Database, folded, type Steps } from './database.ts';
 import type { Taking } from './how.ts';
-import { isAnother, isAnyBroughtChanged, othersIn, type Row } from './media.ts';
+import { isAnyBroughtChanged, othersIn, type Row } from './media.ts';
 import { note } from './notes.ts';
 import { inside, sharedIn } from './some.ts';
 import { hashOfInstalled } from './taking.ts';
@@ -39,14 +38,9 @@ function* listedIn(db: Database, left: Iterable<string>): Iterable<Row> {
     );
 }
 
-/**
- * Whether a file that a record lists is another one than what was taken in. One that nobody could open doesn't count, since
- * `unsaid` always says it.
- */
-export function isOther({ db, folders }: { readonly db: Database; readonly folders: Folders }, place: string): boolean {
-  const [row] = db.all<Row>('select place, size, changed from media where place = ? and size is not -1', place);
-  return row !== undefined && isAnother(folders, row);
-}
+/** A file that a record lists as it was taken in. None for one that nobody could open, since `unsaid` always says it. */
+export const seenLast = (db: Database, place: string): Row | undefined =>
+  db.all<Row>('select place, size, changed from media where place = ? and size is not -1', place)[0];
 
 /** The places of these. None when only a look at everything can tell. */
 export function* unsaid(project: Taking, left: Iterable<string>): Steps<Names | undefined> {

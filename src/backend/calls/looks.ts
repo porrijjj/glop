@@ -7,7 +7,7 @@ import { changeAt } from '#backend/storage/change-at.ts';
 import type { Open, Lookers } from './lookers.ts';
 import type { Looked, Wants } from './looking.ts';
 import type { Due } from './due.ts';
-import { byLatest, Outdated } from './latest.ts';
+import { goingBy, Outdated } from './latest.ts';
 import { lineUp, shared, stillWritten } from './patience.ts';
 
 /** How often it looks again because somebody changed something meanwhile. */
@@ -123,20 +123,25 @@ export class Looks {
     const { project, folder } = open;
     const last = this.#seen.get(project.id);
     const isOld = (changes: number | undefined) => last === undefined || last.changes !== changes;
+    const by = goingBy();
     return changeAt(
       folder,
       (all, changes) => {
         if (isOld(changes) && !isLast) return null;
         const answer = project.ask((now) => {
           all.refuseShut(now.shut); // or the work is refused for what only seems to be missing
-          const saved = byLatest(now, (latest) => work(latest, all));
+          const saved = by.noted(now, (latest) => work(latest, all));
           all.refuseShut(now.shut);
           return saved;
         });
         return { answer, all };
       },
       line,
-      { fingerprints, first: (changes) => (isLast && isOld(changes) ? again(true) : undefined) },
+      {
+        fingerprints,
+        first: (changes) => (isLast && isOld(changes) ? again(true) : undefined),
+        last: () => by.refuseOthers(project),
+      },
     ).catch((error: unknown) => {
       if (error instanceof Outdated) return error;
       throw error;

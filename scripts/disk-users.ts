@@ -13,6 +13,7 @@ const ALWAYS_HERE = [
   'src/backend/files/{flushed,lock,move}.ts',
   // Extensions and the programs they need are installed on it
   'src/backend/extensions/{file-types,guides,installed,installing,missing,preparing,programs,skills,source,unpacked,with-code}.ts',
+  'src/backend/files/folders.ts',
   'src/ways/drawn.ts',
   // A tool runs on it, and gets its question and gives its answer in files
   'src/backend/extensions/{answering,question}.ts',
@@ -29,10 +30,10 @@ const ALWAYS_HERE = [
 ];
 
 /**
- * These still use the disk for a project, or for what somebody set for all of them, and haven't moved to the storage yet. A
- * file only ever leaves this list. Nothing new comes onto it.
+ * These still use the disk for what somebody set for all projects, and haven't moved to the storage yet. A file only ever leaves
+ * this list. Nothing new comes onto it.
  */
-const NOT_MOVED = ['src/backend/files/{at-home,folders,unsent-files}.ts', 'src/ways/unsent.ts'];
+const NOT_MOVED = ['src/backend/files/{at-home,unsent-files}.ts', 'src/ways/unsent.ts'];
 
 const FROM_DISK = /from '(?:node:fs|node:fs\/promises|#backend\/storage\/disk\/[^']+)'/u;
 

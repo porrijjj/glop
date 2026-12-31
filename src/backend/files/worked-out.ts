@@ -33,6 +33,13 @@ export interface WorkedOut<Of> {
   readonly gives: Of;
 }
 
+export interface Options {
+  /** Those that only `read` reads. */
+  readonly fingerprints?: Fingerprints | undefined;
+  /** What has to happen once all is worked out, also when that is a refusal. Whatever it throws comes before that. */
+  readonly last?: (() => Promise<void>) | undefined;
+}
+
 /**
  * What was decided without all that it depends on counts for nothing, also when it was to refuse. So `work` can run a few
  * times, and only what it does the last time counts.
@@ -40,7 +47,7 @@ export interface WorkedOut<Of> {
 export async function workedOut<Of>(
   { root, asks }: Stored,
   work: (all: Change) => Of,
-  fingerprints = new Fingerprints(Infinity),
+  { fingerprints = new Fingerprints(Infinity), last }: Options = {},
 ): Promise<WorkedOut<Of>> {
   const known = new AskedFor(asks, fingerprints);
   while (true) {
@@ -48,10 +55,11 @@ export async function workedOut<Of>(
     const result = tried(() => work(all));
     if (known.isMissing) await known.fetch();
     else if (fingerprints.isMissing) throw new Unread();
-    else if ('refuses' in result) throw result.refuses;
     else {
-      const copies = fingerprints.ready(asks, all.copies);
+      const copies = 'refuses' in result ? [] : fingerprints.ready(asks, all.copies);
       if (fingerprints.isMissing) throw new Unread();
+      await last?.();
+      if ('refuses' in result) throw result.refuses;
       return { all, copies, gives: result.gives };
     }
   }

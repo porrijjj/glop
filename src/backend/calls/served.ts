@@ -60,7 +60,7 @@ export function forDrawing(here: Here, id: string, place: string): string | unde
     ({ extension, page }) => extension === id && page !== undefined && place.startsWith(`${folderOf(page)}/`),
   );
   if (!drawing) return undefined;
-  const [folders, at] = [new Folders('', [{ id, folder: drawing.folder() }]), `${placeOfExtension(id)}/${place}`];
+  const [folders, at] = [new Folders([{ id, folder: drawing.folder() }]), `${placeOfExtension(id)}/${place}`];
   return typeof folders.mark(at, () => false) === 'object' ? folders.file(at) : undefined;
 }
 
