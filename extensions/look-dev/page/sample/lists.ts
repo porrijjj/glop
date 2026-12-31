@@ -165,6 +165,7 @@ export const listed = (found: Found, screens: Listed['screens'] = new Map()): Li
   error: null,
   asking: found.asked,
   isOld: false,
+  isComing: false,
   screens,
   row: { recall: () => {}, remember: () => {} },
   heights: { recall: () => {}, remember: () => {} },

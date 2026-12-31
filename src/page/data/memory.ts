@@ -121,14 +121,12 @@ export const memory = {
   folds: visit('folds', folds.unwrap()),
   /** How far something is scrolled. */
   scroll: visit('scroll', z.object({ left: z.number(), top: z.number() })),
-  /** Where a list was left, or each column of a board by its name. */
-  row: visit('row', z.record(z.string(), left.optional())),
+  /** Where a list was left, or each column of a board by its name. In another order it starts at the top. */
+  row: visit('row', z.object({ order: z.string(), columns: z.record(z.string(), left.optional()) })),
   /** How high each row of a list was that somebody has seen, by its name, so it is as long as before when they come back. */
   heights: visit('heights', z.record(z.string(), z.number())),
-  /** What a list was scrolled to last, so it goes to each only once: the open record, or the line of an activity. */
+  /** What a list was scrolled to last, so it goes to each only once: the open record in one order, or the line of an activity. */
   shown: visit('shown', z.string()),
-  /** The filters, search and order a list had last, so only other ones start at the top. */
-  sorted: visit('sorted', z.string()),
   /** Which side bar of a file is open. */
   side: visit('side', z.string()),
   /** How much room it has there, beside the file or below it. */

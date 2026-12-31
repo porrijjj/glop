@@ -29,6 +29,8 @@ function sortBy(order: { by: string; down: boolean } | null) {
   dispatchEvent(new StorageEvent('storage', { key }));
 }
 
+/** How many records the toolbar says there are. */
+const count = () => document.querySelector('output')?.textContent;
 const shows = (name: string) => soon(() => expect(drawn()).toContain(name));
 /** The record beside the list. */
 const beside = (name: string) => soon(() => expect(document.querySelector('main h2')?.textContent).toBe(name));
@@ -61,8 +63,8 @@ test('another order starts at the top, also after a change and when somebody goe
   await isAtTop();
 });
 
-test('a chosen record comes onto the screen each time, and stays there when nobody has chosen one any more', async () => {
-  const { ids } = await opened();
+test('a chosen record comes onto the screen each time, also in another order, and stays there when nobody has chosen one any more', async () => {
+  const { ids, add } = await opened();
   await beside('Task 1');
   location.hash = `#/tasks/all?on=${ids[500]}`;
   await shows('Task 501');
@@ -73,6 +75,15 @@ test('a chosen record comes onto the screen each time, and stays there when nobo
   scroll(0);
   await shows('Task 1');
   location.hash = `#/tasks/all?on=${ids[500]}`;
+  await shows('Task 501');
+
+  sortBy({ by: 'name', down: true });
+  await soon(() => expect(drawn()).toContain('Task 500'));
+  const before = count();
+  add(...Array.from({ length: 100 }, (_, i) => `New ${i}`));
+  await soon(() => expect(count()).not.toBe(before));
+  sortBy(null); // it shows as it was first, and the new ones come above it
+  await soon(() => expect(main()?.scrollTop).toBeGreaterThan(590 * TALL));
   await shows('Task 501');
 });
 

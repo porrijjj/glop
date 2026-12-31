@@ -17,7 +17,7 @@ interface Props {
   ofOne?: boolean;
   /** The line of that record that has to be seen, by the ID it has there, and where it stands. */
   chosen?: string | undefined;
-  spot?: (Spot & { key?: string | undefined }) | null;
+  spot?: Spot | null;
   /** Whether Glopper is still asked where that is. */
   isComing?: boolean;
 }

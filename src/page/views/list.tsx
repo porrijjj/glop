@@ -15,7 +15,7 @@ const heights = { heading: 40, row: 51 };
 export function List({ list, place, open }: GivenView) {
   const onFold = useFolds(place);
   const { found } = list;
-  const spot = useNextSpot(place, found);
+  const spot = useNextSpot(place, list);
   const row = ({ group, lines: [line], shown }: Side) => {
     const record = recordOf(line);
     if (!line || !record) return <RowComing />;
