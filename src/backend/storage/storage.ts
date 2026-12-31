@@ -38,6 +38,15 @@ export interface Now {
   readonly shut: ReadonlyMap<string, string>;
 }
 
+/** An open file. It stays the same one until somebody closes it, whatever lies in its place meanwhile. */
+export interface OpenFile {
+  readonly mark: Mark;
+  /** What is in it from one byte to another, both included. Whoever stops halfway only has to close the file. */
+  readonly part: (from: number, to: number) => AsyncIterable<Buffer>;
+  /** Everybody has to, also when something went wrong. Until then nobody can put another file in its place on some systems. */
+  readonly close: () => Promise<void>;
+}
+
 export interface Storage extends Asks {
   /** The real marks, also of events. What is gone, or nobody can ask for right now, has none. */
   readonly marks: (places: readonly string[]) => Promise<ReadonlyMap<string, Mark>>;
@@ -55,6 +64,8 @@ export interface Storage extends Asks {
    * each is only there until `onPiece` is done with it. Says why when nobody can read all of it.
    */
   readonly read: (place: string, onPiece: (piece: Buffer) => void) => Promise<NotRead | undefined>;
+  /** Opens one that `listed` has a mark of, for whoever only wants parts of it. */
+  readonly open: (place: string) => Promise<OpenFile | NotRead>;
   /** The marks of all files in these folders that aren't ones of Glopper. One that nobody can ask for right now is left out. */
   readonly within: (folders: readonly string[]) => Promise<ReadonlyMap<string, Mark>>;
   /** What `list` would leave out of what came at these places. */

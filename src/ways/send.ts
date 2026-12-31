@@ -1,8 +1,8 @@
 /** Sends a file, or the piece of it that somebody asks for, such as a player that jumps to the middle. */
-import type { FileHandle } from 'node:fs/promises';
 import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:http';
 import { extname } from 'node:path';
 import { pipeline } from 'node:stream/promises';
+import type { OpenFile } from '#backend/calls/open-files.ts';
 
 /**
  * Those of the page itself, and of what a browser opens although no type of file has it. A type says its own, and a browser
@@ -39,13 +39,12 @@ function pieceOf(range: string | undefined, size: number): Piece | 'outside' | u
 
 /** `mediaType` is what a browser has to know of it. */
 export async function send(
-  file: FileHandle,
+  { mark: { size }, part }: OpenFile,
   mediaType: string | undefined,
   { method, headers }: IncomingMessage,
   response: ServerResponse,
   more: OutgoingHttpHeaders,
 ): Promise<void> {
-  const { size } = await file.stat();
   const piece = pieceOf(headers.range, size);
   const own = {
     ...more,
@@ -65,5 +64,5 @@ export async function send(
     ...(piece && { 'content-range': `bytes ${start}-${end}/${size}` }),
   });
   if (method === 'HEAD' || size === 0) response.end();
-  else await pipeline(file.createReadStream({ start, end, autoClose: false }), response);
+  else await pipeline(part(start, end), response);
 }

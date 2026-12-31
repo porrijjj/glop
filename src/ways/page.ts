@@ -1,9 +1,9 @@
 /** The page itself, once it is built. */
 import { readdirSync, readFileSync } from 'node:fs';
-import { open } from 'node:fs/promises';
 import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:http';
 import { createHash } from 'node:crypto';
 import { join, relative } from 'node:path';
+import { openAt } from '#backend/storage/disk/opened.ts';
 import { FOREVER, mediaTypeFor, send } from './send.ts';
 
 /** What answers for the page. */
@@ -72,7 +72,7 @@ export function builtPage(folder: string): Page {
         response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Not found.');
         return;
       }
-      const content = await open(file);
+      const content = await openAt(file);
       try {
         const headers = file.endsWith(START)
           ? { ...first, 'cache-control': 'no-store' }

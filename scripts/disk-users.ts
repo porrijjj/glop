@@ -35,7 +35,7 @@ const ALWAYS_HERE = [
 const NOT_MOVED = [
   'src/backend/files/{at-home,file-at,fingerprints,folders,ids,inside}.ts',
   'src/backend/files/{pointer,unsent-files}.ts',
-  'src/ways/{files,send,unsent}.ts',
+  'src/ways/unsent.ts',
 ];
 
 const FROM_DISK = /from '(?:node:fs|node:fs\/promises|#backend\/storage\/disk\/[^']+)'/u;

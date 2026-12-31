@@ -6,6 +6,7 @@ import { isInside } from '#backend/files/inside.ts';
 import { isOurs, type Mark } from '#backend/files/look.ts';
 import { codeOf, whyShut } from '#backend/files/shut.ts';
 import type { NotRead, Storage } from '#backend/storage/storage.ts';
+import { openAt } from './opened.ts';
 import { markOf } from './walk.ts';
 
 /** Most files are smaller than the first piece of one. */
@@ -77,6 +78,9 @@ export async function readAt(
     await file?.close();
   }
 }
+
+export const openedAt = (root: string, place: string): ReturnType<Storage['open']> =>
+  openAt(join(root, place)).catch((error: unknown) => ({ code: codeOf(error) }));
 
 /** It goes behind no link, so all of it is in the project. */
 export const withinAt = async (root: string, folders: readonly string[]): ReturnType<Storage['within']> => {
