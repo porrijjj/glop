@@ -9,7 +9,7 @@ import { placeOf, savedStaged, textsOf } from './saved.ts';
 import { sectionsOf } from './sections.ts';
 
 /** All there is to know about a record. */
-export const wholeRecord: Answers<typeof definition> = (now, { name, stage, part, all, me }) => {
+export const wholeRecord: Answers<typeof definition> = (now, { name, stage, part, revision, all, me }) => {
   const item = recordNamed(now.db, name);
   const found = now.items.record(item);
   const { refused, row } = found;
@@ -25,7 +25,7 @@ export const wholeRecord: Answers<typeof definition> = (now, { name, stage, part
     sections: sectionsOf(now, found),
     problems: [...refused, ...(row.problems ?? []).map(now.say)],
     ...(files.length > 0 && { files }),
-    ...askedOf(now, { record: found, own, mentioned }, { stage, part, all, me }),
+    ...askedOf(now, { record: found, own, mentioned }, { stage, part, revision, all, me }),
     names: mentioned.all(),
   };
 };

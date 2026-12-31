@@ -44,8 +44,13 @@ test('a reviewer sees what others said since the last review only when they ask 
   expect(await as('Ben', 'show', ...BASE)).toMatch(/Is the edge fine[^]*1 result, 1 comment\./u);
 
   await as('Ben', 'move', ...BASE, 'needs-changes', 'Too dark', '--user-type', 'person', ...revision);
-  await sendIn('two');
+  const again = await sendIn('two');
   const second = await as('Ben', 'show', ...BASE);
-  expect(second).toMatch(/Note on one[^]*Too dark[^]*Taste of one[^]*the maker's note, 1 result, 1 comment\./u);
-  expect(second).not.toMatch(/o[nf] two/u);
+  expect(second).toMatch(/Too dark[^]*Taste of one[^]*the maker's note, 1 result, 1 comment\./u);
+  const newest = await as('Ben', 'show', ...BASE, ...again);
+  expect(newest).toMatch(/base\.txt[^]*the maker's note, 1 result\. .* --revision \w{8} --all$/u);
+  expect(second + newest).not.toMatch(/o[nf] two/u);
+  expect(await as('Ben', 'show', ...BASE, ...again, '--all')).toMatch(/Note on two[^]*Taste of two$/u);
+  // What was said about it before the last review was never hidden from Ben
+  expect(await as('Ben', 'show', ...BASE, ...revision)).toMatch(/Note on one[^]*Too dark[^]*Taste of one/u);
 });
