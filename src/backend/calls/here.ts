@@ -14,7 +14,6 @@ type State = 'ready' | 'reading' | 'missing' | 'closed';
 
 const SAVED = 'Your change was saved (do not repeat it), but the updated view could not be loaded right now';
 
-/** `isThorough` says how it looks at the files, `thread` who does, and `say` who asks, which is the page without it. */
 interface HereOptions extends KeptOptions {
   readonly outside?: Outside;
 }
@@ -73,12 +72,6 @@ export class Here {
   /** All that adds to Glopper on this computer right now. */
   get installed(): ReturnType<Finds> {
     return this.#finds();
-  }
-
-  /** Everything on this computer that can draw something on the page, whether or not a project uses it. */
-  get drawings(): ReturnType<Finds>['types' | 'views' | 'sections' | 'recordTabs' | 'propertyKinds'][number][] {
-    const { types, views, sections, recordTabs, propertyKinds } = this.#finds();
-    return [...types, ...views, ...sections, ...recordTabs, ...propertyKinds];
   }
 
   /** Those that somebody has asked about, with something to show of each. */
