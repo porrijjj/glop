@@ -1,12 +1,12 @@
 /** Collects a change to the saved files, so whatever refuses it leaves every file as it was. */
-import { join, parse } from 'node:path';
+import { join, parse, resolve } from 'node:path';
 import type { Known } from './asked-for.ts';
 import { ATTRIBUTES, keepingLineEndings } from './attributes.ts';
 import * as formats from './formats.ts';
-import { fingerprint } from './ids.ts';
 import { type Format, written, writtenAfter, writtenApart } from './json.ts';
 import { type AnyEvent, eventOf, type EventOf } from './of-type.ts';
 import * as places from './places.ts';
+import { sha256If, sha256Of } from './prints.ts';
 import { contentIn, lastIn, saysIn, textOf } from './says.ts';
 import { alreadyThere, type Copy, refusedAt, refusedIn, type Write } from './write.ts';
 
@@ -27,8 +27,6 @@ export class Change {
   /** The folder of the project. */
   readonly root: string;
   readonly copies: Copy[] = [];
-  /** What is in a file as it is now. */
-  readonly fingerprint: (file: string) => string;
   readonly known: Known;
   readonly #writes = new Map<string, Write>();
   /** The folders of the records that it adds, where nothing can be yet. */
@@ -39,10 +37,9 @@ export class Change {
   /** The type of each record that something happened to. */
   readonly #kinds = new Map<string, formats.Typed>();
 
-  constructor(root: string, known: Known, fingerprintOf = fingerprint) {
+  constructor(root: string, known: Known) {
     this.root = root;
     this.known = known;
-    this.fingerprint = fingerprintOf;
   }
 
   get writes(): readonly Write[] {
@@ -60,6 +57,21 @@ export class Change {
   /** What is in a file, or null where there is none. */
   #content(place: string): Buffer | null | undefined {
     return this.#isNew(place) ? null : contentIn(place, this.known.content(place));
+  }
+
+  /**
+   * What is in a file as it is now, by its place in the project or by its full path when it lies elsewhere on this computer.
+   * Empty while that isn't known yet.
+   */
+  fingerprint(file: string): string {
+    const print = this.known.print(file);
+    return print === undefined ? '' : sha256Of(this.root, file, print);
+  }
+
+  /** The same for a place where a folder can be, or a link that leads out of the project. Those have none. */
+  #sha256If(place: string): string | undefined {
+    const print = this.known.print(place);
+    return print && sha256If(this.root, place, print);
   }
 
   /** The names of all that is in a folder. */
@@ -198,8 +210,8 @@ export class Change {
   }
 
   /**
-   * Copies a file into a folder of the project and returns its place. A different file with that name keeps it, and this one
-   * gets a number. A name that is too long for Git gets shorter.
+   * Copies a file, named as for `fingerprint`, into a folder of the project and returns its place. A different file with that
+   * name keeps it, and this one gets a number. A name that is too long for Git gets shorter.
    */
   copy(source: string, folder: string): string {
     const { base } = parse(source);
@@ -210,11 +222,11 @@ export class Change {
       const pending = this.copies.find((one) => isSameFile(one.place, `${folder}/${name}`));
       const there = names.find((one) => isSameFile(one, name));
       if (!pending && there === undefined) {
-        this.copies.push({ place: `${folder}/${name}`, source, sha256: made });
+        this.copies.push({ place: `${folder}/${name}`, source: resolve(this.root, source), sha256: made });
         return `${folder}/${name}`;
       }
       const place = pending?.place ?? `${folder}/${there}`;
-      if (this.fingerprint(pending?.source ?? join(this.root, place)) === made) return place;
+      if ((pending?.sha256 ?? this.#sha256If(place)) === made) return place;
     }
   }
 

@@ -19,7 +19,7 @@ import {
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
 import { flush } from '#backend/files/flushed.ts';
-import { fingerprint } from '#backend/files/ids.ts';
+import { fingerprint } from '#backend/files/read-on-computer.ts';
 import { staysInside } from '#backend/files/inside.ts';
 import { moveTo } from '#backend/files/move.ts';
 import { MADE } from '#backend/files/places.ts';

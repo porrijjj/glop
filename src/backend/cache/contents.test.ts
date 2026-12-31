@@ -1,7 +1,7 @@
 /** What a storage says of listed files comes later than everything else, and others go on meanwhile. */
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { Done } from '#backend/files/done.ts';
-import { fingerprint } from '#backend/files/ids.ts';
+import { fingerprint } from '#backend/files/read-on-computer.ts';
 import { fill, put, remove, taskNamed } from '#backend/files/sample.ts';
 import { Database } from './database.ts';
 import type { How } from './how.ts';

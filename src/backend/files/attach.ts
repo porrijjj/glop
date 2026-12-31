@@ -33,7 +33,7 @@ export function filesAt(
     return 'link' in file ? file : { ...ever.saidAbout(file.path, file.sha256), path: file.path };
   };
   const called = (named: readonly string[] = []) =>
-    [...new Set(named)].map((place) => (isAddress(place) ? place : pathIn(saved, place, all.root)));
+    [...new Set(named)].map((place) => (isAddress(place) ? place : pathIn(saved, place, all)));
   const main = new Set(called(places.files));
   const link = places.supporting?.find(isAddress);
   if (link !== undefined) throw new NotSaved(`${link} ${LINK}`);

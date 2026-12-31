@@ -16,12 +16,12 @@ import { dirname, join } from 'node:path';
 import { Change } from './change.ts';
 import * as formats from './formats.ts';
 import { EDITION } from './edition.ts';
-import { fingerprint, newId } from './ids.ts';
+import { newId } from './ids.ts';
 import * as places from './places.ts';
 import { goesThroughStages, readRecord, type SavedStaged, type SavedRecord, type SavedTask } from './read.ts';
-import { knownAt, lookAt, type Project } from './sample-look.ts';
+import { fingerprint, knownAt, lookAt, type Project } from './sample-look.ts';
 
-export { lookAt, type Project } from './sample-look.ts';
+export { fingerprint, lookAt, type Project } from './sample-look.ts';
 
 export const ANN = newId();
 export const HASH = '1'.repeat(64);

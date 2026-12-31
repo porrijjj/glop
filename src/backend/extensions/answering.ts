@@ -2,7 +2,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { refusePointers } from '#backend/files/pointer.ts';
+import { refusePointers } from '#backend/files/on-computer.ts';
 import { NotSaved } from '#backend/files/write.ts';
 import { prepared, startWith } from './preparing.ts';
 import { type Asking, filesOf, leftOut, readAnswer, type Result, written } from './question.ts';

@@ -1,10 +1,13 @@
 /** Every saved file of a project of a test, sorted by what it is about. */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { lookAtOnce, onDisk } from '#backend/storage/disk/at-once.ts';
 import type { Known } from './asked-for.ts';
 import { newId } from './ids.ts';
+import { fingerprint } from './read-on-computer.ts';
 import { type Files, type Outline, outline } from './look.ts';
+
+export { fingerprint } from './read-on-computer.ts';
 
 export interface Project {
   readonly files: Files;
@@ -22,6 +25,8 @@ export const knownAt = (root: string): Known => ({
   names: (folder) => (existsSync(join(root, folder)) ? readdirSync(join(root, folder)) : []),
   found: (folder) => lookAtOnce(root, [folder]),
   spot: () => ({ isThere: false, other: undefined, isLink: false, isListed: true }),
+  place: (place) => place,
+  print: (file) => ({ sha256: fingerprint(resolve(root, file)), isPointer: false }),
   real: (place) => join(root, place),
   id: newId,
 });

@@ -1,6 +1,5 @@
-/** IDs that never change, the names of files and folders that end in one, and the fingerprint of what is in a file. */
+/** IDs that never change, and the names of files and folders that end in one. */
 import { createHash, randomInt } from 'node:crypto';
-import { closeSync, openSync, readSync } from 'node:fs';
 import { idAtEnd, inWords } from '#calls/shapes/record-link.ts';
 
 const LETTERS = '23456789bcdfghjkmnpqrstvwxz'; // nothing that looks like something else, and no vowels, so no ID is a word
@@ -30,18 +29,3 @@ export function called(name: string, id: string): string {
 
 /** The ID at the end of such a name, also when it is that of the last folder in a place. */
 export const idIn = (place: string): string | undefined => idAtEnd(place.slice(place.lastIndexOf('/') + 1));
-
-const PIECE = 1 << 20;
-
-/** The same as long as nobody changes the file. It is read piece by piece, since a video can be bigger than what fits into memory. */
-export function fingerprint(place: string): string {
-  const hash = createHash('sha256');
-  const piece = Buffer.alloc(PIECE);
-  const file = openSync(place, 'r');
-  try {
-    for (let read = readSync(file, piece); read > 0; read = readSync(file, piece)) hash.update(piece.subarray(0, read));
-  } finally {
-    closeSync(file);
-  }
-  return hash.digest('hex');
-}

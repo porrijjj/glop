@@ -2,16 +2,13 @@
 import { promises } from 'node:fs';
 import { join, posix, relative } from 'node:path';
 import { fewAtATime } from '#backend/files/few.ts';
-import { isInside } from '#backend/files/inside.ts';
+import { isInside, isListable, realPlace } from '#backend/files/inside.ts';
 import { isOurs, type Mark } from '#backend/files/look.ts';
+import { readAll } from '#backend/files/read-on-computer.ts';
 import { codeOf, whyShut } from '#backend/files/shut.ts';
 import type { NotRead, Storage } from '#backend/storage/storage.ts';
 import { openAt } from './opened.ts';
 import { markOf } from './walk.ts';
-
-/** Most files are smaller than the first piece of one. */
-const FIRST = 1 << 16;
-const PIECE = 1 << 20;
 
 /** What another name for something has in it on Windows, so only the system knows what it is. */
 const OTHER_NAME = /[~:]/u;
@@ -51,33 +48,30 @@ export async function listedAt(root: string, places: readonly string[]): Promise
   return files;
 }
 
+/** It is only asked for those that somebody names, so it always asks the system. */
+export async function placesAt(root: string, places: readonly string[]): ReturnType<Storage['places']> {
+  const found = new Map<string, string | NotRead>();
+  await fewAtATime(places, async (place) => {
+    try {
+      const file = await promises.stat(join(root, place));
+      const real = file.isFile() ? realPlace(root, place) : undefined;
+      if (real !== undefined && isListable(real)) found.set(place, real);
+    } catch (error) {
+      const code = whyShut(error);
+      if (code !== undefined) found.set(place, { code });
+    }
+  });
+  return found;
+}
+
 /** Every file of a project on this computer is a real one. */
 export async function realAt(root: string, places: readonly string[]): ReturnType<Storage['real']> {
   const files = await listedAt(root, places);
   return new Map([...files].map(([place, file]) => [place, 'code' in file ? file : join(root, place)]));
 }
 
-/** One piece takes the place of the one before, so that a video never needs more memory than any other file. */
-export async function readAt(
-  root: string,
-  place: string,
-  onPiece: (piece: Buffer) => void,
-): Promise<NotRead | undefined> {
-  let file: promises.FileHandle | undefined;
-  try {
-    file = await promises.open(join(root, place));
-    for (let piece = Buffer.allocUnsafe(FIRST); ;) {
-      const { bytesRead } = await file.read(piece, 0, piece.length);
-      if (bytesRead === 0) return undefined;
-      onPiece(piece.subarray(0, bytesRead));
-      if (bytesRead === FIRST) piece = Buffer.allocUnsafe(PIECE); // most files end before that
-    }
-  } catch (error) {
-    return { code: codeOf(error) };
-  } finally {
-    await file?.close();
-  }
-}
+export const readAt = (root: string, place: string, onPiece: (piece: Buffer) => void): ReturnType<Storage['read']> =>
+  readAll(join(root, place), onPiece);
 
 export const openedAt = (root: string, place: string): ReturnType<Storage['open']> =>
   openAt(join(root, place)).catch((error: unknown) => ({ code: codeOf(error) }));

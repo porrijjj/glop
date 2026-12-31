@@ -1,0 +1,60 @@
+/** Reads files of this computer by their full path, however large they are. */
+import { createHash } from 'node:crypto';
+import { closeSync, openSync, promises, readSync } from 'node:fs';
+import { fewAtATime } from './few.ts';
+import type { Mark } from './look.ts';
+import type { Reads } from './prints.ts';
+import { codeOf, type NotRead, whyShut } from './shut.ts';
+
+/** Most files are smaller than the first piece of one. */
+const FIRST = 1 << 16;
+const PIECE = 1 << 20;
+
+/** One piece takes the place of the one before, so that a video never needs more memory than any other file. */
+export async function readAll(file: string, onPiece: (piece: Buffer) => void): Promise<NotRead | undefined> {
+  let open: promises.FileHandle | undefined;
+  try {
+    open = await promises.open(file);
+    for (let piece = Buffer.allocUnsafe(FIRST); ;) {
+      const { bytesRead } = await open.read(piece, 0, piece.length);
+      if (bytesRead === 0) return undefined;
+      onPiece(piece.subarray(0, bytesRead));
+      if (bytesRead === FIRST) piece = Buffer.allocUnsafe(PIECE); // most files end before that
+    }
+  } catch (error) {
+    return { code: codeOf(error) };
+  } finally {
+    await open?.close();
+  }
+}
+
+/** For whoever has nothing but the full path of a file, which isn't in the project. */
+export const ON_COMPUTER: Reads = {
+  listed: async (files) => {
+    const marks = new Map<string, Mark | NotRead>();
+    await fewAtATime(files, async (file) => {
+      try {
+        const { size, mtimeMs: changed } = await promises.stat(file);
+        marks.set(file, { size, changed });
+      } catch (error) {
+        const code = whyShut(error);
+        if (code !== undefined) marks.set(file, { code });
+      }
+    });
+    return marks;
+  },
+  read: readAll,
+};
+
+/** What is in a file, while everybody else waits. It is read piece by piece too. */
+export function fingerprint(file: string): string {
+  const hash = createHash('sha256');
+  const piece = Buffer.alloc(PIECE);
+  const open = openSync(file, 'r');
+  try {
+    for (let read = readSync(open, piece); read > 0; read = readSync(open, piece)) hash.update(piece.subarray(0, read));
+  } finally {
+    closeSync(open);
+  }
+  return hash.digest('hex');
+}

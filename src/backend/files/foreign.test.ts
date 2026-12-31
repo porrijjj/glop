@@ -5,7 +5,7 @@ import { basename, join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { projectAround } from './around.ts';
 import { Disk } from '#backend/storage/disk/disk.ts';
-import { fingerprint } from './ids.ts';
+import { fingerprint } from './read-on-computer.ts';
 import { MADE, PROJECT } from './places.ts';
 import { changeAlone } from './sample-change.ts';
 import { addProject, addUser, linkOut, newProject, put, remove } from './sample.ts';
