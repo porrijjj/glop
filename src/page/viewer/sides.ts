@@ -1,7 +1,7 @@
 /** Two files that are compared. */
 import type { File } from '#calls/shapes/files.ts';
 
-/** What a file can be compared with: the same one of other records. */
+/** What a file can be compared with: the one in its place in other records, whatever is in that. */
 export interface Alike {
   /** The name of its own record. */
   readonly own: string;

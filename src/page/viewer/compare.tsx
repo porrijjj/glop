@@ -1,4 +1,4 @@
-/** What compares a file with the same one of another record. */
+/** What compares a file with the one in its place in another record. */
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Either } from '#page/pieces/either.tsx';
