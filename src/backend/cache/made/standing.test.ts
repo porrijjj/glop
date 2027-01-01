@@ -69,7 +69,7 @@ const tasted = (path: string, ...files: readonly File[]): StagedEvent => ({
   sha256: files.find((one) => one.path === path)?.sha256 ?? '',
 });
 
-const TYPE = typeWith(SETUP.extensionOf('cakes/cake'), 'cakes/cake');
+const TYPE = typeWith(SETUP.extensionOf({ type: 'asset', stagedType: 'cakes/cake' }), 'cakes/cake');
 /** The rules of an extension that says of this stage that it needs no review. */
 const WITHOUT: Parameters<typeof workflowOf>[0] = {
   ...TYPE,

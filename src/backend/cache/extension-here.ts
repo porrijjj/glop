@@ -1,6 +1,7 @@
 /** The extension of a record as it is on this computer, also while nobody here can use it. */
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import type { ForWork } from '#backend/files/for-work.ts';
+import type { SavedStaged } from '#backend/files/read.ts';
 import { type Possible, recordsIn, type TypesById, stagedTypesOf } from '#backend/rules/staged-type.ts';
 import { type Sentence, within } from '#backend/rules/sentence.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
@@ -18,7 +19,12 @@ export interface ExtensionHere {
   readonly others: readonly Sentence[];
   /** Set while nobody can use its extension: why nobody knows where its records stand. Then it has a name and no rules. */
   readonly unknown?: Sentence;
+  /** Set for a record that isn't what its subtype belongs to now: why. Then its type isn't in `types`, as if it was gone. */
+  readonly unfit?: string;
 }
+
+/** What a record says it is, with the type that says which stages it has. */
+type Says = Pick<SavedStaged, 'type' | 'stagedType'>;
 
 const whyFixed =
   ({ name }: Pick<ForWork, 'name'>) =>
@@ -111,10 +117,23 @@ function strange(id: string, unknown: Sentence): ExtensionHere {
   return { extension: withoutRules(id, id), types: NO_TYPES, problems: [unknown], others: [], unknown };
 }
 
-/** Finds the extension of a type, whatever a record says there. `why` says why nobody here can use one. */
+/** A record keeps what it says while an update makes its subtype one of another type. Nobody can say what it has to be then. */
+function fitting(here: ExtensionHere, { type, stagedType }: Says): ExtensionHere {
+  const found = here.types.get(stagedType);
+  if (!found || found.record.type === type) return here;
+  const inVersion = `in the installed version of ${here.extension.name}. Install a version where it is`;
+  const unfit =
+    type === stagedType
+      ? `${found.name} is not a type of its own ${inVersion}`
+      : `${found.name} is not a subtype of ${type} ${inVersion}`;
+  return { ...here, types: new Map([...here.types].filter(([id]) => id !== stagedType)), unfit };
+}
+
+/** Finds the extension of a record, whatever that says it is. `why` says why nobody here can use one. */
 export const extensionIn =
-  (all: ReadonlyMap<string, ExtensionHere>, why: (id: string) => Sentence | undefined) => (type: string) => {
-    const id = extensionOf(type);
+  (all: ReadonlyMap<string, ExtensionHere>, why: (id: string) => Sentence | undefined) =>
+  (says: Says): ExtensionHere => {
+    const id = extensionOf(says.stagedType);
     const without = `Extension ${id} defines no types. Add them to extension.json or contact its author`;
-    return all.get(id) ?? strange(id, why(id) ?? without);
+    return fitting(all.get(id) ?? strange(id, why(id) ?? without), says);
   };

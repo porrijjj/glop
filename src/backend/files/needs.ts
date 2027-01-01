@@ -53,8 +53,8 @@ export async function neededBy({ contents }: Pick<Asks, 'contents'>): Promise<re
  * Whether every project can use it without listing it: it comes with Glopper and brings no types of work. Each project chooses those
  * for itself. This is the only place that says so.
  */
-export const isInEvery = ({ origin, forWork }: Pick<InstalledExtension, 'origin' | 'forWork'>): boolean =>
-  origin === 'Glopper' && (forWork?.types ?? []).length === 0;
+export const isInEvery = ({ origin, hasTypes }: Pick<InstalledExtension, 'origin' | 'hasTypes'>): boolean =>
+  origin === 'Glopper' && !hasTypes;
 
 /** Of those that come with Glopper, the ones that a project has to list like any other. */
 export const chosenIn = (own: readonly InstalledExtension[]): InstalledExtension[] =>

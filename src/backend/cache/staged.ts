@@ -12,7 +12,7 @@ export function stagedItems(
   { value: saved, problems }: Read<SavedStaged>,
   { media, setup, types, others }: From,
 ): Item[] {
-  const here = setup.extensionOf(saved.stagedType);
+  const here = setup.extensionOf(saved);
   if (saved.folder !== undefined) media.know(shownIn(saved.folder, saved.events));
   const standing = standingOf(saved, { ...here, setup }, { look: (place) => media.look(place), others });
   return [

@@ -50,6 +50,8 @@ export interface InstalledExtension extends ForPage, ExtensionProblems, Starting
   readonly needs: readonly Need[];
   /** What it brings to make records with. None when it has nothing for any type, or when nobody can use it. */
   readonly forWork: ForWork | undefined;
+  /** Whether it lists types of work, which is known also before those are that they are subtypes of. */
+  readonly hasTypes: boolean;
   /** Why nobody can use it, in one sentence. */
   readonly why: string | undefined;
   /** Set when that is only its format, so a newer version of it can work. */
@@ -66,6 +68,7 @@ export const nothingIn = (id: string, folder: string): InstalledExtension => ({
   origin: 'Glopper',
   needs: [],
   forWork: undefined,
+  hasTypes: false,
   ...NOTHING_FOR_PAGE,
   prepare: [],
   programs: {},
@@ -157,6 +160,7 @@ export function extensionIn(
     about: when,
     needs,
     forWork: brings.types.length + brings.others.types.length > 0 ? brings : undefined,
+    hasTypes: (said.types ?? []).length > 0,
     ...drawn,
     prepare,
     programs,

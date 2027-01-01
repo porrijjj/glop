@@ -81,6 +81,23 @@ test('another extension can need it, and then the project lists both', async () 
   expect((await needsNow(here, 'bakery')).map(({ id }) => id)).toEqual(['orders', 'cakes']);
 });
 
+test('one that only brings subtypes for another is chosen like any with types', async () => {
+  const subtype = { id: 'place-type', name: 'Place type' };
+  const reef = { id: 'reef', of: 'places/place', name: 'Reef', about: 'To dive.', stages: ['bake', 'pack'], approval };
+  const places = {
+    ...BUILT_IN,
+    id: 'places',
+    name: 'Places',
+    types: [{ ...NOTE, id: 'place', many: 'Places', subtype }],
+  };
+  const needing = [...needs, { id: 'places', version: '0.0.0' }];
+  for (const one of [places, { ...BUILT_IN, id: 'reefs', name: 'Reefs', needs: needing, stages, types: [reef] }])
+    put(built, `${one.id}/extension.json`, JSON.stringify(one));
+  own = extensionsIn(built);
+  expect(await type('install', 'reefs')).toContain('Added Reefs 0.0.0 (reefs) to this project');
+  expect((await needsNow(here, 'bakery')).map(({ id }) => id)).toEqual(['places', 'reefs']);
+});
+
 test('a tab names the list of an extension by its ID, which holds the records of its own types and no others', async () => {
   await type('install', 'orders');
   await type('install', 'bugs');

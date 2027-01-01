@@ -70,7 +70,7 @@ export function saysOf(id: string, setup: SetupHere, others: Others, said?: Said
   if (isDeleted(saved)) return undefined;
   const { name } = saved.text;
   if (!goesThroughStages(saved)) return { id, name, steps: {} };
-  const here = setup.extensionOf(saved.stagedType);
+  const here = setup.extensionOf(saved);
   const its = { id, name, extension: here.extension.id };
   const hidden = hiddenIn(others.shut, saved.place);
   if (hidden.length > 0) return { ...its, ...because(hidden), steps: {} };

@@ -43,5 +43,4 @@ export function usable(here: ExtensionHere): ExtensionHere {
 }
 
 /** The extension of a record, for whoever changes it. */
-export const extensionFor = ({ setup }: Now, { stagedType }: SavedStaged): ExtensionHere =>
-  usable(setup.extensionOf(stagedType));
+export const extensionFor = ({ setup }: Now, saved: SavedStaged): ExtensionHere => usable(setup.extensionOf(saved));
