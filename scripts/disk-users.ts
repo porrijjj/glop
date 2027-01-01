@@ -50,7 +50,7 @@ const filesOf = (list: string[]): string[] =>
 export const diskUsers = (folder: string): string[] => [
   ...(folder === 'src/backend/storage' ? [`${folder}/{disk,memory}/**`] : []),
   ...filesOf(ALWAYS_HERE).filter((file) => file.startsWith(`${folder}/`)),
-  `${folder}/**/{sample*,merge.{asked,rows}}.ts`,
+  `${folder}/**/sample*.ts`,
 ];
 
 /** What everybody else is told. */

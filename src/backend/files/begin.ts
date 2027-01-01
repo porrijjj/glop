@@ -25,7 +25,7 @@ const STATUSES: formats.Statuses['statuses'] = [
   { id: 'canceled', name: 'Canceled', category: 'canceled' },
 ];
 
-/** The types of work that it begins with. It can leave these out, or choose others. */
+/** What brings its first types of work. It can leave that out, or choose others. */
 const BROUGHT: formats.Project['extensions'] = [{ id: 'tasks', version: '0.0.0' }];
 
 function refuse(folder: string): void {

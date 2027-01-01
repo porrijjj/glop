@@ -8,9 +8,9 @@ import type { StepWorkflow } from '#backend/rules/step.ts';
 import { outcomeOf, toolsFor, validationsFor } from '#backend/rules/validations.ts';
 
 /** Where one step of a record stands. */
-export function stepAnswer(type: StagedType, asset: StagedWork, found: StepWorkflow) {
+export function stepAnswer(type: StagedType, work: StagedWork, found: StepWorkflow) {
   const { step, revision, workflowProgress, waiting, since, unchosen, results } = found;
-  const validations = validationsFor(type, asset, step);
+  const validations = validationsFor(type, work, step);
   return {
     workflowProgress,
     revision,
@@ -18,10 +18,10 @@ export function stepAnswer(type: StagedType, asset: StagedWork, found: StepWorkf
     ...(workflowProgress === 'changed' && { since }),
     unchosen: Object.fromEntries(unchosen.map(({ property, choices }) => [property.id, idsOf(choices)])),
     validations: Object.fromEntries(validations.map((one) => [one.id, outcomeOf(one, results) ?? 'none'])),
-    tools: idsOf(toolsFor(type, asset, step)),
+    tools: idsOf(toolsFor(type, work, step)),
     files: Object.fromEntries(
-      attachedTo(step).map((file) => [addressOf(file), fileOutcome({ type, work: asset }, found, file) ?? 'none']),
+      attachedTo(step).map((file) => [addressOf(file), fileOutcome({ type, work }, found, file) ?? 'none']),
     ),
-    needs: needsOf({ type, work: asset, found, gone: [] }).map(onPage),
+    needs: needsOf({ type, work, found, gone: [] }).map(onPage),
   };
 }

@@ -1,4 +1,4 @@
-/** What the rules say about epics and tasks, and about records together. */
+/** What the rules say about work that somebody moves by hand, and about records together. */
 import { calculate, openFor, type Row } from '#backend/rules/calculated.ts';
 import { commentProblems, questionsIn, threadsOf } from '#backend/rules/comments.ts';
 import { idsOf } from '#backend/rules/lists.ts';
@@ -11,28 +11,28 @@ type Properties = Parameters<typeof valueProblems>[1]['properties'];
 type Known = Parameters<typeof nest>[0] extends ReadonlyMap<string, infer Of> ? Of : never;
 type Comment = Parameters<typeof commentProblems>[0][number];
 
-type TaskCase = Parameters<typeof byHandProblems>[0] & {
+type ByHandCase = Parameters<typeof byHandProblems>[0] & {
   properties: Properties;
-  task: Parameters<typeof byHandProblems>[1];
+  work: Parameters<typeof byHandProblems>[1];
 };
-export const task = ({ statuses, properties, task: one }: TaskCase) => [
+export const byHand = ({ statuses, properties, work: one }: ByHandCase) => [
   ...byHandProblems({ statuses }, one),
   ...valueProblems(one.properties ?? {}, { type: one.type, properties, isHere: () => true }),
 ];
 
 /** The one that an extension adds to nest work. */
-const EPIC = {
-  id: 'tasks/epic',
+const WEEK = {
+  id: 'chores/week',
   kind: 'record',
-  of: ['tasks/epic'],
+  of: ['chores/week'],
   nests: true,
-  types: { work: 'saved', 'tasks/epic': 'itself' },
+  types: { work: 'saved', 'chores/week': 'itself' },
 } as const;
 
 /** What a record names in the properties that nest it, as far as one of its type has them. */
 const namedIn = (type: string | null, said: Record<string, string | string[]>): Named =>
   Object.fromEntries(
-    [EPIC, ...definitions.properties].flatMap((one) => {
+    [WEEK, ...definitions.properties].flatMap((one) => {
       const [of, named] = [nestsUnder(one), said[one.id]];
       const from = saysFor(one.types, type ?? '');
       if (of === undefined || named === undefined || from === undefined || from === 'itself') return [];

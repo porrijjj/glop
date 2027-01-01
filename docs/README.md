@@ -11,11 +11,12 @@
 
 ## Agent guides
 
-`glopper onboard` prints what anyone new needs to know first, and `glopper guide` prints guides for AI agents. The built-in guides below ship with Glopper in the Essentials and Tasks extensions.
+`glopper onboard` prints what anyone new needs to know first, and `glopper guide` prints guides for AI agents. The built-in guides below ship with Glopper in the Essentials, Tasks, and Assets extensions.
 
 - [Working with Glopper](../extensions/essentials/guides/start.md)
 - [Running a project](../extensions/essentials/guides/producing.md)
 - [Working on tasks](../extensions/tasks/guides/tasks.md)
+- [Working with assets](../extensions/assets/guides/assets.md)
 - [Making work with stages](../extensions/essentials/guides/making.md)
 - [Reviewing work](../extensions/essentials/guides/reviewing.md)
 - [Writing an extension](../extensions/essentials/guides/extending.md) — and [Adding types of work](../extensions/essentials/guides/work-types.md), [Making tools and validations](../extensions/essentials/guides/tools-validations.md), [Writing guides](../extensions/essentials/guides/writing-guides.md), [Adding properties](../extensions/essentials/guides/properties.md), [Showing files](../extensions/essentials/guides/file-types.md), [Adding to the page](../extensions/essentials/guides/page.md), [Building on other extensions](../extensions/essentials/guides/building-on.md)

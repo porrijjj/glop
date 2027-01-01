@@ -1,7 +1,7 @@
 /** What two people do to one comment at the same time. */
-import type { Merged } from './merge.asked.ts';
-import type { Row } from './merge.rows.ts';
-import { both, saving, who } from './merge.work.ts';
+import type { Merged } from './sample-merge-asked.ts';
+import type { Row } from './sample-merge-rows.ts';
+import { both, saving, who } from './sample-merge-work.ts';
 import * as samples from './sample.ts';
 
 const edit = (text: string) =>

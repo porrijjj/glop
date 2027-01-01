@@ -17,7 +17,7 @@ const anyType = z.strictObject({
   id: word,
   name: text,
   about: text,
-  /** What it is a finer type of: an asset, or a type of an extension that has `subtype`. Without it, it is beside Glopper's own everywhere. */
+  /** The type with `subtype` that it is a finer one of, which another extension can bring. Without it, it is a type of its own. */
   of: anyWord.exactOptional(),
   many: z.string().regex(/\S/u, 'cannot be empty').exactOptional(),
   icon: anyIcon.exactOptional(),
