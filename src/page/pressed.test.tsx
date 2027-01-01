@@ -129,9 +129,8 @@ test.each([
   await soon(() => expect(shown.at(-1)).toBe(NO));
   await soon(() => expect(answering).toHaveBeenCalledTimes(2));
   goesOn.resolve();
-  // It awaits an answer until the one that is saved is read again
-  await soon(() => expect(awaits()).toBe(false));
-  await soon(() => expect([shown.at(-1), said]).toEqual([ends, says]));
+  // It awaits an answer until the one that is saved is read again. All at once, so a failure also says what the toasts said
+  await soon(() => expect([awaits(), shown.at(-1), said]).toEqual([false, ends, says]));
 });
 
 test('a saved answer whose connection broke before the page heard of it is not taken back, and undoes no later one', async () => {

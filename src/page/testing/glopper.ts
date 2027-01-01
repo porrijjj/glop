@@ -22,6 +22,22 @@ export { Refused } from '#backend/calls/refusal.ts';
 /** This browser draws nothing, so there is nothing at any point, and it can't say so itself. */
 Object.assign(document, { elementsFromPoint: () => [] });
 
+/**
+ * This browser only says that a connection is closed. Every other one says first that it failed when it never was open, and the
+ * page waits for that before it tries again.
+ */
+class Socket extends WebSocket {
+  constructor(...asked: ConstructorParameters<typeof WebSocket>) {
+    super(...asked);
+    const failed = () => this.dispatchEvent(new Event('error'));
+    this.addEventListener('close', failed);
+    this.addEventListener('open', () => {
+      this.removeEventListener('close', failed);
+    });
+  }
+}
+Object.assign(globalThis, { WebSocket: Socket });
+
 /** Records of the example. */
 export const EXAMPLE = {
   harbor: 'kgwv82q2q8',
