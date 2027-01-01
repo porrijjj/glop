@@ -30,7 +30,7 @@ function refuseTwo({ setup: { name, team } }: Before, { id, name: own }: You, ca
   const other = namesake(team, { id, name: own });
   if (!other) return;
   const ids = [...(team.some((one) => one.id === id) ? [`${id} for yourself`] : []), `${other.id} for them`];
-  const why = `${called} matches both you and another user in ${name}. Use ${ids.join(' or ')}, or choose another name`;
+  const why = `${called} matches both you and another user in ${name}. Use ${ids.join(' or ')}, or choose a different name`;
   throw new Refused(
     other.type === 'agent' ? why : { page: why, typed: `${why}. If both are you, run ${asThem(other)}` },
   );

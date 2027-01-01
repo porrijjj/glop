@@ -223,7 +223,7 @@ test('your name is refused where somebody else has it too, and nobody is added',
   const before = teamOf(folders.bakery);
   const eggs = { name: 'Buy eggs lantern-0', text: 'Six' };
   await expect(bakery.comment({ ...eggs, by: 'Ann' })).rejects.toThrow(
-    `Ann matches both you and another user in Bakery. Use ${ANN} for them, or choose another name`,
+    `Ann matches both you and another user in Bakery. Use ${ANN} for them, or choose a different name`,
   );
   await expect(bakery.comment({ ...eggs, by: you.id })).rejects.toThrow('Another user in Bakery is already named Ann');
   await bakery.comment({ ...eggs, by: ANN });
