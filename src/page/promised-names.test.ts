@@ -3,7 +3,9 @@ import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { PROMISED } from './promised-names.ts';
 
-const style = readFileSync(join(import.meta.dirname, 'style.css'), 'utf8');
+const style = globSync(['style.css', 'styles/*.css'], { cwd: import.meta.dirname })
+  .map((file) => readFileSync(join(import.meta.dirname, file), 'utf8'))
+  .join('\n');
 const setIn = (text: string) => new Set(Array.from(text.matchAll(/(--[\w-]+):/gu), ([, name = '']) => name));
 const usedIn = (text: string) => Array.from(text.matchAll(/var\((--[\w-]+)/gu), ([, name = '']) => name);
 

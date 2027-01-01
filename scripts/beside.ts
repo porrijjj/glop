@@ -26,7 +26,7 @@ function compile(source: string, program: string, ...more: readonly string[]): v
 export async function fill(from?: string): Promise<void> {
   mkdirSync(BESIDE);
   writeFileSync(join(BESIDE, ICON), await icon());
-  const css = readFileSync(join(import.meta.dirname, '../src/page/style.css'), 'utf8');
+  const css = readFileSync(join(import.meta.dirname, '../src/page/styles/names.css'), 'utf8');
   const colors = OF_SMALL_WINDOW.map((name) => colorIn(css, name));
   const says = {
     GLOPPER_SAYS: versionOf(from),

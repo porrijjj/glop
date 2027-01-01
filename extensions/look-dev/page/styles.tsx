@@ -1,6 +1,6 @@
-/** Every size and color by its name, with what it is for, as the page's own stylesheet says it. */
+/** Every size and color that several components share, by its name and with what it is for, as the page's own stylesheet says it. */
 import type { CSSProperties, ReactNode } from 'react';
-import css from '#page/style.css?raw';
+import css from '#page/styles/names.css?raw';
 import { Icon } from '#page/for-pieces.ts';
 import { LookDev } from './look-dev.tsx';
 import { Example, Topic } from './topic.tsx';
@@ -53,18 +53,6 @@ const Layer = ({ value }: { value: string }) => (
     <i className="box filled" style={{ zIndex: value }} />
   </span>
 );
-const Clamped = ({ lines }: { lines: string }) => (
-  <span className="clamped" style={{ WebkitLineClamp: lines }}>
-    Brass and iron pier lantern carried by the player at dusk. Glass sits inside four cage ribs. It has to read from the
-    far end of the pier, and still hold up in the player’s hand. The flame is the only bright thing in it, and it sways
-    a little in the wind that comes over the water.
-  </span>
-);
-const Task = ({ value }: { value: string }) => (
-  <ul style={{ listStyleType: value, listStylePosition: 'inside' }}>
-    <li>{LINE}</li>
-  </ul>
-);
 
 /** By how a name starts, and a longer start comes first. */
 const samples: [start: string, draw: (value: string) => ReactNode][] = [
@@ -87,6 +75,17 @@ const samples: [start: string, draw: (value: string) => ReactNode][] = [
     `spacing-${step}`,
     (gap) => <Gap gap={gap} />,
   ]),
+  [
+    'spacing-icon-',
+    (size) => (
+      // The name of its own size is looked up inside, so it can't be the one that is changed here
+      <span style={{ ['--shown' as string]: size }}>
+        <span className="size" style={{ ['--spacing-icon-4' as string]: 'var(--shown)' }}>
+          <Icon name="shapes" size={4} />
+        </span>
+      </span>
+    ),
+  ],
   ['spacing-', (width) => <Scaled width={width} />],
   ['radius-', (borderRadius) => <Box style={{ borderRadius }} />],
   ['shadow-', (boxShadow) => <Box style={{ boxShadow }} />],
@@ -98,10 +97,8 @@ const samples: [start: string, draw: (value: string) => ReactNode][] = [
     'leading-',
     (lineHeight) => <span style={{ lineHeight, display: 'block' }}>{LINE}, with its glass and its flame</span>,
   ],
-  ['list-style-type-', (value) => <Task value={value} />],
   ['z-index-', (value) => <Layer value={value} />],
   ['aspect-', (aspectRatio) => <Box style={{ aspectRatio, height: 'auto', width: '100%' }} />],
-  ['line-clamp-', (lines) => <Clamped lines={lines} />],
   [
     'opacity-',
     (opacity) => (
@@ -118,22 +115,10 @@ const samples: [start: string, draw: (value: string) => ReactNode][] = [
       </span>
     ),
   ],
-  ['animate-', (animation) => <i className="spinner" style={{ animation }} />],
-  [
-    'icon-',
-    (size) => (
-      // The name of its own size is looked up inside, so it can't be the one that is changed here
-      <span style={{ ['--shown' as string]: size }}>
-        <span className="size" style={{ ['--icon-4' as string]: 'var(--shown)' }}>
-          <Icon name="shapes" size={4} />
-        </span>
-      </span>
-    ),
-  ],
 ];
 
-/** Codes such as that of a check mark say nothing to anybody. */
-const isPlain = (value: string) => !/[(,\\]/u.test(value);
+/** What is worked out from other names says nothing to anybody. */
+const isPlain = (value: string) => !/[(,]/u.test(value);
 
 function One({ name, value, about }: Style) {
   const draw = samples.find(([start]) => name.startsWith(start))?.[1];
@@ -167,7 +152,7 @@ const TOPICS = [
   {
     name: 'Text',
     about: 'A small scale of font sizes and weights to establish clear visual hierarchy.',
-    groups: ['Typography', 'Checklist markers'],
+    groups: ['Typography'],
   },
   {
     name: 'Spacing and sizing',

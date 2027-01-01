@@ -190,7 +190,7 @@ const Pick = ({ name, label, on, pick, face, children }: PickProps) => (
       <Face face={face} alone />
     ) : (
       <Skeleton silent>
-        <SkeletonBox size="size-face" />
+        <SkeletonBox size="size-icon-4" />
       </Skeleton>
     )}
     {children}

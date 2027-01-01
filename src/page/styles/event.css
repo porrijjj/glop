@@ -1,0 +1,52 @@
+/* An event in a log: a dot, and what happened beside it. `--dot` is where the middle of the dot is, on the first line or
+   in the middle of a picture, and the line goes from there to the same place of the next event. */
+@utility event {
+  --dot: calc(1lh / 2);
+  &:has(> .event-about) {
+    --dot: 1lh;
+  }
+  position: relative;
+  margin-left: var(--spacing-2);
+  padding-left: calc(var(--spacing-hair) + var(--spacing-4));
+}
+@utility event-goes-on {
+  &::before {
+    content: '';
+    position: absolute;
+    inset: var(--dot) auto calc(-1 * var(--dot)) 0;
+    width: var(--spacing-hair);
+    background: var(--color-line);
+  }
+}
+@utility event-dot {
+  position: absolute;
+  top: calc(var(--dot) - var(--spacing-dot) / 2);
+  left: calc((var(--spacing-hair) - var(--spacing-dot)) / 2);
+  width: var(--spacing-dot);
+  height: var(--spacing-dot);
+  border: var(--spacing-thick) solid var(--color-page);
+  border-radius: var(--radius-full);
+  background: currentColor;
+  box-shadow: 0 0 0 var(--spacing-hair) currentColor;
+}
+@utility event-dot-hollow {
+  border-color: currentColor;
+  background: var(--color-page);
+  box-shadow: none;
+}
+/* The picture stands in a column of its own, in the middle of two lines. */
+@utility event-about {
+  position: relative;
+  padding-left: calc(var(--spacing-thumb) + var(--spacing-2));
+}
+@utility event-picture {
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: var(--z-index-above);
+    inset: 0;
+  }
+  position: absolute;
+  top: calc(var(--dot) - var(--spacing-icon-4) / 2);
+  left: 0;
+}

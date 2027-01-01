@@ -1,0 +1,118 @@
+@theme static {
+  --spacing-name-least: 190px; /* Min table name column width */
+  --spacing-text-least: 200px; /* Min width for text columns in tables */
+}
+
+/* What its rows react with reaches a little further out, and the last one has no line. */
+@utility table-in-section {
+  --spacing-side: var(--spacing-2);
+  overflow-x: auto;
+  margin-inline: calc(-1 * var(--spacing-2));
+  & [data-index]:last-child > .table-row {
+    border-bottom: 0;
+  }
+}
+/* A table. Every box inside it that holds rows hands on its columns, which are as wide as their headings say. */
+@utility table-columns {
+  --column-name: minmax(max-content, 34%);
+  --column-name-beside-text: minmax(max-content, 21%);
+  --column: minmax(max-content, auto);
+  --column-text: minmax(var(--spacing-text-least), var(--spacing-column));
+  --column-name-last: minmax(max-content, 1fr);
+  --column-text-last: minmax(var(--spacing-text-least), 1fr);
+  display: grid;
+  & div:not([role='row'] *) {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+}
+/* One row of it. What a click opens is lit as one piece, but not from its arrow or the room before it. That gray lies
+   behind the cells, so pills keep their color. `--in` is where its content starts. */
+@utility table-row {
+  position: relative;
+  isolation: isolate;
+  &:has(:is(.row-name > :not(.row-arrow), .row-cell):hover) {
+    --lit: var(--color-point);
+  }
+  &:has(.row-link:focus-visible) {
+    --ringed: var(--color-focus);
+  }
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 calc(var(--spacing-side) - var(--spacing-2)) 0 0;
+    border-radius: var(--radius-2);
+    background: var(--lit, transparent);
+  }
+}
+/* It lies over the cells and starts under the name, which stays in view and brings the start of that piece along. */
+@utility row-rest {
+  position: absolute;
+  z-index: var(--z-index-above);
+  inset: 0 calc(var(--spacing-side) - var(--spacing-2)) 0 0;
+  border: var(--spacing-thick) solid var(--ringed, transparent);
+  border-radius: var(--radius-2);
+}
+/* The rows never say how wide a column is, or it would move with those that are drawn. */
+@utility row-cell {
+  width: 0;
+  min-width: 100%;
+}
+/* Its words stay as wide as one can read well, also where its column is wider. */
+@utility row-reads {
+  min-width: min(100%, var(--spacing-column));
+}
+@utility row-name {
+  position: sticky;
+  width: 0;
+  min-width: 100%;
+  z-index: var(--z-index-beside);
+  left: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-2);
+  padding-left: var(--in);
+  background: var(--color-page);
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 0 calc(var(--in) - var(--spacing-2));
+    border-radius: var(--radius-2) 0 0 var(--radius-2);
+    background: var(--lit, transparent);
+  }
+}
+/* The longest name, in the heading of its column. */
+@utility name-room {
+  display: flex;
+  gap: var(--spacing-2);
+  min-width: var(--spacing-name-least);
+  padding-left: calc(var(--in) - var(--spacing-side));
+}
+@utility row-link {
+  position: absolute;
+  z-index: var(--z-index-above);
+  inset: 0 0 0 calc(var(--in) - var(--spacing-2));
+  border: var(--spacing-thick) solid var(--ringed, transparent);
+  border-right: 0;
+  border-radius: var(--radius-2) 0 0 var(--radius-2);
+  &:focus-visible {
+    outline: none;
+  }
+}
+@utility row-arrow {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--in) - var(--spacing-5) - var(--spacing-1));
+  translate: 0 -50%;
+}
+@utility row-heading {
+  position: sticky;
+  left: 0;
+  justify-self: start;
+  grid-column: 1 / -1;
+  width: max-content;
+  padding-left: calc(var(--in) - var(--spacing-1));
+}

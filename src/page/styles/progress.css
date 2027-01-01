@@ -1,0 +1,8 @@
+@theme static {
+  --spacing-share: 64px; /* Inline progress bar width */
+}
+
+/* A bar stands on a line like the small signs do. */
+@utility bar-on-line {
+  vertical-align: round((1cap - var(--spacing-strip)) / 2, var(--pixel));
+}

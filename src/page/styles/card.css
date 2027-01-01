@@ -1,0 +1,11 @@
+@theme static {
+  --line-clamp-about: 4; /* Max description lines on a card */
+}
+
+/* A card cuts off what lies in it, so the ring of its link is around the card itself. */
+@utility ring-by-link {
+  &:has(.covers:focus-visible) {
+    outline: var(--spacing-thick) solid var(--color-focus);
+    outline-offset: var(--spacing-thick);
+  }
+}

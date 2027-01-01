@@ -1,6 +1,6 @@
 /**
  * The room for the button to the top at the end of whatever scrolls, or that would stay over the last line. What fits
- * without it gets none, since only the room would make it scroll then. `style.css` says how much it is.
+ * without it gets none, since only the room would make it scroll then. `styles/page.css` says how much it is.
  */
 const SCROLLS = 'data-scrolls';
 

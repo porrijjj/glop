@@ -1,0 +1,53 @@
+/* A box that reaches a little further out than its words, in the color that `--lit` says. */
+@utility lights {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: calc(-1 * var(--spacing-1)) calc(-1 * var(--spacing-2));
+    border-radius: var(--radius-2);
+    background: var(--lit, transparent);
+  }
+}
+/* The line of an activity that somebody came for, in the color of a chosen comment beside its file. */
+@utility chosen-line {
+  @apply lights;
+  --lit: var(--color-sunk);
+  scroll-margin-top: calc(var(--under-title, 0px) + var(--spacing-2));
+  outline: none;
+}
+/* What somebody wrote, lit from edge to edge while they can do something with it, and the bar for that. Nothing makes room
+   for the bar: it lies over the upper edge, and stays in view when that is scrolled away. Without a mouse a tap shows it. */
+@utility has-bar {
+  @apply lights;
+  outline: none;
+  &:is(:hover, :focus-visible, :has(:focus-visible:not(textarea, .text-box)), :has(:popover-open, :modal)) {
+    --lit: var(--color-point);
+    --bar: 1;
+    --bar-takes: auto;
+  }
+  @media (hover: none) {
+    &:focus-within {
+      --lit: var(--color-point);
+      --bar: 1;
+      --bar-takes: auto;
+    }
+  }
+}
+@utility comment-bar-place {
+  position: sticky;
+  z-index: var(--z-index-above);
+  top: calc(var(--under-title, 0px) + var(--spacing-control-1));
+  display: flex;
+  align-items: start;
+  justify-content: flex-end;
+  height: 0;
+}
+@utility comment-bar {
+  flex: none;
+  translate: 0 -50%;
+  opacity: var(--bar, 0);
+  pointer-events: var(--bar-takes, none);
+}

@@ -1,0 +1,13 @@
+@theme static {
+  --spacing-chosen: 160px; /* Max width for selected value in a menu row */
+}
+
+/* A tick stands in the middle of its place, and not on the line of any words. */
+@utility tick-place {
+  display: grid;
+  flex: none;
+  place-items: center;
+  & svg {
+    display: block;
+  }
+}

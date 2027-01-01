@@ -1,0 +1,15 @@
+@theme static {
+  --spacing-list: 328px; /* Default list sidebar width */
+  --spacing-list-least: 200px; /* Min list sidebar width */
+  --color-quiet: light-dark(#f6f6f4, #1f2122); /* List sidebar background */
+}
+
+/* The list beside a record. It starts wide enough for the longest status, a date and a time on one line, one step in. */
+@utility list-box {
+  position: relative;
+  container-type: inline-size;
+}
+@utility list-beside {
+  flex: none;
+  width: clamp(var(--spacing-list-least), var(--list, var(--spacing-list)), 50%);
+}

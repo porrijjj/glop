@@ -1,0 +1,26 @@
+@theme static {
+  --text-initials: 11px; /* Initials font size in inline user avatars */
+  --text-initials-calm: 8.6px; /* Initials font size in standalone user avatars */
+  --tracking-initials: -0.4px; /* Letter spacing for inline avatar initials */
+}
+
+/* A user's picture stands on a line without making it higher, and its letters have their middle in its middle. */
+@utility face-on-line {
+  margin-top: calc(-1 * var(--spacing-2));
+}
+@utility letters {
+  font: var(--font-weight-3) var(--text-initials) var(--font-words);
+  letter-spacing: var(--tracking-initials);
+  text-anchor: middle;
+  translate: calc(var(--tracking-initials) / 2) 0.5cap;
+}
+@utility letters-calm {
+  font: var(--font-weight-3) var(--text-initials-calm) var(--font-words);
+  text-anchor: middle;
+  translate: 0 0.5cap;
+}
+/* The place of the icon in it, as wide as the picture of a user there. */
+@utility title-sign {
+  width: var(--spacing-icon-3);
+  text-align: center;
+}

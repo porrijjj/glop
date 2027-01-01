@@ -1,0 +1,72 @@
+@theme static {
+  --spacing-arrow: 20px; /* Expand arrow column width and nesting indent */
+  --spacing-finding-least: 170px; /* Min validation name column width */
+  --spacing-finding-most: 250px; /* Max validation name column width */
+  --line-clamp-closed: 1; /* Max lines for a collapsed validation row */
+  --color-open: color-mix(in srgb, var(--color-deep), var(--color-soft) 7%); /* Selected record row */
+}
+
+/* Things with a name, and what can be done with each at the end of its row, or under all of them where there is little room. */
+@utility entries {
+  container-type: inline-size;
+}
+@utility entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--spacing-2) var(--spacing-4);
+  @container (max-width: 400px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* What was found, a row for each: its name, and the words beside it, or under it where there is little room. */
+@utility findings {
+  container-type: inline-size;
+}
+/* Under no group. */
+@utility findings-alone {
+  --finding-start: calc(-1 * var(--spacing-2));
+}
+@utility finding {
+  /* A fifth of the room with its margins */
+  --column-name: clamp(var(--spacing-finding-least), 20cqw + 0.4 * var(--spacing-side), var(--spacing-finding-most));
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: var(--column-name) minmax(0, var(--spacing-words)) minmax(0, 1fr);
+  column-gap: var(--spacing-4);
+  /* Its arrow is under the dot of the group */
+  margin-left: var(
+    --finding-start,
+    calc(var(--spacing-arrow) + (var(--spacing-dot) - var(--spacing-icon-1)) / 2 - var(--spacing-1))
+  );
+  padding: var(--spacing-2) var(--spacing-2) var(--spacing-2) calc(2 * var(--spacing-2) + var(--spacing-icon-1));
+  @container (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@utility finding-more {
+  grid-column: 2 / -1;
+  @container (max-width: 640px) {
+    grid-column: 1;
+  }
+}
+/* Its arrow stands before all of its lines, and has the keyboard's ring, which would cut through the words. Once it is
+   open, only its first line opens and closes it. */
+@utility finding-arrow {
+  position: absolute;
+  left: var(--spacing-2);
+  border-radius: var(--radius-1);
+}
+@utility finding-fold {
+  &[aria-expanded='true']::before {
+    bottom: auto;
+    height: calc(1lh + 2 * var(--spacing-2));
+  }
+  &:focus-visible::before {
+    outline: none;
+  }
+  &:focus-visible .finding-arrow {
+    outline: var(--spacing-thick) solid var(--color-focus);
+  }
+}

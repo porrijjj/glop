@@ -1,0 +1,132 @@
+/* The sizes and colors that several components share. What only one of them needs stands in its own file beside this one. */
+@theme static {
+  --*: initial;
+  /* Spacing: padding and gaps. */
+  --spacing-0: 0px; /* Zero spacing override */
+  --spacing-1: 4px; /* Inline gaps and tightly coupled elements */
+  --spacing-2: 8px; /* Icon-to-label gaps, row padding, and menu spacing */
+  --spacing-3: 12px; /* Bar, card, and container padding, plus small group gaps */
+  --spacing-4: 16px; /* Page side padding and gaps between groups */
+  --spacing-5: 24px; /* Horizontal card gaps and section spacing */
+  --spacing-6: 32px; /* Bottom page padding and spacing between days */
+  /* Border radius: corner rounding across controls and surfaces. */
+  --radius-1: 4px; /* Pills, labels, thumbnails, and comment frames */
+  --radius-2: 6px; /* Buttons, inputs, rows, and notices */
+  --radius-3: 10px; /* Cards, menus, popups, and media frames */
+  --radius-full: 999px; /* Pins, status dots, and progress bar ends */
+  /* Typography: font sizes, weights, line heights, and font families. */
+  --text-1: 12px; /* Pills, dates, counts, and property labels */
+  --text-2: 13px; /* Buttons, tabs, rows, and cards */
+  --text-3: 14px; /* Default body text, including comments and notices */
+  --text-4: 16px; /* Titles, headings, and documents */
+  --font-weight-1: 400; /* Body text */
+  --font-weight-2: 600; /* Names, buttons, tabs, and statuses */
+  --font-weight-3: 700; /* Headings */
+  --leading-1: 1.3; /* Titles */
+  --leading-2: 1.5; /* Body text and controls */
+  --tracking-snug: -0.014em; /* Tight letter spacing for titles */
+  --font-words: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; /* Default UI font */
+  --font-mono: ui-monospace, Consolas, monospace; /* Code and plain text files */
+  /* Icons: standard icon sizes. */
+  --spacing-icon-1: 12px; /* Expand and dropdown arrows */
+  --spacing-icon-2: 16px; /* Inline icons, button icons, and type icons in rows */
+  --spacing-icon-3: 20px; /* Inline user avatars and title type icons */
+  --spacing-icon-4: 28px; /* User avatars in rows, and the icon there when no thumbnail is shown */
+  /* Control heights: standard heights for buttons, inputs, and rows. */
+  --spacing-control-1: 24px; /* Compact nested button */
+  --spacing-control-2: 32px; /* Standard button or input */
+  --spacing-control-3: 40px; /* Tab bar or clickable group heading */
+  --spacing-row: 36px; /* List row or table header */
+  --spacing-title: 44px; /* Record or popup title bar */
+  /* Borders and dividers: stroke thicknesses. */
+  --spacing-hair: 1px; /* Borders and dividers */
+  --spacing-thick: 2px; /* Active tab underline, blockquotes, pin outlines, and focus rings */
+  --spacing-strip: 4px; /* Progress bar height */
+  /* Layout and sizing: shared widths, heights, and element dimensions. */
+  --spacing-reading: 960px; /* Max width for reading views (timeline, Look dev, open record) */
+  --spacing-column: 640px; /* Document reading width */
+  --spacing-words: 75ch; /* Max line length for prose */
+  --spacing-menu: 190px; /* Min menu width */
+  --spacing-thumb: 36px; /* Row thumbnail width */
+  --spacing-dot: 8px; /* Status dot diameter */
+  --spacing-glance: 320px; /* Hover card and compact popover width, and the most a table column asks for */
+  --spacing-side: 16px; /* Shared horizontal page gutter */
+  /* Shadows: elevation for floating surfaces. */
+  --shadow-1: 0 2px 4px #00000008; /* Cards */
+  --shadow-2: 0 5px 24px #16263724; /* Menus, popups, and hover cards */
+  --shadow-3: 0 1px 5px #0006; /* Pins and comparison handles over media */
+  /* Layers and limits: stacking order, aspect ratios, and opacity. */
+  --z-index-above: 1; /* Controls above a card or row link, and elements that must cover their neighbors */
+  --z-index-beside: 2; /* Interactive 3D previews on cards and sticky table columns */
+  --z-index-over: 3; /* Expand arrows, sticky headers, file name badges, and hints above surrounding content */
+  --aspect-tile: 1.5; /* File shelf tile aspect ratio */
+  --opacity-off: 40%; /* Disabled buttons */
+  --opacity-none: 0%; /* Hidden or fading elements */
+  /* Timing: transition durations. */
+  --transition-duration-fade: 170ms; /* Placeholder fade-out duration */
+  /* Surfaces and borders: backgrounds, dividers, and backdrops. */
+  --color-page: light-dark(#fff, #18191a); /* Page background */
+  --color-raised: light-dark(#fff, #1f2122); /* Cards, buttons, and menus */
+  --color-sunk: light-dark(#f6f6f4, #27292b); /* Hovered buttons, notices, and file viewer backdrops */
+  --color-deep: light-dark(#e6e9ed, #303336); /* Media placeholder backdrop and selected surfaces */
+  --color-line: light-dark(#e8e7e4, #35383b); /* Default borders and dividers */
+  --color-line-strong: color-mix(
+    in srgb,
+    var(--color-soft) 55%,
+    var(--color-line)
+  ); /* Hovered borders and emphasized dividers */
+  /* Text and icons: foreground colors. */
+  --color-ink: light-dark(#2c2c29, #e9e9e6); /* Primary text */
+  --color-soft: light-dark(#73736e, #a2a4a6); /* Secondary text, metadata, and hints */
+  --color-firm: light-dark(#575953, #b9bbb7); /* Secondary text on tinted surfaces and filled slider tracks */
+  /* Interactive: focus, hover, selection, and scrollbar colors. */
+  --color-focus: #4380c2; /* Keyboard focus ring */
+  --color-point: color-mix(in srgb, var(--color-soft) 12%, transparent); /* Hovered row or expand arrow */
+  --color-scroll: color-mix(in srgb, var(--color-soft) 45%, transparent); /* Scrollbars */
+  /* Semantic colors: blue for selected or in progress, green for done or passing, amber for warnings, and red for errors or changes needed. */
+  --color-blue: light-dark(#34679b, #93bfec); /* Foreground text */
+  --color-blue-wash: light-dark(#e3effb, #20344a); /* Tinted background */
+  --color-blue-fill: light-dark(#287acf, #5b9fe4); /* Dots and bars: In progress */
+  --color-green: light-dark(#316e53, #8ad0ad); /* Foreground text */
+  --color-green-wash: light-dark(#e0f1e6, #1d3a2c); /* Tinted background */
+  --color-green-fill: light-dark(#30855d, #57b68a); /* Dots and bars: Done and Canceled. Icon: updates */
+  --color-amber: light-dark(#935308, #ecbf72); /* Foreground text */
+  --color-amber-wash: light-dark(#fcf0d4, #40321a); /* Tinted background */
+  --color-amber-fill: light-dark(#c98718, #dda644); /* Non-status warning indicators, such as unsent comments */
+  --color-red: light-dark(#97372b, #f0a097); /* Foreground text */
+  --color-red-wash: light-dark(#fff0ee, #47241f); /* Tinted background */
+  --color-red-fill: light-dark(#c4493a, #e67d70); /* Dots and bars: Needs changes and Invalid */
+  --color-plain-fill: light-dark(#858580, #8d8f91); /* Dots and bars: To do and neutral indicators */
+  /* Pills and users: accent palette for pill groups and user avatars (never used for status). */
+  --color-violet: light-dark(#534381, #ccc0ff); /* Foreground text */
+  --color-violet-wash: light-dark(#e7e0ff, #342d4c); /* Tinted background */
+  --color-teal: light-dark(#0a5b5f, #7edde2); /* Foreground text */
+  --color-teal-wash: light-dark(#baf0f3, #003b3e); /* Tinted background */
+  --color-pink: light-dark(#75365b, #f6b3d7); /* Foreground text */
+  --color-pink-wash: light-dark(#ffd7ec, #472739); /* Tinted background */
+  --color-olive: light-dark(#4c5526, #c5d38f); /* Foreground text */
+  --color-olive-wash: light-dark(#dfedb0, #303714); /* Tinted background */
+  --color-orchid: light-dark(#55285c, #f5cffa); /* Foreground text */
+  --color-orchid-wash: light-dark(#efbdf6, #643b6a); /* Tinted background */
+  --color-cyan: light-dark(#004652, #a8ebf9); /* Foreground text */
+  --color-cyan-wash: light-dark(#8ce0f1, #005969); /* Tinted background */
+  --color-lime: light-dark(#354316, #d3e7b4); /* Foreground text */
+  --color-lime-wash: light-dark(#bfdf86, #425517); /* Tinted background */
+  --color-indigo: light-dark(#343470, #d4daff); /* Foreground text */
+  --color-indigo-wash: light-dark(#bec4ff, #44467d); /* Tinted background */
+  /* Media overlays: fixed colors over files and thumbnails in both light and dark modes. */
+  --color-over: #fff; /* Text, lines, and outlines over media */
+  --color-label: #182732b3; /* Backdrop for media badges, audio timestamps, and link captions */
+  --color-label-name: color-mix(
+    in srgb,
+    var(--color-raised) 90%,
+    transparent
+  ); /* Backdrop for floating file names and loading spinners */
+  --color-mark: #ffc53d; /* Selected pin, region, or timestamp marker */
+}
+
+@media (max-width: 675px) {
+  :root {
+    --spacing-side: var(--spacing-3);
+  }
+}

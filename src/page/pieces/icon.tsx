@@ -5,7 +5,7 @@ import { icons, type IconName } from './icons.ts';
 /** Those that the extensions of the project bring, by their whole names. */
 export const BroughtIcons = createContext<Readonly<Record<string, Drawings>>>({});
 
-/** How wide and high it is. The names are the sizes in `style.css`. */
+/** How wide and high it is. The names are the sizes in `styles/names.css`. */
 const sizes = { 1: 'icon-1', 2: 'icon-2', 3: 'icon-3', 4: 'icon-4' };
 
 interface Props {

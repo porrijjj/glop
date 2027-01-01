@@ -162,7 +162,7 @@ function Row({ row, kind, hasIcons = false, isOut }: RowProps) {
         {kind === 'several' && <Box on={row.on ?? false} />}
         {kind === 'one' && <Tick on={row.on ?? false} />}
         {row.icon !== undefined && <Icon name={row.icon} className="text-soft" />}
-        {row.icon === undefined && hasIcons && <span className="w-sign flex-none" />}
+        {row.icon === undefined && hasIcons && <span className="w-icon-2 flex-none" />}
         <span className={`cut-short ${row.heads === true ? 'font-2' : ''}`}>
           {row.status && <Dot {...row.status} className="dot mr-2" />}
           {row.drawn ?? row.name}

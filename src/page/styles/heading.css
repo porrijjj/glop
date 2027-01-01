@@ -1,0 +1,9 @@
+/* The title of a section stays over what is under it. */
+@utility under-title {
+  --under-title: calc(var(--spacing-5) + var(--spacing-control-1) + var(--spacing-1));
+}
+/* What the keyboard reaches comes clear of the name of its section. */
+@utility sections-room {
+  --at-end: var(--spacing-5);
+  scroll-padding-top: calc(var(--spacing-5) + var(--spacing-control-1) + var(--spacing-1));
+}

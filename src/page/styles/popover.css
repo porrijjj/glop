@@ -1,0 +1,61 @@
+@theme static {
+  --spacing-menu-tall: min(70vh, 560px); /* Max menu height before scrolling */
+}
+
+/* What opens at a button hangs on it, below when there is room, and is at least as wide. */
+@utility hangs {
+  inset: auto;
+  min-width: max(anchor-size(width), var(--spacing-menu));
+  max-width: calc(100vw - 2 * var(--spacing-2));
+  position-area: bottom span-right;
+  position-try-fallbacks:
+    flip-inline,
+    flip-block,
+    flip-block flip-inline;
+  margin: var(--spacing-1) 0;
+}
+/* The same for a button at the right end of a row, so it stays under that row. */
+@utility hangs-end {
+  @apply hangs;
+  position-area: bottom span-left;
+}
+/* The menu of a row opens beside it, and under it when neither side has room. */
+@utility hangs-beside {
+  inset: auto;
+  min-width: var(--spacing-menu);
+  max-width: calc(100vw - 2 * var(--spacing-2));
+  position-area: right span-bottom;
+  position-try-fallbacks:
+    flip-inline,
+    flip-block,
+    flip-inline flip-block,
+    --under;
+  margin: calc(-1 * var(--spacing-1) - var(--spacing-hair)) var(--spacing-2);
+}
+@position-try --under {
+  position-area: bottom span-right;
+  margin: var(--spacing-1) 0;
+}
+/* The card beside a name, below it when there is room. Without the name it is out of the window until it closes. */
+@utility glance {
+  --beside: min(0px, anchor-size(width, -200vw));
+  --wide: min(var(--spacing-glance), 100vw - 2 * var(--spacing-2));
+  position-anchor: --glance;
+  inset: auto;
+  top: anchor(bottom);
+  left: clamp(var(--spacing-2), anchor(left), 100vw - var(--wide) - var(--spacing-2));
+  width: var(--wide);
+  overflow: visible;
+  position-try-fallbacks: flip-block, --right-of-it;
+  margin: var(--spacing-1) 0 var(--spacing-2) var(--beside);
+  background: none;
+  & > :first-child {
+    box-shadow: var(--shadow-2);
+  }
+}
+@position-try --right-of-it {
+  top: auto;
+  bottom: var(--spacing-2);
+  left: clamp(var(--spacing-2), anchor(right) + var(--spacing-1), 100vw - var(--wide) - var(--spacing-2));
+  margin: 0 0 0 var(--beside);
+}

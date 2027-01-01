@@ -1,6 +1,6 @@
 /** Colors of the page for what the window draws itself, light or dark like the page. */
 import { nativeTheme } from 'electron';
-import css from '#page/style.css?raw';
+import css from '#page/styles/names.css?raw';
 import { colorIn, OF_SMALL_WINDOW } from '#scripts/named-colors.ts';
 
 const named = (name: string) => {

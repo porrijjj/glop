@@ -1,0 +1,30 @@
+@theme static {
+  --spacing-fade: 56px; /* Overflow fade width on scrollable tab bars */
+  --color-dimmed: color-mix(in srgb, var(--color-soft) 55%, transparent); /* Disabled empty stage tab */
+}
+
+/* A row that goes on fades out at that end. */
+@utility fades {
+  --before: 0px;
+  --after: 0px;
+  mask: linear-gradient(
+    90deg,
+    transparent calc(var(--before) * 0.4),
+    #000 var(--before),
+    #000 calc(100% - var(--after)),
+    transparent calc(100% - var(--after) * 0.4)
+  );
+}
+@utility fades-before {
+  --before: var(--spacing-fade);
+}
+@utility fades-after {
+  --after: var(--spacing-fade);
+}
+/* What is reached by the keyboard comes clear of both ends of such a row. */
+@utility clear-of-fades {
+  scroll-padding-inline: calc(var(--spacing-fade) + var(--spacing-1));
+}
+@utility no-scroll-bar {
+  scrollbar-width: none;
+}

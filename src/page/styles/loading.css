@@ -1,0 +1,28 @@
+@theme static {
+  --spacing-ring: 52px; /* Loading spinner diameter */
+  --animate-turn: turn 0.9s linear infinite; /* Loading spinner rotation */
+  @keyframes turn {
+    to {
+      rotate: 1turn;
+    }
+  }
+  --animate-pulse: pulse 1.8s ease-in-out infinite; /* Skeleton pulse */
+  @keyframes pulse {
+    50% {
+      opacity: 50%;
+    }
+  }
+}
+
+@utility ring-line {
+  border: var(--spacing-strip) solid var(--color-line);
+  border-top-color: var(--color-blue-fill);
+}
+/* The same in the place of an icon. */
+@utility turning {
+  width: var(--spacing-icon-2);
+  height: var(--spacing-icon-2);
+  border: var(--spacing-thick) solid var(--color-line);
+  border-top-color: var(--color-blue-fill);
+  @apply animate-turn rounded-full;
+}
