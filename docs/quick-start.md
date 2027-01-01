@@ -22,7 +22,7 @@ In a terminal, pass a local folder path, a ZIP file, or a repository URL in plac
 glopper install FOLDER                               # a folder, a ZIP file or the address of a repo
 ```
 
-To try one right away, use any of the three examples in [example/extensions](../example/extensions): `flags`, `noises`, or `props`. To create your own, see [Writing an extension](guides/extending.md).
+To try one right away, use any of the three examples in [example/extensions](../example/extensions): `flags`, `noises`, or `props`. To create your own, see [Writing an extension](../extensions/essentials/guides/extending.md).
 
 ## Command help
 

@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { bakery, EXTENSION, INSTALLED, linkTo, putProject, shut } from '#backend/calls/sample.ts';
 import { command } from './command.ts';
 import { commandFor } from './command/options.ts';
-import { TERMINAL } from './command/sample.ts';
+import { putBasics, TERMINAL } from './command/sample.ts';
 import { commands } from './named.ts';
 
 const { root, end } = bakery();
@@ -189,13 +189,12 @@ test('a folder becomes a project once, and what is in it stays', async () => {
 });
 
 test('an agent starts with its instructions, and nobody else reads anything of it', async () => {
-  mkdirSync(elsewhere, { recursive: true });
-  writeFileSync(join(elsewhere, 'start.md'), 'Start here.');
+  const own = putBasics(elsewhere);
   const as = async (by: string | undefined, ...argv: string[]) =>
     (
       await command(
         argv,
-        { ...typed, folder: root, guides: elsewhere, env: { GLOPPER_BY: by, GLOPPER_INFO: 'agent-effort=High' } },
+        { ...typed, folder: root, own, env: { GLOPPER_BY: by, GLOPPER_INFO: 'agent-effort=High' } },
         INSTALLED,
       )
     ).text;
@@ -204,26 +203,26 @@ test('an agent starts with its instructions, and nobody else reads anything of i
   // As if from before every agent needed a guide
   const file = join(root, `glopper/team/baker-${id}.json`);
   writeFileSync(file, readFileSync(file, 'utf8').replace(/"guides": \[[^\]]*\]/u, '"guides": null'));
-  expect(await as('Baker', 'guide')).toMatch(/^You are Baker, .*team\.\n\nBakes\.\n\n---\n\nStart here\.$/u);
+  expect(await as('Baker', 'guide')).toMatch(/^You are Baker, .*team\.\n\nBakes\.\n\n---\n\nStart here\./u);
   await as('Ann', 'set', 'Baker', '--instructions', 'Ask **Theo** before you bake.');
   expect(await as('baker', 'guide')).toMatch(
-    /^You are Baker, [^]*Ask \*\*Theo\*\* before you bake\.\n\n---\n\nStart here\.$/u,
+    /^You are Baker, [^]*Ask \*\*Theo\*\* before you bake\.\n\n---\n\nStart here\./u,
   );
   expect(await as('baker', 'project')).toContain('You are Baker. Follow your instructions: glopper guide');
   expect(await as('Ann', 'show', 'Baker')).toMatch(/Manager: Ann[^]*Bakes\.\n\nInstructions\nAsk \*\*Theo\*\* /u);
   await as('Ann', 'set', 'Ann', '--description', 'Bakes on Sundays.');
   for (const name of ['Ann', 'eggs'])
     expect(await as('Ann', 'set', name, '--instructions', 'Hurry.')).toBe('Only agent users have instructions');
-  for (const by of ['Ann', undefined]) expect(await as(by, 'guide')).toBe('Start here.');
+  for (const by of ['Ann', undefined]) expect(await as(by, 'guide')).toMatch(/^Start here\./u);
   const nobody = "Notice: Somebody is not on this project's team. Team users: ";
-  expect(await as('Somebody', 'guide')).toMatch(new RegExp(`^${nobody}.*\\n\\n---\\n\\nStart here\\.$`, 'u'));
+  expect(await as('Somebody', 'guide')).toMatch(new RegExp(`^${nobody}.*\\n\\n---\\n\\nStart here\\.`, 'u'));
   expect(await as('Somebody', 'project')).toContain(nobody);
   expect(await as('Ann', 'set', 'Baker', '--branch', 'oven')).toContain('branch is not a property of a user');
   expect(await as('Ann', 'set', 'Baker')).toBe('Specify at least one field to update');
   const broken = join(root, 'glopper/team/broken-2222222222.json');
   writeFileSync(broken, '{');
   expect(await as('Bakr', 'guide')).toMatch(
-    /^Notice: Could not determine whether Bakr is on the team[^]*Start here\.$/u,
+    /^Notice: Could not determine whether Bakr is on the team[^]*Start here\./u,
   );
   rmSync(broken);
 });

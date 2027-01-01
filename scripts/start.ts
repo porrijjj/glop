@@ -13,8 +13,6 @@ interface Glopper {
   readonly home: string;
   /** The folder with the built page. */
   readonly page: string;
-  /** The folder of the guides that Glopper brings. */
-  readonly guides: string;
   /** The folder of the extensions that come with it. */
   readonly own: string;
   /** Starts a Glopper that answers the page and goes on by itself. */
@@ -27,7 +25,7 @@ function endQuietly(error: NodeJS.ErrnoException): void {
   if (!ENOUGH.has(error.code ?? '')) throw error;
 }
 
-export async function start({ home, page, guides, own: folder, start: starts }: Glopper): Promise<void> {
+export async function start({ home, page, own: folder, start: starts }: Glopper): Promise<void> {
   for (const said of [process.stdout, process.stderr]) said.on('error', endQuietly);
   const own = extensionsIn(folder);
   const { isFine, code, text } = await command(
@@ -45,7 +43,6 @@ export async function start({ home, page, guides, own: folder, start: starts }: 
       run,
       watch,
       programs: { page, start: starts, browse },
-      guides,
       own,
     },
     finding(home, own),

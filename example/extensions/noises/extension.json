@@ -15,8 +15,7 @@
       "id": "making",
       "name": "Make noises",
       "about": "When you record, layer, or mix a noise.",
-      "file": "guides/making.md",
-      "with": ["making"]
+      "file": "guides/making.md"
     }
   ],
   "types": [

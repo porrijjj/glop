@@ -43,7 +43,7 @@ Run `npm ci` once before using these:
 | Folder | What it holds |
 |---|---|
 | `src/` | Source code for the CLI, server, dashboard, and desktop app. |
-| `extensions/` | Built-in extensions (file types and Look dev). |
-| `docs/` | Documentation pages, including `docs/guides/` shown by `glopper guide`. |
+| `extensions/` | Built-in extensions (file types, Look dev, and Essentials with the guides for agents). |
+| `docs/` | Documentation pages. |
 | `example/` | Sample project with five extensions: `bugs`, `flags`, `noises`, `props`, and `stories`. |
 | `scripts/` | Build and verification scripts. |

@@ -7,11 +7,6 @@ import { placeOfExtension } from './folders.ts';
 import { path, text, word } from './pieces.ts';
 import { HOME } from './places.ts';
 
-/** Those about a job that every type of work with stages has. */
-const JOBS = ['making', 'reviewing'] as const;
-/** Those that Glopper brings, which people read by these names. */
-export const GLOPPERS: ReadonlySet<string> = new Set(['start', ...JOBS, 'extending']);
-
 export const guide = z.strictObject({
   id: word,
   name: text,
@@ -19,11 +14,8 @@ export const guide = z.strictObject({
   about: text.max(1000, 'use at most 1000 characters'),
   /** Where its text is. It can lead to other files beside it. */
   file: path.regex(/\.md$/iu, 'use a Markdown file (.md)'),
-  /** The guides of Glopper that it goes on from. Whoever reads it gets those first. */
-  with: z
-    .array(z.enum(JOBS, `use ${JOBS.join(' or ')}`))
-    .min(1, 'cannot be empty')
-    .exactOptional(),
+  /** Set when every agent gets it, such as the rules of a house. Nobody is given such a one. */
+  for_everyone: z.literal(true).exactOptional(),
 });
 
 type Said = z.output<typeof guide>;
@@ -52,9 +44,8 @@ export const broughtBy = ({ extension }: Pick<Guide, 'extension'>): string =>
   extension === PROJECT_GUIDES ? PROJECT : extension;
 
 /** What is wrong with the IDs of those that a project brings, one sentence each. */
-export const guideProblems = (guides: readonly Said[]): string[] => [
-  ...duplicates(guides, 'guide'),
-  ...guides
-    .filter(({ id }) => GLOPPERS.has(id))
-    .map(({ id }) => `Guide ID ${id} is reserved for a built-in guide. Choose another ID`),
-];
+export const guideProblems = (guides: readonly Said[]): string[] => duplicates(guides, 'guide');
+
+/** The IDs of those that every agent gets, so nobody can be given one. */
+export const forEveryone = (guides: readonly Guide[]): string[] =>
+  guides.filter((one) => one.for_everyone === true).map(({ id }) => id);

@@ -4,7 +4,7 @@ import { afterAll, expect, onTestFinished, test } from 'vitest';
 import { Here } from '#backend/calls/here.ts';
 import { bakery, INSTALLED, newProject, put, putProject, remove } from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
-import { TERMINAL } from './sample.ts';
+import { putBasics, TERMINAL } from './sample.ts';
 
 const { root, end } = bakery();
 afterAll(end);
@@ -42,13 +42,13 @@ test.each([
 });
 
 test('the guide says that in one sentence too, and nothing of each user on the team', async () => {
-  const [folder, guides] = [newProject(), newProject()];
-  onTestFinished(() => [folder, guides].forEach(remove));
+  const [folder, built] = [newProject(), newProject()];
+  onTestFinished(() => [folder, built].forEach(remove));
   put(folder, 'glopper/project.json', '{"edition": 900}');
   for (const id of ['ann-2222222222', 'zoe-3333333333']) put(folder, `glopper/team/${id}.json`, '{"format": 900}');
-  put(guides, 'start.md', 'Start here.');
+  const own = putBasics(built);
   for (const env of [terminal.env, {}])
-    expect((await command(['guide'], { ...terminal, env, folder, guides }, INSTALLED)).text).toMatch(
+    expect((await command(['guide'], { ...terminal, env, folder, own }, INSTALLED)).text).toMatch(
       /^Notice: This project requires a newer version of Glopper[^\n]*\n\n---\n\nStart here\./u,
     );
 });

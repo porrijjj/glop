@@ -2,6 +2,7 @@
 import type { Added } from '#backend/cache/added.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Before } from '#backend/calls/does.ts';
+import { forEveryone } from '#backend/files/guide.ts';
 import { fits, wrongAddress } from '#backend/rules/properties.ts';
 import { allBrought } from '#backend/rules/whole-ids.ts';
 import { choose, type Value } from './choose.ts';
@@ -24,6 +25,16 @@ function userOf(now: Before, { others }: Added, called: string): string {
   return 'user' in found ? found.user : found.name;
 }
 
+function recordOf(now: Before, types: readonly string[], called: string): string {
+  const [id = called] = idsIn(now, [called], ...types);
+  const { guides } = now.setup;
+  if (forEveryone(guides).includes(id))
+    throw new Refused(
+      `Every agent already gets ${guides.find((one) => one.id === id)?.name ?? id} from glopper guide. Choose a guide for the agent's own work`,
+    );
+  return id;
+}
+
 /** What a sentence says of the kinds whose name alone doesn't tell how to write a value. */
 const NEEDS: Partial<Record<Added['kind'], string>> = {
   share: 'number from 0 to 1',
@@ -40,7 +51,7 @@ export function valueOf(now: Before, property: Added, value: Value): Value {
     const [own, ...others] = grows ? allBrought(choices, text) : [];
     return (own && others.length === 0 ? own : choose(choices, text, `a value of ${name}`)).id;
   }
-  if (kind === 'record') return idsIn(now, [text], ...of)[0] ?? text;
+  if (kind === 'record') return recordOf(now, of, text);
   if (kind === 'user' && text.trim() !== '') return userOf(now, property, text);
   const isNumber = (kind === 'number' || kind === 'share') && text.trim() !== '';
   const saved = isNumber ? Number(value) : kind === 'date-time' ? momentOf(text) : text;
