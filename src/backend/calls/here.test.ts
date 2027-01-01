@@ -67,9 +67,7 @@ test.skipIf(isInMemory)(
     const disk = busyDisk();
     try {
       const [rye, oats] = [here.change('bakery', adding('Rye')), here.change('bakery', adding('Oats'))];
-      await vi.waitFor(() => {
-        expect(disk.waiting()).toBe(1);
-      });
+      await expect.poll(disk.waiting).toBe(1);
       await here.look('bakery');
       expect(await here.ask('bakery', names)).not.toContain('Rye');
       disk.letGo();
