@@ -6,6 +6,7 @@ import type { project as definition } from '#calls/project.ts';
 import type { IconName } from '#calls/shapes/icons.ts';
 import { noneOf } from '#backend/calls/none.ts';
 import { drawnBy } from './drawn.ts';
+import { broughtIn } from './types.ts';
 
 type Shown = Given<(typeof definition)['gives']>['properties'][number];
 
@@ -27,7 +28,7 @@ function iconOf({ id, icon, from, of = [], who }: Property, { items, setup }: No
   const [only, ...others] = of;
   const named = others.length === 0 ? only : undefined;
   const type = who && items.areUsers(id, kinds) ? 'user' : (from ?? named);
-  return definitions.types.find((one) => one.id === type)?.icon;
+  return [...definitions.types, ...broughtIn(setup)].find((one) => one.id === type)?.icon;
 }
 
 /** What its choices stand under in a filter, which is the status category of each status. */

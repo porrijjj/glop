@@ -21,7 +21,7 @@ function closest(type: string, collections: Iterable<Collection>): Collection[] 
 type Named = Pick<(typeof definitions)['types'][number], 'id' | 'name' | 'many' | 'icon'>;
 
 /** Those that the extensions of the project bring, each with the name it has here. */
-function broughtIn({ withTypes, collections }: Everything['setup']): Named[] {
+export function broughtIn({ withTypes, collections }: Everything['setup']): Named[] {
   const { choices = [] } = collections.properties.find(({ id }) => id === 'type') ?? {};
   const names = new Map(choices.map(({ id, name }) => [id, name]));
   return Array.from(withTypes.values(), ({ extension }) =>
