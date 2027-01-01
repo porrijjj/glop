@@ -68,7 +68,7 @@ export function ListRow({ name, href, open, depth, fold, picture, marks, count, 
     >
       {fold !== undefined && (fold ? <Fold {...fold} name={name} /> : <span className="w-arrow flex-none" />)}
       <div
-        className={`relative isolate flex flex-1 items-center gap-2 rounded-2 py-1 pr-2 ${fold === undefined ? 'pl-2' : 'pl-1'} ${open ? 'bg-open' : 'hover:lit'}`}
+        className={`relative isolate flex flex-1 items-center gap-2 rounded-2 py-1 pr-2 hover:lit ${fold === undefined ? 'pl-2' : 'pl-1'} ${open ? 'bg-open' : ''}`}
       >
         <RowPicture {...picture} />
         <div className="flex-1">

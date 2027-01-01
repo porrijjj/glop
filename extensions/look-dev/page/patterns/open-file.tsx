@@ -94,7 +94,7 @@ export default {
   rules: [
     'Nothing covers the file except its name and the pins of comments.',
     'Comments, File info, and Display options share one sidebar, one at a time.',
-    'The scroll wheel zooms.',
+    'The scroll wheel zooms pictures and 3D models, and scrolls text and tables.',
     'A comparison uses the same controls for both files.',
   ],
 } satisfies Part;

@@ -4,7 +4,7 @@
 export const SMALL = {
   off: 'min-h-control-1 rounded-2 border border-line bg-raised text-1 hover:lit',
   bare: 'min-h-control-1 rounded-2 border border-transparent text-1 hover:lit',
-  on: 'min-h-control-1 rounded-2 border border-transparent bg-blue-wash text-1 text-blue',
+  on: 'min-h-control-1 rounded-2 border border-transparent bg-blue-wash text-1 text-blue hover:lit',
 };
 
 /** `main` is the one thing to do here, and `danger` is that when it takes something away, which only a `Prompt` has. `plain` has no edge, `chip` is part of a filter that is on, and `link` and `inside` stand among words.
@@ -21,4 +21,4 @@ export const looks = {
   link: 'min-h-control-1 text-1 text-blue hover:underline',
 };
 /** One that is on is blue, whatever look it has. */
-export const ON = 'min-h-control-2 rounded-2 border border-transparent bg-blue-wash text-2 text-blue';
+export const ON = 'min-h-control-2 rounded-2 border border-transparent bg-blue-wash text-2 text-blue hover:lit';

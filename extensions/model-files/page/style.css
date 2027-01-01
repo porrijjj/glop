@@ -111,10 +111,11 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-2);
-  width: 100%;
+  width: calc(100% - var(--spacing-2)); /* As wide as the choices under it */
   min-height: var(--spacing-control-3);
-  padding-right: var(--spacing-4);
+  padding-right: var(--spacing-2);
   border: 1px solid transparent;
+  border-radius: var(--radius-2);
   font-size: var(--text-2);
   font-weight: var(--font-weight-2);
   cursor: pointer;
@@ -161,16 +162,17 @@ button.model-choice {
   border: 1px solid transparent;
 }
 @media (hover: hover) {
+  .model-options-name:hover,
   .model-choice:hover,
   .model-object:hover {
-    background: var(--color-point);
+    background-image: linear-gradient(var(--color-point), var(--color-point));
   }
   .model-object > .model-choice:hover {
-    background: none;
+    background-image: none;
   }
 }
 .model-choice.model-choice-on {
-  background: var(--color-blue-wash);
+  background-color: var(--color-blue-wash);
   color: var(--color-blue);
   font-weight: var(--font-weight-2);
 }

@@ -75,7 +75,7 @@ export default {
   ],
   rules: [
     'Clicking anywhere on a row opens it; only the arrow expands or collapses nested rows.',
-    'The current sort value appears at the end of the second line.',
+    'When a list is sorted by a number, share, or date, each row shows that value at the end of the second line.',
     'Names at the same nesting depth align vertically, with or without a picture.',
     'Buttons sit at the right end; other actions go behind More actions.',
   ],

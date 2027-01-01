@@ -54,7 +54,7 @@ export default {
     },
   ],
   rules: [
-    'A file or picture shows a ring; everything else uses gray shapes matching the incoming size.',
+    'A file, picture, or button shows a ring; everything else uses gray shapes.',
     'Appears only after a short delay so fast loads never flash.',
     'Existing content stays visible until the new content arrives.',
     'Show a percentage only when it is known.',
