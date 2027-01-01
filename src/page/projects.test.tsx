@@ -94,7 +94,7 @@ test('the menu takes any project but the open one off the list at once, and says
   await soon(() => expect(forget).toHaveBeenCalledWith(expect.anything(), { project: 'gone' }));
   answer.reject(new Refused('The list is locked'));
   await soon(() => expect(page.textContent).toContain('Pier could not be removed from the list'));
-  expect(labels()).toHaveLength(2);
+  await soon(() => expect(labels()).toHaveLength(2));
 });
 
 test('while a project is read the page says how far Glopper is, and what is open stays when it comes', async () => {
