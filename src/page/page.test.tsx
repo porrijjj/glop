@@ -28,8 +28,6 @@ afterEach(() => {
   for (const end of ends.splice(0).toReversed()) end();
   vi.restoreAllMocks();
   glopper.undo();
-  sessionStorage.clear();
-  readAgain();
 });
 
 /** Lets go of what is held of the storage, as when the page is loaded or another window has changed it. */

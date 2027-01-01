@@ -88,8 +88,6 @@ test('a list of your own work is that of whoever you are now, in every window', 
     'glopper:saltport:filters:tasks/all',
     '{"filters":{"assignee":["me"],"status":["to-do"]},"not":{}}',
   );
-  dispatchEvent(new StorageEvent('storage')); // or the page would go on with what it read before
-  onTestFinished(() => sessionStorage.clear());
   const { here, other } = await windows();
   const counts = () => [here, other].map(({ page }) => /\d+ of \d+ tasks/u.exec(page.textContent)?.[0]);
   await soon(() => expect(counts()).toEqual(['2 of 17 tasks', '2 of 17 tasks']));

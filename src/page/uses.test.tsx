@@ -25,8 +25,6 @@ beforeEach(async () => {
 afterEach(async () => {
   vi.restoreAllMocks();
   for (const end of ends) await end();
-  sessionStorage.clear();
-  dispatchEvent(new StorageEvent('storage')); // so the page lets go of what it held of it
 });
 
 /** Another lantern from the Sketch of that of the harbor. */
