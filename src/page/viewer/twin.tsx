@@ -36,7 +36,7 @@ export function Twin({ sides, kept, asOne = false }: Props) {
   return (
     <div className="flex size-full flex-col">
       <div className="min-h-0 flex-1">
-        <div className={`twin ${isOver ? 'twin-over' : 'twin-beside'}`}>
+        <div className={`twin ${isOver ? 'grid-cols-1' : 'twin-beside'}`}>
           <section aria-label={first.name} className="twin-pane twin-first">
             {first.shows}
           </section>
@@ -44,10 +44,10 @@ export function Twin({ sides, kept, asOne = false }: Props) {
             {second.shows}
           </section>
           {way === 'split' && <Divider cut={cut} move={move} />}
-          <div className="twin-first twin-corner">
+          <div className="twin-first file-corner left-2">
             <Corner name={first.name} opens="info" kept={kept} />
           </div>
-          <div className={`twin-second twin-corner ${isOver ? 'justify-self-end' : ''}`}>
+          <div className={`twin-second file-corner ${isOver ? 'right-2' : 'left-2'}`}>
             <Corner name={second.name} opens="info:2" kept={kept} />
           </div>
         </div>

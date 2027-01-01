@@ -14,7 +14,7 @@ export const Face = ({ face: { letters, color, shape, userType }, alone = false 
       role="img"
       aria-label={userType}
       viewBox="0 0 24 24"
-      className={`sign ${alone ? 'block' : 'face-on-line inline'} ${colorOf(color).face}`}
+      className={`sign ${alone ? 'block' : '-mt-2 inline'} ${colorOf(color).face}`}
     >
       <rect width={24} height={24} rx={shape === 'circle' ? 12 : 6} />
       <text x={12} y={12} className={`fill-current ${alone ? 'letters-calm' : 'letters'}`}>

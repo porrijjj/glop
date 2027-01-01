@@ -46,14 +46,10 @@
 }
 /* The round button that plays something. */
 @utility play-button {
+  @apply play-disc;
   flex: none;
-  display: grid;
-  place-items: center;
   width: var(--spacing-control-2);
   height: var(--spacing-control-2);
-  border-radius: var(--radius-full);
-  background: var(--color-ink);
-  color: var(--color-page);
   cursor: pointer;
   transition:
     scale 0.1s,
@@ -64,9 +60,6 @@
   }
   &:active {
     scale: 0.96;
-  }
-  & svg {
-    fill: currentColor;
   }
 }
 /* The same over a picture as small as the one of a row, where all of it is the button. The disc only shows that. */
@@ -85,8 +78,6 @@
 @utility play-disc {
   display: grid;
   place-items: center;
-  width: var(--spacing-icon-3);
-  height: var(--spacing-icon-3);
   border-radius: var(--radius-full);
   background: var(--color-ink);
   color: var(--color-page);

@@ -45,7 +45,7 @@ export function SideBar({ open, kept: { turnTo, room, keepRoom }, children }: Pr
           />
           <header className="flex min-h-control-3 flex-none items-center justify-between border-b border-line pr-2 pl-4">
             <h3 className="text-3 font-3 tracking-snug">{open.name}</h3>
-            <span className="relative on-top flex">
+            <span className="above flex">
               <Button look="plain" icon="close" label={`Close ${says}`} onClick={() => turnTo()} />
             </span>
           </header>

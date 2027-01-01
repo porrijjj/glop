@@ -14,15 +14,15 @@
   }
 }
 
-@utility ring-line {
+@utility spinner {
+  @apply animate-turn rounded-full;
   border: var(--spacing-strip) solid var(--color-line);
   border-top-color: var(--color-blue-fill);
 }
 /* The same in the place of an icon. */
 @utility turning {
+  @apply spinner;
   width: var(--spacing-icon-2);
   height: var(--spacing-icon-2);
-  border: var(--spacing-thick) solid var(--color-line);
-  border-top-color: var(--color-blue-fill);
-  @apply animate-turn rounded-full;
+  border-width: var(--spacing-thick);
 }

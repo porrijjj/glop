@@ -71,11 +71,14 @@ const Spot = ({ box, ...pin }: PinProps & { box: Box }) => (
   <>
     {(box[2] > 0 || box[3] > 0) && (
       <i
-        className={`pointer-events-none spot-frame ${pin.chosen ? 'on-top border-mark' : 'border-over'}`}
+        className={`pointer-events-none spot-frame ${pin.chosen ? 'z-above border-mark' : 'border-over'}`}
         style={placeOf(box)}
       />
     )}
-    <span className={`pin-place ${pin.chosen ? 'on-top' : ''}`} style={{ left: percent(box[0]), top: percent(box[1]) }}>
+    <span
+      className={`pin-place ${pin.chosen ? 'z-above' : ''}`}
+      style={{ left: percent(box[0]), top: percent(box[1]) }}
+    >
       <PinButton {...pin} />
     </span>
   </>

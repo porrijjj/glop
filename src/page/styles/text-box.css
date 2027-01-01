@@ -28,7 +28,7 @@
 @utility writing-box {
   &:has(.text-box:focus-visible),
   &[data-over] {
-    outline: var(--spacing-thick) solid var(--color-focus);
+    outline: var(--ring);
     outline-offset: var(--spacing-thick);
   }
 }

@@ -4,10 +4,6 @@
   --tracking-initials: -0.4px; /* Letter spacing for inline avatar initials */
 }
 
-/* A user's picture stands on a line without making it higher, and its letters have their middle in its middle. */
-@utility face-on-line {
-  margin-top: calc(-1 * var(--spacing-2));
-}
 @utility letters {
   font: var(--font-weight-3) var(--text-initials) var(--font-words);
   letter-spacing: var(--tracking-initials);

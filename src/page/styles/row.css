@@ -67,6 +67,6 @@
     outline: none;
   }
   &:focus-visible .finding-arrow {
-    outline: var(--spacing-thick) solid var(--color-focus);
+    outline: var(--ring);
   }
 }

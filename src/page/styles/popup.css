@@ -74,7 +74,7 @@
     outline: none;
   }
   &:focus-visible > * {
-    outline: var(--spacing-thick) solid var(--color-focus);
+    outline: var(--ring);
   }
 }
 /* Until it is known what the next one needs. */
@@ -85,10 +85,13 @@
 @utility title-lines {
   padding-block: calc((var(--spacing-title) - 1lh) / 2 - var(--spacing-1));
 }
+/* As high as a title, with the line under it. */
+@utility title-row {
+  min-height: calc(var(--spacing-title) + var(--spacing-hair));
+}
 /* Its title, and the buttons of a file beside that. In a narrow window they have a row of their own. */
 @utility popup-title {
   gap: var(--spacing-4);
-  min-height: calc(var(--spacing-title) + var(--spacing-hair));
   padding: var(--spacing-1) var(--spacing-3) var(--spacing-1) var(--spacing-5);
   @media (max-width: 675px) {
     flex-wrap: wrap;
@@ -101,9 +104,6 @@
       flex: 1;
     }
   }
-}
-@utility popup-title-open {
-  min-height: var(--spacing-title);
 }
 /* Back and Close stay beside the first line of a long title. */
 @utility popup-corner {
