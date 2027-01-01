@@ -60,7 +60,8 @@ test('somebody who has only the app sees a project, in one window that nothing e
     );
 
     await page(leaving);
-    await expect.poll(() => run('opened')).toEqual(['https://example.com/_blank', 'https://example.com/']);
+    // Each leaves the window its own way, so either can come first
+    await expect.poll(() => run('opened.toSorted()')).toEqual(['https://example.com/', 'https://example.com/_blank']);
     await run('focused()');
     expect(await page(copying)).toEqual(['none', 'Read permission denied.']);
 
