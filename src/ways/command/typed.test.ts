@@ -19,8 +19,8 @@ test.each([
   ['a number is one, and a flag needs no value', typed('find', '--take', '5', '--down'), { take: 5, down: true }],
   [
     'none takes away what there is',
-    typed('set', 'eggs', '--branch', 'none', '--mentions', 'none', '--size', 'none'),
-    { name: 'eggs', mentions: [], properties: { branch: null, size: null } },
+    typed('set', 'eggs', '--branch', 'none', '--size', 'none'),
+    { name: 'eggs', properties: { branch: null, size: null } },
   ],
   ['a text can come in', typed('comment', 'eggs', '-'), { name: 'eggs', text: 'What came in' }],
   [

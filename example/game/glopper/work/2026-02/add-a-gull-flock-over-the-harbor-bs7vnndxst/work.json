@@ -1,15 +1,11 @@
 {
-  "format": 3,
+  "format": 4,
 
   "type": "task",
 
   "name": "Add a gull flock over the harbor",
 
   "about": "Place seven gulls with offset wing cycles and one landing near the player.",
-
-  "mentions": [
-    "tz3wzwvs5p"
-  ],
 
   "files": [],
 
@@ -33,6 +29,10 @@
     "size": null,
 
     "epic": "kgwv82q2q8",
+
+    "relates-to": [
+      "tz3wzwvs5p"
+    ],
 
     "requested-by": "mnq2whrbbs",
 

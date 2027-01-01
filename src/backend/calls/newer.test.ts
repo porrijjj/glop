@@ -80,9 +80,9 @@ test('whoever uses this computer is told which file keeps them from writing', as
 
 test('a record that cannot be read is not taken for another one', async () => {
   await newer(ASSET, async () => {
-    await expect(asking.set({ name: 'Buy eggs lantern-0', mentions: ['Lantern lantern 0'] })).rejects.toThrow(
-      'cannot be read',
-    );
+    await expect(
+      asking.set({ name: 'Buy eggs lantern-0', properties: { 'blocked-by': 'Lantern lantern 0' } }),
+    ).rejects.toThrow('cannot be read');
     // Nobody knows its type, so it is in no list of some types, and the project names it wherever it is
     const isIn = async (tab: string) => JSON.stringify(await asking.find({ tab })).includes(LANTERN);
     expect([await isIn('mine/work'), await isIn('mine/assets'), await isIn('mine/tasks')]).toEqual([

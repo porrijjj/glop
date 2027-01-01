@@ -54,14 +54,13 @@ export function stagedNow(
 export function taskNow({ text, events }: SavedTask): Task | undefined {
   const status = events.findLast((event) => event.what === 'moved' || event.what === 'created')?.to;
   if (status === undefined) return undefined;
-  const { type, name, about, mentions, files } = text;
+  const { type, name, about, files } = text;
   return {
     type,
     name,
     ...(about !== null && { about }),
     status,
     properties: valuesOf({ text, events }),
-    mentions,
     files,
   };
 }

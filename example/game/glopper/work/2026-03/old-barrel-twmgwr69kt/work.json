@@ -1,5 +1,5 @@
 {
-  "format": 4,
+  "format": 5,
 
   "type": "asset",
 
@@ -8,8 +8,6 @@
   "name": "Old barrel",
 
   "about": "Stackable wooden barrel for the harbor market.",
-
-  "mentions": [],
 
   "files": [],
 

@@ -1,10 +1,8 @@
 /** What a record says about itself. Everything else about it follows from its files and reviews. */
 import type { Before } from '#backend/calls/does.ts';
-import { Refused } from '#backend/cache/refused.ts';
 import type * as formats from '#backend/files/formats.ts';
 import type { SavedStaged } from '#backend/files/read.ts';
 import type { Saying } from '#backend/files/values.ts';
-import { aRecord } from '#backend/rules/type-names.ts';
 import type { Said } from './said.ts';
 import { type Sets, valuesWith } from './values-text.ts';
 
@@ -15,8 +13,7 @@ export function stagedWith(
   said: Said,
   id?: string,
 ): { readonly text: formats.StagedWork; readonly sets: Sets } {
-  const { rename, description, mentions, properties } = said;
-  if (mentions) throw new Refused(`${text.name} is ${aRecord(type)}; only epics and tasks can have mentions`);
+  const { rename, description, properties } = said;
   const itself = { id, name: text.name };
   const values =
     properties &&

@@ -141,6 +141,8 @@ export interface OwnProperty extends Named {
   readonly required?: true;
   /** Each change of a value is saved as something that happened, and Activity shows it. */
   readonly activity?: true;
+  /** One of two records says it, and it holds for both of them. */
+  readonly both_ways?: true;
   /** It is about a single record, so a fork begins without the value of its origin. */
   readonly clear_on_fork?: true;
   /** What Activity says before the new value, and which event that is there, when it isn't what it says of any other. */
@@ -193,6 +195,9 @@ export const saysFor = <Of>(all: Readonly<Record<string, Of>>, type: string): Of
   all[type] ?? all[calledHere(type)];
 /** Whether a type is among these. */
 export const hasType = (all: Ids, type: string): boolean => all.includes(type) || all.includes(calledHere(type));
+
+/** The properties that hold for both of two records when one of them says it. */
+export const BOTH_WAYS: Ids = definitions.properties.filter((one) => one.both_ways === true).map(({ id }) => id);
 
 const abilities = new Map<string, Can>([
   ...definitions.types.map((one) => [one.id, one] as const),

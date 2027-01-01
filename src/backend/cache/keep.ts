@@ -83,9 +83,9 @@ export class Keep {
   /** Works out again what only several records together can say, and saves it where it isn't what it was. */
   *workOut(): Steps<void> {
     for (const portion of portionsOf(yield* this.#relations.touched())) {
-      const { records, wanted } = this.#relations.withAll(portion);
+      const all = this.#relations.withAll(portion);
       yield;
-      for (const [id, now] of workedOut(records, wanted, this.#relations.worksOf)) {
+      for (const [id, now] of workedOut(all, this.#relations.worksOf)) {
         this.#save(id, now);
         yield;
       }

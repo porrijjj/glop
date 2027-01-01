@@ -1,15 +1,11 @@
 {
-  "format": 3,
+  "format": 4,
 
   "type": "task",
 
   "name": "Place hiding rocks for the octopus",
 
   "about": "Provide at least three crevices large enough for the octopus to retreat into.",
-
-  "mentions": [
-    "bqtwk4f53g"
-  ],
 
   "files": [],
 
@@ -33,6 +29,10 @@
     "size": null,
 
     "epic": null,
+
+    "relates-to": [
+      "bqtwk4f53g"
+    ],
 
     "requested-by": "b2vvq95zqz",
 

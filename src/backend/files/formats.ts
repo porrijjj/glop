@@ -133,10 +133,9 @@ const OF_WORK = {
   'pull-request': pullRequest,
 };
 /** How the text of work is saved that goes through stages. */
-const STAGED = 4;
-const mentions = z.array(id);
+const STAGED = 5;
 const files = z.array(z.union([link, file]));
-/** Nothing shows them for work with stages yet, so a file that has some is refused. */
+/** Nothing shows files of its own for work with stages yet, so what lists some is refused. */
 const NONE = { error: 'must be empty for this type' };
 
 const valuesOfWork = valuesOfRecord.check(({ value, issues }) => {
@@ -153,12 +152,11 @@ const valuesOfWork = valuesOfRecord.check(({ value, issues }) => {
 /** Work that somebody moves by hand. */
 const byHand = <Type extends z.ZodType<string>>(type: Type) =>
   saved(
-    3,
+    4,
     z.strictObject({
       type,
       name: text,
       about: text.nullable(),
-      mentions,
       files: files.readonly(),
       properties: valuesOfWork,
     }),
@@ -189,7 +187,6 @@ const plan = z.array(
 const throughStages = {
   name: text,
   about: text.nullable(),
-  mentions: mentions.max(0, NONE),
   files: files.max(0, NONE).readonly(),
   properties: valuesOfWork,
   steps: plan,

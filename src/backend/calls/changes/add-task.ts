@@ -26,7 +26,7 @@ export function addTask(now: Before, type: string, takes: TakesOf<'add'>, all: C
   const { name, status, assets } = takes;
   if ((takes.assetType ?? takes.folder) !== undefined)
     throw new Refused('Only assets can have an asset type or folder');
-  if (assets && type !== 'epic') throw new Refused('Only epics can hold assets. Use --mentions instead');
+  if (assets && type !== 'epic') throw new Refused('Only epics can hold assets. Use --relates-to instead');
   const { statuses } = now.setup;
   const first = status === undefined ? statuses[0] : choose(statuses, status, 'a status');
   if (!first) throw new Refused('This project has no statuses yet');
@@ -35,7 +35,6 @@ export function addTask(now: Before, type: string, takes: TakesOf<'add'>, all: C
     type,
     name,
     about: null,
-    mentions: [],
     files: [],
     properties: withoutValues(now.setup.properties, whose),
   };

@@ -1,15 +1,11 @@
 {
-  "format": 3,
+  "format": 4,
 
   "type": "task",
 
   "name": "Place barrels by the market",
 
   "about": "Group in stacks of two and three with several resting on their sides.",
-
-  "mentions": [
-    "twmgwr69kt"
-  ],
 
   "files": [],
 
@@ -33,6 +29,10 @@
     "size": null,
 
     "epic": "kgwv82q2q8",
+
+    "relates-to": [
+      "twmgwr69kt"
+    ],
 
     "requested-by": "mnq2whrbbs",
 

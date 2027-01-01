@@ -4,7 +4,7 @@ import { atStep, call, inProject, nextIs, record, signed, version } from './call
 import { workflow } from './shapes/workflow.ts';
 import { leftOut } from './shapes/files.ts';
 import { looked } from './shapes/looked.ts';
-import { allOf, anyPath, choiceId, eventId, newRecordId, path, propertyId, stepId, words } from './shapes/ids.ts';
+import { anyPath, choiceId, eventId, newRecordId, path, propertyId, stepId, words } from './shapes/ids.ts';
 import { mismatches, names, row, userType } from './shapes/records.ts';
 
 /** The record as it is afterwards. */
@@ -19,7 +19,6 @@ const said = {
     .nullable()
     .optional()
     .describe('Description in Markdown (what is wanted, what it is for, or what a user does)'),
-  mentions: allOf(record).optional().describe('Work mentioned by an epic, task, or other work without stages'),
   properties: z
     .record(words, z.union([value, z.array(value), z.null()]))
     .optional()

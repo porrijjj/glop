@@ -20,7 +20,7 @@ interface Said extends Pick<Item, 'row'>, Pick<Own, 'uses'> {
   /** The ID its status has in the project. */
   readonly choice: string;
   /** Besides what its properties say. */
-  readonly facts: Facts;
+  readonly facts?: Facts;
   /** How far each step is, with the user who works on it. */
   readonly steps?: readonly { readonly workflowProgress: string; readonly by?: string }[];
   readonly problems: readonly Sentence[];

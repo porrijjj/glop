@@ -161,6 +161,19 @@ function teamOf(declared: Declared): Collection {
   };
 }
 
+/** Every record there is. Two types can have a property of the same name, as the status of a user is another one than that of work. */
+function recordsOf(all: readonly Collection[]): Collection {
+  const types = [...new Set(all.flatMap((one) => one.types))];
+  return {
+    name: 'records',
+    kinds: [...new Set(all.flatMap(({ kinds }) => kinds))],
+    types,
+    properties: together(all.map((one) => one.properties)),
+    order: NAME,
+    ...shownOf(types, all),
+  };
+}
+
 /** Every collection of a project, by its name. */
 export interface Collections {
   readonly all: ReadonlyMap<string, Collection>;
@@ -188,14 +201,15 @@ export function collectionsOf(declared: Declared): Collections {
   const types = assets.map((one) => one.properties.filter(({ id }) => subtypes.has(id)));
   const activity = activityOf(declared);
   const lists = [tasks, team, ...assets, ...brought, ...help];
+  const work = workOf([...assets, ...brought, tasks, team]);
+  const others = [...every(ofKind('validations')), ...every(ofKind('tools')), guidesOf(declared)];
   const all = [
     tasks,
     team,
-    workOf([...assets, ...brought, tasks, team]),
+    work,
     ...every(assets),
-    ...every(ofKind('validations')),
-    ...every(ofKind('tools')),
-    guidesOf(declared),
+    ...others,
+    recordsOf([work, team, ...others]),
     { ...activity, properties: together([...types, activity.properties]) },
   ];
   return {

@@ -40,14 +40,20 @@ test('an epic is added with its assets, and a task in it with all it says', asyn
     type: 'task',
     name: 'Bake',
     description: 'All of them.',
-    mentions: [LANTERN],
-    properties: { priority: 'HIGH', Eggs: '6', assignee: 'Ann', epic: 'party', 'requested-by': 'ann' },
+    properties: {
+      'relates-to': [LANTERN],
+      priority: 'HIGH',
+      Eggs: '6',
+      assignee: 'Ann',
+      epic: 'party',
+      'requested-by': 'ann',
+    },
     status: 'doing',
     ...by,
   });
   expect(epic.row.name).toBe('Party');
   const shown = await labels(task.row.id);
-  for (const one of ['Party', '["high"]', '"eggs":6', 'Ann', '"mentions"']) expect(shown).toContain(one);
+  for (const one of ['Party', '["high"]', '"eggs":6', 'Ann', '"relates-to"']) expect(shown).toContain(one);
   expect(await labels(LANTERN)).toContain(epic.row.id);
 });
 
@@ -60,6 +66,29 @@ test('work says what blocks it, which both sides show, and it can be started any
   expect(await listed(EGGS, 'blocked-by')).toBe(2);
   expect(await listed(MILK, 'blocks')).toBe(1);
   expect(await listed(LANTERN, 'blocks')).toBe(1);
+});
+
+/** What the section Relates to of a record lists. */
+const relatedTo = async (record: string) =>
+  JSON.stringify(
+    (await asking.find({ tab: `${record}/relates-to` })).lines.map((line) => 'row' in line && line.row.name),
+  );
+const relate = (name: string, others: string[] | null) =>
+  asking.set({ name, properties: { 'relates-to': others }, ...by });
+
+test('one of two related records says so, both show it, and either can take it back', async () => {
+  const others = [MILK, 'Ann', 'Bake cakes'];
+  await relate(EGGS, others);
+  for (const other of others) {
+    expect(await relatedTo(EGGS)).toContain(other);
+    expect(await relatedTo(other)).toContain(EGGS);
+  }
+  await relate('Ann', [LANTERN]);
+  await relate(MILK, null);
+  expect(await relatedTo(EGGS)).toBe('["Bake cakes"]');
+  expect(await relatedTo('Ann')).toBe(JSON.stringify([LANTERN]));
+  await relate(EGGS, null);
+  expect(await relatedTo('Bake cakes')).toBe('[]');
 });
 
 test('an asset is added with the stages of its type, in a folder that can be there already', async () => {

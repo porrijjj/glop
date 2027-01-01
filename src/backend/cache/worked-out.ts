@@ -18,6 +18,9 @@ export interface Worked {
   readonly refused: readonly string[];
 }
 
+/** The records that have this one, by the property they say so for. Only of what holds for both. */
+export type Holding = Readonly<Record<string, readonly string[]>>;
+
 /** What a user has to do: the newest of it, and whether any of it is in progress. */
 export interface Works {
   readonly newest: readonly string[];
@@ -25,7 +28,7 @@ export interface Works {
 }
 
 /** The users and records that a record holds for its properties, and what is wrong with the others. */
-function heldBy({ refers = [] }: Told, own: Known, known: ReadonlyMap<string, Known>) {
+function heldBy({ refers = [] }: Told, own: Known, known: ReadonlyMap<string, Known>, holding: Holding) {
   const refused: string[] = [];
   const facts = refers.map(({ property, called, of, others, all, whyNoGuides }) => {
     const held = all.filter((named) => {
@@ -40,15 +43,23 @@ function heldBy({ refers = [] }: Told, own: Known, known: ReadonlyMap<string, Kn
     });
     return [property, held] as const;
   });
-  return { facts: Object.fromEntries(facts.filter(([, held]) => held.length > 0)), refused: [...new Set(refused)] };
+  const all = new Map(facts);
+  for (const [property, others] of Object.entries(holding))
+    all.set(property, [...new Set([...(all.get(property) ?? []), ...others])]);
+  return { facts: Object.fromEntries([...all].filter(([, held]) => held.length > 0)), refused: [...new Set(refused)] };
 }
 
-/** Of the records that are wanted. The others have to be all that these name. `worksOf` is asked about users. */
-export function workedOut(
-  records: ReadonlyMap<string, Told>,
-  wanted: ReadonlySet<string>,
-  worksOf: (user: string) => Works,
-): Map<string, Worked> {
+/** What some records are worked out from. */
+export interface From {
+  /** Those that are wanted, with all that they name. */
+  readonly records: ReadonlyMap<string, Told>;
+  readonly wanted: ReadonlySet<string>;
+  /** Who has each of those that are wanted. */
+  readonly holds: ReadonlyMap<string, Holding>;
+}
+
+/** `worksOf` is asked about users. */
+export function workedOut({ records, wanted, holds }: From, worksOf: (user: string) => Works): Map<string, Worked> {
   const known = new Map(
     Array.from(records, ([id, { name, type, isDeleted = false }]) => [
       id,
@@ -66,7 +77,7 @@ export function workedOut(
   return new Map(
     Array.from(values, ([id, own]) => {
       const [told, itself] = [records.get(id), known.get(id)];
-      const held = told && itself ? heldBy(told, itself, known) : { facts: {}, refused: [] };
+      const held = told && itself ? heldBy(told, itself, known, holds.get(id) ?? {}) : { facts: {}, refused: [] };
       const facts = {
         ...held.facts,
         ...own,
