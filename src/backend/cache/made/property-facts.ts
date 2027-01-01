@@ -5,7 +5,7 @@ import type { AddedProperties } from '#backend/cache/record-properties.ts';
 import type { Setup } from '#backend/cache/setup.ts';
 import { recordsIn } from '#backend/files/mentions.ts';
 import type { Values } from '#backend/files/values.ts';
-import { nestsUnder, slotsOf } from '#backend/rules/definitions.ts';
+import { nestsUnder } from '#backend/rules/definitions.ts';
 import { fits, isCalculated, isFor, isOf, isSeveral, type Whose } from '#backend/rules/properties.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 
@@ -13,10 +13,10 @@ type Value = string | number;
 type Added = AddedProperties['withOwn'][number];
 
 /** Which kind of its type it is, as a value of the property that says so. */
-export const subtypeFacts = ({ type, subtype }: Whose, property = slotsOf(type).subtype): Facts =>
+export const subtypeFacts = ({ subtype }: Whose, property: string | undefined): Facts =>
   property === undefined || subtype === undefined ? {} : { [property]: subtype };
 
-/** The IDs of what it has values for, and of each choice that an extension adds to a property of Glopper. */
+/** The IDs of what it has values for, and of each choice that somebody else adds to a property. */
 export const namesIn = (values: Values, { withOwn }: AddedProperties): string[] => [
   ...Object.keys(values),
   ...withOwn.filter(({ grows }) => grows).flatMap(({ id }) => [values[id] ?? []].flat().map(String)),

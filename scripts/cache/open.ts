@@ -18,12 +18,13 @@ const FILES = Object.entries(JSON.parse(readFileSync(join(import.meta.dirname, '
 
 /** The extensions the project can have, with what they bring to its records. */
 export function installedOf(): Pick<Installed, 'extensions' | 'properties' | 'choices'> {
+  const ours = chosenIn(own);
   const others = FILES.flatMap(([place, { text }]) => {
     if (!place.endsWith(EXTENSION)) return [];
     const { id } = JSON.parse(text) as { readonly id: string };
-    return [extensionIn(id, dirname(place), text)];
+    return [extensionIn(id, dirname(place), text, ours)];
   });
-  const extensions = [...chosenIn(own), ...others];
+  const extensions = [...ours, ...others];
   const { properties, choices } = broughtBy(extensions, []);
   return { extensions, properties, choices };
 }

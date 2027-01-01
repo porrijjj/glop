@@ -6,7 +6,6 @@ import { madeOf, WORK } from '#backend/files/places.ts';
 import type { StagedType } from '#backend/rules/shapes.ts';
 import { sentence } from '#backend/rules/type-names.ts';
 import type { Above } from '#backend/rules/types-of-extensions.ts';
-import { isWhole } from '#backend/rules/whole-ids.ts';
 
 /** For a record that has its files beside what it says. */
 function refuseFolder(many: string, folder: string | undefined): void {
@@ -15,11 +14,7 @@ function refuseFolder(many: string, folder: string | undefined): void {
 }
 
 /** Refuses what a record of this type can't have, and one without the folder that it needs. */
-export function refusePlace(
-  { name, assetType, folder }: TakesOf<'add'>,
-  { id, many, files }: Pick<Above, 'id' | 'many' | 'files'>,
-): void {
-  if (isWhole(id) && assetType !== undefined) throw new Refused(`${sentence(many)} cannot have an asset type`);
+export function refusePlace({ name, folder }: TakesOf<'add'>, { many, files }: Pick<Above, 'many' | 'files'>): void {
   if (files === undefined) refuseFolder(many, folder);
   else if (folder === undefined) throw new Refused(`Specify a folder for ${name}`, 'folder');
 }

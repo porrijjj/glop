@@ -12,8 +12,7 @@ import { byHandWith } from './by-hand-text.ts';
 /** Gives its ID. */
 export function addByHand(now: Before, type: string, takes: TakesOf<'add'>, all: Change): string {
   const { name, status, work } = takes;
-  if ((takes.assetType ?? takes.folder) !== undefined)
-    throw new Refused(`${sentence(recordsOf(type))} cannot have an asset type or folder`);
+  if (takes.folder !== undefined) throw new Refused(`${sentence(recordsOf(type))} cannot have a folder`);
   if (work) refuseNested(now, type);
   const { statuses } = now.setup;
   const first = status === undefined ? statuses[0] : choose(statuses, status, 'a status');

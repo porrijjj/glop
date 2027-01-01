@@ -12,5 +12,5 @@ export const looked = (file: typeof path) => ({
     .array(file)
     .min(1, 'provide at least one file or omit this option')
     .optional()
-    .describe('Evidence files (files outside the asset’s folder are copied into its evidence/ folder)'),
+    .describe('Evidence files (files outside the record’s folder are copied into its evidence/ folder)'),
 });

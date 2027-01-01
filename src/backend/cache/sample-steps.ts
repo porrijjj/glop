@@ -37,7 +37,7 @@ function stepIn(root: string, id: string, key: string) {
   };
   const here = { ...SETUP.extensionOf(saved), setup: SETUP };
   const { now } = standingOf(saved, here, { ...lookIn(root), others });
-  return { about: now?.steps.get(key)?.given, tags: currentStaged(saved).work.properties?.['tags'] ?? null };
+  return { about: now?.steps.get(key)?.given, tags: currentStaged(saved).work.properties?.['assets/tags'] ?? null };
 }
 
 /** Sets a step to Done with what it has now, or to anything else, whatever a rule says about that. */
@@ -47,8 +47,8 @@ export function setTo(root: string, { id, place }: Placed, step: string, to: 'do
   const said = { what: 'moved', who: { name: 'Bo' }, step, to } as const;
   const done = {
     note: 'Seen.',
-    given: { ...about, values: { tags } },
-    required: { review: true, validations: [], properties: { tags: null }, later: [] },
+    given: { ...about, values: { 'assets/tags': tags } },
+    required: { review: true, validations: [], properties: { 'assets/tags': null }, later: [] },
     user_type: 'person',
     results: [],
   } as const;
@@ -68,9 +68,9 @@ export function goOn(root: string, { id, place }: Placed, step: string, random: 
   };
   const review = () => {
     const to = random.one(['done', 'done', 'needs changes'] as const);
-    const given = to === 'done' ? { ...about, values: { tags } } : about;
+    const given = to === 'done' ? { ...about, values: { 'assets/tags': tags } } : about;
     const checked = to === 'done' && {
-      required: { review: true, validations: [], properties: { tags: null }, later: [] },
+      required: { review: true, validations: [], properties: { 'assets/tags': null }, later: [] },
     };
     happened({ what: 'moved', who, step, to, note: 'Seen.', given, ...checked, user_type: 'person', results: [] });
   };

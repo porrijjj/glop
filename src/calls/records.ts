@@ -29,7 +29,7 @@ const instructions = 'Instructions in Markdown for an agent user, shown at the t
 
 /** What somebody can say about a new user. Nothing keeps who added them, since a user has no activity of their own. */
 export const newUser = {
-  type: words.describe('Type to add: asset, user, or a type from an extension. List values with glopper choices type'),
+  type: words.describe('Type to add: user, or a type from an extension. List values with glopper choices type'),
   name: words.describe('Record name'),
   description: said.description,
   userType: userType.optional().describe('Whether the user is a person or an agent (required for users)'),
@@ -52,10 +52,13 @@ export const add = call({
       .array(record)
       .optional()
       .describe('Existing work to put under the new record (only for types that group other work)'),
-    assetType: words.optional().describe('Asset type (required for assets)'),
     userType: newUser.userType,
     instructions: newUser.instructions,
-    folder: path.optional().describe('Asset folder path relative to the project folder (may already exist)'),
+    folder: path
+      .optional()
+      .describe(
+        'Folder path relative to the project folder (only for types that keep their files in the project; may already exist)',
+      ),
     id: newUser.id,
     ...signed,
   }),
@@ -86,7 +89,11 @@ export const fork = call({
     ...inProject,
     name: record,
     stage: words.describe('First stage to make in the new record (ID or name). It uses every stage before that one'),
-    folder: path.optional().describe('Folder path relative to the project folder (assets only, may already exist)'),
+    folder: path
+      .optional()
+      .describe(
+        'Folder path relative to the project folder (only for types that keep their files in the project; may already exist)',
+      ),
     called: words.optional().describe('Name for the new record (defaults to the folder name)'),
     description: said.description,
     properties: said.properties,
@@ -98,13 +105,13 @@ export const fork = call({
 
 export const newId = call({
   kind: 'change',
-  help: 'Turn a copied asset folder into its own separate asset',
+  help: 'Turn a copied folder into its own separate record',
   words: ['folder'],
   takes: z.strictObject({
     ...inProject,
-    folder: path.describe('Copied asset folder path, relative to the project folder'),
+    folder: path.describe('Copied folder path, relative to the project folder'),
     called: words.optional().describe('Name. Uses the folder name if left out'),
-    id: newRecordId.optional().describe('Optional idempotency ID so retries do not duplicate the asset'),
+    id: newRecordId.optional().describe('Optional idempotency ID so retries do not duplicate the record'),
     ...signed,
   }),
   /** What it has, except for what is wrong there. */

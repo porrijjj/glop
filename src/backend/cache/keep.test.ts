@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Calculation } from './calculation.ts';
 import { atOnce, Database } from './database.ts';
-import { type Item, kindOfWork, type Own } from './item.ts';
+import type { Item, Own } from './item.ts';
 import { Keep } from './keep.ts';
 import { linkFacts } from './link-names.ts';
 import { Random } from './random.ts';
@@ -15,14 +15,14 @@ const PARTS = [0, 1, 2, 3, 4, 5];
 let random = new Random(Number(GLOPPER_SEED));
 /** One that an extension brings, which other work nests under as under an epic. */
 const MENU = 'cakes/menu';
-const WORK = ['tasks/epic', 'tasks/task', 'asset', MENU] as const;
+const WORK = ['tasks/epic', 'tasks/task', 'assets/asset', MENU] as const;
 const USERS = ['ann', 'bo', 'cy'];
 /** What each of the others mostly is, so that most of what they name fits. */
 const MOSTLY: Record<string, (typeof WORK)[number]> = {
   eggs: 'tasks/epic',
   milk: 'tasks/epic',
   flour: 'tasks/task',
-  lantern: 'asset',
+  lantern: 'assets/asset',
   ginger: 'tasks/task',
   feast: MENU,
 };
@@ -42,7 +42,7 @@ const MENUS: Parameters<typeof setupWith>[1] = [
 type Definition = Parameters<typeof setupWith>[0][number];
 /** More than Glopper's own, of every kind, that ask about those and about one another. */
 const OWN: readonly Definition[] = [
-  { id: 'keeps', name: 'Keeps', kind: 'record', of: ['user', 'asset'], types: SAVED, several: ['work'] },
+  { id: 'keeps', name: 'Keeps', kind: 'record', of: ['user', 'assets/asset'], types: SAVED, several: ['work'] },
   { id: 'friend', name: 'Friend', kind: 'user', others: true, types: SAVED },
   { id: 'size', name: 'Size', kind: 'number', types: SAVED },
   {
@@ -57,7 +57,7 @@ const OWN: readonly Definition[] = [
     kind: 'number',
     types: {
       user: { count: { by: 'keeps', filter: { 'status-category': 'open' } } },
-      asset: { count: { by: 'keeps' } },
+      'assets/asset': { count: { by: 'keeps' } },
     },
   },
   {
@@ -70,10 +70,10 @@ const OWN: readonly Definition[] = [
     id: 'epic-status',
     name: 'Status of epic',
     kind: 'choice',
-    several: ['asset'],
+    several: ['assets/asset'],
     types: {
       'tasks/task': { values: { through: 'tasks/epic', property: 'status' } },
-      asset: { values: { through: 'tasks/epic', property: 'status' } },
+      'assets/asset': { values: { through: 'tasks/epic', property: 'status' } },
     },
   },
   {
@@ -97,7 +97,7 @@ const OWN: readonly Definition[] = [
     id: 'held',
     name: 'Held',
     kind: 'record',
-    of: ['user', 'asset'],
+    of: ['user', 'assets/asset'],
     several: ['tasks/epic'],
     types: { 'tasks/epic': { values: { by: 'tasks/epic', property: 'keeps' } } },
   },
@@ -115,16 +115,16 @@ const OWN: readonly Definition[] = [
     types: {
       user: { count: { by: 'lead' } },
       'tasks/task': { count: { through: 'lead' } },
-      asset: { count: { through: 'friend' } },
+      'assets/asset': { count: { through: 'friend' } },
     },
   },
-  { id: 'inside', name: 'Inside', kind: 'record', of: ['work'], types: SAVED, several: ['asset'] },
+  { id: 'inside', name: 'Inside', kind: 'record', of: ['work'], types: SAVED, several: ['assets/asset'] },
   {
     id: 'eaten',
     name: 'Eaten',
     kind: 'share',
     types: {
-      asset: 'saved',
+      'assets/asset': 'saved',
       'tasks/epic': { share: { by: 'inside', done: { 'status-category': 'done' }, property: 'eaten' } },
       'tasks/task': {
         share: {
@@ -143,7 +143,7 @@ const OWN: readonly Definition[] = [
     types: {
       user: { share: { by: 'keeps', done: { 'status-category': 'done' }, property: 'eaten' } },
       'tasks/epic': { share: { through: 'inside', done: { 'status-category': 'done' }, property: 'served' } },
-      asset: { share: { through: 'inside', done: { 'status-category': 'done' }, property: 'served' } },
+      'assets/asset': { share: { through: 'inside', done: { 'status-category': 'done' }, property: 'served' } },
       'tasks/task': 'saved',
     },
   },
@@ -192,9 +192,9 @@ function anItem(id: string): Item {
   const steps = [{ workflowProgress: random.one(['done', 'in progress', 'waiting']), ...some('by', USERS) }];
   const link = `https://example.org/${random.below(3)}`;
   const held = [random.one([...IDS, 'gone']), random.one(IDS)];
-  const insides = Array.from({ length: type === 'asset' ? 2 : 1 }, () => random.one(Object.keys(MOSTLY)));
+  const insides = Array.from({ length: type === 'assets/asset' ? 2 : 1 }, () => random.one(Object.keys(MOSTLY)));
   const refers = [
-    { property: 'keeps', called: 'Keeps', of: ['user', 'asset'], others: false, all: held },
+    { property: 'keeps', called: 'Keeps', of: ['user', 'assets/asset'], others: false, all: held },
     { property: 'inside', called: 'Inside', of: WORK, others: false, all: random.below(2) === 0 ? [] : insides },
     // This can also be the name of somebody who isn't there, and then somebody comes who has it as their ID
     { property: 'friend', called: 'Friend', of: ['user'], others: true, all: [random.one(IDS)] },
@@ -202,7 +202,7 @@ function anItem(id: string): Item {
   const status = isUser ? {} : { status: { id: category, category }, at, detail: { comments, steps } };
   return {
     id,
-    kind: isUser ? 'team' : kindOfWork(type),
+    kind: isUser ? 'team' : 'work',
     type,
     record: id,
     name,
@@ -213,7 +213,7 @@ function anItem(id: string): Item {
       : {
           status: random.one(['to-do', 'doing', 'done']),
           size: 1 + random.below(3),
-          ...(type === 'asset' && { eaten: random.below(5) / 4 }),
+          ...(type === 'assets/asset' && { eaten: random.below(5) / 4 }),
           ...(type === 'tasks/task' && { served: random.below(5) / 4 }),
           ...linkFacts('read', type === 'tasks/epic' ? [link] : []),
         },
@@ -222,7 +222,7 @@ function anItem(id: string): Item {
       name,
       row: status,
       names: namedIn(isUser ? some('manager', USERS) : namesOf(type)),
-      ...(type === 'asset' && some('origin', IDS)),
+      ...(type === 'assets/asset' && some('origin', IDS)),
       ...(!isUser && { refers }),
     },
   };

@@ -6,27 +6,27 @@ This guide covers defining asset types, stages, tags, custom work types, subtype
 
 An asset moves through the stages of its asset type in order. A stage `holds` either `one` main file or `several`. Choice [properties](properties.md) and tags describe how assets of the same type differ: use a choice property for a fixed set of choices (such as size), and tags for standalone labels.
 
-Add these lists to `extension.json` in any order:
+Asset and **Tags** come from the Assets extension, so list it in `needs` and use its full IDs. Add these lists to `extension.json` in any order:
 
 ```json
 "properties": [{
   "id": "size", "name": "Size", "about": "How large it is in the game.",
-  "kind": "choice", "types": { "asset": "saved" }, "filter": { "asset-type": "flags/banner" },
+  "kind": "choice", "types": { "assets/asset": "saved" }, "filter": { "assets/asset-type": "flags/banner" },
   "choices": [{ "id": "small", "name": "Small", "about": "On a boat." }, { "id": "large", "name": "Large", "about": "On a tower." }]
 }],
 "choices": [{
-  "property": "tags", "filter": { "asset-type": "flags/banner" },
+  "property": "assets/tags", "filter": { "assets/asset-type": "flags/banner" },
   "choices": [{ "id": "torn", "name": "Torn", "about": "Has been through a storm." }]
 }]
 ```
 
-- `choices` adds tags to **Tags**, and can add choices to a property of another extension (see [Building on other extensions](building-on.md)). Outside `choices`, prefix each tag with your extension ID, such as `flags/torn`.
+- `choices` adds tags to **Tags**, and works the same for any property that accepts more choices (see [Building on other extensions](building-on.md)). Outside `choices`, prefix each tag with your extension ID, such as `flags/torn`.
 - `filter` limits a property or choice to specific asset types; without it, any asset can use it, including from other extensions.
 - `"approval": null` on a stage skips review: no validations or reviews, and anyone moves its steps between To do, In progress, and Done with `glopper move NAME STATUS --stage STAGE` (useful for stages like gathering references).
 - `"requires": ["flags/size"]` on a stage blocks In review and Done until the asset has a choice for that property.
 - `"parts_wait_for": "whole"` on a stage holds parts back until the whole record is Done with the previous stage (otherwise a part continues once its own previous stage is Done). Done parts stay Done if the whole record changes later. Set `needs` to at least `0.1.0-beta.6` so older Glopper versions ask people to update instead of refusing the field.
 - `"file_types": ["markdown", "text"]` on a stage restricts main files during `glopper attach` (not Git or hand edits) to Glopper's `image`, `video`, `sound`, `model`, `markdown`, `text`, `code`, `json`, and `table`; your own [file types](file-types.md) (`flags/flag`); or those from [an extension yours needs](building-on.md). Supporting files can be any type; web links require `"links": true` (and `"holds": "several"`). Set `needs` to at least `0.1.0-beta.7` so older Glopper versions ask people to update.
-- `requires` and `filter` can only reference `tags` and saved choice properties of your extension and [extensions it needs](building-on.md). An inapplicable choice marks an asset Invalid until fixed. `"optional": ["sketch"]` on an asset type includes that stage only when planned.
+- `requires` and `filter` can only reference saved choice properties of your extension and [extensions it needs](building-on.md). An inapplicable choice marks an asset Invalid until fixed. `"optional": ["sketch"]` on an asset type includes that stage only when planned.
 - Keep each `id` once a record uses it; `name` can change anytime.
 - Existing Done steps stay Done across updates:
   - A new required property or stage applies once the work changes (new files, an earlier stage changing, or a changed tag or choice).
@@ -37,7 +37,7 @@ Add these lists to `extension.json` in any order:
 
 ## Custom work types
 
-Not all work with stages is an asset. A story goes through stages too, without a folder in the game. A type without `of` stands beside Epic, Task, and Asset: it has its own name and icon, and people can add it, filter by it, and relate other records to it like a task.
+Not all work with stages is an asset. A story goes through stages too, without a folder in the game. A type without `of` stands beside Epic, Task, and Asset, which come from extensions too: it has its own name and icon, and people can add it, filter by it, and relate other records to it like a task.
 
 ```json
 "types": [{
@@ -55,7 +55,7 @@ glopper add legend "The torn banner"
 ```
 
 - `many` is the plural name (`Legends`), and `icon` is a Glopper icon or one of your own (see [Adding to the page](page.md)).
-- It has stages, parts, validations, tools, reviews, and comments like an asset, belongs to one epic, and has no asset type or tags.
+- It has stages, parts, validations, tools, reviews, and comments like an asset, and belongs to one epic. It has no asset type or tags.
 - Files go in `made/` inside the record's folder (no `--folder` needed). To add subtypes or use project folders instead, see **Subtypes and project folders** below.
 - Omit `stages`, `optional`, and `approval` for work without stages (such as a bug): it uses the project's statuses, has one assignee, and moves by hand. Validations and tools cannot list it in `types`. See `example/extensions/bugs`.
 - Work keeps what it started with: adding stages applies only to new work, while removing stages marks existing work with steps Invalid until a version with those stages is installed.
@@ -66,7 +66,7 @@ glopper add legend "The torn banner"
 
 ## Subtypes and project folders
 
-Just like assets have asset types and project folders, a custom work type can have subtypes with different stages and store each record's files in its own project folder:
+Assets have asset types and project folders because the Assets extension defines them that way. Your own type can have subtypes with different stages and store each record's files in its own project folder:
 
 ```json
 "types": [

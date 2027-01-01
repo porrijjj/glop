@@ -1,5 +1,5 @@
 {
-  "format": 4,
+  "format": 5,
   "what": "moved",
   "who": {
     "user": "n2jvrdrb7r"
@@ -14,7 +14,7 @@
       "listen": "38f4c2490c1958d5046cccd8d42dd2bdba4b9ec64a8d8043640df0c384efb117"
     },
     "values": {
-      "tags": [
+      "assets/tags": [
         "noises/signal"
       ]
     }
@@ -27,7 +27,7 @@
       "pitches"
     ],
     "properties": {
-      "tags": [
+      "assets/tags": [
         "noises/footstep"
       ]
     },

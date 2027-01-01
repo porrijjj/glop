@@ -22,7 +22,7 @@ test('the records of a project that is open follow by themselves once somebody c
   await here.look('bakery');
   const [place = ''] = await here.ask('bakery', ({ db }) => db.all<[string]>(LOWEST).flat());
   await changeAlone(root, (all) => {
-    all.edit(staged('asset'), textOf(place), (now) => ({ ...now, name: 'Rye' }));
+    all.edit(staged, textOf(place), (now) => ({ ...now, name: 'Rye' }));
   });
   await expect
     .poll(async () => {

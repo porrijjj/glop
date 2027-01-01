@@ -66,6 +66,6 @@ export function helpFor(name: string, call: AnyCall): string {
 }
 
 export const helpForAll = (calls: Readonly<Record<string, AnyCall>>): string =>
-  [START, '', "Glopper manages a project's work: assets and all types of work its extensions add."]
+  [START, '', "Glopper manages a project's work across every type its extensions add."]
     .concat('', columns(Object.entries(calls).map(([name, call]) => [usageOf(name, call), call.help])), '', GENERAL)
     .join('\n');

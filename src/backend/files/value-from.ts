@@ -1,10 +1,9 @@
 /** What a file says about where the value of a property comes from, in the `types` of that property. */
 import { z } from 'zod';
-import { definitions, type ValueFrom } from '#backend/rules/definitions.ts';
+import { ALL_WORK, definitions, type ValueFrom } from '#backend/rules/definitions.ts';
 import { eitherOf } from '#backend/rules/lists.ts';
 import { filterOf } from './filter.ts';
 import { isWhole } from '#backend/rules/whole-ids.ts';
-import { ALL_WORK } from '#backend/rules/work.ts';
 import { anyWord, whole } from './pieces.ts';
 import { inWords, reasons } from './reasons.ts';
 

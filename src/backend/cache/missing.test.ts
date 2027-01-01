@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import * as formats from '#backend/files/formats.ts';
 import { textOf } from '#backend/files/places.ts';
-import { fill, lookAt, put, putProject, remove, TASKS as LISTED } from '#backend/files/sample.ts';
+import { fill, lookAt, put, putProject, remove, NEEDED } from '#backend/files/sample.ts';
 import type { Installed } from './from.ts';
 import { namingIn } from './missing.ts';
 import { Project } from './project.ts';
-import { INSTALLED, TASKS } from './sample-extension.ts';
+import { INSTALLED, OURS } from './sample-extension.ts';
 import { look } from './sample-open.ts';
 import { RandomProject } from './sample.ts';
 
-const NOTHING: Installed = { ...INSTALLED(), extensions: [TASKS] };
+const NOTHING: Installed = { ...INSTALLED(), extensions: OURS };
 
 let root = '';
 let open: Project;
@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 const lists = (...extensions: formats.Project['extensions']) =>
-  putProject(root, { extensions: [LISTED, ...extensions] });
+  putProject(root, { extensions: [...NEEDED, ...extensions] });
 const missing = async () => {
   await look(open);
   return open.ask((now) => namingIn(now, here).missing).map(({ id, usedBy }) => [id, usedBy]);
@@ -77,7 +77,7 @@ test('records that name one count before the pages and properties that do', asyn
   const properties = [{ id: 'paint', name: 'Paint', types: { 'tasks/task': 'saved' }, kind: 'flags/stripes' }];
   put(root, 'glopper/properties.json', JSON.stringify({ format: 3, properties }));
   expect(await missing()).toEqual([['flags', '1 property']]);
-  page({ views: ['list', 'flags/pennants'], filter: { branch: ['ideas/new'], 'asset-type': ['maps/island'] } });
+  page({ views: ['list', 'flags/pennants'], filter: { branch: ['ideas/new'], 'assets/asset-type': ['maps/island'] } });
   expect(await missing()).toEqual([
     ['flags', '1 tab, 1 property'],
     ['maps', '1 tab'],
@@ -87,7 +87,7 @@ test('records that name one count before the pages and properties that do', asyn
     ['flags', '1 property'],
     ['signs', '1 tab'],
   ]);
-  page({ filter: { 'asset-type': ['maps/island'] } });
+  page({ filter: { 'assets/asset-type': ['maps/island'] } });
   paint('flags/colors');
   expect(await missing()).toEqual([
     ['flags', '1 task'],

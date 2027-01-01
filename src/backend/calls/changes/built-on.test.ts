@@ -3,7 +3,7 @@ import { afterEach, beforeAll, expect, test } from 'vitest';
 import { EXTENSION, installed } from '#backend/cache/sample-extension.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
-import { type Bakery, bakery, computerWith } from '#backend/calls/sample.ts';
+import { type Bakery, bakery, computerWith, aCake } from '#backend/calls/sample.ts';
 import { once } from '#backend/calls/sample-once.ts';
 import { THEO, Working } from '#backend/calls/sample-steps.ts';
 import { put, remove } from '#backend/files/sample.ts';
@@ -73,7 +73,7 @@ function foxIn({ root, asking }: Pick<Bakery, 'root' | 'asking'>, name: string) 
 }
 
 async function added(project: Bakery): Promise<Fox> {
-  const fox = { type: 'asset', assetType: 'cake', name: 'Fox', folder: 'art/fox', by: 'ann' };
+  const fox = aCake('Fox', 'art/fox');
   const { row } = await project.asking.add(fox);
   return foxIn(project, row.id);
 }
@@ -162,7 +162,10 @@ test('what only looks at its own files stays when an earlier step but the one ri
 });
 
 test.each<[string, object]>([
-  ['asks for a tag that only came later', { validations: [alike, { ...closed, filter: { tags: ['cakes/small'] } }] }],
+  [
+    'asks for a tag that only came later',
+    { validations: [alike, { ...closed, filter: { 'assets/tags': ['cakes/small'] } }] },
+  ],
   ['needs no review of the shape', UNREVIEWED],
   ['begins with the shape', { types: [{ ...SAYS.types[0], stages: ['shape', 'sketch', 'smooth'] }] }],
 ])('nothing opens again when its extension %s, until the work changes', async (_, says) => {

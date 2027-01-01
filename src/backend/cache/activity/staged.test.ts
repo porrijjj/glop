@@ -10,7 +10,7 @@ import { stagedEvents } from './staged.ts';
 
 const part = (name: string) => ({ name, parent: null, steps: [{ stage: 'bake' }], deleted: false });
 const text = {
-  type: 'asset',
+  type: 'assets/asset',
   subtype: 'cakes/cake',
   name: 'Layer cake',
   about: null,

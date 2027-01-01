@@ -20,9 +20,9 @@ Make a folder `flags` outside any project, and put this in `flags/extension.json
 {
   "format": 6, "id": "flags", "name": "Flags", "version": "0.1.0",
   "about": "Make, change or review flags. Use it for every banner in a game.",
-  "needs": [{ "id": "glopper", "version": "0.0.0" }],
+  "needs": [{ "id": "glopper", "version": "0.0.0" }, { "id": "assets", "version": "0.0.0" }],
   "types": [{
-    "id": "banner", "of": "asset", "name": "Banner", "about": "Hangs from a pole.", "stages": ["sketch", "cloth"],
+    "id": "banner", "of": "assets/asset", "name": "Banner", "about": "Hangs from a pole.", "stages": ["sketch", "cloth"],
     "approval": { "by": ["person", "agent"], "open_results": "block" }
   }],
   "stages": [
@@ -34,7 +34,7 @@ Make a folder `flags` outside any project, and put this in `flags/extension.json
 
 - `about` tells agents when to use this extension. It is all they read before deciding.
 - `needs` names the oldest Glopper version that can use it, including betas such as `0.1.0-beta.7`. Run `glopper --version` to see yours. A beta comes before its release, so requiring `0.1.0` does not work with betas of `0.1.0`. It can also list [other extensions](building-on.md).
-- `"of": "asset"` makes it an asset type. Leave it out to add a custom work type (see [Adding types of work](work-types.md)).
+- `"of": "assets/asset"` makes it an asset type, a subtype of Asset from the built-in Assets extension, which is why `needs` lists it. Leave it out to add a custom work type (see [Adding types of work](work-types.md)).
 - `approval` sets who can review steps for this type. An open result on a required validation always blocks Done; `open_results` (`block` or `allowed`) controls whether an open result on an optional validation does too.
 
 ## Try it
@@ -44,7 +44,7 @@ Commands that change a project need your user. Run `glopper onboard` to see how 
 ```
 glopper init
 glopper install ../flags
-glopper add asset "Harbor banner" --asset-type banner --folder assets/harbor-banner
+glopper add asset "Harbor banner" --asset-type banner --folder assets/harbor-banner --requested-by "Ann"
 glopper show "Harbor banner"
 ```
 

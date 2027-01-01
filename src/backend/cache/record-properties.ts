@@ -86,10 +86,9 @@ export function addedBy(
   const { first = [], last = [] } = broughtIn(installed, uses);
   const allOf = (some: readonly BroughtProperty[]) => some.map((one) => added(one, false));
   const all = [...allOf(first), ...own.map((one) => added(one, true)), ...allOf(last)];
-  const grown = OF_GLOPPER.map((one) => (one.grows ? Object.assign({}, one, grownFor(one)) : one));
   return {
     all,
-    withOwn: [...grown, ...all],
+    withOwn: [...OF_GLOPPER, ...all],
     whyWithout,
     isStrange,
     isNeeded: (extension, by) =>

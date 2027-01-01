@@ -80,7 +80,7 @@ export const forWork = {
   /** JSON Schemas for fields of its own. */
   data: z
     .strictObject({
-      asset: anything.exactOptional(),
+      record: anything.exactOptional(),
       step: anything.exactOptional(),
       result: anything.exactOptional(),
       review: anything.exactOptional(),

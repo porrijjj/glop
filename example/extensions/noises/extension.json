@@ -8,6 +8,10 @@
     {
       "id": "glopper",
       "version": "0.0.0"
+    },
+    {
+      "id": "assets",
+      "version": "0.0.0"
     }
   ],
   "guides": [
@@ -22,7 +26,7 @@
     {
       "id": "single",
       "name": "Single noise",
-      "of": "asset",
+      "of": "assets/asset",
       "about": "Plays once when something happens.",
       "stages": ["listen", "record", "mix", "perform"],
       "optional": ["listen", "record"],
@@ -34,7 +38,7 @@
     {
       "id": "loop",
       "name": "Loop",
-      "of": "asset",
+      "of": "assets/asset",
       "about": "Loops continuously in the background.",
       "stages": ["listen", "record", "mix", "perform"],
       "optional": ["listen", "record", "perform"],
@@ -77,8 +81,8 @@
   ],
   "choices": [
     {
-      "property": "tags",
-      "filter": { "asset-type": "noises/single" },
+      "property": "assets/tags",
+      "filter": { "assets/asset-type": "noises/single" },
       "choices": [
         {
           "id": "impact",
@@ -154,7 +158,7 @@
       "proves": "Sounds different from the other footsteps and just as loud, so none stands out.",
       "types": ["single"],
       "stages": ["mix"],
-      "filter": { "tags": "noises/footstep" },
+      "filter": { "assets/tags": "noises/footstep" },
       "on": ["whole"],
       "method": "manual",
       "required": true,

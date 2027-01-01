@@ -91,7 +91,7 @@ export class RandomProject {
     const sample = fill(this.root, (all) => addSample(this.root, all, `lantern-${this.#count}`));
     const steps = [{ stage: 'bake' }, { stage: 'pack' }];
     fill(this.root, (all) => {
-      all.edit(formats.staged('asset'), places.textOf(sample.lantern.place), (now) => ({ ...now, steps }));
+      all.edit(formats.staged, places.textOf(sample.lantern.place), (now) => ({ ...now, steps }));
     });
     this.#samples.push(sample);
   };
@@ -154,7 +154,7 @@ export class RandomProject {
     const epic = this.#random.one([null, ...this.#samples.map(({ eggs }) => eggs.id)]);
     const place = places.textOf(this.#sample().lantern.place);
     fill(this.root, (all) => {
-      all.edit(formats.staged('asset'), place, (now) => ({
+      all.edit(formats.staged, place, (now) => ({
         ...now,
         properties: { ...now.properties, 'tasks/epic': epic },
       }));
@@ -168,7 +168,7 @@ export class RandomProject {
     const step = this.#random.one(['pack', 'pack', 'bake', 'base.bake', 'gone']);
     const stage = this.#random.one(['bake', 'pack']);
     fill(this.root, (all) => {
-      all.edit(formats.staged('asset'), places.textOf(this.#sample().lantern.place), (now) => ({
+      all.edit(formats.staged, places.textOf(this.#sample().lantern.place), (now) => ({
         ...now,
         steps: now.steps.map(({ uses: _uses, ...one }) =>
           Object.assign(one, id !== null && one.stage === stage && { uses: [{ id, name: 'Lantern', step }] }),
@@ -255,10 +255,10 @@ export class RandomProject {
   /** Adds a property, takes it out again, or calculates what records said themselves before. */
   readonly #define = (): void => {
     const own = { id: 'tray', name: 'Tray', kind: 'user' };
-    const saved = { ...own, types: { 'tasks/task': 'saved', asset: 'saved' } };
+    const saved = { ...own, types: { 'tasks/task': 'saved', 'assets/asset': 'saved' } };
     const calculated = {
       ...own,
-      types: { 'tasks/task': { values: { through: 'tasks/epic', property: 'assignee' } }, asset: 'saved' },
+      types: { 'tasks/task': { values: { through: 'tasks/epic', property: 'assignee' } }, 'assets/asset': 'saved' },
     };
     const properties = this.#random.one([[], [saved], [calculated]]);
     fill(this.root, (all) => {

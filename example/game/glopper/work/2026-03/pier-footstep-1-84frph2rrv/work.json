@@ -1,9 +1,11 @@
 {
   "format": 5,
 
-  "type": "asset",
+  "type": "assets/asset",
 
   "subtype": "noises/single",
+
+  "files_in": "project",
 
   "name": "Pier footstep 1",
 
@@ -22,9 +24,11 @@
 
     "tasks/epic": null,
 
-    "tags": [
+    "assets/tags": [
       "noises/footstep"
-    ]
+    ],
+
+    "requested-by": null
   },
 
   "steps": [

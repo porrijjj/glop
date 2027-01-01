@@ -1,5 +1,5 @@
 {
-  "format": 4,
+  "format": 5,
   "what": "moved",
   "who": {
     "user": "n2jvrdrb7r"
@@ -13,7 +13,7 @@
       "sketch": "0a473cd3181139ae21f73be61cc712d0e8e21f26fe53e9fbd0a9ebf41ec345dd"
     },
     "values": {
-      "tags": null,
+      "assets/tags": null,
       "props/camera-distance": "mid-range"
     }
   },
@@ -23,7 +23,7 @@
       "outline"
     ],
     "properties": {
-      "tags": [
+      "assets/tags": [
         "props/handheld"
       ],
       "props/camera-distance": null

@@ -3,7 +3,7 @@ import { promises } from 'node:fs';
 import { join } from 'node:path';
 import { extensionsIn, finding } from '#backend/extensions/file-types.ts';
 import { list } from '#backend/extensions/installed.ts';
-import { newProject, putProject, remove, TASKS } from '#backend/files/sample.ts';
+import { newProject, putProject, remove, NEEDED } from '#backend/files/sample.ts';
 import { own } from './own.ts';
 
 export const EXAMPLE = join(import.meta.dirname, '../example');
@@ -28,17 +28,18 @@ async function copy(from: string, to: string): Promise<void> {
 export async function copyExample({ isDrawn = true } = {}) {
   const [root, home] = [newProject(), newProject()];
   await copy(join(EXAMPLE, 'game'), root);
-  const extensions = extensionsIn(join(EXAMPLE, 'extensions')).filter((one) => isDrawn || drawsNothing(one));
-  await list.change(home, () => extensions.map(({ id, folder }) => ({ id, folder })));
+  const its = extensionsIn(join(EXAMPLE, 'extensions')).filter((one) => isDrawn || drawsNothing(one));
+  await list.change(home, () => its.map(({ id, folder }) => ({ id, folder })));
   if (!isDrawn) {
-    const its = extensions.map(({ id }) => ({ id, version: '0.0.0' }));
-    putProject(root, { name: 'Saltport', extensions: [TASKS, ...its] });
+    const needed = its.map(({ id }) => ({ id, version: '0.0.0' }));
+    putProject(root, { name: 'Saltport', extensions: [...NEEDED, ...needed] });
   }
+  const finds = finding(home, isDrawn ? own : own.filter(drawsNothing));
   return {
     root,
     home,
-    extensions,
-    finds: finding(home, isDrawn ? own : own.filter(drawsNothing)),
+    extensions: finds().extensions.filter(({ id }) => its.some((one) => one.id === id)),
+    finds,
     remove: () => {
       for (const folder of [root, home]) remove(folder);
     },

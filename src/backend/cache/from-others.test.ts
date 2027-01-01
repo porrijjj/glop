@@ -6,9 +6,8 @@ import { Keep } from './keep.ts';
 import { SETUP } from './sample-extension.ts';
 
 type Held = NonNullable<Own['row']['detail']>[string];
-const KINDS: Record<string, Item['kind']> = { user: 'team', asset: 'assets' };
 const item = (id: string, type: string, own: Partial<Own>): Item => {
-  const kind = KINDS[type] ?? 'brought';
+  const kind = type === 'user' ? 'team' : 'work';
   return {
     id,
     kind,
@@ -44,14 +43,14 @@ const ITEMS = [
   work('milk', 'tasks/task', 'canceled', { 'tasks/epic': ['party'], assignee: ['idle'] }),
   work(
     'lantern',
-    'asset',
+    'assets/asset',
     'in-progress',
     { 'tasks/epic': ['party'], assignee: ['maker', 'next', 'before'] },
     { steps: STEPS },
   ),
   work(
     'boat',
-    'asset',
+    'assets/asset',
     'canceled',
     { assignee: ['idle'] },
     { steps: [{ workflowProgress: 'in progress', by: 'idle' }] },
@@ -90,7 +89,7 @@ test('an epic counts how far the work in it is, also when only a step of that mo
   const boat = (finished: number) =>
     work(
       'boat',
-      'asset',
+      'assets/asset',
       'in-progress',
       { 'tasks/epic': ['party'] },
       {
@@ -107,7 +106,7 @@ test('an epic counts how far the work in it is, also when only a step of that mo
   };
   const lantern = work(
     'lantern',
-    'asset',
+    'assets/asset',
     'done',
     { 'tasks/epic': ['party'] },
     { steps: [{ workflowProgress: 'waiting' }] },

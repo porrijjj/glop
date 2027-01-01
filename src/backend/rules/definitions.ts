@@ -40,8 +40,8 @@ interface Can {
   readonly document?: true;
   readonly comments?: true;
   /**
-   * It goes through stages, and its steps say where it stands. Somebody moves any other work by hand. Of what extensions
-   * bring, each record says whether it does.
+   * It can go through stages, and then its steps say where it stands. Each record says whether it does, and somebody moves
+   * any other by hand.
    */
   readonly stages?: true;
   /** It is something that happened, which no record can name. */
@@ -167,8 +167,8 @@ export interface SectionOfRecords extends Named {
 
 interface Definitions {
   readonly types: readonly RecordType[];
-  /** The same for every type that an extension brings. Wherever something is said for a type, `brought` stands for all of them. */
-  readonly brought: Can;
+  /** The same for every type of work, which only extensions bring. Wherever something is said for a type, `work` stands for all of them. */
+  readonly work: Can;
   /** From least to most. Several steps together have the first of these that any of them has. */
   readonly workflow_progress: readonly HowFar[];
   /** In the order they stand in. */
@@ -198,11 +198,11 @@ export function typesWith(
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- TypeScript reads each word in a JSON file as any text
 export const definitions = types as Definitions;
 
-/** How types.json calls every type that an extension brings, such as `stories/story`. It calls any other by its ID. */
-export const BROUGHT = 'brought';
-export const calledHere = (type: string): string => (isWhole(type) ? BROUGHT : type);
+/** What types.json, a project and an extension write for all types of work together, such as `stories/story`. They call any other by its ID. */
+export const ALL_WORK = 'work';
+export const calledHere = (type: string): string => (isWhole(type) ? ALL_WORK : type);
 
-/** What something says for a type, whether it names that type itself or all that extensions bring. */
+/** What something says for a type, whether it names that type itself or all work. */
 export const saysFor = <Of>(all: Readonly<Record<string, Of>>, type: string): Of | undefined =>
   all[type] ?? all[calledHere(type)];
 /** Whether a type is among these. */
@@ -213,7 +213,7 @@ export const BOTH_WAYS: Ids = definitions.properties.filter((one) => one.both_wa
 
 const abilities = new Map<string, Can>([
   ...definitions.types.map((one) => [one.id, one] as const),
-  [BROUGHT, definitions.brought],
+  [ALL_WORK, definitions.work],
 ]);
 export const canDo = (type: string): Can | undefined => abilities.get(calledHere(type));
 
@@ -227,13 +227,15 @@ export function ownProperty(id: string): OwnProperty {
 export const slotsOf = (type: string | undefined): Slots => (type === undefined ? undefined : canDo(type)?.slots) ?? {};
 
 /** The properties that say where a record itself stands. One that takes a status from others only tells about those. */
-export const standings: ReadonlySet<string> = new Set(definitions.types.flatMap(({ slots }) => slots?.status ?? []));
+export const standings: ReadonlySet<string> = new Set(
+  [definitions.work, ...definitions.types].flatMap(({ slots }) => slots?.status ?? []),
+);
 const [usual] = standings;
 /** That of a record. One whose file can't be read doesn't say its type, and has that of work. */
 export const standingOf = (type: string | undefined): string =>
   (type === undefined ? usual : slotsOf(type).status) ?? '';
 
-/** The properties that say which kind of its type a record is. */
+/** The properties of Glopper that say which kind of its type a record is, or which ones it is for. */
 export const subtypes: ReadonlySet<string> = new Set(definitions.types.flatMap(({ slots }) => slots?.subtype ?? []));
 
 /** All that a card shows of a record. */

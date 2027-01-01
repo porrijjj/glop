@@ -15,7 +15,13 @@ const [bake, pack] = EXTENSION.stages;
 const typeWith = (approval: object) => ({ types: [{ ...cake, approval }] });
 const look = { ...taste, id: 'look', name: 'Look' };
 const cream = { id: 'cream', name: 'Cream', about: 'White.' };
-const topping = { id: 'topping', name: 'Topping', kind: 'choice', types: { asset: 'saved' }, choices: [cream] };
+const topping = {
+  id: 'topping',
+  name: 'Topping',
+  kind: 'choice',
+  types: { 'assets/asset': 'saved' },
+  choices: [cream],
+};
 const topped = EXTENSION.stages.map((one) => Object.assign({ requires: ['cakes/topping'] }, one));
 const onlyImages = EXTENSION.stages.map((one) => Object.assign({ file_types: ['image'] }, one));
 
@@ -112,14 +118,19 @@ test('nothing that somebody finds later opens a step, and they see it', async ()
 });
 
 test('a tag or a choice that a rule asks for opens a step when somebody changes it', async () => {
-  const forSmall = { ...look, filter: { tags: 'cakes/small' } };
+  const forSmall = { ...look, filter: { 'assets/tags': 'cakes/small' } };
   const tagged = await finishedBefore(
     { validations: [taste, forSmall] },
-    { first: { validations: [taste, forSmall] }, properties: { tags: null } },
+    { first: { validations: [taste, forSmall] }, properties: { 'assets/tags': null } },
   );
   await tagged.later.set({ name: NAME, properties: { tags: ['cakes/small'] } });
   expect(await tagged.show()).toMatchObject({ workflowProgress: 'changed', needs: ['Needs Look'] });
-  expect((await tagged.show())?.since).toMatchObject({ files: false, steps: [], properties: ['tags'], results: [] });
+  expect((await tagged.show())?.since).toMatchObject({
+    files: false,
+    steps: [],
+    properties: ['assets/tags'],
+    results: [],
+  });
 
   const first = { properties: [topping], stages: topped };
   const creamy = await finishedBefore(first, { first, properties: { 'cakes/topping': 'cream' } });
@@ -150,7 +161,12 @@ test('a reviewer who sees that nothing changed for it sets a step to Done again'
 async function pieBefore() {
   const { root, asking, end } = bakery();
   ends.push(end);
-  await asking.add({ name: 'Pie', type: 'asset', assetType: 'cake', folder: 'art/pie' });
+  await asking.add({
+    name: 'Pie',
+    type: 'asset',
+    properties: { 'requested-by': 'ann', 'asset-type': 'cake' },
+    folder: 'art/pie',
+  });
   const finish = (by: Asking, stage: string, words: string) => {
     put(root, `art/pie/${stage}.txt`, words);
     return new Working(by).finish({ name: 'Pie', stage }, [`art/pie/${stage}.txt`]);

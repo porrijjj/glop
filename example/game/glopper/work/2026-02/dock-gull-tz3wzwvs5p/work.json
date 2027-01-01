@@ -1,9 +1,11 @@
 {
   "format": 5,
 
-  "type": "asset",
+  "type": "assets/asset",
 
   "subtype": "props/moving",
+
+  "files_in": "project",
 
   "name": "Dock gull",
 
@@ -22,9 +24,11 @@
 
     "tasks/epic": null,
 
-    "tags": [
+    "assets/tags": [
       "trailer"
-    ]
+    ],
+
+    "requested-by": null
   },
 
   "steps": [

@@ -6,7 +6,7 @@ This guide covers defining validations, tools, and tools that decide automatic v
 
 A project can add validations in `glopper/validations.json` (with explanation `files` in `glopper/validations/`) and tools in `glopper/tools.json` (with tool files in `glopper/tools/`). Everything below works the same way, with these differences:
 
-- Put `"format": 1` at the top of each file, e.g. `{ "format": 1, "validations": [...] }` or `{ "format": 1, "tools": [...], "prepare": [...], "programs": { ... } }`.
+- Put `"format": 2` at the top of each file, e.g. `{ "format": 2, "validations": [...] }` or `{ "format": 2, "tools": [...], "prepare": [...], "programs": { ... } }`.
 - Always include the extension prefix on `types` and `stages`, such as `"types": ["flags/banner"], "stages": ["flags/cloth"]`.
 - A path starting with `./` in `run`, `validate`, or `prepare` refers to a file in `glopper/`. Project tools never run files through symbolic links.
 - Project validations can only add to an extension's validations (never change or turn them off), can only name tools defined in `glopper/tools.json`, and setting `"looks_at": "step"` on a project validation never narrows which earlier stages make a Done step show as Changed.
@@ -30,7 +30,7 @@ Add a `validations` list to `extension.json` (or `glopper/validations.json`):
 - Split a validation that is partly automatic into two, so a pass from a tool never covers something nobody inspected.
 - `looks_at` sets which files a result covers: `"step"` covers only the step's own files, while `"below"` (the default) also covers every earlier step it is built on. A result counts as long as those files stay the same, so use `"step"` when earlier steps do not matter. If every validation on a stage uses `"step"`, a Done step there shows as Changed only when its own files or those of the steps directly before it change (or earlier steps if a step directly before it has no files or needs no review).
 - By default, a validation or tool applies to every type with one of its `stages`. Add `"types": ["banner"]` to limit it to the ones you name. Both `stages` and `types` can also name ones from [an extension yours needs](building-on.md). A stage that needs no review (`"approval": null`) cannot have validations.
-- With `"filter": { "flags/size": "small" }` or `"filter": { "tags": "flags/torn" }`, a validation or tool applies only to matching records. Multiple choices for one property match any of them, multiple properties match all of them, and `not` excludes matching records. Use `files` to list images or documents that explain a validation.
+- With `"filter": { "flags/size": "small" }` or `"filter": { "assets/tags": "flags/torn" }`, a validation or tool applies only to matching records. Multiple choices for one property match any of them, multiple properties match all of them, and `not` excludes matching records. Use `files` to list images or documents that explain a validation.
 - When an update adds a required validation, existing Done steps stay Done until the work changes. To validate a Done step anyway, record a result for the new validation—it never changes the status, so if it fails, set the step to In progress with a note. When an update changes `looks_at`, existing results and Done steps keep covering what they covered before; the new setting applies starting with the next result or Done.
 
 ## Tools

@@ -1,22 +1,19 @@
 /** The lists of records a project has, each with its properties. A tab shows the records of one of them. */
-import { slotsOf, standings, subtypes } from '#backend/rules/definitions.ts';
+import { slotsOf, standings } from '#backend/rules/definitions.ts';
 import type { Extension } from '#backend/rules/shapes.ts';
-import { isWork, stagedTypes, workTypes } from '#backend/rules/work.ts';
+import { isWork } from '#backend/rules/work.ts';
 import { type Kind, WORK } from './item.ts';
 import { type Collection, NAME, type Naming, slotsFor, withLooks } from './collection.ts';
 import { guidesOf, helpOf } from './help-lists.ts';
-import { ASSETS, broughtBy, finerBy } from './lists-of-types.ts';
+import { broughtBy, finerBy } from './lists-of-types.ts';
 import { addedTo, type Declared, ofStatuses, ofTypes, own } from './of-types.ts';
 import { countedLast, Ids, isStanding, isSubtype, type Property, together } from './properties.ts';
 
 /** What happened to records is in order of this. */
 const WHEN = own('when');
 
-/** What says which kind of its type a record is comes from the lists of those records, whose extensions have them. */
-const noSubtypes = Object.fromEntries(Array.from(subtypes, (id) => [id, []]));
-
-/** An event of an asset says itself which kind that was, and for any other its record does. */
-const ofRecord = (one: Property) => (subtypes.has(one.id) ? one : Object.assign({}, one, { ofRecord: one.id }));
+/** An event doesn't say which kind of its type the record is that it happened to. That record does. */
+const ofRecord = (one: Property) => Object.assign({}, one, { ofRecord: one.id });
 
 /** Only what says of which type their records are. */
 const typesOf = (all: readonly Collection[]) =>
@@ -27,7 +24,7 @@ function activityOf(
   declared: Declared,
   lists: Readonly<Record<'finer' | 'ours' | 'installed', readonly Collection[]>>,
 ): Collection {
-  const ofEvent = ofTypes(['event'], { order: WHEN, added: addedTo(declared, 'event'), instead: noSubtypes });
+  const ofEvent = ofTypes(['event'], { order: WHEN, added: addedTo(declared, 'event') });
   const finer = lists.finer.map(({ properties }) => properties.filter(isSubtype).map(ofRecord));
   return {
     name: 'activity',
@@ -85,16 +82,16 @@ function every(all: readonly Collection[]): Collection[] {
 
 /**
  * Everything that is open, done or canceled. That is also a record with stages while nobody has its extension, and what nobody can
- * read. The types of `first` come before those of Glopper, which are there without any asset too.
+ * read. The types of `first` come before all others.
  */
 function workOf(all: readonly Collection[], first: readonly Collection[]): Collection {
   const work = all.filter(({ types }) => types.some(isWork));
-  const types = [...new Set([...workTypes, ...work.flatMap((one) => one.types)])];
+  const types = [...new Set(work.flatMap((one) => one.types))];
   return {
     name: 'work',
     kinds: WORK,
     types,
-    staged: [...stagedTypes, ...stagedIn(work)],
+    staged: stagedIn(work),
     isMixed: true,
     properties: together([...typesOf(first), [own('type')], ...work.map((one) => one.properties)]),
     order: NAME,
@@ -133,6 +130,28 @@ function recordsOf(all: readonly Collection[]): Collection {
   };
 }
 
+const saysFiner = ({ properties }: Collection) =>
+  properties.some((one) => isSubtype(one) && (one.choices ?? []).length > 0);
+
+/**
+ * The lists of work, which extensions have. `general` has those of them that are about types of which there are finer ones. Each of
+ * those has a list that says more, so such a list comes last and is no card of its own.
+ */
+function listsOfTypes(declared: Declared, naming: (owner: string) => Naming, status: Property) {
+  const isOurs = (id: string) => declared.withGlopper?.has(id) === true;
+  const all = declared.extensions.flatMap((one) => finerBy(one, declared, naming(one.id)));
+  const withFiner = new Set(all.filter(saysFiner).flatMap(({ types }) => types));
+  const isGeneral = ({ types }: Collection) => types.every((type) => withFiner.has(type));
+  const ofFiner = all.filter((one) => saysFiner(one) || !isGeneral(one));
+  // Each of them is called like the extension of the type that they are finer ones of
+  const finer = [...ofFiner.filter(({ name }) => isOurs(name)), ...ofFiner.filter(({ name }) => !isOurs(name))];
+  const broughtIn = (some: readonly Extension[]) =>
+    some.flatMap((one) => broughtBy(one, declared, naming(one.id), status));
+  const ours = broughtIn(declared.extensions.filter(({ id }) => isOurs(id)));
+  const installed = broughtIn(declared.extensions.filter(({ id }) => !isOurs(id)));
+  return { finer, ours, installed, general: new Set([...ours, ...installed].filter(isGeneral)) };
+}
+
 /** Every collection of a project, by its name. */
 export interface Collections {
   readonly all: ReadonlyMap<string, Collection>;
@@ -152,28 +171,18 @@ export function collectionsOf(declared: Declared): Collections {
   // What the project calls its own comes first, so its IDs stay as they are
   const status = naming('')(ofStatuses(declared));
   const team = teamOf(declared);
-  const ofFiner = declared.extensions.flatMap((one) => finerBy(one, declared, naming(one.id)));
-  const assets = ofFiner.filter(({ name }) => name === ASSETS);
-  const ofOthers = ofFiner.filter((one) => !assets.includes(one));
-  // The properties of assets come first, whatever the extensions bring besides
-  const finer = [...assets, ...ofOthers];
-  const broughtIn = (some: readonly Extension[] = []) =>
-    some.flatMap((one) => broughtBy(one, declared, naming(one.id), status));
-  const isOurs = ({ id }: Extension) => declared.withGlopper?.has(id) === true;
-  const ours = broughtIn(declared.extensions.filter(isOurs));
-  const installed = broughtIn(declared.extensions.filter((one) => !isOurs(one)));
+  const { finer, ours, installed, general } = listsOfTypes(declared, naming, status);
   const help = [...declared.extensions, ...(declared.own ?? [])].flatMap((one) =>
     helpOf(one, declared, naming(one.id)),
   );
   const ofKind = (kind: Kind) => help.filter(({ kinds }) => kinds.includes(kind));
-  const lists = [team, ...finer, ...installed, ...ours, ...help];
   const work = workOf([...finer, ...installed, ...ours, team], ours);
-  const listed = Map.groupBy([...ours, ...installed, ...ofOthers], ({ name }) => name);
+  const specific = [...ours, ...installed].filter((one) => !general.has(one));
+  const listed = Map.groupBy([...specific, ...finer, ...general], ({ name }) => name);
   const others = [...every(ofKind('validations')), ...every(ofKind('tools')), guidesOf(declared)];
   const all = [
     team,
     work,
-    ...every(assets),
     ...others,
     recordsOf([work, team, ...others]),
     activityOf(declared, { finer, ours, installed }),
@@ -185,9 +194,11 @@ export function collectionsOf(declared: Declared): Collections {
     subtypes: new Map(
       Object.entries(work.slots).flatMap(([type, { subtype }]) => (subtype === undefined ? [] : [[type, subtype]])),
     ),
-    properties: withLooks(
-      countedLast(together([[NAME], ...[...ours, ...all].map((one) => one.properties), [WHEN]])),
-      lists,
-    ),
+    properties: withLooks(countedLast(together([[NAME], ...[...ours, ...all].map((one) => one.properties), [WHEN]])), [
+      team,
+      ...finer,
+      ...specific,
+      ...help,
+    ]),
   };
 }

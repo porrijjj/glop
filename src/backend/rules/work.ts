@@ -1,35 +1,12 @@
 /**
- * Work is every record with a status category. types.json says which types have one, and everything else follows from that:
- * work has dates, a place under what it belongs to, and a share in the progress of that.
+ * Work is every record with a status category. Only extensions bring types of work, and types.json says under one word what all
+ * of them have: dates, a place under what it belongs to, and a share in the progress of that.
  */
 import { hasComments } from './comments.ts';
-import { BROUGHT, canDo, definitions, saysFor } from './definitions.ts';
+import { ALL_WORK, calledHere, canDo } from './definitions.ts';
 
-const counted = definitions.properties.find(({ id }) => id === 'status-category')?.types ?? {};
-
-/** The types of record that are work and that Glopper has itself, in order. Every type that an extension brings is work too. */
-export const workTypes: readonly string[] = definitions.types.map(({ id }) => id).filter((id) => id in counted);
-
-/** With the word for those. */
-export const everyWork: readonly string[] = [...workTypes, BROUGHT];
-
-/** What a project or an extension writes for all of them together. */
-export const ALL_WORK = 'work';
-/** The types that it means with these. */
-export const typesMeant = (types: readonly string[]): string[] =>
-  types.flatMap((type) => (type === ALL_WORK ? everyWork : type));
-/** What it says for each type. What it says for one of them counts more than what it says for all work. */
-export function saidForEach<Of>({ [ALL_WORK]: all, ...each }: Readonly<Record<string, Of>>): Record<string, Of> {
-  return all === undefined ? each : { ...Object.fromEntries(everyWork.map((type) => [type, all])), ...each };
-}
-
-export const isWork = (type: string): boolean => saysFor(counted, type) !== undefined;
-
-/** Whether the rules about steps say where a record of this type stands. Somebody moves any other by hand. */
-const hasStages = (type: string): boolean => canDo(type)?.stages === true;
-/** Those of Glopper with stages. */
-export const stagedTypes: readonly string[] = workTypes.filter(hasStages);
+export const isWork = (type: string): boolean => calledHere(type) === ALL_WORK;
 
 /** Whether a record of this type can have any of these. */
 export const hasAny = (what: 'steps' | 'comments', type: string): boolean =>
-  what === 'steps' ? hasStages(type) : hasComments(type);
+  what === 'steps' ? canDo(type)?.stages === true : hasComments(type);

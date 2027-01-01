@@ -112,7 +112,7 @@
       "id": "hull",
       "name": "Hull colors",
       "types": {
-        "asset": "saved"
+        "assets/asset": "saved"
       },
       "kind": "flags/stripes"
     },
@@ -121,11 +121,11 @@
       "name": "Chapter",
       "about": "The chapter it first appears in.",
       "types": {
-        "asset": "saved"
+        "assets/asset": "saved"
       },
       "kind": "choice",
       "details_only": true,
-      "after": "tags",
+      "after": "assets/tags",
       "choices": [
         {
           "id": "arrival",
@@ -149,15 +149,15 @@
       "name": "Mood",
       "about": "How the player should feel around it. Pick as many as fit.",
       "types": {
-        "asset": "saved"
+        "assets/asset": "saved"
       },
       "several": [
-        "asset"
+        "assets/asset"
       ],
       "kind": "choice",
       "icon": "bolt",
       "details_only": true,
-      "after": "tags",
+      "after": "assets/tags",
       "choices": [
         {
           "id": "calm",
@@ -180,7 +180,7 @@
 
   "choices": [
     {
-      "property": "tags",
+      "property": "assets/tags",
       "choices": [
         {
           "id": "reusable",

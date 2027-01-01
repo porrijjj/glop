@@ -150,13 +150,13 @@ export interface Tool extends Fitting {
 export interface Extension extends Named {
   readonly types: readonly TypeOfExtension[];
   readonly stages: readonly Stage[];
-  /** The choice properties its rules can ask about: its own, and those of Glopper with the choices it adds. */
+  /** The choice properties its rules can ask about: its own, and those of the extensions it needs with the choices it adds. */
   readonly properties: readonly ChoiceProperty[];
   readonly validations: readonly Validation[];
   readonly tools: readonly Tool[];
   readonly file_properties?: readonly Property[];
   /** JSON Schemas for the fields it adds itself. */
-  readonly data?: { readonly [Of in 'asset' | 'step' | 'result' | 'review']?: Data };
+  readonly data?: { readonly [Of in 'record' | 'step' | 'result' | 'review']?: Data };
 }
 
 export type Outcome = 'pass' | 'fail' | 'open';

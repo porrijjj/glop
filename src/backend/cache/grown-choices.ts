@@ -1,4 +1,4 @@
-/** The choices that others add to a property, of Glopper or of an extension. */
+/** The choices that others add to a property of an extension. */
 import { type BroughtChoices, extendedBy, type MoreChoices, whyNoMore } from '#backend/files/more-choices.ts';
 import { choicesIn } from '#backend/files/property.ts';
 import type { Choice } from '#backend/rules/shapes.ts';

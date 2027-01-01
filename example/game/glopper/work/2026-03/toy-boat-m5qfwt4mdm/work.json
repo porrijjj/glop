@@ -1,9 +1,11 @@
 {
   "format": 5,
 
-  "type": "asset",
+  "type": "assets/asset",
 
   "subtype": "props/still",
+
+  "files_in": "project",
 
   "name": "Toy boat",
 
@@ -24,7 +26,9 @@
 
     "tasks/epic": null,
 
-    "tags": null
+    "assets/tags": null,
+
+    "requested-by": null
   },
 
   "steps": [

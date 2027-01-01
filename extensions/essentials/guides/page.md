@@ -155,7 +155,7 @@ Save `flags/page/signals.css`:
 ```
 
 - **A section with `page` appears only on records that have one of its `properties`,** so Glopper does not load your code unnecessarily (here the project needs a `priority` property with choices `must` and `nice`).
-- `types` limits it to specific record types: `asset`, `user`, `validation`, `tool`, `guide`, or one from an extension (`EXTENSION/ID`, such as `tasks/task`). Omit for all.
+- `types` limits it to specific record types: `user`, `validation`, `tool`, `guide`, or one from an extension (`EXTENSION/ID`, such as `tasks/task` or `assets/asset`). Omit for all.
 - `after` or `before` places it next to a built-in section (`problems`, `description`, `open-work`, `blocked-by`, `blocks`, `uses`, `used-by`, `guides`, `direct-reports`, `relates-to`, `mentions`, `mentioned-by`, `properties`, `activity`) or an extension section (`flags/signals`). Without either, it comes last.
 - Props: `record` (`id`, `name`, `properties`), `files`, and `shown` (pass to widgets from `glopper/page` such as `RecordLink`).
 - To list records without code, omit `page`, `style`, and `properties`, and use tab fields plus `by` or `from` (e.g. `"data": "work", "by": ["requested-by"], "types": ["user"]`).

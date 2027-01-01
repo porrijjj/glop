@@ -1,9 +1,11 @@
 {
   "format": 5,
 
-  "type": "asset",
+  "type": "assets/asset",
 
   "subtype": "props/still",
+
+  "files_in": "project",
 
   "name": "Little boat",
 
@@ -26,10 +28,12 @@
 
     "tasks/epic": "kgwv82q2q8",
 
-    "tags": [
+    "assets/tags": [
       "props/hero",
       "reusable"
-    ]
+    ],
+
+    "requested-by": null
   },
 
   "steps": [

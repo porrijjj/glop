@@ -1,7 +1,7 @@
 /** Work of a type that an extension brings without stages, which works like a task. */
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { EXTENSION, installed } from '#backend/cache/sample-extension.ts';
-import { bakery, computerWith } from '#backend/calls/sample.ts';
+import { bakery, computerWith, OURS } from '#backend/calls/sample.ts';
 import { extensionIn } from '#backend/files/extension.ts';
 
 const COMPLAINT = {
@@ -67,9 +67,7 @@ test('it has none of what only stages or other types have', async () => {
       `${called} has no stages`,
     );
   await expect(asking.move({ name, stage: 'bake', status: 'done', by: 'ann' })).rejects.toThrow('has no stages');
-  await expect(asking.add({ ...SOUR, name: 'Dry', folder: 'art/dry' })).rejects.toThrow(
-    'cannot have an asset type or folder',
-  );
+  await expect(asking.add({ ...SOUR, name: 'Dry', folder: 'art/dry' })).rejects.toThrow('cannot have a folder');
 });
 
 test('its own file says whether it has steps, whatever its extension says since', async () => {
@@ -105,6 +103,7 @@ test.each([
     EXTENSION.id,
     '/made-up/cakes',
     JSON.stringify({ ...EXTENSION, choices: [], ...said }),
+    OURS,
   );
   expect([unread, ...problems].join('\n')).toContain(why);
 });

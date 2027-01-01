@@ -1,7 +1,7 @@
 /** Work of a type that an extension brings, which goes through stages like an asset and is one of its own everywhere else. */
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { EXTENSION, installed } from '#backend/cache/sample-extension.ts';
-import { bakery, eventsIn, computerWith } from '#backend/calls/sample.ts';
+import { bakery, eventsIn, computerWith, OURS } from '#backend/calls/sample.ts';
 import { Working } from '#backend/calls/sample-steps.ts';
 import { extensionIn } from '#backend/files/extension.ts';
 import { put } from '#backend/files/sample.ts';
@@ -56,7 +56,6 @@ test('it goes through its stages with files in its own folder, and is found by i
 test('it takes nothing that only assets have, and only its stages have a status', async () => {
   const { asking } = project;
   await expect(asking.add({ ...WEDDING, folder: 'art/wedding' })).rejects.toThrow('Orders cannot have a folder');
-  await expect(asking.add({ ...WEDDING, assetType: 'cake' })).rejects.toThrow('Orders cannot have an asset type');
   await expect(asking.set({ name: 'Wedding', properties: { tags: 'small' }, by: 'ann' })).rejects.toThrow(
     'of an order',
   );
@@ -76,10 +75,10 @@ test('without its extension it stays in sight as what it is, and nobody changes 
 test.each([
   [{ ...ORDER, name: 'User' }, 'Type order: User is already used by Glopper'],
   [{ ...ORDER, many: undefined }, 'types.1.many: missing; add the plural name'],
-  [{ ...EXTENSION.types[0], id: 'order', of: 'task' }, 'Type order: of cannot be task. Use asset, or remove of'],
+  [{ ...EXTENSION.types[0], id: 'order', of: 'task' }, 'Type order: of cannot be task. Use assets/asset, or remove of'],
 ])('a type that cannot be one says why: %j', (type, why) => {
   const said = JSON.stringify({ ...EXTENSION, types: [...EXTENSION.types, type] });
-  const { why: unread = '', problems } = extensionIn('cakes', '/made-up/cakes', said);
+  const { why: unread = '', problems } = extensionIn('cakes', '/made-up/cakes', said, OURS);
   expect([unread, ...problems].join('\n')).toContain(why);
 });
 
@@ -92,6 +91,6 @@ test('one in an older format is named with its version, so a newer one can be fo
 });
 
 test.each(['work', 'team', 'guides', 'records'])('no extension has the ID of the list %s of Glopper', (id) => {
-  const { stopping } = extensionIn(id, `/made-up/${id}`, JSON.stringify({ ...EXTENSION, id }));
+  const { stopping } = extensionIn(id, `/made-up/${id}`, JSON.stringify({ ...EXTENSION, id }), OURS);
   expect(stopping.join('\n')).toContain('reserved by Glopper');
 });

@@ -12,7 +12,7 @@ const said = (file: typeof path) => ({
     .min(1, 'provide at least one file or omit this option')
     .optional()
     .describe(
-      'Project file paths or web URLs to attach to the comment. Files are copied into the record’s folder unless already in an asset’s folder',
+      'Project file paths or web URLs to attach to the comment. Files are copied into the record’s folder unless they are already where the record keeps its files',
     ),
   options: z
     .array(option)

@@ -3,7 +3,7 @@ import { afterAll, expect, test } from 'vitest';
 import { EXTENSION, installed } from '#backend/cache/sample-extension.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
-import { bakery, computerWith } from '#backend/calls/sample.ts';
+import { bakery, computerWith, aCake } from '#backend/calls/sample.ts';
 import { THEO, Working } from '#backend/calls/sample-steps.ts';
 import { copyFolder, newProject, put, remove } from '#backend/files/sample.ts';
 
@@ -57,7 +57,7 @@ function on(root: string, finds = OLDER) {
 async function twoBranches() {
   const { root, asking, end } = bakery(OLDER);
   ends.push(end);
-  await asking.add({ type: 'asset', assetType: 'cake', name: 'Fox', folder: 'art/fox', by: 'ann' });
+  await asking.add(aCake('Fox', 'art/fox'));
   const fox = workOn(root, asking);
   for (const stage of ['sketch', 'shape']) await fox.send(stage, 'First').then(() => fox.review(stage));
   await fox.send('smooth', 'First');

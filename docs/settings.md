@@ -75,17 +75,17 @@ See [Adding properties](../extensions/essentials/guides/properties.md) for all s
 
 ## Tags
 
-Tags are choices in the **Tags** property, which every asset has. Extensions add their own; add project tags to `properties.json`, beside `properties`:
+Tags are choices in the **Tags** property, which every asset has through the Assets extension. Extensions add their own; add project tags to `properties.json`, beside `properties`:
 
 ```json
 "choices": [{
-  "property": "tags",
+  "property": "assets/tags",
   "choices": [{ "id": "trailer", "name": "Trailer", "about": "Used in the trailer, so finish it first." }]
 }]
 ```
 
 - `about` explains when to pick a choice. Any choice of any property can include one.
-- Add `"filter": { "asset-type": "flags/banner" }` to an individual tag or to the whole list to limit it to specific asset types.
+- Add `"filter": { "assets/asset-type": "flags/banner" }` to an individual tag or to the whole list to limit it to specific asset types.
 
 ## Validations
 
@@ -93,7 +93,7 @@ Extensions bring their own validations. If your project needs more, list them in
 
 ```json
 {
-  "format": 1,
+  "format": 2,
   "validations": [{
     "id": "harbor-colors", "name": "Harbor colors",
     "proves": "It uses only the colors in the harbor palette.",
@@ -118,7 +118,7 @@ Your project can also have tools of its own, for validations or general use. Lis
 
 ```json
 {
-  "format": 1,
+  "format": 2,
   "tools": [{
     "id": "palette", "name": "Palette", "use": "Lists every color of a picture.",
     "args": "PICTURE", "stages": ["flags/cloth"],

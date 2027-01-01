@@ -35,13 +35,13 @@ export function broughtIn({ withTypes, collections }: Everything['setup']): Name
 /** Those that records still have while their extension is missing, so only their IDs are known. */
 const lostIn = ({ db }: Everything['columns'], known: readonly Named[]): Named[] =>
   db
-    .all<[string]>("select distinct type from items where kind = 'brought' and type is not null order by type")
+    .all<[string]>("select distinct type from items where kind = 'work' and type is not null order by type")
     .filter(([id]) => !known.some((one) => one.id === id))
     .map(([id]) => ({ id, name: sentence(nameOf(id)), many: 'records', icon: 'shapes' }));
 
 export function typesOf({ setup, columns }: Everything): Shown['types'] {
   const brought = broughtIn(setup);
-  const others = [...brought, ...lostIn(columns, brought)].map((one) => Object.assign(one, definitions.brought));
+  const others = [...brought, ...lostIn(columns, brought)].map((one) => Object.assign(one, definitions.work));
   return [...others, ...definitions.types].map((type) => {
     const { id, name, many, icon, picture, document = false } = type;
     const own = closest(id, setup.collections.all.values());

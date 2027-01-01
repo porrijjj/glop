@@ -1,9 +1,11 @@
 {
   "format": 5,
 
-  "type": "asset",
+  "type": "assets/asset",
 
   "subtype": "noises/loop",
+
+  "files_in": "project",
 
   "name": "Harbor water",
 
@@ -22,7 +24,9 @@
 
     "tasks/epic": "8vp2wkcqdn",
 
-    "tags": null
+    "assets/tags": null,
+
+    "requested-by": null
   },
 
   "steps": [

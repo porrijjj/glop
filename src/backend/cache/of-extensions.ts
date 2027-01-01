@@ -5,9 +5,8 @@ import { isMoved } from '#backend/rules/finer.ts';
 import type { Extension, RecordProperty } from '#backend/rules/shapes.ts';
 import { extensionOf, isWhole, PROJECT, wholeId, wholeIn } from '#backend/rules/whole-ids.ts';
 import { recordsIn, withStages } from '#backend/rules/staged-type.ts';
-import { stagedTypes } from '#backend/rules/work.ts';
 import type { Added } from './added.ts';
-import { addedTo, type Declared, grown, own } from './of-types.ts';
+import { addedTo, type Declared, own } from './of-types.ts';
 import type { Property } from './properties.ts';
 
 /** These types of an extension as choices. Two extensions can have one with the same name, and those say whose they are. */
@@ -26,7 +25,7 @@ export function choicesOf(
 }
 
 const isOwn = ({ of }: Extension['types'][number]) => of === undefined;
-/** The types that an extension brings and that are no finer ones of one of Glopper: those with stages, and those without. */
+/** The types that an extension brings and that are no finer ones of another: those with stages, and those without. */
 export function typesOf({ id, types }: Extension): Record<'staged' | 'moved', string[]> {
   const of = (byHand: boolean) =>
     types.filter((one) => isOwn(one) && isMoved(one) === byHand).map((one) => wholeIn(id, one.id));
@@ -78,19 +77,13 @@ export function forStagedOf({ id }: Extension, declared: Declared, which: 'finer
 }
 
 /** What its validations and tools ask a record for, which is all that they can have a value for. Of a property that others add choices to, only its own. */
-export function askedBy(extension: Extension, declared: Declared): Readonly<Record<string, readonly Property[]>> {
+export function askedBy(extension: Extension, declared: Declared): readonly Property[] {
   const asked = new Map(askedIn(extension).map((one) => [one.id, new Set(idsOf(one.choices))]));
-  const others = addedTo(
-    { ...declared, properties: declared.properties.filter(({ id }) => asked.has(id)) },
-    ...new Set([...stagedTypes, ...recordsIn(extension).map(({ type }) => type)]),
-  );
-  return Object.fromEntries(
-    Object.entries(grown(declared)).map(([id, all], at) => {
-      const itsOwn = asked.get(id);
-      const known = all.map((one) =>
-        Object.assign({}, one, { choices: one.choices?.filter((choice) => itsOwn?.has(choice.id) === true) }),
-      );
-      return [id, [...(itsOwn ? known : []), ...(at === 0 ? others : [])]];
-    }),
-  );
+  const properties = declared.properties.flatMap((one) => {
+    const its = asked.get(one.id);
+    if (!its) return [];
+    if (one.grows !== true || typeof one.choices !== 'object') return one;
+    return Object.assign({}, one, { choices: one.choices.filter(({ id }) => its.has(id)) });
+  });
+  return addedTo({ ...declared, properties }, ...new Set(recordsIn(extension).map(({ type }) => type)));
 }

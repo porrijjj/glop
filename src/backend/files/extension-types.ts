@@ -118,6 +118,7 @@ export function strangeTypes(
   return (said.types ?? []).flatMap(({ id, of }) => {
     if (of === undefined || isOpen(of) || aboveIn(said.id, of, all)) return [];
     const known = all.map((one) => (extensionOf(one.id) === said.id ? ownId(one.id) : one.id));
-    return `Type ${id}: of cannot be ${of}. Use ${eitherOf(known)}, or remove of`;
+    const instead = known.length === 0 ? 'Add the extension with that type to needs' : `Use ${eitherOf(known)}`;
+    return `Type ${id}: of cannot be ${of}. ${instead}, or remove of`;
   });
 }

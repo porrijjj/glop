@@ -1,6 +1,5 @@
 /** What to say when nothing here that somebody looks for goes by a name. */
 import { readShared, whyNoGuides } from '#backend/files/read.ts';
-import { BROUGHT } from '#backend/rules/definitions.ts';
 import { eitherOf } from '#backend/rules/lists.ts';
 import { aRecord, nameOf, sentence } from '#backend/rules/type-names.ts';
 import type { Database } from './database.ts';
@@ -9,10 +8,7 @@ import { shutNotices } from './notices.ts';
 
 /** Why something with that name isn't what they look for. */
 export function isNoneOf(name: string, types: readonly string[] = []): string {
-  const all = types.map((type, i) => {
-    if (type === BROUGHT) return 'other work';
-    return i === 0 ? aRecord(type) : nameOf(type);
-  });
+  const all = types.map((type, i) => (i === 0 ? aRecord(type) : nameOf(type)));
   return `${name} is not ${eitherOf(all)}`;
 }
 

@@ -3,6 +3,7 @@ import { afterEach, expect, test } from 'vitest';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import { extensionIn } from '#backend/files/extension.ts';
 import { bakery, EXTENSION, INSTALLED, putProject } from '#backend/calls/sample.ts';
+import { NEEDED } from '#backend/files/sample.ts';
 import { Working } from '#backend/calls/sample-steps.ts';
 
 const { format, needs, validations, tools } = EXTENSION;
@@ -36,7 +37,7 @@ async function reviewing(...others: InstalledExtension[]) {
   ({ end } = made);
   const { root, here, asking } = made;
   const list = async (...ids: string[]) => {
-    putProject(root, { extensions: ids.map((id) => ({ id, version: '1.0.0' })) });
+    putProject(root, { extensions: [...NEEDED, ...ids.map((id) => ({ id, version: '1.0.0' }))] });
     await here.look('bakery');
   };
   const has = async (...now: InstalledExtension[]) => {

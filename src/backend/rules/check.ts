@@ -13,7 +13,7 @@ const counts = ({ workflowProgress }: StepWorkflow) => workflowProgress !== 'cha
 
 /** What an extension adds to a record has to be what it says. */
 const ownDataProblems = (type: StagedType, work: StagedWork, steps: Steps): string[] => [
-  ...dataProblems(type, 'asset', work, 'asset'),
+  ...dataProblems(type, 'record', work, 'record'),
   ...Array.from(steps, ([key, found]) => {
     const { step, results } = found;
     const { status } = step;

@@ -1,4 +1,4 @@
-import { calledHere, definitions, hasType, ownProperty, slotsOf } from './definitions.ts';
+import { calledHere, definitions, hasType } from './definitions.ts';
 import { duplicates, idsOf, instead } from './lists.ts';
 import { address } from '#calls/shapes/address.ts';
 import type { Property, RecordProperty, Whose } from './shapes.ts';
@@ -37,7 +37,7 @@ export function isCalculated(
   one: Pick<RecordProperty, 'types' | 'calculated' | 'savedWithoutSteps'>,
   whose: Whose,
 ): boolean {
-  // What is said for the type itself counts more than what is said for all that extensions bring
+  // What is said for the type itself counts more than what is said for all work
   const type = one.types.includes(whose.type) ? whose.type : calledHere(whose.type);
   return one.calculated?.includes(type) === true && !isWithoutSteps(one, whose);
 }
@@ -96,7 +96,7 @@ export const propertyProblems = (properties: readonly Named[]): string[] => [
 /** Options of the glopper command, as every property is. In a file they hold more than one value. */
 const OPTIONS = new Set(['info', 'not']);
 
-/** What is wrong with those that a project or an extension adds to records, and with the choices it adds to those of Glopper. */
+/** What is wrong with those that a project or an extension adds to records, and with the choices it adds to those of others. */
 export const addedProblems = (
   properties: readonly Named[],
   more: readonly { readonly property: string; readonly choices: NonNullable<Property['choices']> }[],
@@ -126,12 +126,6 @@ interface Known extends Whose {
   readonly lacksChoices?: true;
 }
 
-/** What a sentence calls the finer type of a record, or its type when that has none or when an extension brings it. */
-const subtypeOf = (type: string): string => {
-  const { subtype } = slotsOf(type);
-  return subtype === undefined ? nameOf(type) : ownProperty(subtype).name.toLowerCase();
-};
-
 /** Why it can't have this one value. */
 function whyNot(property: RecordProperty, value: unknown, { type, subtype, lacksChoices }: Known): string[] {
   const { name, choices = [] } = property;
@@ -141,7 +135,7 @@ function whyNot(property: RecordProperty, value: unknown, { type, subtype, lacks
   }
   const choice = choices === 'any' ? undefined : choices.find(({ id }) => id === value);
   return choice && !isFor(choice, subtype)
-    ? [`${name}: ${choice.name} is not available for this ${subtypeOf(type)}. Remove it`]
+    ? [`${name}: ${choice.name} is not available for this ${nameOf(type)}. Remove it`]
     : [];
 }
 
@@ -159,8 +153,7 @@ export const valueProblems = (values: Readonly<Record<string, unknown>>, known: 
     }
     const { name, types, fixed, grows } = property;
     if (!hasType(types, type)) return `Property ${name} does not apply to ${recordsOf(type)}. Remove it`;
-    if (!isFor(property, known.subtype))
-      return `Property ${name} is not available for this ${subtypeOf(type)}. Remove it`;
+    if (!isFor(property, known.subtype)) return `Property ${name} is not available for this ${nameOf(type)}. Remove it`;
     if (isCalculated(property, known)) return `${name} is calculated and cannot be set in a file. Remove it`;
     if (fixed !== undefined) return [];
     const all: unknown[] = [value].flat();

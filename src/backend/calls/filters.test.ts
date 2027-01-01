@@ -26,7 +26,7 @@ test('a filter that somebody picked stays when nothing matches it any more, and 
   const asked = { text: 'Sweet?', options: ['Yes', 'No'], for: ['Ann'], by: 'Ann' };
   const { comment } = await asking.comment({ name: EGGS, ...asked });
   await asking.set({ name: EGGS, properties: { branch: 'oven' } });
-  const cake = { 'asset-type': ['cakes/cake'] };
+  const cake = { 'assets/asset-type': ['cakes/cake'] };
   const picked: [string, string, string, () => Promise<unknown>, object?][] = [
     [
       'activity',
@@ -35,7 +35,7 @@ test('a filter that somebody picked stays when nothing matches it any more, and 
       () => asking.answer({ name: EGGS, comment: comment.id, option: 'Yes', by: 'Ann' }),
     ],
     ['open', 'branch', 'oven', () => asking.set({ name: EGGS, properties: { branch: 'yard' } })],
-    ['open', 'tags', 'cakes/small', () => asking.set({ name: LANTERN, properties: { tags: null } }), cake],
+    ['open', 'assets/tags', 'cakes/small', () => asking.set({ name: LANTERN, properties: { tags: null } }), cake],
   ];
   for (const [at, property, choice, change, beside] of picked) {
     const tab = `work/${at}`;
@@ -55,7 +55,7 @@ test('a filter goes when its choice is gone, or can never fit the asset type bes
   const { root, here, asking } = withPies();
   const paint = async (...ids: readonly string[]) => {
     const choices = ids.map((id) => ({ id, name: id }));
-    const kind = { kind: 'choice', types: { asset: 'saved' }, several: ['asset'] };
+    const kind = { kind: 'choice', types: { 'assets/asset': 'saved' }, several: ['assets/asset'] };
     const properties = [{ id: 'paint', name: 'Paint', ...kind, choices }];
     put(root, 'glopper/properties.json', JSON.stringify({ format: 3, properties }));
     await here.look('bakery');
@@ -66,8 +66,8 @@ test('a filter goes when its choice is gone, or can never fit the asset type bes
   expect(await left({ paint: ['red'] })).toEqual({ paint: ['red'] });
   await paint('blue');
   expect(await left({ paint: ['red'] })).toEqual({});
-  const pie = { 'asset-type': ['cakes/pie'] };
-  expect(await left({ ...pie, paint: ['blue'], tags: ['cakes/small'] })).toEqual({ ...pie, paint: ['blue'] });
+  const pie = { 'assets/asset-type': ['cakes/pie'] };
+  expect(await left({ ...pie, paint: ['blue'], 'assets/tags': ['cakes/small'] })).toEqual({ ...pie, paint: ['blue'] });
 });
 
 test('me is whoever asks, in a tab and in every filter for a user', async () => {

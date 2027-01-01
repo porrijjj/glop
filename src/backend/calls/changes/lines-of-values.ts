@@ -6,6 +6,7 @@ import type { ByHandWork } from '#backend/files/formats.ts';
 import { type Saying, valuesOf } from '#backend/files/values.ts';
 import { byCharacter, idsOf } from '#backend/rules/lists.ts';
 import { isCalculated, isOf } from '#backend/rules/properties.ts';
+import { optionFor } from '#calls/shapes/option.ts';
 import type { Whose } from '#backend/rules/shapes.ts';
 
 type Values = ByHandWork['properties'];
@@ -33,6 +34,9 @@ export function refuseWithout({ withOwn: all }: AddedProperties, { name, ...whos
   const lacks = all.filter((one) => one.required === true && isSaved(one, whose) && values[one.id] === undefined);
   if (lacks.length > 0)
     throw new Refused(
-      lacks.map((one) => ({ page: `Specify ${one.name} for ${name}`, typed: `Specify --${one.id} for ${name}` })),
+      lacks.map(({ id, name: called }) => ({
+        page: `Specify ${called} for ${name}`,
+        typed: `Specify --${optionFor(id, all)} for ${name}`,
+      })),
     );
 }

@@ -8,9 +8,9 @@ Every file starts with a `format` number that tells Glopper how to read it. Keep
 
 ```json
 {
-  "format": 2,
+  "format": 3,
   "properties": [{
-    "id": "season", "name": "Season", "kind": "choice", "types": { "asset": "saved" },
+    "id": "season", "name": "Season", "kind": "choice", "types": { "work": "saved" },
     "choices": [{ "id": "winter", "name": "Winter", "about": "Only shown in winter." }]
   }]
 }
@@ -53,7 +53,7 @@ Every file starts with a `format` number that tells Glopper how to read it. Keep
 - Keep comments to a few sentences: what changed, what you decided, or what you need. Leave out what `glopper show` already says.
 - When you start and before you stop, find unhandled comments and replies from others: `glopper find --tab PAGE/activity --kind comment --not by=YOU --not "reactions=YOU ✅"` (`YOU` is your user's name). Add `--assignee YOU` to see only work assigned to you.
 - React with 👀 when you read one, and with ✅ once you have handled it (or confirmed no action is needed): `glopper react NAME COMMENT 👀`. Remove a reaction with `glopper delete-reaction`. A reaction never answers a question.
-- Attach a screenshot with `--files` when helpful. Glopper copies attached files into `files/COMMENT/` inside the record's folder in `glopper/`, unless the file is already in the asset's folder.
+- Attach a screenshot with `--files` when helpful. Glopper copies attached files into `files/COMMENT/` inside the record's folder in `glopper/`, unless the file is already where the record keeps its files.
 - Ask a question only when you need an answer to continue: `glopper comment NAME TEXT --options "👍 lgtm" --options "Needs work" --for USER` (also works on `glopper reply`). Other is always included, so do not add it as an option.
 - After asking, do not stop: run `glopper wait` in the background and continue with other work. It exits once someone answers, asks, or replies to you, or writes a comment or note on your assigned work, printing what they said and how to keep waiting.
 - Find questions for you with `glopper find --tab PAGE/activity --question awaiting --for YOU`, and answer with `glopper answer NAME COMMENT OPTION`. A question for several users stays in that list until everyone answers; your chosen option shows your name beside it.

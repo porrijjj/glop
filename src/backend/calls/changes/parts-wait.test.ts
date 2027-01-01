@@ -3,7 +3,7 @@ import { afterEach, beforeAll, expect, test } from 'vitest';
 import { EXTENSION, installed } from '#backend/cache/sample-extension.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
-import { type Bakery, bakery, computerWith } from '#backend/calls/sample.ts';
+import { type Bakery, bakery, computerWith, aCake } from '#backend/calls/sample.ts';
 import { once } from '#backend/calls/sample-once.ts';
 import { Working } from '#backend/calls/sample-steps.ts';
 import { put } from '#backend/files/sample.ts';
@@ -55,7 +55,7 @@ function foxAfter(
 type Fox = ReturnType<typeof workOn>;
 
 const add = async ({ asking }: Fox) => {
-  await asking.add({ type: 'asset', assetType: 'cake', name: 'Fox', folder: 'art/fox', by: 'ann' });
+  await asking.add(aCake('Fox', 'art/fox'));
   await asking.addPart({ name: 'Fox', part: 'head', stages: ['shape', 'smooth', 'ship'] });
 };
 /** A fox with a head, whose shape is done and that of the whole isn't. */

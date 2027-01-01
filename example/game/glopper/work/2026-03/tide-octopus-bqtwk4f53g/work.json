@@ -1,9 +1,11 @@
 {
   "format": 5,
 
-  "type": "asset",
+  "type": "assets/asset",
 
   "subtype": "props/moving",
+
+  "files_in": "project",
 
   "name": "Tide octopus",
 
@@ -24,9 +26,11 @@
 
     "tasks/epic": null,
 
-    "tags": [
+    "assets/tags": [
       "props/hero"
-    ]
+    ],
+
+    "requested-by": null
   },
 
   "steps": [

@@ -7,10 +7,10 @@ import { VERSION } from '#backend/files/version.ts';
 import { RECORD_TABS, SECTIONS } from '#backend/files/section.ts';
 import { VIEWS } from '#backend/files/view.ts';
 import type { Installed } from './from.ts';
-import { NEEDED, OF_TASKS, TASKS } from './sample-tasks.ts';
+import { NEEDED, OURS, OF_OURS } from './sample-ours.ts';
 import { setupOf } from './setup.ts';
 
-export { TASKS };
+export { OURS };
 /** What the extension that brings its types says. */
 export const EXTENSION = {
   format: 6,
@@ -18,7 +18,10 @@ export const EXTENSION = {
   name: 'Cakes',
   version: '1.2.0',
   about: 'Bake cakes.',
-  needs: [{ id: 'glopper', version: VERSION }],
+  needs: [
+    { id: 'glopper', version: VERSION },
+    { id: 'assets', version: '0.0.0' },
+  ],
   stages: ['bake', 'pack'].map((id) => ({
     id,
     name: id,
@@ -30,7 +33,7 @@ export const EXTENSION = {
   types: [
     {
       id: 'cake',
-      of: 'asset',
+      of: 'assets/asset',
       name: 'Cake',
       about: 'Round.',
       stages: ['bake', 'pack'],
@@ -40,8 +43,8 @@ export const EXTENSION = {
   ],
   choices: [
     {
-      property: 'tags',
-      filter: { 'asset-type': 'cakes/cake' },
+      property: 'assets/tags',
+      filter: { 'assets/asset-type': 'cakes/cake' },
       choices: [{ id: 'small', name: 'Small', about: 'For one.' }],
     },
   ],
@@ -72,10 +75,10 @@ export const EXTENSION = {
 } satisfies SavedExtension & { readonly format: number };
 /** That extension on somebody's computer. `other` is what it says besides or instead. */
 export const installed = (other: object = {}): InstalledExtension =>
-  extensionIn(EXTENSION.id, '/made-up/cakes', JSON.stringify({ ...EXTENSION, ...other }));
+  extensionIn(EXTENSION.id, '/made-up/cakes', JSON.stringify({ ...EXTENSION, ...other }), OURS);
 
 const all: Installed = {
-  extensions: [TASKS, installed()],
+  extensions: [...OURS, installed()],
   inEvery: [],
   icons: [],
   types: [
@@ -95,8 +98,8 @@ const all: Installed = {
   ],
   views: VIEWS,
   sections: SECTIONS,
-  recordTabs: [...RECORD_TABS, ...OF_TASKS.recordTabs],
-  properties: OF_TASKS.properties,
+  recordTabs: [...RECORD_TABS, ...OF_OURS.recordTabs],
+  properties: OF_OURS.properties,
   choices: installed().choices.map((more) => Object.assign({}, more, { extension: EXTENSION.id, by: EXTENSION.name })),
   propertyKinds: [],
   guides: [
@@ -138,7 +141,7 @@ export const setupWith = (own: readonly OwnProperty[], brought: Installed['prope
   setupOf(
     {
       ...nothing,
-      project: { edition: EDITION, name: 'Bakery', extensions: [NEEDED, { id: EXTENSION.id, version: '0.0.0' }] },
+      project: { edition: EDITION, name: 'Bakery', extensions: [...NEEDED, { id: EXTENSION.id, version: '0.0.0' }] },
       statuses: statusesWith('Doing'),
       properties: { properties: [...own] },
     },

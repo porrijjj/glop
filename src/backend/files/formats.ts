@@ -6,8 +6,6 @@
  * that are saved already would stop being valid or mean something else. `edition.ts` says what else has to happen then.
  */
 import { z } from 'zod';
-import { isWhole } from '#backend/rules/whole-ids.ts';
-import { stagedTypes } from '#backend/rules/work.ts';
 import { address, alone, pullRequest } from '#calls/shapes/address.ts';
 import type { guides, tools, validations } from './brings.ts';
 import { EDITION } from './edition.ts';
@@ -132,8 +130,6 @@ const OF_WORK = {
   branch: z.string().regex(/^(?![/~.-])(?!.*\.\.)[^\s\\:]+$/u, 'use a valid Git branch name'),
   'pull-request': pullRequest,
 };
-/** How the text of work is saved that goes through stages. */
-const STAGED = 5;
 const files = z.array(z.union([link, file]));
 /** Nothing shows files of its own for work with stages yet, so what lists some is refused. */
 const NONE = { error: 'must be empty for this type' };
@@ -177,15 +173,6 @@ const plan = z.array(
   }),
 );
 
-/** Work that goes through stages. */
-const throughStages = {
-  name: text,
-  about: text.nullable(),
-  files: files.max(0, NONE).readonly(),
-  properties: valuesOfWork,
-  steps: plan,
-  data: anything.nullable(),
-};
 /** A fork was a copy before the edition 6, which only its old files say. Without its field it would seem to be no fork. */
 const wasCopy = {
   error: ({ code, input }: z.core.$ZodRawIssue) =>
@@ -193,39 +180,29 @@ const wasCopy = {
       ? 'an older version of Glopper made this fork as a copy, which this version cannot read'
       : undefined,
 };
-const ownStaged = saved(
-  STAGED,
-  z.strictObject(
-    {
-      type: z.enum(stagedTypes),
-      /** Which kind of its type it is, after the extension that brings it. */
-      subtype: whole,
-      ...throughStages,
-    },
-    wasCopy,
-  ),
-);
-/** Its type is that of an extension, which says whether it has finer ones. */
-const brought = saved(
-  STAGED,
+/** Work that goes through stages. Its type is that of an extension, which says whether it has finer ones. */
+export const staged = saved(
+  5,
   z.strictObject(
     {
       type: whole,
+      /** Which kind of its type it is, after the extension that brings that. */
       subtype: whole.exactOptional(),
       /** Its files are in a folder of the project, and only `glopper.json` in there says which. Without it, they are beside what it says. */
       files_in: z.literal('project', 'must be project, or remove it').exactOptional(),
-      ...throughStages,
+      name: text,
+      about: text.nullable(),
+      files: files.max(0, NONE).readonly(),
+      properties: valuesOfWork,
+      steps: plan,
+      data: anything.nullable(),
     },
     wasCopy,
   ),
 );
 
-type OwnStaged = Says<typeof ownStaged>;
-export interface StagedWork extends Omit<OwnStaged, 'subtype'>, Pick<Says<typeof brought>, 'subtype' | 'files_in'> {}
+export type StagedWork = Says<typeof staged>;
 export type Work = ByHandWork | StagedWork;
-
-/** How a record of this type with stages is saved. */
-export const staged = (type: string): Format<StagedWork> => (isWhole(type) ? brought : ownStaged);
 
 /** What tells how a record is saved: its type, whether it has steps, and where its files are. */
 export interface Typed {
@@ -237,17 +214,13 @@ export interface Typed {
 export const typed: Format<Typed> = {
   says: z.looseObject({ type: z.string(), steps: z.unknown().optional(), files_in: z.unknown().optional() }),
 };
-/** Whether its files are in a folder of the project. An asset doesn't say so, since each has one. */
-export const hasFolder = ({ type, files_in: where }: Typed): boolean =>
-  stagedTypes.includes(type) || where === 'project';
+/** Whether its files are in a folder of the project. */
+export const hasFolder = ({ files_in: where }: Typed): boolean => where === 'project';
 /** Whether it goes through stages. Its extension can be missing, or have added or taken away stages since. */
 export const isStaged = <Of extends Typed>(says: Of): says is Extract<Of, { readonly steps: unknown }> =>
   says.steps !== undefined;
-/** Whatever it says it is. One of an extension that nobody can know is refused as if Glopper brought it. */
-export function work(says: Typed | undefined): Format<Work> {
-  if (!says || !isWhole(says.type)) return ownStaged;
-  return isStaged(says) ? brought : byHand;
-}
+/** Whatever it says it is. */
+export const work = (says: Typed | undefined): Format<Work> => (!says || isStaged(says) ? staged : byHand);
 
 /** A part of a record. Its file is called after its ID. */
 export const part = saved(1, z.strictObject({ name: text, parent: word.nullable(), steps: plan, deleted }));

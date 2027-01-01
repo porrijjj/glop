@@ -1,6 +1,5 @@
 /** One thing that happened, as an item of its own. */
 import { type Facts, filled, type Item } from '#backend/cache/item.ts';
-import { subtypeFacts } from '#backend/cache/made/property-facts.ts';
 import { withoutNames } from '#backend/cache/said-names.ts';
 import type { StagedEvent } from '#backend/files/events.ts';
 import type { SavedRecord } from '#backend/files/read.ts';
@@ -72,7 +71,7 @@ export const madeFor = (step: string, files: readonly (string | ListedFile)[]): 
 });
 
 /** The record that it happened to. */
-type Owner = Pick<SavedRecord, 'id' | 'type' | 'subtype'>;
+type Owner = Pick<SavedRecord, 'id' | 'type'>;
 
 const factsOf = ({ stands, for: whom }: Question) => ({ question: stands, for: whom });
 
@@ -91,7 +90,6 @@ export function eventItem(owner: Owner, happening: Happening): Item {
       ...infoOf(who),
       kind,
       type: owner.type, // an event goes by what it is about
-      ...subtypeFacts(owner),
       ...(more.comment?.question && factsOf(more.comment.question)),
       ...(more.comment?.reactions && { reactions: pairsOf(more.comment.reactions) }),
       ...(who && { by: calledOf(who) }),

@@ -8,6 +8,10 @@
     {
       "id": "glopper",
       "version": "0.0.0"
+    },
+    {
+      "id": "assets",
+      "version": "0.0.0"
     }
   ],
   "guides": [
@@ -34,7 +38,7 @@
     {
       "id": "still",
       "name": "Still prop",
-      "of": "asset",
+      "of": "assets/asset",
       "about": "A rigid prop without animation, such as a lantern or boat.",
       "stages": ["sketch", "build", "carve", "paint"],
       "approval": {
@@ -45,7 +49,7 @@
     {
       "id": "moving",
       "name": "Moving prop",
-      "of": "asset",
+      "of": "assets/asset",
       "about": "An animated prop, such as a gull.",
       "stages": ["sketch", "build", "carve", "paint", "rehearse"],
       "approval": {
@@ -97,9 +101,9 @@
       "id": "camera-distance",
       "name": "Camera distance",
       "about": "How close the camera gets to it, in play or in a cutscene. This sets how much detail is worth making.",
-      "types": { "asset": "saved" },
+      "types": { "assets/asset": "saved" },
       "kind": "choice",
-      "filter": { "asset-type": "props/still" },
+      "filter": { "assets/asset-type": "props/still" },
       "details_only": true,
       "after": "stage",
       "choices": [
@@ -123,8 +127,8 @@
   ],
   "choices": [
     {
-      "property": "tags",
-      "filter": { "asset-type": ["props/still", "props/moving"] },
+      "property": "assets/tags",
+      "filter": { "assets/asset-type": ["props/still", "props/moving"] },
       "choices": [
         {
           "id": "glows",
@@ -135,7 +139,7 @@
           "id": "handheld",
           "name": "Handheld",
           "about": "The player carries it.",
-          "filter": { "asset-type": "props/still" }
+          "filter": { "assets/asset-type": "props/still" }
         },
         {
           "id": "hero",
@@ -211,7 +215,7 @@
       "proves": "A gloved hand fits around it.",
       "types": ["still"],
       "stages": ["build"],
-      "filter": { "tags": "props/handheld" },
+      "filter": { "assets/tags": "props/handheld" },
       "on": ["whole"],
       "method": "manual",
       "required": false,
@@ -248,7 +252,7 @@
       "proves": "The lit parts read from the far end of the pier without washing out the shape.",
       "types": ["still", "moving"],
       "stages": ["paint"],
-      "filter": { "tags": "props/glows" },
+      "filter": { "assets/tags": "props/glows" },
       "on": ["whole"],
       "method": "manual",
       "tools": ["light-sheet"],
