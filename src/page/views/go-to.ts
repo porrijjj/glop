@@ -1,23 +1,27 @@
 /** Brings what somebody has to see in a list onto the screen. */
 import { elementScroll, type Virtualizer } from '@tanstack/react-virtual';
 import { use, useEffect, useLayoutEffect, useRef } from 'react';
-import { RoomContext } from '#page/pieces/room.tsx';
-import type { Rows } from './rows.ts';
+import type { LineAt } from '#page/data/lines.ts';
+import { InSectionContext, RoomContext } from '#page/pieces/room.tsx';
+import { linesOf, type Rows } from './rows.ts';
 
 /** Where something is in a list: a line under a heading, or without one the heading itself. */
 export interface Spot {
   under: string;
   at?: number;
+  /** What the line is called, so nothing goes to another one that stands there now. */
+  key?: string;
 }
 
 export type Virtual = Virtualizer<HTMLElement, Element>;
 
 interface Going {
-  spot: Spot | 'top' | null;
+  spot: Spot | null;
+  /** The filters, search and order of the list. After another one it starts at the top, unless something has to be seen. */
+  order: string | undefined;
   rows: Rows;
   virtual: Virtual;
-  /** Whether all that a row holds has arrived. */
-  isHere: (index: number) => boolean;
+  lineAt: LineAt;
   box: { readonly current: HTMLElement | null };
 }
 
@@ -34,21 +38,59 @@ export function scrollItself(offset: number, options: Parameters<typeof elementS
 /** Whatever somebody does with the page. */
 const ACTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 
-/** Hears of it before anything else does. Gives how to stop that. */
+/** Hears of it before anything else does. Gives how to stop that. Whoever closes a menu is still doing what they chose there. */
 export function onAct(does: () => void): () => void {
-  for (const act of ACTS) addEventListener(act, does, { capture: true, passive: true });
-  return () => {
-    for (const act of ACTS) removeEventListener(act, does, { capture: true });
+  const act = ({ type }: Event) => {
+    const isInMenu = type !== 'wheel' && document.querySelector('[popover="auto"]:popover-open') !== null;
+    if (!isInMenu) does();
   };
+  const stop = new AbortController();
+  for (const one of ACTS) addEventListener(one, act, { capture: true, passive: true, signal: stop.signal });
+  return () => stop.abort();
+}
+
+type There = Pick<Going, 'rows' | 'virtual' | 'lineAt'> & { room: HTMLElement; list: HTMLElement };
+
+/** The row that holds this line, once all in it is here. */
+const drawnWith = (key: string, { rows, virtual, lineAt }: Pick<There, 'rows' | 'virtual' | 'lineAt'>) =>
+  virtual.getVirtualItems().find(({ index }) => {
+    const lines = index < rows.count ? linesOf(rows.row(index), lineAt) : [];
+    return !lines.includes(undefined) && lines.some((line) => line?.key === key);
+  })?.index;
+
+/** As close as it can, since what stands there may not be drawn or here yet. */
+function goTo(to: Spot | 'top', { rows, virtual, lineAt, room, list }: There) {
+  if (to === 'top') virtual.scrollToOffset(0); // by itself the list could still make up for rows of the order before
+  else {
+    // Lines that came above it have moved it since
+    const found = to.key === undefined ? undefined : drawnWith(to.key, { rows, virtual, lineAt });
+    const index = found ?? rows.indexOf(to.under, to.at);
+    if (index === null) return;
+    const row = list.querySelector(`[data-index="${index}"]`);
+    if (!row) {
+      const start = (at: number) => virtual.measurementsCache[at]?.start ?? 0;
+      room.scrollTo({ top: topOf(room, list) + start(index) - start(0) - room.clientHeight / 2 });
+    } else if (index === found || to.key === undefined) bringIn(row.querySelector('[aria-current]') ?? row, room);
+    else return;
+  }
+  // The browser says it only later, and until then a row that gets another height would move everything back
+  virtual.scrollOffset = room.scrollTop;
 }
 
 /**
  * Brings what is marked in its row to the middle of the screen, unless it is there already. How high all above it is only
- * shows once that is drawn, and it can come later, so this stays with it until somebody does something.
+ * shows once that is drawn, and it can come later, so this stays with it until somebody does something. Each new order of
+ * the list starts at the top, but not in a section, where what scrolls is the page around it.
  */
-export function useGoTo({ spot, rows, virtual, isHere, box }: Going) {
+export function useGoTo({ spot, order, rows, virtual, lineAt, box }: Going) {
   const room = use(RoomContext);
+  const isInSection = use(InSectionContext);
   const next = useRef<Spot | 'top'>(null);
+  const last = useRef(order);
+  useLayoutEffect(() => {
+    if (last.current !== undefined && last.current !== order && !isInSection) next.current = 'top';
+    last.current = order;
+  }, [order, isInSection]);
   useLayoutEffect(() => {
     next.current = spot ?? next.current;
   }, [spot]);
@@ -74,31 +116,12 @@ export function useGoTo({ spot, rows, virtual, isHere, box }: Going) {
     const { current: to } = next;
     const { current: list } = box;
     if (to === null || !room || !list) return;
-    if (to === 'top') {
-      next.current = null;
-      room.scrollTo({ top: 0 });
-      tell(virtual, room);
-      return;
-    }
-    const index = rows.indexOf(to.under, to.at);
-    if (index === null) return;
-    const row = list.querySelector(`[data-index="${index}"]`);
-    if (!row) {
-      const start = (at: number) => virtual.measurementsCache[at]?.start ?? 0;
-      room.scrollTo({ top: topOf(room, list) + start(index) - start(0) - room.clientHeight / 2 });
-    } else if (isHere(index)) {
-      bringIn(row.querySelector('[aria-current]') ?? row, room);
-    } else return;
-    tell(virtual, room);
+    if (to === 'top') next.current = null;
+    goTo(to, { rows, virtual, lineAt, room, list });
   });
   useLayoutEffect(() => {
     if (room) note(room);
   });
-}
-
-/** The browser says it only later, and until then a row that gets another height would move everything back. */
-function tell(virtual: Virtual, room: HTMLElement) {
-  virtual.scrollOffset = room.scrollTop;
 }
 
 /** How far down something is in what scrolls around it. */

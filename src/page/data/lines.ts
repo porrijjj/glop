@@ -4,12 +4,12 @@ import { useMemo, useState } from 'react';
 import { find } from '#calls/find.ts';
 import type { RecordId } from '#calls/shapes/ids.ts';
 import { useConnection, type Client } from './connection.ts';
-import { memory, type Held } from './memory.ts';
+import { leftIn, orderOf, useLeftAt, type Left } from './list-left.ts';
 import { useProject } from './project.ts';
 import type { Gives, Takes } from './router.ts';
 
 type Question = Omit<Takes<'find'>, 'project' | 'take' | 'under' | 'from' | 'stretches' | 'headings'>;
-type Asked = Question & Pick<Takes<'find'>, 'project'>;
+export type Asked = Question & Pick<Takes<'find'>, 'project'>;
 type Answer = Gives<'find'>;
 export type Group = Answer['groups'][number];
 export type Line = Answer['lines'][number];
@@ -48,18 +48,12 @@ interface Follow {
   lines: Line['key'][];
 }
 
-/** Where each column of a view was left. The only one of a list has no name. */
-type Lefts = Held<typeof memory.row>;
-export type Left = NonNullable<Lefts[string]>;
-
 /** How many lines are asked for at a time. */
 export const AT_ONCE = 50;
 
 /** What `find` takes at most, for one stretch and for all of them. */
 const LIMIT = { one: 200, all: 1000 };
 
-/** The same for all that have the same lines in the same order, but for what is folded or kept and what has changed since. */
-export const orderOf = (asked: Asked): string => JSON.stringify({ ...asked, folds: null, keep: null });
 const sameOrder = (a: Asked, b: Asked) => a === b || orderOf(a) === orderOf(b);
 
 /** By how many lines those under a heading moved from one answer to another. */
@@ -135,6 +129,7 @@ function within<S extends { take: number }>(stretches: readonly S[]) {
 /**
  * `place` is where the list is, so each of its views comes back at the row it was left at. What is found stays until the answer
  * to the next question is here. Then it `isOld`, its own `asked` says what it was for, and `asking` is what is on its way.
+ * What was found before for the same question shows at once, and `isComing` until it has what changed since.
  */
 export function useList(question: Question, place: string) {
   const { client, queries } = useConnection();
@@ -143,42 +138,25 @@ export function useList(question: Question, place: string) {
   const queryKey = ['list', asked];
   const [screens] = useState(() => new Map<string, Screen>());
   const onScreen = () => {
-    const now = [...screens.values()].filter(({ from }) => from.asked.view === asked.view);
+    const now = [...screens.values()].filter(({ from }) => sameOrder(from.asked, asked));
     if (now.length > 0) return now;
     const { moved = {} } = queries.getQueryData<Found>(queryKey) ?? {};
-    const lefts = Object.values(memory.row.recall(project, viewIn(place, asked)) ?? {});
+    const lefts = Object.values(leftIn(place, asked));
     return lefts.flatMap((left) => (left ? screenOf(left, { asked, moved }) : []));
   };
   const {
     data: found,
     error,
     isPlaceholderData: isOld,
+    isFetching: isComing,
   } = useQuery({
     queryKey,
     queryFn: ({ signal }) => askList(client, asked, onScreen, signal),
     placeholderData: keepPreviousData,
   });
-  const here = viewIn(place, found?.asked ?? asked);
-  const { row, heights } = useMemo(
-    () => ({
-      row: {
-        recall: (column = '') => memory.row.recall(project, here)?.[column],
-        /** Nothing, when it was left at its top. */
-        remember: (column = '', left?: Left) =>
-          memory.row.remember(project, here, { ...memory.row.recall(project, here), [column]: left }),
-      },
-      heights: {
-        recall: (column = '') => memory.heights.recall(project, here + column),
-        remember: (all: Held<typeof memory.heights>, column = '') =>
-          memory.heights.remember(project, here + column, all),
-      },
-    }),
-    [project, here],
-  );
-  return { found, error, asking: asked, isOld, screens, row, heights };
+  const { row, heights } = useLeftAt(place, found?.asked ?? asked);
+  return { found, error, asking: asked, isOld, isComing, screens, row, heights };
 }
-
-const viewIn = (place: string, { view }: Asked) => `${place}/${view ?? ''}`;
 
 /** About what was on the screen when the list was left, so it is asked for at once, and what says where that is now. */
 function screenOf({ under, line }: Left, from: Screen['from']): Screen {
@@ -223,12 +201,12 @@ export const eventOf = (line: Line | undefined) => (line && 'event' in line ? li
  * Where a record stands in a list, or something that happened, which can also be inside of a comment there. It is null
  * when that is nowhere, and while Glopper is still asked.
  */
-export function useSpot(found: Found | undefined, id: string | undefined) {
+export function useSpot(found: (Pick<Found, 'asked'> & Partial<Found>) | undefined, id: string | undefined) {
   const { client } = useConnection();
   const { asked, groups = [], lines = [] } = found ?? {};
   const heading = groups.find(({ row }) => row !== undefined && row.id === id);
   const line = lines.find((one) => id !== undefined && (recordOf(one) ?? eventOf(one))?.id === id);
-  const { data, isLoading } = useQuery({
+  const { data, isFetching } = useQuery({
     queryKey: ['spot', asked, id],
     queryFn:
       asked && id !== undefined && !heading && !line
@@ -239,9 +217,9 @@ export function useSpot(found: Found | undefined, id: string | undefined) {
   const { under, at, key } = line ?? data?.lines[0] ?? {};
   const spot = useMemo(() => {
     if (own !== undefined) return { under: own };
-    return under === undefined || at === undefined ? null : { under, at, key };
+    return under === undefined || at === undefined || key === undefined ? null : { under, at, key };
   }, [own, under, at, key]);
-  return { spot, isComing: isLoading };
+  return { spot, isComing: isFetching };
 }
 
 export type LineAt = (under: Group['key'], at: number) => Line | undefined;

@@ -1,5 +1,6 @@
 /** Which row of the screen holds what. A row is a heading or the lines side by side in it. */
-import type { Closest, Group, Left, Line, LineAt, Screen, Stretch } from '#page/data/lines.ts';
+import type { Left } from '#page/data/list-left.ts';
+import type { Closest, Group, Line, LineAt, Screen, Stretch } from '#page/data/lines.ts';
 
 /** How many lines `find` follows. */
 const MOST = 200;
@@ -61,6 +62,10 @@ export function layRows(groups: readonly Group[], across: number, headings: bool
   };
   return { groups, across, count, row, indexOf, linesAbove };
 }
+
+/** One that isn't here yet is undefined. */
+export const linesOf = ({ group, lines }: Row, lineAt: LineAt) =>
+  lines ? Array.from({ length: lines.to - lines.from }, (_, i) => lineAt(group.key, lines.from + i)) : [];
 
 /** The lines in these rows, joined under each heading. */
 export function stretches(rows: readonly Row[]) {

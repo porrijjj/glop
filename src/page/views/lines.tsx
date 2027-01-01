@@ -15,12 +15,13 @@ import {
   type Screen,
   type Stretch,
 } from '#page/data/lines.ts';
+import { orderOf } from '#page/data/list-left.ts';
 import { untilLeft } from '#page/data/memory.ts';
 import { RoomContext } from '#page/pieces/room.tsx';
 import type { Shown } from './facts.tsx';
 import { topOf, scrollItself, useGoTo, type Spot, type Virtual } from './go-to.ts';
 import { useShown } from './record.tsx';
-import { follow, isSplit, layRows, movedSince, nameRows, stretches, topOfScreen, type Row, type Rows } from './rows.ts';
+import { follow, isSplit, layRows, linesOf, movedSince, nameRows, stretches, topOfScreen, type Rows } from './rows.ts';
 
 /** A browser draws nothing taller than about 33.5 million pixels of the screen. */
 const TALLEST = 30_000_000;
@@ -52,7 +53,7 @@ interface Props {
   /** About how high a heading and a row are, until they have been drawn. */
   heights: { heading: number; row: number };
   /** What has to be seen. Another one scrolls there, unless it is on the screen already. */
-  spot?: Spot | 'top' | null;
+  spot?: Spot | null;
 }
 
 export function Lines({ list, under, across = 1, heading, row: draw, heights, spot = null }: Props) {
@@ -69,8 +70,7 @@ export function Lines({ list, under, across = 1, heading, row: draw, heights, sp
   const { lineAt, closest, names, about } = useLines(list.found, near);
   const shown = useShown()(names);
   const { virtual, above } = useRows({ list, under, rows, count, across, heights, lineAt, closest, box });
-  const isHere = (index: number) => !linesOf(rows.row(index), lineAt).includes(undefined);
-  useGoTo({ spot, rows, virtual, isHere, box });
+  useGoTo({ spot, order: list.found && orderOf(list.found.asked), rows, virtual, lineAt, box });
 
   const drawn = virtual.getVirtualItems();
   const [first, last] = [drawn[0], drawn.at(-1)];
@@ -111,9 +111,6 @@ const TooMany = ({ shown, all }: { shown: number; all: number }) => (
     Showing {shown.toLocaleString()} of {all.toLocaleString()}. Filter to see more.
   </p>
 );
-
-const linesOf = ({ group, lines }: Row, lineAt: LineAt) =>
-  lines ? Array.from({ length: lines.to - lines.from }, (_, i) => lineAt(group.key, lines.from + i)) : [];
 
 /** The rows that have to be here soon, a part before and after those on the screen. A part always has the same rows. */
 function useNear(rows: Rows, count: number, part: number) {
@@ -210,19 +207,19 @@ function useLeft({
     const { current } = box;
     const start = (index: number) => virtual.measurementsCache[index]?.start ?? 0;
     const come = () => {
-      const left = row.recall(column);
-      if (!left || !room || !current) return;
       const { found: here, rows: all } = now.current;
+      const left = here && row.recall(here, column);
+      if (!left || !room || !current) return;
       const { under, line } = left;
-      const index = all.indexOf(under, line && line.at + movedSince(left, here?.lines ?? []));
+      const index = all.indexOf(under, line && line.at + movedSince(left, here.lines));
       if (index === null) return;
       room.scrollTo({ top: topOf(room, current) + start(index) - start(0) + left.above });
       // Rows above are only about right until they are drawn, and move nothing once it knows where this is
       virtual.scrollOffset = room.scrollTop;
     };
     const leave = () => {
-      if (!room || !current) return;
-      const { rows: all, lineAt: at, closest: near } = now.current;
+      const { found: here, rows: all, lineAt: at, closest: near } = now.current;
+      if (!room || !current || !here) return;
       heights.remember(heightsOf(virtual, all), column);
       const below = room.scrollTop - topOf(room, current); // of the top of the list
       const item = virtual.getVirtualItemForOffset(start(0) + below);
@@ -232,8 +229,8 @@ function useLeft({
         const top = topOfScreen(seen, at, near);
         const above = start(0) + below - item.start;
         const line = top ? { at: top.at, follow: top.follow } : undefined;
-        row.remember(column, { under: all.row(item.index).group.key, line, above });
-      } else if (all.indexOf(row.recall(column)?.under ?? '', 0) !== null) row.remember(column);
+        row.remember(here, column, { under: all.row(item.index).group.key, line, above });
+      } else if (all.indexOf(row.recall(here, column)?.under ?? '', 0) !== null) row.remember(here, column);
     };
     return untilLeft(come, leave);
   }, [room, box, virtual, row, heights, column]);
