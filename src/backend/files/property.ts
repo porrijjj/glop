@@ -119,6 +119,10 @@ const isSaved = ({ types }: Said) => Object.values(types).includes('saved');
 /** Nothing happens to a user, so nobody could see there what they had. */
 const canBeInActivity = (one: Said) => isSaved(one) && one.types['user'] !== 'saved';
 
+/** Why a filter by these can't be there together with a type that has none of them. */
+export const notFor = (filtered: readonly string[], without: string): string =>
+  `${filtered.join(', ')} does not exist for ${without}; remove filter or ${without}`;
+
 function check({ value, issues }: z.core.ParsePayload<Said>): void {
   const refuse = (field: string, message: string) =>
     issues.push({ code: 'custom', input: value, path: [field], message });
@@ -136,11 +140,7 @@ function check({ value, issues }: z.core.ParsePayload<Said>): void {
     refuse('activity', 'only saved values on work can be logged in Activity; remove it or change types');
   // Which one a type of an extension has, only the extension can say, so `unknownIn` looks at those
   const without = Object.keys(value.types).find((one) => !isWhole(one));
-  if (value.filter && without !== undefined)
-    refuse(
-      'filter',
-      `${Object.keys(value.filter).join(', ')} does not exist for ${without}; remove filter or ${without}`,
-    );
+  if (value.filter && without !== undefined) refuse('filter', notFor(Object.keys(value.filter), without));
   if (strange !== undefined) refuse('several', `${strange} is not in types; add it to types or remove it from several`);
 }
 

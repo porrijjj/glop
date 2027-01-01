@@ -2,7 +2,7 @@
 import { toUse } from '#backend/rules/lists.ts';
 import type { Possible } from '#backend/rules/staged-type.ts';
 import { extensionOf, inWords, isWhole } from '#backend/rules/whole-ids.ts';
-import { type ADDED, listedChoices, type OwnProperty } from './property.ts';
+import { type ADDED, listedChoices, notFor, type OwnProperty } from './property.ts';
 
 type Naming = Pick<OwnProperty, 'filter'> & {
   readonly choices?: readonly Pick<OwnProperty, 'filter'>[] | typeof ADDED;
@@ -26,6 +26,18 @@ export const wholeTypesIn = ({ types = {}, several = [], of = [] }: Partial<OwnP
 export type TypesOf = (extension: string) => readonly Possible[] | undefined;
 type Named = Partial<OwnProperty> & Naming & { readonly name: string };
 
+/** The first of its types whose records never have what its filter asks for, so none of them would ever have the property. */
+function withoutFilter({ name, types = {}, filter: own = {} }: Named, typesOf: TypesOf): string[] {
+  const named = namedSubtypes({ filter: own });
+  const fitting = named.map(([by, subtype]) =>
+    typesOf(extensionOf(subtype))?.find((its) => its.by === by && its.subtype === subtype),
+  );
+  // Nobody can tell while one isn't there, which is said already
+  if (fitting.length === 0 || fitting.includes(undefined)) return [];
+  const without = Object.keys(types).find((type) => !fitting.some((its) => its?.type === type));
+  return without === undefined ? [] : [`Property ${name}: ${notFor(Object.keys(own), without)}`];
+}
+
 /** What is wrong with the types that this names, one sentence each. Another one can be right. */
 export function unknownIn(one: Named, typesOf: TypesOf): string[] {
   const unknown = (what: string, named: string, known: readonly string[] | undefined) =>
@@ -47,5 +59,6 @@ export function unknownIn(one: Named, typesOf: TypesOf): string[] {
         ),
       ),
     ),
+    ...withoutFilter(one, typesOf),
   ];
 }

@@ -2,7 +2,7 @@
 import { holding } from '#backend/cache/relations.ts';
 import { userWith } from '#backend/cache/setup.ts';
 import type { Before, TakesOf } from '#backend/calls/does.ts';
-import { calledIn } from '#backend/calls/meant.ts';
+import { calledIn, together } from '#backend/calls/meant.ts';
 import type { Change } from '#backend/files/change.ts';
 import { editUser } from '#backend/files/team.ts';
 import { BOTH_WAYS } from '#backend/rules/definitions.ts';
@@ -50,7 +50,7 @@ function onlyNew(now: Before, id: string, property: Property, value: Said[string
 export function ofBoth(now: Before, called: string, said: Said, all: Change): Said {
   const own = bothWaysIn(now);
   return Object.fromEntries(
-    Object.entries(said).map(([name, value]) => {
+    together(Object.entries(said), own).map(([name, value]) => {
       const property = calledIn(own, name);
       if (!property) return [name, value];
       const left = onlyNew(now, recordCalled(now, called).id, property, value, all);
@@ -70,7 +70,10 @@ export function setOnOthers(
   all: Change,
 ): string | undefined {
   const own = bothWaysIn(now);
-  const asked = Object.entries(properties).map(([name, value]) => ({ property: calledIn(own, name), value }));
+  const asked = together(Object.entries(properties), own).map(([name, value]) => ({
+    property: calledIn(own, name),
+    value,
+  }));
   if (asked.some(({ property }) => !property) || Object.values(rest).some((one) => one !== undefined)) return undefined;
   const record = anyCalled(now, called);
   if (isChanged(record)) return undefined;

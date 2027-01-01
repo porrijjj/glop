@@ -2,7 +2,7 @@
 import type { Added } from '#backend/cache/added.ts';
 import type { AddedProperties } from '#backend/cache/record-properties.ts';
 import { Refused } from '#backend/cache/refused.ts';
-import { calledIn, instead } from '#backend/calls/meant.ts';
+import { calledIn, instead, together } from '#backend/calls/meant.ts';
 import { isCalculated, isFor, isOf, type Whose } from '#backend/rules/properties.ts';
 import { nearest } from '#backend/rules/names.ts';
 import { aRecord, nameOf } from '#backend/rules/type-names.ts';
@@ -16,6 +16,13 @@ export interface For extends Whose {
   /** The record. A new one has no ID that anything could name yet. */
   readonly itself?: { readonly id: string | undefined; readonly name: string };
 }
+
+/** What somebody says for its properties, once for each. */
+export const saidFor = ({ withOwn: all }: AddedProperties, said: Parameters<typeof together>[0], whose: For) =>
+  together(
+    said,
+    all.filter((one) => isOf(one, whose)),
+  );
 
 /** One whose extension is missing, or that nobody can read, stays as it is, since nobody here knows what it can be. */
 export function propertyCalled({ withOwn: all, whyWithout }: AddedProperties, called: string, whose: For): Added {

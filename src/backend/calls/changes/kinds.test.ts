@@ -128,3 +128,13 @@ test('a record that is deleted later is named as a problem until somebody remove
   await asking.set({ name: EGGS, properties: { shown: null } });
   expect(await problems()).toEqual([]);
 });
+
+test('a property with a filter that one of its types never fits is refused', async () => {
+  const other = bakery();
+  const glaze = { id: 'glaze', name: 'Glaze', kind: 'text', filter: { 'assets/asset-type': 'cakes/cake' } };
+  const properties = [{ ...glaze, types: { 'assets/asset': 'saved', 'tasks/task': 'saved' } }];
+  put(other.root, places.PROPERTIES, JSON.stringify({ format: 3, properties }));
+  const { notices } = await other.asking.project();
+  other.end();
+  expect(notices.join('\n')).toContain('Property Glaze: assets/asset-type does not exist for tasks/task');
+});

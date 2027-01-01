@@ -7,7 +7,7 @@ import { extensionOf } from '#backend/rules/whole-ids.ts';
 import { holdsItself } from '#backend/rules/nesting.ts';
 import { type Given, given } from './choose.ts';
 import { inOrder } from './lines-of-values.ts';
-import { type For, isSeveral, propertyCalled, strayCalled } from './property-called.ts';
+import { type For, isSeveral, propertyCalled, saidFor, strayCalled } from './property-called.ts';
 import { valueOf } from './value-text.ts';
 
 type Values = ByHandWork['properties'];
@@ -32,7 +32,7 @@ export function valuesWith(now: Before, saved: Saying, said: Iterable<readonly [
     if (JSON.stringify(before[property] ?? null) === JSON.stringify(value)) sets.delete(property);
     else sets.set(property, setting(property, value));
   };
-  for (const [called, value] of said) {
+  for (const [called, value] of saidFor(properties, said, record)) {
     const stray =
       value === null ? strayCalled(properties, called, { ...saved.text.properties, ...before }, record) : undefined;
     if (stray !== undefined) {
