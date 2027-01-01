@@ -106,7 +106,7 @@ glopper add legend "The torn banner"
 
 - `many` is the plural name (such as `Legends`), and `icon` is a Glopper icon or one of [your own](#icons).
 - It has stages, parts, validations, tools, reviews, and comments like an asset. It belongs to one epic, and has no asset type or tags.
-- Its files are stored in `made/` inside the record's folder, so it needs no `--folder`. To keep them in a folder of the project instead, see [Subtypes and project folders](#subtypes-and-project-folders).
+- Its files are stored in `made/` inside the record's folder, so it needs no `--folder`. To add subtypes or keep files in a project folder instead, see [Subtypes and project folders](#subtypes-and-project-folders).
 - Leave out `stages`, `optional`, and `approval` for work that needs no stages, such as a bug. It then works like a task: it uses the project's statuses, has one assignee, and people move it by hand. Validations and tools cannot list it in `types`. See `example/extensions/bugs`.
 - Work keeps what it started with. If an update adds stages to a type, only new work goes through them. If an update removes stages from a type, existing work with steps is Invalid until a version with those stages is installed.
 - Other work can belong to a type without stages, as tasks belong to an epic. See [Grouping work](#grouping-work).
@@ -115,7 +115,7 @@ glopper add legend "The torn banner"
 
 ### Subtypes and project folders
 
-Asset types let assets of different kinds go through different stages. A type of your own can have such subtypes too, and its records can have a folder in the project, as assets do:
+Just like assets have asset types and project folders, a custom work type can have subtypes with different stages and store each record's files in its own project folder:
 
 ```json
 "types": [
@@ -137,8 +137,8 @@ Asset types let assets of different kinds go through different stages. A type of
 glopper add ship "Old Mary" --ship-type sailboat --folder world/old-mary
 ```
 
-- `subtype` adds a property that says which subtype a record has. Every record needs one. The subtypes have the `stages`, `optional`, and `approval`, so the type itself has none of these.
-- With `"files": "project"`, every record needs a `--folder` in the project, and no other record can use that one. Without it, files are stored in `made/` inside the record's folder. A type with `stages` of its own can have it too.
+- `subtype` adds a required property for picking a record's subtype. Each subtype defines its own `stages`, `optional`, and `approval`, so the type itself omits them.
+- With `"files": "project"`, every record needs its own `--folder` in the project, not shared with any other record. Without it, files go in `made/` inside the record's folder. A type with `stages` of its own can use `"files": "project"` too.
 - A subtype names its type in `of`. Another extension can add subtypes with the full ID, such as `"of": "flags/ship"`, when `flags` is in its [`needs`](#using-other-extensions).
 - To limit a property or choice to a subtype, use `"filter": { "flags/ship-type": "flags/sailboat" }`. To limit a validation or tool to it, use `"types": ["sailboat"]`.
 - Set `needs` to at least `0.1.0-beta.10` so older Glopper versions tell people to update instead of refusing the fields.

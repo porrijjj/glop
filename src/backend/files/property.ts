@@ -29,7 +29,7 @@ const FINER = definitions.types.flatMap(({ slots, document }) => (document ? [] 
 export const filter = z
   .partialRecord(
     z.union([z.enum(FINER), whole], {
-      error: `use ${eitherOf([...FINER, 'EXTENSION/ID for the subtype of a type from an extension'])}`,
+      error: `use ${eitherOf([...FINER, 'EXTENSION/ID for a custom type’s subtype'])}`,
     }),
     z.union([whole, z.array(whole).min(1)]),
   )

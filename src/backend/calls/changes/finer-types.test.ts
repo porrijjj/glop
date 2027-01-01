@@ -112,7 +112,7 @@ test('it needs what it says, and only the long ID tells two apart', async () => 
 test.each([
   [[{ ...REEF, of: 'cakes/cake' }], 'Type reef: of cannot be cakes/cake. Use asset or cakes/place, or remove of'],
   [[{ ...PLACE, subtype: { id: 'asset-type', name: 'Kind' } }], 'Property ID asset-type is reserved'],
-  [[{ ...PLACE, stages: ['bake'] }], 'types.0.stages: only for a type without subtype; remove it'],
+  [[{ ...PLACE, stages: ['bake'] }], 'types.0.stages: only for a type without a subtype; remove it'],
 ])('one that cannot be says why: %j', (types, why) => {
   const { why: unread = '', problems } = reefsWith(...types);
   expect([unread, ...problems].join('\n')).toContain(why);

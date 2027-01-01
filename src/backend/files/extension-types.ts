@@ -64,7 +64,7 @@ function whyNotOwn(said: SaidType): Issue[] {
     return [
       ...needed,
       ...(['stages', 'optional', 'approval'] as const).flatMap((field) =>
-        say(field, 'only for a type without subtype; remove it', said[field] !== undefined),
+        say(field, 'only for a type without a subtype; remove it', said[field] !== undefined),
       ),
     ];
   return [
@@ -72,7 +72,7 @@ function whyNotOwn(said: SaidType): Issue[] {
     ...say('approval', 'missing; a type with stages needs it', stages !== undefined && !by),
     ...say('approval', WITHOUT_STAGES, !stages && by !== undefined),
     ...say('optional', WITHOUT_STAGES, !stages && optional !== undefined),
-    ...say('files', 'only for a type with stages or subtype; remove it', !stages && files !== undefined),
+    ...say('files', 'only for a type with stages or a subtype; remove it', !stages && files !== undefined),
   ];
 }
 /** A finer type of one that is there, or a type of its own. */
