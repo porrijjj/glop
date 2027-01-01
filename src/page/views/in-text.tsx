@@ -1,6 +1,7 @@
 /** The files of something to read, such as a tool, each as a part of its text. */
 import type { File } from '#calls/shapes/files.ts';
 import { load } from '#page/data/load.ts';
+import { under } from '#page/pieces/under.ts';
 import { IfDrawn } from '#page/viewer/if-drawn.tsx';
 import { inText } from '#page/viewer/in-text.tsx';
 import { Part } from '#page/viewer/part.tsx';
@@ -14,7 +15,7 @@ export function InText({ shown: about, files }: { shown: Shown; files: readonly 
   const linkTo = useFileLinks();
   // A link to the file of a guide opens the guide, at the heading that it names
   const record = ({ guides }: File, to: string) => {
-    const { [to]: guide } = guides ?? {};
+    const guide = under(guides, to);
     const [, heading] = to.split('#');
     return guide === undefined ? linkedIn(about)(to) : linkedTo(about, guide, { heading });
   };

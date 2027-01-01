@@ -1,5 +1,5 @@
 /** Finds the record that somebody changes. */
-import { recordNamed, whyUnread } from '#backend/cache/named.ts';
+import { recordNamed, recordRather, whyUnread } from '#backend/cache/named.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
@@ -7,7 +7,7 @@ import { goesThroughStages, type SavedStaged, type SavedRecord } from '#backend/
 import { aRecord } from '#backend/rules/type-names.ts';
 import { everyWork, isWork, stagedTypes } from '#backend/rules/work.ts';
 import { savedRecord } from '#backend/calls/shown/saved.ts';
-import { BROUGHT } from '#backend/rules/definitions.ts';
+import { BROUGHT, hasType } from '#backend/rules/definitions.ts';
 import { extensionFor } from './checked.ts';
 
 export interface Named {
@@ -31,6 +31,13 @@ const whyNotFor = (name: string, type: string | null): string =>
 /** The work or the user that somebody changes. */
 export const recordCalled = (now: Now, name: string): StoredRecord =>
   now.items.record(recordNamed(now.db, name, CHANGED, whyNotFor));
+
+/** Any record, also one that has no file of its own here, such as a guide. */
+export const anyCalled = (now: Now, name: string): StoredRecord =>
+  now.items.record(recordRather(now.db, name, CHANGED));
+
+/** Whether a record says itself what it relates to. */
+export const isChanged = ({ type }: StoredRecord): boolean => type === undefined || hasType(CHANGED, type);
 
 /** Any work. Nothing else has files of its own that these calls change. `isFor` says which types this one is for. */
 export function changeable(now: Now, name: string, isFor = isWork): Named {

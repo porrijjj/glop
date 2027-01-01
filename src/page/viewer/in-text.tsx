@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import type { File } from '#calls/shapes/files.ts';
 import type { Given, Names } from '#page/pieces/file-type.ts';
+import { under } from '#page/pieces/under.ts';
 import { sayAbsent } from '#page/pieces/words.ts';
 import type { FileInfoProps } from './file-info.tsx';
 import { IfDrawn } from './if-drawn.tsx';
@@ -18,7 +19,7 @@ const sayUnlisted = (path: string) => `${path} is not listed with this document 
 export const inText = ({ load, linkTo, record, shelf }: Around): Names => ({
   ...(record && { record }),
   show: ({ shows }, path, words) => {
-    const file = shows?.[path];
+    const file = under(shows, path);
     return (
       <figure className="my-4 first:mt-0 last:mb-0">
         {file ? (
@@ -34,12 +35,12 @@ export const inText = ({ load, linkTo, record, shelf }: Around): Names => ({
     <div className="my-4 first:mt-0 last:mb-0">
       {shelf(
         files.flatMap(({ path, words }) => {
-          const file = shows?.[path];
+          const file = under(shows, path);
           return file ? { ...file, name: words === '' ? file.name : words } : [];
         }),
       )}
       {files.map(({ path }) =>
-        shows?.[path] ? null : (
+        under(shows, path) ? null : (
           <p key={path} className="mt-2 text-2 text-soft">
             {sayUnlisted(path)}
           </p>
@@ -48,7 +49,7 @@ export const inText = ({ load, linkTo, record, shelf }: Around): Names => ({
     </div>
   ),
   linkTo: ({ leads }, path) => {
-    const place = leads?.[path];
+    const place = under(leads, path);
     return place === undefined ? undefined : linkTo(place);
   },
 });
