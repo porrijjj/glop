@@ -13,11 +13,10 @@ import { linkedIn, linkedTo } from './linked.tsx';
 /** Those that another of them shows already don't come again. */
 export function InText({ shown: about, files }: { shown: Shown; files: readonly File[] }) {
   const linkTo = useFileLinks();
-  // A link to the file of a guide opens the guide, at the heading that it names
+  // A link to the file of a guide opens the guide
   const record = ({ guides }: File, to: string) => {
     const guide = under(guides, to);
-    const [, heading] = to.split('#');
-    return guide === undefined ? linkedIn(about)(to) : linkedTo(about, guide, { heading });
+    return guide === undefined ? linkedIn(about)(to) : linkedTo(about, guide);
   };
   const names = inText({ load, linkTo, record, shelf: (some) => <Files files={some} /> });
   const shown = new Set(files.flatMap(({ shows = {} }) => Object.values(shows).map(({ path }) => path)));

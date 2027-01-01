@@ -60,11 +60,10 @@ function Beside({ known }: { known: Known }) {
   const here = usePlace();
   const { id } = known.row;
   // What is chosen inside is only about the record of the address, and stays as it was until that one is here
-  const { on, in: tab, step, sub, at, heading } = here;
+  const { on, in: tab, step, sub, at } = here;
   const [inside, setInside] = useState<Inside>(NOTHING_INSIDE);
-  const isSame =
-    tab === inside.in && step === inside.step && sub === inside.sub && at === inside.at && heading === inside.heading;
-  if (on === id && !isSame) setInside({ in: tab, step, sub, at, heading });
+  const isSame = tab === inside.in && step === inside.step && sub === inside.sub && at === inside.at;
+  if (on === id && !isSame) setInside({ in: tab, step, sub, at });
   return (
     <RecordOpen
       {...{ known, inside }}

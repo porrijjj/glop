@@ -1,6 +1,5 @@
 /** The headings of a text, each with the name that a link in it calls it by. */
 import { walkTokens, type Token } from 'marked';
-import { createContext, use, useEffect, useRef } from 'react';
 import { asWritten } from './entities.ts';
 
 export interface Heading {
@@ -34,26 +33,6 @@ export function headingsIn(tokens: readonly Token[]): ReadonlyMap<Token, Heading
     all.set(token, { name, place: { current: null } });
   });
   return all;
-}
-
-/** The heading that somebody came for, in the text of an open record. Whoever comes again wants it anew. */
-export interface Wanted {
-  readonly heading: string;
-  /** How often they came again. */
-  readonly times: number;
-}
-export const HeadingContext = createContext<Wanted | undefined>(undefined);
-
-/** Goes there once the text with it is drawn, so whoever scrolls on stays where they are. */
-export function useWanted(headings: ReadonlyMap<Token, Heading> | undefined): void {
-  const wanted = use(HeadingContext);
-  const went = useRef<Wanted>(undefined);
-  useEffect(() => {
-    const heading = wanted === undefined || !headings ? undefined : headingAt(headings, `#${wanted.heading}`);
-    if (!heading || went.current === wanted) return;
-    went.current = wanted;
-    heading.place.current?.scrollIntoView();
-  }, [wanted, headings]);
 }
 
 /** The one that a link such as `#open-questions` is about. */
