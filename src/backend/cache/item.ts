@@ -1,41 +1,22 @@
 /** What a list can show, as the cache saves it. */
-import { BROUGHT } from '#backend/rules/definitions.ts';
+import { ALL_WORK } from '#backend/rules/definitions.ts';
 import type { Row } from '#backend/rules/calculated.ts';
 import type { Named } from '#backend/rules/nesting.ts';
 import type { Used } from '#backend/rules/uses.ts';
-import { isWhole } from '#backend/rules/whole-ids.ts';
-import { everyWork, workTypes } from '#backend/rules/work.ts';
 import type { Fact } from './database.ts';
 
 /**
  * What an item is, for finding all of a collection. No collection has `deleted` work,
- * of which only the ID and the name are known. What is `brought` has a type of an extension. Work that is `unread` has a file that nobody can read, so it has no type.
+ * of which only the ID and the name are known. Work that is `unread` has a file that nobody can read, so it has no type.
  */
-export type Kind =
-  | 'assets'
-  | 'brought'
-  | 'team'
-  | 'validations'
-  | 'tools'
-  | 'guides'
-  | 'activity'
-  | 'deleted'
-  | 'unread';
+export type Kind = 'work' | 'team' | 'validations' | 'tools' | 'guides' | 'activity' | 'deleted' | 'unread';
 
 /** What has a status category. */
-export const WORK: readonly Kind[] = ['assets', 'brought', 'unread'];
+export const WORK: readonly Kind[] = ['work', 'unread'];
 /** Those kinds in a condition in SQL. */
 export const inSql = (kinds: readonly Kind[]): string => `(${kinds.map((kind) => `'${kind}'`).join(', ')})`;
-/** That of work. */
-export const kindOfWork = (type: string): Kind => (isWhole(type) ? 'brought' : 'assets');
-
-const COULD_BE: ReadonlyMap<Kind, readonly string[]> = new Map([
-  ['assets', workTypes],
-  ['brought', [BROUGHT]],
-  ['unread', everyWork],
-]);
-/** The types that work of a kind can have while nobody can read it. */
-export const couldBe = (kind: Kind): readonly string[] => COULD_BE.get(kind) ?? [];
+/** The types that an item of a kind can have while nobody can read it. */
+export const couldBe = (kind: Kind): readonly string[] => (WORK.includes(kind) ? [ALL_WORK] : []);
 
 /** The users or records that a property holds. */
 export interface Refers {

@@ -21,13 +21,13 @@ afterEach(() => {
   remove(root);
 });
 
-const assets = ({ db }: Now) => db.all<[string]>("select row from items where type = 'asset'").join();
-const folders = ({ db }: Now) => db.all<[string]>("select row->>'place' from items where type = 'asset'").flat();
+const assets = ({ db }: Now) => db.all<[string]>("select row from items where type = 'assets/asset'").join();
+const folders = ({ db }: Now) => db.all<[string]>("select row->>'place' from items where type = 'assets/asset'").flat();
 
 test('a comment names no file outside the project', async () => {
   const [place = ''] = open.ask(folders);
   const file = { step: 'pack', path: '../secret/a.txt', sha256: HASH };
-  put(root, eventAt(place, new Date(), newId()), JSON.stringify({ format: 4, what: 'commented', text: 'Look', file }));
+  put(root, eventAt(place, new Date(), newId()), JSON.stringify({ format: 5, what: 'commented', text: 'Look', file }));
   await look(open);
   expect(open.ask(assets)).toContain('file.path');
 });

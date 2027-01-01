@@ -7,10 +7,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { extensionProblems, rowsProblems } from '#backend/rules/extension.ts';
-import { OF_GLOPPER } from '#backend/rules/finer.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
 import { addedProblems } from '#backend/rules/properties.ts';
 import { faceOf } from '#backend/rules/team.ts';
+import type { Above } from '#backend/rules/types-of-extensions.ts';
 import { asset, files } from './assets.ts';
 import { calculated, comments, questions, task, under } from './records.ts';
 
@@ -31,8 +31,13 @@ const ask = {
 const read = (file: string) => readFileSync(join(import.meta.dirname, 'questions', file), 'utf8');
 
 /** They only name the type that a finer one is of, as an extension does. */
-const withAbove = (key: string, value: unknown) =>
-  key === 'of' ? (OF_GLOPPER.find(({ id }) => id === value) ?? value) : value;
+const ASSET: Above = {
+  id: 'assets/asset',
+  many: 'assets',
+  property: { id: 'assets/asset-type', name: 'Asset type' },
+  files: 'project',
+};
+const withAbove = (key: string, value: unknown) => (key === 'of' && value === ASSET.id ? ASSET : value);
 
 /** Many cases are about the same one, so they only have its number. */
 const extensions = JSON.parse(read('extensions.json'), withAbove) as unknown[];

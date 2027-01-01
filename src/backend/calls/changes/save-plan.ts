@@ -10,7 +10,7 @@ import type { GoingOn } from './part-text.ts';
 type Own = Pick<GoingOn, 'saved' | 'here'>;
 
 export function saveSteps(now: Now, { saved, here }: Own, steps: formats.StagedWork['steps'], all: Change): boolean {
-  all.edit(formats.staged(saved.type), textOf(saved.place), (text) => ({ ...text, steps }));
+  all.edit(formats.staged, textOf(saved.place), (text) => ({ ...text, steps }));
   checkStaged(now, here, { ...saved, text: { ...saved.text, steps } }, saved);
   return all.writes.length > 0;
 }

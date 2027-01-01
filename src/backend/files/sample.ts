@@ -24,12 +24,13 @@ export const taskNamed = (name: string): formats.ByHandWork => ({
   properties: { cost: null, due: null, 'tasks/epic': null, 'requested-by': ANN, branch: null, 'pull-request': null },
 });
 export const assetNamed = (name: string): formats.StagedWork => ({
-  type: 'asset',
+  type: 'assets/asset',
   subtype: 'cakes/cake',
+  files_in: 'project',
   name,
   about: 'A cake that glows.',
   files: [],
-  properties: { 'tasks/epic': null, tags: ['cakes/small'] },
+  properties: { 'tasks/epic': null, 'assets/tags': ['cakes/small'] },
   steps: [{ stage: 'pack' }],
   data: null,
 });
@@ -82,16 +83,16 @@ export const linkOut = (root: string, from: string): string => {
 export const rename = (root: string, from: string, to: string): void => {
   moveAll(join(root, from), join(root, to));
 };
-/** The extension of Glopper that brings the tasks of these projects. */
-export const TASKS = { id: 'tasks', version: '0.0.0' };
+/** The extensions of Glopper that bring the tasks and the assets of these projects. */
+export const NEEDED = ['tasks', 'assets'].map((id) => ({ id, version: '0.0.0' }));
 /** Says what the project is, without which nothing can be saved. */
-export const putProject = (root: string, { name = 'Bakery', extensions = [TASKS] }: Partial<formats.Project>): void => {
+export const putProject = (root: string, { name = 'Bakery', extensions = NEEDED }: Partial<formats.Project>): void => {
   const says = { format: formats.project.number, edition: EDITION, name, extensions };
   put(root, places.PROJECT, JSON.stringify(says, undefined, 2));
 };
 /** `ids` are those of its other extensions. */
 export const addProject = (root: string, ...ids: readonly string[]): void => {
-  putProject(root, { extensions: [TASKS, ...ids.map((id) => ({ id, version: '0.0.0' }))] });
+  putProject(root, { extensions: [...NEEDED, ...ids.map((id) => ({ id, version: '0.0.0' }))] });
 };
 
 export const addUser = (all: Change, name: string, id = newId()): void => {

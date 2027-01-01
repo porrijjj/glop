@@ -1,7 +1,7 @@
 /** The properties that records of some types have: those that types.json lists, and those that extensions and the project add. */
 import { placed } from '#backend/files/entries.ts';
 import {
-  BROUGHT,
+  ALL_WORK,
   calledHere,
   definitions,
   hasType,
@@ -12,7 +12,7 @@ import {
   subtypes,
 } from '#backend/rules/definitions.ts';
 import type { Named } from '#backend/rules/lists.ts';
-import { ownColorOf } from '#backend/rules/pills.ts';
+import { ownColorOf, PLAIN } from '#backend/rules/pills.ts';
 import { RESERVED } from '#backend/rules/properties.ts';
 import type { Extension } from '#backend/rules/shapes.ts';
 import { INVALID, OF_STAGED, statusLike } from '#backend/rules/statuses.ts';
@@ -59,6 +59,9 @@ function nameable(one: OwnProperty | Added): Partial<Property> {
   return { ...(one.of && { of: one.of }) };
 }
 
+/** Labels that others add, several to a record, are quiet beside everything else. */
+const isQuiet = (one: OwnProperty | Added) => 'grows' in one && one.grows && (one.several ?? []).length > 0;
+
 /** One the way lists know it, whoever declares it. */
 function listed(declared: OwnProperty | Added): Property {
   const { id, name, kind, icon, before, plain } = declared;
@@ -73,6 +76,7 @@ function listed(declared: OwnProperty | Added): Property {
     ...((isNamed || plain === true || declared.choices === 'any') && { names: true }),
     ...(choices && { choices }),
     ...(icon !== undefined && { icon }),
+    ...(isQuiet(declared) && { color: PLAIN }),
     ...('none' in declared && { none: declared.none }),
     ...('about' in declared && { about: declared.about }),
     ...('detailsOnly' in declared && { detailsOnly: declared.detailsOnly }),
@@ -99,30 +103,22 @@ export const own = (id: string): Property => ours(ownProperty(id));
 export const addedTo = ({ properties }: Declared, ...types: readonly string[]): readonly Property[] =>
   properties.filter((one) => !RESERVED.has(one.id) && types.some((type) => hasType(one.types, type))).map(listed);
 
-/** Those of Glopper that the project and its extensions add choices to, by their IDs. */
-export const grown = ({ properties }: Declared): Readonly<Record<string, readonly Property[]>> =>
-  Object.fromEntries(
-    properties
-      .filter(({ id, grows }) => grows === true && RESERVED.has(id))
-      .map((one) => [one.id, [{ ...own(one.id), choices: choicesOf(one) ?? [] }]]),
-  );
-
 interface More {
   /** What its records are in order of. That is known without being listed. */
   readonly order: Property;
   readonly added?: readonly Property[];
-  /** What stands in the place of some of Glopper's own, by their IDs, such as one with the choices that extensions add. */
+  /** What stands in the place of some of Glopper's own, by their IDs, such as one with the choices that an extension has. */
   readonly instead?: Readonly<Record<string, readonly Property[]>>;
 }
 
 /** All that records of these types have, in order. */
 export function ofTypes(types: readonly string[], { order, added = [], instead = {} }: More): Property[] {
-  // Work can nest under any type that an extension brings
+  // Work can nest under any type of work
   const has = (one: OwnProperty) =>
     one.id !== order.id &&
     types.some(
       (type) =>
-        saysFor(one.types, type) !== undefined || (one.with_nested !== undefined && calledHere(type) === BROUGHT),
+        saysFor(one.types, type) !== undefined || (one.with_nested !== undefined && calledHere(type) === ALL_WORK),
     );
   const ofOurs = (one: OwnProperty) => {
     if (!has(one)) return [];

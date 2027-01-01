@@ -2,7 +2,7 @@
 import { afterEach, expect, test } from 'vitest';
 import { PROPERTIES, VALIDATIONS } from '#backend/files/places.ts';
 import { addProject } from '#backend/files/sample.ts';
-import { bakery, EXTENSION, eventsIn, findsWith, put } from '#backend/calls/sample.ts';
+import { bakery, EXTENSION, eventsIn, findsWith, put, aCake } from '#backend/calls/sample.ts';
 import { Working } from '#backend/calls/sample-steps.ts';
 
 const COLORS = {
@@ -35,7 +35,7 @@ async function reviewing(says: string, properties?: object) {
   const notices = async () => (await asking.project()).notices.join('\n');
   return { root, here, asking, working, revision, notices };
 }
-const listed = (...validations: object[]) => JSON.stringify({ format: 1, validations });
+const listed = (...validations: object[]) => JSON.stringify({ format: 2, validations });
 
 test('one of the project counts like one of the extension', async () => {
   const { asking, working, revision, notices } = await reviewing(listed(COLORS));
@@ -104,7 +104,7 @@ test('one that also names what this computer lacks has no mistake', async () => 
 });
 
 test('its filter can ask for a property of the project', async () => {
-  const season = { id: 'season', name: 'Season', kind: 'choice', types: { asset: 'saved' } };
+  const season = { id: 'season', name: 'Season', kind: 'choice', types: { 'assets/asset': 'saved' } };
   const properties = [{ ...season, choices: [{ id: 'winter', name: 'Winter' }] }];
   const own = [
     { ...COLORS, filter: { season: 'winter' } },
@@ -133,7 +133,7 @@ test('one that looks only at its own step never makes a stage look at less', asy
   const own = { ...COLORS, on: ['whole'], required: false, looks_at: 'step' };
   put(root, VALIDATIONS, listed({ ...own, stages: stages.map((id) => `cakes/${id}`) }));
   await here.look('bakery');
-  await asking.add({ type: 'asset', assetType: 'cake', name: 'Fox', folder: 'art/fox', by: 'ann' });
+  await asking.add(aCake('Fox', 'art/fox'));
   const working = new Working(asking);
   const finish = (stage: string, says: string) => {
     put(root, `art/fox/${stage}.txt`, says);

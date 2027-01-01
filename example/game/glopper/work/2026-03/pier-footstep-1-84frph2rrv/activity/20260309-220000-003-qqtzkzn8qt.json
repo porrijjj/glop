@@ -1,5 +1,5 @@
 {
-  "format": 4,
+  "format": 5,
   "what": "moved",
   "who": {
     "user": "mnq2whrbbs"
@@ -10,7 +10,7 @@
   "given": {
     "files": "d2c9bc80c78cad1bd5fcaf2a8651468d6cdd36e8a6e475093a0f3f6e9ae7b4c8",
     "values": {
-      "tags": [
+      "assets/tags": [
         "noises/footstep"
       ]
     }
@@ -23,7 +23,7 @@
       "apart"
     ],
     "properties": {
-      "tags": [
+      "assets/tags": [
         "noises/footstep"
       ]
     },

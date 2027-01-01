@@ -1,9 +1,11 @@
 {
   "format": 5,
 
-  "type": "asset",
+  "type": "assets/asset",
 
   "subtype": "props/still",
+
+  "files_in": "project",
 
   "name": "Glowcap, tall",
 
@@ -26,10 +28,12 @@
 
     "tasks/epic": null,
 
-    "tags": [
+    "assets/tags": [
       "props/glows",
       "reusable"
-    ]
+    ],
+
+    "requested-by": null
   },
 
   "steps": [

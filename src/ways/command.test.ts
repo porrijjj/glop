@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 import { z } from 'zod';
-import { bakery, EXTENSION, INSTALLED, linkTo, putProject, shut } from '#backend/calls/sample.ts';
+import { NEEDED, bakery, EXTENSION, INSTALLED, linkTo, putProject, shut } from '#backend/calls/sample.ts';
 import { command } from './command.ts';
 import { commandFor } from './command/options.ts';
 import { putBasics, TERMINAL } from './command/sample.ts';
@@ -135,7 +135,7 @@ test('what a choice is for is there before any record has it', async () => {
   const inside = { ...typed, folder };
   await command(['init', 'Pier'], inside, INSTALLED);
   const uses = { id: EXTENSION.id, version: EXTENSION.version, from: 'https://example.com/cakes.zip' };
-  putProject(folder, { name: 'Pier', extensions: [uses] });
+  putProject(folder, { name: 'Pier', extensions: [...NEEDED, uses] });
   const { text } = await command(['choices', 'asset-type'], inside, INSTALLED);
   rmSync(folder, { recursive: true, force: true });
   expect(text).toMatch(/^Asset type\n {2}Cake: \S/u);
@@ -285,16 +285,16 @@ test.each([
 });
 
 test('a new asset and a fork go to whoever the command names', async () => {
-  const [id = ''] = (
-    await run('add', 'asset', 'Pie', '--asset-type', 'cake', '--folder', 'art/pie', '--assignee', 'Cy')
-  ).text.split(' ');
+  const CY = ['--assignee', 'Cy', '--requested-by', 'Ann'];
+  const added = await run('add', 'asset', 'Pie', '--asset-type', 'cake', '--folder', 'art/pie', ...CY);
+  const [id = ''] = added.text.split(' ');
   expect((await run('show', id)).text).toContain('Assigned to Cy');
   mkdirSync(join(root, 'art/pie'), { recursive: true });
   writeFileSync(join(root, 'art/pie/pie.txt'), 'Plum');
   const { text } = await run('attach', id, 'pie/pie.txt');
   await run('move', id, 'in-review');
   await run('move', id, 'done', 'Good', ...revisionIn(text), ...THEO);
-  const forked = await run('fork', id, 'pack', '--folder', 'art/forked', '--assignee', 'Cy');
+  const forked = await run('fork', id, 'pack', '--folder', 'art/forked', ...CY);
   const [fork = ''] = forked.text.split(' ');
   expect((await run('show', fork)).text).toContain('Assigned to Cy');
 });

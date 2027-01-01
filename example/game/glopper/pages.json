@@ -55,7 +55,7 @@
           "icon": "shapes",
           "data": "work",
           "filter": {
-            "type": "asset"
+            "type": "assets/asset"
           },
           "sort": "-at"
         },
@@ -108,7 +108,7 @@
       "name": "Props",
       "icon": "shapes",
       "filter": {
-        "asset-type": [
+        "assets/asset-type": [
           "props/still",
           "props/moving"
         ]
@@ -149,7 +149,7 @@
       "name": "Noises",
       "icon": "shapes",
       "filter": {
-        "asset-type": [
+        "assets/asset-type": [
           "noises/single",
           "noises/loop"
         ]

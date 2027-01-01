@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { z } from 'zod';
+import { fileURLToPath } from 'node:url';
 import { extensionIn } from '#backend/files/extension.ts';
+import { extensionsIn } from './file-types.ts';
+
+const OURS = extensionsIn(fileURLToPath(new URL('../../../extensions', import.meta.url)));
 
 /** Each goes on with the extension that the first one begins. */
 const GUIDES = ['extending', 'work-types', 'tools-validations', 'writing-guides', 'properties', 'file-types', 'page'];
@@ -25,13 +29,13 @@ const withMore = (all: Readonly<Record<string, unknown>>, more: Readonly<Record<
 
 test('Glopper takes the extension in its guides, as it is at first and with all that comes later', () => {
   const whole = [smallest, ...fields.map((text) => `{${text}}`)].map(read).reduce(withMore);
-  expect(extensionIn('flags', 'flags', smallest)).toMatchObject({ why: undefined, problems: [] });
-  expect(extensionIn('flags', 'flags', JSON.stringify(whole))).toMatchObject({
+  expect(extensionIn('flags', 'flags', smallest, OURS)).toMatchObject({ why: undefined, problems: [] });
+  expect(extensionIn('flags', 'flags', JSON.stringify(whole), OURS)).toMatchObject({
     why: undefined,
     problems: [],
     forWork: {
       tools: [{ id: 'stripes', types: ['banner'] }, { id: 'width' }],
-      properties: [{ id: 'tags' }, { id: 'flags/size' }],
+      properties: [{ id: 'flags/size' }, { id: 'assets/tags' }],
     },
   });
 });

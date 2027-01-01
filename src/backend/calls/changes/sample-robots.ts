@@ -63,7 +63,13 @@ export class Robots {
   }
 
   async add(name: string, assetType = 'cake'): Promise<void> {
-    const asset = { type: 'asset', assetType, name, folder: `art/${name}`, by: 'ann' };
+    const asset = {
+      type: 'asset',
+      properties: { 'requested-by': 'ann', 'asset-type': assetType },
+      name,
+      folder: `art/${name}`,
+      by: 'ann',
+    };
     this.#ids.set(name, (await this.asking.add(asset)).row.id);
   }
 
@@ -130,7 +136,7 @@ export class Robots {
     const place = `${await this.placeOf(first.split(' ')[0] ?? '')}/work.json`;
     const uses = [{ id: other.name, name: 'Robot', step: other.stage }];
     fill(this.root, (all) => {
-      all.edit(staged('asset'), place, (now) => ({
+      all.edit(staged, place, (now) => ({
         ...now,
         steps: now.steps.map((one) => (one.stage === own.stage ? { ...one, uses } : one)),
       }));

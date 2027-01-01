@@ -7,9 +7,10 @@ import { type Declared, ofTypes } from './of-types.ts';
 /** What an extension has to work with. */
 export function helpOf(extension: Extension, declared: Declared, named: Naming): Collection[] {
   const subtype = appliesTo(extension, declared);
+  const asked = askedBy(extension, declared);
   const instead = {
-    ...askedBy(extension, declared),
-    [subtype.id]: [subtype],
+    // Right behind which types it is for stands what it asks a record of those
+    [subtype.id]: [subtype, ...asked],
     stage: [named(stageOf(extension, extension.types))],
   };
   const listOf = (name: 'validations' | 'tools', type: string, column: string): Collection => {
@@ -20,7 +21,7 @@ export function helpOf(extension: Extension, declared: Declared, named: Naming):
       types: [type],
       properties: ofTypes([type], { order: NAME, instead: { ...instead, ...from } }),
       order: NAME,
-      slots: slotsFor([type], { instead }),
+      slots: slotsFor([type], { asked }),
       column,
     };
   };

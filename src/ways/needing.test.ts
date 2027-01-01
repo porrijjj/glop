@@ -6,13 +6,24 @@ import { addLibrary, Outside } from '#backend/calls/libraries.ts';
 import { doing } from '#backend/calls/list.ts';
 import { needsNow } from '#backend/calls/need.ts';
 import { Refused } from '#backend/calls/refusal.ts';
-import { bakery, EXTENSION, INSTALLED, newProject, put, putProject, remove, zipOf } from '#backend/calls/sample.ts';
+import {
+  bakery,
+  EXTENSION,
+  INSTALLED,
+  newProject,
+  OURS,
+  put,
+  putProject,
+  remove,
+  zipOf,
+} from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
 import { TERMINAL } from '#ways/command/sample.ts';
 
 const LIBRARY = 'https://github.com/bakers/library';
 const library = 'bakers/library';
-const { format, needs: glopper } = EXTENSION;
+const { format } = EXTENSION;
+const glopper = EXTENSION.needs.slice(0, 1);
 const AREA = { id: 'area', name: 'Area', kind: 'choice', types: { 'tasks/task': 'saved', 'bugs/bug': 'saved' } };
 const BUG = { id: 'bug', name: 'Bug', many: 'Bugs', about: 'Something is wrong.', icon: 'flag' };
 const BUGS = { format, id: 'bugs', name: 'Bugs', about: 'Bugs.', version: '1.0.0', needs: glopper, types: [BUG] };
@@ -71,7 +82,7 @@ function lists(...ids: string[]): void {
   }));
   web.set(`${LIBRARY}/raw/HEAD/library.json`, JSON.stringify({ format: 1, name: 'Bakers', extensions }));
   here.close();
-  here = new Here([{ id: 'bakery', folder: project.root }], finding(home, []), home, { outside: new Outside(world) });
+  here = new Here([{ id: 'bakery', folder: project.root }], finding(home, OURS), home, { outside: new Outside(world) });
 }
 function release(says: Says, other: object = {}): void {
   const extension = {
@@ -88,13 +99,17 @@ const install = (id = 'stories') => doing('installListed')(here, { library, id, 
 const uninstall = (id: string) => doing('uninstallExtension')(here, { id });
 const leave = (id: string) => doing('leaveExtension')(here, { project: 'bakery', id });
 const listed = () => needsNow(here, 'bakery');
-const onComputer = () => here.installed.extensions.map(({ id, version }) => `${id} ${version ?? ''}`);
+/** Those that somebody installed. */
+const onComputer = () =>
+  here.installed.extensions.flatMap(({ id, version, origin }) =>
+    origin === 'Glopper' ? [] : `${id} ${version ?? ''}`,
+  );
 const notices = async () => {
   await here.look('bakery');
   return here.ask('bakery', ({ notices: all, say }) => all.map(say).join('\n'));
 };
 const type = async (...argv: string[]) =>
-  (await command(argv, { ...TERMINAL, ...world, folder: project.root, home }, finding(home, []))).text;
+  (await command(argv, { ...TERMINAL, ...world, folder: project.root, home }, finding(home, OURS))).text;
 
 test('what an extension needs comes with it, and its types, properties and choices can be used', async () => {
   release(BUGS);

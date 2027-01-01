@@ -6,7 +6,17 @@ import { Here } from '#backend/calls/here.ts';
 import { findExtensions, finding } from '#backend/calls/installed.ts';
 import { addLibrary, Outside } from '#backend/calls/libraries.ts';
 import { Refused } from '#backend/calls/refusal.ts';
-import { bakery, EXTENSION, INSTALLED, newProject, putProject, remove, zipOf } from '#backend/calls/sample.ts';
+import {
+  NEEDED,
+  bakery,
+  EXTENSION,
+  INSTALLED,
+  newProject,
+  OURS,
+  putProject,
+  remove,
+  zipOf,
+} from '#backend/calls/sample.ts';
 
 const LIBRARY = 'https://github.com/bakers/library';
 const REPO = 'https://github.com/bakers/pies';
@@ -48,7 +58,7 @@ function lists(...extensions: object[]): void {
   web.set(`${LIBRARY}/raw/HEAD/library.json`, JSON.stringify({ format: 1, name: 'Bakers', extensions }));
   here.close();
   const outside = new Outside({ get, run: () => Promise.resolve(0) });
-  here = new Here([{ id: 'bakery', folder: project.root }], finding(home, []), home, { outside });
+  here = new Here([{ id: 'bakery', folder: project.root }], finding(home, OURS), home, { outside });
 }
 /** Puts a version of the extension into its repo, which can say something else about itself. */
 function release(version: string, says: object = {}, files: Readonly<Record<string, string>> = {}) {
@@ -148,34 +158,34 @@ test('one that the project gets from another repo is not installed, and the proj
   await expect(install()).rejects.toThrow('Nobody expected https://github.com/Bakers/pies'); // the same one, so it is asked
 });
 
-/** What is wrong with the extension, as the page hears it. */
-const why = async () => {
+/** The extension as the page hears it, with what is wrong with it. */
+async function shown() {
   await here.look('bakery');
-  return (await doing('installed')(here, { project: 'bakery' })).extensions[0]?.problems[0];
-};
+  return (await doing('installed')(here, { project: 'bakery' })).extensions.find(({ id }) => id === 'pies');
+}
 test('one that is too old sends nobody to Settings who is there already', async () => {
   const from = `${REPO}/tree/${'9'.repeat(40)}`;
   release('1.2.0');
   await install();
   putProject(project.root, { extensions: [{ id: 'pies', version: '2.0.0', from }] });
-  expect(await why()).toMatch(/you have 1\.2\.0\.$/u);
+  expect((await shown())?.problems[0]).toMatch(/you have 1\.2\.0\.$/u);
   const { notices } = await here.ask('bakery', ({ notices: all, say }) => ({ notices: all.map(say) }));
   expect(notices.join('\n')).toContain('you have 1.2.0. Open Settings > Extensions to update it.');
   const list = join(home, '.glopper/extensions.json');
   writeFileSync(list, readFileSync(list, 'utf8').replace(/"from": "[^"]+"/u, '"from": "C:/pies.zip"'));
   lists(PIES);
-  expect(await why()).toContain('you have 1.2.0. Ask whoever gave you Pies for a newer version.');
+  expect((await shown())?.problems[0]).toContain('you have 1.2.0. Ask whoever gave you Pies for a newer version.');
 });
 
 test('an update never changes where a project gets an extension, and says that somebody has another one', async () => {
   release('1.2.0');
   await install();
   const other = REPO.replace('bakers', 'strangers');
-  const gets = (least: string) =>
-    putProject(project.root, { extensions: [{ id: 'pies', version: least, from: `${other}/tree/${'9'.repeat(40)}` }] });
+  const pies = { id: 'pies', from: `${other}/tree/${'9'.repeat(40)}` };
+  const gets = (least: string) => putProject(project.root, { extensions: [...NEEDED, { ...pies, version: least }] });
   gets('1.1.0');
   const before = JSON.parse(needed()) as unknown;
-  expect(await why()).toContain(
+  expect((await shown())?.problems[0]).toContain(
     'This project expects Pies from github.com/strangers/pies, but yours is from github.com/bakers/pies.',
   );
   expect(await here.ask('bakery', ({ setup }) => setup.without.size)).toBe(0);
@@ -184,7 +194,7 @@ test('an update never changes where a project gets an extension, and says that s
   await doing('addExtension')(here, { id: 'pies', project: 'bakery' });
   expect([version(), JSON.parse(needed())]).toEqual(['1.3.0', before]);
   gets('2.0.0');
-  expect(await why()).not.toContain('update it');
+  expect((await shown())?.problems[0]).not.toContain('update it');
   await doing('uninstallExtension')(here, { id: 'pies' });
   expect(needed()).toContain(other);
 });
@@ -210,8 +220,7 @@ test('the page hears whether trying again can help, and why what is here can sti
   const failing = update();
   await expect(failing).rejects.toThrow('Pies 2.0.0 needs Glopper 900.0.0 or newer');
   await expect(failing).rejects.toMatchObject({ isFinal: true });
-  const [pies] = (await doing('installed')(here, { project: 'bakery' })).extensions;
-  expect(pies).toMatchObject({ version: '1.2.0', isUsable: true, problems: [] });
+  expect(await shown()).toMatchObject({ version: '1.2.0', isUsable: true, problems: [] });
 });
 
 test.each([

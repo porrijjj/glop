@@ -3,7 +3,7 @@ import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import { extensionsIn, finding } from './installed.ts';
 import * as formats from '#backend/files/formats.ts';
-import { fill, put, remove, taskNamed, putProject } from '#backend/files/sample.ts';
+import { fill, put, remove, taskNamed, putProject, NEEDED } from '#backend/files/sample.ts';
 import { Asking } from './ask-all.ts';
 import { Here } from './here.ts';
 import { does } from './list.ts';
@@ -60,7 +60,7 @@ test('whoever watches hears of a change, and why nobody can look any more', asyn
   const all = does.watch(here, {})[Symbol.asyncIterator]();
   const first = await all.next();
   made.change();
-  const extensions = [{ id: 'cakes', version: '0.0.0' }];
+  const extensions = [...NEEDED, { id: 'cakes', version: '0.0.0' }];
   putProject(root, { name: 'Other', extensions });
   const now = await here.look('bakery');
   const second = await all.next();

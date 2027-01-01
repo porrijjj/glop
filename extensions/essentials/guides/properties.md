@@ -28,7 +28,7 @@ A property's `kind` says what its values are:
 | `choice` | One of the property's `choices`, each an `{ "id", "name" }` object with optional `about` and `filter`. The property's optional `icon` goes on all of its pills. Add `"plain": true` to show values as plain text instead of pills and omit them from cards. With `"choices": "added"`, [other extensions and projects](building-on.md) can add choices. |
 | `link` | A web URL (`http://` or `https://`). |
 | `user` | A user on the team. Add `"others": true` to also allow names outside the team. |
-| `record` | An epic, task, asset, or other record. Requires `of` to name which types are allowed, such as `"of": ["asset"]`, or `"of": ["work"]` for any work. |
+| `record` | An epic, task, asset, or other record. Requires `of` to name which types are allowed, such as `"of": ["assets/asset"]`, or `"of": ["work"]` for any work. |
 
 It can also be a property kind from an extension, which draws the value its own way. Save this one as `flags/page/stripes.js`:
 

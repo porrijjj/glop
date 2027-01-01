@@ -102,8 +102,13 @@ test('one of two related records says so, both show it, and either can take it b
 
 test('an asset is added with the stages of its type, in a folder that can be there already', async () => {
   put(root, 'art/tart/plan.txt', 'Round');
-  const asset = { type: 'asset', name: 'Tart', assetType: 'cake', ...by };
-  const { row } = await asking.add({ ...asset, folder: 'art/tart/', properties: { tags: 'small' } });
+  const asset = {
+    type: 'asset',
+    name: 'Tart',
+    properties: { 'requested-by': 'ann', 'asset-type': 'cake', tags: 'small' },
+    ...by,
+  };
+  const { row } = await asking.add({ ...asset, folder: 'art/tart/' });
   const { workflow: own } = await asking.show({ name: row.id });
   expect(own?.steps.map(({ id }) => id)).toEqual(['bake']); // the other one is optional
   expect(await labels('Tart')).toContain('small');
@@ -185,10 +190,15 @@ test('an asset is only canceled with a reason, and can go on', async () => {
 });
 
 const task = { type: 'task', name: 'New', properties: { 'requested-by': 'Theo' } };
-const cake = { type: 'asset', name: 'New', assetType: 'cake', folder: 'art/new' };
+const cake = {
+  type: 'asset',
+  name: 'New',
+  properties: { 'requested-by': 'ann', 'asset-type': 'cake' },
+  folder: 'art/new',
+};
 test.each([
   ['a task nobody asked for', { ...task, properties: {} }, 'Specify Requested by for New'],
-  ['a task with a folder', { ...task, folder: 'art/new' }, 'A task cannot have an asset type or folder'],
+  ['a task with a folder', { ...task, folder: 'art/new' }, 'A task cannot have a folder'],
   ['a status that is not there', { ...task, status: 'gone' }, 'Use To do, Doing, Done'],
   ['a value that is not there', { ...task, properties: { priority: 'odd' } }, 'Use High, Low'],
   ['a text for a number', { ...task, properties: { eggs: 'some' } }, 'Eggs requires a number'],
@@ -198,13 +208,13 @@ test.each([
     'also requires a branch',
   ],
   ['an epic that is an asset', { ...task, properties: { epic: LANTERN } }, 'is not an epic'],
-  ['an asset without a type', { ...cake, assetType: undefined }, 'Choose an asset type'],
-  ['a type that is not there', { ...cake, assetType: 'pie' }, 'Use Cake'],
+  ['an asset without a type', { ...cake, properties: { 'requested-by': 'ann' } }, 'Choose an asset type'],
+  ['a type that is not there', { ...cake, properties: { 'requested-by': 'ann', 'asset-type': 'pie' } }, 'Use Cake'],
   ['an asset without a folder', { ...cake, folder: undefined }, 'Specify a folder'],
   ['the folder of the project', { ...cake, folder: './' }, 'not the project folder itself'],
   ['a folder of Glopper', { ...cake, folder: 'Glopper/new' }, 'is ignored by Glopper'],
   ['a file as folder', { ...cake, folder: 'notes/oven.txt/new' }, 'is a file, not a folder'],
-  ['a tag that is not there', { ...cake, properties: { tags: 'big' } }, 'Use Small'],
+  ['a tag that is not there', { ...cake, properties: { ...cake.properties, tags: 'big' } }, 'Use Small'],
   ['a user who could be anything', { ...user, userType: undefined }, 'Specify whether New is a person or an agent'],
   ['a user who is on the team already', { ...user, name: 'ann' }, 'Ann is already on the team in Bakery'],
   ['a user with a status', { ...user, status: 'done' }, 'Users only accept'],

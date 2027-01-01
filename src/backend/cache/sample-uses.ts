@@ -101,7 +101,7 @@ export class RandomUses {
       return id === undefined ? [] : [{ id, name: 'Cake', step: this.#random.one([stage, stage, ...STEPS, 'gone']) }];
     });
     fill(this.root, (all) => {
-      all.edit(formats.staged('asset'), places.textOf(own.place), (now) => ({
+      all.edit(formats.staged, places.textOf(own.place), (now) => ({
         ...now,
         name: `Cake ${this.#count}`,
         steps: now.steps.map((one) => (one.stage === stage ? { ...one, uses } : one)),

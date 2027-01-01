@@ -59,7 +59,7 @@ function read(schema: Schema): Read {
   return found;
 }
 
-const KINDS = ['asset', 'step', 'result', 'review'] as const;
+const KINDS = ['record', 'step', 'result', 'review'] as const;
 
 export const schemaProblems = ({ data = {} }: Pick<Extension, 'data'>): string[] =>
   KINDS.flatMap((kind) => {

@@ -1,14 +1,14 @@
 /** How things that have the same name, or a name like the ID of another, are told apart. */
 import { afterEach, expect, test } from 'vitest';
 import { EXTENSION, installed } from '#backend/cache/sample-extension.ts';
-import { bakery, computerWith } from '#backend/calls/sample.ts';
+import { bakery, computerWith, OURS, aCake } from '#backend/calls/sample.ts';
 import { extensionIn, type InstalledExtension } from '#backend/files/extension.ts';
 import { newId } from '#backend/files/ids.ts';
 import { addUser, fill, put, addProject } from '#backend/files/sample.ts';
 
 const CAKE = 'Lantern lantern-0';
 const EGGS = 'Buy eggs lantern-0';
-const TART = { type: 'asset', name: 'Tart', assetType: 'cake', folder: 'art/tart', by: 'ann' };
+const TART = aCake('Tart', 'art/tart');
 let end = () => {};
 afterEach(() => {
   end();
@@ -23,20 +23,20 @@ function bakeryOf(...extensions: readonly InstalledExtension[]) {
 }
 
 test('two asset types with one name say which extension they are from', async () => {
-  const pies = extensionIn('pies', '/made-up/pies', JSON.stringify({ ...EXTENSION, id: 'pies', name: 'Pies' }));
+  const pies = extensionIn('pies', '/made-up/pies', JSON.stringify({ ...EXTENSION, id: 'pies', name: 'Pies' }), OURS);
   const { asking } = bakeryOf(installed(), pies);
   const { properties } = await asking.project();
   const named = [{ name: 'Cake (Cakes)' }, { name: 'Cake (Pies)' }];
   expect(properties.find(({ name }) => name === 'Asset type')).toMatchObject({ choices: named });
   await expect(asking.add(TART)).rejects.toThrow('Use cakes/cake or pies/cake');
-  const { row } = await asking.add({ ...TART, assetType: 'Cake (Pies)' });
-  expect(row).toMatchObject({ properties: { 'asset-type': ['pies/cake'] } });
+  const { row } = await asking.add({ ...TART, properties: { 'requested-by': 'ann', 'asset-type': 'Cake (Pies)' } });
+  expect(row).toMatchObject({ properties: { 'assets/asset-type': ['pies/cake'] } });
 });
 
 const lookOf = (id: string, name: string, ...reds: readonly string[]) => ({
   id,
   name,
-  types: { asset: 'saved' },
+  types: { 'assets/asset': 'saved' },
   kind: 'choice',
   choices: reds.map((one) => ({ id: one, name: 'Red' })),
 });
@@ -46,7 +46,7 @@ test('an exact ID wins over a name, and a name that several have is answered wit
       properties: [
         lookOf('feel', 'Mood', 'warm'),
         lookOf('mood', 'Paint', 'ruby'),
-        { id: 'coat', name: 'Paint', types: { asset: 'saved' }, kind: 'text' },
+        { id: 'coat', name: 'Paint', types: { 'assets/asset': 'saved' }, kind: 'text' },
       ],
     }),
   );
@@ -58,10 +58,10 @@ test('an exact ID wins over a name, and a name that several have is answered wit
   await expect(give({ Paint: 'Red' })).rejects.toThrow(several);
 
   await expect(give({ tags: 'Red' })).rejects.toThrow('Red is not a value of Tags. Use Small');
-  const choices = [{ property: 'tags', choices: [{ id: 'cherry', name: 'Red' }] }];
+  const choices = [{ property: 'assets/tags', choices: [{ id: 'cherry', name: 'Red' }] }];
   put(root, 'glopper/properties.json', JSON.stringify({ format: 3, properties: [], choices }));
   await here.look('bakery');
-  expect(await give({ tags: 'Red' })).toMatchObject({ tags: ['cherry'], 'cakes/mood': ['ruby'] });
+  expect(await give({ tags: 'Red' })).toMatchObject({ 'assets/tags': ['cherry'], 'cakes/mood': ['ruby'] });
   expect((await asking.find({ filters: { Mood: ['Red'] } })).count).toBe(1);
   await expect(asking.find({ sort: 'Paint' })).rejects.toThrow(several);
 });
@@ -76,13 +76,20 @@ test('an asset type goes by its exact ID before a name like it, and two users wi
   const other = { id: 'pies', name: 'Pies', types, choices: [], tools: [], validations: [] };
   const { root, here, asking } = bakeryOf(
     installed(),
-    extensionIn('pies', '/made-up/pies', JSON.stringify({ ...EXTENSION, ...other })),
+    extensionIn('pies', '/made-up/pies', JSON.stringify({ ...EXTENSION, ...other }), OURS),
   );
   const typeOf = async (assetType: string, name: string) =>
-    (await asking.add({ ...TART, assetType, name, folder: `art/${name}` })).row.properties;
-  expect(await typeOf('pies/jar', 'one')).toMatchObject({ 'asset-type': ['pies/jar'] });
-  expect(await typeOf('jar', 'two')).toMatchObject({ 'asset-type': ['pies/jar'] });
-  expect(await typeOf('Pies jar', 'three')).toMatchObject({ 'asset-type': ['pies/pot'] });
+    (
+      await asking.add({
+        ...TART,
+        properties: { 'requested-by': 'ann', 'asset-type': assetType },
+        name,
+        folder: `art/${name}`,
+      })
+    ).row.properties;
+  expect(await typeOf('pies/jar', 'one')).toMatchObject({ 'assets/asset-type': ['pies/jar'] });
+  expect(await typeOf('jar', 'two')).toMatchObject({ 'assets/asset-type': ['pies/jar'] });
+  expect(await typeOf('Pies jar', 'three')).toMatchObject({ 'assets/asset-type': ['pies/pot'] });
 
   const ids = [newId(), newId()] as const;
   fill(root, (all) => {
@@ -107,7 +114,7 @@ test('two properties or choices with one name stay two, also beside the stage of
     choiceOf('level', 'Level', 'tasks/task', { a: 'High', b: 'Low', c: 'High' }),
     choiceOf('soon', 'Priority', 'tasks/task', { x: 'Today' }),
     choiceOf('dear', 'Priority', 'tasks/task', { y: 'Very' }),
-    choiceOf('scene', 'Stage', 'asset', { hall: 'Hall' }),
+    choiceOf('scene', 'Stage', 'assets/asset', { hall: 'Hall' }),
   ];
   put(root, 'glopper/properties.json', JSON.stringify({ format: 3, properties }));
   await here.look('bakery');
@@ -127,21 +134,21 @@ test('a choice keeps its own ID, whatever stands before it, and a project can na
     ...EXTENSION,
     id: 'pies',
     name: 'Pies',
-    properties: [{ ...lookOf('look', 'Look', 'ruby', 'red'), filter: { 'asset-type': 'pies/cake' } }],
+    properties: [{ ...lookOf('look', 'Look', 'ruby', 'red'), filter: { 'assets/asset-type': 'pies/cake' } }],
   };
   const { root, here, asking } = bakeryOf(
-    installed({ properties: [{ ...lookOf('look', 'Look', 'red'), filter: { 'asset-type': 'cakes/cake' } }] }),
-    extensionIn('pies', '/made-up/pies', JSON.stringify(other)),
+    installed({ properties: [{ ...lookOf('look', 'Look', 'red'), filter: { 'assets/asset-type': 'cakes/cake' } }] }),
+    extensionIn('pies', '/made-up/pies', JSON.stringify(other), OURS),
   );
-  const pie = { ...TART, assetType: 'pies/cake' };
-  expect((await asking.add({ ...pie, properties: { look: 'red' } })).row.properties).toMatchObject({
+  const pie = { ...TART, properties: { 'requested-by': 'ann', 'asset-type': 'pies/cake' } };
+  expect((await asking.add({ ...pie, properties: { ...pie.properties, look: 'red' } })).row.properties).toMatchObject({
     'pies/look': ['red'],
   });
   expect((await asking.set({ name: 'Tart', properties: { look: 'ruby' } })).row.properties).toMatchObject({
     'pies/look': ['ruby'],
   });
 
-  const place = choiceOf('place', 'Runs on', 'asset', { sea: 'Sea' });
+  const place = choiceOf('place', 'Runs on', 'assets/asset', { sea: 'Sea' });
   put(root, 'glopper/properties.json', JSON.stringify({ format: 3, properties: [place] }));
   await here.look('bakery');
   expect((await asking.set({ name: 'Tart', properties: { place: 'sea' } })).row.properties).toMatchObject({

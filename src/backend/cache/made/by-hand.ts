@@ -1,5 +1,5 @@
 /** What the cache keeps of work that somebody moves by hand. */
-import { type Item, kindOfWork } from '#backend/cache/item.ts';
+import type { Item } from '#backend/cache/item.ts';
 import { byHandNow } from '#backend/files/now.ts';
 import type { Read, SavedByHand } from '#backend/files/read.ts';
 import { filesProblems } from './comment-files.ts';
@@ -20,9 +20,9 @@ export function byHandItem({ value: saved, problems }: Read<SavedByHand>, around
   const { statuses, properties, collections } = setup;
   const now = byHandNow(saved);
   const wrong = now ? byHandProblems(setup, now) : [];
-  const { type, text } = saved;
+  const { text } = saved;
   if (!now || wrong.length > 0 || isLost(problems))
-    return unreadable(saved, { name: text.name, kind: kindOfWork(type), problems: [...told(problems), ...wrong] });
+    return unreadable(saved, { name: text.name, kind: 'work', problems: [...told(problems), ...wrong] });
 
   const cover = coverByHand(saved, around);
   const category = statuses.find((one) => one.id === now.status)?.category ?? 'to-do';

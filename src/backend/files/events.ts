@@ -185,7 +185,7 @@ const FOR_FILES: ReadonlySet<string> = new Set(['in review', 'needs changes', 'd
 
 /** What can happen to work that goes through stages. */
 export const stagedEvent = saved(
-  4,
+  5,
   z.discriminatedUnion('what', [
     event('created', {}),
     signed('canceled', { why: text }),

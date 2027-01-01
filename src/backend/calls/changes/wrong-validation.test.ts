@@ -67,8 +67,8 @@ test.each([
   ],
   [
     'no type, a stage of one and a choice of another',
-    withBread({ types: undefined, stages: ['knead'], filter: { tags: 'cakes/small' } }),
-    'Taste: choice cakes/small in tags does not apply to its types',
+    withBread({ types: undefined, stages: ['knead'], filter: { 'assets/tags': 'cakes/small' } }),
+    'Taste: choice cakes/small in assets/tags does not apply to its types',
   ],
 ])('while a validation names %s, steps only miss Done', async (_, other, wrong) => {
   const revision = await working.send(BASE, ['base.txt']);

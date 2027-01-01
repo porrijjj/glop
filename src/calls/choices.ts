@@ -12,7 +12,7 @@ export const choices = call({
   onlyPage: ['take'],
   takes: z.strictObject({
     ...wanted,
-    properties: z.array(propertyId).optional().describe('Properties to list choices for, such as asset-type or tags'),
+    properties: z.array(propertyId).optional().describe('Properties to list choices for, such as assignee or stage'),
     matching: z.string().optional().describe('Only choices with these words in their name (all must match)'),
     take: z
       .int()

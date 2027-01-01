@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { bakery, EXTENSION, findsWith, INSTALLED, newProject, put, remove } from '#backend/calls/sample.ts';
+import { bakery, EXTENSION, findsWith, INSTALLED, newProject, put, remove, aCake } from '#backend/calls/sample.ts';
 
 const [TOOLS, VALIDATIONS] = ['glopper/tools.json', 'glopper/validations.json'];
 import { command } from '#ways/command.ts';
@@ -75,7 +75,7 @@ async function attach(said: string) {
   await project.asking.attach({ name: 'Pie', files: ['art/pie/pie.txt'], by: 'ann' });
 }
 async function newPie(said: string) {
-  await project.asking.add({ type: 'asset', assetType: 'cake', name: 'Pie', folder: 'art/pie', by: 'ann' });
+  await project.asking.add(aCake('Pie', 'art/pie'));
   await attach(said);
 }
 
@@ -168,9 +168,9 @@ test('a tool of the project decides for its validations by the same rules', asyn
   const saidOf = ['validation, files', 'validation, stage, files'] as const;
   const asks = TOOL.replace(...saidOf).replace("'Golden' }]);\n`", "''");
   put(project.root, 'glopper/tools/oven.mjs', asks.replaceAll("'Golden'", '`${validation} in ${stage}`'));
-  const tools = (other: object) => JSON.stringify({ format: 1, tools: [{ ...own, ...other }] });
+  const tools = (other: object) => JSON.stringify({ format: 2, tools: [{ ...own, ...other }] });
   const validation = { ...byTool, ...cakes, id: 'colour', name: 'Ours' };
-  put(project.root, VALIDATIONS, JSON.stringify({ format: 1, validations: [validation] }));
+  put(project.root, VALIDATIONS, JSON.stringify({ format: 2, validations: [validation] }));
   put(project.root, TOOLS, tools({}));
   await newPie('golden');
   const { text } = await run('validate', 'Pie', 'project.validations/colour');

@@ -11,15 +11,15 @@ const placeOf = (...parts: readonly string[]) => all.find((place) => parts.every
 const ASSET = placeOf('/lantern', 'work.json');
 const EGGS = placeOf('/buy-eggs', 'work.json');
 const LANTERN = places.folderOf(ASSET)?.slice(-10) ?? '';
-const SPEED = { property: 'tags', choices: [{ id: 'fast', name: 'Fast' }] };
-const PRICE = { id: 'price', name: 'Price', types: { 'tasks/task': 'saved', asset: 'saved' }, kind: 'text' };
+const SPEED = { property: 'assets/tags', choices: [{ id: 'fast', name: 'Fast' }] };
+const PRICE = { id: 'price', name: 'Price', types: { 'tasks/task': 'saved', 'assets/asset': 'saved' }, kind: 'text' };
 beforeAll(() => {
   const says = { format: formats.properties.number, properties: [PRICE], choices: [SPEED] };
   put(root, places.PROPERTIES, JSON.stringify(says));
   const tabs = ['work', 'assets', 'tasks'].map((data) => ({ id: data, name: data, data }));
   put(root, places.PAGES, JSON.stringify({ format: 2, pages: [{ id: 'mine', name: 'Mine', tabs }] }));
   fill(root, (change) => {
-    change.edit(formats.staged('asset'), ASSET, (now) => ({ ...now, properties: { price: '3', tags: ['fast'] } }));
+    change.edit(formats.staged, ASSET, (now) => ({ ...now, properties: { price: '3', 'assets/tags': ['fast'] } }));
     change.edit(formats.byHand, EGGS, (now) => ({ ...now, properties: { price: '3' } }));
   });
 });

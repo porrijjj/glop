@@ -1,7 +1,7 @@
 /** A type that an extension brings for other work to nest under, as under an epic. */
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { EXTENSION, installed } from '#backend/cache/sample-extension.ts';
-import { bakery, computerWith } from '#backend/calls/sample.ts';
+import { bakery, computerWith, OURS, aCake } from '#backend/calls/sample.ts';
 import { extensionIn } from '#backend/files/extension.ts';
 import { put } from '#backend/files/sample.ts';
 
@@ -43,7 +43,7 @@ const rowOf = async (name: string) => (await project.asking.show({ name })).row;
 test('any work can nest under it, and it counts all of that at any depth', async () => {
   const { asking } = project;
   await asking.add({ ...ASKED, type: 'task', name: 'Order candles' });
-  await asking.add({ type: 'asset', name: 'Three tiers', assetType: 'cake', folder: 'art/tiers', by: 'ann' });
+  await asking.add(aCake('Three tiers', 'art/tiers'));
   const { row } = await asking.add({ ...WEDDING, work: ['Order candles', 'Three tiers'] });
   await asking.add({ ...ASKED, type: 'epic', name: 'Food', properties: { ...ASKED.properties, party: 'Wedding' } });
   for (const name of ['Bread', 'Salad'])
@@ -85,7 +85,10 @@ test('a list of such work starts in the grid and goes by what stands below', asy
 
 test('a type of an extension that the project doesn’t have says which one that is', async () => {
   const tents = { types: [{ ...PARTY, id: 'tent', name: 'Tent' }], validations: [], choices: [], tools: [] };
-  here = [...here, extensionIn('tents', '/made-up/tents', JSON.stringify({ ...EXTENSION, ...tents, id: 'tents' }))];
+  here = [
+    ...here,
+    extensionIn('tents', '/made-up/tents', JSON.stringify({ ...EXTENSION, ...tents, id: 'tents' }), OURS),
+  ];
   await expect(project.asking.add({ ...ASKED, type: 'tent', name: 'Big' })).rejects.toThrow(
     /^tent is not a type here[^]*\nExtension tents isn’t added to this project yet\./u,
   );

@@ -4,7 +4,7 @@ import { installed } from '#backend/cache/sample-extension.ts';
 import { bakery, eventsIn, computerWith } from '#backend/calls/sample.ts';
 import { extensionIn } from '#backend/files/extension.ts';
 import * as formats from '#backend/files/formats.ts';
-import { fill, lookAtOnce, put, putProject, TASKS } from '#backend/files/sample.ts';
+import { fill, lookAtOnce, put, putProject, NEEDED } from '#backend/files/sample.ts';
 import { VERSION } from '#backend/files/version.ts';
 
 const EGGS = 'Buy eggs lantern-0';
@@ -23,11 +23,11 @@ const flags = extensionIn(
       {
         id: 'colors',
         name: 'Colors',
-        types: { 'tasks/task': 'saved', asset: 'saved' },
+        types: { 'tasks/task': 'saved', 'assets/asset': 'saved' },
         kind: 'flags/stripes',
         after: 'priority',
       },
-      { id: 'winds', name: 'Winds', types: { asset: 'saved' }, kind: 'number' },
+      { id: 'winds', name: 'Winds', types: { 'assets/asset': 'saved' }, kind: 'number' },
     ],
     property_kinds: [{ id: 'stripes', as: 'text', page: 'page/stripes.js' }],
   }),
@@ -36,13 +36,13 @@ const flags = extensionIn(
 let extensions = [installed(), flags];
 const { root, here, asking, end } = bakery(() => computerWith(...extensions));
 const project = (...ids: readonly string[]) => {
-  putProject(root, { extensions: [TASKS, ...ids.map((id) => ({ id, version: '0.0.0' }))] });
+  putProject(root, { extensions: [...NEEDED, ...ids.map((id) => ({ id, version: '0.0.0' }))] });
 };
 beforeAll(() => {
   const properties = [
     { id: 'priority', name: 'Priority', types: { 'tasks/task': 'saved' }, kind: 'number' },
-    { id: 'paint', name: 'Paint', types: { asset: 'saved' }, kind: 'flags/stripes' },
-    { id: 'glaze', name: 'Glaze', types: { asset: 'saved' }, kind: 'text', activity: true },
+    { id: 'paint', name: 'Paint', types: { 'assets/asset': 'saved' }, kind: 'flags/stripes' },
+    { id: 'glaze', name: 'Glaze', types: { 'assets/asset': 'saved' }, kind: 'text', activity: true },
     { id: 'talk', name: 'Talk', types: { 'tasks/task': { count: { in: 'comments' } } }, kind: 'number' },
   ];
   put(root, 'glopper/properties.json', JSON.stringify({ format: 3, properties }));
@@ -71,7 +71,7 @@ test('a property that is added to an asset or a task takes only what fits, on th
   await expect(wrong(LANTERN, { branch: 'new glaze' })).rejects.toThrow('use a valid Git branch name');
   await expect(wrong(LANTERN, { 'pull-request': 'https://example.org/pull/3' })).rejects.toThrow('requires a branch');
   await expect(wrong(LANTERN, { priority: 3 })).rejects.toThrow(
-    'priority is not a property of an asset. Use Blocked by, Relates to, Tags',
+    'priority is not a property of an asset. Use Blocked by, Relates to, Requested by',
   );
 });
 

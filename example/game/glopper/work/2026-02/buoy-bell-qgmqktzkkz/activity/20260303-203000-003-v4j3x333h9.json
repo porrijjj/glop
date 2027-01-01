@@ -1,5 +1,5 @@
 {
-  "format": 4,
+  "format": 5,
   "what": "moved",
   "who": {
     "user": "mnq2whrbbs"
@@ -13,7 +13,7 @@
       "record": "db3eb54adf15ec52ad48ad7e7f22945291479150a9d0f7e939a1fa0997ce0d5d"
     },
     "values": {
-      "tags": [
+      "assets/tags": [
         "noises/signal",
         "trailer"
       ]
@@ -27,7 +27,7 @@
       "pitches"
     ],
     "properties": {
-      "tags": [
+      "assets/tags": [
         "noises/footstep"
       ]
     },

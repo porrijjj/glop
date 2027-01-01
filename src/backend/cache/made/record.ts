@@ -1,5 +1,5 @@
 /** What the cache keeps of all work. */
-import { type Facts, filled, type Item, kindOfWork, type Own } from '#backend/cache/item.ts';
+import { type Facts, filled, type Item, type Own } from '#backend/cache/item.ts';
 import { extensionsIn } from '#backend/cache/named-extensions.ts';
 import { sortKey } from '#backend/cache/order.ts';
 import type { Setup } from '#backend/cache/setup.ts';
@@ -38,7 +38,7 @@ export function recordItem(saved: SavedRecord, said: Said, setup: Setup): Item {
   const extensions = extensionsIn([type, subtype ?? '', ...namesIn(values, setup.properties)]);
   return {
     id,
-    kind: kindOfWork(type),
+    kind: 'work',
     type,
     record: id,
     name,

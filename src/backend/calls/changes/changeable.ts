@@ -5,9 +5,9 @@ import { Refused } from '#backend/cache/refused.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
 import { goesThroughStages, hasFolder, type SavedStaged, type SavedRecord } from '#backend/files/read.ts';
 import { aRecord } from '#backend/rules/type-names.ts';
-import { everyWork, isWork, stagedTypes } from '#backend/rules/work.ts';
+import { isWork } from '#backend/rules/work.ts';
 import { savedRecord } from '#backend/calls/shown/saved.ts';
-import { BROUGHT, hasType } from '#backend/rules/definitions.ts';
+import { ALL_WORK, hasType } from '#backend/rules/definitions.ts';
 import { extensionFor } from './checked.ts';
 
 export interface Named {
@@ -24,7 +24,7 @@ function savedIn(now: Now, record: StoredRecord): Named {
 }
 
 /** What any of these changes can be about. A guide or a tool never hides the work that somebody means. */
-const CHANGED = [...everyWork, 'user'];
+const CHANGED = [ALL_WORK, 'user'];
 const whyNotFor = (name: string, type: string | null): string =>
   `${name} is ${type === null ? 'something else' : aRecord(type)}; this command only applies to work`;
 
@@ -54,7 +54,7 @@ function withStages(now: Now, item: number): SavedStaged {
   return saved;
 }
 /** Everything that can go through stages. */
-export const STAGED = [...stagedTypes, BROUGHT];
+export const STAGED = [ALL_WORK];
 export const stagedCalled = (now: Now, name: string): SavedStaged =>
   withStages(now, recordNamed(now.db, name, STAGED, whyNoStages));
 /** Only one that has a folder of the project. */

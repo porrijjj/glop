@@ -11,7 +11,13 @@ beforeEach(async () => {
   its = bakery();
   const { asking } = its;
   for (const name of ['Bo', 'Cy']) await asking.add({ type: 'user', name, userType: 'person' });
-  await asking.add({ ...FOX, type: 'asset', assetType: 'cake', folder: 'art/fox', by: 'Ann' });
+  await asking.add({
+    ...FOX,
+    type: 'asset',
+    properties: { 'requested-by': 'ann', 'asset-type': 'cake' },
+    folder: 'art/fox',
+    by: 'Ann',
+  });
   await asking.plan({ ...pack, after: ['bake'] });
 });
 afterEach(() => {
@@ -75,8 +81,14 @@ test('a step stays with whoever was named for it when it starts again, and other
 
 test('whoever is named for a new asset has its first step', async () => {
   const { asking } = its;
-  const owl = { type: 'asset', assetType: 'cake', name: 'Owl', folder: 'art/owl', by: 'Ann' };
-  await asking.add({ ...owl, properties: { assignee: 'Cy' } });
+  const owl = {
+    type: 'asset',
+    properties: { 'requested-by': 'ann', 'asset-type': 'cake' },
+    name: 'Owl',
+    folder: 'art/owl',
+    by: 'Ann',
+  };
+  await asking.add({ ...owl, properties: { ...owl.properties, assignee: 'Cy' } });
   expect([await nextOn('Owl', 'bake'), await nextOn('Owl')]).toEqual([['Cy'], ['Cy']]);
 });
 

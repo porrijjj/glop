@@ -1,6 +1,6 @@
 /** A small made-up project with everything there is to ask about it, for tests. */
 import type { Finds, Installed } from '#backend/cache/from.ts';
-import { EXTENSION, installed, INSTALLED, TASKS } from '#backend/cache/sample-extension.ts';
+import { EXTENSION, installed, INSTALLED, OURS } from '#backend/cache/sample-extension.ts';
 import { broughtBy } from '#backend/extensions/brought.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
@@ -10,9 +10,9 @@ import { Asking } from './ask-all.ts';
 import { Here } from './here.ts';
 
 /** What there is on the computer of whoever uses it. */
-export { EXTENSION, INSTALLED, TASKS } from '#backend/cache/sample-extension.ts';
+export { EXTENSION, INSTALLED, OURS } from '#backend/cache/sample-extension.ts';
 export { zipOf } from '#backend/extensions/sample.ts';
-export { linkTo, newProject, put, putProject, putUsers, remove } from '#backend/files/sample.ts';
+export { linkTo, NEEDED, newProject, put, putProject, putUsers, remove } from '#backend/files/sample.ts';
 export { shut } from '#backend/files/sample-shut.ts';
 
 /** The one that brings the asset types, in a folder of its own and with files that its validation shows. */
@@ -27,11 +27,20 @@ export function findsWith(folder: string, other: object): Finds {
   const all = computerWith(extensionWith(folder, other));
   return () => all;
 }
-/** A computer that has Tasks, which comes with Glopper, and these extensions that somebody installed. */
+/** A computer that has what comes with Glopper for work, and these extensions that somebody installed. */
 export function computerWith(...others: readonly InstalledExtension[]): Installed {
-  const extensions = [TASKS, ...others.map((one) => Object.assign({}, one, { origin: 'elsewhere' as const }))];
+  const extensions = [...OURS, ...others.map((one) => Object.assign({}, one, { origin: 'elsewhere' as const }))];
   return { ...broughtBy(extensions, []), extensions, types: INSTALLED().types };
 }
+
+/** What adds a cake to the project. */
+export const aCake = (name: string, folder: string) => ({
+  type: 'asset',
+  name,
+  properties: { 'requested-by': 'ann', 'asset-type': 'cake' },
+  folder,
+  by: 'ann',
+});
 
 /** The events in an answer about activity. */
 export const eventsIn = ({ lines }: { readonly lines: readonly object[] }) =>

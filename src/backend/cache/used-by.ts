@@ -1,9 +1,6 @@
 /** Says what in a project names an extension, in words such as `4 stories, 12 bugs`. */
 import type { InstalledExtension } from '#backend/files/extension.ts';
-import { byCharacter } from '#backend/rules/lists.ts';
-import { nameOf, recordsOf } from '#backend/rules/type-names.ts';
 import { wholeId } from '#backend/rules/whole-ids.ts';
-import { workTypes } from '#backend/rules/work.ts';
 
 export type Row = readonly [extension: string, type: string, count: number];
 
@@ -17,9 +14,6 @@ const IN_SETTINGS: ReadonlyMap<string, Called> = new Map([
   ['tab', ['tab', 'tabs']],
   ['property', ['property', 'properties']],
 ]);
-const OF_GLOPPER: ReadonlyMap<string, Called> = new Map(
-  workTypes.toSorted(byCharacter).map((type) => [type, [nameOf(type), recordsOf(type)]]),
-);
 /** Nobody knows what the types of an extension are called that isn't here. */
 const OTHER: Called = ['record', 'records'];
 
@@ -48,7 +42,7 @@ export function usedByIn(
   { byRecords, bySettings }: { readonly byRecords: readonly Row[]; readonly bySettings: readonly Row[] },
   here: readonly InstalledExtension[],
 ) {
-  const names = new Map([...OF_GLOPPER, ...calledBy(here)]);
+  const names = calledBy(here);
   return (id: string): string | undefined => {
     const its = (rows: readonly Row[]) => rows.filter(([one]) => one === id);
     return counted(its(byRecords), names) ?? counted(its(bySettings), IN_SETTINGS);

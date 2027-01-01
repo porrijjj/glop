@@ -1,6 +1,6 @@
 /** What a stage takes, once its extension says which types of files that is. */
 import { expect, onTestFinished, test } from 'vitest';
-import { EXTENSION, findsWith, bakery, put } from '#backend/calls/sample.ts';
+import { EXTENSION, findsWith, bakery, put, aCake } from '#backend/calls/sample.ts';
 
 /** A project whose stages take these, with a type of file that the extension brings itself. */
 function bakeryTaking(...file_types: string[]) {
@@ -13,13 +13,7 @@ function bakeryTaking(...file_types: string[]) {
 
 test('a stage only takes main files of its types, and any supporting ones', async () => {
   const { root, asking } = bakeryTaking('cakes/recipe', 'image');
-  const { row } = await asking.add({
-    type: 'asset',
-    name: 'Tart',
-    assetType: 'cake',
-    folder: 'art/tart',
-    by: 'ann',
-  });
+  const { row } = await asking.add(aCake('Tart', 'art/tart'));
   const files = ['a.txt', 'b.md', 'c.whatever'];
   for (const file of files) put(root, `art/tart/${file}`, 'One');
   const tart = { name: row.id, stage: 'bake', by: 'ann' };

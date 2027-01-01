@@ -18,7 +18,7 @@ put(
       {
         id: 'crew',
         name: 'Crew',
-        types: { 'tasks/task': 'saved', asset: 'saved' },
+        types: { 'tasks/task': 'saved', 'assets/asset': 'saved' },
         several: ['tasks/task'],
         kind: 'user',
       },
@@ -30,9 +30,9 @@ put(
         kind: 'user',
         others: true,
       },
-      { id: 'shown', name: 'Display', types: { 'tasks/task': 'saved' }, kind: 'record', of: ['asset'] },
+      { id: 'shown', name: 'Display', types: { 'tasks/task': 'saved' }, kind: 'record', of: ['assets/asset'] },
       { id: 'read', name: 'Read', types: { 'tasks/task': 'saved' }, several: ['tasks/task'], kind: 'link' },
-      { id: 'beside', name: 'Beside', types: { asset: 'saved' }, kind: 'record', of: ['asset'] },
+      { id: 'beside', name: 'Beside', types: { 'assets/asset': 'saved' }, kind: 'record', of: ['assets/asset'] },
       { id: 'starts', name: 'Starts', types: { 'tasks/task': 'saved' }, kind: 'date-time' },
     ],
   }),
@@ -102,7 +102,7 @@ test('a record cannot hold itself, and one that does in its file is a problem', 
   const id = await idOf(LANTERN);
   await expect(give({ beside: LANTERN }, LANTERN)).rejects.toThrow('cannot reference itself');
   fill(root, (all) => {
-    all.edit(formats.staged('asset'), textAt(id), (now) => ({ ...now, properties: { beside: id } }));
+    all.edit(formats.staged, textAt(id), (now) => ({ ...now, properties: { beside: id } }));
   });
   await here.look('bakery');
   const { problems: wrong, row } = await asking.show({ name: LANTERN });

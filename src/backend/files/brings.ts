@@ -6,5 +6,5 @@ import { saved } from './json.ts';
 import { forTools } from './run.ts';
 
 export const guides = saved(1, z.strictObject({ guides: z.array(guide) }));
-export const validations = saved(1, z.strictObject({ validations: z.array(ownValidation) }));
-export const tools = saved(1, z.strictObject({ tools: z.array(ownTool), ...forTools }));
+export const validations = saved(2, z.strictObject({ validations: z.array(ownValidation) }));
+export const tools = saved(2, z.strictObject({ tools: z.array(ownTool), ...forTools }));

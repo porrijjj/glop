@@ -30,6 +30,6 @@ export function refuseHeld({ status, work }: TakesOf<'add'>, many: string): void
 /** A record of a type that an extension brings has its files beside what it says, unless that wants a folder for them. Gives its ID. */
 export function addStaged(now: Before, found: Found, takes: TakesOf<'add'>, all: Change): string {
   refuseHeld(takes, found.type.many);
-  refusePlace(takes, { ...found.type, id: found.type.record.type });
+  refusePlace(takes, found.type);
   return keepWith(now, usableType(found), { takes }, all);
 }

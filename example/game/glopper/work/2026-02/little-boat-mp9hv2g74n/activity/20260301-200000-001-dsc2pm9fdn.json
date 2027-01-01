@@ -1,5 +1,5 @@
 {
-  "format": 4,
+  "format": 5,
   "what": "moved",
   "who": {
     "user": "8mnn4v2jsp",
@@ -17,7 +17,7 @@
       "sketch": "5bfcf6d1bb2ad6093206a0735c3b5b6f9f1fd0e78fdd3a56f4d03298e5916734"
     },
     "values": {
-      "tags": [
+      "assets/tags": [
         "props/hero",
         "reusable"
       ],
@@ -30,7 +30,7 @@
       "outline"
     ],
     "properties": {
-      "tags": [
+      "assets/tags": [
         "props/handheld"
       ],
       "props/camera-distance": null

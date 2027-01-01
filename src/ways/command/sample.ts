@@ -1,6 +1,6 @@
 /** A terminal for tests, where nobody types more, nothing starts and nothing comes from the internet. */
 import { extensionsIn } from '#backend/calls/installed.ts';
-import { EXTENSION, put } from '#backend/calls/sample.ts';
+import { EXTENSION, OURS, put } from '#backend/calls/sample.ts';
 import type { Terminal } from './terminal.ts';
 
 const nothing = () => Promise.reject(new Error('This test said nothing about that'));
@@ -19,7 +19,7 @@ export const TERMINAL: Omit<Terminal, 'folder' | 'home'> = {
   untilClosing: () => new AbortController().signal,
   programs: { page: '', start: () => Promise.resolve(), browse: () => Promise.resolve(false) },
   onboarding: '',
-  own: [],
+  own: OURS,
 };
 
 /** Puts an extension in this folder that comes with Glopper, with a guide for everybody and one more. */
@@ -36,5 +36,5 @@ export function putBasics(folder: string): Terminal['own'] {
   );
   put(folder, 'basics/first.md', 'Start here.');
   put(folder, 'basics/tidy.md', 'Sweep.');
-  return extensionsIn(folder);
+  return [...OURS, ...extensionsIn(folder)];
 }

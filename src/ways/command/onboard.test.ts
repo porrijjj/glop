@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { finding } from '#backend/calls/installed.ts';
-import { EXTENSION, newProject, put, putProject, remove, TASKS } from '#backend/calls/sample.ts';
+import { EXTENSION, newProject, put, putProject, remove, OURS } from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
 import { putBasics, TERMINAL } from './sample.ts';
 
@@ -11,7 +11,7 @@ let [home, folder, built, onboarding, bakery] = ['', '', '', '', ''];
 let own: ReturnType<typeof putBasics> = [];
 beforeEach(() => {
   [home, folder, built, onboarding, bakery] = [newProject(), newProject(), newProject(), newProject(), newProject()];
-  own = [...putBasics(built), TASKS];
+  own = putBasics(built);
   put(built, 'basics/onboarding.md', 'Give everybody a broom.');
   put(onboarding, 'onboarding.md', 'Welcome.');
   put(folder, 'extension.json', JSON.stringify({ ...EXTENSION, guides: [BAKE] }));
@@ -25,8 +25,8 @@ afterEach(() => {
 const runIn = async (at: string, ...argv: string[]) =>
   (await command(argv, { ...TERMINAL, home, folder: at, own, onboarding }, finding(home, own))).text;
 const there = (...argv: string[]) => runIn(bakery, ...argv);
-/** What the one of Glopper says that every new project gets. */
-const OF_TASKS = readFileSync(join(TASKS.folder, 'onboarding.md'), 'utf8').trim();
+/** What those of Glopper say. Every new project gets Tasks, and with Cakes also Assets, which that needs. */
+const [OF_ASSETS, OF_TASKS] = OURS.map((one) => readFileSync(join(one.folder, 'onboarding.md'), 'utf8').trim());
 
 test('somebody new reads what Glopper is, then whom they can work as, then what each extension of the project says', async () => {
   const first = 'Welcome.\n\n---\n\nGive everybody a broom.';
@@ -36,7 +36,7 @@ test('somebody new reads what Glopper is, then whom they can work as, then what 
   expect(await runIn(home, 'install', folder)).not.toContain('onboard'); // which says nothing of it without a project
   expect(await there('onboard')).toBe(`${first}\n\n---\n\n${OF_TASKS}`);
 
-  expect(await there('install', folder)).toMatch(/\nRun glopper onboard to see what it adds$/u);
+  expect(await there('install', folder)).toMatch(/\nRun glopper onboard to see what they add$/u);
   const cleaner = ['add', 'user', 'Cleaner', '--user-type', 'agent', '--guides', 'tidy', '--description', 'Sweeps.'];
   expect(await there(...cleaner)).toMatch(
     / Cleaner \(User.*\nAdded Cleaner\. Run glopper guide --by Cleaner to start$/u,
@@ -51,6 +51,7 @@ test('somebody new reads what Glopper is, then whom they can work as, then what 
       'People on the team:\n\n- `Theo`',
       'Give everybody a broom.',
       OF_TASKS,
+      OF_ASSETS,
       'Every bakery needs a baker.',
     ].join('\n\n---\n\n'),
   );
@@ -88,5 +89,5 @@ test('one extension is shown with all that it adds, by its ID or its name', asyn
   );
   expect(await there('extensions', 'Cakes')).toBe(shown);
   expect(await there('extensions', 'basics')).toMatch(/^Basics [^\n]*\(built-in\)\n/u);
-  expect(await there('extensions', 'pies')).toBe('pies is not an extension. Use Cakes, Tasks, Basics');
+  expect(await there('extensions', 'pies')).toBe('pies is not an extension. Use Cakes, Assets, Tasks, Basics');
 });

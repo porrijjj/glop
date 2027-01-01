@@ -45,7 +45,7 @@ export const stepsOf = (standing: Standing, setup: Setup): ReadonlyMap<string, S
     }),
   );
 
-const { asset: workers } = ownProperty('assignee').types;
+const { work: workers } = ownProperty('assignee').types;
 
 /** Those who have the next move in the steps of a record with this status category. */
 export const workersIn = (steps: ReturnType<typeof stepsOf>, category: Category): string[] =>

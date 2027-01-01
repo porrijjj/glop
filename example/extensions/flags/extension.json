@@ -6,7 +6,8 @@
   "about": "Draws flags, shows records as pennants and task priority as signal flags, and adds Flag colors, Crew, and Flagship properties.",
   "needs": [
     { "id": "glopper", "version": "0.0.0" },
-    { "id": "tasks", "version": "0.0.0" }
+    { "id": "tasks", "version": "0.0.0" },
+    { "id": "assets", "version": "0.0.0" }
   ],
   "icons": {
     "pennant": { "24": "M5.250 20.250V3.750L18.750 8.250 5.250 12.750", "13": "M3.500 11.500v-10l7 3-7 3" }
@@ -58,7 +59,7 @@
     {
       "id": "flagship-of",
       "name": "Flagship of",
-      "types": ["asset"],
+      "types": ["assets/asset"],
       "data": "work",
       "by": ["flags/flagship"]
     }
@@ -67,7 +68,7 @@
     {
       "id": "colors",
       "name": "Flag colors",
-      "types": { "tasks/epic": "saved", "tasks/task": "saved", "asset": "saved" },
+      "types": { "tasks/epic": "saved", "tasks/task": "saved", "assets/asset": "saved" },
       "kind": "flags/stripes",
       "after": "priority"
     },
@@ -76,10 +77,10 @@
       "name": "Crew",
       "types": {
         "tasks/task": "saved",
-        "asset": { "values": { "by": "flags/flagship", "property": "flags/crew" } },
+        "assets/asset": { "values": { "by": "flags/flagship", "property": "flags/crew" } },
         "event": { "values": { "through": "record", "property": "flags/crew" } }
       },
-      "several": ["tasks/task", "asset", "event"],
+      "several": ["tasks/task", "assets/asset", "event"],
       "kind": "user",
       "after": "assignee"
     },
@@ -94,7 +95,7 @@
       "name": "Flagship",
       "types": { "tasks/epic": "saved", "tasks/task": "saved" },
       "kind": "record",
-      "of": ["asset"]
+      "of": ["assets/asset"]
     }
   ],
   "property_kinds": [{ "id": "stripes", "as": "text", "page": "page/stripes.js", "style": "page/stripes.css" }]

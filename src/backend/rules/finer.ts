@@ -1,16 +1,7 @@
-/** The types whose records each are of a finer type, such as an asset. Which finer one it is decides the stages. */
-import { definitions, ownProperty } from './definitions.ts';
+/** The types whose records each are of a finer type. Which finer one it is decides the stages. */
 import type { Named } from './lists.ts';
-import { recordsOf } from './type-names.ts';
 import type { Above, TypeOfExtension } from './types-of-extensions.ts';
 import { wholeId, wholeIn } from './whole-ids.ts';
-import { stagedTypes } from './work.ts';
-
-/** Those of Glopper itself. */
-export const OF_GLOPPER: readonly Above[] = definitions.types.flatMap(({ id, slots }) => {
-  if (slots?.subtype === undefined || !stagedTypes.includes(id)) return [];
-  return { id, many: recordsOf(id), property: ownProperty(slots.subtype), files: 'project' as const };
-});
 
 /** What an extension says of its types, as far as it matters here. */
 interface Typed {
@@ -35,8 +26,8 @@ export const withFiner = ({ id: extension, types }: Typed): Above[] =>
         },
   );
 
-/** All that the types of an extension can be finer ones of: those of Glopper, its own, and those of the extensions it needs. */
-export const aboveFor = (all: readonly Typed[]): Above[] => [...OF_GLOPPER, ...all.flatMap(withFiner)];
+/** All that the types of an extension can be finer ones of: its own, and those of the extensions it needs. */
+export const aboveFor = (all: readonly Typed[]): Above[] => all.flatMap(withFiner);
 
 /** The one that `of` names in an extension. */
 export const aboveIn = (extension: string, of: string, all: readonly Above[]): Above | undefined =>

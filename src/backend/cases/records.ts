@@ -26,7 +26,7 @@ const EPIC = {
   kind: 'record',
   of: ['tasks/epic'],
   nests: true,
-  types: { asset: 'saved', brought: 'saved', 'tasks/epic': 'itself' },
+  types: { work: 'saved', 'tasks/epic': 'itself' },
 } as const;
 
 /** What a record names in the properties that nest it, as far as one of its type has them. */

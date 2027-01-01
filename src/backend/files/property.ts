@@ -3,12 +3,12 @@
  * `properties` of its `extension.json`. An extension can also bring kinds of properties, which draw a value their own way.
  */
 import { z } from 'zod';
-import { definitions, slotsOf } from '#backend/rules/definitions.ts';
+import { ALL_WORK } from '#backend/rules/definitions.ts';
 import { type Drawing, inFolder, isInOneFolder, notInOneFolder } from './drawn.ts';
 import type { Choice } from '#backend/rules/shapes.ts';
 import { eitherOf } from '#backend/rules/lists.ts';
 import { isWhole, wholeId } from '#backend/rules/whole-ids.ts';
-import { ALL_WORK, isWork, workTypes } from '#backend/rules/work.ts';
+import { isWork } from '#backend/rules/work.ts';
 import type { Entry } from './entries.ts';
 import { pillIcon } from './icon.ts';
 import { anyWord, text, whole, word } from './pieces.ts';
@@ -23,14 +23,10 @@ export const kindOfGlopper = (kind: string) => KINDS.find((one) => one === kind)
 const isKind = (kind: string) => kindOfGlopper(kind) !== undefined || whole.safeParse(kind).success;
 const NO_KIND = `use ${KINDS.join(', ')}, or EXTENSION/ID if it comes from an extension`;
 
-/** Which kind of its type a record is. A validation says with one of its own which types it applies to. */
-const FINER = definitions.types.flatMap(({ slots, document }) => (document ? [] : (slots?.subtype ?? [])));
 /** The subtypes of records that can have something. Without it all can. */
 export const filter = z
   .partialRecord(
-    z.union([z.enum(FINER), whole], {
-      error: `use ${eitherOf([...FINER, 'EXTENSION/ID for a custom type’s subtype'])}`,
-    }),
+    z.string().refine((id) => whole.safeParse(id).success, 'use EXTENSION/ID for a subtype property'),
     z.union([whole, z.array(whole).min(1)]),
   )
   .exactOptional();
@@ -44,7 +40,7 @@ const choice = z.strictObject({
 export const choices = z.array(choice).min(1);
 /** In place of a list: others give it all of its choices. */
 export const ADDED = 'added';
-const OWN_TYPES = [ALL_WORK, ...workTypes, 'user', 'event'];
+const OWN_TYPES = [ALL_WORK, 'user', 'event'];
 const type = z.union([z.enum(OWN_TYPES), whole], {
   error: ({ input }) =>
     input === undefined ? undefined : `use ${eitherOf([...OWN_TYPES, 'EXTENSION/ID if it comes from an extension'])}`,
@@ -138,13 +134,13 @@ function check({ value, issues }: z.core.ParsePayload<Said>): void {
     refuse('required', 'only saved values can be required; remove it or use "saved" in types');
   if (value.activity && !canBeInActivity(value))
     refuse('activity', 'only saved values on work can be logged in Activity; remove it or change types');
-  const filtered = Object.keys(value.filter ?? {});
   // Which one a type of an extension has, only the extension can say, so `unknownIn` looks at those
-  const isFiltered = (one: string) =>
-    isWhole(one) ? filtered.some(isWhole) : filtered.includes(slotsOf(one).subtype ?? '');
-  const without = Object.keys(value.types).find((one) => !isFiltered(one));
+  const without = Object.keys(value.types).find((one) => !isWhole(one));
   if (value.filter && without !== undefined)
-    refuse('filter', `${filtered.join(', ')} does not exist for ${without}; remove filter or ${without}`);
+    refuse(
+      'filter',
+      `${Object.keys(value.filter).join(', ')} does not exist for ${without}; remove filter or ${without}`,
+    );
   if (strange !== undefined) refuse('several', `${strange} is not in types; add it to types or remove it from several`);
 }
 

@@ -22,14 +22,14 @@ interface WithFiles {
 }
 /** A type whose records each are of a finer one. */
 export interface Above extends WithFiles {
-  /** With its extension in front, unless it is one of Glopper. */
+  /** With its extension in front. */
   readonly id: string;
   /** What several are called, as in the middle of a sentence. */
   readonly many: string;
   /** What says which finer one a record is of. */
   readonly property: Named;
 }
-/** A type that is beside those of Glopper. */
+/** A type that is no finer one. */
 interface OfItsOwn extends WithFiles, Pick<Above, 'many'> {
   readonly of?: undefined;
   readonly icon: IconName;

@@ -1,0 +1,45 @@
+{
+  "format": 6,
+  "id": "assets",
+  "name": "Assets",
+  "version": "0.0.0",
+  "about": "Make assets in stages, each with its files in a folder of the project. Other extensions add the asset types.",
+  "needs": [
+    {
+      "id": "glopper",
+      "version": "0.0.0"
+    }
+  ],
+  "types": [
+    {
+      "id": "asset",
+      "name": "Asset",
+      "many": "assets",
+      "icon": "shapes",
+      "about": "Something the project ships, such as a model, an image, or a sound.",
+      "subtype": { "id": "asset-type", "name": "Asset type" },
+      "files": "project"
+    }
+  ],
+  "properties": [
+    {
+      "id": "tags",
+      "name": "Tags",
+      "types": { "assets/asset": "saved" },
+      "several": ["assets/asset"],
+      "kind": "choice",
+      "icon": "tag",
+      "choices": "added",
+      "details_only": true,
+      "after": "assets/asset-type"
+    }
+  ],
+  "guides": [
+    {
+      "id": "assets",
+      "name": "Working with assets",
+      "about": "When you add, copy, or fork an asset, or choose its asset type and tags.",
+      "file": "guides/assets.md"
+    }
+  ]
+}

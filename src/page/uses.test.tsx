@@ -35,6 +35,7 @@ async function fork(): Promise<string> {
     stage: 'carve',
     called: 'Cracked lantern',
     folder: 'assets/cracked',
+    properties: { 'requested-by': 'ann' },
     by: 'ann',
   };
   return (await glopper.asking.fork(takes)).row.id;
@@ -115,7 +116,15 @@ test('a stage shows whatever its files are made with, also what another one uses
   glopper.save(one, 'With cracks');
   await glopper.asking.attach({ name: first, stage: 'sketch', files: [one], by: 'ann' });
   await approve(first);
-  const takes = { name: first, stage: 'carve', called: 'Broken lantern', folder: 'assets/broken', by: 'ann' };
+  const properties = { 'requested-by': 'ann' };
+  const takes = {
+    name: first,
+    stage: 'carve',
+    called: 'Broken lantern',
+    folder: 'assets/broken',
+    by: 'ann',
+    properties,
+  };
   const { id } = (await glopper.asking.fork(takes)).row;
   glopper.save(two, 'In pieces');
   await glopper.asking.attach({ name: id, stage: 'sketch', files: [two], by: 'ann' });

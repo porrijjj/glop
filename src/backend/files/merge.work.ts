@@ -105,9 +105,9 @@ export const give = (values: formats.ByHandWork['properties']) =>
   });
 export const tag = (id: string) =>
   saving((all, { lantern }) => {
-    all.edit(formats.staged('asset'), places.textOf(lantern.place), ({ properties, ...now }) => ({
+    all.edit(formats.staged, places.textOf(lantern.place), ({ properties, ...now }) => ({
       ...now,
-      properties: { ...properties, tags: ['cakes/small', id] },
+      properties: { ...properties, 'assets/tags': ['cakes/small', id] },
     }));
   });
 export const newTask = saving((all, { name }) => {

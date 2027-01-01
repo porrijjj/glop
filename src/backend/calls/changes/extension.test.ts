@@ -2,14 +2,14 @@
 import { afterEach, expect, test } from 'vitest';
 import { EXTENSION, installed } from '#backend/cache/sample-extension.ts';
 import { extensionsIn, finding } from '#backend/extensions/file-types.ts';
-import { bakery, computerWith } from '#backend/calls/sample.ts';
+import { bakery, computerWith, aCake } from '#backend/calls/sample.ts';
 import { WORK } from '#backend/files/first-page.ts';
 import * as formats from '#backend/files/formats.ts';
 import { put, putProject } from '#backend/files/sample.ts';
 
 const CAKE = 'Lantern lantern-0';
-const ASSETS = { filters: { type: ['asset'] } };
-const TART = { type: 'asset', name: 'Tart', assetType: 'cake', folder: 'art/tart', by: 'ann' };
+const ASSETS = { filters: { type: ['assets/asset'] } };
+const TART = aCake('Tart', 'art/tart');
 let end = () => {};
 afterEach(() => {
   end();
@@ -49,10 +49,14 @@ test.each([
   const { asking } = bakeryWith(other);
   const { notices, extensions } = await asking.project();
   expect(notices.join('\n')).toContain(why);
-  expect(extensions).toMatchObject([{ id: 'tasks' }, { id: 'cakes', problems: [expect.stringContaining(why)] }]);
+  expect(extensions).toMatchObject([
+    { id: 'tasks' },
+    { id: 'assets' },
+    { id: 'cakes', problems: [expect.stringContaining(why)] },
+  ]);
   expect((await asking.find(ASSETS)).count).toBeGreaterThan(0);
   const { row, files } = await asking.show({ name: CAKE });
-  expect(row).toMatchObject({ status: 'invalid', properties: { 'asset-type': ['cakes/cake'] } });
+  expect(row).toMatchObject({ status: 'invalid', properties: { 'assets/asset-type': ['cakes/cake'] } });
   expect(files?.length).toBeGreaterThan(0);
   await expect(asking.comment({ name: CAKE, text: 'Hi.', by: 'ann' })).rejects.toThrow(why);
   await expect(asking.add(TART)).rejects.toThrow(why);
@@ -95,7 +99,7 @@ test('a project can list the extensions that come with Glopper, and nobody has t
 
 test('an asset needs the fields that its extension requires', async () => {
   const asset = { type: 'object', properties: { guests: { type: 'integer' } }, required: ['guests'] };
-  const { asking } = bakeryWith({ data: { asset } });
+  const { asking } = bakeryWith({ data: { record: asset } });
   await expect(asking.add(TART)).rejects.toThrow("must have required property 'guests'");
 });
 
@@ -107,8 +111,8 @@ test.each([
   [{ ...cake, $defs: { cake } }, '#/$defs/cake leads back to itself'],
   [{ properties: { note: { type: 'string', pattern: '^(a+)+$' } } }, 'JSON Schema keyword pattern is not supported'],
 ])('an extension whose fields nobody could check is named before it has an asset: %j', async (asset, why) => {
-  const { asking } = bakeryWith({ data: { asset } });
-  expect((await asking.project()).notices.join('\n')).toContain(`Invalid asset data schema: ${why}`);
+  const { asking } = bakeryWith({ data: { record: asset } });
+  expect((await asking.project()).notices.join('\n')).toContain(`Invalid record data schema: ${why}`);
   await expect(asking.add(TART)).rejects.toThrow(why);
 });
 
@@ -167,7 +171,7 @@ test.each([[{}], [{ needs: [{ id: 'glopper', version: '900.0.0' }] }]])(
   async (other) => {
     const { root, asking } = bakeryWith(other);
     const tabs = ['assets', 'activity'].map((data) => ({ id: data, name: data, data }));
-    const page = { id: 'mine', name: 'Mine', filter: { 'asset-type': ['cakes/cake'] }, tabs };
+    const page = { id: 'mine', name: 'Mine', filter: { 'assets/asset-type': ['cakes/cake'] }, tabs };
     put(root, 'glopper/pages.json', JSON.stringify({ format: 2, pages: [page] }));
     expect((await asking.project()).notices.filter((one) => one.includes('pages.json'))).toEqual([]);
     const { count } = await asking.find(ASSETS);
@@ -226,14 +230,10 @@ test('a view without records has a tab for itself, and a tab that mixes this up 
 
 const RAW = { id: 'raw', name: 'Raw', category: 'to-do' };
 const RED = { id: 'red', name: 'Red' };
-const OVEN = {
-  id: 'oven',
-  name: 'Oven',
-  types: { asset: 'saved' },
-  kind: 'choice',
-  choices: [{ id: 'top', name: 'Top' }],
-};
-const PIE = { 'asset-type': 'cakes/pie' };
+const TOP = { id: 'top', name: 'Top' };
+const OVEN = { id: 'oven', name: 'Oven', types: { 'assets/asset': 'saved' }, kind: 'choice', choices: [TOP] };
+const TAGS = 'assets/tags';
+const PIE = { 'assets/asset-type': 'cakes/pie' };
 const mine = (tab: object) => [{ id: 'mine', name: 'Mine', tabs: [{ id: 'all', name: 'All', data: 'tasks', ...tab }] }];
 const LISTS = { pages: formats.pages, properties: formats.properties, statuses: formats.statuses };
 /** The file that has this list, and what it says. The choices are beside the properties. */
@@ -251,7 +251,7 @@ test.each<[Parameters<typeof savedIn>[0], object, string]>([
   ['pages', mine({ filter: { status: true } }), 'pages.0.tabs.0.filter.status: use text in quotes, a number or a list'],
   [
     'pages',
-    mine({ data: 'assets' }).map((page) => Object.assign(page, { filter: { 'asset-type': 'cakes/pie' } })),
+    mine({ data: 'assets' }).map((page) => Object.assign(page, { filter: { 'assets/asset-type': 'cakes/pie' } })),
     'Page Mine uses unknown value cakes/pie for Asset type',
   ],
   ['statuses', [{ id: 'raw', name: 'Raw', category: 'cold' }], 'statuses.0.category: use to-do, in-progress, done or'],
@@ -270,7 +270,7 @@ test.each<[Parameters<typeof savedIn>[0], object, string]>([
     'Duplicate oven choice: top',
   ],
   ['statuses', [RAW, { ...RAW, name: 'Cold' }], 'Duplicate status: raw'],
-  ['choices', [{ property: 'tags', choices: [RED, { ...RED, name: 'Ruby' }] }], 'Duplicate tags choice: red'],
+  ['choices', [{ property: TAGS, choices: [RED, { ...RED, name: 'Ruby' }] }], 'Duplicate assets/tags choice: red'],
 ])('a mistake that somebody made in %s by hand is named with its file: %j', async (list, saved, why) => {
   const { root, asking } = bakeryWith({});
   const { file, says } = savedIn(list, saved);

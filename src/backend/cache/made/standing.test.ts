@@ -69,7 +69,7 @@ const tasted = (path: string, ...files: readonly File[]): StagedEvent => ({
   sha256: files.find((one) => one.path === path)?.sha256 ?? '',
 });
 
-const TYPE = typeWith(SETUP.extensionOf({ type: 'asset', stagedType: 'cakes/cake' }), 'cakes/cake');
+const TYPE = typeWith(SETUP.extensionOf({ type: 'assets/asset', stagedType: 'cakes/cake' }), 'cakes/cake');
 /** The rules of an extension that says of this stage that it needs no review. */
 const WITHOUT: Parameters<typeof workflowOf>[0] = {
   ...TYPE,
@@ -79,13 +79,13 @@ const WITHOUT: Parameters<typeof workflowOf>[0] = {
 /** Where the step then stands by the rules of today, and what counts of what was found about it. */
 function standsBy(type: Parameters<typeof workflowOf>[0], ...events: readonly StagedEvent[]) {
   const saved: SavedStaged = {
-    type: 'asset',
+    type: 'assets/asset',
     subtype: 'cakes/cake',
     stagedType: 'cakes/cake',
     id: 'cake',
     place: 'cake',
     text: {
-      type: 'asset',
+      type: 'assets/asset',
       subtype: 'cakes/cake',
       name: 'Cake',
       about: null,

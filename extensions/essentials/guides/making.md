@@ -1,6 +1,6 @@
 # Making work with stages
 
-Assets go through stages, and so do some of the types that extensions add, such as a story.
+Each type of work that goes through stages comes from an extension, such as an asset or a story.
 
 ## Before you begin
 
@@ -19,13 +19,13 @@ The assignee of a step is whoever acts next. When set to In review, that is whoe
 - `glopper attach`, `glopper result`, `glopper assign`, and `glopper move` use the only open step of the whole record. Pick another with `--stage STAGE`, and always name a part with `--part PART`.
 - Set the step to In progress when you start: `glopper move NAME in-progress`.
 - If only a looser rule or validation would let your work pass, stop and ask.
-- Keep your files in the asset's folder. Work of any other type has its files in `made/` inside its own folder in `glopper/`.
+- Keep your files in the record's folder. For an asset, that is the folder in the project that it was added with. Most other types use `made/` inside the record's own folder in `glopper/`.
 - `glopper attach NAME FILES` adds files to the step so everyone sees them on the dashboard. Attach early: it never changes the status. Existing files stay attached, except in a single-file stage where a new file replaces the current one.
 - Add supporting files, such as the working file a model was exported from, with `--supporting`.
 - Record external sources and licenses with `--file-info`. Always credit third-party material.
 - `glopper detach NAME FILES` removes files from the step without deleting them from disk.
 - `glopper tools ID` shows details for a tool, and `glopper tool ID` runs it.
-- `glopper choices asset-type` and `glopper choices tags` explain when to pick each choice. This works for any property.
+- `glopper choices PROPERTY` explains when to pick each choice of a property.
 - `glopper add-part NAME PART STAGES` adds a part that is made and reviewed on its own.
 - `glopper plan NAME STAGE` adds an optional stage. Use `--after STEP` to add extra dependencies beyond the default stage order, or `--part PART --after none` to let one part start without waiting for the whole when the extension requires it.
 - `glopper plan NAME STAGE --uses OTHER/STAGE` uses files from another record's stage without copying them (for example, a rig used by an animation). The step waits until that stage is Done and shows as Changed if its files later change. With `--uses OTHER`, it uses the same stage of `OTHER` and needs no files of its own; attach files of your own if you want both, and it then needs its own review.
@@ -43,10 +43,10 @@ Do not change the files while the step is In review, or nobody can set it to Don
 
 ## A new version
 
-Never copy an asset's folder to continue somewhere else. Glopper does not know about the copy, so nobody sees it or can review it.
+Never copy a record's folder to continue somewhere else. Glopper does not know about the copy, so nobody sees it or can review it.
 
 - **A new version or new request:** set each affected stage to In progress with `glopper move NAME in-progress --stage STAGE` (a new request does not reopen a Done stage by itself). If someone else last set it to In review, add `--assignee USER` with your own name, or the step goes to them. Earlier files, reviews, and results stay in Activity.
-- **Another version from the same start:** `glopper fork NAME STAGE FOLDER` adds new work (omit `FOLDER` for non-asset types) that uses every stage of `NAME` before `STAGE`. You make the rest from `STAGE` on. If a used stage changes later, what you built on it shows Changed.
+- **Another version from the same start:** `glopper fork NAME STAGE FOLDER` adds new work (omit `FOLDER` unless its type keeps its files in the project) that uses every stage of `NAME` before `STAGE`. You make the rest from `STAGE` on. If a used stage changes later, what you built on it shows Changed.
 
 When the files of a Done stage or an earlier stage change, the stage shows as Changed and needs another review. If its own files have not changed since it was last Done, `glopper show` says so. See whether they need updating before you set it to In review. Some stages depend only on the stage directly before them, so changes further back do not mark them Changed.
 

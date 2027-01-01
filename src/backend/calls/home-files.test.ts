@@ -7,7 +7,7 @@ import { Asking } from './ask-all.ts';
 import { keepsFor, know, knownOn, servingOn, themeOn } from './at-home.ts';
 import { Here } from './here.ts';
 import { finding } from './installed.ts';
-import { bakery, EXTENSION, newProject, put, putProject, remove, TASKS } from './sample.ts';
+import { bakery, EXTENSION, newProject, put, putProject, remove, OURS } from './sample.ts';
 
 let [home, cafe] = ['', ''];
 let project: ReturnType<typeof bakery>;
@@ -49,7 +49,7 @@ test('without the lists of the home folder everything goes on that does not need
   const before = [saved('projects'), saved('extensions')] as const;
   save('projects', NEWER);
   save('extensions', NEWER);
-  const here = new Here(knownOn(home).saved, finding(home, [TASKS]), home);
+  const here = new Here(knownOn(home).saved, finding(home, OURS), home);
   const id = await here.remember(project.root);
   const asking = new Asking(here, id);
   try {
@@ -73,7 +73,7 @@ test('without the lists of the home folder everything goes on that does not need
 });
 
 test('a project off the list is closed and stays as it is, also without its folder, and opening it puts it back', async () => {
-  const here = new Here([await know(home, project.root), await know(home, cafe)], finding(home, [TASKS]), home);
+  const here = new Here([await know(home, project.root), await know(home, cafe)], finding(home, OURS), home);
   const [bakeryId = '', cafeId = ''] = here.ids;
   const asking = new Asking(here, cafeId);
   const names = async () => (await asking.projects()).projects.map((one) => one.name);
@@ -98,7 +98,7 @@ test('a project off the list is closed and stays as it is, also without its fold
 });
 
 test('of two saves right after each other the last one stays, and everything else goes on until the disk is done', async () => {
-  const here = new Here([{ id: 'bakery', folder: project.root }], finding(home, [TASKS]), home);
+  const here = new Here([{ id: 'bakery', folder: project.root }], finding(home, OURS), home);
   const asking = new Asking(here, 'bakery');
   const disk = busyDisk();
   try {
@@ -147,7 +147,7 @@ test('a save gives up and says so when another program never lets go, and the ne
 });
 
 test('while nobody can read who you are, a project can be read and nobody becomes a new person', async () => {
-  const here = new Here([{ id: 'bakery', folder: project.root }], finding(home, [TASKS]), home);
+  const here = new Here([{ id: 'bakery', folder: project.root }], finding(home, OURS), home);
   const asking = new Asking(here, 'bakery');
   try {
     save('you', '{');

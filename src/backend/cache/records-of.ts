@@ -1,5 +1,5 @@
 /** The records of some types, no more than somebody asks for. */
-import { BROUGHT } from '#backend/rules/definitions.ts';
+import { ALL_WORK } from '#backend/rules/definitions.ts';
 import type { Database } from './database.ts';
 import { byKey } from './order.ts';
 
@@ -18,15 +18,11 @@ const OF_TYPE = `from items where type = ? and kind not in ('activity', 'deleted
 
 /** The IDs of the first records of these types in the order of their names, and how many there are. It reads no others. */
 export function recordsOf(db: Database, { types, words, without, take }: Wanted) {
-  const own = types.filter((type) => type !== BROUGHT);
-  const brought = types.includes(BROUGHT)
-    ? db.all<[string]>("select distinct type from items where kind = 'brought' and type is not null").flat()
+  const own = types.filter((type) => type !== ALL_WORK);
+  const ofWork = types.includes(ALL_WORK)
+    ? db.all<[string]>("select distinct type from items where kind = 'work' and type is not null").flat()
     : [];
-  const asked = [...new Set([...own, ...brought])].map((type) => [
-    type,
-    JSON.stringify(without),
-    JSON.stringify(words),
-  ]);
+  const asked = [...new Set([...own, ...ofWork])].map((type) => [type, JSON.stringify(without), JSON.stringify(words)]);
   const first = asked.flatMap((one) =>
     db.all<[string, string]>(`select sort, id ${OF_TYPE} order by sort, id limit ?`, ...one, take),
   );

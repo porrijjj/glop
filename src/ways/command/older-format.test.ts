@@ -1,8 +1,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vitest';
-import { findExtensions } from '#backend/calls/installed.ts';
-import { bakery, EXTENSION, INSTALLED, newProject, remove, zipOf } from '#backend/calls/sample.ts';
+import { findExtensions, finding } from '#backend/calls/installed.ts';
+import { bakery, EXTENSION, newProject, OURS, remove, zipOf } from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
 import { TERMINAL } from './sample.ts';
 
@@ -24,7 +24,7 @@ test('one in an older format says how to get a newer one, also when the project 
       Promise.resolve(Buffer.concat([...web].filter(([at]) => at === address).map(([, file]) => file))),
     run: () => Promise.resolve(0),
   };
-  const finds = () => ({ ...INSTALLED(), extensions: findExtensions(home)(), types: [] });
+  const finds = () => ({ ...finding(home, OURS)(), types: [] });
   const run = async (...argv: string[]) => (await command(argv, terminal, finds)).text;
   const release = (version: string, commit: string, other: object = {}) => {
     const says = JSON.stringify({ ...EXTENSION, id: 'pies', name: 'Pies', version, ...other });

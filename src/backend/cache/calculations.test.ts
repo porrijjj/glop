@@ -58,7 +58,7 @@ test.each<[object, string]>([
   ],
   [
     one('number', { event: 'saved' }),
-    'types.event: only work, asset, and user can have saved values. Calculate the value or remove this type',
+    'types.event: only work and user can have saved values. Calculate the value or remove this type',
   ],
   [
     one('number', { tool: { count: { by: 'crew' } } }),
@@ -68,10 +68,10 @@ test.each<[object, string]>([
     one(
       'number',
       {
-        asset: { values: { through: 'tasks/epic', property: 'mine' } },
+        'assets/asset': { values: { through: 'tasks/epic', property: 'mine' } },
         'tasks/epic': { values: { through: 'tasks/epic', property: 'mine' } },
       },
-      { several: ['asset'] },
+      { several: ['assets/asset'] },
     ),
     'is calculated from itself. Remove this reference',
   ],

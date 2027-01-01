@@ -30,7 +30,12 @@ test('a task in a deleted epic says which one that was, and nothing else gets it
 });
 
 test('another asset can have the folder of a deleted one', async () => {
-  const cake = { type: 'asset', name: 'Tart', assetType: 'cake', folder: 'art/lantern-0' };
+  const cake = {
+    type: 'asset',
+    name: 'Tart',
+    properties: { 'requested-by': 'ann', 'asset-type': 'cake' },
+    folder: 'art/lantern-0',
+  };
   await expect(asking.add(cake)).rejects.toThrow('is already used by another record');
   const { path = '' } = await asking.show({ name: LANTERN });
   await byHand((all) => {

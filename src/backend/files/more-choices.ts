@@ -1,25 +1,19 @@
 /** The choices that a project or an extension adds to a property of somebody else, and all that its rules can then ask about. */
 import { z } from 'zod';
-import { definitions, hasType, ownProperty, saysFor } from '#backend/rules/definitions.ts';
+import { hasType, saysFor } from '#backend/rules/definitions.ts';
 import type { Choice, ChoiceProperty } from '#backend/rules/shapes.ts';
-import { isWhole, ownId, wholeIn } from '#backend/rules/whole-ids.ts';
-import { saidForEach, typesMeant } from '#backend/rules/work.ts';
+import { ownId, wholeIn } from '#backend/rules/whole-ids.ts';
 import { whole } from './pieces.ts';
 import { choices, choicesIn, filter, forSubtypes, isGrowing, type OwnProperty, property } from './property.ts';
 import { type TypesOf, unknownIn } from './property-names.ts';
 
-/** Those of Glopper that others add choices to. */
-const GROWING = definitions.properties.filter(
-  ({ choices: which, types }) => which === 'added' && Object.values(types).includes('saved'),
-);
-const OF_GLOPPER = GROWING.map(({ id }) => id);
-/** Choices for one of them, or for one of an extension that others add choices to. */
+/** Choices for one that others add choices to. Only extensions bring those. */
 export const moreChoices = z.strictObject({
   property: z
     .string()
     .refine(
-      (id) => OF_GLOPPER.includes(id) || whole.safeParse(id).success,
-      `use ${OF_GLOPPER.join(', ')}, or EXTENSION/ID for a property from an extension that accepts more choices`,
+      (id) => whole.safeParse(id).success,
+      `use EXTENSION/ID for a property from an extension that accepts more choices`,
     ),
   filter,
   choices,
@@ -35,7 +29,7 @@ export const ofProject = {
       })
       .refine((one) => !one.nests, { path: ['nests'], error: 'only works in an extension; remove it' }),
   ),
-  /** What it adds to the choices of a property of Glopper or of an extension. */
+  /** What it adds to the choices of a property of an extension. */
   choices: z.array(moreChoices).exactOptional(),
 };
 export type MoreChoices = z.output<typeof moreChoices>;
@@ -69,24 +63,12 @@ export function askableIn(
 ): ChoiceProperty[] {
   const all = [own, ...others];
   const savedIn = ({ types }: { readonly types: Readonly<Record<string, unknown>> }) =>
-    records.filter((one) => saysFor(saidForEach(types), one) === 'saved');
+    records.filter((one) => saysFor(types, one) === 'saved');
   const addedTo = (id: string): Choice[] =>
     all.flatMap((by) =>
       (by.choices ?? []).filter(({ property: to }) => to === id).flatMap((one) => choicesIn(one, by.id)),
     );
-  const grown = GROWING.map(({ id, name, types, several = [] }) => {
-    const choicesOf = addedTo(id);
-    return {
-      id,
-      name,
-      kind: 'choice' as const,
-      types: savedIn({ types }),
-      several,
-      choices: choicesOf,
-      grows: true as const,
-    };
-  });
-  const brought = all.flatMap(({ id: extension, properties = [] }) =>
+  return all.flatMap(({ id: extension, properties = [] }) =>
     properties
       .filter((one) => one.kind === 'choice' && savedIn(one).length > 0)
       .map((one): ChoiceProperty => {
@@ -97,7 +79,7 @@ export function askableIn(
             name: one.name,
             kind: 'choice' as const,
             types: savedIn(one),
-            several: records.filter((its) => hasType(typesMeant(one.several ?? []), its)),
+            several: records.filter((its) => hasType(one.several ?? [], its)),
             choices: isGrowing(one) ? addedTo(id) : choicesIn(one),
           },
           isGrowing(one) && { grows: true as const },
@@ -105,18 +87,15 @@ export function askableIn(
         );
       }),
   );
-  return [...grown.filter((one) => one.choices.length > 0), ...brought];
 }
 
 /** What is wrong with the types that these name, one sentence each. */
 export const unknownTypes = ({ properties = [], choices: more = [] }: Declares, typesOf: TypesOf): string[] => [
   ...properties.flatMap((one) => unknownIn(one, typesOf)),
-  ...more.flatMap(({ property: to, ...one }) =>
-    unknownIn({ ...one, name: isWhole(to) ? to : ownProperty(to).name }, typesOf),
-  ),
+  ...more.flatMap(({ property: name, ...one }) => unknownIn({ ...one, name }, typesOf)),
 ];
 
-/** Why nobody can add choices to this property of an extension. None for one of Glopper, or for one that takes them. */
+/** Why nobody can add choices to this property of an extension. None for one that takes them. */
 export function whyNoMore(to: string, { id, properties = [] }: Declaring): string | undefined {
   const found = properties.find((one) => one.id === ownId(to));
   if (!found) return `extension ${id} has no property ${ownId(to)}`;
@@ -124,6 +103,4 @@ export function whyNoMore(to: string, { id, properties = [] }: Declaring): strin
 }
 
 /** The properties of extensions that these add choices to, each once. */
-export const extendedBy = (more: readonly MoreChoices[]): string[] => [
-  ...new Set(more.map(({ property: to }) => to).filter(isWhole)),
-];
+export const extendedBy = (more: readonly MoreChoices[]): string[] => [...new Set(more.map(({ property: to }) => to))];

@@ -21,7 +21,7 @@ interface Copy {
 }
 
 /** Gives it everything the first one has, with new IDs for all that happened. Returns what was wrong there, which it lacks. */
-export function copyRecord(all: Change, { place, type }: SavedStaged, { name, id, without }: Copy): LeftOut[] {
+export function copyRecord(all: Change, { place }: SavedStaged, { name, id, without }: Copy): LeftOut[] {
   const leftOut: LeftOut[] = [];
   const leaves = (one: LeftOut) => {
     leftOut.push(one);
@@ -37,12 +37,11 @@ export function copyRecord(all: Change, { place, type }: SavedStaged, { name, id
   const textOf = (file: string) => all.text(file).replaceAll(ANY_ID, newOf);
   const text = places.textOf(place);
   const before = textOf(text);
-  const format = formats.staged(type);
-  const said = saysIn(format, text, usableText(format, before, leaves) ?? before);
+  const said = saysIn(formats.staged, text, usableText(formats.staged, before, leaves) ?? before);
   const properties = Object.fromEntries(
     Object.entries(said.properties).map(([one, value]) => [one, without.includes(one) ? null : value]),
   );
-  all.make(places.textOf(own), writtenAfter(format, said, { ...said, name, properties }));
+  all.make(places.textOf(own), writtenAfter(formats.staged, said, { ...said, name, properties }));
   for (const file of filesIn(places.partsOf(place)))
     all.make(`${places.partsOf(own)}/${file}`, textOf(`${places.partsOf(place)}/${file}`));
   for (const { file, at, now } of events) {

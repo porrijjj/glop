@@ -3,7 +3,18 @@ import { existsSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from '
 import { basename, join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { finding } from '#backend/calls/installed.ts';
-import { bakery, EXTENSION, INSTALLED, newProject, put, putProject, remove, zipOf } from '#backend/calls/sample.ts';
+import {
+  NEEDED,
+  bakery,
+  EXTENSION,
+  INSTALLED,
+  newProject,
+  OURS,
+  put,
+  putProject,
+  remove,
+  zipOf,
+} from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
 import { TERMINAL } from './sample.ts';
 
@@ -150,13 +161,13 @@ test('an extension that can be used stays when the tools of the next one can not
   writeFileSync(at, packedAs('1.1.0'));
   code = 1;
   expect((await run('install', at)).text).toContain('The previous version was kept');
-  const extensions = await command(['extensions'], { ...terminal, folder: project.root, home }, finding(home, []));
+  const extensions = await command(['extensions'], { ...terminal, folder: project.root, home }, finding(home, OURS));
   expect(extensions.text).toContain('Pies 1.0.0');
 });
 
 test('a project has tools too, prepared once in each copy of it', async () => {
   const { tools, prepare, programs: needs } = PIES;
-  const says = { format: 1, tools: [{ ...tools[0], stages: ['pies/burn'] }], prepare, programs: needs };
+  const says = { format: 2, tools: [{ ...tools[0], stages: ['pies/burn'] }], prepare, programs: needs };
   put(project.root, 'glopper/tools.json', JSON.stringify(says));
   put(project.root, 'glopper/knife.lock', 'one');
   const inside = join(project.root, 'glopper');
@@ -173,7 +184,7 @@ test('a project has tools too, prepared once in each copy of it', async () => {
   await run('install', folder);
   [started, told] = [[], []];
   expect((await run('tool', 'slice')).text).toContain('Use project.tools/slice or pies/slice');
-  putProject(project.root, { extensions: [{ id: 'pies', version: '1.0.0', from: KNIFE }] });
+  putProject(project.root, { extensions: [...NEEDED, { id: 'pies', version: '1.0.0', from: KNIFE }] });
   await run('tool', 'project.tools/slice');
   expect(commands()).toEqual(['cut']);
   expect(told[0]).toMatch(/^Notice: glopper\/tools\.json: Slice: unknown stage pies\/burn/u);
@@ -181,7 +192,7 @@ test('a project has tools too, prepared once in each copy of it', async () => {
 
 test('a tool of a project never starts what a link leads to', async () => {
   const slice = { ...PIES.tools[0], run: ['./tools/out/slice'], stages: ['pies/bake'] };
-  put(project.root, 'glopper/tools.json', JSON.stringify({ format: 1, tools: [slice] }));
+  put(project.root, 'glopper/tools.json', JSON.stringify({ format: 2, tools: [slice] }));
   mkdirSync(join(project.root, 'glopper/tools'));
   symlinkSync(folder, join(project.root, 'glopper/tools/out'), 'junction');
   expect((await run('tool', 'slice')).text).toContain('./tools/out/slice: glopper/tools/out is a symbolic link');
@@ -191,7 +202,7 @@ test('a tool of a project never starts what a link leads to', async () => {
 test('an extension that lies in a project is never started', async () => {
   writeFileSync(join(project.root, 'extension.json'), JSON.stringify(PIES));
   writeFileSync(join(project.root, 'knife.lock'), 'one');
-  putProject(project.root, { extensions: [{ id: 'pies', version: '1.0.0', from: KNIFE }] });
+  putProject(project.root, { extensions: [...NEEDED, { id: 'pies', version: '1.0.0', from: KNIFE }] });
   expect((await run('tool', 'slice')).text).toContain('slice is not a tool. No tools are installed');
   await run('project');
   expect([programs(), started]).toEqual([[], []]);

@@ -3,6 +3,9 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { ANN } from '#backend/files/sample.ts';
 import { type Robots, robotsMade } from './sample-robots.ts';
 
+/** What a fork doesn't take from the one it is from. */
+const asked = { 'requested-by': 'ann' };
+
 let robots: Robots;
 beforeEach(async () => {
   robots = await robotsMade();
@@ -24,8 +27,8 @@ test('a fork uses every stage before its own and begins with what is planned fro
   await asking.set({ name, properties: { tags: ['small'], branch: 'big-robot' } });
   await robots.make('robot smooth', 'Round');
   await asking.addPart({ name, part: 'Arm', stages: ['sketch', 'smooth'] });
-  const { row, taken } = await asking.fork({ name, stage: 'shape', folder: 'art/other', by: 'ann' });
-  expect(taken).toEqual({ from: 'robot', properties: ['tags'], stages: ['smooth'], parts: ['Arm'] });
+  const { row, taken } = await asking.fork({ name, stage: 'shape', folder: 'art/other', properties: asked, by: 'ann' });
+  expect(taken).toEqual({ from: 'robot', properties: ['assets/tags'], stages: ['smooth'], parts: ['Arm'] });
   expect(await used(row.id)).toEqual({ sketch: ['sketch of robot'], shape: [], smooth: [], 'arm.smooth': [] });
 });
 
@@ -33,7 +36,13 @@ test('a fork goes to whoever is named for it, or else to whoever makes it, as ad
   const { asking } = robots;
   const { name } = robots.at('robot');
   const assignee = async (folder: string, properties: object) => {
-    const { workflow } = await asking.fork({ name, stage: 'shape', folder, properties, by: 'ann' });
+    const { workflow } = await asking.fork({
+      name,
+      stage: 'shape',
+      folder,
+      properties: { ...asked, ...properties },
+      by: 'ann',
+    });
     return workflow?.steps.find(({ id }) => id === 'shape')?.assignee;
   };
   expect(await assignee('art/own', {})).toMatchObject({ user: ANN });
@@ -43,7 +52,7 @@ test('a fork goes to whoever is named for it, or else to whoever makes it, as ad
 test('whatever is used names the work that made it, also through another one that only uses it', async () => {
   const { asking } = robots;
   const { name } = robots.at('bare');
-  const { row } = await asking.fork({ name, stage: 'smooth', folder: 'art/one', by: 'ann' });
+  const { row } = await asking.fork({ name, stage: 'smooth', folder: 'art/one', properties: asked, by: 'ann' });
   expect(await used(row.id)).toEqual({ sketch: ['sketch of robot'], shape: ['shape of robot'], smooth: [] });
   expect(row.stages?.map(({ workflowProgress }) => workflowProgress)).toEqual(['done', 'done', 'to do']);
   await expect(asking.fork({ name, stage: 'sketch', folder: 'art/two' })).rejects.toThrow('sketch is the first stage');
@@ -94,7 +103,7 @@ test('nobody takes a step away that other work uses, and one that a merge took a
 
 test('a fork that somebody sends twice is there once, also when its name fits what it is from', async () => {
   const { asking } = robots;
-  const again = { name: 'rob', stage: 'shape', folder: 'art/rob-two', id: 'b2c3d4f5g6', by: 'ann' };
+  const again = { name: 'rob', stage: 'shape', folder: 'art/rob-two', properties: asked, id: 'b2c3d4f5g6', by: 'ann' };
   const { row } = await asking.fork(again);
   expect((await asking.fork(again)).row).toMatchObject({ id: row.id, name: 'rob-two' });
 });

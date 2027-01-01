@@ -8,7 +8,8 @@ import { bakery, EXTENSION, newProject, put, putProject, remove } from '#backend
 import { command } from '#ways/command.ts';
 import { putBasics, TERMINAL } from '#ways/command/sample.ts';
 
-const { format, needs, stages } = EXTENSION;
+const { format, stages } = EXTENSION;
+const needs = EXTENSION.needs.slice(0, 1);
 const NOTE = { id: 'note', name: 'Note', many: 'Notes', about: 'To remember.', icon: 'text' };
 const approval = { by: ['person'], open_results: 'allowed' };
 const ORDER = { ...NOTE, id: 'order', name: 'Order', many: 'Orders', stages: ['bake', 'pack'], approval };

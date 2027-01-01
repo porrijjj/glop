@@ -4,10 +4,10 @@
  */
 import { categoryIn, type Held, isOfOthers, lookOf } from './calculation.ts';
 import { type Category, isOver } from './category.ts';
-import { BROUGHT, calledHere, definitions, hasType } from './definitions.ts';
+import { ALL_WORK, calledHere, definitions, hasType } from './definitions.ts';
 import type { Parents } from './nesting.ts';
 
-/** Where a record stands. A record of an extension can be without one, and then there is nothing to do or finish. */
+/** Where a record stands. Work with stages can be without one, and then there is nothing to do or finish. */
 interface Status {
   readonly id: string;
   readonly category?: Category;
@@ -53,7 +53,7 @@ const CODE: Readonly<Record<string, Work>> = {
 type Works = readonly (readonly [property: string, work: Work])[];
 /** By the type of record. */
 const WORKS: ReadonlyMap<string | undefined, Works> = new Map(
-  [...definitions.types.map(({ id }) => id), BROUGHT].map((type) => [
+  [...definitions.types.map(({ id }) => id), ALL_WORK].map((type) => [
     type,
     definitions.properties.flatMap(({ id, types }): Works => {
       const code = types[type] === 'code' ? CODE[id] : undefined;
@@ -96,7 +96,7 @@ export function categoryUnder(
   return own.find((one) => one === 'in-progress') ?? own.find((one) => !isOver(one)) ?? own[0];
 }
 
-/** Whether a record can be of both, where any of them can be one word for all that extensions bring. */
+/** Whether a record can be of both, where any of them can be the one word for all work. */
 export const overlaps = (one: string, other: string): boolean => hasType([one], other) || hasType([other], one);
 
 /** What a record counts as for each of these users who still have something to do there. */

@@ -1,5 +1,5 @@
 /** Every property that the definition of a calculated one can name: Glopper's own and those that somebody adds. */
-import { BROUGHT, definitions, saysFor, typesWith, type ValueFrom } from '#backend/rules/definitions.ts';
+import { ALL_WORK, definitions, saysFor, typesWith, type ValueFrom } from '#backend/rules/definitions.ts';
 import { aRecord } from '#backend/rules/type-names.ts';
 import { isWhole } from '#backend/rules/whole-ids.ts';
 import type { Collections } from './collections.ts';
@@ -63,21 +63,20 @@ export const knownIn = ({ collections, properties }: Around): ReadonlyMap<string
     ...definitions.properties.map((one) => [one.id, knownFrom(one, typesWith(one, properties.all))] as const),
   ]);
 
-/** What others can name and be counted as, besides the types that extensions bring. */
+/** What others can name and be counted as, besides work. */
 const RECORDS = definitions.types
   .filter(({ happened, document }) => happened !== true && document !== true)
   .map(({ id }) => id);
-export const ALL = [...RECORDS, BROUGHT];
-export const anyOf = (types: readonly string[]) =>
-  types.map((type) => (type === BROUGHT ? 'other work' : aRecord(type))).join(' or ');
+export const ALL = [...RECORDS, ALL_WORK];
+export const anyOf = (types: readonly string[]) => types.map(aRecord).join(' or ');
 
-/** The types of records that have a property, also as one word for all that extensions bring. */
+/** The types of records that have a property, also as the one word for all work. */
 export const having = ({ types }: Pick<Known, 'types'>) => [
   ...ALL.filter((one) => one in types),
   ...Object.keys(types).filter(isWhole),
 ];
-/** Whether records of any of these types have it. Of all that extensions bring, some can. */
+/** Whether records of any of these types have it. Of all work, some can. */
 export const canHave = (property: Pick<Known, 'types'>, types: readonly string[]) =>
   types.some(
-    (type) => saysFor(property.types, type) !== undefined || (type === BROUGHT && having(property).some(isWhole)),
+    (type) => saysFor(property.types, type) !== undefined || (type === ALL_WORK && having(property).some(isWhole)),
   );

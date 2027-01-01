@@ -1,7 +1,7 @@
 /** A type of an extension with finer types and files in the project, as an asset has them. Another extension brings one of those. */
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { EXTENSION, installed } from '#backend/cache/sample-extension.ts';
-import { bakery, computerWith } from '#backend/calls/sample.ts';
+import { bakery, computerWith, OURS } from '#backend/calls/sample.ts';
 import { Working } from '#backend/calls/sample-steps.ts';
 import { extensionIn } from '#backend/files/extension.ts';
 import { addProject, copyFolder, put } from '#backend/files/sample.ts';
@@ -44,7 +44,10 @@ const reefsWith = (...types: readonly object[]) => {
   const { format, stages } = EXTENSION;
   const needs = [glopper, { id: 'cakes', version: '1.0.0' }];
   const said = { format, id: 'reefs', name: 'Reefs', version: '1.0.0', about: 'Dive.', needs, types, stages };
-  return extensionIn('reefs', '/made-up/reefs', JSON.stringify({ ...said, stages: stages.slice(0, 1) }), [CAKES]);
+  return extensionIn('reefs', '/made-up/reefs', JSON.stringify({ ...said, stages: stages.slice(0, 1) }), [
+    ...OURS,
+    CAKES,
+  ]);
 };
 const REEF = { ...STAGED, id: 'reef', of: 'cakes/place', name: 'Reef' };
 
@@ -145,8 +148,11 @@ test('it needs what it says, and only the long ID tells two apart', async () => 
 });
 
 test.each([
-  [[{ ...REEF, of: 'cakes/cake' }], 'Type reef: of cannot be cakes/cake. Use asset or cakes/place, or remove of'],
-  [[{ ...PLACE, subtype: { id: 'asset-type', name: 'Kind' } }], 'Property ID asset-type is reserved'],
+  [
+    [{ ...REEF, of: 'cakes/cake' }],
+    'Type reef: of cannot be cakes/cake. Use assets/asset or cakes/place, or remove of',
+  ],
+  [[{ ...PLACE, subtype: { id: 'stage', name: 'Kind' } }], 'Property ID stage is reserved'],
   [[{ ...PLACE, stages: ['bake'] }], 'types.0.stages: only for a type without a subtype; remove it'],
 ])('one that cannot be says why: %j', (types, why) => {
   const { why: unread = '', problems } = reefsWith(...types);
