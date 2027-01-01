@@ -9,6 +9,7 @@ const { platform, env } = process;
 const packed = join(import.meta.dirname, '../../../dist/app/win-unpacked');
 export const program = join(packed, 'glopper.exe');
 export const node = join(packed, 'resources/node.exe');
+const glopper = join(packed, 'bin/glopper.exe');
 /** Says where updates are. Only an installed app has one, so a test takes it away again. */
 export const updates = join(packed, 'resources/app-update.yml');
 
@@ -44,9 +45,34 @@ function exitOf(child: ReturnType<typeof spawn>): Promise<number | null> {
 
 /** Runs a command as somebody does in a terminal. */
 export async function command(home: string, folder: string, ...argv: string[]): Promise<void> {
-  const child = spawn(join(packed, 'bin/glopper.exe'), argv, { cwd: folder, env: envOf(home), stdio: 'ignore' });
+  const child = spawn(glopper, argv, { cwd: folder, env: envOf(home), stdio: 'ignore' });
   const code = await exitOf(child);
   if (code !== 0) throw new Error(`glopper ${argv.join(' ')} ended with ${code}`);
+}
+
+/** Starts one that goes on for a while. `over` gives how it ended, with all that it said. */
+export function commandFor(home: string, folder: string, ...argv: string[]) {
+  const child = spawn(glopper, argv, { cwd: folder, env: envOf(home), stdio: ['ignore', 'pipe', 'pipe'] });
+  const over = Promise.all([exitOf(child), text(child.stdout), text(child.stderr)]);
+  return { over, kill: () => child.kill() };
+}
+
+/**
+ * Takes the turn of an update for ten seconds at most, as `installer.nsh` does. Gives whether no command ran any more by
+ * then, so that the update could go on.
+ */
+export async function takeTurn(): Promise<boolean> {
+  const app = packed.toLowerCase().replaceAll('\\', '/');
+  const script = `$turn = New-Object Threading.Mutex($true, 'Local\\Glopper updates ${app}'); $one = $null
+    foreach ($i in 1..40) {
+      if (-not [Threading.EventWaitHandle]::TryOpenExisting('Local\\Glopper runs ${app}', [ref]$one)) { 'free'; exit }
+      $one.Dispose(); Start-Sleep -Milliseconds 250
+    }`;
+  const { stdout } = spawn('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], {
+    stdio: ['ignore', 'pipe', 'ignore'],
+    windowsHide: true,
+  });
+  return (await text(stdout)).trim() === 'free';
 }
 
 /** Ends the Glopper behind the app as if it had crashed. */

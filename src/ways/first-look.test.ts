@@ -1,4 +1,4 @@
-/** What `glopper show` leaves out for whoever has to review a step, until they have looked at its files. */
+/** What `glopper show` and `glopper wait` leave out for whoever has to review a step, until they have looked at its files. */
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
@@ -31,7 +31,11 @@ async function sendIn(says: string): Promise<string[]> {
 }
 
 test('a reviewer sees what others said since the last review only when they ask for it', async () => {
+  const before = new Date().toISOString();
   const revision = await sendIn('one');
+  const waited = await as('Ben', 'wait', '--after', before);
+  expect(waited).toMatch(/bake: in review \(Ann\)[^]*Hidden until you have looked at the files: the maker's note,/u);
+  expect(waited).not.toMatch(/o[nf] one/u);
   const first = await as('Ben', 'show', ...BASE);
   expect(first).not.toMatch(/o[nf] one|Taste failed/u);
   expect(first).toMatch(

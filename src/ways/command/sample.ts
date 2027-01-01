@@ -13,6 +13,7 @@ export const TERMINAL: Omit<Terminal, 'folder' | 'home'> = {
   get: nothing,
   run: nothing,
   watch: nothing,
+  untilUpdate: () => new AbortController().signal,
   programs: { page: '', start: () => Promise.resolve(), browse: () => Promise.resolve(false) },
   onboarding: '',
   own: [],

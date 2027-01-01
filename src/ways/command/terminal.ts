@@ -28,6 +28,8 @@ export interface Terminal {
   readonly get: (address: string, most: number, patience?: number) => Promise<Buffer>;
   readonly run: typeof run;
   readonly watch: typeof watch;
+  /** Says from then on when an update of Glopper has to wait for this command. */
+  readonly untilUpdate: () => AbortSignal;
   readonly programs: Programs;
   /** The folder with what Glopper tells somebody new. */
   readonly onboarding: string;

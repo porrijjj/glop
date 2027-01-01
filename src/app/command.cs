@@ -35,9 +35,15 @@ static class Command {
   const int NoWindow = 0x8000000;
   const int InUse = 32;
   const int Patience = 60000; // an update holds a command up for a few seconds
+  const int Often = 1000;
+  const int Longest = 5000; // for a command that is told to end
+  const int TimedOut = 0x102;
   // Names the command that started a program. A command in there belongs to that one while it runs, and would otherwise wait
   // for an update that waits for it. A program that stays open longer, such as an editor, keeps the name of one that is over
   const string Inside = "GLOPPER_INSIDE";
+  // Says that this sends something into the input of a command once it has to end. `until-update.ts` has it too
+  const string Told = "GLOPPER_TOLD";
+  const string Stopped = "Glopper is being updated, so waiting stopped. Run glopper wait again";
   const string Updating = "Glopper is still being updated, so this command did not run. Try again in a minute";
   static readonly IntPtr HandleList = (IntPtr) 0x20002;
 
@@ -63,6 +69,18 @@ static class Command {
 
   [DllImport("kernel32")]
   static extern int WaitForSingleObject(IntPtr one, int time);
+
+  [DllImport("kernel32")]
+  static extern bool CreatePipe(out IntPtr read, out IntPtr write, IntPtr security, int size);
+
+  [DllImport("kernel32")]
+  static extern bool WriteFile(IntPtr file, byte[] all, int count, out int written, IntPtr overlapped);
+
+  [DllImport("kernel32")]
+  static extern bool CloseHandle(IntPtr one);
+
+  [DllImport("kernel32")]
+  static extern bool TerminateProcess(IntPtr one, int code);
 
   [DllImport("kernel32")]
   static extern bool GetExitCodeProcess(IntPtr one, out int code);
@@ -133,6 +151,33 @@ static class Command {
     return true;
   }
 
+  // Also when this one may not open the sign, which is only there during an update
+  static bool IsUpdating(string app) {
+    try {
+      Mutex update;
+      if (!Mutex.TryOpenExisting(Named("updates", app), out update)) return false;
+      update.Dispose();
+    } catch (UnauthorizedAccessException) { }
+    return true;
+  }
+
+  // `glopper wait` can run for days, so it ends as soon as an update has its turn. It saves nothing, so nothing is lost when
+  // it has to be ended by force
+  static void EndForUpdate(string app, IntPtr process, IntPtr tell) {
+    while (WaitForSingleObject(process, Often) == TimedOut) {
+      if (!IsUpdating(app)) continue;
+      int written;
+      WriteFile(tell, new byte[] { 1 }, 1, out written, IntPtr.Zero);
+      if (WaitForSingleObject(process, Longest) != TimedOut) return;
+      Console.Error.WriteLine(Stopped);
+      TerminateProcess(process, 1);
+    }
+  }
+
+  static bool Is(string typed, string command) {
+    return typed.Trim() == command || typed.TrimStart().StartsWith(command + " ", StringComparison.Ordinal);
+  }
+
   static int Main() {
     string app = Path.GetDirectoryName(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location));
     string node = Path.Combine(app, @"resources\node.exe");
@@ -146,7 +191,7 @@ static class Command {
       return 1;
     }
     // That one goes on until somebody ends it, which an update does itself
-    if (typed.TrimStart().StartsWith("serve", StringComparison.Ordinal)) {
+    if (Is(typed, "serve")) {
       if (runs != null) runs.Close();
     } else {
       string id = Guid.NewGuid().ToString("N");
@@ -158,7 +203,11 @@ static class Command {
     start.Size = Marshal.SizeOf(start);
     Started started;
     StringBuilder line = new StringBuilder("\"" + node + "\" \"" + script + "\"" + typed);
-    start.Input = GetStdHandle(-10);
+    bool isWaiting = Is(typed, "wait");
+    IntPtr told = IntPtr.Zero, tell = IntPtr.Zero;
+    if (isWaiting) isWaiting = CreatePipe(out told, out tell, IntPtr.Zero, 0);
+    Environment.SetEnvironmentVariable(Told, isWaiting ? "1" : null);
+    start.Input = isWaiting ? told : GetStdHandle(-10);
     start.Output = GetStdHandle(-11);
     start.Error = GetStdHandle(-12);
     // .NET has copies of those, and a server that Node starts would keep them open: whoever reads what `glopper open`
@@ -175,6 +224,10 @@ static class Command {
       return 1;
     }
     if (isApart) return 0; // or this one would keep open what it has inherited itself
+    if (isWaiting) {
+      CloseHandle(told);
+      EndForUpdate(app, started.Process, tell);
+    }
     WaitForSingleObject(started.Process, Forever);
     int code;
     GetExitCodeProcess(started.Process, out code);

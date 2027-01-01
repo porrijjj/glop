@@ -7,6 +7,7 @@ import { libraries } from './libraries.ts';
 import { onboard } from './onboard.ts';
 import { serving } from './serving.ts';
 import { validate } from './validate.ts';
+import { wait } from './wait.ts';
 
 export interface Typed {
   readonly terminal: Terminal;
@@ -33,6 +34,7 @@ const own: Readonly<Record<string, Own>> = {
   ...extensions,
   ...libraries,
   validate,
+  wait,
 };
 export const ownCalls = Object.fromEntries(Object.entries(own).map(([name, one]) => [name, one.call]));
 
