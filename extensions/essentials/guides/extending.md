@@ -87,7 +87,7 @@ Add these lists to `extension.json` in any order:
 
 ## Custom work types
 
-Not all work with stages is an asset. A story goes through stages too, but it has no folder in the game. A type without `of` stands beside Epic, Task and Asset: it has its own name and icon, and people can add it, filter by it and relate other records to it like a task.
+Not all work with stages is an asset. A story goes through stages too, but it has no folder in the game. A type without `of` stands beside Epic, Task and Asset: it has its own name and icon, and people can add it, filter by it, and relate other records to it like a task.
 
 ```json
 "types": [{
