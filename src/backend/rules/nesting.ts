@@ -1,10 +1,7 @@
-/** What sits under what. types.json alone says what can, and in which property they say so. */
-import { calledHere, definitions, hasType } from './definitions.ts';
+/** What sits under what. Records say so in the properties that nest them. */
+import { hasType } from './definitions.ts';
 import { leadsBack, turns, walk } from './graph.ts';
 import { aRecord, nameOf } from './type-names.ts';
-
-type Way = (typeof definitions.parents)[number];
-type Child = Way['children'][number];
 
 /** A record as other files can name it. The type is missing while its file can't be read. */
 export interface Known {
@@ -13,14 +10,10 @@ export interface Known {
   readonly isDeleted?: boolean;
 }
 
-/** The parents of a record, by the way it sits under them. */
+/** The parents of a record, by the property that says so. */
 export type Parents = Readonly<Record<string, readonly string[]>>;
-
-/** Every property that names a parent, with the ways and children it is about. */
-const fields = Map.groupBy(
-  definitions.parents.flatMap((way) => way.children.map((child) => ({ way, child }))),
-  ({ way }) => way.id,
-);
+/** The same as its file says it, with the type that they have to be of. */
+export type Named = Readonly<Record<string, { readonly of: string; readonly all: readonly string[] }>>;
 
 interface Link {
   readonly way: string;
@@ -55,26 +48,14 @@ export function whyNotHeld(
   return `${name}: ${found.name} is ${aRecord(found.type)}. Choose ${of.map(aRecord).join(' or ')} instead, or remove it.`;
 }
 
-/** What one name in one property comes to: a link, or what is wrong with it. */
-function read(
-  at: string,
-  own: Known,
-  named: string,
-  ways: { way: Way; child: Child }[],
-  known: ReadonlyMap<string, Known>,
-) {
-  const [first] = ways;
-  if (!first || own.type === undefined) return []; // nobody knows what it could sit under
-  const wanted = first.way.parent;
-  const found = known.get(named);
-  const why = whyMissing(own, named, found, nameOf(wanted));
-  if (why !== undefined) return why;
-  const { type = wanted, name } = found ?? own;
-  const called = calledHere(own.type);
-  const fit = ways.find(({ way, child }) => way.parent === type && child.type === called);
-  if (!fit)
-    return `${own.name} cannot sit under ${name} because ${aRecord(type)} cannot hold ${aRecord(own.type)}, so pick an allowed parent or remove it.`;
-  return { way: fit.way.id, child: at, parent: named };
+/** Why a record can't sit under this one, which has to be of the type `of`. */
+function whyNotUnder(own: Known, named: string, found: Known | undefined, of: string): string | undefined {
+  const why = whyMissing(own, named, found, nameOf(of));
+  if (why !== undefined || own.type === undefined) return why;
+  const { type = of, name } = found ?? own;
+  return type === of
+    ? undefined
+    : `${own.name} cannot sit under ${name} because ${aRecord(type)} cannot hold ${aRecord(own.type)}, so pick an allowed parent or remove it.`;
 }
 
 /**
@@ -83,18 +64,19 @@ function read(
  */
 export function nest(
   known: ReadonlyMap<string, Known>,
-  files: ReadonlyMap<string, Readonly<Record<string, string | readonly string[]>>>,
+  files: ReadonlyMap<string, Named>,
 ): { under: Map<string, Parents>; refused: Map<string, string[]> } {
   const refused = new Map<string, string[]>();
   const refuse = (at: string, problem: string) => refused.set(at, [...(refused.get(at) ?? []), problem]);
   const links: Link[] = [];
   for (const [at, file] of files) {
     const own = known.get(at);
-    for (const [field, ways] of fields)
-      for (const named of [file[field] ?? []].flat()) {
-        const found = own ? read(at, own, named, ways, known) : [];
-        if (typeof found === 'string') refuse(at, found);
-        else links.push(...[found].flat());
+    if (own?.type === undefined) continue; // nobody knows what it could sit under
+    for (const [way, { of, all }] of Object.entries(file))
+      for (const parent of all) {
+        const why = whyNotUnder(own, parent, known.get(parent), of);
+        if (why === undefined) links.push({ way, child: at, parent });
+        else refuse(at, why);
       }
   }
   const above = new Map(

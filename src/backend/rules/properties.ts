@@ -1,4 +1,4 @@
-import { definitions, hasType, ownProperty, slotsOf } from './definitions.ts';
+import { calledHere, definitions, hasType, ownProperty, slotsOf } from './definitions.ts';
 import { duplicates, idsOf, instead } from './lists.ts';
 import { address } from '#calls/shapes/address.ts';
 import type { Property, RecordProperty, Whose } from './shapes.ts';
@@ -33,8 +33,14 @@ export const isOf = (one: Having, { type, subtype }: Whose): boolean => hasType(
 const isWithoutSteps = ({ savedWithoutSteps = [] }: Pick<RecordProperty, 'savedWithoutSteps'>, whose: Whose) =>
   whose.withoutSteps === true && hasType(savedWithoutSteps, whose.type);
 /** Whether nobody can say a value for it, since it is calculated there. */
-export const isCalculated = (one: Pick<RecordProperty, 'calculated' | 'savedWithoutSteps'>, whose: Whose): boolean =>
-  hasType(one.calculated ?? [], whose.type) && !isWithoutSteps(one, whose);
+export function isCalculated(
+  one: Pick<RecordProperty, 'types' | 'calculated' | 'savedWithoutSteps'>,
+  whose: Whose,
+): boolean {
+  // What is said for the type itself counts more than what is said for all that extensions bring
+  const type = one.types.includes(whose.type) ? whose.type : calledHere(whose.type);
+  return one.calculated?.includes(type) === true && !isWithoutSteps(one, whose);
+}
 /** Whether it can have several values there. */
 export const isSeveral = (one: Pick<RecordProperty, 'several' | 'savedWithoutSteps'>, whose: Whose): boolean =>
   hasType(one.several ?? [], whose.type) && !isWithoutSteps(one, whose);

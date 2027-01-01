@@ -29,8 +29,9 @@ export interface Collection {
   readonly column?: string;
 }
 
-/** Of those that somebody adds, a card shows what looks the same on each: a pill, a user, a date or a bar. */
-const onCards = (added: readonly Property[]) => idsOf(added.filter((one) => !one.detailsOnly && isForCards(one)));
+/** Of those that somebody adds, a card shows what it nests under, and what looks the same on each: a pill, a user, a date or a bar. */
+const onCards = (added: readonly Property[]) =>
+  idsOf(added.filter((one) => !one.detailsOnly && (one.nests === true || isForCards(one))));
 
 /** Gives the choices of a property the IDs they have in the project. */
 export type Naming = (one: Property) => Property;

@@ -12,8 +12,16 @@ import { refusedIn } from './write.ts';
 /** Alone, or as the folder with the files of a comment. */
 const ANY_ID = /(?<="|\bfiles\/)[a-z0-9]{10}(?=["/])/gu;
 
+/** What a copy begins with. */
+interface Copy {
+  readonly name: string;
+  readonly id: string;
+  /** The properties that it has no value for yet. */
+  readonly without: readonly string[];
+}
+
 /** Gives it everything the first one has, with new IDs for all that happened. Returns what was wrong there, which it lacks. */
-export function copyRecord(all: Change, { place, type }: SavedStaged, name: string, id: string): LeftOut[] {
+export function copyRecord(all: Change, { place, type }: SavedStaged, { name, id, without }: Copy): LeftOut[] {
   const leftOut: LeftOut[] = [];
   const leaves = (one: LeftOut) => {
     leftOut.push(one);
@@ -31,10 +39,10 @@ export function copyRecord(all: Change, { place, type }: SavedStaged, name: stri
   const before = textOf(text);
   const format = formats.staged(type);
   const said = saysIn(format, text, usableText(format, before, leaves) ?? before);
-  all.make(
-    places.textOf(own),
-    writtenAfter(format, said, { ...said, name, properties: { ...said.properties, epic: null } }),
+  const properties = Object.fromEntries(
+    Object.entries(said.properties).map(([one, value]) => [one, without.includes(one) ? null : value]),
   );
+  all.make(places.textOf(own), writtenAfter(format, said, { ...said, name, properties }));
   for (const file of filesIn(places.partsOf(place)))
     all.make(`${places.partsOf(own)}/${file}`, textOf(`${places.partsOf(place)}/${file}`));
   for (const { file, at, now } of events) {

@@ -9,6 +9,7 @@ import {
 } from '#backend/files/property.ts';
 import { typesIn } from '#backend/files/value-from.ts';
 import { extensionOf, ownId } from '#backend/rules/whole-ids.ts';
+import { saidForEach, typesMeant } from '#backend/rules/work.ts';
 import type { Added } from './added.ts';
 import type { AddedProperties } from './record-properties.ts';
 
@@ -36,10 +37,18 @@ export function kindOf(one: OwnProperty | BroughtProperty, kinds: readonly Prope
   };
 }
 
-/** The types of records that can have it. */
-export function typesFrom({ types: all }: Pick<OwnProperty, 'types'>) {
-  const { from, why } = typesIn(all);
+/** The types of records that can have it, those that can have several, and those that it can name. */
+export function typesFrom({ types: all, several, of }: Pick<OwnProperty, 'types' | 'several' | 'of'>) {
+  const { from: said, why } = typesIn(all);
+  const from = saidForEach(said);
   const types = Object.keys(from);
   const calculated = types.filter((type) => from[type] !== 'saved');
-  return { types, calculated, from, ...(why !== undefined && { wrong: why }) };
+  return {
+    types,
+    calculated,
+    from,
+    ...(several && { several: typesMeant(several) }),
+    ...(of && { of: typesMeant(of) }),
+    ...(why !== undefined && { wrong: why }),
+  };
 }

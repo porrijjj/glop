@@ -10,7 +10,8 @@ type Row = [id: string, type: string | null, own: string];
 
 const toldIn = ([id, type, own]: Row): Told => ({ id, type: type ?? undefined, ...unpacked<Own>(own) });
 
-const namedBy = ({ names, uses = [] }: Own): Set<string> => new Set([...Object.values(names).flat(), ...uses]);
+const namedBy = ({ names, uses = [] }: Own): Set<string> =>
+  new Set([...Object.values(names).flatMap(({ all }) => all), ...uses]);
 
 const heldBy = ({ refers = [] }: Own): Set<string> => new Set(refers.flatMap(({ all }) => all));
 
@@ -24,7 +25,7 @@ export const holding = (db: Database, id: string, property: string): string[] =>
 
 /** What a record is for each user who still has something to do there. Nobody knows that while its file can't be read. */
 const openIn = ({ id, type, row, names }: Told) =>
-  type === undefined ? [] : openFor({ id, type, ...row }, [names['assignee'] ?? []].flat());
+  type === undefined ? [] : openFor({ id, type, ...row }, names['assignee']?.all ?? []);
 
 /** How much of the open work of a user is named. How much there is, is a property. */
 const FEW = 3;

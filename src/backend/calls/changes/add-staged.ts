@@ -29,9 +29,9 @@ export function addAsset(now: Before, takes: TakesOf<'add'>, all: Change): strin
   return keepWith(now, stagedTypeCalled(now, assetType), { takes }, all);
 }
 
-function refuseHeld({ status, assets }: TakesOf<'add'>, many: string): void {
-  if ((status ?? assets) !== undefined)
-    throw new Refused(`${sentence(many)} cannot hold assets or have a manual status`);
+function refuseHeld({ status, work }: TakesOf<'add'>, many: string): void {
+  if ((status ?? work) !== undefined)
+    throw new Refused(`${sentence(many)} cannot hold other work or have a manual status`);
 }
 
 /** A record of a type that an extension brings has its files beside what it says. Gives its ID. */

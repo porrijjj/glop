@@ -33,7 +33,7 @@ test('an epic is added with its assets, and a task in it with all it says', asyn
     type: 'epic',
     name: 'Party',
     properties: { 'requested-by': 'Theo' },
-    assets: [LANTERN],
+    work: [LANTERN],
     ...by,
   });
   const task = await asking.add({

@@ -2,7 +2,8 @@
 import { calculate, openFor, type Row } from '#backend/rules/calculated.ts';
 import { commentProblems, questionsIn, threadsOf } from '#backend/rules/comments.ts';
 import { idsOf } from '#backend/rules/lists.ts';
-import { nest, type Parents } from '#backend/rules/nesting.ts';
+import { definitions, nestsUnder, saysFor } from '#backend/rules/definitions.ts';
+import { type Named, nest, type Parents } from '#backend/rules/nesting.ts';
 import { valueProblems } from '#backend/rules/properties.ts';
 import { taskProblems } from '#backend/rules/tasks.ts';
 
@@ -19,6 +20,17 @@ export const task = ({ statuses, properties, task: one }: TaskCase) => [
   ...valueProblems(one.properties ?? {}, { type: one.type, properties, isHere: () => true }),
 ];
 
+/** What a record names in the properties that nest it, as far as one of its type has them. */
+const namedIn = (type: string | null, said: Record<string, string | string[]>): Named =>
+  Object.fromEntries(
+    definitions.properties.flatMap((one) => {
+      const [of, named] = [nestsUnder(one), said[one.id]];
+      const from = saysFor(one.types, type ?? '');
+      if (of === undefined || named === undefined || from === undefined || from === 'itself') return [];
+      return [[one.id, { of, all: [named].flat() }]];
+    }),
+  );
+
 /** What each record comes under. `known` has the type and name of every one, without a type while its file can't be read. */
 export function under(one: {
   known: Record<string, [string | null, string]>;
@@ -28,7 +40,8 @@ export function under(one: {
     id,
     type === null ? { name } : { type, name },
   ]);
-  const found = nest(new Map(known), new Map(Object.entries(one.files)));
+  const files = Object.entries(one.files).map(([id, said]) => [id, namedIn(one.known[id]?.[0] ?? null, said)] as const);
+  const found = nest(new Map(known), new Map(files));
   return { under: Object.fromEntries(found.under), refused: Object.fromEntries(found.refused) };
 }
 

@@ -12,11 +12,12 @@ export const remarking =
     // Nothing is saved yet, so this is how it was
     const before = standingOf(
       now.db,
+      now.setup,
       all.writes.flatMap(({ place }) => idIn(recordOf(place) ?? '') ?? []),
     );
     return (after) => {
       const given = answer(after);
-      const mismatches = mismatchesSince(after.db, before);
+      const mismatches = mismatchesSince(after.db, after.setup, before);
       return mismatches.length === 0 ? given : Object.assign({}, given, { mismatches });
     };
   };

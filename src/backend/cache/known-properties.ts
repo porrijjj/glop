@@ -1,5 +1,5 @@
 /** Every property that the definition of a calculated one can name: Glopper's own and those that somebody adds. */
-import { BROUGHT, definitions, saysFor, type ValueFrom } from '#backend/rules/definitions.ts';
+import { BROUGHT, definitions, saysFor, typesWith, type ValueFrom } from '#backend/rules/definitions.ts';
 import { recordsOf } from '#backend/rules/type-names.ts';
 import { isWhole } from '#backend/rules/whole-ids.ts';
 import type { Collections } from './collections.ts';
@@ -18,6 +18,8 @@ export interface Known {
   readonly names: readonly string[];
   readonly others: boolean;
   readonly hasChoices: boolean;
+  /** Whether records nest under the one that they name in it. */
+  readonly nests: boolean;
 }
 
 export interface Around {
@@ -26,7 +28,10 @@ export interface Around {
 }
 
 const knownFrom = (
-  one: Pick<Added, 'id' | 'name' | 'several' | 'of' | 'others'> & { readonly kind: string; readonly choices?: unknown },
+  one: Pick<Added, 'id' | 'name' | 'several' | 'of' | 'others' | 'nests'> & {
+    readonly kind: string;
+    readonly choices?: unknown;
+  },
   types: Known['types'],
 ): Known => ({
   id: one.id,
@@ -37,6 +42,7 @@ const knownFrom = (
   names: one.kind === 'user' ? ['user'] : (one.of ?? []),
   others: one.others === true,
   hasChoices: one.choices !== undefined,
+  nests: one.nests === true,
 });
 
 export const OF_GLOPPER: ReadonlyMap<string, Known> = new Map(
@@ -45,7 +51,10 @@ export const OF_GLOPPER: ReadonlyMap<string, Known> = new Map(
 
 /** By what somebody writes to name them. */
 export const knownIn = ({ properties }: Pick<Around, 'properties'>): ReadonlyMap<string, Known> =>
-  new Map([...properties.all.map((one) => [one.id, knownFrom(one, one.from)] as const), ...OF_GLOPPER]);
+  new Map([
+    ...properties.all.map((one) => [one.id, knownFrom(one, one.from)] as const),
+    ...definitions.properties.map((one) => [one.id, knownFrom(one, typesWith(one, properties.all))] as const),
+  ]);
 
 /** What others can name and be counted as, besides the types that extensions bring. */
 const RECORDS = definitions.types

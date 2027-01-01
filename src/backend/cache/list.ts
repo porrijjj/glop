@@ -1,5 +1,5 @@
 /** One list as somebody asked for it: which items are in it, in which order, and under which headings. */
-import { definitions, onCard, slotsOf, standings } from '#backend/rules/definitions.ts';
+import { onCard, slotsOf, standings } from '#backend/rules/definitions.ts';
 import { arrange, type Fold, type Heading, type Split } from './arrange.ts';
 import type { Filters, Gathered } from './gathered.ts';
 import { ordered } from './order.ts';
@@ -256,8 +256,8 @@ export class List {
   /** What each item sits under, in every way that both are in this list. */
   #parents(): (item: number) => readonly number[] {
     const { columns, collection } = this.#gathered;
-    const ways = definitions.parents
-      .filter(({ parent }) => collection.types.includes(parent))
+    const ways = collection.properties
+      .filter(({ nests, from }) => nests === true && from !== undefined && collection.types.includes(from))
       .map(({ id }) => this.#gathered.column(id));
     const above = ways.map((way) => way.values.map((id) => columns.item(String(id)) ?? []));
     return (item) => {

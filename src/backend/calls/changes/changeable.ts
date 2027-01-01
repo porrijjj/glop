@@ -5,7 +5,7 @@ import { Refused } from '#backend/cache/refused.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
 import { goesThroughStages, type SavedStaged, type SavedRecord } from '#backend/files/read.ts';
 import { aRecord } from '#backend/rules/type-names.ts';
-import { isWork, stagedTypes, workTypes } from '#backend/rules/work.ts';
+import { everyWork, isWork, stagedTypes } from '#backend/rules/work.ts';
 import { savedRecord } from '#backend/calls/shown/saved.ts';
 import { BROUGHT } from '#backend/rules/definitions.ts';
 import { extensionFor } from './checked.ts';
@@ -24,7 +24,7 @@ function savedIn(now: Now, record: StoredRecord): Named {
 }
 
 /** What any of these changes can be about. A guide or a tool never hides the work that somebody means. */
-const CHANGED = [...workTypes, BROUGHT, 'user'];
+const CHANGED = [...everyWork, 'user'];
 const whyNotFor = (name: string, type: string | null): string =>
   `${name} is ${type === null ? 'something else' : aRecord(type)}; this command only applies to epics, tasks, assets, and other work`;
 

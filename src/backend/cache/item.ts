@@ -1,9 +1,10 @@
 /** What a list can show, as the cache saves it. */
 import { BROUGHT } from '#backend/rules/definitions.ts';
 import type { Row } from '#backend/rules/calculated.ts';
+import type { Named } from '#backend/rules/nesting.ts';
 import type { Used } from '#backend/rules/uses.ts';
 import { isWhole } from '#backend/rules/whole-ids.ts';
-import { hasStages, workTypes } from '#backend/rules/work.ts';
+import { everyWork, hasStages, workTypes } from '#backend/rules/work.ts';
 import type { Fact } from './database.ts';
 
 /**
@@ -35,7 +36,7 @@ export const kindOfWork = (type: string): Kind => {
 const COULD_BE: ReadonlyMap<Kind, readonly string[]> = new Map([
   ...Map.groupBy(workTypes, kindOfWork),
   ['brought', [BROUGHT]],
-  ['unread', [...workTypes, BROUGHT]],
+  ['unread', everyWork],
 ]);
 /** The types that work of a kind can have while nobody can read it. */
 export const couldBe = (kind: Kind): readonly string[] => COULD_BE.get(kind) ?? [];
@@ -60,8 +61,8 @@ export interface Refers {
 export interface Own {
   readonly name: string;
   readonly row: Omit<Row, 'id' | 'type'>;
-  /** The records its file names, by the field that does. */
-  readonly names: Readonly<Record<string, string | readonly string[]>>;
+  /** The records it sits under, by the property that says so. */
+  readonly names: Named;
   /** What it says for each property that holds users or records, without sitting under any of them. */
   readonly refers?: readonly Refers[];
   /** Whether it is wrong to name it, because somebody deleted it. */

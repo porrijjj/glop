@@ -32,7 +32,7 @@ export function taskItem({ value: saved, problems }: Read<SavedTask>, around: Ar
       status: { id: task.status, category },
       choice: collections.ids.choice('', 'status', task.status),
       row: cover ? { cover } : {},
-      names: { assignee: assigneeOf(setup, saved, category) },
+      assignees: assigneeOf(setup, saved, category),
       problems: [...told(problems), ...valuesProblems(saved, saved, properties), ...filesProblems(saved)],
     },
     setup,

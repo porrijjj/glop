@@ -58,17 +58,6 @@ interface RecordType extends Named, Can {
   readonly types?: readonly (Named & { readonly shape: 'circle' | 'square' })[];
 }
 
-/** A way a record can sit under another. */
-interface Parent {
-  readonly id: string;
-  readonly parent: string;
-  /** What can sit there, and names the parent in the property with that ID. With `each`, everything in that list of it names one. */
-  readonly children: readonly {
-    readonly type: string;
-    readonly each?: string;
-  }[];
-}
-
 /** Where a step can stand. */
 interface HowFar extends Named {
   readonly tone: Tone;
@@ -114,6 +103,11 @@ export type ValueFrom =
   | 'code'
   | { readonly info: Info };
 
+/** How a type gets a value from all that nests under it. */
+type WithNested =
+  | { readonly count: { readonly filter: Filter } }
+  | { readonly share: { readonly filter: Filter; readonly done: Filter; readonly property: string } };
+
 type OwnChoice = Named & { readonly tone?: Tone; readonly hollow?: true };
 
 /** A property that every project has. Those that a project or an extension adds say the same things in the same words. */
@@ -135,6 +129,10 @@ export interface OwnProperty extends Named {
   readonly details_only?: true;
   /** The types of records that it can name. */
   readonly of?: Ids;
+  /** Records nest under the one that they name here, which is of one type. */
+  readonly nests?: true;
+  /** Where the value comes from for each type that work nests under, by the property that does that. */
+  readonly with_nested?: WithNested;
   /** It can also have the name of somebody who isn't on the team. */
   readonly others?: true;
   /** Nobody can add a record without a value for it. */
@@ -172,7 +170,6 @@ interface Definitions {
   readonly types: readonly RecordType[];
   /** The same for every type that an extension brings. Wherever something is said for a type, `brought` stands for all of them. */
   readonly brought: Can;
-  readonly parents: readonly Parent[];
   /** From least to most. Several steps together have the first of these that any of them has. */
   readonly workflow_progress: readonly HowFar[];
   /** In the order they stand in. */
@@ -182,9 +179,31 @@ interface Definitions {
   readonly tabs: readonly SectionOfRecords[];
 }
 
-/** What types.json says every record can be, and what is worked out for it. */
+type Nesting = Pick<OwnProperty, 'id' | 'nests' | 'of'> & { readonly kind: string };
+/** The type of the records that others nest under when they name them in this property. */
+export const nestsUnder = ({ nests, kind, of = [] }: Omit<Nesting, 'id'>): string | undefined =>
+  nests === true ? (kind === 'user' ? 'user' : of[0]) : undefined;
+/** Whether that is work, and no user. */
+export const nestsWork = (one: Omit<Nesting, 'id'>): boolean => one.nests === true && one.kind === 'record';
+
+/** Where the values of a property come from, also for the types that work nests under because of any of `all`. */
+export function typesWith(
+  { types: own, with_nested: nested }: Pick<OwnProperty, 'types' | 'with_nested'>,
+  all: readonly Nesting[],
+): OwnProperty['types'] {
+  if (!nested) return own;
+  const from = (by: string): ValueFrom =>
+    'count' in nested ? { count: { by, ...nested.count } } : { share: { by, ...nested.share } };
+  return { ...own, ...Object.fromEntries(all.filter(nestsWork).map((one) => [nestsUnder(one) ?? '', from(one.id)])) };
+}
+
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- TypeScript reads each word in a JSON file as any text
-export const definitions = types as Definitions;
+const said = types as Definitions;
+/** What types.json says every record can be, and what is worked out for it. */
+export const definitions: Definitions = {
+  ...said,
+  properties: said.properties.map((one) => Object.assign({}, one, { types: typesWith(one, said.properties) })),
+};
 
 /** How types.json calls every type that an extension brings, such as `stories/story`. It calls any other by its ID. */
 export const BROUGHT = 'brought';

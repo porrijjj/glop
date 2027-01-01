@@ -3,7 +3,7 @@ import { together } from '#backend/rules/graph.ts';
 import { lookOf } from '#backend/rules/calculation.ts';
 import { type Calculation, nameIn } from './calculation.ts';
 import type { Database, Steps } from './database.ts';
-import { LISTED, listed, OF_TYPE } from './naming.ts';
+import { LISTED, listed, OF_HOW, ofHow } from './naming.ts';
 import { portionsOf } from './portions.ts';
 
 export interface InsideOut {
@@ -20,12 +20,12 @@ function holding(db: Database, one: Calculation, items: readonly number[]): [ite
   return db.all(
     'by' in lookOf(one.from)
       ? `select naming.n, items.n from naming join items on items.id = named
-          where property = ? and naming.n in ${LISTED} and ${OF_TYPE}`
+          where property = ? and naming.n in ${LISTED} and ${OF_HOW}`
       : `select held.n, items.n from items as held join naming on named = held.id join items on items.n = naming.n
-          where property = ? and held.n in ${LISTED} and ${OF_TYPE}`,
+          where property = ? and held.n in ${LISTED} and ${OF_HOW}`,
     nameIn(one) ?? '',
     listed(items),
-    one.type,
+    ...ofHow(one),
   );
 }
 

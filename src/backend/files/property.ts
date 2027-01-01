@@ -8,7 +8,7 @@ import { type Drawing, inFolder, isInOneFolder, notInOneFolder } from './drawn.t
 import type { Choice, Whose } from '#backend/rules/shapes.ts';
 import { eitherOf, toUse } from '#backend/rules/lists.ts';
 import { extensionOf, isWhole, wholeId } from '#backend/rules/whole-ids.ts';
-import { workTypes } from '#backend/rules/work.ts';
+import { ALL_WORK, isWork, workTypes } from '#backend/rules/work.ts';
 import type { Entry } from './entries.ts';
 import { pillIcon } from './icon.ts';
 import { anyWord, text, whole, word } from './pieces.ts';
@@ -39,7 +39,7 @@ const choice = z.strictObject({
 export const choices = z.array(choice).min(1);
 /** In place of a list: others give it all of its choices. */
 const ADDED = 'added';
-const OWN_TYPES = [...workTypes, 'user', 'event'];
+const OWN_TYPES = [ALL_WORK, ...workTypes, 'user', 'event'];
 const type = z.union([z.enum(OWN_TYPES), whole], {
   error: ({ input }) =>
     input === undefined ? undefined : `use ${eitherOf([...OWN_TYPES, 'EXTENSION/ID if it comes from an extension'])}`,
@@ -72,6 +72,8 @@ const said = {
   plain: z.literal(true).exactOptional(),
   /** The types of records that it can name. */
   of: z.array(type).min(1).exactOptional(),
+  /** Whether records nest under the one that they name here. */
+  nests: z.literal(true).exactOptional(),
   /** Whether it can also have the name of somebody who isn't on the team. */
   others: z.literal(true).exactOptional(),
   /** Whether nobody can add a record without a value for it. One that is there already can be without. */
@@ -95,6 +97,7 @@ const ONLY = [
   // One that only takes values from others has the choices of those
   { field: 'choices', kind: 'choice', isNeeded: ({ types }: Said) => Object.values(types).includes('saved') },
   { field: 'of', kind: 'record', isNeeded: () => true },
+  { field: 'nests', kind: 'record', isNeeded: () => false },
   { field: 'others', kind: 'user', isNeeded: () => false },
   { field: 'icon', kind: 'choice', isNeeded: () => false },
   { field: 'plain', kind: 'choice', isNeeded: () => false },
@@ -123,7 +126,9 @@ function check({ value, issues }: z.core.ParsePayload<Said>): void {
     if (isThere && value.kind !== kind) refuse(field, `only allowed when kind is ${kind}; remove it or change kind`);
     if (!isThere && value.kind === kind && isNeeded(value)) refuse(field, lacks(kind));
   }
-  const strange = value.several?.find((one) => !Object.hasOwn(value.types, one));
+  const isIn = (one: string) =>
+    Object.hasOwn(value.types, one) || (isWork(one) && Object.hasOwn(value.types, ALL_WORK));
+  const strange = value.several?.find((one) => !isIn(one));
   if (value.required && !isSaved(value))
     refuse('required', 'only saved values can be required; remove it or use "saved" in types');
   if (value.activity && !canBeInActivity(value))

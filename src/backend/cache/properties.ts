@@ -37,6 +37,8 @@ export interface Property {
   readonly choices?: readonly Choice[];
   /** The type of record that each of its choices is. */
   readonly from?: string;
+  /** Records nest under the one that they name here. */
+  readonly nests?: true;
   /** The types of records that it can name, when what records say are all choices there are. */
   readonly of?: readonly string[];
   /** Each of its choices is a user, or a name of somebody else. Of a reaction it is with an emoji. */
