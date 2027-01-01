@@ -4,7 +4,7 @@ import { calledOf } from '#backend/files/who.ts';
 import type { calls } from '#calls/list.ts';
 import { isOverFor } from './cancel.ts';
 import { shownStep } from './shown-step.ts';
-import { signedIfKnown, someone } from './signed.ts';
+import { signedBy, someone } from './signed.ts';
 import { stepCalled } from './step-called.ts';
 import { addEvent } from './step-event.ts';
 
@@ -19,7 +19,7 @@ export function assignStep(
   const to = takes.user === null ? null : someone(now, takes.user);
   if (to && stands?.get(key)?.workflowProgress === 'done') throw isOverFor(`${saved.text.name}, ${title}`, 'Done');
   if ((history.named(key)?.by ?? null) === (to === null ? null : calledOf(to))) return shownStep(saved.id, key, false);
-  const event = { what: 'assigned', ...signedIfKnown(now, takes), step: key, to } as const;
+  const event = { what: 'assigned', who: signedBy(now, takes), step: key, to } as const;
   addEvent(now, own, { event, id: undefined, fresh: [] }, all);
   return shownStep(saved.id, key, true);
 }

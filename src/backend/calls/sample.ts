@@ -4,7 +4,7 @@ import { EXTENSION, installed, INSTALLED } from '#backend/cache/sample-extension
 import { broughtBy } from '#backend/extensions/brought.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
-import { remove } from '#backend/files/sample.ts';
+import { putUsers, remove } from '#backend/files/sample.ts';
 import { event } from '#calls/shapes/activity.ts';
 import { Asking } from './ask-all.ts';
 import { Here } from './here.ts';
@@ -12,7 +12,7 @@ import { Here } from './here.ts';
 /** What there is on the computer of whoever uses it. */
 export { EXTENSION, INSTALLED } from '#backend/cache/sample-extension.ts';
 export { zipOf } from '#backend/extensions/sample.ts';
-export { linkTo, newProject, put, putProject, remove } from '#backend/files/sample.ts';
+export { linkTo, newProject, put, putProject, putUsers, remove } from '#backend/files/sample.ts';
 export { shut } from '#backend/files/sample-shut.ts';
 
 /** The one that brings the asset types, in a folder of its own and with files that its validation shows. */
@@ -32,9 +32,10 @@ export function findsWith(folder: string, other: object): Finds {
 export const eventsIn = ({ lines }: { readonly lines: readonly object[] }) =>
   lines.map((line) => event.parse(Reflect.get(line, 'event')));
 
-/** `finds` gives other extensions on that computer. */
+/** With Theo on its team, who made nothing and can so review all of it. `finds` gives other extensions on that computer. */
 export function bakery(finds: Finds = INSTALLED) {
   const made = new RandomProject(1);
+  putUsers(made.root, 'Theo');
   return { ...opened(made.root, finds), made };
 }
 

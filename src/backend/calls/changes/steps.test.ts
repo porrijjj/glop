@@ -13,8 +13,9 @@ const FILE = `${FOLDER}/base.txt`;
 const base = { name: CAKE, part: 'base' };
 const working = new Working(asking);
 
-beforeAll(() => {
+beforeAll(async () => {
   put(root, 'notes/photo.png', 'Brown');
+  await asking.add({ type: 'user', name: 'Baker', userType: 'agent', properties: { guides: 'Bake cakes' } });
 });
 afterAll(end);
 
@@ -100,7 +101,7 @@ test('a file that Git LFS has not downloaded is still the same one, and nobody s
   expect(step).toMatchObject({ workflowProgress: 'done', revision, files: [{ state: 'not downloaded', bytes: 9 }] });
   expect(step?.files[0]).not.toHaveProperty('url');
   expect((await asking.show({ name: CAKE })).problems).toEqual([]);
-  const again = asking.attach({ ...base, stage: 'bake', files: [FILE], by: 'Rosa' });
+  const again = asking.attach({ ...base, stage: 'bake', files: [FILE], by: 'Theo' });
   await expect(again).rejects.toThrow(`${FILE} has not been downloaded from Git LFS yet`);
   expect(saved()).toEqual(before);
 
@@ -211,9 +212,8 @@ test.each([
     'Specify an evidence file to compare',
   ],
   ['a missing result', 'move', done, '- Needs Taste'],
-  ['a review of their own work', 'move', { ...done, by: 'ann', userType: undefined }, 'their own work'],
-  ['a reviewer nobody knows', 'move', { ...done, userType: undefined }, 'is a person or an agent'],
-  ['a reviewer who may not', 'move', { ...done, userType: 'agent' }, 'Needs a review by person'],
+  ['a review of their own work', 'move', { ...done, by: 'ann' }, 'their own work'],
+  ['a reviewer who may not', 'move', { ...done, by: 'Baker' }, 'Needs a review by person'],
   ['Needs changes without a word', 'move', { ...done, status: 'needs changes', note: undefined }, 'Include a note'],
   ['a review from who asks for one', 'move', { status: 'in review', by: 'ann' }, 'Only a stage review accepts --rev'],
 ] as const)('%s is refused', async (_, call, takes, why) => {

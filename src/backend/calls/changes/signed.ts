@@ -7,14 +7,19 @@ import { ID } from '#backend/files/ids.ts';
 import type { You } from '#backend/files/you.ts';
 import type { Before } from '#backend/calls/does.ts';
 import { infoProperties } from '#backend/rules/event-info.ts';
-import { isCalled, namesake, unclear, type User, userNamed } from '#backend/rules/team.ts';
+import { isCalled, namesake, notOnTeam, unclear, type User, userNamed } from '#backend/rules/team.ts';
 import { refuseGone } from './unread-team.ts';
 
-type Who = NonNullable<TaskEvent['who']>;
+type Info = NonNullable<TaskEvent['who']>['info'];
 
-interface Signed {
+export interface Signing {
   readonly by?: string | undefined;
-  readonly info?: Who['info'] | undefined;
+  readonly info?: Info | undefined;
+}
+
+interface Signer {
+  readonly who: { readonly user: string; readonly info?: NonNullable<Info> };
+  readonly type: User['type'];
 }
 
 /** What can be known about it. */
@@ -71,24 +76,19 @@ export function someone(now: Before, called: string): { user: string } | { name:
   return user ? { user: user.id } : { name: called };
 }
 
-/** For what can also be saved while nobody says who does it. */
-export const signedIfKnown = (now: Before, takes: Signed): { who?: Who } =>
-  takes.by === undefined && takes.info === undefined ? {} : { who: signedBy(now, takes) };
+/** For whoever changes something and doesn't say who they are. */
+export const NO_USER = 'Specify a user with --by NAME. New here? Run glopper onboard';
 
-export function signedBy(now: Before, { by, info }: Signed): Who {
-  if (by === undefined) throw new Refused('Specify who made this change', 'by');
+/** Whoever makes a change, who has to be on the team. Older files can also name anybody else, or nobody. */
+export function signerOf(now: Before, { by, info }: Signing): Signer {
+  if (by === undefined) throw new Refused(NO_USER);
   const other = Object.keys(info ?? {}).find((id) => !KNOWN.includes(id));
   if (other !== undefined) throw new Refused(`Unknown info field ${other}. Use ${KNOWN.join(', ')}`);
-  return { ...someone(now, by), ...(info && { info }) };
+  const user = userCalled(now, by);
+  if (user) return { who: { user: user.id, ...(info && { info }) }, type: user.type };
+  refuseGone(now, by);
+  throw new Refused(notOnTeam(by));
 }
 
-/** Whether it is a person or an agent. The team knows that of everyone on it, so only anyone else has to say it. */
-export function userTypeOf({ setup }: Now, who: Who, said: User['type'] | undefined): User['type'] {
-  const user = 'user' in who ? setup.team.find(({ id }) => id === who.user) : undefined;
-  if (user && said !== undefined && said !== user.type)
-    throw new Refused(`${user.name} is already on the team as ${user.type}. Omit --user-type`);
-  const type = user?.type ?? said;
-  if (type === undefined)
-    throw new Refused(`Specify whether ${'name' in who ? who.name : who.user} is a person or an agent`, 'userType');
-  return type;
-}
+/** The same, the way it is saved. */
+export const signedBy = (now: Before, takes: Signing): Signer['who'] => signerOf(now, takes).who;

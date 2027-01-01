@@ -34,7 +34,10 @@ test('somebody new reads what Glopper is, then whom they can work as, then what 
   expect(await there('onboard')).toBe(first);
 
   expect(await there('install', folder)).toMatch(/\nRun glopper onboard to see what it adds$/u);
-  await there('add', 'user', 'Cleaner', '--user-type', 'agent', '--guides', 'tidy', '--description', 'Sweeps.');
+  const cleaner = ['add', 'user', 'Cleaner', '--user-type', 'agent', '--guides', 'tidy', '--description', 'Sweeps.'];
+  expect(await there(...cleaner)).toMatch(
+    / Cleaner \(User.*\nAdded Cleaner\. Run glopper guide --by Cleaner to start$/u,
+  );
   await there('add', 'user', 'Theo', '--user-type', 'person');
   const needs = /^Notice: Nobody on the team has a guide from Cakes yet\./u;
   expect(await there('guide')).toMatch(needs);

@@ -82,7 +82,7 @@ export async function glopperWith(count = 0) {
     /** Those of Task 1, Task 2 and so on. */
     ids,
     /** Asks for anything else, as a command does. */
-    asking: new Asking(here, project),
+    asking: new Asking(here, project, 'Theo'),
     /** Saves a file in the project. */
     save: (path: string, text: string) => put(root, path, text),
     /** New tasks, one after the other but all at once. */

@@ -17,11 +17,11 @@ export const result: Changes<typeof calls.result> = (now, takes, all) => {
   const { saved, key } = own;
   refuseOther(own, found, takes.revision);
 
-  const { said, signed, evidence } = saidBy(now, own, takes, all);
+  const { said, who, evidence } = saidBy(now, own, takes, all);
   refuseGone(own, found, said.validation);
-  if (isSaid(found.results, said, signed.who && whoOf(signed.who))) return shownStep(saved.id, key, false);
+  if (isSaid(found.results, said, whoOf(who))) return shownStep(saved.id, key, false);
 
-  const event = { what: 'validated', ...signed, step: key, about: aboutNow(found), ...said } as const;
+  const event = { what: 'validated', who, step: key, about: aboutNow(found), ...said } as const;
   addEvent(now, own, { event, id: takes.id, fresh: evidence }, all);
   return shownStep(saved.id, key, true);
 };

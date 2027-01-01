@@ -14,7 +14,7 @@ test('it asks before the page is loaded again while a file is still on its way',
   mkdirSync(project);
   await command(home, home, 'you', 'Ann');
   await command(home, project, 'init', 'Bakery');
-  await command(home, project, 'add', 'task', 'Bake bread', '--requested-by', 'Ann');
+  await command(home, project, 'add', 'task', 'Bake bread', '--requested-by', 'Ann', '--by', 'Ann');
   const { run, end } = await start(home, project);
   const page = (code: string) => run(`inPage(${JSON.stringify(code)})`);
   const again = () => page('setTimeout(() => location.reload()); true');

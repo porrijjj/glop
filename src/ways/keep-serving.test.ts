@@ -141,7 +141,7 @@ test.each(['leave', 'end'] as const)('what the page changed last is saved before
   const opened = await say('open', home);
   const socket = await openPage(String(opened?.address));
   put(home, '.git/index.lock', ''); // everything waits for Git
-  const input = { project: knownOn(home).saved[0]?.id, name: EGGS, by: 'Di', text: 'Rye is back.' };
+  const input = { project: knownOn(home).saved[0]?.id, name: EGGS, by: 'Ann', text: 'Rye is back.' };
   socket.send(JSON.stringify({ id: 1, method: 'mutation', params: { path: 'comment', input } }));
   socket.close();
   await once(socket, 'close');

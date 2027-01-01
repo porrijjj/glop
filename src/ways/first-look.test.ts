@@ -2,11 +2,12 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
-import { bakery, INSTALLED } from '#backend/calls/sample.ts';
+import { bakery, INSTALLED, putUsers } from '#backend/calls/sample.ts';
 import { command } from './command.ts';
 import { TERMINAL } from './command/sample.ts';
 
 const { root, end } = bakery();
+putUsers(root, 'Ben');
 afterAll(end);
 
 const CAKE = 'lantern lantern-0';
@@ -43,7 +44,7 @@ test('a reviewer sees what others said since the last review only when they ask 
   await as('Ann', 'comment', CAKE, 'Is the edge fine, @Ben?');
   expect(await as('Ben', 'show', ...BASE)).toMatch(/Is the edge fine[^]*1 result, 1 comment\./u);
 
-  await as('Ben', 'move', ...BASE, 'needs-changes', 'Too dark', '--user-type', 'person', ...revision);
+  await as('Ben', 'move', ...BASE, 'needs-changes', 'Too dark', ...revision);
   const again = await sendIn('two');
   const second = await as('Ben', 'show', ...BASE);
   expect(second).toMatch(/Too dark[^]*Taste of one[^]*the maker's note, 1 result, 1 comment\./u);

@@ -7,7 +7,7 @@ import { calledOf } from '#backend/files/who.ts';
 import { nextSteps } from '#backend/rules/next.ts';
 import type { StagedType } from '#backend/rules/shapes.ts';
 import { shownStep } from './shown-step.ts';
-import { signedIfKnown, someone } from './signed.ts';
+import { signedBy, someone } from './signed.ts';
 import type { StepHere } from './step-called.ts';
 
 type Takes = Pick<TakesOf<'move'>, 'assignee' | 'by' | 'info'>;
@@ -39,7 +39,7 @@ export function nameNext(
   if (next.length === 0) throw new Refused(`No next step can start after ${of.title}. Omit --assignee`);
   const to = someone(now, called);
   const fresh = next.filter((step) => left.history.named(step)?.by !== calledOf(to));
-  for (const step of fresh) all.happened(of.place, { what: 'assigned', ...signedIfKnown(now, signed), step, to });
+  for (const step of fresh) all.happened(of.place, { what: 'assigned', who: signedBy(now, signed), step, to });
   return fresh.length > 0;
 }
 

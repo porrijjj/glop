@@ -5,7 +5,7 @@ import { taskNow } from '#backend/files/now.ts';
 import type { SavedTask } from '#backend/files/read.ts';
 import { isOver } from '#backend/rules/category.ts';
 import { isOverFor } from './cancel.ts';
-import { signedIfKnown } from './signed.ts';
+import { signedBy } from './signed.ts';
 import { valuesWith } from './values-text.ts';
 
 type Takes = Pick<TakesOf<'assign'>, 'user' | 'by' | 'info'>;
@@ -13,7 +13,7 @@ type Takes = Pick<TakesOf<'assign'>, 'user' | 'by' | 'info'>;
 /** Together with a new status, which can be the one that opens it again. */
 export function nameOn(now: Before, saved: SavedTask, { user, ...signed }: Takes, all: Change): void {
   const { sets } = valuesWith(now, saved, [['assignee', user]], saved);
-  for (const set of sets) all.happened(saved.place, { ...set, ...signedIfKnown(now, signed) });
+  for (const set of sets) all.happened(saved.place, { ...set, who: signedBy(now, signed) });
 }
 
 export function assignTask(now: Before, saved: SavedTask, takes: Takes, all: Change): void {

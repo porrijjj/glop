@@ -79,10 +79,11 @@ test('somebody who is on a team goes on as the same user, and a new name is ther
   expect(you).toMatchObject({ id: ANN, name: 'Ann Miller' });
   expect([(await bakery.project()).you?.name, (await cafe.project()).you?.name]).toEqual(['Ann', 'Ann Miller']);
   const eggs = { name: 'Buy eggs lantern-0', text: 'Six' };
+  await bakery.add({ type: 'user', name: 'Codex', userType: 'person', by: 'Codex' });
   await bakery.comment({ ...eggs, by: 'Codex' });
   expect((await bakery.project()).you?.name).toBe('Ann'); // somebody else wrote it
   await bakery.comment({ ...eggs, by: you.id });
-  expect((await bakery.project()).users).toMatchObject([{ id: ANN, name: 'Ann Miller' }]);
+  expect((await bakery.project()).users).toMatchObject([{ id: ANN, name: 'Ann Miller' }, { name: 'Codex' }]);
 });
 
 test('whoever was set up on this computer can come back, also before they are in a project', async () => {

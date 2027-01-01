@@ -2,8 +2,8 @@
 import { answerOf, Stopped, type Watching } from '#backend/extensions/answering.ts';
 import type { Given, Taken } from '#calls/call.ts';
 import type { decide } from '#calls/steps.ts';
-import { changing } from './changes/changing.ts';
-import { decided } from './changes/decided.ts';
+import { maySave } from './changes/may-save.ts';
+import { saveDecided } from './changes/save-decided.ts';
 import { shownStep } from './changes/shown-step.ts';
 import { toDecide } from './changes/to-decide.ts';
 import type { Here } from './here.ts';
@@ -24,15 +24,17 @@ export interface Ran {
   readonly left: readonly string[];
 }
 
-const save = changing<typeof decide>(decided);
-
 /** Those that can't be run keep no other from it. Gives where the step then stands. */
 export async function validate(
   here: Here,
   { project, by, info, ...takes }: Takes,
   world: Watching,
 ): Promise<{ readonly ran: readonly Ran[]; readonly shown: Given<(typeof decide)['gives']> }> {
-  const asked = await here.ask(project, (now) => toDecide(now, takes));
+  const refuseNobody = await maySave(here, by);
+  const asked = await here.ask(project, (now) => {
+    refuseNobody(now);
+    return toDecide(now, takes);
+  });
   const root = here.folder(project);
   const all = await toolboxesFor(here.home, here.installed.extensions, root);
   const ran: Ran[] = [];
@@ -43,7 +45,7 @@ export async function validate(
       if (unanswerable !== '') throw new Refused(unanswerable);
       const asking = { ...asks, validation, question, root };
       const { results, left } = await answerOf(here.home, asking, world, (found) =>
-        save(here, {
+        saveDecided(here, {
           project,
           ...asked.at,
           by,

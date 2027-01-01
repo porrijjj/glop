@@ -2,11 +2,12 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
-import { bakery, INSTALLED, put } from '#backend/calls/sample.ts';
+import { bakery, INSTALLED, put, putUsers } from '#backend/calls/sample.ts';
 import { Working } from '#backend/calls/sample-steps.ts';
 import { copyFolder, lookAtOnce, textsIn } from '#backend/files/sample.ts';
 
 const { root, end, ...first } = bakery();
+putUsers(root, 'Rosa', 'Mia');
 let { here, asking } = first;
 afterAll(() => {
   here.close();

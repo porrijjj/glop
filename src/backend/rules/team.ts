@@ -55,6 +55,10 @@ export function agentNamed(team: readonly User[], by: string): User | undefined 
   return user?.type === 'agent' ? user : undefined;
 }
 
+/** What somebody reads who works as nobody on the team. */
+export const notOnTeam = (by: string): string =>
+  `${by} is not on this project's team. Run glopper onboard to see who is`;
+
 /** Whether this is the name of somebody, however it is written. */
 export const isCalled = ({ name }: Pick<User, 'name'>, by: string): boolean => plain(name) === plain(by);
 

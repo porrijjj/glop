@@ -4,7 +4,7 @@ Make sure you have [installed Glopper](setup.md) first. Open a terminal in your 
 
 ```sh
 glopper init                                         # start a Glopper project in this folder
-glopper add task "Build the pier" --requested-by "Your name"
+glopper add task "Build the pier" --requested-by "Your name" --by "Your name"
 glopper open                                         # open the dashboard in your browser
 ```
 

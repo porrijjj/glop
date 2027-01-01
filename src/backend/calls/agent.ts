@@ -5,7 +5,7 @@ import { type TriedYou, triedYou } from '#backend/files/you.ts';
 import { guidesOf } from '#backend/rules/guided.ts';
 import { keepsFor } from '#backend/storage/keeps-for.ts';
 import { aboutOf, teamOf } from '#backend/storage/single.ts';
-import { agentNamed, isCalled, unclear, type User, userNamed } from '#backend/rules/team.ts';
+import { agentNamed, isCalled, notOnTeam, unclear, type User, userNamed } from '#backend/rules/team.ts';
 import { lostUsers, whyLost } from './changes/unread-team.ts';
 import { shownUser, shownYou } from './people.ts';
 
@@ -20,8 +20,7 @@ function whyNobody({ team, lost }: Team, by: string, you?: Pick<User, 'id' | 'na
   const [why] = unclear(team, by);
   if (why !== undefined) return why;
   if (userNamed(team, by) || (you && (you.id === by || isCalled(you, by)))) return undefined;
-  const names = team.length === 0 ? '' : `. Team users: ${team.map(({ name }) => name).join(', ')}`;
-  return whyLost(by, lost) ?? `${by} is not on this project's team${names}`;
+  return whyLost(by, lost) ?? notOnTeam(by);
 }
 
 interface First {

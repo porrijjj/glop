@@ -104,6 +104,12 @@ export const addUser = (all: Change, name: string, id = newId()): void => {
     archived: false,
   });
 };
+/** Puts these people on the team. */
+export const putUsers = (root: string, ...names: readonly string[]): void => {
+  fill(root, (all) => {
+    for (const name of names) addUser(all, name);
+  });
+};
 export const addPart = (all: Change, record: string, id: string): void => {
   all.add(formats.part, places.partAt(record, id), {
     name: id,

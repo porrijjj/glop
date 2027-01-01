@@ -1,6 +1,6 @@
 /** Everything somebody can do with the parts of a record, and with the steps it goes through. */
 import { z } from 'zod';
-import { atStep, call, inProject, record, version } from './call.ts';
+import { atStep, call, inProject, record, signed, version } from './call.ts';
 import { workflow } from './shapes/workflow.ts';
 import { allOf, stepId, words } from './shapes/ids.ts';
 import { mismatches, names, row } from './shapes/records.ts';
@@ -38,6 +38,7 @@ export const addPart = call({
     ),
     stages: stages.describe('Stages for this part (ID or name)'),
     inside: words.optional().describe(inside),
+    ...signed,
   }),
   gives: ofPart,
 });
@@ -53,6 +54,7 @@ export const setPart = call({
     rename: words.optional().describe('New part name'),
     inside: words.nullable().optional().describe(inside),
     stages: stages.optional().describe('All stages for this part, replacing its current stages'),
+    ...signed,
   }),
   gives: ofPart.extend(kept),
 });
@@ -61,7 +63,7 @@ export const removePart = call({
   kind: 'change',
   help: 'Remove a part (its files and reviews stay saved)',
   words: ['name', 'part'],
-  takes: z.strictObject({ ...inProject, name: record, part }),
+  takes: z.strictObject({ ...inProject, name: record, part, ...signed }),
   gives: ofPart.extend(kept),
 });
 
@@ -84,6 +86,7 @@ export const plan = call({
       .describe(
         'Steps of other work whose files this step uses (NAME for the same stage, or NAME/STAGE or NAME/PART.STAGE), replacing previous ones. Files are never copied. Use none to stop using them',
       ),
+    ...signed,
   }),
   gives: gives.extend({
     step: stepId,
@@ -96,6 +99,6 @@ export const unplan = call({
   kind: 'change',
   help: 'Remove an optional stage from the plan. Its files and reviews stay saved',
   words: ['name', 'stage'],
-  takes: z.strictObject({ ...inProject, name: record, stage: words.describe('Stage ID or name') }),
+  takes: z.strictObject({ ...inProject, name: record, stage: words.describe('Stage ID or name'), ...signed }),
   gives: gives.extend(kept),
 });

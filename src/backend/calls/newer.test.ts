@@ -67,8 +67,8 @@ test('nobody counts as somebody else because the file of a user cannot be read',
 });
 
 test('whoever uses this computer is told which file keeps them from writing', async () => {
-  const says = { name: 'Buy eggs lantern-0', text: 'Brown?', by: 'Theo' };
-  const { you } = await asking.you({ name: 'Theo' });
+  const says = { name: 'Buy eggs lantern-0', text: 'Brown?', by: 'Zoe' };
+  const { you } = await asking.you({ name: 'Zoe' });
   await asking.comment(says);
   const place = places.userAt(you.id);
   await newer(place, async () => {

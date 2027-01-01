@@ -47,7 +47,7 @@ test('open work of an archived user goes on to whoever added it, and comes back 
 test('nothing new can name an archived user until somebody restores them', async () => {
   const { asking, bo } = its;
   await asking.archiveUser({ name: 'Bo' });
-  expect(await onTeam()).toEqual(['Ann']);
+  expect(await onTeam()).toEqual(['Ann', 'Theo']);
   const all = [
     () => asking.assign({ name: EGGS, user: 'Bo' }),
     () => asking.assign({ name: LANTERN, stage: 'pack', user: bo }),
@@ -59,7 +59,7 @@ test('nothing new can name an archived user until somebody restores them', async
   for (const one of all) await expect(one()).rejects.toThrow(`Bo is archived. Run glopper restore-user ${bo} first`);
   await asking.restoreUser({ name: 'Bo' });
   await asking.assign({ name: EGGS, user: 'Bo' });
-  expect([await onTeam(), await propertiesOf(EGGS)]).toMatchObject([['Ann', 'Bo'], { assignee: [bo] }]);
+  expect([await onTeam(), await propertiesOf(EGGS)]).toMatchObject([['Ann', 'Bo', 'Theo'], { assignee: [bo] }]);
 });
 
 test('a question waits for nobody who is archived', async () => {

@@ -17,6 +17,7 @@ let ends: (() => unknown)[];
 beforeEach(async () => {
   vi.spyOn(does, 'show'); // before Glopper starts, or a test comes too late to change it
   glopper = await glopperWith();
+  await glopper.asking.add({ type: 'user', name: 'Ann', userType: 'person' });
   const { calls, end } = await glopper.start();
   const page = document.createElement('div');
   document.body.replaceChildren(page);
@@ -45,7 +46,7 @@ async function approve(name: string): Promise<void> {
   const { step } = await glopper.asking.move({ ...at, status: 'in review', by: 'ann' });
   const { workflow } = await glopper.asking.show({ name });
   const revision = workflow?.steps.find(({ id }) => id === step)?.revision;
-  await glopper.asking.move({ ...at, revision, status: 'done', note: 'Good', by: 'Theo', userType: 'person' });
+  await glopper.asking.move({ ...at, revision, status: 'done', note: 'Good', by: 'Theo' });
 }
 
 test('a stage that only uses another one shows that as it is there, and the other asset lists who uses it', async () => {

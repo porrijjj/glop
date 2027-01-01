@@ -1,13 +1,15 @@
 /** What somebody says with a new status. */
 import { Refused } from '#backend/cache/refused.ts';
 import type { Before, TakesOf } from '#backend/calls/does.ts';
-import { signedBy, signedIfKnown } from './signed.ts';
+import { signedBy } from './signed.ts';
 
 type Moving = Pick<TakesOf<'move'>, 'note' | 'by' | 'info'>;
 
-/** Who moves it and what they say. Words need somebody who says them. */
-export const withNote = (now: Before, takes: Moving) =>
-  takes.note === undefined ? signedIfKnown(now, takes) : { who: signedBy(now, takes), note: takes.note };
+/** Who moves it and what they say. */
+export const withNote = (now: Before, takes: Moving) => ({
+  who: signedBy(now, takes),
+  ...(takes.note !== undefined && { note: takes.note }),
+});
 
 /** Nothing happens to what is there already, so new words about it would be lost. `before` is what was said then. */
 export function refuseLostNote({ note }: Moving, before: string | undefined, name: string, status: string): void {

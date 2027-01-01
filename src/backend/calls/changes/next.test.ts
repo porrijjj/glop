@@ -130,7 +130,7 @@ test('a task without anybody named is with whoever added it, and once it is over
   for (const name of ['Ann', 'Bo']) await asking.archiveUser({ name, by: 'Cy' });
   expect((await asking.show({ name: 'Sweep' })).unnamed).toMatch(/^Needs an assignee\. .* USER$/u);
   await asking.move({ name: 'Sweep', status: 'Done', by: 'Cy' });
-  await expect(asking.assign({ name: 'Sweep', user: 'Cy' })).rejects.toThrow('cannot have an assignee');
+  await expect(asking.assign({ name: 'Sweep', user: 'Cy', by: 'Cy' })).rejects.toThrow('cannot have an assignee');
   expect(await nextOn('Sweep')).toEqual([]);
   expect(await asking.show({ name: 'Sweep' })).not.toHaveProperty('unnamed');
 });

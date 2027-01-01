@@ -2,7 +2,16 @@
 import type { AnyCall, Given, InProject, Taken } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import type { Around } from './around.ts';
-import { archivedText, commentText, describedText, forkText, recordText, secondText, settledText } from './changed.ts';
+import {
+  addedText,
+  archivedText,
+  commentText,
+  describedText,
+  forkText,
+  recordText,
+  secondText,
+  settledText,
+} from './changed.ts';
 import { fileText } from './file.ts';
 import { findText } from './find.ts';
 import { addPartText, planText, removePartText, setPartText, unplanText } from './parts.ts';
@@ -49,7 +58,7 @@ export const says: { readonly [Name in keyof All]: Text<All[Name]> | null } = {
   choices: choicesText,
   show: showText,
   file: fileText,
-  add: describedText,
+  add: addedText,
   set: describedText,
   move: moveText,
   resume: recordText,

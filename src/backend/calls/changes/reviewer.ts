@@ -4,7 +4,7 @@ import { whoOf } from '#backend/files/who.ts';
 import { reviewerProblems } from '#backend/rules/makers.ts';
 import type { Setter } from '#backend/rules/notes.ts';
 import { makersIn } from '#backend/rules/step.ts';
-import { signedBy, userTypeOf } from './signed.ts';
+import { signerOf } from './signed.ts';
 import type { Setting } from './status-called.ts';
 import type { StepHere } from './step-called.ts';
 
@@ -18,8 +18,7 @@ export const ANYBODY: OwnSetter = { hasNote: true, isOwnWork: false, whyOwn: [],
 
 export function reviewerOf(now: Before, own: StepHere, { to }: Setting, takes: TakesOf<'move'>) {
   const { type, step } = own;
-  const who = signedBy(now, takes);
-  const kind = userTypeOf(now, who, takes.userType);
+  const { who, type: kind } = signerOf(now, takes);
   const makers = makersIn(step);
   const whyOwn = reviewerProblems(now.setup.users, { id: '', at: '', to, who: whoOf(who), kind, makers });
   const setter: OwnSetter = {

@@ -111,7 +111,7 @@ test('every guide a user can be given is listed with when to read it, before any
   onTestFinished(() => {
     remove(bakery);
   });
-  const there = (...argv: string[]) => runIn(bakery, {}, ...argv);
+  const there = (...argv: string[]) => runIn(bakery, { GLOPPER_BY: 'Ann' }, ...argv);
   await run('you', 'Ann');
   await there('init', '--name', 'Bakery');
   await there('install', folder);
@@ -138,7 +138,7 @@ test('an agent needs a guide to join the team and keeps its last one, and one wi
   onTestFinished(() => {
     remove(bakery);
   });
-  const there = (...argv: string[]) => runIn(bakery, {}, ...argv);
+  const there = (...argv: string[]) => runIn(bakery, { GLOPPER_BY: 'Ann' }, ...argv);
   await run('you', 'Ann');
   await there('init', '--name', 'Bakery');
   const baker = ['add', 'user', 'Baker', '--user-type', 'agent'];
@@ -173,7 +173,7 @@ test('a guide of the project goes by its own ID, and nothing else of that name i
     remove(bakery);
   });
   const as = (by: string, ...argv: string[]) => runIn(bakery, { GLOPPER_BY: by }, ...argv);
-  const there = (...argv: string[]) => runIn(bakery, {}, ...argv);
+  const there = (...argv: string[]) => runIn(bakery, { GLOPPER_BY: 'Ann' }, ...argv);
   await run('you', 'Ann');
   await there('init', '--name', 'Bakery');
   await there('install', folder);
@@ -193,7 +193,7 @@ test('a guide of the project goes by its own ID, and nothing else of that name i
   await there('add', 'task', 'Release', '--requested-by', 'Ann');
   await there('add', 'task', 'Dough', '--requested-by', 'release', '--branch', 'release');
   expect(await there('show', 'release')).toMatch(/ Release \(Task/u);
-  expect(await there('show', 'dough')).toMatch(/^[^\n]*\)\nRequested by: release\nBranch: release\n/u);
+  expect(await there('show', 'dough')).toMatch(/^[^\n]*\)\n[^]*Requested by: release\nBranch: release\n/u);
   expect(await there('choices', 'branch')).toBe('Branch: release, No branch');
 
   bring({ ...guide, id: 'tidy' }, { ...guide, id: 'icing', file: 'guides/icing.md' });
