@@ -60,6 +60,19 @@ export function typesIn({ id: extension, folder, version, fileTypes }: Brings, i
   });
 }
 
+/** Each that has the viewer of another one gets the code of that, which also measures it unless it does so itself. */
+export const withViewers = (all: readonly FileType[]): FileType[] =>
+  all.map((type) => {
+    const from = type.viewer === undefined ? undefined : all.find(({ id }) => id === type.viewer);
+    if (!from) return type;
+    return {
+      ...type,
+      draws: from,
+      missing: [...type.missing, ...from.missing],
+      ...(type.backend === undefined && { version: from.version, code: from.code }),
+    };
+  });
+
 /** The views, the sections, the tabs or the kinds of properties of one, which only the page has code for. */
 export const drawnIn = <Of extends Drawn>(
   { id: extension, folder, version }: Brings,

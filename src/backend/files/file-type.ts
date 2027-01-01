@@ -8,7 +8,7 @@ import { ownId } from '#backend/rules/whole-ids.ts';
 import { type Drawing, inFolder, isInOneFolder, notInOneFolder } from './drawn.ts';
 import type { Entry } from './entries.ts';
 import { anyIcon } from './icon.ts';
-import { path, text, word } from './pieces.ts';
+import { anyWord, path, text, word } from './pieces.ts';
 import type { TypeCode } from './type-code.ts';
 
 /** Of one that is coming, somebody can ask again. `broken` says why nobody can use it. */
@@ -55,14 +55,21 @@ export const fileType = z
     page: inFolder.exactOptional(),
     /** How it looks there. */
     style: inFolder.exactOptional(),
+    /** Another type of file whose code measures and draws one, since that can read it as well. */
+    viewer: anyWord.exactOptional(),
   })
   .refine(({ page, style }) => page !== undefined || style === undefined, { error: 'style requires page' })
-  .refine(isInOneFolder, notInOneFolder);
+  .refine(isInOneFolder, notInOneFolder)
+  .refine(({ viewer, page }) => viewer === undefined || page === undefined, {
+    error: 'use either page or viewer, not both',
+  });
 
 export interface FileType extends Omit<z.output<typeof fileType>, 'id' | 'page' | 'style'>, Entry, Drawing {
   /** Another one as soon as it could find something else in a file, so that is measured again. */
   readonly version: string;
-  /** What its `backend` does. */
+  /** What draws one in place of its own, when it has the viewer of another type. */
+  readonly draws?: Drawing;
+  /** What its `backend` does, or that of its viewer. */
   readonly code: () => Code;
 }
 

@@ -1,9 +1,9 @@
 /** What is wrong with what an extension says, by what nobody can do before somebody corrects it. */
 import { extensionProblems, rowsProblems } from '#backend/rules/extension.ts';
 import { wrongValidations } from '#backend/rules/rows.ts';
-import type { StagedType } from '#backend/rules/shapes.ts';
 import { recordsIn } from '#backend/rules/staged-type.ts';
-import { drawnProblems, pageProblems } from './for-page.ts';
+import { withOthers } from '#backend/rules/with-others.ts';
+import { drawnProblems, type ForPage, pageProblems } from './for-page.ts';
 import { strangeFileTypes } from './strange-names.ts';
 import type { ForWork } from './for-work.ts';
 import type { Declaring } from './more-choices.ts';
@@ -16,11 +16,11 @@ export interface ExtensionProblems {
   /** Those that keep everybody from changing a record of its types. */
   readonly stopping: readonly string[];
   /** The validations that nobody can go by. With any of them, no step from the extension can be set to Done. */
-  readonly wrong: StagedType['wrong'];
+  readonly wrong: ReturnType<typeof wrongValidations>;
 }
 
 /** An extension that this one needs, with what it brings. */
-interface Other extends Declaring {
+interface Other extends Declaring, Pick<ForPage, 'fileTypes' | 'icons'> {
   readonly forWork: ForWork | undefined;
 }
 
@@ -37,16 +37,17 @@ export function problemsIn(
     const extension = id === forWork.id ? { forWork } : others.find((one) => one.id === id);
     return extension && (extension.forWork ? recordsIn(extension.forWork) : []);
   };
+  const rows = withOthers(forWork);
   const stopping = [
     ...unfit,
     ...pageProblems(forPage, typesOf),
     ...propertyProblems(said, { forWork, forPage }, others),
     ...extensionProblems(forWork),
-    ...strangeFileTypes(forWork, forPage),
+    ...strangeFileTypes(forWork, forPage, { needs: said.needs, others }),
   ];
   return {
-    problems: [...stopping, ...rowsProblems(forWork), ...programProblems(said), ...drawnProblems(forPage)],
+    problems: [...stopping, ...rowsProblems(rows), ...programProblems(said), ...drawnProblems(forPage)],
     stopping,
-    wrong: wrongValidations(forWork, ({ tools }) => startsOf(said, tools)),
+    wrong: wrongValidations(rows, ({ tools }) => startsOf(said, tools)),
   };
 }

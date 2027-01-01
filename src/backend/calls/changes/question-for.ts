@@ -5,7 +5,7 @@ import { addressOf } from '#backend/rules/files.ts';
 import type { ListedFile, Step, Validation } from '#backend/rules/shapes.ts';
 import type { StepWorkflow } from '#backend/rules/step.ts';
 import { looksAtStep } from '#backend/rules/validations.ts';
-import { extensionOf, ofProject, ownId, wholeId } from '#backend/rules/whole-ids.ts';
+import { isWhole, ownId, wholeId } from '#backend/rules/whole-ids.ts';
 import type { StepHere } from './step-called.ts';
 import { stepsBelow } from './steps-below.ts';
 
@@ -15,11 +15,10 @@ function about({ stage, part, files = [], supporting = [] }: Step, folder = '') 
   return { stage, ...(part !== undefined && { part }), files: files.map(asked), supporting: supporting.map(asked) };
 }
 
-/** The stages as the file writes them that brings the validation: a project says the extension of each too. */
+/** The stages as the file writes them that brings the validation: one for the types of others says the extension of each too. */
 export function questionFor(own: StepHere, found: StepWorkflow, validation: Validation): Question {
-  const isOfProject = extensionOf(validation.id) === ofProject('validations');
   const named = (step: Step, extension: string): Step =>
-    isOfProject ? { ...step, stage: wholeId(extension, step.stage) } : step;
+    isWhole(validation.id) ? { ...step, stage: wholeId(extension, step.stage) } : step;
   const below = looksAtStep([validation]) ? undefined : stepsBelow(own, found);
   return {
     validation: ownId(validation.id),

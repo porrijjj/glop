@@ -20,7 +20,7 @@ interface About {
 }
 
 export function stepOf(
-  { look }: Pick<Now, 'look'>,
+  { look, say }: Pick<Now, 'look' | 'say'>,
   own: StagedHere,
   [key, found]: readonly [string, StepWorkflow],
   { stage, before, isHiding }: About,
@@ -38,7 +38,7 @@ export function stepOf(
     before: [...before],
     waiting: [...waiting],
     open: !work.canceled && workflowProgress !== 'waiting' && workflowProgress !== 'done',
-    needs: needsOf({ type, work, found, gone }, isHiding),
+    needs: needsOf({ type, work, found, gone }, isHiding).map(say),
     ...files,
     ...madeOf(own, key, found, reviews),
     tools: toolsFor(type, work, step).map(({ id, name, use, args }) =>

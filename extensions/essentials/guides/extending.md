@@ -69,12 +69,12 @@ Add these lists to `extension.json` in any order:
 - Split a validation that is partly automatic into two, so a pass from a tool never covers something nobody inspected.
 - `choices` adds tags to the **Tags** property. It can also add choices to [a property of another extension](#using-other-extensions). Outside `choices`, prefix each tag with your extension ID, such as `flags/torn`.
 - `filter` limits a property or choice to specific asset types. Without it, any asset can use it, including assets from other extensions.
-- By default, a validation or tool applies to every matching asset type in your extension, never to asset types from another extension. Add `"types": ["banner"]` to limit it to the ones you name.
+- By default, a validation or tool applies to every asset type with one of its `stages`. Add `"types": ["banner"]` to limit it to the ones you name. Both can also name those of [an extension yours needs](#using-other-extensions).
 - With `"filter": { "flags/size": "small" }` or `"filter": { "tags": "flags/torn" }`, a validation or tool applies only to assets with that choice. Multiple choices for one property match any of them, multiple properties match all of them, and `not` excludes matching assets. Use `files` to list images or documents that explain it.
 - With `"approval": null` in a stage, no review is needed. Its steps have no validations or reviews, and anyone can move them to To do, In progress, or Done with `glopper move NAME STATUS --stage STAGE`. Use it for stages that only need to be completed, such as gathering references.
 - With `"requires": ["flags/size"]` in a stage, nobody can set the stage to In review or Done until the asset has a choice for that property.
 - With `"parts_wait_for": "whole"` on a stage, a part starts it only once the whole record is Done with the previous stage. Without it, a part continues once its own previous stage is Done. This only decides when a part can start or continue. A part that is already Done stays Done when the whole record changes later. Set `needs` to at least `0.1.0-beta.6` so older Glopper versions tell people to update instead of refusing the field.
-- With `"file_types": ["markdown", "text"]` on a stage, only files of those types can be attached as main files. Use Glopper's `image`, `video`, `sound`, `model`, `markdown`, `text`, `code`, `json`, and `table`, or your own [file types](#file-types), such as `flags/flag`. Supporting files can have any type. Web links are not affected: a stage takes them as main files only with `"links": true` (and `"holds": "several"`). Glopper enforces this only during `glopper attach`, not for files brought in through Git or edited by hand. Set `needs` to at least `0.1.0-beta.7` so older Glopper versions tell people to update instead of refusing the field.
+- With `"file_types": ["markdown", "text"]` on a stage, only files of those types can be attached as main files. Use Glopper's `image`, `video`, `sound`, `model`, `markdown`, `text`, `code`, `json`, and `table`, your own [file types](#file-types), such as `flags/flag`, or those of [an extension yours needs](#using-other-extensions). Supporting files can have any type. Web links are not affected: a stage takes them as main files only with `"links": true` (and `"holds": "several"`). Glopper enforces this only during `glopper attach`, not for files brought in through Git or edited by hand. Set `needs` to at least `0.1.0-beta.7` so older Glopper versions tell people to update instead of refusing the field.
 - A project can also have validations of its own, without an extension. List them the same way in `glopper/validations.json`, with `"format": 1` at the top, and always name types and stages with their extension, such as `flags/cloth`. Put images or documents that explain them in `glopper/validations/`. Project tools work the same way, in `glopper/tools.json` with their files in `glopper/tools/`.
 - `requires` and `filter` can only reference `tags` and saved choice properties of your extension and of [those it needs](#using-other-extensions). If an asset has a choice in one of these that doesn't apply to its asset type, it is marked Invalid until fixed. With `"optional": ["sketch"]` in an asset type, assets only include that stage when planned.
 - Keep each `id` once a record uses it. You can change a `name` anytime.
@@ -227,7 +227,7 @@ An extension can define its own icons as line drawings, written as the `d` value
 - If a size is omitted, Glopper scales the other—an icon without `13` looks slightly softer in pills.
 - Glopper sets color, size, and stroke width. Keep every point within `0` to `24` (or `0` to `13`).
 - Reference the icon as `flags/pennant` anywhere an icon is accepted: views, file types, and properties in your extension, or pages, tabs, and properties in a project that uses it. In page code, write `<Icon name="flags/pennant" />`.
-- An extension can only use its own icons and those of Glopper.
+- An extension can only use its own icons, Glopper's, and those of [the extensions it needs](#using-other-extensions).
 
 ## File types
 
@@ -290,6 +290,7 @@ export default {
 - A file type works only in projects that use your extension. In other projects, Glopper shows those files as if your extension were not installed.
 - Outside your extension, the file type is called `flags/flag`, so another extension can have a `flag` too.
 - `measure` can return `width` and `height` together, `seconds`, `names` for companion files it needs, and `more` for any extra data your page reads. Return nothing if a file is still being written.
+- If the viewer of another file type can already read your files, use that one: replace `page` and `style` with `"viewer": "model"`, for example for `.vrm` files, which are glTF inside. It also measures them, unless you add a `backend`. `viewer` can name one of Glopper's file types, your own, such as `flags/flag`, or one from [an extension yours needs](#using-other-extensions). Set `needs` to at least `0.1.0-beta.10` so older Glopper versions tell people to update instead of refusing the field.
 - Put `page` and `style` in the same subfolder of their own, since the browser can read everything inside it. A style cannot reference a separate image file, such as `url(dot.png)`, so embed images as `data:` addresses instead. Your page code can import `react` and `glopper/page` for Glopper widgets such as `Icon`, `Loading`, and `TimeBar`.
 - An open dashboard updates on its own when you save any of those three files, without losing your place. If you edit another file they import, raise `version`.
 - If something goes wrong, only files of that file type lose their preview. The top of the dashboard explains why, and `glopper extensions` does too (except for errors that happen while drawing in the browser). Errors from `measure` on a single file go to `.glopper/serve.log` in your home folder.
@@ -631,7 +632,7 @@ Then:
 
 ## Using other extensions
 
-An extension can build on others: add properties to their types, calculate values from their properties, and add choices to a property that allows it. List each one in `needs`, next to Glopper. Here a `stories` extension builds on `bugs`. It lets a bug name the story it happens in, and adds a choice to the bug's **Area**. In its `extension.json`:
+An extension can build on others: add properties, validations and tools to their types, calculate values from their properties, and add choices to a property that allows it. It can also use their icons and file types. List each one in `needs`, next to Glopper. Here a `stories` extension builds on `bugs`. It lets a bug name the story it happens in, and adds a choice to the bug's **Area**. In its `extension.json`:
 
 ```json
 {
@@ -663,6 +664,8 @@ An extension can build on others: add properties to their types, calculate value
 - You can only use what is in `needs`, always with its full ID, such as `bugs/area`. To use anything from an extension that `bugs` needs, list it in your `needs` too.
 - A choice belongs to the extension that adds it, as in `glopper set BUG --bugs/area stories/scene`.
 - A project can add choices to such a property too, with `choices` in `glopper/properties.json`.
+- A validation or tool for another extension's type names that type and its stages, such as `"types": ["stories/story"], "stages": ["stories/storyboard"]`. It counts like the ones the other extension brings. It can only add to those, never change them.
+- If your extension is removed from a project, its validations and tools go away. Done steps stay Done, and results stay saved. If the project still lists your extension but it cannot be used on a computer, nobody can set those steps to Done there until that is fixed, because Glopper cannot tell which validations are missing.
 - `glopper install` also gets the extensions yours needs and adds them to the project. It looks in the project first, then in your libraries, so list yours and the extensions it needs in the same library. An extension that is too old is updated from its own repo. Anything Glopper cannot find has to be installed first, including one you are still working on in a folder.
 - If an extension it needs is missing, too old, or has an error, nobody can use your extension until that is fixed. Its records stay as they are.
 - An extension cannot be uninstalled or removed from a project while another extension needs it.

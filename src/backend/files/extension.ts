@@ -48,7 +48,7 @@ export interface InstalledExtension extends ForPage, ExtensionProblems, Starting
   readonly origin: 'Glopper' | 'elsewhere' | { readonly repo: string };
   /** The other extensions that it builds on, each with the oldest version that will do. */
   readonly needs: readonly Need[];
-  /** What it brings to make records with. None when it has no types, or when nobody can use it. */
+  /** What it brings to make records with. None when it has nothing for any type, or when nobody can use it. */
   readonly forWork: ForWork | undefined;
   /** Why nobody can use it, in one sentence. */
   readonly why: string | undefined;
@@ -143,7 +143,7 @@ export function extensionIn(
   });
   if (!said) return unread(all);
   if (said.id !== id) return { ...none, why: `${folder} now contains extension ${said.id} instead of ${id}` };
-  const strange = strangeIcons(said);
+  const strange = strangeIcons(said, { needs: said.needs, others });
   if (strange.length > 0) return unread(strange);
   const { name, version: its, about: when, prepare = [], programs = {} } = said;
   const needs = said.needs.filter((one) => one.id !== GLOPPER);
@@ -155,7 +155,7 @@ export function extensionIn(
     version: its,
     about: when,
     needs,
-    forWork: brings.types.length > 0 ? brings : undefined,
+    forWork: brings.types.length + brings.others.types.length > 0 ? brings : undefined,
     ...drawn,
     prepare,
     programs,

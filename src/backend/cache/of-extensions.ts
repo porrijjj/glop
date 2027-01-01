@@ -27,8 +27,9 @@ export function typesOf({ id, types }: Extension): Record<'staged' | 'moved', st
     types.filter((one) => !isFiner(one) && (one.stages !== undefined) === hasStages).map((one) => wholeIn(id, one.id));
   return { staged: of(true), moved: of(false) };
 }
-/** Whether it has any finer types of one of Glopper, or can have some while nobody can use it. */
-export const hasFiner = ({ types }: Extension): boolean => types.length === 0 || types.some(isFiner);
+/** Whether it has any finer types of one of Glopper, or can have some while nobody can use it. Then it brings nothing at all. */
+export const hasFiner = ({ types, validations, tools }: Extension): boolean =>
+  types.length + validations.length + tools.length === 0 || types.some(isFiner);
 
 /** Its finer types, which say which kind of asset something is. */
 export const finerOf = (extension: Extension, declared: Declared): Property => ({

@@ -4,6 +4,7 @@ import { EXTENSION, type InstalledExtension } from '#backend/files/extension.ts'
 import type { ForWork } from '#backend/files/for-work.ts';
 import type { Starting } from '#backend/files/run.ts';
 import { rowProblems } from '#backend/rules/rows.ts';
+import { withOthers } from '#backend/rules/with-others.ts';
 import { placesOn } from './installed.ts';
 import { type Kept, keptAtHome } from './preparing.ts';
 import { replacing } from './replacing.ts';
@@ -43,7 +44,7 @@ export const toolboxOf = (home: string, extension: InstalledExtension): Toolbox 
     links: new Map(),
     kept: keptAtHome(home, extension),
     wrong: (called) =>
-      forWork ? tools.filter((one) => one.id === called).flatMap((one) => rowProblems(forWork, one)) : [],
+      forWork ? tools.filter((one) => one.id === called).flatMap((one) => rowProblems(withOthers(forWork), one)) : [],
     again: `reinstall it with ${replacing(placesOn(home).get(id) ?? folder)}`,
   };
 };

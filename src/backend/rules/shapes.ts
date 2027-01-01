@@ -284,14 +284,13 @@ export interface StagedType {
   readonly optional: readonly string[];
   /** Those that a stage, a validation or a tool of its extension names, also for other types. */
   readonly asked: readonly ChoiceProperty[];
-  /** Those that a validation of the project names. */
+  /** Those that a validation or a tool of the project or of another extension names. */
   readonly also: StagedType['asked'];
   readonly validations: readonly Validation[];
-  /**
-   * Every validation that nobody can go by until somebody corrects what `why` says, also those for other types: of its extension,
-   * and of the project. `where` is what a sentence calls the place for that.
-   */
+  /** Every validation that nobody can go by until somebody corrects `why`, whoever brings it, also for other types. `where` is the place for that. */
   readonly wrong: readonly { readonly id: string; readonly why: readonly string[]; readonly where: string }[];
+  /** Why nobody can tell on this computer which validations others add to it, one sentence each. */
+  readonly unsure: readonly Sentence[];
   readonly tools: readonly Tool[];
   readonly approval: Approval;
   readonly file_properties: NonNullable<Extension['file_properties']>;

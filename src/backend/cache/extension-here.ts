@@ -27,12 +27,13 @@ const whyFixed =
     within(why, (one) => `Cannot change work from ${name} until this is fixed: ${one}`);
 
 /** What is wrong with it that keeps nobody from working, or only from setting steps to Done. */
-function othersOf({ name, problems, stopping, wrong }: InstalledExtension): string[] {
+function othersOf({ name, problems, stopping, wrong, forWork }: InstalledExtension): string[] {
+  const its = (forWork?.others.types ?? []).length > 0 ? 'that use' : 'from';
   const noneDone = new Set(wrong.flatMap(({ why }) => why));
   return problems
     .filter((one) => !stopping.includes(one))
     .map((one) =>
-      noneDone.has(one) ? `Steps from ${name} cannot be set to Done until this is fixed: ${one}` : `${name}: ${one}`,
+      noneDone.has(one) ? `Steps ${its} ${name} cannot be set to Done until this is fixed: ${one}` : `${name}: ${one}`,
     );
 }
 
@@ -44,6 +45,7 @@ export const withoutRules = (id: string, name: string): ForWork => ({
   properties: [],
   validations: [],
   tools: [],
+  others: { types: [], stages: [] },
 });
 
 const NO_TYPES: TypesById = new Map();
@@ -87,12 +89,11 @@ export function neededBy(wanted: readonly WantedHere[], project: Own) {
     const isOther = whyOther !== undefined;
     return { here, extension: Object.assign(needed, { name: found?.name ?? one.id, problems, isOther }) };
   });
-  const without = new Set(wanted.flatMap(({ id, why }) => (why === undefined ? [] : id)));
   return {
     extensions: all.map(({ extension }) => extension),
     ...withOwn(
       all.flatMap(({ here }) => here ?? []),
-      without,
+      wanted,
       project,
     ),
   };
