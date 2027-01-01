@@ -23,7 +23,7 @@ export function Corner({ name, opens, kept: { side, turnTo }, alone = false }: P
         title={alone ? does : `${does} for ${name}`}
         aria-pressed={isOpen}
         onClick={() => turnTo(isOpen ? undefined : opens)}
-        className={`flex min-h-control-1 min-w-0 cursor-pointer items-center gap-2 rounded-2 px-2 py-1 font-2 ring-name ${isOpen ? 'bg-blue-wash text-blue' : 'bg-label-name hover:bg-raised'}`}
+        className={`flex min-h-control-1 min-w-0 cursor-pointer items-center gap-2 rounded-2 px-2 py-1 font-2 ring-name hover:lit ${isOpen ? 'bg-blue-wash text-blue' : 'bg-label-name'}`}
       >
         <span aria-hidden className="cut-short">
           {name}
