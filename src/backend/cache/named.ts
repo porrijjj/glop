@@ -35,18 +35,17 @@ export const isName = (db: Database, called: string, types: readonly string[]): 
     )
     .some((row) => isOne(types, row));
 
-/** The number of the one record with this ID or name, or of the only one that has all these words in them. `whyNot` says why another one with that name can't be it, by its type if anybody can read that. */
-export function recordNamed(
+/** All that somebody can mean, and the `other` one that is of none of these types. */
+function matching(
   db: Database,
   called: string,
   types?: readonly string[],
-  whyNot: (name: string, type: string | null) => string = (name) => isNoneOf(name, types),
-): number {
+): { found: readonly Row[]; other?: Row | undefined } {
   const [exact] = db.all<Row>(
     "select n, id, name, type, kind from items where id = ? and kind not in ('activity', 'deleted')",
     recordIn(called),
   );
-  if (exact && isOne(types, exact)) return exact[0];
+  if (exact && isOne(types, exact)) return { found: [exact] };
   const all = db.all<Row>(
     "select n, id, name, type, kind from items where kind not in ('activity', 'deleted') order by sort, id",
   );
@@ -61,9 +60,19 @@ export function recordNamed(
   const hasOwn = rows.some(isOwn);
   const found =
     named.length > 0 ? named : rows.filter((row) => isOwn(row) || (isLike(row) && !(hasOwn && isWhole(row[1]))));
+  return { found, other: exact ?? all.find(isNamed) ?? all.find(isOwn) };
+}
+
+/** The number of the one record with this ID or name, or of the only one that has all these words in them. `whyNot` says why another one with that name can't be it, by its type if anybody can read that. */
+export function recordNamed(
+  db: Database,
+  called: string,
+  types?: readonly string[],
+  whyNot: (name: string, type: string | null) => string = (name) => isNoneOf(name, types),
+): number {
+  const { found, other } = matching(db, called, types);
   const [first, ...others] = found;
   if (!first) {
-    const other = exact ?? all.find(isNamed) ?? all.find(isOwn);
     if (other) throw new Refused(whyNot(other[2], other[3]));
     throw new Refused(noneFound(db, called, types));
   }
@@ -71,3 +80,7 @@ export function recordNamed(
   const lines = found.slice(0, MOST).map(([, id, name]) => `${id} ${name}`);
   throw new Refused([`${called} matches ${found.length} records. Specify one by ID:`, ...lines].join('\n'));
 }
+
+/** The same among all records. One of these types counts first, so that no other hides it. */
+export const recordRather = (db: Database, called: string, types: readonly string[]): number =>
+  recordNamed(db, called, matching(db, called, types).found.length > 0 ? types : undefined);

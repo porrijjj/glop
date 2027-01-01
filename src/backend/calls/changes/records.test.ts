@@ -87,8 +87,11 @@ test('one of two related records says so, both show it, and either can take it b
   await relate(MILK, null);
   expect(await relatedTo(EGGS)).toBe('["Bake cakes"]');
   expect(await relatedTo('Ann')).toBe(JSON.stringify([LANTERN]));
-  await relate(EGGS, null);
-  expect(await relatedTo('Bake cakes')).toBe('[]');
+  await relate('Bake cakes', [MILK]); // it has no file here, so the others say it
+  expect(await relatedTo('Bake cakes')).toBe(JSON.stringify([MILK]));
+  expect(await relatedTo(EGGS)).toBe('[]');
+  await relate('Bake cakes', null);
+  expect(await relatedTo(MILK)).toBe('[]');
 });
 
 test('an asset is added with the stages of its type, in a folder that can be there already', async () => {

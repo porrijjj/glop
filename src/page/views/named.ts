@@ -7,6 +7,7 @@ import type { Names } from '#page/data/lines.ts';
 import { useProject, type Setup } from '#page/data/project.ts';
 import type { Sign } from '#page/pieces/record-name.tsx';
 import type { Tone } from '#page/pieces/tone.ts';
+import { under } from '#page/pieces/under.ts';
 
 export type Property = Setup['properties'][number];
 
@@ -66,7 +67,7 @@ export function namedIn(byId: ById, names: Names, property: Property, id: string
       ...(category !== undefined && { category: String(category) }),
     };
   }
-  const record = names[id];
+  const record = under(names, id);
   return record ? { id, name: record.name, sign: signOf(byId, record) } : { id, name: id };
 }
 
