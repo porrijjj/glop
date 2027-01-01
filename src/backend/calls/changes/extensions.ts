@@ -1,16 +1,15 @@
 /** What the page changes about the extensions of this computer and of a project. */
 import type { Does } from '#backend/calls/does.ts';
 import type { Here } from '#backend/calls/here.ts';
-import { findExtensions } from '#backend/calls/installed.ts';
 import { need } from '#backend/calls/need.ts';
 import { leave, remove } from '#backend/calls/taking-out.ts';
 import { Refused } from '#backend/calls/refusal.ts';
 import { completing } from '#backend/calls/from-repo.ts';
 import { installListed, update } from '#backend/calls/trusted.ts';
-import { ownIn, usableOn } from '#backend/calls/with-needed.ts';
+import { onComputer, ownIn, usableOn } from '#backend/calls/with-needed.ts';
 
 async function add(here: Here, project: string, id: string): Promise<void> {
-  const extension = findExtensions(here.home)().find((one) => one.id === id);
+  const extension = onComputer(here, id);
   if (!extension) throw new Refused(`Extension ${id} is not installed`);
   // Something that it needs can be missing, and the rest of why nobody can use it is said below
   const isWaiting =

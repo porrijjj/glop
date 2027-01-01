@@ -1,7 +1,7 @@
 /** What `glopper guide` gives: what to follow, and how to work with Glopper and its extensions. */
+import { choosable, type Own } from '#backend/extensions/choosable.ts';
 import { type Bringing, listOf, readGuide, typedFor } from '#backend/extensions/guides.ts';
-import { findExtensions, triedExtensions } from '#backend/extensions/installed.ts';
-import type { InstalledExtension } from '#backend/files/extension.ts';
+import { findExtensions } from '#backend/extensions/installed.ts';
 import { forEveryone, type Guide, guidesOf, PROJECT_GUIDES } from '#backend/files/guide.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 import { aboutOf, guidesOf as guidesOfProject } from '#backend/storage/single.ts';
@@ -80,7 +80,7 @@ interface Reader {
  */
 export async function guide(
   home: string,
-  own: readonly InstalledExtension[],
+  own: Own,
   name: string | undefined,
   { project, by }: Reader,
 ): Promise<string> {
@@ -89,10 +89,10 @@ export async function guide(
   const its = project === undefined ? [] : [await guidesOfProject(project)];
   if (name !== undefined)
     return [...after(...first), ...(await called([...its, ...own, ...findExtensions(home)()], name))].join('\n\n');
-  const { extensions, why } = triedExtensions(home);
+  const { inEvery, extensions, why } = choosable(home, own);
   const used = project === undefined ? extensions.map(({ id }) => id) : (await aboutOf(project)).extensions;
-  const uses = new Set([...[...its, ...own].map(({ id }) => id), ...used]);
-  const all = [...its, ...own, ...extensions];
+  const uses = new Set([...[...its, ...inEvery].map(({ id }) => id), ...used]);
+  const all = [...its, ...inEvery, ...extensions];
   const guides = all.flatMap(guidesOf);
   const others = guides.filter(({ id, extension }) => uses.has(extension) && !given.includes(id));
   const shared = forEveryone(others);

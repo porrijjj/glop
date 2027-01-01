@@ -46,18 +46,16 @@ export const extensionList: Own = {
     const { missing, lost } = await missingFrom(typed);
     const used = new Set(project === undefined ? [] : await usedIn(project));
     const rowOf = (one: Extension) => {
-      const from = `from ${places.get(one.id) ?? one.folder}`;
+      const from = isOwn(one) ? '(built-in)' : `from ${places.get(one.id) ?? one.folder}`;
       const lacking = missing.find(({ id }) => id === one.id);
       if (lacking) return `Missing: ${listed(one, `${from}${usedBy(lacking)}`, [lacking.fix, ...wrong(one.id)])}`;
       return listed(one, `${from}${used.has(one.id) ? ', in this project' : ''}`, wrong(one.id));
     };
     const rank = ({ id }: Extension) => (missing.some((one) => one.id === id) ? 0 : used.has(id) ? 1 : 2);
-    const lines = all
-      .toSorted((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
-      .map((one) => rowWith(one, rowOf(one)));
-    const ours = installed.extensions
-      .filter(isOwn)
-      .map((one) => rowWith(one, listed(one, '(built-in)', wrong(one.id))));
+    const inOrder = (some: readonly Extension[]) =>
+      some.toSorted((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)).map((one) => rowWith(one, rowOf(one)));
+    const lines = inOrder(all);
+    const ours = inOrder(installed.extensions.filter(isOwn));
     const gone = missing
       .filter(({ found }) => !found)
       .map((one) => ({ id: one.id, name: one.id, text: `Missing: ${one.id}${usedBy(one)}\n  ${one.fix}`, more: [] }));

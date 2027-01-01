@@ -39,8 +39,8 @@ export interface ForPage {
 
 /** The same of everything on this computer, with all that Glopper has to know to use it. */
 export interface Brought {
-  /** The IDs of the extensions that come with Glopper, which every project can use. */
-  readonly own: readonly string[];
+  /** The IDs of the extensions that every project can use without listing them. */
+  readonly inEvery: readonly string[];
   readonly icons: readonly BroughtIcon[];
   readonly types: readonly FileType[];
   readonly views: readonly View[];

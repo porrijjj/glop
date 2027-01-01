@@ -5,7 +5,7 @@ import type { InstalledExtension } from '#backend/files/extension.ts';
 import { repoIn } from '#backend/files/repo.ts';
 import { aboutOf } from '#backend/storage/single.ts';
 import type { Does } from '#backend/calls/does.ts';
-import { ownIn } from '#backend/calls/with-needed.ts';
+import { chosenHere, ownIn } from '#backend/calls/with-needed.ts';
 import type { Here } from '#backend/calls/here.ts';
 import { extensionsFor, whyNeeded, whyTaken } from '#backend/calls/missing.ts';
 import { wrongAround } from '#backend/calls/wrong-around.ts';
@@ -13,7 +13,7 @@ import { wrongAround } from '#backend/calls/wrong-around.ts';
 type Asks = Does<'ask'>;
 type Shown = Awaited<ReturnType<Asks['installed']>>['extensions'][number];
 
-function placeOf(from: string | undefined, folder: string): Pick<Shown, 'repo' | 'from' | 'isLinked'> {
+function placeOf(from: string | undefined, folder: string): Pick<Shown, 'repo' | 'from' | 'isLinked' | 'isBuiltIn'> {
   const repo = repoIn(from);
   if (repo !== undefined) return { repo, isLinked: false };
   return { from: (from ?? folder).replace(/#sha256=.*$/u, ''), isLinked: from === undefined };
@@ -60,12 +60,16 @@ export const installed: Asks['installed'] = async (here, { project }) => {
       ...(names !== undefined && { usedBy: names }),
     };
   };
-  const known = list.tried(here.home).saved.flatMap((one): Shown[] => {
-    const extension = all.extensions.find((other) => other.folder === one.folder);
+  const places = [
+    ...chosenHere(here).map((one) => ({ at: one.folder, place: { isLinked: false, isBuiltIn: true as const } })),
+    ...list.tried(here.home).saved.map((one) => ({ at: one.folder, place: placeOf(one.from, one.folder) })),
+  ];
+  const known = places.flatMap((one): Shown[] => {
+    const extension = all.extensions.find((other) => other.folder === one.at);
     if (!extension) return [];
     const { id, why, problems } = extension;
     const its = needed.find((other) => other.id === id);
-    const place = { ...saidBy(extension), ...placeOf(one.from, one.folder) };
+    const place = { ...saidBy(extension), ...one.place };
     const standing = inProject(id);
     const taken = 'repo' in place && {
       taken: whyTaken(extension.name, place.repo, standing.isUsed && !standing.isOther),

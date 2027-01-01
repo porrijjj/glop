@@ -58,7 +58,6 @@ export const properties = saved(
 
 export { guides, tools, validations } from './brings.ts';
 
-const data = z.string().regex(/^(?:[a-z0-9-]+\.)?[a-z0-9-]+$/u, 'use NAME or EXTENSION.NAME');
 const choice = z.union([z.string(), z.number()]);
 const filter = filterOf(z.union([choice, z.array(choice)]));
 export const tab = z.strictObject({
@@ -67,7 +66,8 @@ export const tab = z.strictObject({
   icon: anyWord.exactOptional(),
   /** Those it offers, starting with the first. */
   views: z.array(anyWord).min(1).exactOptional(),
-  data: data.exactOptional(),
+  /** The list it shows: one of Glopper, or that of an extension by its ID. */
+  data: word.exactOptional(),
   /** What comes under each group, from the top. */
   nest: z.array(anyWord).min(1).exactOptional(),
   /** What the tab is about, which nobody can take away. */

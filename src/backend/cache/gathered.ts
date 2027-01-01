@@ -17,7 +17,7 @@ import {
   ME,
   type Property,
 } from './properties.ts';
-import { every, type Test } from './scope.ts';
+import { every, has, type Test } from './scope.ts';
 import type { Picks, Tab } from './tabs.ts';
 
 export type Filters = ReadonlyMap<string, readonly string[]>;
@@ -76,7 +76,11 @@ export class Gathered {
   }
 
   /** Everything in the collection. */
-  #all = (): readonly number[] => this.columns.inOrder(this.collection.kinds);
+  #all = (): readonly number[] => {
+    const { kinds, types, isByType } = this.collection;
+    const all = this.columns.inOrder(kinds);
+    return isByType ? all.filter(has(this.columns.column('type', kinds), types)) : all;
+  };
 
   /** The ID of what an item stands in here, such as the comment of a reply. Without one it is the item itself. */
   holding(id: string): string {

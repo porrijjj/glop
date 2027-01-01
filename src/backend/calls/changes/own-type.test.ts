@@ -1,6 +1,6 @@
 /** Work of a type that an extension brings, which goes through stages like an asset and is one of its own everywhere else. */
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
+import { collections, EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
 import { bakery, eventsIn } from '#backend/calls/sample.ts';
 import { Working } from '#backend/calls/sample-steps.ts';
 import { extensionIn } from '#backend/files/extension.ts';
@@ -91,4 +91,9 @@ test('one in an older format is named with its version, so a newer one can be fo
     why: 'Extension Cakes uses an older format.',
     version: EXTENSION.version,
   });
+});
+
+test.each([...collections.all.keys()])('no extension has the ID of the list %s of Glopper', (id) => {
+  const { stopping } = extensionIn(id, `/made-up/${id}`, JSON.stringify({ ...EXTENSION, id }));
+  expect(stopping.join('\n')).toContain('reserved by Glopper');
 });

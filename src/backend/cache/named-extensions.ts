@@ -2,7 +2,8 @@
 import { subtypesIn, wholeTypesIn } from '#backend/files/property-names.ts';
 import type { Shared } from '#backend/files/read.ts';
 import { asksIn } from '#backend/rules/filters.ts';
-import { extensionOf, isWhole } from '#backend/rules/whole-ids.ts';
+import { isOwnList } from '#backend/rules/own-lists.ts';
+import { extensionOf, isWhole, wholeId } from '#backend/rules/whole-ids.ts';
 import type { Collections } from './collections.ts';
 import { isSubtype } from './properties.ts';
 import type { SavedTab } from './tabs.ts';
@@ -18,10 +19,9 @@ function namedIn(
   isOne: (property: string) => boolean,
 ) {
   const filters = [...asksIn(filter), ...asksIn(picked)];
-  const [owner, list] = data.split('.');
   return [
     ...views,
-    ...(list === undefined ? [] : [`${owner}/${list}`]),
+    ...(data === '' || isOwnList(data) ? [] : [wholeId(data, '')]), // the list of an extension
     ...nest,
     group,
     sort.replace(/^-/u, ''),

@@ -3,6 +3,7 @@ import type { InstalledExtension } from '#backend/files/extension.ts';
 import { type Brought, OWN_FOR_PAGE } from '#backend/files/for-page.ts';
 import { guidesOf } from '#backend/files/guide.ts';
 import { iconsOf } from '#backend/files/icon.ts';
+import { isInEvery } from '#backend/files/needs.ts';
 import { wholeId } from '#backend/rules/whole-ids.ts';
 import { drawnIn, typesIn, withViewers } from './with-code.ts';
 
@@ -25,7 +26,7 @@ export function broughtBy(all: readonly Brings[], own: readonly Brings[]): Broug
     one.choices.map((more) => Object.assign({}, more, { extension: one.id, by: one.name })),
   );
   return {
-    own: own.map(({ id }) => id),
+    inEvery: own.filter(isInEvery).map(({ id }) => id),
     icons: all.flatMap(iconsOf),
     types: withViewers(all.flatMap((one) => typesIn(one, own.includes(one)))),
     views: [...OWN_FOR_PAGE.views, ...views],

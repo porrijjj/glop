@@ -49,8 +49,16 @@ export async function neededBy({ contents }: Pick<Asks, 'contents'>): Promise<re
   return saysIn(formats.project, PROJECT, says).extensions;
 }
 
-/** Whether every project can use it without listing it: it comes with Glopper. This is the only place that says so. */
-export const isInEvery = ({ origin }: Pick<InstalledExtension, 'origin'>): boolean => origin === 'Glopper';
+/**
+ * Whether every project can use it without listing it: it comes with Glopper and brings no types of work. Each project chooses those
+ * for itself. This is the only place that says so.
+ */
+export const isInEvery = ({ origin, forWork }: Pick<InstalledExtension, 'origin' | 'forWork'>): boolean =>
+  origin === 'Glopper' && (forWork?.types ?? []).length === 0;
+
+/** Of those that come with Glopper, the ones that a project has to list like any other. */
+export const chosenIn = (own: readonly InstalledExtension[]): InstalledExtension[] =>
+  own.filter((one) => !isInEvery(one));
 
 /** One that another extension of the project needs, in this version or a newer one. */
 export interface NewNeed extends New {

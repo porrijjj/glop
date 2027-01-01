@@ -3,7 +3,7 @@ import { findExtensions, list, placesOn } from '#backend/extensions/installed.ts
 import { whyLacking, whyLoop } from '#backend/extensions/with-needs.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import type { Need } from '#backend/files/extension-needs.ts';
-import { isInEvery, type New, type NewNeed } from '#backend/files/needs.ts';
+import { chosenIn, isInEvery, type New, type NewNeed } from '#backend/files/needs.ts';
 import { isFromElsewhere } from '#backend/files/repo.ts';
 import type { Here } from './here.ts';
 import { librariesFor } from './libraries.ts';
@@ -17,6 +17,13 @@ export function ownIn({ home, installed }: Here): readonly Extension[] {
   const folders = new Set(list.tried(home).saved.map(({ folder }) => folder));
   return installed.extensions.filter(({ folder }) => !folders.has(folder));
 }
+
+/** Of those, the ones that a project has to list like any other. */
+export const chosenHere = (here: Here): readonly Extension[] => chosenIn(ownIn(here));
+
+/** One on this computer that a project can list, as it says itself. */
+export const onComputer = (here: Here, id: string | undefined): Extension | undefined =>
+  [...chosenHere(here), ...findExtensions(here.home)()].find((one) => one.id === id);
 
 /** Those that wait for this one, the first one first. */
 export type Way = readonly Extension[];
