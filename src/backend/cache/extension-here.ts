@@ -28,7 +28,7 @@ const whyFixed =
 
 /** What is wrong with it that keeps nobody from working, or only from setting steps to Done. */
 function othersOf({ name, problems, stopping, wrong, forWork }: InstalledExtension): string[] {
-  const its = (forWork?.others.types ?? []).length > 0 ? 'that use' : 'from';
+  const its = (forWork?.others.types ?? []).length > 0 ? 'affected by' : 'from';
   const noneDone = new Set(wrong.flatMap(({ why }) => why));
   return problems
     .filter((one) => !stopping.includes(one))

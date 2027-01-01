@@ -37,9 +37,9 @@ export function strangeFileTypes(
   ];
   const isKnown = (one: string) =>
     OWN_FILE_TYPES.some((id) => id === one) || all.some(({ id }) => id === one) || isOpen(one, known);
-  const orOwn = own[0] === undefined ? '' : ` or one this extension adds, such as ${own[0]}`;
+  const orOwn = own[0] === undefined ? '' : `, one this extension adds (such as ${own[0]}),`;
   const unknown = (named: string) =>
-    `unknown file type ${named}. Use a built-in file type (${joined(OWN_FILE_TYPES)})${orOwn}`;
+    `unknown file type ${named}. Use a built-in file type (${joined(OWN_FILE_TYPES)})${orOwn} or one from an extension in needs`;
   return [
     ...stages.flatMap(({ id, file_types: named = [] }) =>
       named.filter((one) => !isKnown(one)).map((one) => `Stage ${id}: ${unknown(one)}`),
@@ -48,7 +48,9 @@ export function strangeFileTypes(
       if (viewer === undefined) return [];
       if (!isKnown(viewer)) return `File type ${id}: ${unknown(viewer)}`;
       const lacks = all.some((one) => one.id === viewer && one.page === undefined);
-      return lacks ? `File type ${id}: ${viewer} has no page of its own. Use the viewer of another file type` : [];
+      return lacks
+        ? `File type ${id}: ${viewer} has no page of its own. Use a built-in file type or one with its own page`
+        : [];
     }),
   ];
 }

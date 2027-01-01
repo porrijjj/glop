@@ -40,7 +40,7 @@ export const anyWord = z
  */
 export const validationNamed = z.union([
   anyWord,
-  z.string().regex(/^project\.validations\/[a-z0-9][a-z0-9-]*$/u, 'use ID, EXTENSION/ID or project.validations/ID'),
+  z.string().regex(/^project\.validations\/[a-z0-9][a-z0-9-]*$/u, 'use ID, EXTENSION/ID, or project.validations/ID'),
 ]);
 /** The same for a tool of the project. */
 export const toolOfProject = z.string().regex(/^project\.tools\/[a-z0-9][a-z0-9-]*$/u, 'use project.tools/ID');
