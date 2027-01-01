@@ -1,0 +1,65 @@
+/** Asks before something is done, in the middle of the window and over whatever is open. Anything can use it. */
+import { useId, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
+import { Button } from './button.tsx';
+import { Failed } from './notice.tsx';
+import { OverPage } from './over-page.tsx';
+import type { Does } from './press.tsx';
+
+export interface Asks {
+  title: string;
+  /** What else to know before answering. */
+  says?: string;
+  /** Whether it takes something away, so its button is red. */
+  isDangerous: boolean;
+}
+
+interface Props extends Asks {
+  /** The words of the button that does it. */
+  accept: string;
+  /** Whoever shows it takes it away then, or once that is done. Until then its button says that it waits. */
+  onAccept: Does;
+  /** Why it didn't work, so somebody can try it again. */
+  failed?: string | undefined;
+  /** Nothing is to be done. */
+  onClose: () => void;
+}
+
+export function Prompt({ title, says, isDangerous, accept, onAccept, failed, onClose }: Props) {
+  const id = useId();
+  const words = useRef<HTMLDivElement>(null);
+  // Not on a button, or holding Enter would answer it too
+  useLayoutEffect(() => words.current?.focus(), []);
+  return (
+    <OverPage
+      role="alertdialog"
+      title={id}
+      says={says === undefined ? undefined : `${id}says`}
+      size="popup-prompt"
+      onClose={onClose}
+    >
+      {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- it only keeps the keys from what is under it */}
+      <div ref={words} tabIndex={-1} onKeyDown={keep} className="grid gap-2 p-side outline-none">
+        <h2 id={id} className="text-4 font-3 tracking-snug wrap-anywhere">
+          {title}
+        </h2>
+        {says !== undefined && (
+          <p id={`${id}says`} className="wrap-anywhere text-soft">
+            {says}
+          </p>
+        )}
+        <Failed why={failed} />
+        <span className="mt-3 flex flex-wrap justify-end gap-2">
+          <Button onClick={onClose}>Cancel</Button>
+          <Button look={isDangerous ? 'danger' : 'main'} onClick={onAccept}>
+            {accept}
+          </Button>
+        </span>
+      </div>
+    </OverPage>
+  );
+}
+
+/** Such as the arrows, which go from file to file under it. Escape closes it. */
+function keep(event: KeyboardEvent) {
+  if (event.key !== 'Escape') event.stopPropagation();
+}

@@ -150,6 +150,11 @@
     var(--color-blue) 14%,
     transparent
   ); /* Hover background for active toggle buttons */
+  --color-point-danger: color-mix(
+    in srgb,
+    var(--color-red) 14%,
+    transparent
+  ); /* Hover background for the button that removes or deletes something */
   --color-open: color-mix(in srgb, var(--color-deep), var(--color-soft) 7%); /* Selected record row */
   --color-scroll: color-mix(in srgb, var(--color-soft) 45%, transparent); /* Scrollbars */
   /* Semantic colors: blue for selected or in progress, green for done or passing, amber for warnings, and red for errors or changes needed. */
@@ -666,7 +671,7 @@
 @utility has-bar {
   @apply lights;
   outline: none;
-  &:is(:hover, :focus-visible, :has(:focus-visible:not(textarea, .text-box)), :has(:popover-open)) {
+  &:is(:hover, :focus-visible, :has(:focus-visible:not(textarea, .text-box)), :has(:popover-open, :modal)) {
     --lit: var(--color-point);
     --bar: 1;
     --bar-takes: auto;
@@ -1278,6 +1283,14 @@
 }
 @utility popup-text {
   width: min(calc(var(--spacing-column) + 2 * var(--spacing-side) + var(--spacing-4)), 96%);
+}
+/* Only a question. */
+@utility popup-prompt {
+  width: min(calc(var(--spacing-glance) + 2 * var(--spacing-side)), 96%);
+  font-size: var(--text-3);
+  font-weight: var(--font-weight-1);
+  text-align: left;
+  white-space: normal;
 }
 /* A file with words is as high as any other, and one that is only heard needs less. */
 @utility popup-column {

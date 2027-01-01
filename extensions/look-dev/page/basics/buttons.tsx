@@ -52,6 +52,12 @@ const ALONE = [
       Add comment
     </Button>,
   ],
+  [
+    'Destructive or risky action',
+    <Button key="danger" look="danger">
+      Delete
+    </Button>,
+  ],
   ['Secondary action', <Button key="usual">Reply</Button>],
   [
     'Dismiss action',
@@ -125,7 +131,7 @@ export default function Buttons() {
   return (
     <Topic
       name="Buttons"
-      about="Use blue for the single primary action in a form and for active toggle buttons. Keep all other buttons neutral."
+      about="Use blue for the single primary action in a form and for active toggle buttons, and red only for a destructive or risky action in a prompt. Keep all other buttons neutral."
     >
       <Example name="Button styles">
         <Named rows={ALONE} />

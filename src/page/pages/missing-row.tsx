@@ -14,6 +14,7 @@ import {
   usedBy,
   useMoving,
   whatsNew,
+  whetherToLeave,
 } from './extension-rows.tsx';
 
 interface Props {
@@ -67,7 +68,7 @@ export function MissingRow({ one, listed, isSure, isReading, project, moved, set
         )
       }
       links={[...(listed ? [whatsNew(listed.repo)] : []), ...(repo === undefined ? [] : [openRepo(repo)])]}
-      last={isUsed ? [{ ...deedOf.leave, onChoose: moving(leave(id)) }] : []}
+      last={isUsed ? [{ ...deedOf.leave, onChoose: moving(leave(id)), asks: whetherToLeave(one) }] : []}
     />
   );
 }

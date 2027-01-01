@@ -10,6 +10,7 @@ import { Turning } from './turning.tsx';
 const rooms = {
   usual: 'px-3 py-1',
   main: 'px-3 py-1',
+  danger: 'px-3 py-1',
   plain: 'px-2 py-1',
   chip: 'py-1 pr-1 pl-3',
   inside: '',

@@ -1,8 +1,9 @@
 /** The extensions that are on this computer, and those that a library lists. */
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
 import type { ProjectId } from '#calls/shapes/ids.ts';
 import { useDoing, type Installed, type Listed } from '#page/data/settings.ts';
 import { useNewer, useUpdate, useUpdates, useUpdatingAll } from '#page/data/updates.ts';
+import type { Asks } from '#page/pieces/prompt.tsx';
 import { ExtensionRow, type Deed } from './extension-row.tsx';
 
 /** Why the tools of an extension can't run yet, by its ID. Only installing it says so. */
@@ -27,7 +28,7 @@ const placeOf = ({ from, isLinked }: Installed) =>
 export const whatsNew = (repo: string) => ({ name: 'What’s new', href: `${repo}/releases` });
 export const openRepo = (repo: string) => ({ name: 'Open repo', href: repo });
 
-/** What names one that is missing. */
+/** What names it, such as one that is missing. */
 export const usedBy = ({ usedBy: names }: Installed) => (names === undefined ? undefined : `Used by ${names}`);
 
 /** A row that goes to another section is made anew there, and takes back the focus it had. One that is gone hands it on. */
@@ -108,7 +109,7 @@ export function InstalledRow({ one, listed, note, project, moved }: InstalledPro
       ref={row}
       name={name}
       says={about ?? listed?.about}
-      facts={[version, listed?.by, placeOf(one), usedBy(one)]}
+      facts={[version, listed?.by, placeOf(one), isMissing ? usedBy(one) : undefined]}
       problems={note === undefined ? problems : [...problems, note]}
       failures={[doing.failure, failure]}
       running={isUpdating ? 'update' : doing.running}
@@ -116,7 +117,7 @@ export function InstalledRow({ one, listed, note, project, moved }: InstalledPro
       deeds={deeds}
       links={[...(newer ? [whatsNew(newer.repo)] : []), ...(repo === undefined ? [] : [openRepo(repo)])]}
       last={[
-        ...(isUsed ? [{ ...deedOf.leave, onChoose: moving(doing.leave(id)) }] : []),
+        ...(isUsed ? [{ ...deedOf.leave, onChoose: moving(doing.leave(id)), asks: whetherToLeave(one) }] : []),
         // The project uses another one than this
         ...(isUsed && !isOther
           ? []
@@ -126,12 +127,21 @@ export function InstalledRow({ one, listed, note, project, moved }: InstalledPro
   );
 }
 
-const whetherToUninstall = ({ name, others }: Installed): ReactNode => (
-  <>
-    <p>Uninstall {name} from this computer?</p>
-    {others.length > 0 && <p className="text-soft">Used in {others.join(', ')}</p>}
-  </>
-);
+/** Nothing when nobody would miss it. */
+export const whetherToLeave = (one: Installed): Asks | undefined =>
+  one.usedBy === undefined
+    ? undefined
+    : {
+        title: `Remove ${one.name} from this project?`,
+        isDangerous: true,
+        says: `${usedBy(one)}. Nothing is deleted.`,
+      };
+
+const whetherToUninstall = ({ name, others }: Installed): Asks => ({
+  title: `Uninstall ${name} from this computer?`,
+  isDangerous: true,
+  ...(others.length > 0 && { says: `Used in ${others.join(', ')}` }),
+});
 
 /** Keeps why the tools of an extension can't run yet, or that they can. */
 export const telling = (id: string, setNotes: SetNotes) => (why?: string) =>

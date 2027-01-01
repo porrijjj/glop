@@ -36,14 +36,7 @@ const NONE: readonly string[] = [];
 /** What is wrong on this computer, whatever the project. */
 export const useNotices = () => useAll()?.notices ?? NONE;
 
-type Chosen = NonNullable<Awaited<ReturnType<App['chooseFolder']>>>;
-
-/** What came of the last try, when it didn't lead to a project. */
-interface Left {
-  failed?: string;
-  /** The folder has no project yet, but one can be made there. */
-  empty?: Chosen;
-}
+export type Chosen = NonNullable<Awaited<ReturnType<App['chooseFolder']>>>;
 
 /** It is never done, since this page goes away. */
 const go = (project: ProjectId) => {
@@ -51,45 +44,59 @@ const go = (project: ProjectId) => {
   return new Promise<never>(() => {});
 };
 
-/** Glopper remembers the last one that was opened, and starts with it the next time. */
-export function useOpening() {
-  const { ask } = useConnection();
-  const { mutateAsync: open } = useMutation(ask.open.mutationOptions());
-  const { mutateAsync: init } = useMutation(ask.init.mutationOptions());
-  const [left, setLeft] = useState<Left>({});
-  const attempt = async (work: () => Promise<Left | null>) => {
-    setLeft({});
+/** What somebody tries, and why the last of it failed. */
+function useAttempt() {
+  const [failed, setFailed] = useState<string>();
+  const attempt = async (work: () => Promise<void>) => {
+    setFailed(undefined);
     try {
-      setLeft((await work()) ?? {});
+      await work();
     } catch (error) {
-      setLeft({ failed: error instanceof Error ? whyNot(error) : String(error) });
+      setFailed(error instanceof Error ? whyNot(error) : String(error));
     }
   };
+  return { failed, attempt };
+}
 
-  const openOne = async (chosen: Chosen): Promise<Left | null> => {
+function useInit() {
+  const { mutateAsync: init } = useMutation(useConnection().ask.init.mutationOptions());
+  return async ({ id }: Chosen) => go((await init({ project: id })).project);
+}
+
+/** Makes a project in the folder that somebody chose. */
+export function useMaking(chosen: Chosen) {
+  const makeOne = useInit();
+  const { failed, attempt } = useAttempt();
+  return { failed, make: () => attempt(() => makeOne(chosen)) };
+}
+
+/**
+ * Glopper remembers the last one that was opened, and starts with it the next time. `onEmpty` hears of a folder that has no
+ * project yet, where one can be made.
+ */
+export function useOpening(onEmpty: (chosen: Chosen) => void) {
+  const { mutateAsync: open } = useMutation(useConnection().ask.open.mutationOptions());
+  const makeOne = useInit();
+  const { failed, attempt } = useAttempt();
+  const openOne = async (chosen: Chosen) => {
     const { project } = await open({ project: chosen.id });
-    if (project === null) return { empty: chosen };
-    return go(project);
-  };
-  const makeOne = async ({ id }: Chosen) => {
-    const { project } = await init({ project: id });
-    return go(project);
+    if (project === null) onEmpty(chosen);
+    else await go(project);
   };
   /** Only the app can show the folders of this computer. */
   const { glopper: app } = window;
   const inFolder = (work: typeof openOne) => () =>
     attempt(async () => {
       const chosen = await app?.chooseFolder();
-      return chosen ? work(chosen) : null;
+      if (chosen) await work(chosen);
     });
   return {
-    ...left,
+    failed,
     pick: (project: ProjectId) =>
       attempt(async () => {
         await open({ project });
         return go(project);
       }),
-    make: (chosen: Chosen) => attempt(() => makeOne(chosen)),
     choose: app && { toMake: inFolder(makeOne), toOpen: inFolder(openOne) },
   };
 }

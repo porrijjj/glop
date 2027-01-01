@@ -1,5 +1,5 @@
-/** The extensions that a project lists, and those that it is missing, as Settings shows them. */
-import { missingIn } from '#backend/cache/missing.ts';
+/** The extensions that a project lists, those that it is missing, and what in it uses each, as Settings shows them. */
+import { namingIn } from '#backend/cache/missing.ts';
 import { repoIn } from '#backend/files/repo.ts';
 import { inSettings } from '#backend/rules/sentence.ts';
 import { wayOut } from '#backend/rules/way-out.ts';
@@ -8,7 +8,7 @@ import type { Here } from './here.ts';
 export const extensionsFor = (here: Here, project: string) =>
   here.ask(project, (now) => ({
     needed: now.setup.extensions.map((one) => ({ ...one, problems: one.problems.map(inSettings) })),
-    missing: missingIn(now, here.installed),
+    ...namingIn(now, here.installed),
   }));
 
 /** Why one with this ID can't be installed from anywhere else, since the project says where all who work on it get it. */

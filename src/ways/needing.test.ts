@@ -123,7 +123,10 @@ test('what an extension needs comes with it, and its types, properties and choic
 
   await expect(leave('bugs')).rejects.toThrow('Bugs can’t be removed from this project because Stories needs it');
   await expect(uninstall('bugs')).rejects.toThrow('Bugs can’t be uninstalled because Stories needs it');
-  await leave('stories');
+  expect(await type('uninstall', 'stories', '--from-project')).toBe(
+    'Removed stories from this project. It remains installed on this computer\n' +
+      'Still used by 1 bug, 1 story. Run glopper install stories to add it again',
+  );
   await leave('bugs');
   await uninstall('stories');
   await uninstall('bugs');

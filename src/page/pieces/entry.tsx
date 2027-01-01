@@ -1,6 +1,7 @@
 import { useId, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { Button, type ButtonProps } from './button.tsx';
 import { Panel, useOpen } from './panel.tsx';
+import { Prompt, type Asks } from './prompt.tsx';
 import { start, walk } from './walk.ts';
 
 interface Props {
@@ -51,7 +52,7 @@ interface Deed {
   href?: string;
   onChoose?: () => void;
   /** What it asks before it does that. */
-  asks?: ReactNode;
+  asks?: Asks | undefined;
 }
 
 interface MoreProps {
@@ -90,32 +91,36 @@ export function More({ name, deeds, last = NONE, off = false, going = false, loo
       />
       <Panel
         id={id}
-        label={asking?.name ?? name}
-        kind={asking ? 'dialog' : 'menu'}
+        label={name}
+        kind="menu"
         place="hangs-end"
         open={open}
         onBeforeToggle={onBeforeToggle}
         onToggle={(event) => {
           onToggle(event);
           if (event.newState === 'open') start(event.currentTarget);
-          else setAsking(undefined);
         }}
-        {...(!asking && { onKeyDown: walk })}
+        onKeyDown={walk}
       >
-        {asking ? (
-          <Question deed={asking} />
-        ) : (
-          <>
-            {deeds.map((deed) => (
-              <Row key={deed.name} deed={deed} ask={setAsking} />
-            ))}
-            {deeds.length > 0 && last.length > 0 && <hr className="my-1 border-line" />}
-            {last.map((deed) => (
-              <Row key={deed.name} deed={deed} ask={setAsking} />
-            ))}
-          </>
-        )}
+        {deeds.map((deed) => (
+          <Row key={deed.name} deed={deed} ask={setAsking} />
+        ))}
+        {deeds.length > 0 && last.length > 0 && <hr className="my-1 border-line" />}
+        {last.map((deed) => (
+          <Row key={deed.name} deed={deed} ask={setAsking} />
+        ))}
       </Panel>
+      {asking?.asks && (
+        <Prompt
+          {...asking.asks}
+          accept={asking.name}
+          onAccept={() => {
+            setAsking(undefined);
+            asking.onChoose?.();
+          }}
+          onClose={() => setAsking(undefined)}
+        />
+      )}
     </>
   );
 }
@@ -130,15 +135,5 @@ function Row({ deed, ask }: { deed: Deed; ask: (deed: Deed) => void }) {
   const same = { role: 'menuitem', tabIndex: -1, className: ROW, children: name };
   if (href !== undefined)
     return <a href={href} target="_blank" rel="noreferrer" title={href} onClick={closeThen(onChoose)} {...same} />;
-  return <button type="button" onClick={asks === undefined ? closeThen(onChoose) : () => ask(deed)} {...same} />;
+  return <button type="button" onClick={closeThen(asks ? () => ask(deed) : onChoose)} {...same} />;
 }
-
-const focus = (box: HTMLElement | null) => box?.focus();
-
-/** The focus goes to its words and not to its button, or holding Enter would answer it too. */
-const Question = ({ deed: { name, asks, onChoose } }: { deed: Deed }) => (
-  <div ref={focus} tabIndex={-1} className="grid justify-items-start gap-2 p-2 whitespace-normal outline-none">
-    {asks}
-    <Button onClick={closeThen(onChoose)}>{name}</Button>
-  </div>
-);
