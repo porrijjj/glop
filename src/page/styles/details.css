@@ -18,3 +18,22 @@
   --toolbar-above: 0px;
   --toolbar-line: 0px;
 }
+/* Has only the room that its neighbors leave. Where that isn't enough for the start of its words and the dots, what it holds
+   wraps into a second line, which is out of sight. */
+@utility fits-or-hides {
+  display: flex;
+  flex-flow: row wrap;
+  flex-grow: 1;
+  align-items: baseline;
+  width: 0;
+  max-width: max-content;
+  height: 1lh;
+  overflow: clip;
+  &::before {
+    content: '\2060';
+  }
+  & > * {
+    flex: 1 0 var(--spacing-6);
+    max-width: max-content;
+  }
+}
