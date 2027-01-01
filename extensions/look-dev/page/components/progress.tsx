@@ -30,6 +30,6 @@ export default {
     'Blue until everything is done, then green.',
     'Work with stages has one piece per stage, in the color of its workflow progress.',
     'Pointing at it shows the percentage or stage name.',
-    'Always a thin bar. For something that is loading, use Loading.',
+    'Always a thin bar. To show that something is loading, use a ring or gray shapes.',
   ],
 } satisfies Part;

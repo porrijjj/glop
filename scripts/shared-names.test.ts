@@ -1,4 +1,7 @@
-/** Sizes and colors that everybody can use are only those that several need. Look dev says which part each piece is of. */
+/**
+ * Shared sizes and colors are only those that several need, and no two styles have the same name. Look dev says which part
+ * each piece is of.
+ */
 import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
@@ -42,7 +45,15 @@ const alone = () =>
     return owner === undefined ? [`Nobody uses ${set}`] : [`${set} belongs in src/page/styles/${owner}.css`];
   });
 
+/** Every `@utility`. Of two with the same name, one would change the look of whatever uses the other. */
+const styles = all.flatMap(([, text]) => [...text.matchAll(/^@utility ([\w-]+)/gmu)].map(([, name]) => name));
+
 test('what has a shared name is used by more than one', () => {
   expect(names).not.toEqual([]);
   expect(alone()).toEqual([]);
+});
+
+test('no two styles have the same name', () => {
+  expect(styles).not.toEqual([]);
+  expect(styles.filter((name, i) => styles.indexOf(name) !== i)).toEqual([]);
 });
