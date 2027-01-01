@@ -1,7 +1,6 @@
-import { findExtensions } from '#backend/extensions/installed.ts';
+import { finding } from '#backend/extensions/file-types.ts';
 import { runTool as run } from '#backend/extensions/running.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
-import { chosenIn } from '#backend/files/needs.ts';
 import { projectFrom } from './around.ts';
 import { toolboxesFor } from './toolboxes.ts';
 
@@ -12,6 +11,7 @@ export async function runTool(
   folder: string,
   world: Parameters<typeof run>[3] & { readonly own: readonly InstalledExtension[] },
 ): Promise<number> {
-  const all = await toolboxesFor(home, [...chosenIn(world.own), ...findExtensions(home)()], projectFrom(folder));
+  const { extensions } = finding(home, world.own)(); // each with what it uses of others, since a tool can be for their types
+  const all = await toolboxesFor(home, extensions, projectFrom(folder));
   return run(home, all, { argv, folder }, world);
 }
