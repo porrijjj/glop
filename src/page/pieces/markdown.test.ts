@@ -56,6 +56,21 @@ test('only paths in the project are asked for', () => {
   expect(linkTo).toHaveBeenCalledWith('notes.md');
 });
 
+test('a link to a record is a card alone on its line, and a link among words or in a list', () => {
+  const to = 'glopper://saltport/iron-hook-b2ftttcx97';
+  const sign = { type: { name: 'Task', icon: 'check' } } as const;
+  const known = new Map([[to, { id: 'hook', name: 'Iron hook', href: '#hook', sign }]]);
+  const record = (one: string) => known.get(one);
+  const place = shown({ text: `See ${to}, or [it](${to}).\n\n- ${to}\n\n\`${to}\`\n\n[The hook](${to})`, record });
+  const links = [...place.querySelectorAll('a')];
+  expect(links.map((one) => [one.closest('p, li, div')?.tagName, one.textContent])).toEqual([
+    ['P', 'Iron hook'],
+    ['P', 'it'],
+    ['LI', 'Iron hook'],
+    ['DIV', 'Iron hook'],
+  ]);
+});
+
 test('a link inside a text goes to its heading, and none changes what is open', () => {
   const text = '[a](#open-questions-1) [b](#gone) [c](#/x/y)\n\n# Open questions?\n\n> ## Open *questions*';
   const place = shown({ text });

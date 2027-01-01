@@ -46,6 +46,7 @@ export * from './pieces/headings.ts';
 export * from './pieces/icon.tsx';
 export * from './pieces/icons.ts';
 export * from './pieces/joined.tsx';
+export * from './pieces/linked-record.tsx';
 export * from './pieces/loading.tsx';
 export * from './pieces/looks.ts';
 export * from './pieces/markdown.tsx';

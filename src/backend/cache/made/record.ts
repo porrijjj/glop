@@ -33,7 +33,8 @@ export function recordItem(saved: SavedRecord, said: Said, setup: Setup): Item {
   const [created, at] = [events.at(0), events.at(-1)].map((event) => event?.at.getTime());
   const comments = commentsOf(saved);
   const values = valuesOf(saved);
-  const refers = refersOf(values, saved, setup);
+  const written = comments.map(({ text, deleted }) => (deleted ? undefined : text));
+  const refers = refersOf(values, saved, setup, [about ?? '', ...written]);
   const extensions = extensionsIn([type, subtype ?? '', ...namesIn(values, setup.properties)]);
   return {
     id,

@@ -67,7 +67,7 @@ export function eventOf(now: Now, item: number, mentioned: Mentioned, owner?: st
     ...(comment && record === owner
       ? {}
       : {
-          ...(text !== undefined && { text }),
+          ...(text !== undefined && { text: mentioned.text(text) }),
           ...(edited && { edited }),
           ...(deleted && { deleted }),
           ...(thread && { thread }),

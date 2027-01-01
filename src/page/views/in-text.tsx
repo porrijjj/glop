@@ -5,12 +5,20 @@ import { IfDrawn } from '#page/viewer/if-drawn.tsx';
 import { inText } from '#page/viewer/in-text.tsx';
 import { Part } from '#page/viewer/part.tsx';
 import { useFileLinks } from './file-links.ts';
+import type { Shown } from './facts.tsx';
 import { Files } from './files.tsx';
+import { linkedIn, linkedTo } from './linked.tsx';
 
 /** Those that another of them shows already don't come again. */
-export function InText({ files }: { files: readonly File[] }) {
+export function InText({ shown: about, files }: { shown: Shown; files: readonly File[] }) {
   const linkTo = useFileLinks();
-  const names = inText({ load, linkTo, shelf: (some) => <Files files={some} /> });
+  // A link to the file of a guide opens the guide, at the heading that it names
+  const record = ({ guides }: File, to: string) => {
+    const { [to]: guide } = guides ?? {};
+    const [, heading] = to.split('#');
+    return guide === undefined ? linkedIn(about)(to) : linkedTo(about, guide, { heading });
+  };
+  const names = inText({ load, linkTo, record, shelf: (some) => <Files files={some} /> });
   const shown = new Set(files.flatMap(({ shows = {} }) => Object.values(shows).map(({ path }) => path)));
   return files
     .filter(({ path }) => !shown.has(path))

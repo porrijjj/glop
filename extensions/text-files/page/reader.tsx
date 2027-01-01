@@ -44,7 +44,7 @@ export interface WordsProps {
   /** Where it is open, and nowhere else. */
   folded?: Folded;
 }
-type Within = Pick<ComponentProps<typeof Markdown>, 'file' | 'files' | 'linkTo'>;
+type Within = Pick<ComponentProps<typeof Markdown>, 'file' | 'files' | 'linkTo' | 'record'>;
 type Shown = ComponentType<WordsProps>;
 
 /** What a card has room for, in bytes and in letters. */
@@ -119,10 +119,11 @@ function Part({ file, load, broken, ...drawing }: ComponentProps<Reader['Inline'
 }
 
 /** Draws the files that this one names. */
-const withinOf = (file: File, { show, shelf, linkTo }: Names): Within => ({
+const withinOf = (file: File, { show, shelf, linkTo, record }: Names): Within => ({
   file: (path, words) => show(file, path, words),
   files: (all) => shelf(file, all),
   linkTo: (path) => linkTo(file, path),
+  ...(record && { record: (to: string) => record(file, to) }),
 });
 
 type WrittenProps = ComponentProps<NonNullable<FileType['Document']>> & { Shown: Shown };

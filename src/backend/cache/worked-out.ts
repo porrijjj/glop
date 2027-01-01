@@ -28,9 +28,10 @@ export interface Works {
 }
 
 /** The users and records that a record holds for its properties, and what is wrong with the others. */
-function heldBy({ refers = [] }: Told, own: Known, known: ReadonlyMap<string, Known>, holding: Holding) {
+function heldBy({ id, refers = [] }: Told, own: Known, known: ReadonlyMap<string, Known>, holding: Holding) {
   const refused: string[] = [];
-  const facts = refers.map(({ property, called, of, others, all, whyNoGuides }) => {
+  const facts = refers.map(({ property, called, of, others, all, whyNoGuides, isFromText }) => {
+    if (isFromText) return [property, all.filter((one) => one !== id && known.get(one)?.isDeleted === false)] as const;
     const held = all.filter((named) => {
       if (whyNoGuides !== undefined && !known.has(named) && extensionOf(named) === PROJECT_GUIDES) {
         refused.push(`Cannot look up ${own.name}'s guides because ${whyNoGuides}`);

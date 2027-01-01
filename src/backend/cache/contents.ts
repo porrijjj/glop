@@ -5,10 +5,9 @@
 import type { Done } from '#backend/files/done.ts';
 import { fewAtATime } from '#backend/files/few.ts';
 import { isSame, type Mark } from '#backend/files/look.ts';
-import type { Found } from '#backend/rules/disk.ts';
 import type { Listed } from '#backend/storage/brought.ts';
 import type { NotRead } from '#backend/storage/storage.ts';
-import { Content } from './content.ts';
+import { Content, type Inside } from './content.ts';
 import { NotFetched } from './not-fetched.ts';
 import { portionsOf } from './portions.ts';
 
@@ -36,7 +35,7 @@ interface Said {
   readonly before: Mark | undefined;
   /** Null when there is no such file. */
   readonly now: Mark | NotRead | null;
-  found?: Found | NotRead;
+  found?: Inside | NotRead;
 }
 
 export class Contents {
@@ -46,6 +45,8 @@ export class Contents {
   readonly #said = new Map<string, Said>();
   readonly #unasked = new Map<string, Wanted>();
   readonly #unread = new Map<string, number>();
+  /** Those whose words somebody wants. */
+  readonly #texts = new Set<string>();
   #times = 0;
   /** Whether nobody could say something since `sure` began. */
   #isUnsure = false;
@@ -68,10 +69,13 @@ export class Contents {
   /** Asks for a file that somebody will want to know as much of as the last time. */
   need = (place: string, before: Before): void => void this.mark(place, before, before.isRead);
 
+  /** From now on `found` also has the words of this file. */
+  wantText = (place: string): void => void this.#texts.add(place);
+
   /** What is in a file with this mark, or why nobody can read it. None while nobody did. */
-  found(place: string, { size }: Mark): Found | NotRead | undefined {
+  found(place: string, { size }: Mark): Inside | NotRead | undefined {
     const found = this.#said.get(place)?.found;
-    if (found) return found;
+    if (found && ('code' in found || found.text !== undefined || !this.#texts.has(place))) return found;
     this.#unread.set(place, size);
     this.#isUnsure = true;
     return undefined;
@@ -114,7 +118,7 @@ export class Contents {
   }
 
   readonly #read = async ([place]: readonly [string, number]): Promise<void> => {
-    const content = new Content();
+    const content = new Content(this.#texts.has(place));
     const why = await this.#files.read(place, (piece) => {
       content.add(piece);
       this.done?.did('byte', piece.length);

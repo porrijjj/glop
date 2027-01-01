@@ -1,5 +1,5 @@
 /** What the cache keeps of users. */
-import type { Item } from '#backend/cache/item.ts';
+import type { Item, Own } from '#backend/cache/item.ts';
 import { sortKey } from '#backend/cache/order.ts';
 import type { Setup } from '#backend/cache/setup.ts';
 import { valuesOf } from '#backend/files/values.ts';
@@ -19,12 +19,15 @@ export const itemOf = (id: string, name: string, ...says: readonly (string | und
   words: [name, ...says.filter((one) => one !== undefined)],
 });
 
+/** Other records can name such a one, and it has no property that names any. */
+export const namedOnly = (name: string): Own => ({ name, row: {}, names: {} });
+
 const USER = { type: 'user' };
 
 function userItem(user: User, setup: Setup): Item {
   const { id, name, about, instructions, properties = {} } = user;
   const values = valuesOf({ text: { properties }, events: [] });
-  const refers = refersOf(values, USER, setup);
+  const refers = refersOf(values, USER, setup, [about, instructions]);
   const problems = [
     ...guideProblem(user),
     ...valuesProblems({ text: { properties }, events: [] }, USER, setup.properties),

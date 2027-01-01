@@ -2,7 +2,7 @@
 import { type Bringing, listOf, readGuide, typedFor } from '#backend/extensions/guides.ts';
 import { findExtensions, triedExtensions } from '#backend/extensions/installed.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
-import { forEveryone, guidesOf, PROJECT_GUIDES } from '#backend/files/guide.ts';
+import { forEveryone, type Guide, guidesOf, PROJECT_GUIDES } from '#backend/files/guide.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 import { aboutOf, guidesOf as guidesOfProject } from '#backend/storage/single.ts';
 import { firstFor } from './agent.ts';
@@ -12,16 +12,19 @@ import { Refused } from './refusal.ts';
 
 /** Between two texts, since each has headings of its own. */
 const LINE = '---';
+/** What stands over the guides that the text above leads to. They come last, each once. */
+const MENTIONED = 'Guides mentioned above';
 /** How far the guides of an agent reach. */
 const BELOW =
   'Your guides follow. If your instructions differ on how to work, your instructions win. Neither replaces required validations or decides who may review.';
 
-/** One of an extension or the project by its ID, its name or its link. */
-async function called(all: readonly Bringing[], name: string): Promise<string> {
-  const id = guideCalled(all.flatMap(guidesOf), name, all.find((one) => one.id === PROJECT_GUIDES)?.why);
+/** One of an extension or the project by its ID, its name or its link, and those that it mentions. */
+async function called(all: readonly Bringing[], name: string): Promise<string[]> {
+  const guides = all.flatMap(guidesOf);
+  const id = guideCalled(guides, name, all.find((one) => one.id === PROJECT_GUIDES)?.why);
   const read = await readGuide(all, id);
   if ('why' in read) throw new Refused(`Cannot read guide ${id}. ${read.why}`);
-  return read.text;
+  return [read.text, ...listOf(MENTIONED, mentionedIn([{ id, read }], guides), guides)];
 }
 
 /** The guides with these IDs in a project that uses these extensions. One that is missing stops none of the others. */
@@ -36,10 +39,17 @@ const readAll = (all: readonly Bringing[], ids: readonly string[], uses: Readonl
     }),
   );
 
+type Reads = Awaited<ReturnType<typeof readAll>>;
+
+/** What these lead to among the `guides`, without themselves. */
+function mentionedIn(reads: Reads, guides: readonly Guide[]): Guide[] {
+  const ids = new Set(reads.flatMap(({ read }) => ('why' in read ? [] : read.mentions)));
+  return guides.filter(({ id }) => ids.has(id) && !reads.some((one) => one.id === id));
+}
+
 /** All that an agent works by. */
-async function ownOf(all: readonly Bringing[], ids: readonly string[], uses: ReadonlySet<string>): Promise<string[]> {
-  const guides = all.flatMap(guidesOf);
-  const texts = (await readAll(all, ids, uses)).map(({ id, read }) =>
+function ownOf(reads: Reads, guides: readonly Guide[]): string[] {
+  const texts = reads.map(({ id, read }) =>
     'why' in read
       ? `Notice: Cannot read your guide ${id}. ${read.why}`
       : `Your guide ${read.name} (\`${typedFor(id, guides)}\`):\n\n${read.text}`,
@@ -48,8 +58,8 @@ async function ownOf(all: readonly Bringing[], ids: readonly string[], uses: Rea
 }
 
 /** What every agent gets, whatever they work by. */
-const sharedOf = async (...those: Parameters<typeof readAll>): Promise<string[]> =>
-  (await readAll(...those))
+const sharedOf = (reads: Reads): string[] =>
+  reads
     .flatMap(({ id, read }) => [LINE, 'why' in read ? `Notice: Cannot read guide ${id}. ${read.why}` : read.text])
     .slice(1);
 
@@ -65,8 +75,8 @@ interface Reader {
 
 /**
  * What an agent has to read, after what it should follow. With a name it is that guide. Without one it is every guide of
- * its own and every one for everybody, with a line for each other guide of the project. `own` are the extensions that come
- * with Glopper.
+ * its own and every one for everybody, with a line for each other guide of the project, those that the texts mention
+ * last. `own` are the extensions that come with Glopper.
  */
 export async function guide(
   home: string,
@@ -78,7 +88,7 @@ export async function guide(
   const first = says === undefined ? [] : [says];
   const its = project === undefined ? [] : [await guidesOfProject(project)];
   if (name !== undefined)
-    return [...after(...first), await called([...its, ...own, ...findExtensions(home)()], name)].join('\n\n');
+    return [...after(...first), ...(await called([...its, ...own, ...findExtensions(home)()], name))].join('\n\n');
   const { extensions, why } = triedExtensions(home);
   const used = project === undefined ? extensions.map(({ id }) => id) : (await aboutOf(project)).extensions;
   const uses = new Set([...[...its, ...own].map(({ id }) => id), ...used]);
@@ -86,6 +96,8 @@ export async function guide(
   const guides = all.flatMap(guidesOf);
   const others = guides.filter(({ id, extension }) => uses.has(extension) && !given.includes(id));
   const shared = forEveryone(others);
+  const [ownReads, sharedReads] = [await readAll(all, given, uses), await readAll(all, shared, uses)];
+  const mentioned = mentionedIn([...ownReads, ...sharedReads], others);
   const notices =
     project === undefined
       ? []
@@ -95,12 +107,14 @@ export async function guide(
         );
   const whys = [...its.map((one) => one.why), why].filter((one) => one !== undefined);
   return [
-    ...after(...first, ...notices, ...(await ownOf(all, given, uses))),
-    ...(await sharedOf(all, shared, uses)),
+    ...after(...first, ...notices, ...ownOf(ownReads, guides)),
+    ...sharedOf(sharedReads),
     ...listOf(
-      others.filter(({ id }) => !shared.includes(id)),
+      'Other guides',
+      others.filter((one) => !shared.includes(one.id) && !mentioned.includes(one)),
       guides,
       whys,
     ),
+    ...listOf(MENTIONED, mentioned, guides),
   ].join('\n\n');
 }

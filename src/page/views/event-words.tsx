@@ -1,10 +1,10 @@
 /** What an event says, in a log about many records and in that of one. */
 import type { ComponentProps } from 'react';
 import type { Event } from '#calls/shapes/activity.ts';
-import { Markdown } from '#page/pieces/markdown.tsx';
 import { Value } from '#page/pieces/value.tsx';
 import { statusOf, type Shown, valueOf } from './facts.tsx';
 import { Files } from './files.tsx';
+import { Text } from './linked.tsx';
 import { Results } from './results.tsx';
 
 /** What happened. The value that a property got ends it, in words like the rest of the line. */
@@ -42,7 +42,7 @@ export const Written = ({ shown, event: { id, text, files, results, overridden }
   <>
     {text !== undefined && (
       <div className="mt-1">
-        <Markdown text={text} wide />
+        <Text shown={shown} text={text} wide />
       </div>
     )}
     {files && (

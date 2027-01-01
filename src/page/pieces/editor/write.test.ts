@@ -23,6 +23,7 @@ const BLOCKS = [
   'Before <b>x</b> <!-- note -->',
   '<details>\n<summary>More</summary>\n</details>',
   '[a](https://a.example "t") https://b.example <https://c.example> [d](docs/d.md#e)',
+  '[a](glopper://saltport/hook-b2ftttcx97) glopper://saltport/hook-b2ftttcx97',
   '![shot](files/a.png)',
   '> said\n> so\n>\n> - one',
   '```files\na.png\n[b](b.png)\n```',

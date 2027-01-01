@@ -116,6 +116,8 @@
   "work": "Any record with a status category, such as an epic, task, or asset. A user is a record, not work. Also the default first page of a new project and a section of Details.",
   "blocked by": "Work that should finish before this record, set by hand on an epic, task, asset, or other work. Unlike Waiting, which Glopper works out for a record's steps, it does not change any status or stop anyone from starting.",
   "relates to": "Any other record that belongs with this one, such as another task, a user, or a guide. Only one side needs to set it, and both show it. It does not change any status.",
+  "mentions": "Records linked from this record's description, comments, instructions, or guide text. Glopper finds them automatically; a plain name without a link does not count.",
+  "mentioned by": "Records whose text links to this one.",
   "blocks": "Work blocked by this record, listed in a section of Details.",
   "parent": "A record that another record sits under in a list or table when both are there, such as an epic above its tasks or a manager above their direct reports. Different from a record it uses, which stays separate work.",
   "layout": "The file that arranges pages and tabs on the dashboard.",
