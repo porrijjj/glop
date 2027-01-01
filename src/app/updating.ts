@@ -64,6 +64,8 @@ class Updates {
   #looking: Promise<string | undefined> | undefined;
   #isRestarting = false;
   #isWaiting = false;
+  /** Whether it looked while one was going in. What it found then counts only if that one doesn't get in. */
+  #isBehind = false;
 
   constructor(its: Its, asking: Asking) {
     this.#its = its;
@@ -71,7 +73,7 @@ class Updates {
     const { before } = asking;
     if (before && before.version !== VERSION) this.#stopped = { version: before.version, why: whyOf(asking.stopped) };
     its.on('update-available', ({ version }) => {
-      if (version !== this.#found?.version) this.#change({ version }); // the one before is deleted
+      if (!this.#isRestarting && version !== this.#found?.version) this.#change({ version }); // the one before gets deleted
     });
     its.on('download-progress', ({ transferred: bytes, total: of }) => {
       if (this.#found && !this.#found.download && bytes < of) this.#change({ ...this.#found, got: { bytes, of } });
@@ -82,6 +84,7 @@ class Updates {
     });
     // The installer of this one is still there after an update, and is large
     its.on('update-not-available', () => {
+      if (this.#isRestarting) return;
       this.#stopped = undefined;
       this.#damaged = undefined;
       this.#change(null);
@@ -114,7 +117,8 @@ class Updates {
   async #look(): Promise<string | undefined> {
     try {
       const found = await this.#its.checkForUpdates();
-      await found?.downloadPromise;
+      if (this.#isRestarting) this.#isBehind = true;
+      else if (found?.isUpdateAvailable === true) await this.#its.downloadUpdate();
       return undefined;
     } catch {
       if (!this.#found || this.#found.download) return `Couldn’t reach GitHub. ${ONLINE}`;
@@ -147,10 +151,14 @@ class Updates {
     this.#stopped = undefined;
     this.#change(this.#found); // or a second failure would look like the first
     const stopped = await install(this.#asking, download.file, { version, unfinished }, this.#waits);
+    if (this.#asking.window.isDestroyed()) return; // the installer goes on
     this.#isRestarting = false;
     this.#isWaiting = false;
     if (stopped !== null) this.#stopped = { version, why: whyOf(stopped) };
     this.#change(this.#found);
+    if (!this.#isBehind) return;
+    this.#isBehind = false;
+    void this.look();
   }
 
   #waits = (now: boolean): void => {
