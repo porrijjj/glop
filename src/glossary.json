@@ -122,7 +122,7 @@
   "edition": "The project-wide number in project.json that determines which version of Glopper can open the project. It increases whenever any file's format changes.",
   "extension": "A folder that adds to Glopper, such as types, guides or file types.",
   "guide": "What an agent reads before starting a type of work, shown by glopper guide. Extensions and projects provide them, and the built-in Essentials extension ships its guides with Glopper. Guides marked for everyone are always included; an agent user can be given any other guide to read alongside its instructions. A guide can reference other files beside it.",
-  "onboarding": "What someone new reads first, shown by glopper onboard: what Glopper is, who is on the team, and a part from each extension in the project that has an onboarding.md.",
+  "onboarding": "What someone new reads first, shown by glopper onboard: what Glopper is, who is on the team, and the onboarding.md of each extension in the project that includes one.",
   "program": "Something that a tool of an extension starts and that Glopper gets for it, in the exact version the extension names. Extensions that name the same one share it.",
   "file type": "A file format Glopper can display, such as an image or video. Added by an extension along with its file extensions and rendering code.",
   "extension point": "A place in Glopper that extensions can add to, such as file types, views, sections and properties. Each one is a list in extension.json.",

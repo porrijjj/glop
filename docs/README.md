@@ -11,7 +11,7 @@
 
 ## Agent guides
 
-`glopper onboard` prints what anyone new needs to know first, and `glopper guide` prints guides for AI agents. These ship with Glopper in the Essentials extension.
+`glopper onboard` prints what anyone new needs to know first, and `glopper guide` prints guides for AI agents. The built-in guides below ship with Glopper in the Essentials extension.
 
 - [Working with Glopper](../extensions/essentials/guides/start.md)
 - [Working on tasks](../extensions/essentials/guides/tasks.md)

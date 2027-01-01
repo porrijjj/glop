@@ -110,7 +110,7 @@ export const extensions: Readonly<Record<string, Own>> = {
   guide: {
     call: call({
       kind: 'ask',
-      help: 'Read your instructions and guides, or one guide of the project or an extension',
+      help: 'Read your instructions and guides, or a specific project or extension guide',
       words: ['id'],
       takes: guided,
       gives: z.null(),
