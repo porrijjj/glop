@@ -39,6 +39,14 @@ const TYPES = new RegExp(`\\b(?:${named.join('|')})\\b`, 'u');
 /** Those are often plain words, such as "tags", so only an ID in quotes counts. */
 const PROPERTIES = new RegExp(`(['"\`])(?:[\\w-]+/)?(?:${properties.map(({ id }) => id).join('|')})\\1`, 'u');
 
+const namesType = (line: string) => TYPES.test(plain(line)) || PROPERTIES.test(line);
+/** Each line of a file that names one. */
+const namesIn = (file: string) =>
+  readFileSync(join(ROOT, file), 'utf8')
+    .replace(FINE[file] ?? '', '')
+    .split('\n')
+    .flatMap((line, at) => (namesType(line) ? [`${file}:${at + 1}`] : []));
+
 const isOurs = (one: Dirent) => one.isFile() && !FOR_TESTS.test(join(one.parentPath, one.name));
 
 test('nothing in Glopper names a type or a property that an extension adds', () => {
@@ -51,11 +59,6 @@ test('nothing in Glopper names a type or a property that an extension adds', () 
     );
   expect(files.length).toBeGreaterThan(600);
   expect(types.length).toBeGreaterThan(2);
-  const found = files.flatMap((file) =>
-    readFileSync(join(ROOT, file), 'utf8')
-      .replace(FINE[file] ?? '', '')
-      .split('\n')
-      .flatMap((line, at) => (TYPES.test(plain(line)) || PROPERTIES.test(line) ? [`${file}:${at + 1}`] : [])),
-  );
+  const found = files.flatMap(namesIn);
   expect(found).toEqual([]);
 });
