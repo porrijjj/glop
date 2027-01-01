@@ -76,8 +76,8 @@ const mayImport = {
     '@tanstack/react-query',
     'react',
   ],
-  // Lets the page's own tests ask Glopper itself
-  'src/page/testing': ['#backend/**', '#calls/**', '#scripts/example.ts', '#ways/**', 'node:*'],
+  // Lets the page's own tests ask Glopper itself, and start each as in a new window
+  'src/page/testing': ['#backend/**', '#calls/**', '#scripts/example.ts', '#ways/**', 'node:*', 'vitest'],
   // Glopper hands a type the bytes of its file, so it opens nothing. What draws it has only what every extension is
   // promised.
   'extensions/*': ['#backend/files/type-code.ts', 'marked', 'zod'],
@@ -261,7 +261,7 @@ export default defineConfig({
     },
     {
       files: ['src/page/**', 'extensions/**'],
-      excludeFiles: ['src/page/data/**', '**/*.test.*'],
+      excludeFiles: ['src/page/data/**', 'src/page/testing/**', '**/*.test.*'],
       rules: { 'no-restricted-globals': ['error', ...OUTSIDE] },
     },
     // Their rows stand in boxes that measure them, which no `table` or `ul` can hold

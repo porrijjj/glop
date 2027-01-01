@@ -19,7 +19,6 @@ const OPEN = 'qkbrb4r774';
 async function open(lookForUpdate: () => Promise<string | undefined>) {
   const glopper = await glopperWith();
   onTestFinished(glopper.close);
-  for (const place of [project, '']) memory.earlier.forget(place, ''); // what pages of other tests have said
   const updates = vi.spyOn(does, 'updates').mockResolvedValue({ updates: [] });
   const { calls, end } = await glopper.start();
   onTestFinished(end);
@@ -89,7 +88,6 @@ test('what could not be looked for says so once, with Retry, beside what was fou
 
 test('an update that failed says so at once until somebody knows, stays in the list, and says so again when the next try fails', async () => {
   const { page, panel, press, close, tell } = await open(() => Promise.resolve(FAILED));
-  onTestFinished(() => sessionStorage.clear());
   const failed = {
     version: '900.0.0',
     is: 'failed',

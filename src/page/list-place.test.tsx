@@ -8,10 +8,6 @@ import { openPage } from './open.tsx';
 
 /** A long list, the newest first, with nothing chosen in it. */
 async function opened() {
-  onTestFinished(() => {
-    sessionStorage.clear(); // what the page has remembered
-    dispatchEvent(new StorageEvent('storage'));
-  });
   const glopper = await glopperWith(1000);
   onTestFinished(glopper.close);
   vi.spyOn(does, 'find');

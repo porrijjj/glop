@@ -12,10 +12,6 @@ const goTo = (id: string, stage: string) => {
 };
 
 test('a stage says where its files stand, what was found, which choice it needs and what it waits for', async () => {
-  onTestFinished(() => {
-    sessionStorage.clear();
-    dispatchEvent(new StorageEvent('storage')); // so the page lets go of what it held of it
-  });
   const glopper = await glopperWith();
   onTestFinished(glopper.close);
   const { calls, end } = await glopper.start();
