@@ -115,7 +115,7 @@ glopper add legend "The torn banner"
 
 ## Guides
 
-A guide explains how to do one type of work well: in what order, what often goes wrong, and what helps. Write `flags/guides/making.md` in Markdown, and add it to `extension.json`:
+A guide covers one job or technique: what to focus on and what often goes wrong. Write `flags/guides/making.md` in Markdown, and add it to `extension.json`:
 
 ```json
 "guides": [{
@@ -124,6 +124,9 @@ A guide explains how to do one type of work well: in what order, what often goes
 }]
 ```
 
+- Write several small guides rather than one large one—for example, separate guides for sketching flags, sewing cloth, and harbor colors. Do not list tools, since each tool already says what it does and when to use it.
+- Give each agent user the guides its role needs, often several small ones.
+- Split a guide if someone would need only part of it, or if two guides say the same thing. Move shared advice into a guide of its own and link to it from the others, since nobody can open or link to a single section of a guide.
 - `about` says when to read it, so an agent can choose between several.
 - If another guide should be read first, say so at the top of yours—for example, "Read `glopper guide essentials/making` first." Then yours only needs to cover what is specific to flags.
 - To reference another guide in your extension, link to its file, such as `[Hang a banner](hanging.md)`. Alone on its own line, the link appears as a card on the dashboard. `glopper guide` lists every linked guide at the end with when to read it.
@@ -132,7 +135,7 @@ A guide explains how to do one type of work well: in what order, what often goes
 - To add a guide to an agent on the team, run `glopper set NAME --guides "Make flags"`. That agent then gets it from `glopper guide`, after its own instructions.
 - In your extension's start guide, say which guide to read for which work.
 - To tell a project which users your extension needs and which guide each gets, add a short `onboarding.md` beside `extension.json`. `glopper onboard` shows it in every project that uses the extension. Suggest users only where they are really needed.
-- Keep it short, and skip a top heading since its name already appears above it. Put details that only some people need into other files beside it.
+- Skip a top heading in a guide, since its name already appears above it.
 - A project can also have guides of its own, without an extension. List them the same way in `glopper/guides.json`, with `"format": 1` at the top and the Markdown files in `glopper/guides/`.
 - To show all guides of a project in a tab, use `"data": "guides"` in `pages.json`.
 
