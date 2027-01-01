@@ -6,9 +6,9 @@ import { TERMINAL } from './sample.ts';
 
 let made: ReturnType<typeof bakery>;
 let home = '';
-let update = new AbortController();
+let closing = new AbortController();
 beforeEach(() => {
-  [made, home, update] = [bakery(), newProject(), new AbortController()];
+  [made, home, closing] = [bakery(), newProject(), new AbortController()];
 });
 afterEach(() => {
   made.end();
@@ -19,7 +19,7 @@ const runAs =
   (name: string) =>
   async (...argv: string[]) => {
     const env = { GLOPPER_BY: name };
-    const terminal = { ...TERMINAL, folder: made.root, home, env, untilUpdate: () => update.signal };
+    const terminal = { ...TERMINAL, folder: made.root, home, env, untilClosing: () => closing.signal };
     return (await command(argv, terminal, INSTALLED)).text;
   };
 const [ann, baker] = [runAs('Ann'), runAs('Baker')];
@@ -69,9 +69,9 @@ test('nothing that others write between two waits is lost, and nothing comes twi
   const second = await baker(...next(first));
   expect(second).toMatch(/Which loaf\?[^]*or reply with glopper reply\.[^]*The knife is new\./u);
   expect(second).not.toContain('Use the rye.');
-  update.abort();
+  closing.abort();
   expect(await baker(...next(second))).toMatch(
-    /^Glopper is being updated, so waiting stopped\. Resume with glopper wait --after /u,
+    /^Glopper is closing, so waiting stopped\. Resume with glopper wait --after /u,
   );
 });
 

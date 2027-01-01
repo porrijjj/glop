@@ -32,11 +32,11 @@ async function look({ finds, terminal, project = '', by }: Typed, waiting: Waiti
   }
 }
 
-/** Gives what came in, or none when an update has to begin first. */
-async function untilSome(typed: Typed, waiting: Waiting, update: AbortSignal): Promise<string[]> {
-  const change = new NextChange(typed.project ?? '', update, waiting.isOf);
+/** Gives what came in, or none when Glopper has to close first. */
+async function untilSome(typed: Typed, waiting: Waiting, closing: AbortSignal): Promise<string[]> {
+  const change = new NextChange(typed.project ?? '', closing, waiting.isOf);
   try {
-    while (!update.aborted) {
+    while (!closing.aborted) {
       await change.begin();
       const at = performance.now();
       const texts = await look(typed, waiting).catch(async (error: unknown) => {
@@ -62,9 +62,8 @@ export const wait: Own = {
   }),
   does: async (typed) => {
     const waiting = new Waiting(takes.parse(typed.takes).after);
-    const texts = await untilSome(typed, waiting, typed.terminal.untilUpdate());
-    if (texts.length === 0)
-      throw new Refused(`Glopper is being updated, so waiting stopped. Resume with ${again(waiting)}`);
+    const texts = await untilSome(typed, waiting, typed.terminal.untilClosing());
+    if (texts.length === 0) throw new Refused(`Glopper is closing, so waiting stopped. Resume with ${again(waiting)}`);
     return `${texts.join('\n\n---\n\n')}\n\nKeep waiting with ${again(waiting)}`;
   },
 };

@@ -20,12 +20,12 @@
 Var heldNode
 Var heldApp
 
-!ifndef BUILD_UNINSTALLER
-  ; What says that it is the turn of this one, while it is
-  Var turn
-  ; The folder of Glopper as `command.cs` writes it in names
-  Var itsName
+; What says that it is the turn of this one, while it is
+Var turn
+; The folder of Glopper as `command.cs` writes it in names
+Var itsName
 
+!ifndef BUILD_UNINSTALLER
   ; For each shortcut, 1 when it has to be there and 0 when not
   Var inMenu
   Var onDesktop
@@ -371,7 +371,11 @@ Var heldApp
   !endif
   ${if} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
     ${do}
-      !ifndef BUILD_UNINSTALLER
+      !ifdef BUILD_UNINSTALLER
+        ${ifNot} ${isUpdated} ; where the installer has it
+          !insertmacro takeTurn
+        ${endIf}
+      !else
         !insertmacro takeTurn
       !endif
       StrCpy $R1 0
@@ -406,9 +410,7 @@ Var heldApp
         ${break}
       ${endIf}
       !insertmacro letAllGo
-      !ifndef BUILD_UNINSTALLER
-        !insertmacro giveTurn
-      !endif
+      !insertmacro giveTurn
       MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(appCannotBeClosed)" /SD IDCANCEL IDRETRY again
       !ifndef BUILD_UNINSTALLER ; which is always told that it is an update
         ${if} ${isUpdated}
@@ -419,6 +421,10 @@ Var heldApp
       Quit
       again:
     ${loop}
+    !ifdef BUILD_UNINSTALLER
+      ; Nothing can start any more, and a command that waits for its turn would keep its own program from being deleted
+      !insertmacro giveTurn
+    !endif
     ClearErrors
   ${endIf}
 !macroend

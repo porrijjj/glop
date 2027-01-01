@@ -41,9 +41,9 @@ static class Command {
   // Names the command that started a program. A command in there belongs to that one while it runs, and would otherwise wait
   // for an update that waits for it. A program that stays open longer, such as an editor, keeps the name of one that is over
   const string Inside = "GLOPPER_INSIDE";
-  // Says that this sends something into the input of a command once it has to end. `until-update.ts` has it too
+  // Says that this sends something into the input of a command once it has to end. `until-closing.ts` has it too
   const string Told = "GLOPPER_TOLD";
-  const string Stopped = "Glopper is being updated, so waiting stopped. Run glopper wait again";
+  const string Stopped = "Glopper is closing, so waiting stopped. Run glopper wait again";
   const string Updating = "Glopper is still being updated, so this command did not run. Try again in a minute";
   static readonly IntPtr HandleList = (IntPtr) 0x20002;
 
@@ -151,8 +151,8 @@ static class Command {
     return true;
   }
 
-  // Also when this one may not open the sign, which is only there during an update
-  static bool IsUpdating(string app) {
+  // Also when this one may not open the sign, which is only there while Glopper is updated or about to be uninstalled
+  static bool IsClosing(string app) {
     try {
       Mutex update;
       if (!Mutex.TryOpenExisting(Named("updates", app), out update)) return false;
@@ -161,11 +161,11 @@ static class Command {
     return true;
   }
 
-  // `glopper wait` can run for days, so it ends as soon as an update has its turn. It saves nothing, so nothing is lost when
-  // it has to be ended by force
-  static void EndForUpdate(string app, IntPtr process, IntPtr tell) {
+  // `glopper wait` can run for days, so it ends as soon as an update or the uninstaller has the turn. It saves nothing, so
+  // nothing is lost when it has to be ended by force
+  static void EndOnceClosing(string app, IntPtr process, IntPtr tell) {
     while (WaitForSingleObject(process, Often) == TimedOut) {
-      if (!IsUpdating(app)) continue;
+      if (!IsClosing(app)) continue;
       int written;
       WriteFile(tell, new byte[] { 1 }, 1, out written, IntPtr.Zero);
       if (WaitForSingleObject(process, Longest) != TimedOut) return;
@@ -226,7 +226,7 @@ static class Command {
     if (isApart) return 0; // or this one would keep open what it has inherited itself
     if (isWaiting) {
       CloseHandle(told);
-      EndForUpdate(app, started.Process, tell);
+      EndOnceClosing(app, started.Process, tell);
     }
     WaitForSingleObject(started.Process, Forever);
     int code;

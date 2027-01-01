@@ -58,8 +58,8 @@ export function commandFor(home: string, folder: string, ...argv: string[]) {
 }
 
 /**
- * Takes the turn of an update for ten seconds at most, as `installer.nsh` does. Gives whether no command ran any more by
- * then, so that the update could go on.
+ * Takes the turn of an update or the uninstaller for ten seconds at most, as `installer.nsh` does. Gives whether no command
+ * ran any more by then, so that it could go on.
  */
 export async function takeTurn(): Promise<boolean> {
   const app = packed.toLowerCase().replaceAll('\\', '/');

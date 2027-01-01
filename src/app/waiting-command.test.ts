@@ -1,4 +1,4 @@
-/** A command of the packed app that can run for days, and never keeps an update or anybody else waiting. */
+/** A command of the packed app that can run for days, and never keeps an update, the uninstaller or anybody else waiting. */
 import { closeSync, mkdirSync, mkdtempSync, openSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,17 +20,20 @@ const begun = () => pause(3000);
 /** Windows refuses this for as long as it runs. */
 const isFree = () => closeSync(openSync(node, 'r+'));
 
-test.runIf(process.platform === 'win32')('glopper wait ends by itself when an update has its turn', async () => {
-  const all = ['first', 'second'].map(() => commandFor(home, project, 'wait', '--by', 'Ann'));
-  await begun();
-  expect(isFree).toThrow('EBUSY');
-  expect(await takeTurn()).toBe(true);
-  const said: unknown = expect.stringMatching(
-    /^Glopper is being updated, so waiting stopped\. Resume with glopper wait --after \S+\n$/u,
-  );
-  for (const { over } of all) expect(await over).toEqual([1, '', said]);
-  await expect.poll(isFree, { timeout: 5000 }).toBeUndefined();
-});
+test.runIf(process.platform === 'win32')(
+  'glopper wait ends by itself when an update or the uninstaller has the turn',
+  async () => {
+    const all = ['first', 'second'].map(() => commandFor(home, project, 'wait', '--by', 'Ann'));
+    await begun();
+    expect(isFree).toThrow('EBUSY');
+    expect(await takeTurn()).toBe(true);
+    const said: unknown = expect.stringMatching(
+      /^Glopper is closing, so waiting stopped\. Resume with glopper wait --after \S+\n$/u,
+    );
+    for (const { over } of all) expect(await over).toEqual([1, '', said]);
+    await expect.poll(isFree, { timeout: 5000 }).toBeUndefined();
+  },
+);
 
 test.runIf(process.platform === 'win32')('nothing of it goes on once somebody has stopped it', async () => {
   const { over, kill } = commandFor(home, project, 'wait', '--by', 'Ann');
