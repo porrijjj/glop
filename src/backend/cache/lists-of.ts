@@ -1,6 +1,5 @@
 /** The lists of records of a project, with how the values in them are calculated. */
 import { standings } from '#backend/rules/definitions.ts';
-import { isWhole } from '#backend/rules/whole-ids.ts';
 import type { Calculation } from './calculation.ts';
 import { Calculations } from './calculations.ts';
 import { type Collections, collectionsOf } from './collections.ts';
@@ -51,7 +50,7 @@ function completed({ all, properties, ...others }: Collections, defined: Readonl
   return { all: new Map(lists), properties: properties.map(own), ...others };
 }
 
-interface Lists {
+export interface Lists {
   readonly collections: Collections;
   /** How values are calculated, each behind those it asks about. */
   readonly calculations: readonly Calculation[];
@@ -71,6 +70,3 @@ export function listsOf(declared: Omit<Declared, 'properties'>, properties: Adde
     }),
   };
 }
-
-/** What the project itself has to correct. That of an extension is for whoever makes it. */
-export const ofProject = ({ wrong }: Lists) => wrong.filter(({ id, isSaid }) => !isWhole(id) && isSaid !== true);

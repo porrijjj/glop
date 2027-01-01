@@ -1,6 +1,6 @@
 import type { Given, Taken } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
-import { optionFor } from '#calls/shapes/option.ts';
+import { optionFor } from '#calls/option.ts';
 import type { Around, Project } from './around.ts';
 import { decidedBy, Words } from './words.ts';
 

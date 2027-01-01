@@ -1,5 +1,6 @@
 import { calledHere, definitions, hasType } from './definitions.ts';
 import { duplicates, idsOf, instead } from './lists.ts';
+import { OPTIONS } from '#calls/option.ts';
 import { address } from '#calls/shapes/address.ts';
 import type { Property, RecordProperty, Whose } from './shapes.ts';
 import { nameOf, recordsOf } from './type-names.ts';
@@ -93,13 +94,17 @@ export const propertyProblems = (properties: readonly Named[]): string[] => [
   ...properties.flatMap(({ id, choices = [] }) => (choices === 'added' ? [] : duplicates(choices, `${id} choice`))),
 ];
 
-/** Options of the glopper command, as every property is. In a file they hold more than one value. */
-const OPTIONS = new Set(['info', 'not']);
+/** Options of the glopper command that hold more than one value in a file, so not even an extension can have a property called like one. */
+const IN_FILES: ReadonlySet<string> = new Set(['info', 'not']);
 
-/** What is wrong with those that a project or an extension adds to records, and with the choices it adds to those of others. */
+/**
+ * What is wrong with those that a project or an extension adds to records, and with the choices it adds to those of others.
+ * Where a command has an option of that name, people type the extension of a property before it. One of the `project` has none.
+ */
 export const addedProblems = (
   properties: readonly Named[],
   more: readonly { readonly property: string; readonly choices: NonNullable<Property['choices']> }[],
+  whose: 'extension' | 'project',
 ): string[] => [
   ...propertyProblems(properties),
   ...Array.from(
@@ -114,7 +119,7 @@ export const addedProblems = (
     .filter(({ id }) => RESERVED.has(id))
     .map(({ id }) => `Property ID ${id} is reserved for a built-in property. Choose another ID`),
   ...properties
-    .filter(({ id }) => OPTIONS.has(id))
+    .filter(({ id }) => (whose === 'project' ? OPTIONS : IN_FILES).has(id) && !RESERVED.has(id))
     .map(({ id, name }) => `Property ${name} conflicts with the reserved glopper option --${id}. Choose another ID`),
 ];
 

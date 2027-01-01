@@ -4,7 +4,7 @@ import type { Answers } from './does.ts';
 import { teamAndYou } from './agent.ts';
 import { drawnBy } from './shown/drawn.ts';
 import { fileTypeOf } from './shown/file-type.ts';
-import { propertyOf } from './shown/property.ts';
+import { propertiesOf } from './shown/property.ts';
 import { sectionsIn } from './shown/section.ts';
 import { tabOf } from './shown/tab.ts';
 import { typesOf } from './shown/types.ts';
@@ -25,7 +25,7 @@ export const project: Answers<typeof definition> = (now, { by }) => {
     sections: sectionsIn(all, setup.sections),
     recordTabs: sectionsIn(all, setup.recordTabs),
     types: typesOf(all),
-    properties: setup.collections.properties.map((one) => propertyOf(one, now)),
+    properties: propertiesOf(now),
     workflowProgress: definitions.workflow_progress.map(({ id, name, tone, weak }) =>
       Object.assign({ id, name, tone }, weak && { weak }),
     ),

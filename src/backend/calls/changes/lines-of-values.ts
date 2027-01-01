@@ -6,7 +6,7 @@ import type { ByHandWork } from '#backend/files/formats.ts';
 import { type Saying, valuesOf } from '#backend/files/values.ts';
 import { byCharacter, idsOf } from '#backend/rules/lists.ts';
 import { isCalculated, isOf } from '#backend/rules/properties.ts';
-import { optionFor } from '#calls/shapes/option.ts';
+import { optionFor } from '#calls/option.ts';
 import type { Whose } from '#backend/rules/shapes.ts';
 
 type Values = ByHandWork['properties'];

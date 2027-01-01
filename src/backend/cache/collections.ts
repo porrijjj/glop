@@ -1,5 +1,5 @@
 /** The lists of records a project has, each with its properties. A tab shows the records of one of them. */
-import { slotsOf, standings } from '#backend/rules/definitions.ts';
+import { ALL_WORK, slotsOf, standings } from '#backend/rules/definitions.ts';
 import type { Extension } from '#backend/rules/shapes.ts';
 import { isWork } from '#backend/rules/work.ts';
 import { type Kind, WORK } from './item.ts';
@@ -82,9 +82,9 @@ function every(all: readonly Collection[]): Collection[] {
 
 /**
  * Everything that is open, done or canceled. That is also a record with stages while nobody has its extension, and what nobody can
- * read. The types of `first` come before all others.
+ * read. The types of `first` come before all others. While there is no type, a tab can still be about what all work has.
  */
-function workOf(all: readonly Collection[], first: readonly Collection[]): Collection {
+function workOf(all: readonly Collection[], first: readonly Collection[], common: readonly Property[]): Collection {
   const work = all.filter(({ types }) => types.some(isWork));
   const types = [...new Set(work.flatMap((one) => one.types))];
   return {
@@ -93,7 +93,11 @@ function workOf(all: readonly Collection[], first: readonly Collection[]): Colle
     types,
     staged: stagedIn(work),
     isMixed: true,
-    properties: together([...typesOf(first), [own('type')], ...work.map((one) => one.properties)]),
+    properties: together([
+      ...typesOf(first),
+      [own('type')],
+      ...(work.length > 0 ? work.map((one) => one.properties) : [common]),
+    ]),
     order: NAME,
     ...shownOf(types, work),
   };
@@ -176,7 +180,12 @@ export function collectionsOf(declared: Declared): Collections {
     helpOf(one, declared, naming(one.id)),
   );
   const ofKind = (kind: Kind) => help.filter(({ kinds }) => kinds.includes(kind));
-  const work = workOf([...finer, ...installed, ...ours, team], ours);
+  const common = ofTypes([ALL_WORK], {
+    order: NAME,
+    added: addedTo(declared, ALL_WORK),
+    instead: { type: [], status: [status], stage: [] },
+  });
+  const work = workOf([...finer, ...installed, ...ours, team], ours, common);
   const specific = [...ours, ...installed].filter((one) => !general.has(one));
   const listed = Map.groupBy([...specific, ...finer, ...general], ({ name }) => name);
   const others = [...every(ofKind('validations')), ...every(ofKind('tools')), guidesOf(declared)];

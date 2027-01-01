@@ -6,8 +6,8 @@ import { extensionOf, isWhole } from '#backend/rules/whole-ids.ts';
 import { withoutRules } from './extension-here.ts';
 import type { Installed } from './from.ts';
 import { listsOf } from './lists-of.ts';
-import { sameName } from './properties.ts';
 import { addedBy } from './record-properties.ts';
+import { isOfGlopper, twinsIn } from './wrong-properties.ts';
 
 /** What is wrong with an extension, with its ID. */
 type Wrong = readonly [extension: string, why: string];
@@ -101,21 +101,19 @@ export function wrongKinds(installed: Installed): readonly Wrong[] {
 }
 
 /**
- * Properties of extensions with the name of another one, one sentence each. Records have both, so nobody could tell them
- * apart. `own` are those of the project that somebody is in.
+ * Properties of extensions with the name of another one, one sentence each. `own` are those of the project that somebody is in.
+ * Nobody can rename what comes with Glopper, so only whoever has the other one is told.
  */
 export function sameNames(installed: Installed, own: readonly OwnProperty[]): readonly Wrong[] {
-  const { all } = everythingOf(installed, own).collections;
-  const { properties = [], order } = all.get('work') ?? {};
-  const byName = Map.groupBy([...properties, ...(order ? [order] : [])], ({ name }) => sameName(name));
+  const twinsOf = twinsIn(everythingOf(installed, own).collections);
   const ofProject = new Set(own.map(({ id }) => id));
   const said = (id: string) => (isWhole(id) ? id : `one from ${ofProject.has(id) ? 'this project' : 'Glopper'}`);
-  return installed.properties.flatMap(({ id, extension, name }) =>
-    (byName.get(sameName(name)) ?? [])
-      .filter((other) => other.id !== id)
-      .map((other): Wrong => [
-        extension,
-        `Property ${name} (${id}) has the same name as ${said(other.id)}. Use a unique name`,
+  return installed.properties
+    .filter(({ extension }) => !isOfGlopper(installed, extension))
+    .flatMap((one) =>
+      twinsOf(one).map((other): Wrong => [
+        one.extension,
+        `Property ${one.name} (${one.id}) has the same name as ${said(other.id)}. Use a unique name`,
       ]),
-  );
+    );
 }

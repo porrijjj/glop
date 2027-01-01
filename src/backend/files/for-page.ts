@@ -108,7 +108,7 @@ export const pageProblems = (
     fileTypes.flatMap(({ endings }) => Object.keys(endings).map((id) => ({ id }))),
     'file ending',
   ),
-  ...addedProblems([...subtypes, ...properties], more),
+  ...addedProblems([...subtypes, ...properties], more, 'extension'),
   ...unknownTypes({ properties, choices: more }, typesOf),
 ];
 
