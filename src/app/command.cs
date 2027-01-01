@@ -35,7 +35,8 @@ static class Command {
   const int NoWindow = 0x8000000;
   const int InUse = 32;
   const int Patience = 60000; // an update holds a command up for a few seconds
-  // Set in what a command starts: a command in there belongs to it, and would otherwise wait for an update that waits for it
+  // Names the command that started a program. A command in there belongs to that one while it runs, and would otherwise wait
+  // for an update that waits for it. A program that stays open longer, such as an editor, keeps the name of one that is over
   const string Inside = "GLOPPER_INSIDE";
   const string Updating = "Glopper is still being updated, so this command did not run. Try again in a minute";
   static readonly IntPtr HandleList = (IntPtr) 0x20002;
@@ -99,12 +100,26 @@ static class Command {
     return new EventWaitHandle(false, EventResetMode.ManualReset, Named("runs", app));
   }
 
+  // Says that the command with this ID runs
+  static string Its(string id) {
+    return @"Local\Glopper command " + id;
+  }
+
+  static bool IsInside() {
+    string id = Environment.GetEnvironmentVariable(Inside);
+    EventWaitHandle its;
+    if (string.IsNullOrEmpty(id) || !EventWaitHandle.TryOpenExisting(Its(id), out its)) return false;
+    its.Dispose();
+    return true;
+  }
+
   // Waits while an update has the turn. What this starts then is already the new Glopper. After that `runs` says that a command runs, and no update begins until it is closed.
   // Gives whether the command can start
   static bool TakeTurn(string app, out EventWaitHandle runs) {
     runs = null;
     try {
       runs = Runs(app); // before it looks, or both could begin at once
+      if (IsInside()) return true;
       Mutex update;
       if (!Mutex.TryOpenExisting(Named("updates", app), out update)) return true;
       runs.Dispose();
@@ -125,15 +140,18 @@ static class Command {
     string typed = Typed();
     bool isApart = typed.StartsWith(Apart + " ", StringComparison.Ordinal);
     if (isApart) typed = typed.Substring(Apart.Length);
-    EventWaitHandle runs = null;
-    if (Environment.GetEnvironmentVariable(Inside) == null) {
-      if (!TakeTurn(app, out runs)) {
-        Console.Error.WriteLine(Updating);
-        return 1;
-      }
-      // That one goes on until somebody ends it, which an update does itself
-      if (typed.TrimStart().StartsWith("serve", StringComparison.Ordinal) && runs != null) runs.Close();
-      else Environment.SetEnvironmentVariable(Inside, "1");
+    EventWaitHandle runs, its = null;
+    if (!TakeTurn(app, out runs)) {
+      Console.Error.WriteLine(Updating);
+      return 1;
+    }
+    // That one goes on until somebody ends it, which an update does itself
+    if (typed.TrimStart().StartsWith("serve", StringComparison.Ordinal)) {
+      if (runs != null) runs.Close();
+    } else {
+      string id = Guid.NewGuid().ToString("N");
+      its = new EventWaitHandle(false, EventResetMode.ManualReset, Its(id));
+      Environment.SetEnvironmentVariable(Inside, id);
     }
     Console.CancelKeyPress += (_, press) => press.Cancel = true; // Node hears it too, and ends by itself
     Start start = new Start();
@@ -161,6 +179,7 @@ static class Command {
     int code;
     GetExitCodeProcess(started.Process, out code);
     GC.KeepAlive(runs);
+    GC.KeepAlive(its);
     return code;
   }
 }

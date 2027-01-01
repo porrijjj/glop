@@ -25,6 +25,7 @@ export function updater(): NsisUpdater {
   const its = new NsisUpdater();
   Object.defineProperty(its, 'stagingUserIdPromise', { value: { value: Promise.resolve(NOBODY) } });
   its.logger = null;
+  its.autoDownload = false; // it deletes the one before, which can be going in right then
   its.autoInstallOnAppQuit = false;
   its.disableWebInstaller = true;
   its.disableDifferentialDownload = true; // it would need the installer of this version, which nobody keeps

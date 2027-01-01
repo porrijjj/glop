@@ -13,7 +13,8 @@ export const FROM = 'provider: github\nowner: porrijjj\nrepo: glopper\nupdaterCa
 
 /**
  * Writes what it was started with into a file in the home folder, and then waits for the app as the real one does. It has no
- * window. With a file named `full` there, it ends as if the disk was that.
+ * window. With a file named `full` there, it ends as if the disk was that. With one named `busy`, it waits for commands until
+ * somebody gives up.
  */
 const INSTALLER = `using System;
 using System.IO;
@@ -22,7 +23,13 @@ class Installer {
     string home = Environment.GetEnvironmentVariable("HOME") + "/";
     if (File.Exists(home + "full")) return 3;
     File.WriteAllText(home + "installed.txt", string.Join(" ", words));
-    string ready = AppDomain.CurrentDomain.BaseDirectory + "ready";
+    string folder = AppDomain.CurrentDomain.BaseDirectory;
+    if (File.Exists(home + "busy")) {
+      Directory.CreateDirectory(folder + "waits");
+      while (!Directory.Exists(folder + "stays")) System.Threading.Thread.Sleep(50);
+      return 1;
+    }
+    string ready = folder + "ready";
     Directory.CreateDirectory(ready);
     while (Directory.Exists(ready)) System.Threading.Thread.Sleep(50);
     return 0;
