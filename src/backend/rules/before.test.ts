@@ -12,7 +12,7 @@ const BAKERY: Extension = {
     {
       id: 'cake',
       name: 'Cake',
-      of: 'asset',
+      of: { id: 'asset', many: 'assets', property: { id: 'asset-type', name: 'Asset type' }, files: 'project' },
       about: 'Round.',
       stages: STAGES,
       approval: { by: ['person'], open_results: 'block' },

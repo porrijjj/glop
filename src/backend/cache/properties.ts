@@ -2,7 +2,7 @@
 import type { Drawing } from '#backend/files/drawn.ts';
 import { placed } from '#backend/files/entries.ts';
 import type { Category } from '#backend/rules/category.ts';
-import { standings, subtypes } from '#backend/rules/definitions.ts';
+import { standings } from '#backend/rules/definitions.ts';
 import { pairIn, pairText } from '#backend/rules/reactions.ts';
 import { extensionOf, isWhole, ownId, wholeId } from '#backend/rules/whole-ids.ts';
 import type { IconName } from '#calls/shapes/icons.ts';
@@ -52,6 +52,8 @@ export interface Property {
   readonly drawing?: Drawing;
   /** Only an open record shows it, and no card and no table. */
   readonly detailsOnly?: true;
+  /** It says which kind of its type a record is. */
+  readonly subtype?: true;
 }
 
 /** Whether its choices are statuses, each a dot and a name. What a status counts as is only words. */
@@ -62,7 +64,7 @@ export const isStatus = ({ names, choices = [] }: Property): boolean =>
 export const isStanding = ({ id }: Property): boolean => standings.has(id);
 
 /** Whether it says which kind of its type a record is. */
-export const isSubtype = (id: string): boolean => subtypes.has(id);
+export const isSubtype = ({ subtype }: Pick<Property, 'subtype'>): boolean => subtype === true;
 
 /** Which statuses are over and which are open. It says less than the status, so it is only a heading over them. */
 export const CATEGORY = 'status-category';

@@ -2,6 +2,7 @@ import { Refused } from '#backend/cache/refused.ts';
 import type { Before, TakesOf } from '#backend/calls/does.ts';
 import type { Change } from '#backend/files/change.ts';
 import type * as formats from '#backend/files/formats.ts';
+import { recordsOf, sentence } from '#backend/rules/type-names.ts';
 import { choose } from './choose.ts';
 import { refuseWithout, withoutValues } from './lines-of-values.ts';
 import { nestUnder, refuseNested } from './nest.ts';
@@ -12,7 +13,7 @@ import { byHandWith } from './by-hand-text.ts';
 export function addByHand(now: Before, type: string, takes: TakesOf<'add'>, all: Change): string {
   const { name, status, work } = takes;
   if ((takes.assetType ?? takes.folder) !== undefined)
-    throw new Refused('Only assets can have an asset type or folder');
+    throw new Refused(`${sentence(recordsOf(type))} cannot have an asset type or folder`);
   if (work) refuseNested(now, type);
   const { statuses } = now.setup;
   const first = status === undefined ? statuses[0] : choose(statuses, status, 'a status');

@@ -211,23 +211,41 @@ const ownStaged = saved(
     wasCopy,
   ),
 );
-/** Its type is that of an extension, so it has no finer one. */
-const brought = saved(STAGED, z.strictObject({ type: whole, ...throughStages }, wasCopy));
+/** Its type is that of an extension, which says whether it has finer ones. */
+const brought = saved(
+  STAGED,
+  z.strictObject(
+    {
+      type: whole,
+      subtype: whole.exactOptional(),
+      /** Its files are in a folder of the project, and only `glopper.json` in there says which. Without it, they are beside what it says. */
+      files_in: z.literal('project', 'must be project, or remove it').exactOptional(),
+      ...throughStages,
+    },
+    wasCopy,
+  ),
+);
 
 type OwnStaged = Says<typeof ownStaged>;
-export interface StagedWork extends Omit<OwnStaged, 'subtype'>, Partial<Pick<OwnStaged, 'subtype'>> {}
+export interface StagedWork extends Omit<OwnStaged, 'subtype'>, Pick<Says<typeof brought>, 'subtype' | 'files_in'> {}
 export type Work = ByHandWork | StagedWork;
 
 /** How a record of this type with stages is saved. */
 export const staged = (type: string): Format<StagedWork> => (isWhole(type) ? brought : ownStaged);
 
-/** What tells how a record is saved: its type, and whether it has steps. */
+/** What tells how a record is saved: its type, whether it has steps, and where its files are. */
 export interface Typed {
   readonly type: string;
   readonly steps?: unknown;
+  readonly files_in?: unknown;
 }
 /** How a record is saved while nobody knows yet what it is. */
-export const typed: Format<Typed> = { says: z.looseObject({ type: z.string(), steps: z.unknown().optional() }) };
+export const typed: Format<Typed> = {
+  says: z.looseObject({ type: z.string(), steps: z.unknown().optional(), files_in: z.unknown().optional() }),
+};
+/** Whether its files are in a folder of the project. An asset doesn't say so, since each has one. */
+export const hasFolder = ({ type, files_in: where }: Typed): boolean =>
+  stagedTypes.includes(type) || where === 'project';
 /** Whether it goes through stages. Its extension can be missing, or have added or taken away stages since. */
 export const isStaged = <Of extends Typed>(says: Of): says is Extract<Of, { readonly steps: unknown }> =>
   says.steps !== undefined;

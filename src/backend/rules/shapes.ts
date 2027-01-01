@@ -7,7 +7,7 @@ import type { Made } from './makers.ts';
 import type { Origin } from './origin.ts';
 import type { StatusOfStep } from './progress.ts';
 import type { Sentence } from './sentence.ts';
-import type { Approval } from './team.ts';
+import type { TypeOfExtension, TypeWithStages } from './types-of-extensions.ts';
 import type { Used } from './uses.ts';
 
 type Ids = readonly string[];
@@ -146,30 +146,6 @@ export interface Tool extends Fitting {
   readonly validate?: readonly string[];
 }
 
-interface Described extends Named {
-  readonly about: string;
-}
-/** What an extension says of a type it brings that goes through stages. */
-interface Staged extends Described {
-  /** In the order a record goes through them. */
-  readonly stages: Ids;
-  readonly optional?: Ids;
-  readonly approval: Approval;
-}
-/** A type that is beside those of Glopper. */
-interface OfItsOwn {
-  readonly of?: undefined;
-  /** What several are called, as in the middle of a sentence. */
-  readonly many: string;
-  readonly icon: IconName;
-}
-/** Either a finer one of a type of Glopper or a type of its own. */
-export type TypeWithStages = Staged & ({ readonly of: 'asset' } | OfItsOwn);
-/** One without stages is moved by hand. */
-export type TypeOfExtension =
-  | TypeWithStages
-  | (Described & OfItsOwn & { readonly stages?: undefined; readonly optional?: undefined });
-
 /** What an extension brings to make records with. How a tool starts is nothing for a rule. */
 export interface Extension extends Named {
   readonly types: readonly TypeOfExtension[];
@@ -276,6 +252,8 @@ export interface StagedType {
   readonly name: string;
   /** What several of those records are called, as in the middle of a sentence. */
   readonly many: string;
+  /** Where the files of a new one are. */
+  readonly files?: 'project';
   /** The one that says all this. */
   readonly extension: { readonly id: string; readonly name: string };
   /** In the order a record goes through them. */
@@ -292,7 +270,7 @@ export interface StagedType {
   /** Why nobody can tell on this computer which validations others add to it, one sentence each. */
   readonly unsure: readonly Sentence[];
   readonly tools: readonly Tool[];
-  readonly approval: Approval;
+  readonly approval: TypeWithStages['approval'];
   readonly file_properties: NonNullable<Extension['file_properties']>;
   /** What the fields that its extension adds have to be. */
   readonly data: NonNullable<Extension['data']>;

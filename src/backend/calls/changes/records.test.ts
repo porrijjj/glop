@@ -102,10 +102,10 @@ test('an asset is added with the stages of its type, in a folder that can be the
   expect(own?.steps.map(({ id }) => id)).toEqual(['bake']); // the other one is optional
   expect(await labels('Tart')).toContain('small');
   await expect(asking.add({ ...asset, folder: 'art/tart' })).rejects.toThrow(
-    'art/tart is already used by another asset',
+    'art/tart is already used by another record',
   );
   for (const folder of ['art', 'art/tart/plans'])
-    await expect(asking.add({ ...asset, folder })).rejects.toThrow('overlaps with another asset folder');
+    await expect(asking.add({ ...asset, folder })).rejects.toThrow('overlaps with the folder of another record');
 });
 
 const user = { type: 'user', name: 'New', userType: 'agent', properties: { guides: 'Bake cakes' } };
@@ -182,7 +182,7 @@ const task = { type: 'task', name: 'New', properties: { 'requested-by': 'Theo' }
 const cake = { type: 'asset', name: 'New', assetType: 'cake', folder: 'art/new' };
 test.each([
   ['a task nobody asked for', { ...task, properties: {} }, 'Specify Requested by for New'],
-  ['a task with a folder', { ...task, folder: 'art/new' }, 'Only assets can have'],
+  ['a task with a folder', { ...task, folder: 'art/new' }, 'Tasks cannot have an asset type or folder'],
   ['a status that is not there', { ...task, status: 'gone' }, 'Use To do, Doing, Done'],
   ['a value that is not there', { ...task, properties: { priority: 'odd' } }, 'Use High, Low'],
   ['a text for a number', { ...task, properties: { eggs: 'some' } }, 'Eggs requires a number'],

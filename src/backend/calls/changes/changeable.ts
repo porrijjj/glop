@@ -3,7 +3,7 @@ import { recordNamed, recordRather, whyUnread } from '#backend/cache/named.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
-import { goesThroughStages, type SavedStaged, type SavedRecord } from '#backend/files/read.ts';
+import { goesThroughStages, hasFolder, type SavedStaged, type SavedRecord } from '#backend/files/read.ts';
 import { aRecord } from '#backend/rules/type-names.ts';
 import { everyWork, isWork, stagedTypes } from '#backend/rules/work.ts';
 import { savedRecord } from '#backend/calls/shown/saved.ts';
@@ -57,6 +57,9 @@ function withStages(now: Now, item: number): SavedStaged {
 export const STAGED = [...stagedTypes, BROUGHT];
 export const stagedCalled = (now: Now, name: string): SavedStaged =>
   withStages(now, recordNamed(now.db, name, STAGED, whyNoStages));
-/** Only one that has a folder of the project and can stand under several records. */
-export const inFolderCalled = (now: Now, name: string): SavedStaged =>
-  withStages(now, recordNamed(now.db, name, stagedTypes));
+/** Only one that has a folder of the project. */
+export function inFolderCalled(now: Now, name: string): SavedStaged {
+  const saved = stagedCalled(now, name);
+  if (hasFolder(saved.text)) return saved;
+  throw new Refused(`${saved.text.name} has no folder in this project`);
+}

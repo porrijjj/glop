@@ -1,14 +1,15 @@
 /** What filters ask of each thing in a list, and what they mean for whoever asks. */
-import { subtypes } from '#backend/rules/definitions.ts';
 import { meant } from '#backend/rules/filters.ts';
+import type { Collection } from './collection.ts';
 import type { Column } from './column.ts';
 import type { Filters } from './gathered.ts';
-import { isOfUsers, ME, type Property, withUser } from './properties.ts';
+import { isOfUsers, isSubtype, ME, type Property, withUser } from './properties.ts';
 import { every, has, type Test } from './scope.ts';
-import { type Tab, typesLeft } from './tabs.ts';
+import { type Picks, type Tab, typesLeft } from './tabs.ts';
 
 interface Around {
   readonly tab: Tab;
+  readonly collection: Pick<Collection, 'properties'>;
   readonly property: (id: string) => Property | undefined;
   readonly column: (id: string) => Column;
   /** The ID of whoever asks, if anybody knows. */
@@ -21,9 +22,12 @@ export class Asks {
   readonly #around: Around;
   /** What the tab asks of one item by itself. */
   readonly #ofTab: Test;
+  /** The IDs of the properties that say which kind of its type a record is. */
+  readonly #subtypes: readonly string[];
 
   constructor(around: Around) {
     this.#around = around;
+    this.#subtypes = around.collection.properties.filter(isSubtype).map(({ id }) => id);
     this.#ofTab = every([...this.having(around.tab.filter), ...this.lacking(around.tab.not)]);
   }
 
@@ -43,12 +47,26 @@ export class Asks {
   has = (property: string, choices: readonly string[]): Test =>
     has(this.#around.column(property), this.meant(property, choices));
 
-  /** Whether it is of one of these subtypes, or of any when there are none, and of none of the refused. */
-  ofSubtypes(only: readonly string[], refused: readonly string[]): Test {
+  /** The subtypes that these ask for, and those that they refuse. */
+  #subtypesIn({ filters, not }: Picks) {
+    const named = (all: Filters) => this.#subtypes.flatMap((id) => all.get(id) ?? []);
+    return { only: named(filters), refused: named(not) };
+  }
+
+  /** Whether a choice that goes with these subtypes goes with one that the filters leave. */
+  goesWith(types: readonly string[] | undefined, picks: Picks): boolean {
+    if (!types) return true;
+    const { only, refused } = this.#subtypesIn(picks);
+    return types.some((type) => (only.length === 0 || only.includes(type)) && !refused.includes(type));
+  }
+
+  /** Whether it is of a subtype that these leave. */
+  ofSubtypes(picks: Picks): Test {
     const isOf = (kinds: readonly string[]): Test => {
-      const tests = Array.from(subtypes, (id) => this.has(id, kinds));
+      const tests = this.#subtypes.map((id) => this.has(id, kinds));
       return (item) => tests.some((isOne) => isOne(item));
     };
+    const { only, refused } = this.#subtypesIn(picks);
     const [isWanted, isRefused] = [isOf(only), isOf(refused)];
     return (item) => (only.length === 0 || isWanted(item)) && !isRefused(item);
   }

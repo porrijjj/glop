@@ -1,6 +1,7 @@
 /** Finds files of a record. They stay in its folder, and only a fingerprint says how each of them was. */
 import { basename, isAbsolute, join } from 'node:path';
 import { isAddress } from '#backend/rules/files.ts';
+import { nameOf } from '#backend/rules/type-names.ts';
 import { ATTRIBUTES } from './attributes.ts';
 import type { Change } from './change.ts';
 import { anyFileAt, hasFile, placeInside, refuseUnlisted } from './file-at.ts';
@@ -13,7 +14,7 @@ const OWN = [MARKER, ATTRIBUTES];
 
 /** Where the files of a record are, with the last `/`. */
 function folderOf({ folder, text }: SavedStaged): string {
-  if (folder === undefined) throw new NotSaved(`Cannot find the asset folder for ${text.name}`);
+  if (folder === undefined) throw new NotSaved(`Cannot find the ${nameOf(text.type)} folder for ${text.name}`);
   return folder === '' ? '' : `${folder}/`;
 }
 

@@ -4,7 +4,7 @@ import type { calls } from '#calls/list.ts';
 import { forkedBefore } from './added-before.ts';
 import { keepWith } from './add-staged.ts';
 import { beginningOf } from './beginning-of-fork.ts';
-import { nameOfFork } from './place-of-fork.ts';
+import { nameOfFork } from './place-of-files.ts';
 import { shownStaged } from './shown-step.ts';
 import { stagedThere } from './staged-here.ts';
 import { usableType } from './staged-type.ts';

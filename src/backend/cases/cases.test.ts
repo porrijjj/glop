@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { extensionProblems, rowsProblems } from '#backend/rules/extension.ts';
+import { OF_GLOPPER } from '#backend/rules/finer.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
 import { addedProblems } from '#backend/rules/properties.ts';
 import { faceOf } from '#backend/rules/team.ts';
@@ -29,15 +30,19 @@ const ask = {
 
 const read = (file: string) => readFileSync(join(import.meta.dirname, 'questions', file), 'utf8');
 
+/** They only name the type that a finer one is of, as an extension does. */
+const withAbove = (key: string, value: unknown) =>
+  key === 'of' ? (OF_GLOPPER.find(({ id }) => id === value) ?? value) : value;
+
 /** Many cases are about the same one, so they only have its number. */
-const extensions = JSON.parse(read('extensions.json')) as unknown[];
+const extensions = JSON.parse(read('extensions.json'), withAbove) as unknown[];
 
 const questionsOf = (rule: string) =>
   read(`${rule}.jsonl`)
     .trimEnd()
     .split('\n')
     .map((line) => {
-      const asked = JSON.parse(line) as { readonly extension?: unknown };
+      const asked = JSON.parse(line, withAbove) as { readonly extension?: unknown };
       return typeof asked.extension === 'number'
         ? Object.assign(asked, { extension: extensions[asked.extension] })
         : asked;

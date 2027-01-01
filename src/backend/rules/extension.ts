@@ -5,8 +5,9 @@ import { duplicates, idsOf, joined } from './lists.ts';
 import { schemaProblems } from './own-data.ts';
 import { propertyProblems } from './properties.ts';
 import { listedProblems, rowProblems } from './rows.ts';
-import type { Extension, Stage, TypeOfExtension, TypeWithStages } from './shapes.ts';
+import type { Extension, Stage } from './shapes.ts';
 import { recordsIn, withStages } from './staged-type.ts';
+import type { TypeOfExtension, TypeWithStages } from './types-of-extensions.ts';
 
 /** The names of Glopper's own types, which nobody could tell from another with the same one. */
 const NAMES = new Set(definitions.types.map(({ name }) => name.toLowerCase()));

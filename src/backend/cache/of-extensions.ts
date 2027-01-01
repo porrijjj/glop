@@ -1,16 +1,21 @@
 /** What differs with each extension: its types, its stages, and what only its records can have. */
 import { askedIn } from '#backend/rules/asked.ts';
 import { idsOf, type Named } from '#backend/rules/lists.ts';
+import { isMoved } from '#backend/rules/finer.ts';
 import type { Extension, RecordProperty } from '#backend/rules/shapes.ts';
 import { extensionOf, isWhole, PROJECT, wholeId, wholeIn } from '#backend/rules/whole-ids.ts';
-import { withStages } from '#backend/rules/staged-type.ts';
+import { recordsIn, withStages } from '#backend/rules/staged-type.ts';
 import { stagedTypes } from '#backend/rules/work.ts';
 import type { Added } from './added.ts';
 import { addedTo, type Declared, grown, own } from './of-types.ts';
 import type { Property } from './properties.ts';
 
 /** These types of an extension as choices. Two extensions can have one with the same name, and those say whose they are. */
-function choicesOf({ id: extension, name: owner }: Extension, types: Extension['types'], { extensions }: Declared) {
+export function choicesOf(
+  { id: extension, name: owner }: Extension,
+  types: Extension['types'],
+  { extensions }: Declared,
+) {
   const all = extensions.flatMap((one) => one.types.map(({ name }) => name.toLowerCase()));
   const isShared = (name: string) => all.filter((other) => other === name.toLowerCase()).length > 1;
   return types.map(({ id, name, about }) => ({
@@ -20,31 +25,18 @@ function choicesOf({ id: extension, name: owner }: Extension, types: Extension['
   }));
 }
 
-const isFiner = ({ of }: Extension['types'][number]) => of !== undefined;
+const isOwn = ({ of }: Extension['types'][number]) => of === undefined;
 /** The types that an extension brings and that are no finer ones of one of Glopper: those with stages, and those without. */
 export function typesOf({ id, types }: Extension): Record<'staged' | 'moved', string[]> {
-  const of = (hasStages: boolean) =>
-    types.filter((one) => !isFiner(one) && (one.stages !== undefined) === hasStages).map((one) => wholeIn(id, one.id));
-  return { staged: of(true), moved: of(false) };
+  const of = (byHand: boolean) =>
+    types.filter((one) => isOwn(one) && isMoved(one) === byHand).map((one) => wholeIn(id, one.id));
+  return { staged: of(false), moved: of(true) };
 }
-/** Whether it has any finer types of one of Glopper, or can have some while nobody can use it. Then it brings nothing at all. */
-export const hasFiner = ({ types, validations, tools }: Extension): boolean =>
-  types.length + validations.length + tools.length === 0 || types.some(isFiner);
-
-/** Its finer types, which say which kind of its type something is. */
-export const finerOf = (extension: Extension, declared: Declared): Property => ({
-  ...own('asset-type'),
-  choices: choicesOf(extension, extension.types.filter(isFiner), declared),
-});
 
 /** What a record of its own types can be. */
 export const typeOf = (extension: Extension, declared: Declared): Property => ({
   ...own('type'),
-  choices: choicesOf(
-    extension,
-    extension.types.filter((one) => !isFiner(one)),
-    declared,
-  ),
+  choices: choicesOf(extension, extension.types.filter(isOwn), declared),
 });
 
 /** Which of its types its validations and tools are for. The project has only those of others, which say them already. */
@@ -90,8 +82,7 @@ export function askedBy(extension: Extension, declared: Declared): Readonly<Reco
   const asked = new Map(askedIn(extension).map((one) => [one.id, new Set(idsOf(one.choices))]));
   const others = addedTo(
     { ...declared, properties: declared.properties.filter(({ id }) => asked.has(id)) },
-    ...stagedTypes,
-    ...typesOf(extension).staged,
+    ...new Set([...stagedTypes, ...recordsIn(extension).map(({ type }) => type)]),
   );
   return Object.fromEntries(
     Object.entries(grown(declared)).map(([id, all], at) => {

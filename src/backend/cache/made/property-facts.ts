@@ -13,10 +13,8 @@ type Value = string | number;
 type Added = AddedProperties['withOwn'][number];
 
 /** Which kind of its type it is, as a value of the property that says so. */
-export function subtypeFacts({ type, subtype }: Whose): Facts {
-  const { subtype: property } = slotsOf(type);
-  return property === undefined || subtype === undefined ? {} : { [property]: subtype };
-}
+export const subtypeFacts = ({ type, subtype }: Whose, property = slotsOf(type).subtype): Facts =>
+  property === undefined || subtype === undefined ? {} : { [property]: subtype };
 
 /** The IDs of what it has values for, and of each choice that an extension adds to a property of Glopper. */
 export const namesIn = (values: Values, { withOwn }: AddedProperties): string[] => [

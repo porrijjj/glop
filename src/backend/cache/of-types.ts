@@ -9,12 +9,13 @@ import {
   type OwnProperty,
   ownProperty,
   saysFor,
+  subtypes,
 } from '#backend/rules/definitions.ts';
 import type { Named } from '#backend/rules/lists.ts';
 import { ownColorOf } from '#backend/rules/pills.ts';
 import { RESERVED } from '#backend/rules/properties.ts';
 import type { Extension } from '#backend/rules/shapes.ts';
-import { INVALID, statusLike } from '#backend/rules/statuses.ts';
+import { INVALID, OF_STAGED, statusLike } from '#backend/rules/statuses.ts';
 import type { Status } from '#backend/rules/by-hand.ts';
 import type { Choice, Property } from './properties.ts';
 import type { Added } from './added.ts';
@@ -85,6 +86,7 @@ function ours(one: OwnProperty): Property {
   return {
     ...listed(one),
     ...(one.details_only && { detailsOnly: true }),
+    ...(subtypes.has(one.id) && { subtype: true }),
     ...(color !== undefined && { color }),
   };
 }
@@ -129,7 +131,10 @@ export function ofTypes(types: readonly string[], { order, added = [], instead =
   return placed(definitions.properties.flatMap((one) => (one.id === BEHIND_ADDED ? added : []).concat(ofOurs(one))));
 }
 
-export const statusOf = (choices: readonly Choice[]): Property => ({ ...own('status'), choices });
+const statusOf = (choices: readonly Choice[]): Property => ({ ...own('status'), choices });
+
+/** That of what goes through stages. */
+export const ofStaged: Property = statusOf(OF_STAGED);
 
 export const ofStatuses = ({ statuses }: Declared): Property =>
   statusOf([

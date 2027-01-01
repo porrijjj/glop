@@ -45,6 +45,14 @@ export class Words {
 
   type = (id: unknown): string => this.#project.types.find((one) => one.id === id)?.name ?? '';
 
+  /** What a finer type of some work is called. */
+  subtype(said: unknown): string {
+    const id = String(said);
+    const all = this.#project.types.flatMap(({ document, slots }) => (document ? [] : (slots.subtype ?? [])));
+    const own = all.find((one) => this.property(one)?.choices?.some((choice) => choice.id === id) === true);
+    return own === undefined ? id : this.choice(own, id);
+  }
+
   /** Which property fills each slot of a record of this type. */
   slots = (type: unknown): Slots => this.#project.types.find((one) => one.id === type)?.slots ?? {};
 

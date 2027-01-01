@@ -1,5 +1,5 @@
 /** All that a tab gathers, before anybody searches or filters, and what one can filter, group and sort it by. */
-import { meant, subtypesIn } from '#backend/rules/filters.ts';
+import { meant } from '#backend/rules/filters.ts';
 import { Asks } from './asks.ts';
 import type { Collection } from './collection.ts';
 import { ID } from '#backend/files/ids.ts';
@@ -21,12 +21,6 @@ import { every, type Test } from './scope.ts';
 import type { Picks, Tab } from './tabs.ts';
 
 export type Filters = ReadonlyMap<string, readonly string[]>;
-
-/** Whether a choice goes with a subtype that these filters leave. */
-function goesWith(types: readonly string[] | undefined, { filters, not }: Picks): boolean {
-  const [only, refused] = [subtypesIn(filters), subtypesIn(not)];
-  return !types || types.some((type) => (only.length === 0 || only.includes(type)) && !refused.includes(type));
-}
 
 /** What people mostly sort by. */
 const LEADS = ['progress', 'at', 'created', 'name'];
@@ -63,7 +57,7 @@ export class Gathered {
     this.collection = collection;
     this.#more = more;
     this.withNames = withNames;
-    this.asks = new Asks({ tab, property: (id) => this.property(id), column: this.column, me, within });
+    this.asks = new Asks({ tab, collection, property: (id) => this.property(id), column: this.column, me, within });
     this.#isOne = every([this.asks.found(), belongs]);
   }
 
@@ -133,9 +127,12 @@ export class Gathered {
   }
 
   /** What only goes with subtypes that the tab leaves out isn't there. */
-  #possible({ id, choices = [] }: Property): readonly Choice[] {
+  #possible(property: Property): readonly Choice[] {
     const { filter, not } = this.tab;
-    return choices.filter((choice) => goesWith(isSubtype(id) ? [choice.id] : choice.types, { filters: filter, not }));
+    const { choices = [] } = property;
+    return choices.filter((choice) =>
+      this.asks.goesWith(isSubtype(property) ? [choice.id] : choice.types, { filters: filter, not }),
+    );
   }
 
   /** In the order that the project first said them, so every list of it has the same. */
@@ -220,7 +217,7 @@ export class Gathered {
     const used = this.used(property);
     const only = this.tab.filter.get(property.id);
     const allowed = only && new Set(this.asks.meant(property.id, only));
-    const isOfThese = beside && this.asks.ofSubtypes(subtypesIn(beside.filters), subtypesIn(beside.not));
+    const isOfThese = beside && this.asks.ofSubtypes(beside);
     const isUsed = (choice: string) =>
       !isOfThese ||
       !this.#typesOf(property, choice) ||
@@ -237,8 +234,8 @@ export class Gathered {
   }
 
   /** The subtypes a choice goes with, when it doesn't go with any. */
-  #typesOf = ({ id, choices }: Property, choice: string) =>
-    isSubtype(id) ? undefined : choices?.find((one) => one.id === choice)?.types;
+  #typesOf = (property: Property, choice: string) =>
+    isSubtype(property) ? undefined : property.choices?.find((one) => one.id === choice)?.types;
 
   /**
    * The filters that mean something here. One that no item matches stays. Only a choice that nobody knows any more is let go,
@@ -249,7 +246,7 @@ export class Gathered {
       const property = this.property(id);
       if (!property || !isFilter(property)) return [id, []];
       if (property.kind !== 'choice') return [id, [...choices]];
-      const fits = (choice: string) => goesWith(this.#typesOf(property, choice), picks);
+      const fits = (choice: string) => this.asks.goesWith(this.#typesOf(property, choice), picks);
       const isKnown = (choice: string) => choice === '' || this.known(property, choice) !== undefined;
       return [id, meant(id, choices).filter((choice) => isKnown(choice) && fits(choice))];
     };

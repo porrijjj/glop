@@ -1,18 +1,15 @@
 /** What an extension says about records with stages, in the lists at the top of its `extension.json`. */
 import { z } from 'zod';
-import type { ChoiceProperty, TypeOfExtension } from '#backend/rules/shapes.ts';
+import type { ChoiceProperty, Extension } from '#backend/rules/shapes.ts';
 import { recordsIn, withTypes } from '#backend/rules/staged-type.ts';
 import { namedBy, type Others } from '#backend/rules/with-others.ts';
 import { filterOf } from './filter.ts';
-import { anyIcon } from './icon.ts';
-import { anything, anyWord, file, link, path, text, ownWord, whole, word } from './pieces.ts';
+import { aboveOf, type, typeFrom } from './extension-types.ts';
+import { anything, anyWord, file, link, once, path, some, text, ownWord, whole, word } from './pieces.ts';
 import { askableIn, type Declares, type Declaring } from './more-choices.ts';
 import { fileProperty } from './property.ts';
 import { command } from './run.ts';
 
-const isOnce = (all: readonly unknown[]) => new Set(all.map((one) => JSON.stringify(one))).size === all.length;
-const once = <Of extends z.ZodType>(one: Of) => z.array(one).refine(isOnce, 'contains duplicate values');
-const some = <Of extends z.ZodType>(one: Of) => z.array(one).min(1).refine(isOnce, 'contains duplicate values');
 /** The IDs of some of its own stages or types. */
 const owns = some(ownWord);
 /** The same, or those of an extension that it needs. */
@@ -32,37 +29,6 @@ const fitting = (ids: typeof anys) => ({
 });
 const fits = fitting(anys);
 
-const described = { ...named, about: text };
-const approval = z.strictObject({
-  by: some(z.enum(['person', 'agent'])),
-  open_results: z.enum(['allowed', 'block']),
-});
-/** A finer type of one that is there, or a type of its own, which is then beside Glopper's own everywhere. */
-const type = z.discriminatedUnion(
-  'of',
-  [
-    z.strictObject({ ...described, of: z.literal('asset'), stages: owns, optional: owns.exactOptional(), approval }),
-    z
-      .strictObject({
-        ...described,
-        of: z.undefined().optional(),
-        many: z.string('missing; add the plural name, such as Stories').regex(/\S/u, 'cannot be empty'),
-        icon: anyIcon,
-        /** Without any, somebody moves each record by hand. */
-        stages: owns.exactOptional(),
-        optional: owns.exactOptional(),
-        approval: approval.exactOptional(),
-      })
-      .check(({ value: { stages, optional, approval: by }, issues }) => {
-        const say = (called: string, message: string) =>
-          issues.push({ code: 'custom', input: undefined, path: [called], message });
-        if (stages && !by) say('approval', 'missing; a type with stages needs it');
-        if (!stages && by) say('approval', 'only for a type with stages; remove it or add stages');
-        if (!stages && optional) say('optional', 'only for a type with stages; remove it or add stages');
-      }),
-  ],
-  'must be asset, or remove it',
-);
 const stage = z.strictObject({
   ...named,
   links: z.boolean().exactOptional(),
@@ -128,19 +94,13 @@ type Fitting<Of extends { readonly types?: unknown }> = Omit<Of, 'types'> & { re
 export interface ForWork extends Pick<Said, 'file_properties' | 'data'> {
   readonly id: string;
   readonly name: string;
-  readonly types: readonly TypeOfExtension[];
+  readonly types: Extension['types'];
   readonly stages: readonly z.infer<typeof stage>[];
   readonly validations: readonly Fitting<z.infer<typeof validation>>[];
   readonly tools: readonly Fitting<z.infer<typeof tool>>[];
   readonly properties: readonly ChoiceProperty[];
   /** The types and stages of other extensions that its validations and tools are for. */
   readonly others: Others;
-}
-
-function typeFrom(said: z.infer<typeof type>): TypeOfExtension {
-  if (said.of !== undefined) return said;
-  const { stages, optional, approval: by, ...its } = said;
-  return stages && by ? { ...its, stages, ...(optional && { optional }), approval: by } : its;
 }
 
 /** `others` are the extensions that it needs. */
@@ -155,7 +115,8 @@ export function broughtForWork(
   others: readonly (Declaring & { readonly forWork: ForWork | undefined })[],
 ): ForWork {
   const { stages = [], validations = [], tools = [] } = said;
-  const types = (said.types ?? []).map(typeFrom);
+  const above = aboveOf({ id, ...said }, others);
+  const types = (said.types ?? []).flatMap((one) => typeFrom(id, one, above));
   const { file_properties, data } = said;
   const ofOthers = namedBy(
     [...validations, ...tools],

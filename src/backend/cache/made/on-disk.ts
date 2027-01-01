@@ -61,7 +61,7 @@ export const goneFrom = (step: Pick<Step, 'files' | 'supporting'>, found: Pick<O
   withoutLinks(attachedTo(step)).flatMap(({ path }) => (found.has(path) ? [] : [path]));
 
 const NO_FOLDER =
-  'Could not locate the asset folder. Ensure glopper.json is in only one asset folder, or run glopper new-id on a copied folder';
+  'Could not locate the folder of this record. Ensure glopper.json is in only one folder, or run glopper new-id on a copied folder';
 
 /** For a record with stages without a folder. `shut` says which ones can be it and can't be opened, so nobody knows that it is gone. */
 export function lostProblems({ steps }: StagedWork, shut: readonly string[] = []): readonly string[] {

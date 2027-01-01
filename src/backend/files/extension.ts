@@ -3,7 +3,7 @@
  * the files of a project it leaves out what isn't there. Every path in it starts at that folder.
  */
 import { z } from 'zod';
-import { type ExtensionProblems, problemsIn, strangeIcons } from './extension-problems.ts';
+import { type ExtensionProblems, problemsIn, strangeIcons, strangeTypes } from './extension-problems.ts';
 import { broughtForWork, forWork, type ForWork } from './for-work.ts';
 import { GLOPPER, type Need, needed } from './extension-needs.ts';
 import { broughtForPage, type ForPage, forPage, NOTHING_FOR_PAGE } from './for-page.ts';
@@ -143,7 +143,8 @@ export function extensionIn(
   });
   if (!said) return unread(all);
   if (said.id !== id) return { ...none, why: `${folder} now contains extension ${said.id} instead of ${id}` };
-  const strange = strangeIcons(said, { needs: said.needs, others });
+  const known = { needs: said.needs, others };
+  const strange = [...strangeTypes(said, known), ...strangeIcons(said, known)];
   if (strange.length > 0) return unread(strange);
   const { name, version: its, about: when, prepare = [], programs = {} } = said;
   const needs = said.needs.filter((one) => one.id !== GLOPPER);

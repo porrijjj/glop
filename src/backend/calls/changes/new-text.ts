@@ -4,6 +4,7 @@ import type { Part, StagedWork } from '#backend/files/formats.ts';
 import type { Values } from '#backend/files/values.ts';
 import type { StagedType } from '#backend/rules/shapes.ts';
 import { firstOf } from '#backend/rules/staged-type.ts';
+import { isWhole } from '#backend/rules/whole-ids.ts';
 import { refuseWithout, withoutValues } from './lines-of-values.ts';
 import { stagedWith } from './staged-text.ts';
 import { asSaid, isSame } from './values-of-fork.ts';
@@ -18,11 +19,13 @@ export interface Begins extends Pick<StagedWork, 'steps'> {
 
 /** Without what a fork begins with, it has every stage its type goes through and no values. */
 export function newText(now: Before, type: StagedType, says: Says, fork?: Begins) {
-  const { record } = type;
+  const { record, files } = type;
   const { properties } = now.setup;
   const begins = asSaid(properties, fork?.values);
   const empty = {
     ...record,
+    // Each asset has a folder, so none says it
+    ...(files && isWhole(record.type) && { files_in: files }),
     name: says.name,
     about: null,
     files: [],

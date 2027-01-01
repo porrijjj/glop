@@ -1,9 +1,8 @@
 /** The extension of a record as it is on this computer, also while nobody here can use it. */
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import type { ForWork } from '#backend/files/for-work.ts';
-import { recordsIn, type TypesById, stagedTypesOf } from '#backend/rules/staged-type.ts';
+import { type Possible, recordsIn, type TypesById, stagedTypesOf } from '#backend/rules/staged-type.ts';
 import { type Sentence, within } from '#backend/rules/sentence.ts';
-import type { Whose } from '#backend/rules/shapes.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 import { type AllInstalled, type Wanted, type WantedHere, wantedOf } from './wanted.ts';
 import { type Own, withOwn } from './with-own.ts';
@@ -102,7 +101,7 @@ export function neededBy(wanted: readonly WantedHere[], project: Own) {
 /** The types of an extension. None while nobody here can use it. */
 export const typesHere =
   (withTypes: ReadonlyMap<string, ExtensionHere>, uses: ReadonlySet<string>) =>
-  (id: string): Whose[] | undefined => {
+  (id: string): Possible[] | undefined => {
     const { extension = withoutRules(id, id) } = withTypes.get(id) ?? {};
     return uses.has(id) ? recordsIn(extension) : undefined;
   };
