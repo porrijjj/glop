@@ -47,6 +47,26 @@ export function calledIn<Of extends Named>(all: readonly Of[], called: string): 
   );
 }
 
+type Value = string | number;
+/** Nothing, as people type it. Beside another value it is only a word, which a property then takes or refuses. */
+const NOTHING = 'none';
+
+/**
+ * What somebody says for each property. They can mix its short name, its whole one and the one that is shown, and that counts
+ * as if they had said all of it under the first.
+ */
+export const together = <Of extends Value | readonly Value[] | null>(
+  said: Iterable<readonly [called: string, value: Of]>,
+  all: readonly Named[],
+): (readonly [called: string, value: Of | Value[]])[] =>
+  Array.from(
+    Map.groupBy(said, ([called]) => calledIn(all, called)?.id ?? called),
+    ([id, each]) => {
+      const [[called, value] = [id, []], ...more] = each;
+      return [called, more.length === 0 ? value : each.flatMap(([, one]): readonly Value[] => [one ?? NOTHING].flat())];
+    },
+  );
+
 /** Collects what means nothing here, in a sentence each. */
 export class Meaning {
   readonly ignored: string[] = [];
@@ -100,11 +120,12 @@ export class Meaning {
   #filters(filters: Filters): Filters {
     const { properties } = this.#gathered.collection;
     const all = properties.filter(isFilter);
-    const own = Array.from(filters, ([called, choices]): [string, string[]] => {
+    const own = together(filters, all).map(([called, said]): [string, string[]] => {
+      const choices = said.map(String);
       const property = calledIn(all, called);
       if (property) return [property.id, choices.map((choice) => this.#choice(property, choice))];
       this.ignored.push(`Cannot filter by ${called}${instead(this.#gathered.offers())}`);
-      return [called, [...choices]];
+      return [called, choices];
     });
     return new Map(own);
   }

@@ -68,6 +68,21 @@ test('an exact ID wins over a name, and a name that several have is answered wit
   await expect(asking.find({ sort: 'Paint' })).rejects.toThrow(several);
 });
 
+test('what somebody says for one property under two names is all said for it', async () => {
+  const { root, here, asking } = bakeryOf(installed());
+  const choices = [{ property: 'assets/tags', choices: [{ id: 'cherry', name: 'Cherry' }] }];
+  put(root, 'glopper/properties.json', JSON.stringify({ format: 3, properties: [], choices }));
+  await here.look('bakery');
+  const both = { tags: ['cherry'], 'assets/tags': ['cakes/small'] };
+  const { row } = await asking.set({ name: CAKE, properties: both });
+  expect(row.properties).toMatchObject({ 'assets/tags': ['cherry', 'cakes/small'] });
+  await asking.set({ name: CAKE, properties: { tags: 'cherry' } });
+  expect((await asking.find({ filters: both })).count).toBe(1);
+  const two = asking.set({ name: EGGS, properties: { branch: 'pies', Branch: 'jars' } });
+  await expect(two).rejects.toThrow('Branch takes only one value, not pies, jars');
+  await expect(asking.set({ name: EGGS, properties: { branch: 'pies', Branch: null } })).rejects.toThrow('pies, none');
+});
+
 test('an asset type goes by its exact ID before a name like it, and two users with one name only by their IDs', async () => {
   const [cake] = EXTENSION.types;
   const types = [

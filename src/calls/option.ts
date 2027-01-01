@@ -23,10 +23,11 @@ const typedFor = ({ takes, fromTerminal = takes, onlyPage = [] }: AnyCall): stri
     .filter(([field]) => ![...KNOWN, ...onlyPage].includes(field))
     .flatMap(([field, its]) => (isMany(its) ? [typed(field), typed(field).replace(/s$/u, '')] : typed(field)));
 
-/** The options of every command that takes properties too. */
+/** The options of every command that takes properties too. `help` is no field of a call, and wins wherever somebody types it. */
 export const OPTIONS: ReadonlySet<string> = new Set([
   'project',
   'json',
+  'help',
   ...Object.values<AnyCall>(calls)
     .filter(({ others }) => others !== undefined)
     .flatMap(typedFor),
