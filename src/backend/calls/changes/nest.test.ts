@@ -70,7 +70,7 @@ test('only what other work nests under can be added with some of it', async () =
 });
 
 test.each([
-  [{ ...WITH, properties: [{ ...FOR, of: ['epic'] }] }, 'nests needs exactly one type in of'],
+  [{ ...WITH, properties: [{ ...FOR, of: ['epic'] }] }, 'nests needs exactly one type from this extension in of'],
   [{ ...WITH, properties: [{ ...FOR, kind: 'user', of: undefined }] }, 'nests: only allowed when kind is record'],
   [{ ...WITH, properties: [{ ...FOR, types: { task: { count: { by: 'epic' } } } }] }, 'types can only be "saved"'],
   [{ ...WITH, properties: [FOR, { ...FOR, id: 'also', name: 'Also' }] }, 'Also: another property already nests'],

@@ -30,7 +30,7 @@ export function nestUnder(
   for (const called of work) {
     const { saved } = changeable(now, called);
     if (!isSaved(way, saved))
-      throw new Refused(`${saved.text.name} cannot belong to ${aRecord(type)}, because it is ${aRecord(saved.type)}`);
+      throw new Refused(`${saved.text.name} cannot belong to ${aRecord(type)} because it is ${aRecord(saved.type)}`);
     const withIt = (before: string | number | readonly (string | number)[] | null) =>
       isSeveral(way, saved) ? [...new Set([before ?? [], id].flat())] : id;
     editValues(

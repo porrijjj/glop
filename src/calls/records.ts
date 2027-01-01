@@ -50,7 +50,7 @@ export const add = call({
     status: words
       .optional()
       .describe('Initial status for an epic, task, or other work without stages (defaults to the first status)'),
-    work: z.array(record).optional().describe('Existing work that belongs to the new record, such as an epic'),
+    work: z.array(record).optional().describe('Existing work to put under a new epic or other grouping record'),
     assetType: words.optional().describe('Asset type (required for assets)'),
     userType: newUser.userType,
     instructions: newUser.instructions,

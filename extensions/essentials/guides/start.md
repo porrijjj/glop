@@ -45,7 +45,7 @@ Every file starts with a `format` number that tells Glopper how to read it. Keep
 - **Make or change work with stages:** `glopper guide essentials/making`
 - **Review work:** `glopper guide essentials/reviewing`
 - **Write an extension:** `glopper guide essentials/extending`
-- **Other work:** any project or extension guides that fit your work (listed below with when to read each). `glopper find --type guide WORDS` searches their whole text.
+- **Other work:** any project or extension guides that fit your work (listed below with when to read each). `glopper find --type guide WORDS` searches the full text of all guides.
 
 ## Comments
 

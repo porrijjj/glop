@@ -548,7 +548,7 @@ And this as `flags/page/stripes.css`:
 
 - Outside your extension, use the full ID: `glopper set TASK --flags/colors "crimson gold"`.
 - `types` maps each type that can have the property to how its value is produced. Use `"saved"` when people and agents set it (allowed only on work and `user`). For calculated values, see **Calculated properties** below.
-- `"work"` stands for every type of work, including those from any extension: `"types": { "work": "saved" }`. If you also name a type, such as `"task"`, what you say for that type counts for it instead. `several` and `of` accept `"work"` too.
+- `"work"` stands for every type of work, including those from any extension: `"types": { "work": "saved" }`. If you also name a specific type, such as `"task"`, its setting applies instead. `several` and `of` accept `"work"` too.
 - `several` lists which of those `types` can hold more than one value, such as `"several": ["task"]`. Repeat the option to set multiple values: `--crew Iris --crew Theo`.
 - Add `"required": true` to require a saved value on every new record. Existing records do not need one.
 - Add `"activity": true` to log every change of a saved value in Activity (work only, not users).
@@ -563,7 +563,7 @@ And this as `flags/page/stripes.css`:
 
 ### Grouping work
 
-An epic groups other work. A type from your extension can do the same. Add `"nests": true` to a property that names it, and work sits under the record it names there. Here a fleet holds any work:
+An epic groups other work. A type from your extension can do the same. Add `"nests": true` to a record property for that type, and work sits under the record named in it. Here a fleet holds any work:
 
 ```json
 "types": [{

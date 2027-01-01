@@ -16,8 +16,8 @@ const ITSELF = 'itself';
 function whyNot({ types, of = [] }: OwnProperty, own: ReadonlyMap<string, boolean>): string | undefined {
   const [holder = '', ...others] = of;
   const hasStages = own.get(holder);
-  if (others.length > 0 || hasStages === undefined) return 'nests needs exactly one type in of, from this extension';
-  if (hasStages) return `nothing can nest under ${holder}, because it has stages`;
+  if (others.length > 0 || hasStages === undefined) return 'nests needs exactly one type from this extension in of';
+  if (hasStages) return `nothing can nest under ${holder} because it has stages`;
   const isWrong = Object.entries(types).some(
     ([type, from]) => from !== 'saved' && !(type === holder && from === ITSELF),
   );
