@@ -1,10 +1,12 @@
 /** How things that have the same name, or a name like the ID of another, are told apart. */
 import { afterEach, expect, test } from 'vitest';
 import { EXTENSION, installed } from '#backend/cache/sample-extension.ts';
+import { sameNames } from '#backend/cache/wrong-names.ts';
 import { bakery, computerWith, OURS, aCake } from '#backend/calls/sample.ts';
 import { extensionIn, type InstalledExtension } from '#backend/files/extension.ts';
 import { newId } from '#backend/files/ids.ts';
-import { addUser, fill, put, addProject } from '#backend/files/sample.ts';
+import { addUser, fill, put, addProject, putProject } from '#backend/files/sample.ts';
+import { optionFor } from '#calls/option.ts';
 
 const CAKE = 'Lantern lantern-0';
 const EGGS = 'Buy eggs lantern-0';
@@ -154,4 +156,29 @@ test('a choice keeps its own ID, whatever stands before it, and a project can na
   expect((await asking.set({ name: 'Tart', properties: { place: 'sea' } })).row.properties).toMatchObject({
     place: ['sea'],
   });
+});
+
+const textOf = (id: string, name: string) => ({ id, name, kind: 'text', types: { work: 'saved' } });
+test('a property called like an option or like another one is told apart, and only whoever can rename it is told', async () => {
+  const cakes = installed({ properties: [textOf('description', 'Short text'), textOf('epic', 'Epic')] });
+  const { root, here, asking } = bakeryOf(cakes);
+  put(root, 'glopper/properties.json', JSON.stringify({ format: 3, properties: [textOf('party', 'Epic')] }));
+  await here.look('bakery');
+  const { properties, notices } = await asking.project();
+  expect(properties.map(({ name }) => name).filter((name) => name.startsWith('Epic'))).toEqual([
+    'Epic (Tasks)',
+    'Epic (This project)',
+    'Epic (Cakes)',
+  ]);
+  expect(optionFor('cakes/description', properties)).toBe('cakes/description');
+  expect(notices.join('\n')).toContain('Property Epic: tasks/epic has the same name');
+  expect(sameNames(computerWith(cakes), []).map(([extension]) => extension)).toEqual(['cakes']);
+});
+
+test('a project without any type of work can still have tabs about work', async () => {
+  const { root, here, asking } = bakeryOf();
+  putProject(root, { extensions: [] });
+  await here.look('bakery');
+  expect((await asking.project()).notices.join('\n')).not.toContain('status-category');
+  await asking.find({ group: 'status-category', sort: 'at' });
 });

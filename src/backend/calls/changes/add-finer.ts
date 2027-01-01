@@ -2,7 +2,7 @@
 import { Refused } from '#backend/cache/refused.ts';
 import type { Before, TakesOf } from '#backend/calls/does.ts';
 import { calledIn } from '#backend/calls/meant.ts';
-import { optionFor } from '#calls/shapes/option.ts';
+import { optionFor } from '#calls/option.ts';
 import { isOf } from '#backend/rules/properties.ts';
 import { withArticle } from '#backend/rules/type-names.ts';
 import type { Above } from '#backend/rules/types-of-extensions.ts';

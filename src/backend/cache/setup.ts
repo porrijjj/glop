@@ -6,7 +6,7 @@ import { forPageOf, guidingIn, type InstalledHere } from './for-page.ts';
 import { type DrawnPage, iconsFor, iconsIn } from './icons.ts';
 import { Kept } from './kept.ts';
 import { listProblems } from './list-problems.ts';
-import { listsOf, ofProject } from './lists-of.ts';
+import { listsOf } from './lists-of.ts';
 import { addedBy, type AddedProperties } from './record-properties.ts';
 import { usersOf } from './shared-lists.ts';
 
@@ -114,7 +114,7 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
     notices: [
       ...listProblems(
         { statuses, ...own, guides, users },
-        { typesOf: typesHere(withTypes, uses), ofProperties: [...ofProperties, ...ofProject(lists)] },
+        { typesOf: typesHere(withTypes, uses), ofProperties, lists, installed },
       ),
       ...brought.own.notices,
       ...ofIcons,

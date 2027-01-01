@@ -1,7 +1,7 @@
 /** What single things are called: records, choices, values, dates and whoever did something. */
 import type { Given } from '#calls/call.ts';
 import type { who } from '#calls/shapes/activity.ts';
-import { optionFor } from '#calls/shapes/option.ts';
+import { optionFor } from '#calls/option.ts';
 import type { value } from '#calls/shapes/records.ts';
 import type { validation } from '#calls/shapes/workflow.ts';
 import type { Names, Project } from './around.ts';

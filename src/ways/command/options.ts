@@ -1,6 +1,7 @@
 /** What a call takes, the way somebody types it: words in their order, and options with a name. */
 import { z } from 'zod';
 import type { AnyCall } from '#calls/call.ts';
+import { typed } from '#calls/option.ts';
 
 /** What a value can be. */
 export interface Form {
@@ -104,8 +105,6 @@ export function optionsOf({ takes, fromTerminal = takes, words = [], others, onl
     others: all.find(({ field }) => field === others),
   };
 }
-
-const typed = (field: string) => field.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`);
 
 /** What people type for a call. */
 export const commandFor = (call: string): string => typed(call);

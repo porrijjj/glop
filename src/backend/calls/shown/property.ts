@@ -5,6 +5,7 @@ import type { Given } from '#calls/call.ts';
 import type { project as definition } from '#calls/project.ts';
 import type { IconName } from '#calls/shapes/icons.ts';
 import { noneOf } from '#backend/calls/none.ts';
+import { namesApart } from './apart.ts';
 import { drawnBy } from './drawn.ts';
 import { broughtIn } from './types.ts';
 
@@ -39,7 +40,7 @@ function headingsOf({ choices = [] }: Property, { setup }: Now) {
 }
 
 /** A property the way whoever shows it has to know it. */
-export function propertyOf(property: Property, now: Now): Shown {
+function propertyOf(property: Property, now: Now): Shown {
   const icon = iconOf(property, now);
   const headings = headingsOf(property, now);
   const { id, name, kind, about, color, names, choices, drawing } = property;
@@ -56,4 +57,11 @@ export function propertyOf(property: Property, now: Now): Shown {
     ...(headings.length > 0 && { headings }),
     ...(drawing && drawnBy(drawing)),
   };
+}
+
+/** All that the project has, each with a name that tells it apart. */
+export function propertiesOf(now: Now): Shown[] {
+  const { properties } = now.setup.collections;
+  const nameOf = namesApart(now.setup);
+  return properties.map((one) => Object.assign(propertyOf(one, now), { name: nameOf(one) }));
 }

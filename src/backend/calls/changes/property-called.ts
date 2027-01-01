@@ -7,7 +7,7 @@ import { isCalculated, isFor, isOf, type Whose } from '#backend/rules/properties
 import { nearest } from '#backend/rules/names.ts';
 import { aRecord, nameOf } from '#backend/rules/type-names.ts';
 import { within } from '#backend/rules/sentence.ts';
-import { optionFor } from '#calls/shapes/option.ts';
+import { optionFor } from '#calls/option.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 
 export { isSeveral } from '#backend/rules/properties.ts';
