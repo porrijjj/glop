@@ -23,7 +23,7 @@ Make a folder `flags` outside any project, and put this in `flags/extension.json
 ```
 
 - `about` tells agents when to use this extension. It is all they read before deciding.
-- `needs` names the oldest Glopper version that can use it, including betas such as `0.1.0-beta.7`. Run `glopper --version` to see yours. A beta comes before its release, so requiring `0.1.0` does not work with betas of `0.1.0`.
+- `needs` names the oldest Glopper version that can use it, including betas such as `0.1.0-beta.7`. Run `glopper --version` to see yours. A beta comes before its release, so requiring `0.1.0` does not work with betas of `0.1.0`. It can also list [other extensions](#using-other-extensions).
 - `"of": "asset"` makes it an asset type. Leave it out to add a [custom work type](#custom-work-types).
 - `approval` sets who can review steps for this type. An open result on a required validation always blocks Done; `open_results` (`block` or `allowed`) controls whether an open result on an optional validation does too.
 
@@ -67,7 +67,7 @@ Add these lists to `extension.json` in any order:
 - `method` sets how the validation is decided: `automatic` means the single tool in `tools` decides; `assisted` means the tools in `tools` measure and someone decides; `manual` means someone decides, and `tools` can optionally list tools that help.
 - `looks_at` sets which files a result covers: `"step"` covers only the step's own files, while `"below"` (the default) also covers every earlier step it is built on. A result counts as long as those files stay the same, so use `"step"` when earlier steps do not matter to the validation. If every validation on a stage uses `"step"`, a Done step there shows as Changed only when its own files or those of the steps directly before it change. If a step directly before it has no files or needs no review, the steps before that one count too.
 - Split a validation that is partly automatic into two, so a pass from a tool never covers something nobody inspected.
-- `choices` adds tags to the **Tags** property. Outside `choices`, prefix each tag with your extension ID, such as `flags/torn`.
+- `choices` adds tags to the **Tags** property. It can also add choices to [a property of another extension](#using-other-extensions). Outside `choices`, prefix each tag with your extension ID, such as `flags/torn`.
 - `filter` limits a property or choice to specific asset types. Without it, any asset can use it, including assets from other extensions.
 - By default, a validation or tool applies to every matching asset type in your extension, never to asset types from another extension. Add `"types": ["banner"]` to limit it to the ones you name.
 - With `"filter": { "flags/size": "small" }` or `"filter": { "tags": "flags/torn" }`, a validation or tool applies only to assets with that choice. Multiple choices for one property match any of them, multiple properties match all of them, and `not` excludes matching assets. Use `files` to list images or documents that explain it.
@@ -76,7 +76,7 @@ Add these lists to `extension.json` in any order:
 - With `"parts_wait_for": "whole"` on a stage, a part starts it only once the whole record is Done with the previous stage. Without it, a part continues once its own previous stage is Done. This only decides when a part can start or continue. A part that is already Done stays Done when the whole record changes later. Set `needs` to at least `0.1.0-beta.6` so older Glopper versions tell people to update instead of refusing the field.
 - With `"file_types": ["markdown", "text"]` on a stage, only files of those types can be attached as main files. Use Glopper's `image`, `video`, `sound`, `model`, `markdown`, `text`, `code`, `json`, and `table`, or your own [file types](#file-types), such as `flags/flag`. Supporting files can have any type. Web links are not affected: a stage takes them as main files only with `"links": true` (and `"holds": "several"`). Glopper enforces this only during `glopper attach`, not for files brought in through Git or edited by hand. Set `needs` to at least `0.1.0-beta.7` so older Glopper versions tell people to update instead of refusing the field.
 - A project can also have validations of its own, without an extension. List them the same way in `glopper/validations.json`, with `"format": 1` at the top, and always name types and stages with their extension, such as `flags/cloth`. Put images or documents that explain them in `glopper/validations/`. Project tools work the same way, in `glopper/tools.json` with their files in `glopper/tools/`.
-- `requires` and `filter` can only reference `tags` and your extension's own saved choice properties. If an asset has a choice in one of these that doesn't apply to its asset type, it is marked Invalid until fixed. With `"optional": ["sketch"]` in an asset type, assets only include that stage when planned.
+- `requires` and `filter` can only reference `tags` and saved choice properties of your extension and of [those it needs](#using-other-extensions). If an asset has a choice in one of these that doesn't apply to its asset type, it is marked Invalid until fixed. With `"optional": ["sketch"]` in an asset type, assets only include that stage when planned.
 - Keep each `id` once a record uses it. You can change a `name` anytime.
 - When an update adds a required validation, property, or stage, existing Done steps stay Done. The new rule applies once the work itself changes—through new files, a change in an earlier stage, or a changed tag or choice. To validate a Done step anyway, record a result for the new validation. It never changes the status, so if it fails, set the step to In progress with a note.
 - When an update reorders stages, existing Done steps stay Done. A stage moved before a Done step only affects it once someone next sets that stage to Done; the Done step then shows as Changed. A stage moved after a Done step no longer affects it.
@@ -512,7 +512,7 @@ A property's `kind` says what its values are:
 | `text`, `number` | Any text or number. |
 | `share` | A number from 0 to 1, shown as a bar. |
 | `date`, `date-time` | A date, such as `2026-03-12`, or a date and time. In a command, type `2026-03-12 20:00` in your local time. The file saves it in UTC, such as `2026-03-12T19:00:00.000Z`. |
-| `choice` | One of the property's `choices`, each an `{ "id", "name" }` object with optional `about` and `filter`. The property's optional `icon` goes on all of its pills. Add `"plain": true` to show values as plain text instead of pills and omit them from cards. |
+| `choice` | One of the property's `choices`, each an `{ "id", "name" }` object with optional `about` and `filter`. The property's optional `icon` goes on all of its pills. Add `"plain": true` to show values as plain text instead of pills and omit them from cards. With `"choices": "added"`, [other extensions and projects](#using-other-extensions) can add choices. |
 | `link` | A web URL (`http://` or `https://`). |
 | `user` | A user on the team. Add `"others": true` to also allow names outside the team. |
 | `record` | An epic, task, or asset. Requires `of` to name which types are allowed, such as `"of": ["asset"]`. |
@@ -594,10 +594,52 @@ Then:
 - With `values`, add the type to `several` if it can return more than one value. A calculated `choice` property inherits its choices from the property it copies, so omit `choices`.
 - With `share`, `property` must have kind `share`. It can name the property being defined so nested records count at any depth; if records form a loop, only `done` counts among them.
 - An `event` can only copy values from the record it happened on: `{ "values": { "through": "record", "property": "flags/crew" } }`. This lets people filter Activity by that property.
-- An extension can only reference its own properties and Glopper's. A project's `properties.json` can use any property.
+- An extension can only reference its own properties, Glopper's, and those of [the extensions it needs](#using-other-extensions). A project's `properties.json` can use any property.
 - Calculated values cannot be set by hand. A count of 0 is omitted.
 - A status taken from other records appears in tables and Details, but not on cards. A card only shows the status of its own record.
 - If a definition has an error, only that property and any properties that depend on it lose their values. Run `glopper extensions` to see errors in an extension, or `glopper project` for `properties.json`.
+
+## Using other extensions
+
+An extension can build on others: add properties to their types, calculate values from their properties, and add choices to a property that allows it. List each one in `needs`, next to Glopper. Here a `stories` extension builds on `bugs`. It lets a bug name the story it happens in, and adds a choice to the bug's **Area**. In its `extension.json`:
+
+```json
+{
+  "needs": [
+    { "id": "glopper", "version": "0.1.0-beta.10" },
+    { "id": "bugs", "version": "0.3.0" }
+  ],
+  "properties": [{
+    "id": "story", "name": "Story", "kind": "record", "of": ["stories/story"],
+    "types": { "bugs/bug": "saved" }
+  }],
+  "choices": [{ "property": "bugs/area", "choices": [{ "id": "scene", "name": "Story scene" }] }]
+}
+```
+
+`bugs` allows more choices with `"choices": "added"` in its property, and lists its own the same way:
+
+```json
+{
+  "properties": [{
+    "id": "area", "name": "Area", "kind": "choice",
+    "types": { "bugs/bug": "saved" }, "choices": "added"
+  }],
+  "choices": [{ "property": "bugs/area", "choices": [{ "id": "menu", "name": "Menu" }] }]
+}
+```
+
+- `version` is the oldest version that works. Any newer one does too.
+- You can only use what is in `needs`, always with its full ID, such as `bugs/area`. To use anything from an extension that `bugs` needs, list it in your `needs` too.
+- A choice belongs to the extension that adds it, as in `glopper set BUG --bugs/area stories/scene`.
+- A project can add choices to such a property too, with `choices` in `glopper/properties.json`.
+- `glopper install` also gets the extensions yours needs and adds them to the project. It looks in the project first, then in your libraries, so list yours and the extensions it needs in the same library. An extension that is too old is updated from its own repo. Anything Glopper cannot find has to be installed first, including one you are still working on in a folder.
+- If an extension it needs is missing, too old, or has an error, nobody can use your extension until that is fixed. Its records stay as they are.
+- An extension cannot be uninstalled or removed from a project while another extension needs it.
+- Two extensions cannot need each other. Move what both use into a third one.
+- Set Glopper's version in `needs` to at least `0.1.0-beta.10` so older versions tell people to update.
+
+See `example/extensions/stories` and `example/extensions/bugs`.
 
 ## Restrictions
 

@@ -22,7 +22,7 @@ export interface Known {
 
 export interface Around {
   readonly collections: Collections;
-  readonly properties: Pick<AddedProperties, 'all' | 'whyWithout' | 'isStrange'>;
+  readonly properties: Pick<AddedProperties, 'all' | 'whyWithout' | 'isStrange' | 'isNeeded'>;
 }
 
 const knownFrom = (

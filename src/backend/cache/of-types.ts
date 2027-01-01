@@ -88,7 +88,9 @@ export const addedTo = ({ properties }: Declared, ...types: readonly string[]): 
 /** Those of Glopper that the project and its extensions add choices to, by their IDs. */
 export const grown = ({ properties }: Declared): Readonly<Record<string, readonly Property[]>> =>
   Object.fromEntries(
-    properties.filter(({ grows }) => grows).map((one) => [one.id, [{ ...own(one.id), choices: choicesOf(one) ?? [] }]]),
+    properties
+      .filter(({ id, grows }) => grows === true && RESERVED.has(id))
+      .map((one) => [one.id, [{ ...own(one.id), choices: choicesOf(one) ?? [] }]]),
   );
 
 interface More {

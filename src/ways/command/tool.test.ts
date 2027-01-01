@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
+import { finding } from '#backend/calls/installed.ts';
 import { bakery, EXTENSION, INSTALLED, newProject, put, putProject, remove, zipOf } from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
 import { TERMINAL } from './sample.ts';
@@ -149,7 +150,8 @@ test('an extension that can be used stays when the tools of the next one can not
   writeFileSync(at, packedAs('1.1.0'));
   code = 1;
   expect((await run('install', at)).text).toContain('The previous version was kept');
-  expect((await run('extensions')).text).toContain('Pies 1.0.0');
+  const extensions = await command(['extensions'], { ...terminal, folder: project.root, home }, finding(home, []));
+  expect(extensions.text).toContain('Pies 1.0.0');
 });
 
 test('a project has tools too, prepared once in each copy of it', async () => {

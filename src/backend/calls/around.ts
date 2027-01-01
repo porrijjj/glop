@@ -1,3 +1,4 @@
+import { Outside } from './outside.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Finds } from '#backend/cache/from.ts';
 import { projectAround } from '#backend/files/around.ts';
@@ -38,14 +39,16 @@ export function needed(project: string | undefined): string {
   return project;
 }
 
-/** Only this project, or none, for a command. `asksOther` can spare it a look at every file. */
+/** Only this project, or none, for a command. `world` is how it gets something from GitHub, and `asksOther` can spare it a look at every file. */
 export const hereWith = (
   project: string | undefined,
   finds: Finds,
   home: string,
+  world: ConstructorParameters<typeof Outside>[0],
   asksOther: NonNullable<HereOptions['asksOther']>,
 ): Here =>
   new Here(project === undefined ? [] : [{ id: project, folder: project }], finds, home, {
     say: inTerminal,
+    outside: new Outside(world),
     asksOther,
   });

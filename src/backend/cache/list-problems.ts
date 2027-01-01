@@ -2,7 +2,7 @@
 import { guideProblems } from '#backend/files/guide.ts';
 import { GUIDES, PROPERTIES, STATUSES } from '#backend/files/places.ts';
 import type { Guides, Properties, Statuses } from '#backend/files/formats.ts';
-import { unknownTypes } from '#backend/files/property.ts';
+import { unknownTypes } from '#backend/files/more-choices.ts';
 import { guideNotice } from '#backend/rules/guided.ts';
 import { duplicates } from '#backend/rules/lists.ts';
 import { addedProblems } from '#backend/rules/properties.ts';

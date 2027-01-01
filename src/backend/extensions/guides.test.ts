@@ -5,7 +5,7 @@ import { extensionIn } from '#backend/files/extension.ts';
 
 const said = readFileSync(new URL('../../../extensions/essentials/guides/extending.md', import.meta.url), 'utf8');
 const [smallest = '', ...later] = Array.from(said.matchAll(/^```json\n([^]*?)^```$/gmu), ([, text = '']) => text);
-/** The other blocks are for a project. */
+/** The other blocks are for a project or another extension. */
 const fields = later.filter((text) => text.startsWith('"'));
 const read = (text: string) => z.record(z.string(), z.unknown()).parse(JSON.parse(text));
 /** A list that is there already gets what comes later too. */

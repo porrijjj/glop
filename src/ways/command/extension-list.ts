@@ -1,7 +1,8 @@
 /** The command that lists the extensions of this computer, and those that the project is missing. */
 import { z } from 'zod';
 import { choose } from '#backend/calls/changes/choose.ts';
-import { findExtensions, placesOn, type remove, usedIn } from '#backend/calls/installed.ts';
+import { placesOn, usedIn } from '#backend/calls/installed.ts';
+import type { remove } from '#backend/calls/taking-out.ts';
 import { wrongAround } from '#backend/calls/wrong-around.ts';
 import { call } from '#calls/call.ts';
 import { fromLibraries } from './available.ts';
@@ -37,8 +38,11 @@ export const extensionList: Own = {
   does: async (typed) => {
     const { terminal, finds, around: project, takes } = typed;
     const { home, own } = terminal;
-    const [all, places] = [findExtensions(home)(), placesOn(home)];
-    const wrong = await wrongAround(home, own, { installed: finds(), project });
+    const places = placesOn(home);
+    const installed = finds();
+    const isOwn = ({ folder }: Extension) => own.some((one) => one.folder === folder);
+    const all = installed.extensions.filter((one) => !isOwn(one));
+    const wrong = await wrongAround(home, own, { installed, project });
     const { missing, lost } = await missingFrom(typed);
     const used = new Set(project === undefined ? [] : await usedIn(project));
     const rowOf = (one: Extension) => {
@@ -51,7 +55,9 @@ export const extensionList: Own = {
     const lines = all
       .toSorted((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
       .map((one) => rowWith(one, rowOf(one)));
-    const ours = own.map((one) => rowWith(one, listed(one, '(built-in)', wrong(one.id))));
+    const ours = installed.extensions
+      .filter(isOwn)
+      .map((one) => rowWith(one, listed(one, '(built-in)', wrong(one.id))));
     const gone = missing
       .filter(({ found }) => !found)
       .map((one) => ({ id: one.id, name: one.id, text: `Missing: ${one.id}${usedBy(one)}\n  ${one.fix}`, more: [] }));

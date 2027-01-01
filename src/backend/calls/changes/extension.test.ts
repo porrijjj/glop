@@ -27,6 +27,7 @@ function bakeryWith(other: object) {
 test.each([
   [{ stages: [...EXTENSION.stages, { ...EXTENSION.stages[0], id: 'fry' }] }, 'Stage fry is not used by any type'],
   [{ stages: [{ ...EXTENSION.stages[0], requires: ['size'] }, EXTENSION.stages[1]] }, 'Stage bake: '],
+  [{ needs: [{ id: 'pies', version: '1.0.0' }] }, 'needs: missing glopper'],
 ])(
   'the assets of an extension with a mistake are shown, but nobody changes them before it is corrected: %j',
   async (other, wrong) => {
@@ -45,7 +46,6 @@ test.each([
     { needs: [{ id: 'glopper', version: '900.0.0-beta.1' }], stages: 'new' },
     'Cakes 1.2.0 needs Glopper 900.0.0-beta.1 or newer, and you have ',
   ],
-  [{ needs: [{ id: 'pies', version: '1.0.0' }] }, 'needs.0.id: needs can only list glopper'],
 ])('without an extension that works, its assets stay, and nobody changes them: %j', async (other, why) => {
   const { asking } = bakeryWith(other);
   const { notices, extensions } = await asking.project();

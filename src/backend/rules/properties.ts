@@ -77,11 +77,14 @@ export function whyNoValue(
   return `${typeof value === 'string' ? ownId(value) : quoted(value)} is not a value of ${name}${instead(all, MOST_CHOICES)}`;
 }
 
-type Named = Pick<Property, 'id' | 'name' | 'choices'>;
+type Named = Pick<Property, 'id' | 'name'> & {
+  /** Or that others add all of them. */
+  readonly choices?: Property['choices'] | 'added';
+};
 /** What is wrong with the properties an extension defines for its files, and with any others. */
 export const propertyProblems = (properties: readonly Named[]): string[] => [
   ...duplicates(properties, 'property'),
-  ...properties.flatMap((property) => duplicates(property.choices ?? [], `${property.id} choice`)),
+  ...properties.flatMap(({ id, choices = [] }) => (choices === 'added' ? [] : duplicates(choices, `${id} choice`))),
 ];
 
 /** Options of the glopper command, as every property is. In a file they hold more than one value. */
@@ -90,7 +93,7 @@ const OPTIONS = new Set(['info', 'not']);
 /** What is wrong with those that a project or an extension adds to records, and with the choices it adds to those of Glopper. */
 export const addedProblems = (
   properties: readonly Named[],
-  more: readonly { readonly property: string; readonly choices: NonNullable<Named['choices']> }[],
+  more: readonly { readonly property: string; readonly choices: NonNullable<Property['choices']> }[],
 ): string[] => [
   ...propertyProblems(properties),
   ...Array.from(

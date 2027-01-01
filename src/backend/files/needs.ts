@@ -3,6 +3,7 @@ import { address } from '#calls/shapes/address.ts';
 import type { Asks } from './asked-for.ts';
 import { saysIn } from './says.ts';
 import { refuseOther } from './fits.ts';
+import type { InstalledExtension } from './extension.ts';
 import * as formats from './formats.ts';
 import { PROJECT } from './places.ts';
 import { isFromElsewhere, repoIn } from './repo.ts';
@@ -48,9 +49,38 @@ export async function neededBy({ contents }: Pick<Asks, 'contents'>): Promise<re
   return saysIn(formats.project, PROJECT, says).extensions;
 }
 
+/** Whether every project can use it without listing it: it comes with Glopper. This is the only place that says so. */
+export const isInEvery = ({ origin }: Pick<InstalledExtension, 'origin'>): boolean => origin === 'Glopper';
+
+/** One that another extension of the project needs, in this version or a newer one. */
+export interface NewNeed extends New {
+  readonly atLeast: string;
+}
+
 /** `isAdded` says that the project also needs it when it didn't before. */
 export interface Adding {
   readonly isAdded: boolean;
+}
+
+const versionIn = ({ extensions }: formats.Project, id: string) => extensions.find((one) => one.id === id)?.version;
+
+/** The same with all that this one needs, each before whatever needs it. The project lists those too, so that everybody gets them. */
+export function needingAll(
+  now: formats.Project,
+  { installing, needed }: { readonly installing: New; readonly needed: readonly NewNeed[] },
+  adding: Adding,
+): formats.Project | undefined {
+  const isListed = adding.isAdded || versionIn(now, installing.extension.id) !== undefined;
+  const isFine = (all: formats.Project, { extension: { id }, atLeast }: NewNeed) => {
+    const version = versionIn(all, id);
+    return version !== undefined && !isOlder(version, atLeast);
+  };
+  const withThem = (isListed ? needed : []).reduce(
+    (all, one) => (isFine(all, one) ? all : (needing(all, one, { isAdded: true }) ?? all)),
+    now,
+  );
+  const then = needing(withThem, installing, adding) ?? withThem;
+  return then === now ? undefined : then;
 }
 
 /** What the project says once this one is installed, or nothing when that is the same as now. */

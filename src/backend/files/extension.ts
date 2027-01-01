@@ -3,9 +3,10 @@
  * the files of a project it leaves out what isn't there. Every path in it starts at that folder.
  */
 import { z } from 'zod';
-import { type ExtensionProblems, problemsIn } from './extension-problems.ts';
+import { type ExtensionProblems, problemsIn, strangeIcons } from './extension-problems.ts';
 import { broughtForWork, forWork, type ForWork } from './for-work.ts';
-import { broughtForPage, type ForPage, forPage, NOTHING_FOR_PAGE, strangeIcons } from './for-page.ts';
+import { GLOPPER, type Need, needed } from './extension-needs.ts';
+import { broughtForPage, type ForPage, forPage, NOTHING_FOR_PAGE } from './for-page.ts';
 import { parsed, saved, Unreadable, withoutNumber } from './json.ts';
 import { extensionId, ownVersion, text, version } from './pieces.ts';
 import { Problems } from './problems.ts';
@@ -15,27 +16,26 @@ import { isOlder, VERSION } from './version.ts';
 export const EXTENSION = 'extension.json';
 /** It rises when an `extension.json` that somebody wrote already would stop being valid or mean something else. `needs` says the rest. */
 const FORMAT = 5;
-const GLOPPER = 'glopper';
-
-const ONLY_GLOPPER = 'needs can only list glopper; extension dependencies are not supported yet';
-
 const about = {
   id: extensionId,
   name: text,
   version,
   /** When to use it, for an agent that looks for something to help. */
   about: text.max(1000, 'use at most 1000 characters'),
-  /** The oldest version of Glopper that knows all it says. */
-  needs: z.tuple([z.strictObject({ id: z.literal(GLOPPER, ONLY_GLOPPER), version: ownVersion })], {
-    error: ({ code }) => (code === 'too_big' ? ONLY_GLOPPER : undefined),
-  }),
+  /** The oldest version of Glopper that knows all it says, and of each other extension that it builds on. */
+  needs: needed,
 };
-const extension = z.strictObject({
-  ...about,
-  ...forWork,
-  ...forPage,
-  ...forTools,
-});
+const extension = z
+  .strictObject({
+    ...about,
+    ...forWork,
+    ...forPage,
+    ...forTools,
+  })
+  .refine(({ id, needs }) => needs.every((one) => one.id !== id), {
+    path: ['needs'],
+    error: 'cannot list this extension itself',
+  });
 export type SavedExtension = z.infer<typeof extension>;
 const extensionFormat = saved(FORMAT, extension);
 
@@ -46,6 +46,8 @@ export interface InstalledExtension extends ForPage, ExtensionProblems, Starting
   readonly about: string | undefined;
   /** Where it came from, which decides how somebody gets a newer one. Settings can only update what is from a repo on GitHub. */
   readonly origin: 'Glopper' | 'elsewhere' | { readonly repo: string };
+  /** The other extensions that it builds on, each with the oldest version that will do. */
+  readonly needs: readonly Need[];
   /** What it brings to make records with. None when it has no types, or when nobody can use it. */
   readonly forWork: ForWork | undefined;
   /** Why nobody can use it, in one sentence. */
@@ -62,6 +64,7 @@ export const nothingIn = (id: string, folder: string): InstalledExtension => ({
   version: undefined,
   about: undefined,
   origin: 'Glopper',
+  needs: [],
   forWork: undefined,
   ...NOTHING_FOR_PAGE,
   prepare: [],
@@ -112,8 +115,13 @@ export function idIn(content: string, from: string): string | undefined {
   }
 }
 
-/** `content` is what the file of the extension `id` says, which is in `folder`. */
-export function extensionIn(id: string, folder: string, content: string): InstalledExtension {
+/** `content` is what the file of the extension `id` says, which is in `folder`. `others` are those that it needs, as far as anybody knows them. */
+export function extensionIn(
+  id: string,
+  folder: string,
+  content: string,
+  others: readonly InstalledExtension[] = [],
+): InstalledExtension {
   const none = nothingIn(id, folder);
   const problems = new Problems();
   const place = `${folder}/${EXTENSION}`;
@@ -138,17 +146,19 @@ export function extensionIn(id: string, folder: string, content: string): Instal
   const strange = strangeIcons(said);
   if (strange.length > 0) return unread(strange);
   const { name, version: its, about: when, prepare = [], programs = {} } = said;
-  const brings = broughtForWork(said);
+  const needs = said.needs.filter((one) => one.id !== GLOPPER);
+  const brings = broughtForWork(said, others);
   const drawn = broughtForPage(said);
   return {
     ...none,
     name,
     version: its,
     about: when,
+    needs,
     forWork: brings.types.length > 0 ? brings : undefined,
     ...drawn,
     prepare,
     programs,
-    ...problemsIn(said, { forWork: brings, forPage: drawn }, all),
+    ...problemsIn(said, { forWork: brings, forPage: drawn }, { unfit: all, others }),
   };
 }

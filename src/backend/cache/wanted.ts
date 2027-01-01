@@ -1,6 +1,7 @@
 /** Which extensions a project needs, and whether they are here. */
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import type { Project } from '#backend/files/formats.ts';
+import { isInEvery } from '#backend/files/needs.ts';
 import { isSameRepo, repoIn } from '#backend/files/repo.ts';
 import { isOlder } from '#backend/files/version.ts';
 import { inTerminal, onPage, type Sentence, within } from '#backend/rules/sentence.ts';
@@ -116,8 +117,41 @@ export interface WantedHere extends Wanted {
 }
 
 /** In the order of the project, so that it is the same on every computer. */
-export const wantedOf = (all: readonly Wanted[], { extensions, whyUnknown }: AllInstalled): WantedHere[] =>
-  all.map((one) => {
+export function wantedOf(all: readonly Wanted[], { extensions, whyUnknown }: AllInstalled): WantedHere[] {
+  const wanted = all.map((one): WantedHere => {
     const found = extensions.find(({ id }) => id === one.id);
     return { ...one, found, why: whyNot(one, found, whyUnknown), whyOther: whyOther(one, found) };
   });
+  return wanted.map((one) => Object.assign({}, one, { why: whyWithNeeds(one, wanted, extensions) }));
+}
+
+/** The same once all that it needs counts as well. That is on this computer then, and never needs it in turn. */
+function whyWithNeeds(
+  one: WantedHere,
+  wanted: readonly WantedHere[],
+  extensions: AllInstalled['extensions'],
+): Sentence | undefined {
+  if (one.why !== undefined || !one.found) return one.why;
+  for (const other of toList(one.found, extensions)) {
+    const listed = wanted.find(({ id }) => id === other.id);
+    const needs = `${one.found.name} needs ${other.name}`;
+    if (!listed) return within(wayOut.add(other.id), (way) => `${needs}, which isn’t added to this project. ${way}`);
+    if (whyWithNeeds(listed, wanted, extensions) !== undefined)
+      return `${needs}, which can’t be used in this project yet.`;
+  }
+  return undefined;
+}
+
+/** Those that it needs and that a project has to list. */
+const toList = ({ needs }: InstalledExtension, extensions: AllInstalled['extensions']) =>
+  extensions.filter((one) => needs.some(({ id }) => id === one.id) && !isInEvery(one));
+
+/** The extensions that others of the project need, and that it doesn't list. */
+export const unlistedIn = (all: readonly Wanted[], { extensions }: AllInstalled): string[] =>
+  extensions
+    .filter(({ id }) => all.some((one) => one.id === id))
+    .flatMap(({ needs }) => needs.map(({ id }) => id))
+    .filter((id) => {
+      const found = extensions.find((one) => one.id === id);
+      return all.every((one) => one.id !== id) && !(found && isInEvery(found));
+    });

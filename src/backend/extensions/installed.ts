@@ -53,6 +53,13 @@ function lookAt(id: string, folder: string): string | InstalledExtension {
   }
 }
 
+/** The same extension, with what it uses of those that it needs. */
+export function readWith(one: InstalledExtension, others: readonly InstalledExtension[]): InstalledExtension {
+  const { id, folder, origin } = one;
+  const content = lookAt(id, folder);
+  return typeof content === 'string' ? { ...extensionIn(id, folder, content, others), origin } : content;
+}
+
 /** Gives what each of them says right now. It reads a file again only when that says something else than before. */
 export function reading(): (all: readonly Known[]) => readonly InstalledExtension[] {
   const read = new Map<string, { readonly content: string; readonly extension: InstalledExtension }>();

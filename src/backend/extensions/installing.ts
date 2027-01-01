@@ -11,12 +11,17 @@ import { type Got, whyUnusable, type World } from './source.ts';
 import { extensionFiles, unpack } from './unpacked.ts';
 
 /** An extension by the ID it gives itself. Refuses one that nobody could use. */
-function usable(folder: string, content: string | undefined, from: string): InstalledExtension {
+function usable(
+  folder: string,
+  content: string | undefined,
+  from: string,
+  others: readonly InstalledExtension[] = [],
+): InstalledExtension {
   if (content === undefined)
     throw new NotSaved(`No extension found in ${from}: missing ${EXTENSION}`, { isFinal: true });
   const id = idIn(content, from);
   if (id === undefined) throw new NotSaved(`${EXTENSION} in ${from} is missing a valid id`, { isFinal: true });
-  const extension = extensionIn(id, folder, content);
+  const extension = extensionIn(id, folder, content, others);
   if (extension.why !== undefined) throw new NotSaved(extension.why, { isFinal: true });
   return extension;
 }
@@ -96,8 +101,8 @@ async function trying(home: string, extension: InstalledExtension, world: World,
   }
 }
 
-/** Can refuse it before anything of it is written or runs. */
-type Check = (extension: InstalledExtension, folder: string) => Promise<void> | void;
+/** Can refuse it before anything of it is written or runs. Gives those that it needs, which are all here by then. */
+type Check = (extension: InstalledExtension, folder: string) => Promise<readonly InstalledExtension[]>;
 
 /** From now on it is used from this folder. What was prepared there stays, unless it is `anew`. */
 export async function installFrom(
@@ -106,11 +111,20 @@ export async function installFrom(
   world: World,
   { check, anew }: { readonly check: Check; readonly anew: boolean },
 ) {
-  const extension = usable(folder, contentIn(folder), folder);
-  await check(extension, folder);
+  const content = contentIn(folder);
+  const others = await check(usable(folder, content, folder), folder);
+  const extension = usable(folder, content, folder, others);
   const { why, done } = await trying(home, extension, world, anew);
   await count(home, { id: extension.id, folder, ...done });
   return { extension, why, folder };
+}
+
+/** With others that it needs, only those can tell whether the names that it has of them are right. */
+function refuseBroken({ name, version = '' }: InstalledExtension, from: string, problems: readonly string[]): void {
+  if (problems.length > 0)
+    throw new NotSaved([`${name} ${version} from ${from} has problems and was not installed`, ...problems].join('\n'), {
+      isFinal: true,
+    });
 }
 
 /**
@@ -132,15 +146,12 @@ export async function installZip(
     .toString();
   const { id } = usableFrom(got, content);
   const folder = join(homeOf(home, id), newId());
-  const extension = usable(folder, content, from);
-  const { name, version = '' } = extension;
   const paths = files.map(({ path }) => path);
-  const problems = [...extension.problems, ...missingAmong(paths, extension)];
-  if (problems.length > 0)
-    throw new NotSaved([`${name} ${version} from ${from} has problems and was not installed`, ...problems].join('\n'), {
-      isFinal: true,
-    });
-  await check(extension, folder);
+  const first = usable(folder, content, from);
+  refuseBroken(first, from, [...(first.needs.length === 0 ? first.problems : []), ...missingAmong(paths, first)]);
+  const others = await check(first, folder);
+  const extension = usable(folder, content, from, others);
+  refuseBroken(extension, from, extension.problems);
   tidy(home);
   try {
     inWords(home, () => {

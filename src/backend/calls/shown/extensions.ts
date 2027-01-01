@@ -5,7 +5,7 @@ import type { InstalledExtension } from '#backend/files/extension.ts';
 import { repoIn } from '#backend/files/repo.ts';
 import { aboutOf } from '#backend/storage/single.ts';
 import type { Does } from '#backend/calls/does.ts';
-import { ownIn } from '#backend/calls/from-repo.ts';
+import { ownIn } from '#backend/calls/with-needed.ts';
 import type { Here } from '#backend/calls/here.ts';
 import { extensionsFor, whyNeeded, whyTaken } from '#backend/calls/missing.ts';
 import { wrongAround } from '#backend/calls/wrong-around.ts';

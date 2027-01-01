@@ -35,7 +35,7 @@ export const namedBySettings = ({ properties, pages }: Shared): Named => [
   ...(properties?.properties ?? []).flatMap((one) =>
     named('property', [one.kind, one.icon ?? '', ...wholeTypesIn(one), ...subtypesIn(one)]),
   ),
-  ...(properties?.choices ?? []).flatMap((one) => named('property', subtypesIn(one))),
+  ...(properties?.choices ?? []).flatMap((one) => named('property', [one.property, ...subtypesIn(one)])),
   ...(pages?.pages ?? []).flatMap(({ icon = '' }) => named('page', [icon])),
   ...(pages?.pages ?? []).flatMap(({ filter = {}, tabs }) =>
     tabs.flatMap((tab) => named('tab', [tab.icon ?? '', ...namedIn(tab), ...namedIn({ ...tab, filter })])),

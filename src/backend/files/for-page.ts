@@ -1,20 +1,12 @@
 /** What an extension brings to the page, in its `extension.json`: icons, types of files, views, sections and tabs of records, properties of records, and guides. */
 import { z } from 'zod';
-import { duplicates, joined } from '#backend/rules/lists.ts';
+import { duplicates } from '#backend/rules/lists.ts';
 import { addedProblems } from '#backend/rules/properties.ts';
-import { extensionOf, isWhole, wholeId } from '#backend/rules/whole-ids.ts';
-import { type FileType, fileType, OWN_FILE_TYPES } from './file-type.ts';
+import { type FileType, fileType } from './file-type.ts';
 import { type Guide, guide } from './guide.ts';
 import { type BroughtIcon, icons } from './icon.ts';
-import {
-  type BroughtChoices,
-  type BroughtProperty,
-  moreChoices,
-  property,
-  type PropertyKind,
-  propertyKind,
-  unknownTypes,
-} from './property.ts';
+import { type BroughtChoices, moreChoices, unknownTypes } from './more-choices.ts';
+import { type BroughtProperty, property, type PropertyKind, propertyKind } from './property.ts';
 import { RECORD_TABS, recordTab, type Section, section, SECTIONS } from './section.ts';
 import { type View, view, VIEWS } from './view.ts';
 
@@ -26,7 +18,7 @@ export const forPage = {
   /** Those of an open record. The tabs of a page are for a project to say. */
   tabs: z.array(recordTab).exactOptional(),
   properties: z.array(property).exactOptional(),
-  /** What it adds to the choices of a property of Glopper. */
+  /** What it adds to the choices of a property of Glopper, or of an extension that it needs. */
   choices: z.array(moreChoices).exactOptional(),
   property_kinds: z.array(propertyKind).exactOptional(),
   guides: z.array(guide).exactOptional(),
@@ -127,62 +119,3 @@ export const drawnProblems = (all: ForPage): string[] => [
     .map(({ id }) => `${id} is both a section and a tab. Show it as only one of them`),
   ...duplicates(all.guides, 'guide'),
 ];
-
-interface WithStages {
-  readonly id: string;
-  readonly stages: readonly { readonly id: string; readonly file_types?: readonly string[] }[];
-}
-
-/** An extension only knows the types of files of Glopper and its own. One sentence for each other that a stage names. */
-export function strangeFileTypes({ id: extension, stages }: WithStages, { fileTypes }: ForPage): string[] {
-  const own = fileTypes.map(({ id }) => wholeId(extension, id));
-  const known = new Set<string>([...OWN_FILE_TYPES, ...own]);
-  const orOwn = own[0] === undefined ? '' : ` or one this extension adds, such as ${own[0]}`;
-  return stages.flatMap(({ id, file_types: named = [] }) =>
-    named
-      .filter((one) => !known.has(one))
-      .map(
-        (one) => `Stage ${id}: unknown file type ${one}. Use a built-in file type (${joined(OWN_FILE_TYPES)})${orOwn}`,
-      ),
-  );
-}
-
-/** What it names an icon for. */
-interface Naming {
-  readonly name: string;
-  readonly icon?: string;
-}
-interface WithIcons extends Pick<Said, 'icons' | 'file_types' | 'views' | 'properties'> {
-  readonly id: string;
-  readonly file_properties?: readonly Naming[];
-  readonly types?: readonly Naming[];
-}
-
-/** An extension only knows the icons of Glopper and its own. One sentence for each other that it names. */
-export function strangeIcons({
-  id: extension,
-  icons: own = {},
-  file_types = [],
-  views = [],
-  properties = [],
-  file_properties = [],
-  types = [],
-}: WithIcons): string[] {
-  const known = new Set(Object.keys(own).map((id) => wholeId(extension, id)));
-  const strange = (what: string, all: readonly Naming[]) =>
-    all.flatMap(({ name, icon }) => {
-      if (icon === undefined || !isWhole(icon) || known.has(icon)) return [];
-      const why =
-        extensionOf(icon) === extension
-          ? `unknown icon ${icon}; fix the name or add it to icons`
-          : `cannot use icon ${icon}; an extension can only use its own icons and those of Glopper`;
-      return `${what} ${name}: ${why}`;
-    });
-  return [
-    ...strange('Type', types),
-    ...strange('File type', file_types),
-    ...strange('View', views),
-    ...strange('Property', properties),
-    ...strange('File property', file_properties),
-  ];
-}

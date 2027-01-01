@@ -1,18 +1,23 @@
 /** What the page changes about the extensions of this computer and of a project. */
 import { takeSkills } from '#backend/extensions/skills.ts';
 import type { Does } from '#backend/calls/does.ts';
-import { knownAs } from '#backend/calls/extensions.ts';
 import type { Here } from '#backend/calls/here.ts';
-import { remove } from '#backend/calls/installed.ts';
-import { leave, need } from '#backend/calls/need.ts';
+import { findExtensions } from '#backend/calls/installed.ts';
+import { need } from '#backend/calls/need.ts';
+import { leave, remove } from '#backend/calls/taking-out.ts';
 import { Refused } from '#backend/calls/refusal.ts';
-import { ownIn } from '#backend/calls/from-repo.ts';
+import { completing } from '#backend/calls/from-repo.ts';
 import { installListed, update } from '#backend/calls/trusted.ts';
+import { ownIn, usableOn } from '#backend/calls/with-needed.ts';
 
 async function add(here: Here, project: string, id: string): Promise<void> {
-  const known = knownAs(here.home, id);
-  if (!known) throw new Refused(`Extension ${id} is not installed`);
-  await need(here, project, known, { isAdded: true });
+  const extension = findExtensions(here.home)().find((one) => one.id === id);
+  if (!extension) throw new Refused(`Extension ${id} is not installed`);
+  // Something that it needs can be missing, and the rest of why nobody can use it is said below
+  const isWaiting =
+    extension.why === undefined && here.installed.extensions.some((one) => one.id === id && one.why !== undefined);
+  if (isWaiting) await completing(here, extension, project);
+  await need(here, project, usableOn(here, id), { isAdded: true });
 }
 
 type Own = 'installListed' | 'updateExtension' | 'addExtension' | 'leaveExtension' | 'uninstallExtension';
