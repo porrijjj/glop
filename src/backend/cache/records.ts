@@ -168,7 +168,8 @@ export class Records {
     yield* this.#records(found.records.values(), shared);
     const hash = hashOf(shared);
     yield* this.#each(help, (one) => this.#made(one, hash, () => [helpItem(one, setup.collections, this.#from)]));
-    yield* this.#each(setup.guides, (one) => this.#made(one, hash, () => [guideItem(one, setup.guides, this.#from)]));
+    const guides = hashOf(JSON.stringify([shared, setup.guides])); // since each can lead to any other
+    yield* this.#each(setup.guides, (one) => this.#made(one, guides, () => [guideItem(one, setup.guides, this.#from)]));
     this.#forget(new Set([...help, ...setup.guides].map(({ id }) => id)));
     yield* this.#dueUsing(shared);
     return [...told(found.problems), ...this.#nested(found.records)];
