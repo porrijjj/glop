@@ -57,7 +57,7 @@ test('whoever looks for something hears which folder nobody can look into', asyn
 
 const REVISION = /revision (\w{8})/iu;
 const revisionIn = (text: string) => ['--revision', REVISION.exec(text)?.[1] ?? ''];
-const THEO = ['--by', 'Theo', '--user-type', 'person'];
+const THEO = ['--by', 'Theo'];
 
 test('a file is attached and reviewed from the folder somebody is in', async () => {
   const base = ['lantern lantern-0', '--part', 'base'];
@@ -179,11 +179,12 @@ test('a folder becomes a project once, and what is in it stays', async () => {
   expect((await init()).text).toContain('Initialized project Harbor');
   expect((await init()).text).toContain('A Glopper project already exists in');
   expect(readFileSync(join(root, '.glopper/projects.json'), 'utf8')).toContain('-new"');
+  await command(['add', 'user', 'Ann', '--user-type', 'person'], inside, INSTALLED);
   const added = await command(['add', 'task', 'Build a pier', '--requested-by', 'Ann'], inside, INSTALLED);
   const { text } = await command(['project'], { ...inside, env: {} }, INSTALLED);
   const agents = readFileSync(join(folder, 'AGENTS.md'), 'utf8');
   rmSync(folder, { recursive: true, force: true });
-  expect(added.text).toContain('Build a pier (Task, To do)');
+  expect(added.text).toContain('Build a pier (Task, To do, Ann)');
   expect(text).not.toContain('Notice');
   expect(agents).toMatch(/^Be kind\.\r\n\r\nThis project uses Glopper.*\r\n$/u);
 });
@@ -214,8 +215,8 @@ test('an agent starts with its instructions, and nobody else reads anything of i
   for (const name of ['Ann', 'eggs'])
     expect(await as('Ann', 'set', name, '--instructions', 'Hurry.')).toBe('Only agent users have instructions');
   for (const by of ['Ann', undefined]) expect(await as(by, 'guide')).toMatch(/^Start here\./u);
-  const nobody = "Notice: Somebody is not on this project's team. Team users: ";
-  expect(await as('Somebody', 'guide')).toMatch(new RegExp(`^${nobody}.*\\n\\n---\\n\\nStart here\\.`, 'u'));
+  const nobody = "Notice: Somebody is not on this project's team. Run glopper onboard to see who is";
+  expect(await as('Somebody', 'guide')).toContain(`${nobody}\n\n---\n\nStart here.`);
   expect(await as('Somebody', 'project')).toContain(nobody);
   expect(await as('Ann', 'set', 'Baker', '--branch', 'oven')).toContain('branch is not a property of a user');
   expect(await as('Ann', 'set', 'Baker')).toBe('Specify at least one field to update');
@@ -234,19 +235,19 @@ test('somebody says who they are outside of any project, and Glopper never signs
   expect(await own({})).toContain('Glopper does not know who you are yet');
   expect(await own({ GLOPPER_BY: 'Bakr' })).toContain('Bakr is not on this project');
   expect((await command(['you'], nowhere, INSTALLED)).text).toContain('Provide your name');
-  expect((await command(['you', 'Theo'], nowhere, INSTALLED)).text).toContain('You are Theo');
-  const whose = 'Notice: me is Theo. Set GLOPPER_BY';
+  expect((await command(['you', 'Zoe'], nowhere, INSTALLED)).text).toContain('You are Zoe');
+  const whose = 'Notice: me is Zoe. Set GLOPPER_BY';
   expect(await own({ CLAUDECODE: '1' })).toContain(whose);
   for (const env of [{}, { CLAUDECODE: '1', GLOPPER_BY: 'Ann' }]) expect(await own(env)).not.toContain(whose);
   const { text } = await command(['comment', 'eggs', 'Six'], { ...nowhere, folder: root }, INSTALLED);
-  expect(text).toBe('Specify who made this change, with --by or GLOPPER_BY');
+  expect(text).toBe('Specify a user with --by NAME. New here? Run glopper onboard');
 });
 
 test.each([
   [['add', 'task', 'Pie'], 'Specify --requested-by for Pie'],
   [['add', 'task', 'Pie', '--requested-by', 'Ann', '--descripton', 'Hot'], '--description, '],
   [['set', 'eggs', '--epics', 'Party'], '--epics is not a property of a task. Did you mean --epic?'],
-  [['add', 'user', 'Whisk'], 'Specify whether Whisk is a person or an agent, with --user-type'],
+  [['add', 'user', 'Whisk'], 'Specify --user-type agent or --user-type person for Whisk'],
   [['assign', 'eggs', 'Whisk'], 'or add one only for a new role with glopper add user NAME --user-type agent'],
   [['assign', 'lantern lantern-0', 'Ann'], 'Cannot assign anyone to Lantern lantern-0 as a whole right now'],
   [['move', 'lantern lantern-0', 'done', '--part', 'top', '--stage', 'bake'], 'top, bake to Done:'],

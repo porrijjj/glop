@@ -85,7 +85,7 @@ test('a tool decides before anybody asks for a review, and nobody can type that'
   const typed = { name: 'Pie', revision, validation: 'colour', outcome: 'pass', finding: 'Fine', by: 'Theo' } as const;
   await expect(project.asking.result(typed)).rejects.toThrow('glopper validate');
   await project.asking.move({ name: 'Pie', status: 'in review', by: 'ann' });
-  const done = { name: 'Pie', revision, status: 'done', note: 'Good', by: 'Theo', userType: 'person' } as const;
+  const done = { name: 'Pie', revision, status: 'done', note: 'Good', by: 'Theo' } as const;
   await expect(project.asking.move(done)).rejects.toThrow('Run glopper validate');
 
   const { isFine, text } = await run('validate', 'Pie');
@@ -149,7 +149,6 @@ test('a tool that has to look at more from now on is no longer believed for what
     status: 'done',
     note: 'Good',
     by: 'Theo',
-    userType: 'person',
   });
   for (const name of ['box', 'lid']) put(project.root, `art/pie/${name}.txt`, 'burnt');
   await project.asking.attach({ name: 'Pie', stage: 'pack', files: ['art/pie/box.txt', 'art/pie/lid.txt'], by: 'ann' });
@@ -183,7 +182,7 @@ test('a tool of the project decides for its validations by the same rules', asyn
   await run('validate', 'Pie');
   expect(await outcomes()).toEqual(['pass', 'pass', undefined]);
   await project.asking.move({ name: 'Pie', status: 'in review', by: 'ann' });
-  const done = { name: 'Pie', status: 'done', note: 'Good', by: 'Theo', userType: 'person' } as const;
+  const done = { name: 'Pie', status: 'done', note: 'Good', by: 'Theo' } as const;
   const move = async () => project.asking.move({ ...done, revision: await revisionNow() });
   await expect(move()).rejects.toThrow(`Fix this in ${TOOLS} first: Oven: unknown stage cakes/bare`);
   put(project.root, TOOLS, tools({ run: ['oven'] }));
@@ -196,7 +195,7 @@ test('a reviewer overrides a fail for one Done, and nothing shows it as passed',
   await newPie('burnt');
   await run('validate', 'Pie');
   const done = async (by: string, ...more: string[]) => {
-    const who = ['--by', by, '--user-type', 'person', '--revision', await revisionNow()];
+    const who = ['--by', by, '--revision', await revisionNow()];
     return (await run('move', 'Pie', 'done', 'Good', '--stage', 'bake', ...who, ...more)).text;
   };
   const both = ['--override', 'Colour=Chocolate is black', '--override', 'crust=It held'];

@@ -105,6 +105,7 @@ export const newId = call({
     folder: path.describe('Copied asset folder path, relative to the project folder'),
     called: words.optional().describe('Name. Uses the folder name if left out'),
     id: newRecordId.optional().describe('Optional idempotency ID so retries do not duplicate the asset'),
+    ...signed,
   }),
   /** What it has, except for what is wrong there. */
   gives: gives.extend({ leftOut: z.array(leftOut) }),
@@ -147,9 +148,6 @@ const moving = (file: typeof path) =>
     ...atStep,
     revision: looked(file).revision.optional(),
     evidence: looked(file).evidence,
-    userType: userType
-      .optional()
-      .describe('Whether the reviewer is a person or an agent (required for reviewers outside the team)'),
     override: z
       .record(words, words)
       .optional()
@@ -210,6 +208,6 @@ export const restoreUser = call({
   kind: 'change',
   help: 'Bring an archived user back to the team',
   words: ['name'],
-  takes: z.strictObject({ ...inProject, name: words.describe('ID or name of the archived user') }),
+  takes: z.strictObject({ ...inProject, name: words.describe('ID or name of the archived user'), ...signed }),
   gives,
 });

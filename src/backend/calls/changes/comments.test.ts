@@ -3,7 +3,7 @@ import { isInMemory } from '#backend/files/sample-files.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import { newId } from '#backend/files/ids.ts';
 import * as places from '#backend/files/places.ts';
-import { ANN, linkOut, lookAtOnce, put, remove } from '#backend/files/sample.ts';
+import { ANN, linkOut, lookAtOnce, put, putUsers, remove } from '#backend/files/sample.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
 import { eventsIn, INSTALLED } from '#backend/calls/sample.ts';
@@ -13,6 +13,7 @@ import type { Question } from '#calls/shapes/activity.ts';
 vi.useFakeTimers({ toFake: ['Date'], now: new Date().setHours(12, 0, 0, 0) });
 
 const { root } = new RandomProject(1);
+putUsers(root, 'Theo');
 const here = new Here([{ id: 'bakery', folder: root }], INSTALLED, root);
 const asking = new Asking(here, 'bakery');
 beforeAll(() => {
@@ -34,7 +35,8 @@ const byAnn = { by: 'ann', info: { 'agent-harness': 'Oven' } };
 test('a comment is saved, answered, resolved and opened again', async () => {
   const { comment } = await asking.comment({ name: EGGS, text: 'How many?', ...byAnn });
   const one = { name: EGGS, comment: comment.id };
-  await asking.reply({ ...one, text: 'Six', by: 'Theo' });
+  const theo = await idOf('Theo');
+  await asking.reply({ ...one, text: 'Six', by: theo });
   const resolved = await asking.resolve({ ...one, ...byAnn });
   const files = saved().length;
   expect(await asking.resolve({ ...one, ...byAnn })).toMatchObject({ isNew: false });
@@ -50,7 +52,7 @@ test('a comment is saved, answered, resolved and opened again', async () => {
   expect(resolved.comment.resolved).toBe(true);
   expect(now).toMatchObject({
     resolved: false,
-    replies: [{ text: 'Six', who: { name: 'Theo' } }, { resolved: true }, { resolved: false, text: 'Or ten?' }],
+    replies: [{ text: 'Six', who: { user: theo } }, { resolved: true }, { resolved: false, text: 'Or ten?' }],
   });
 });
 
@@ -61,7 +63,6 @@ test('only what an agent sent for a person says what sent it', async () => {
   expect(await noteOf(byAnn)).toBe('Sent by Oven');
   expect(await noteOf({ by: 'ann' })).toBeUndefined();
   expect(await noteOf({ ...byAnn, by: 'Baker' })).toBeUndefined();
-  expect(await noteOf({ ...byAnn, by: 'Theo' })).toBeUndefined();
 });
 
 test('whoever wrote something can edit and delete it, and nobody else can', async () => {
@@ -272,10 +273,10 @@ test('a comment on a file knows its step and what was in it, and says when that 
 });
 
 test.each([
-  ['nobody who says it', { by: undefined }, 'Specify who made this change'],
-  ['an ID that nobody has', { by: 'zzzzzzzzzz' }, 'No user on the team'],
+  ['nobody who says it', { by: undefined }, 'Specify a user with --by NAME'],
+  ['an ID that nobody has', { by: 'zzzzzzzzzz' }, "zzzzzzzzzz is not on this project's team"],
   ['options for nobody', { options: ['Yes'] }, 'specify who must answer'],
-  ['a question for somebody who is not on the team', { options: ['Yes'], for: ['Theo'] }, 'No user on the team'],
+  ['a question for somebody who is not on the team', { options: ['Yes'], for: ['Zed'] }, 'No user on the team'],
   ['info that nothing has', { info: { account: 'a' } }, 'Unknown info field account'],
   ['a user', { name: ANN }, 'Ann is a user'],
   ['a file that is not there', { files: ['notes/gone.txt'] }, 'File not found: notes/gone.txt'],

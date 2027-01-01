@@ -119,11 +119,12 @@ test('a tab can start with filters that leave records out, until somebody filter
   await here.look('bakery');
   await become(keepsFor(root), () => ({ id: ANN, name: 'Ann', color: 'teal' }));
   const bo = (await asking.add({ type: 'user', name: 'Bo', userType: 'person' })).row.id;
-  const task = async (name: string, assignee: string | null, status: string, by = 'Ann') =>
-    (await asking.add({ type: 'task', name, status, properties: { 'requested-by': 'Ann', assignee }, by })).row.id;
+  const task = async (name: string, assignee: string | null, status: string) =>
+    (await asking.add({ type: 'task', name, status, properties: { 'requested-by': 'Ann', assignee } })).row.id;
   const left = await task('Knead', bo, 'To do');
   const others = [await task('Fold', bo, 'Done'), await task('Rest', ANN, 'To do')];
-  const nobodys = await task('Shape', null, 'To do', 'Theo');
+  const nobodys = await task('Shape', bo, 'To do');
+  await asking.assign({ name: nobodys, user: null });
   const records = [left, nobodys, ...others];
   const { count, uses } = await asking.find({ tab: 'mine/open', records });
   expect([count, uses.filters, uses.not]).toEqual([1, { type: ['task'] }, { status: ['done'], assignee: ['', 'me'] }]);

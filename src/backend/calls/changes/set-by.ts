@@ -4,7 +4,6 @@ import type { Change } from '#backend/files/change.ts';
 import { aboutNow, doneFor, filesNow, type Moved, resultsSeen } from './given-now.ts';
 import { ANYBODY, type OwnSetter, reviewerOf } from './reviewer.ts';
 import { shownBy } from './shown-by.ts';
-import { signedBy } from './signed.ts';
 import type { Setting } from './status-called.ts';
 import type { StepHere } from './step-called.ts';
 import { withNote } from './with-note.ts';
@@ -40,10 +39,9 @@ function reviewed(now: Before, own: StepHere, setting: Setting, takes: Takes, al
 export function setBy(now: Before, own: StepHere, setting: Setting, takes: Takes, all: Change): Set {
   const { found, to, isReview } = setting;
   if (isReview) return reviewed(now, own, setting, takes, all);
-  const said = to === 'in review' ? { ...withNote(now, takes), who: signedBy(now, takes) } : withNote(now, takes);
   const event: Moved = {
     what: 'moved',
-    ...said,
+    ...withNote(now, takes),
     step: own.key,
     to,
     ...(to === 'in review' && { given: aboutNow(found), ...filesNow(found) }),

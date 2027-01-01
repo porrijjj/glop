@@ -59,7 +59,7 @@ function foxIn({ root, asking }: Pick<Bakery, 'root' | 'asking'>, name: string) 
   const approve = async (id: string) => {
     const { revision = '', needs = [] } = (await working.step(name, id)) ?? {};
     for (const validation of needs.map((one) => one.replace('Needs ', '').toLowerCase()))
-      await asking.result({ ...at(id), revision, validation, outcome: 'pass', finding: 'Tried', by: 'Cy' });
+      await asking.result({ ...at(id), revision, validation, outcome: 'pass', finding: 'Tried', by: 'ann' });
     await asking.move({ ...at(id), revision, status: 'done', note: 'Good', ...THEO });
   };
   const make = async (id: string, text: string) => {
@@ -193,7 +193,7 @@ test('a stage that an update puts before a finished one opens that only once som
   const smooth = async () => {
     const its = { name, stage: 'smooth' };
     const revision = await after.send(its, ['art/fox/smooth.txt']);
-    await updated.result({ ...its, revision, validation: 'closed', outcome: 'pass', finding: 'Tried', by: 'Cy' });
+    await updated.result({ ...its, revision, validation: 'closed', outcome: 'pass', finding: 'Tried', by: 'ann' });
     await after.review(its, revision);
   };
   await smooth(); // nothing in it is different
@@ -246,7 +246,7 @@ test('a result says how far it looked, so the same one is saved again once that 
     validation: 'closed',
     outcome: 'pass',
     finding: 'Tried',
-    by: 'Cy',
+    by: 'ann',
   } as const;
   const updated = updatedTo(root, { validations: [alike, { ...closed, looks_at: 'below' }] });
   expect((await updated.result(passed)).isNew).toBe(true);
@@ -261,7 +261,7 @@ test('nobody can find anything out about an earlier file that is gone, unless th
   put(root, 'art/fox/shape.txt', 'Round');
   await working.send({ name, stage: 'shape' }, ['art/fox/shape.txt']);
   remove(`${root}/art/fox/sketch.txt`);
-  const found = { name, stage: 'shape', outcome: 'pass', finding: 'Tried', by: 'Cy' } as const;
+  const found = { name, stage: 'shape', outcome: 'pass', finding: 'Tried', by: 'ann' } as const;
   const revision = await working.revision(name, 'shape');
   await expect(asking.result({ ...found, revision, validation: 'alike' })).rejects.toThrow(
     'Missing file art/fox/sketch.txt',

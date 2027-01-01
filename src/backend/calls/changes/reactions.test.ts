@@ -1,12 +1,13 @@
 import { afterAll, expect, test } from 'vitest';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
-import { lookAtOnce, put, remove } from '#backend/files/sample.ts';
+import { lookAtOnce, put, putUsers, remove } from '#backend/files/sample.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
 import { event } from '#calls/shapes/activity.ts';
 
 const { root } = new RandomProject(1);
+putUsers(root, 'Theo', 'Mia');
 const here = new Here([{ id: 'bakery', folder: root }], INSTALLED, root);
 const asking = new Asking(here, 'bakery');
 afterAll(() => {
@@ -28,10 +29,12 @@ test('anybody can react once with each emoji and take it back, however it is wri
   const before = (await asking.show({ name: EGGS })).row.properties;
   for (const emoji of ['❤', '❤️', '👍🏽', '🇯🇵']) await asking.react({ ...one, emoji, by: 'Theo' });
   const { comment: now } = await asking.react({ ...one, emoji: '👍🏽', by: 'Mia' });
+  const { users } = await asking.project();
+  const [theo, mia] = ['Theo', 'Mia'].map((name) => users.find((user) => user.name === name)?.id);
   expect(now.reactions).toEqual([
-    { emoji: '❤️', by: ['Theo'] },
-    { emoji: '👍🏽', by: ['Theo', 'Mia'] },
-    { emoji: '🇯🇵', by: ['Theo'] },
+    { emoji: '❤️', by: [theo] },
+    { emoji: '👍🏽', by: [theo, mia] },
+    { emoji: '🇯🇵', by: [theo] },
   ]);
   const { comment: less } = await asking.deleteReaction({ ...one, emoji: '❤', by: 'Theo' });
   expect(less.reactions?.map(({ emoji }) => emoji)).toEqual(['👍🏽', '🇯🇵']);

@@ -1,4 +1,5 @@
-import type { Given } from '#calls/call.ts';
+import { isSelf } from '#backend/calls/changes/who-adds.ts';
+import type { Given, Taken } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import type { Around } from './around.ts';
 import { commentLines } from './comment.ts';
@@ -65,6 +66,20 @@ export const describedText = (
   around: Around,
   { description }: { readonly description?: string | null | undefined },
 ): string[] => [...recordText(changed, around), ...adviceOn(description)];
+
+/** A new record, and for somebody who added themselves what they do first. */
+export const addedText = (
+  changed: Changed,
+  around: Around,
+  { description, by }: Pick<Taken<typeof calls.add>, 'description' | 'by'>,
+): string[] => {
+  const { name, type } = changed.row;
+  const called = /^[\p{L}\p{N}_-]+$/u.test(name) ? name : `"${name}"`;
+  return [
+    ...describedText(changed, around, { description }),
+    ...(type === 'user' && isSelf(name, by) ? [`Added ${name}. Run glopper guide --by ${called} to start`] : []),
+  ];
+};
 
 /** What somebody else can take over now, with whoever they managed. */
 export const archivedText = (

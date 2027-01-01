@@ -72,8 +72,11 @@ export const nextIs = {
   assignee: words.optional().describe('Who acts next after this (user ID or name)'),
 };
 
-/** Every change says who makes it. */
+/** Every change of a project says who makes it. Having these is what makes a call ask for a user of its team. */
 export const signed = {
-  by: words.optional().describe('Author of this change: a user ID or name, or any name outside the team'),
+  by: words.optional().describe('User making this change: ID or name (or set GLOPPER_BY once)'),
   info: z.record(propertyId, words).optional().describe('Additional event details, such as agent-harness'),
 };
+
+/** One that changes a project. */
+export type Signed = Call<'change', z.ZodObject<typeof inProject & typeof signed>, z.ZodType>;

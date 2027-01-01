@@ -18,7 +18,11 @@ export function addUser(now: Before, takes: Takes, all: Change): string {
   const { id = all.newId(), name, description = null, instructions, userType, properties: said = {} } = takes;
   if (Object.entries(takes).some(([field, value]) => value !== undefined && !OWN.has(field)))
     throw new Refused('Users only accept a name, description, user type, instructions, and properties');
-  if (userType === undefined) throw new Refused(`Specify whether ${name} is a person or an agent`, 'userType');
+  if (userType === undefined)
+    throw new Refused({
+      page: `Specify whether ${name} is a person or an agent`,
+      typed: `Specify --user-type agent or --user-type person for ${name}`,
+    });
   if (instructions !== undefined && userType !== 'agent') throw new Refused(NO_INSTRUCTIONS);
   const other = namesake(setup.team, { id, name });
   if (other) throw new Refused(`${other.name} is already on the team in ${setup.name}. Choose a different name`);

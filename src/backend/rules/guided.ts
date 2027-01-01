@@ -12,10 +12,19 @@ export const guidesOf = ({ properties }: Pick<User, 'properties'>): string[] =>
 export const lacksGuide = (user: Pick<User, 'type' | 'properties' | 'archived'>): boolean =>
   user.type === 'agent' && !user.archived && guidesOf(user).length === 0;
 
-/** Why nobody can add an agent without one. `whyUnknown` is why nobody can tell which ones the project has. */
-export const whyNotWithout = (name: string, whyUnknown: string | undefined): string =>
+/** One to choose, with when to read it. */
+interface Choice {
+  readonly id: string;
+  readonly about: string;
+}
+
+/** Why nobody can add an agent without one, with all there are. `whyUnknown` is why nobody can tell which ones the project has. */
+export const whyNotWithout = (name: string, whyUnknown: string | undefined, guides: readonly Choice[]): string =>
   whyUnknown === undefined
-    ? `Specify --guides for ${name}. Every agent needs at least one guide (${LISTS})`
+    ? [
+        `Specify --guides for ${name}. Every agent needs at least one guide:`,
+        ...guides.map(({ id, about }) => `  ${id}: ${about}`),
+      ].join('\n')
     : `${name} needs at least one guide, but ${whyUnknown}`;
 
 /** Why nobody can take away the last one. */

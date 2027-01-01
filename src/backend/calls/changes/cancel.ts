@@ -6,7 +6,7 @@ import { goesThroughStages, type SavedStaged } from '#backend/files/read.ts';
 import type { calls } from '#calls/list.ts';
 import { changeable } from './changeable.ts';
 import { shownRecord } from './shown.ts';
-import { signedBy, signedIfKnown } from './signed.ts';
+import { signedBy } from './signed.ts';
 import { refuseLostNote } from './with-note.ts';
 
 /** The status of any record with stages that somebody canceled. */
@@ -44,6 +44,6 @@ export const resume: Changes<typeof calls.resume> = (now, takes, all) => {
   if (!goesThroughStages(saved))
     throw new Refused(`${name} has no stages. Use glopper move to change its status instead`);
   if (!isCanceled(saved)) throw new Refused(`${name} is not canceled`);
-  all.happened(saved.place, { what: 'resumed', ...signedIfKnown(now, takes) });
+  all.happened(saved.place, { what: 'resumed', who: signedBy(now, takes) });
   return shownRecord(saved.id);
 };

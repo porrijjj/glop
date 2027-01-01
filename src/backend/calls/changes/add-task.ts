@@ -7,7 +7,7 @@ import { textOf } from '#backend/files/places.ts';
 import { assetCalled } from './changeable.ts';
 import { choose } from './choose.ts';
 import { inOrder, refuseWithout, withoutValues } from './lines-of-values.ts';
-import { signedIfKnown } from './signed.ts';
+import { signedBy } from './signed.ts';
 import { taskWith } from './task-text.ts';
 
 /** Each asset says itself which epics it is in. */
@@ -39,11 +39,11 @@ export function addTask(now: Before, type: string, takes: TakesOf<'add'>, all: C
     files: [],
     properties: withoutValues(now.setup.properties, whose),
   };
-  const who = signedIfKnown(now, takes);
+  const who = signedBy(now, takes);
   const { text, sets } = taskWith(now, { text: empty, events: [] }, takes);
   refuseWithout(now.setup.properties, { ...whose, name }, { text, events: sets });
-  const { id, place } = all.record(text, { what: 'created', to: first.id, ...who }, takes.id);
-  for (const set of sets) all.happened(place, { ...set, ...who });
+  const { id, place } = all.record(text, { what: 'created', to: first.id, who }, takes.id);
+  for (const set of sets) all.happened(place, { ...set, who });
   gather(now, assets ?? [], id, all);
   return id;
 }

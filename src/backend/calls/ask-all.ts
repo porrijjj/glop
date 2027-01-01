@@ -8,12 +8,15 @@ import { does } from './list.ts';
 export class Asking {
   readonly #here: Here;
   readonly #project: string;
+  readonly #by: string;
   readonly answers: unknown[] = [];
   readonly read: unknown[] = [];
 
-  constructor(here: Here, project: string) {
+  /** `by` is who makes each change that says nobody else. */
+  constructor(here: Here, project: string, by = 'ann') {
     this.#here = here;
     this.#project = project;
+    this.#by = by;
   }
 
   #asks<Takes extends AnyTakes, Gives extends AnyGives>(
@@ -23,7 +26,11 @@ export class Asking {
     return async (asked = {}) => {
       const answer = await answers(
         this.#here,
-        call.takes.parse({ ...('project' in call.takes.shape && { project: this.#project }), ...asked }),
+        call.takes.parse({
+          ...('project' in call.takes.shape && { project: this.#project }),
+          ...('info' in call.takes.shape && { by: this.#by }),
+          ...asked,
+        }),
       );
       const read = call.gives.parse(JSON.parse(JSON.stringify(answer)));
       this.answers.push(answer);

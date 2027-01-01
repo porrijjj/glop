@@ -3,7 +3,7 @@ import type { Before, TakesOf } from '#backend/calls/does.ts';
 import type { Change } from '#backend/files/change.ts';
 import { fileCalled } from './file-called.ts';
 import { shownBy } from './shown-by.ts';
-import { signedIfKnown } from './signed.ts';
+import { signedBy } from './signed.ts';
 import type { StepHere } from './step-called.ts';
 import { validationCalled } from './validation-called.ts';
 
@@ -20,5 +20,5 @@ export function saidBy(now: Before, own: StepHere, takes: Takes, all: Change) {
   const evidence = shownBy(own, takes, all);
   const { outcome, finding } = takes;
   const said = { ...aboutOf(own, takes), outcome, finding, ...(evidence.length > 0 && { evidence }) };
-  return { said, signed: signedIfKnown(now, takes), evidence };
+  return { said, who: signedBy(now, takes), evidence };
 }

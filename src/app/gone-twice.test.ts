@@ -21,7 +21,7 @@ test('it goes to another project also when Glopper crashed twice and somebody el
   await command(home, home, 'you', 'Ann');
   await command(home, project, 'init', 'Bakery');
   await command(home, other, 'init', 'Pier');
-  await command(home, other, 'add', 'task', 'Mend the nets', '--requested-by', 'Ann');
+  await command(home, other, 'add', 'task', 'Mend the nets', '--requested-by', 'Ann', '--by', 'Ann');
   const { run, end } = await start(home, project);
   const page = (code: string) => run(`inPage(${JSON.stringify(code)})`);
   try {

@@ -29,11 +29,14 @@ interface New {
 
 /** What a new user has for each property. */
 export function valuesOfNew(now: Before, { userType, ...itself }: New, said: Values) {
-  const { properties: known } = now.setup;
+  const { properties: known, guides, whyNoGuides } = now.setup;
   const empty = { text: { properties: withoutValues(known, { type: 'user' }) }, events: [] };
   const { properties } = valuesWith(now, empty, Object.entries(said), { type: 'user', itself });
   refuseWithout(known, { type: 'user', name: itself.name }, { text: { properties }, events: [] });
-  if (lacksGuide({ type: userType, properties })) throw new Refused(whyNotWithout(itself.name, now.setup.whyNoGuides));
+  if (lacksGuide({ type: userType, properties })) {
+    const choices = guides.filter((one) => one.for_everyone !== true);
+    throw new Refused(whyNotWithout(itself.name, whyNoGuides, choices));
+  }
   return properties;
 }
 

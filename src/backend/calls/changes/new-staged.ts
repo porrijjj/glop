@@ -6,7 +6,7 @@ import { madeOf } from '#backend/files/places.ts';
 import { checkStaged } from './checked.ts';
 import { namedFirst } from './named-first.ts';
 import { type Begins, newText, type Says } from './new-text.ts';
-import { signedIfKnown } from './signed.ts';
+import { signedBy } from './signed.ts';
 import type { Found } from './staged-type.ts';
 
 interface New {
@@ -20,12 +20,12 @@ export function addWith(now: Before, { here, type }: Found, { takes, folder, for
   const { record } = type;
   const { others, nameFirst } = namedFirst(now, takes);
   const { text, sets } = newText(now, type, others, fork);
-  const who = signedIfKnown(now, takes);
-  const made = all.record(text, { what: 'created', ...who }, takes.id);
+  const who = signedBy(now, takes);
+  const made = all.record(text, { what: 'created', who }, takes.id);
   const { place } = made;
   const parts = new Map(fork?.parts);
   for (const [id, part] of parts) putPart(all, place, id, part);
-  for (const set of sets) all.happened(place, { ...set, ...who });
+  for (const set of sets) all.happened(place, { ...set, who });
   const whole = { ...record, ...made, stagedType: type.id, text, parts, events: [] };
   const left = checkStaged(now, here, { ...whole, folder: folder ?? madeOf(place) });
   nameFirst({ place, type }, left, all);

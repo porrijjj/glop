@@ -7,7 +7,7 @@ import { goesThroughStages, type SavedStaged, type SavedRecord, type SavedTask }
 import { stagedWith } from './staged-text.ts';
 import { checkStaged, extensionFor } from './checked.ts';
 import type { Said } from './said.ts';
-import { signedIfKnown } from './signed.ts';
+import { signedBy, type Signing } from './signed.ts';
 import { taskWith } from './task-text.ts';
 
 type Sets = ReturnType<typeof taskWith>['sets'];
@@ -34,9 +34,7 @@ function setTask(now: Before, saved: SavedTask, said: Said, all: Change): Sets {
   return sets;
 }
 
-type Who = Parameters<typeof signedIfKnown>[1];
-
-export function setRecord(now: Before, saved: SavedRecord, said: Said, who: Who, all: Change): void {
+export function setRecord(now: Before, saved: SavedRecord, said: Said, signing: Signing, all: Change): void {
   const sets = goesThroughStages(saved) ? setStaged(now, saved, said, all) : setTask(now, saved, said, all);
-  for (const one of sets) all.happened(saved.place, { ...one, ...signedIfKnown(now, who) });
+  for (const one of sets) all.happened(saved.place, { ...one, who: signedBy(now, signing) });
 }

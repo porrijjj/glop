@@ -2,11 +2,12 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
-import { bakery, INSTALLED } from '#backend/calls/sample.ts';
+import { bakery, INSTALLED, putUsers } from '#backend/calls/sample.ts';
 import { command } from './command.ts';
 import { TERMINAL } from './command/sample.ts';
 
 const { root, end } = bakery();
+putUsers(root, 'Ben');
 afterAll(end);
 
 const BASE = ['lantern lantern-0', '--part', 'base', '--stage', 'bake'];
@@ -33,7 +34,7 @@ test('a revision shows all that was found about its own files, and nothing about
   writeFileSync(join(root, 'art/lantern-0/seen.txt'), 'Seen');
   const first = await make('one', 'fail');
   await send('one');
-  const evidence = ['--evidence', 'lantern-0/seen.txt', '--user-type', 'person'];
+  const evidence = ['--evidence', 'lantern-0/seen.txt'];
   await as('Ben', 'move', ...BASE, 'needs-changes', 'Too dark', ...first, ...evidence);
 
   const second = await make('two', 'pass');

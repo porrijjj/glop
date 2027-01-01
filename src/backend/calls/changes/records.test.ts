@@ -133,7 +133,6 @@ test('a new status can come with a note, which is never lost', async () => {
   await asking.move({ ...doing, note: 'Six are left' });
   expect(saved()).toEqual(before);
   await expect(asking.move({ ...doing, note: 'Five are left' })).rejects.toThrow('is already Doing');
-  await expect(asking.move({ name: EGGS, status: 'done', note: 'Fried' })).rejects.toThrow('Specify who');
 });
 
 test('an asset is only canceled with a reason, and can go on', async () => {

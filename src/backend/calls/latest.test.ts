@@ -1,7 +1,7 @@
 import { expect, onTestFinished, test } from 'vitest';
 import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
-import { holdOpen, lookAtOnce, put, remove, rename } from '#backend/files/sample.ts';
+import { holdOpen, lookAtOnce, put, putUsers, remove, rename } from '#backend/files/sample.ts';
 import { Asking } from './ask-all.ts';
 import { Here } from './here.ts';
 import { Working } from './sample-steps.ts';
@@ -13,6 +13,7 @@ const FILE = 'art/lantern-0/base.txt';
 /** A project that only hears from the system what changes, with a file that somebody set to In review and that passed. `onDisk` is its name there. */
 async function inReview(onDisk = FILE) {
   const { root } = new RandomProject(1);
+  putUsers(root, 'Theo');
   put(root, FILE, 'Flour');
   rename(root, FILE, onDisk);
   const here = new Here([{ id: 'bakery', folder: root }], INSTALLED, root, { isThorough: true, thread: THREAD });

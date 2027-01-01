@@ -43,7 +43,8 @@ test('the built command works by itself, with the guides and the types of files 
   for (const one of [home, other, project]) mkdirSync(one);
   writeFileSync(join(project, 'dough.md'), '# Dough');
   await glopper('init', 'Bakery');
-  await glopper('add', 'task', 'Bake bread', '--requested-by', 'Ann');
+  await glopper('add', 'user', 'Ann', '--user-type', 'person');
+  await glopper('add', 'task', 'Bake bread', '--requested-by', 'Ann', '--by', 'Ann');
   await glopper('comment', 'bake bread', 'This one rose.', '--files', 'dough.md', '--by', 'Ann');
   const activity = ['find', '--tab', 'bake bread/activity', '--json'];
   const [found, guide, onboard, shown] = await Promise.all([
@@ -60,7 +61,7 @@ test('the built command works by itself, with the guides and the types of files 
   expect(shown).toContain('Bake bread');
   expect(readdirSync(outDir).toSorted()).toEqual(['glopper.mjs', 'onboarding.md']);
   expect(readdirSync(home)).toEqual(['.glopper']); // it knows the project, and nobody has set Glopper up
-  expect(await glopper('you', 'Ann')).toContain(`Installed agent skill glopper in ${home}`);
+  expect(await glopper('you', 'Zoe')).toContain(`Installed agent skill glopper in ${home}`);
   expect(readdirSync(home).toSorted()).toEqual(['.agents', '.claude', '.glopper']);
   expect(readdirSync(other)).toEqual([]);
   await glopper('install', join(import.meta.dirname, '../example/extensions/flags'));

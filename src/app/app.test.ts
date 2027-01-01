@@ -42,7 +42,7 @@ test('somebody who has only the app sees a project, in one window that nothing e
   for (const folder of [project, other]) mkdirSync(folder);
   await command(home, home, 'you', 'Ann');
   await command(home, project, 'init', 'Bakery');
-  await command(home, project, 'add', 'task', 'Bake bread', '--requested-by', 'Ann');
+  await command(home, project, 'add', 'task', 'Bake bread', '--requested-by', 'Ann', '--by', 'Ann');
   writeFileSync(join(project, 'Rye bröd.txt'), 'Rye');
   await command(home, project, 'comment', 'Bake bread', 'Like this', '--by', 'Ann', '--files', 'Rye bröd.txt');
   const { run, again, end } = await start(home, project);
@@ -121,7 +121,7 @@ test('the installer can also close them while nobody can read where Glopper is',
 });
 
 test('it opens where it was closed, and without what is gone since then', async () => {
-  await command(home, project, 'add', 'task', 'Knead dough', '--requested-by', 'Ann');
+  await command(home, project, 'add', 'task', 'Knead dough', '--requested-by', 'Ann', '--by', 'Ann');
   /** Where the page is once this is true there. */
   const visit = async (folder: string | undefined, isThere: string) => {
     const { run, quit, end } = await start(home, folder);

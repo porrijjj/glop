@@ -24,8 +24,8 @@ export interface Setting extends Named, Pick<GivenStatus, 'overridden'> {
 }
 
 /** What only a reviewer can say. */
-const REVIEWING = ['revision', 'evidence', 'userType', 'override'] as const;
-const OPTIONS = { revision: '--revision', evidence: '--evidence', userType: '--user-type', override: '--override' };
+const REVIEWING = ['revision', 'evidence', 'override'] as const;
+const OPTIONS = { revision: '--revision', evidence: '--evidence', override: '--override' };
 
 /** Refuses what nobody would find again, instead of leaving it out without a word. */
 export function refuseReviewing(takes: Takes): void {

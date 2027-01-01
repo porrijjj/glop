@@ -13,7 +13,7 @@ interface With {
 }
 
 /** Somebody who made none of the files, and reviews them. */
-export const THEO = { by: 'Theo', userType: 'person' } as const;
+export const THEO = { by: 'Theo' } as const;
 
 export class Working {
   readonly #asking: Asking;

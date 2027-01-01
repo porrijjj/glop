@@ -6,7 +6,7 @@ import { foundByTool, isSameFound } from './found-by-tool.ts';
 import { aboutNow } from './given-now.ts';
 import { refuseGone } from './looked-at.ts';
 import { shownStep } from './shown-step.ts';
-import { signedIfKnown } from './signed.ts';
+import { signedBy } from './signed.ts';
 import { addEvent } from './step-event.ts';
 import { stepValidated } from './step-validated.ts';
 
@@ -22,9 +22,9 @@ export const decided: Changes<typeof decide> = (now, takes, all) => {
   const before = found.results.filter((one) => one.validation === takes.validation);
   if (isSameFound(before, said)) return shownStep(saved.id, key, false);
 
-  const signed = signedIfKnown(now, takes);
+  const who = signedBy(now, takes);
   for (const one of said) {
-    const event = Object.assign({ what: 'validated', ...signed, step: key, about: aboutNow(found) } as const, one);
+    const event = Object.assign({ what: 'validated', who, step: key, about: aboutNow(found) } as const, one);
     addEvent(now, own, { event, id: undefined, fresh: one.evidence ?? [] }, all);
   }
   return shownStep(saved.id, key, true);
