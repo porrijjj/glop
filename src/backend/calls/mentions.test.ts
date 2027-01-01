@@ -3,9 +3,12 @@ import { bakery, put } from './sample.ts';
 
 const { root, here, asking, end } = bakery();
 const guide = (id: string, name: string) => ({ id, name, about: `When you ${id}.`, file: `guides/${id}.md` });
-beforeAll(() => {
-  const guides = [guide('oven', 'Use the oven'), guide('rack', 'Cool on a rack')];
+const [oven, rack] = [guide('oven', 'Use the oven'), guide('rack', 'Cool on a rack')];
+const putGuides = (...guides: object[]) => {
   put(root, 'glopper/guides.json', JSON.stringify({ format: 1, guides }));
+};
+beforeAll(() => {
+  putGuides(oven);
   put(root, 'glopper/guides/oven.md', 'Then [let it rest](rack.md#drafts), not [in the pan](pan.md).');
   put(root, 'glopper/guides/rack.md', '# Drafts\n\nKeep the draft away.');
 });
@@ -40,6 +43,9 @@ test('a record mentions what its texts link to, as long as they do, and both sid
 });
 
 test('a guide mentions the guides whose files it links to, and is found by any word in its text', async () => {
+  expect(await listed('oven/mentions')).toEqual([]);
+  putGuides(oven, rack);
+  await here.look('bakery');
   expect(await listed('oven/mentions')).toEqual(['Cool on a rack']);
   expect(await listed('rack/mentioned-by')).toEqual(['Use the oven']);
   expect(await found('guide', 'draft away')).toEqual(['Cool on a rack']);

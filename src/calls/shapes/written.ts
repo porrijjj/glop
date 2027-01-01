@@ -2,7 +2,7 @@
 import { Marked, type Token, type TokenizerExtension } from 'marked';
 import { linkIn } from './record-link.ts';
 
-const START = 'glopper://';
+const START = /glopper:\/\//iu;
 /** It ends where a sentence goes on. */
 const BARE = /^glopper:\/\/[^\s<>()[\]"'`*]*[^\s<>()[\]"'`*.,;:!?_~]/iu;
 
@@ -11,7 +11,7 @@ const recordLink: TokenizerExtension = {
   name: 'record-link',
   level: 'inline',
   start: (text) => {
-    const at = text.toLowerCase().indexOf(START);
+    const at = text.search(START);
     return at < 0 ? undefined : at;
   },
   tokenizer(text) {
@@ -26,14 +26,17 @@ const marked = new Marked({ extensions: [recordLink] });
 
 export const tokensIn = (text: string): Token[] => marked.lexer(text);
 
-/** Nearly no text has a link to a record or a guide in it, so only those that could are read. */
-const COULD_LEAD = /glopper:\/\/|\.md/iu;
+/** Whether it can have a link to a record in it. Nearly no text does, so nobody has to read the others. */
+export const couldLink = (text: string): boolean => START.test(text);
 
-/** Where its links to records and Markdown files lead, as they are written. What stands in code is none. */
+const nothing = (): undefined => {};
+/** Leaves out what is bold or struck through. It changes no link, and a text with many signs for it takes very long. */
+const forLinks = new Marked({ extensions: [recordLink], tokenizer: { emStrong: nothing, del: nothing } });
+
+/** Where its links lead, as they are written. What stands in code is none. */
 export function linksIn(text: string): string[] {
   const all: string[] = [];
-  if (!COULD_LEAD.test(text)) return all;
-  void marked.walkTokens(tokensIn(text), (token) => {
+  void forLinks.walkTokens(forLinks.lexer(text), (token) => {
     if (token.type === 'link') all.push(String(token['href']).replaceAll('&amp;', '&'));
   });
   return all;
