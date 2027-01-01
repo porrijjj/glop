@@ -80,7 +80,6 @@ export default {
   rules: [
     'At most one blue button in a form, a confirmation popup, or a row. Active toggle buttons are blue too.',
     'Red only in a popup that asks first, for actions that are risky or cannot be undone.',
-    'In a popup, buttons sit at the bottom right with the main button last.',
     'A button that takes a moment shows a ring in place of its label, and its size stays the same.',
     'An icon-only button needs a label that appears when you point at it.',
   ],

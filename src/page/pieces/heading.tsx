@@ -30,7 +30,7 @@ function Name({ name, children, record, before, count }: NameProps) {
       </span>
     );
   return (
-    <span className="relative isolate flex items-center rounded-2 pr-2 pl-1 hover:bg-point">
+    <span className="relative isolate flex items-center rounded-2 pr-2 pl-1 hover:lit">
       <span className="flex items-baseline gap-2">
         <a href={record.href} className="covers flex items-baseline gap-1">
           {before}

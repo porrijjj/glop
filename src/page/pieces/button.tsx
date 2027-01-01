@@ -25,7 +25,7 @@ const ARROW = 'py-1 pr-2 pl-3';
 /** Those that are as high as a line of words. */
 const LOW: ReadonlySet<keyof typeof looks> = new Set(['inside', 'small', 'bare']);
 /** One whose menu is open looks as if you still pointed at it. */
-const OPEN = 'bg-sunk';
+const OPEN = 'lit';
 
 export interface ButtonProps {
   look?: keyof typeof looks;

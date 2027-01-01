@@ -70,7 +70,7 @@ function Head({ column: { name, sorted, onSort, widest }, isFirst }: { column: C
           type="button"
           title={sorted ? undefined : `Sort by ${name}`}
           onClick={onSort}
-          className={`ring-inside -mx-2 flex min-h-control-2 cursor-pointer items-center gap-1 self-start rounded-2 px-2 hover:bg-sunk hover:text-ink ${sorted ? 'text-ink' : 'text-soft'}`}
+          className={`ring-inside -mx-2 flex min-h-control-2 cursor-pointer items-center gap-1 self-start rounded-2 px-2 hover:lit hover:text-ink ${sorted ? 'text-ink' : 'text-soft'}`}
         >
           {name}
           {sorted && <Icon name={sorted} size={1} />}

@@ -43,6 +43,7 @@ export default {
   ],
   rules: [
     'The button of a popup that asks names the action, such as Delete, never Yes or OK.',
+    'Its buttons stand at the bottom right, with the main one last.',
     'Cancel, Escape, or a click outside closes it and changes nothing.',
     'Ask only when an action is risky, cannot be undone, or is easy to trigger by accident.',
     'A popup showing a record or file always uses the same header: Back, title, action buttons, and Close.',

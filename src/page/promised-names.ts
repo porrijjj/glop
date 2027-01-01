@@ -1,7 +1,21 @@
 /** The names of `styles/names.css` that the style of an extension can count on, as `for-extensions.ts` says. */
 const fills = ['', '-wash', '-fill'];
 const meaning = ['blue', 'green', 'amber', 'red'].flatMap((color) => fills.map((fill) => `${color}${fill}`));
-const colors = ['page', 'raised', 'sunk', 'deep', 'line', 'ink', 'soft', 'firm', 'over', 'label', 'violet', ...meaning];
+const colors = [
+  'page',
+  'raised',
+  'sunk',
+  'deep',
+  'point',
+  'line',
+  'ink',
+  'soft',
+  'firm',
+  'over',
+  'label',
+  'violet',
+  ...meaning,
+];
 
 export const PROMISED: readonly string[] = [
   ...['0', '1', '2', '3', '4', '5', '6', 'side', 'column', 'control-1', 'control-2', 'control-3'].map(

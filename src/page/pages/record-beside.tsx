@@ -33,7 +33,7 @@ export function RecordBeside({ record, back }: Props) {
           <a
             href={back.href}
             title={`Back to ${back.name}`}
-            className="title-back flex min-h-control-2 items-center rounded-2 px-2 hover:bg-sunk"
+            className="title-back flex min-h-control-2 items-center rounded-2 px-2 hover:lit"
           >
             <Icon name="left" label={`Back to ${back.name}`} />
           </a>
