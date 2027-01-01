@@ -55,7 +55,7 @@ export const icons: Readonly<Record<OwnIcon, Drawings>> = {
   },
   layers: { 24: 'm12 4 9 5-9 5-9-5zM3 14l9 5 9-5' },
   house: { 24: 'M3 11.500 12 3.750l9 7.750M5.250 9.750v10.500h13.500V9.750M9.750 20.250v-6h4.500v6' },
-  task: {
+  checkbox: {
     24: 'M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3ZM8.500 12.250l2.500 2.500 4.500-5',
   },
   person: {

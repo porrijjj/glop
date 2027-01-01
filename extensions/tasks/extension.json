@@ -1,0 +1,63 @@
+{
+  "format": 6,
+  "id": "tasks",
+  "name": "Tasks",
+  "version": "0.0.0",
+  "about": "Plan a project with tasks, and group those that belong together into epics.",
+  "needs": [
+    {
+      "id": "glopper",
+      "version": "0.0.0"
+    }
+  ],
+  "types": [
+    {
+      "id": "epic",
+      "name": "Epic",
+      "many": "epics",
+      "icon": "layers",
+      "about": "A larger goal that groups tasks and other work."
+    },
+    {
+      "id": "task",
+      "name": "Task",
+      "many": "tasks",
+      "icon": "checkbox",
+      "about": "One unit of work, such as code or text."
+    }
+  ],
+  "properties": [
+    {
+      "id": "epic",
+      "name": "Epic",
+      "types": { "work": "saved", "tasks/epic": "itself" },
+      "kind": "record",
+      "of": ["tasks/epic"],
+      "nests": true,
+      "clear_on_fork": true,
+      "before": "blocked-by"
+    }
+  ],
+  "tabs": [
+    {
+      "id": "work",
+      "name": "Work",
+      "before": "instructions",
+      "types": ["tasks/epic"],
+      "data": "work",
+      "by": ["tasks/epic"],
+      "group": "status-category",
+      "nest": ["records"],
+      "views": ["table", "grid", "board"],
+      "sort": "-at"
+    }
+  ],
+  "guides": [
+    {
+      "id": "tasks",
+      "name": "Working on tasks",
+      "about": "When you take, update, or hand over plain tasks such as code or text.",
+      "file": "guides/tasks.md"
+    }
+  ]
+}

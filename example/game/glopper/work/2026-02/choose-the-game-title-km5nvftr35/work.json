@@ -1,7 +1,7 @@
 {
   "format": 4,
 
-  "type": "task",
+  "type": "tasks/task",
 
   "name": "Choose the game title",
 
@@ -28,7 +28,7 @@
 
     "size": "hour",
 
-    "epic": "vtxshzpgkt",
+    "tasks/epic": "vtxshzpgkt",
 
     "requested-by": "mnq2whrbbs",
 

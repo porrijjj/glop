@@ -15,7 +15,7 @@ const RELEASED = {
     'byHandEvent',
     'guides',
     'marker',
-    'ownByHand',
+    'byHand',
     'pages',
     'part',
     'project',

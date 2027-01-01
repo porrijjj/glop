@@ -20,7 +20,7 @@ afterAll(() => {
 });
 
 const TABS = [
-  { id: 'work', name: 'Work', data: 'work', group: 'status', nest: ['epic', 'records'] },
+  { id: 'work', name: 'Work', data: 'work', group: 'status', nest: ['tasks/epic', 'records'] },
   { id: 'activity', name: 'Activity', data: 'activity', group: 'by' },
   { id: 'assigned', name: 'Assigned', data: 'activity', group: 'assignee' },
 ];

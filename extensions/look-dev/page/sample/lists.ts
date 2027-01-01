@@ -60,7 +60,7 @@ const openIn = (folds: Chosen['folds']) => (key: string) =>
     ?.open ?? true;
 
 type IsOpen = ReturnType<typeof openIn>;
-const epicOf = (row: Row) => valuesOf(row, 'epic')[0];
+const epicOf = (row: Row) => valuesOf(row, 'tasks/epic')[0];
 
 /** The records under a heading, each with those that stand under it. */
 function linesOf(rows: readonly Row[], under: string, nests: boolean, isOpen: IsOpen) {
@@ -133,7 +133,7 @@ export function findIn(start: Start, { words, picks, folds, group: picked, order
     uses.down,
   );
   const isOpen = openIn(folds);
-  const isRecord = uses.group === 'epic';
+  const isRecord = uses.group === 'tasks/epic';
   const groups = groupsOf(rows, uses.group, always).map((one) => {
     const open = view === 'board' || isOpen(one.key);
     const lines = open ? linesOf(one.own, one.key, nests, isOpen) : [];

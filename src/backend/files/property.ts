@@ -49,7 +49,7 @@ const type = z.union([z.enum(OWN_TYPES), whole], {
   error: ({ input }) =>
     input === undefined ? undefined : `use ${eitherOf([...OWN_TYPES, 'EXTENSION/ID if it comes from an extension'])}`,
 });
-const EXAMPLE = 'such as { "task": "saved" }';
+const EXAMPLE = 'such as { "work": "saved" }';
 const said = {
   id: word,
   name: text,
@@ -137,10 +137,7 @@ function check({ value, issues }: z.core.ParsePayload<Said>): void {
   if (value.required && !isSaved(value))
     refuse('required', 'only saved values can be required; remove it or use "saved" in types');
   if (value.activity && !canBeInActivity(value))
-    refuse(
-      'activity',
-      'only saved values on epics, tasks, assets, and other work can be logged in Activity; remove it or change types',
-    );
+    refuse('activity', 'only saved values on work can be logged in Activity; remove it or change types');
   const filtered = Object.keys(value.filter ?? {});
   // Which one a type of an extension has, only the extension can say, so `unknownIn` looks at those
   const isFiltered = (one: string) =>

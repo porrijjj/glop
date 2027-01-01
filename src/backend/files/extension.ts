@@ -15,7 +15,7 @@ import { isOlder, VERSION } from './version.ts';
 
 export const EXTENSION = 'extension.json';
 /** It rises when an `extension.json` that somebody wrote already would stop being valid or mean something else. `needs` says the rest. */
-const FORMAT = 5;
+const FORMAT = 6;
 const about = {
   id: extensionId,
   name: text,

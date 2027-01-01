@@ -1,10 +1,10 @@
 /** What happens to the assets of an extension when its file is wrong, or asks for more. */
 import { afterEach, expect, test } from 'vitest';
-import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
-import { broughtBy } from '#backend/extensions/brought.ts';
+import { EXTENSION, installed } from '#backend/cache/sample-extension.ts';
 import { extensionsIn, finding } from '#backend/extensions/file-types.ts';
-import { bakery } from '#backend/calls/sample.ts';
+import { bakery, computerWith } from '#backend/calls/sample.ts';
 import { WORK } from '#backend/files/first-page.ts';
+import * as formats from '#backend/files/formats.ts';
 import { put, putProject } from '#backend/files/sample.ts';
 
 const CAKE = 'Lantern lantern-0';
@@ -18,8 +18,7 @@ afterEach(() => {
 /** A project on a computer whose extension says something else. */
 function bakeryWith(other: object) {
   const extensions = [installed(other)];
-  const { types } = INSTALLED();
-  const made = bakery(() => ({ ...broughtBy(extensions, []), extensions, types }));
+  const made = bakery(() => computerWith(...extensions));
   ({ end } = made);
   return made;
 }
@@ -50,7 +49,7 @@ test.each([
   const { asking } = bakeryWith(other);
   const { notices, extensions } = await asking.project();
   expect(notices.join('\n')).toContain(why);
-  expect(extensions).toMatchObject([{ id: 'cakes', problems: [expect.stringContaining(why)] }]);
+  expect(extensions).toMatchObject([{ id: 'tasks' }, { id: 'cakes', problems: [expect.stringContaining(why)] }]);
   expect((await asking.find(ASSETS)).count).toBeGreaterThan(0);
   const { row, files } = await asking.show({ name: CAKE });
   expect(row).toMatchObject({ status: 'invalid', properties: { 'asset-type': ['cakes/cake'] } });
@@ -119,7 +118,7 @@ test('an icon that Glopper does not have is named, and what asked for it is stil
   put(
     root,
     'glopper/pages.json',
-    JSON.stringify({ format: 1, pages: [{ id: 'mine', name: 'Mine', icon: 'spoon', tabs }] }),
+    JSON.stringify({ format: 2, pages: [{ id: 'mine', name: 'Mine', icon: 'spoon', tabs }] }),
   );
   const { pages, notices } = await asking.project();
   expect(notices.filter((one) => one.startsWith('glopper/pages.json'))).toEqual([
@@ -138,7 +137,7 @@ test('a project can use the icons of its extensions by their whole names', async
     icon,
     data: 'tasks',
   }));
-  put(root, 'glopper/pages.json', JSON.stringify({ format: 1, pages: [{ id: 'mine', name: 'Mine', tabs }] }));
+  put(root, 'glopper/pages.json', JSON.stringify({ format: 2, pages: [{ id: 'mine', name: 'Mine', tabs }] }));
   const { icons, pages, notices } = await asking.project();
   expect(icons).toEqual({ 'cakes/ladle': LADLE });
   expect(pages[0]?.tabs.map(({ icon }) => icon)).toEqual(['cakes/ladle', undefined, undefined]);
@@ -169,7 +168,7 @@ test.each([[{}], [{ needs: [{ id: 'glopper', version: '900.0.0' }] }]])(
     const { root, asking } = bakeryWith(other);
     const tabs = ['assets', 'activity'].map((data) => ({ id: data, name: data, data }));
     const page = { id: 'mine', name: 'Mine', filter: { 'asset-type': ['cakes/cake'] }, tabs };
-    put(root, 'glopper/pages.json', JSON.stringify({ format: 1, pages: [page] }));
+    put(root, 'glopper/pages.json', JSON.stringify({ format: 2, pages: [page] }));
     expect((await asking.project()).notices.filter((one) => one.includes('pages.json'))).toEqual([]);
     const { count } = await asking.find(ASSETS);
     expect((await asking.find({ tab: 'mine/assets' })).count).toBe(count);
@@ -187,7 +186,7 @@ test('a section or a tab of an extension lists what belongs to a record of its t
   const setup = await asking.project();
   expect(setup.sections.map(({ id }) => id).slice(-3)).toEqual(['properties', 'cakes/asked', 'activity']);
   expect(setup.recordTabs).toMatchObject([
-    { id: 'work' },
+    { id: 'tasks/work' },
     { id: 'instructions' },
     { id: 'cakes/board', tab: { first: 'grid' } },
   ]);
@@ -210,7 +209,7 @@ test('a view without records has a tab for itself, and a tab that mixes this up 
     { id: 'board', name: 'Board', views: ['board'] },
     { id: 'empty', name: 'Empty' },
   ];
-  put(root, 'glopper/pages.json', JSON.stringify({ format: 1, pages: [{ id: 'mine', name: 'Mine', tabs }] }));
+  put(root, 'glopper/pages.json', JSON.stringify({ format: 2, pages: [{ id: 'mine', name: 'Mine', tabs }] }));
   const { pages, notices } = await asking.project();
   expect(pages[0]?.tabs).toMatchObject([
     { id: 'alone', views: ['cakes/notes'], first: 'cakes/notes' },
@@ -236,12 +235,13 @@ const OVEN = {
 };
 const PIE = { 'asset-type': 'cakes/pie' };
 const mine = (tab: object) => [{ id: 'mine', name: 'Mine', tabs: [{ id: 'all', name: 'All', data: 'tasks', ...tab }] }];
+const LISTS = { pages: formats.pages, properties: formats.properties, statuses: formats.statuses };
 /** The file that has this list, and what it says. The choices are beside the properties. */
-const savedIn = (list: string, saved: object) =>
+const savedIn = (list: keyof typeof LISTS | 'choices', saved: object) =>
   list === 'choices'
-    ? { file: 'properties', says: { format: 2, properties: [], choices: saved } }
-    : { file: list, says: { format: list === 'properties' ? 2 : 1, [list]: saved } };
-test.each([
+    ? { file: 'properties', says: { format: formats.properties.number, properties: [], choices: saved } }
+    : { file: list, says: { format: LISTS[list].number, [list]: saved } };
+test.each<[Parameters<typeof savedIn>[0], object, string]>([
   ['pages', mine({ icon: 'ladle' }), 'Tab All: unknown icon ladle'],
   ['pages', mine({ views: ['shelf'] }), 'Tab All uses unknown view shelf'],
   ['pages', mine({ views: ['pies/shelf'] }), 'Tab All uses view pies/shelf, which is not available here'],
@@ -257,7 +257,7 @@ test.each([
   ['statuses', [{ id: 'raw', name: 'Raw', category: 'cold' }], 'statuses.0.category: use to-do, in-progress, done or'],
   [
     'properties',
-    [{ id: 'by', name: 'Baker', types: { task: 'saved' }, kind: 'text' }],
+    [{ id: 'by', name: 'Baker', types: { 'tasks/task': 'saved' }, kind: 'text' }],
     'Property ID by is reserved for a built-in property',
   ],
   ['properties', [{ ...OVEN, id: 'info' }], 'Property Oven conflicts with the reserved glopper option --info'],
@@ -292,7 +292,7 @@ test.each([
   const own = [...mine({}), ...mine({ id: 'done', name: 'Done' })];
   const [page] = mine({});
   const pages = [WORK, { ...page, tabs: own.flatMap(({ tabs }) => tabs) }];
-  put(root, 'glopper/pages.json', JSON.stringify({ format: 1, default_page: named, pages }));
+  put(root, 'glopper/pages.json', JSON.stringify({ format: 2, default_page: named, pages }));
   const { opens, notices } = await asking.project();
   expect(opens).toEqual(place);
   expect(notices.filter((one) => one.includes('pages.json'))).toEqual(wrong);

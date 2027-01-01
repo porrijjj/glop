@@ -3,7 +3,6 @@ import { ALL_WORK } from './work.ts';
 
 const OWN: ReadonlySet<string> = new Set([
   ALL_WORK,
-  'tasks',
   'assets',
   'team',
   'guides',

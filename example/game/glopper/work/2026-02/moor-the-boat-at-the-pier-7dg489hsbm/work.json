@@ -1,7 +1,7 @@
 {
   "format": 4,
 
-  "type": "task",
+  "type": "tasks/task",
 
   "name": "Moor the boat at the pier",
 
@@ -31,7 +31,7 @@
 
     "size": null,
 
-    "epic": "kgwv82q2q8",
+    "tasks/epic": "kgwv82q2q8",
 
     "relates-to": [
       "mp9hv2g74n"

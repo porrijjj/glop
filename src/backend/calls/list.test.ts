@@ -43,8 +43,7 @@ test.each(['art/../.env', '/etc/passwd', 'C:/a.txt'])('nobody gets a file outsid
   await expect(new Asking(here, 'bakery').file({ path })).rejects.toThrow('use a project-relative path');
 });
 
-const isListed = (path: string) =>
-  formats.ownByHand.says.safeParse({ ...taskNamed('Eggs'), files: [{ path }] }).success;
+const isListed = (path: string) => formats.byHand.says.safeParse({ ...taskNamed('Eggs'), files: [{ path }] }).success;
 test('nobody can list a file of Git', () => {
   const all = ['.git/config', 'art/.GIT/config', '.git./config', 'art/.git', '.gitignore', 'art/git/a.txt'];
   expect(all.filter(isListed)).toEqual(['.gitignore', 'art/git/a.txt']);

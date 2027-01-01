@@ -42,7 +42,7 @@ test.each([Number.NaN, Number.POSITIVE_INFINITY])(
     const before = everything();
     const save = () =>
       changeAlone(root, (all) => {
-        all.edit(formats.ownByHand, eggs(), about('Ten.'));
+        all.edit(formats.byHand, eggs(), about('Ten.'));
         const judged = { step: 'base.bake', about: { files: HASH }, finding: 'Good.', data: { value } };
         all.happened(sample.lantern.place, {
           what: 'validated',
@@ -62,7 +62,7 @@ test('nothing is changed in a project that another Glopper saved, or while nobod
   const saving = (project: string) => () => {
     put(root, places.PROJECT, project);
     return changeAlone(root, (all) => {
-      all.edit(formats.ownByHand, eggs(), about('Ten.'));
+      all.edit(formats.byHand, eggs(), about('Ten.'));
     });
   };
   const newer = JSON.stringify({ format: 9, edition: 9, new: true });
@@ -97,7 +97,7 @@ test('a change that fails halfway is undone', async () => {
   const before = everything();
   const save = () =>
     changeAlone(root, (all) => {
-      all.edit(formats.ownByHand, eggs(), about('Ten.'));
+      all.edit(formats.byHand, eggs(), about('Ten.'));
       addUser(all, 'Bo');
       all.add(formats.marker, 'glopper/blocked/glopper.json', { work: sample.lantern.id });
     });
@@ -149,7 +149,7 @@ test('two changes that Git put together can break a rule, which stops no other c
   ]);
   const edit = (words: Partial<formats.ByHandWork>) => () =>
     changeAlone(root, (all) => {
-      all.edit(formats.ownByHand, place, (now) => ({ ...now, ...words }));
+      all.edit(formats.byHand, place, (now) => ({ ...now, ...words }));
     });
   const propertiesWith = (pull: string | null) => ({ ...value?.text.properties, 'pull-request': pull });
   const broken = readFileSync(join(root, place), 'utf8');
@@ -178,7 +178,7 @@ test('what a stopped program left halfway is undone by the next change', async (
     const { changeAlone } = await import('#backend/files/sample-change.ts');
     await changeAlone(process.argv[1], (all) => {
       all.copy(process.argv[1] + '/glopper/project.json', 'art/empty/new/deep');
-      all.edit(formats.ownByHand, process.argv[2], (now) => ({ ...now, about: 'Ten.' }));
+      all.edit(formats.byHand, process.argv[2], (now) => ({ ...now, about: 'Ten.' }));
       all.happened(process.argv[3], { what: 'moved', to: 'done' });
     });`;
   await running(program, eggs(), sample.eggs.place);
@@ -257,10 +257,10 @@ test('programs that save at the same moment lose nothing', async () => {
     for (let n = 0; n < 10; n += 1)
       await lineUp(process.argv[1], (line) => change({ root: process.argv[1], asks: storageOf(process.argv[1]) }, (all) => {
         all.edit(formats.properties, 'glopper/properties.json', ({ properties }) => ({
-          properties: [...properties, { id: 'p' + properties.length, name: 'P', types: { task: 'saved' }, kind: 'text' }],
+          properties: [...properties, { id: 'p' + properties.length, name: 'P', types: { 'tasks/task': 'saved' }, kind: 'text' }],
         }));
       }, line));`;
-  put(root, places.PROPERTIES, '{ "format": 2, "properties": [] }');
+  put(root, places.PROPERTIES, '{ "format": 3, "properties": [] }');
   const run = () => running(program);
   expect(await Promise.all([run(), run(), run(), run()])).toEqual([0, 0, 0, 0]);
   expect(readShared(lookAt(root).files).value.properties?.properties).toHaveLength(40);

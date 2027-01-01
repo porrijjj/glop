@@ -110,7 +110,7 @@ test('its filter can ask for a property of the project', async () => {
     { ...COLORS, filter: { season: 'winter' } },
     { ...COLORS, id: 'snow', filter: { season: 'summer' } },
   ];
-  const { asking, working, notices } = await reviewing(listed(...own), { format: 2, properties });
+  const { asking, working, notices } = await reviewing(listed(...own), { format: 3, properties });
   const applied = async () => (await working.step(BASE.name, 'base.bake'))?.validations.map(({ id }) => id);
   expect(await notices()).toContain('Colors: unknown choice summer in season, so use winter');
   expect(await applied()).toEqual(['taste']);

@@ -39,7 +39,16 @@ export interface AddedProperties {
   readonly isNeeded: (extension: string, by: string) => boolean;
 }
 
-/** Its own come first, and those of extensions by their ID. The notices are about `properties.json`. */
+/** Those of the extensions that the project uses, with what comes with Glopper as the `first`. */
+function broughtIn({ extensions, properties }: InstalledHere, uses: ReadonlySet<string>) {
+  const ours = new Set(extensions.flatMap(({ id, origin }) => (origin === 'Glopper' ? id : [])));
+  return Object.groupBy(entriesFor(properties, uses), ({ extension }) => (ours.has(extension) ? 'first' : 'last'));
+}
+
+/**
+ * Those of extensions that come with Glopper stand first, then its own, and then what somebody installed, by the ID of each
+ * extension. The notices are about `properties.json`.
+ */
 export function addedBy(
   { properties: own, choices: more = [] }: Properties,
   installed: InstalledHere,
@@ -74,10 +83,9 @@ export function addedBy(
       ...is,
     };
   };
-  const all = [
-    ...own.map((one) => added(one, true)),
-    ...entriesFor(installed.properties, uses).map((one) => added(one, false)),
-  ];
+  const { first = [], last = [] } = broughtIn(installed, uses);
+  const allOf = (some: readonly BroughtProperty[]) => some.map((one) => added(one, false));
+  const all = [...allOf(first), ...own.map((one) => added(one, true)), ...allOf(last)];
   const grown = OF_GLOPPER.map((one) => (one.grows ? Object.assign({}, one, grownFor(one)) : one));
   return {
     all,

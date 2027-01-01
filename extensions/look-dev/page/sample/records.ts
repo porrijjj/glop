@@ -35,7 +35,7 @@ const LONG_NAME =
 export const ROWS = row.array().parse([
   {
     id: 'pier',
-    type: 'epic',
+    type: 'tasks/epic',
     name: 'Light the whole pier',
     status: 'in-progress',
     about: 'Every lantern from the boat to the market, hung, lit and swinging in the wind.',
@@ -49,12 +49,12 @@ export const ROWS = row.array().parse([
   },
   {
     id: 'hook',
-    type: 'task',
+    type: 'tasks/task',
     name: 'Thicken the lantern hook',
     status: 'in-progress',
     about: 'Keep it under 600 triangles, so twenty of them can hang along the pier.',
     properties: {
-      epic: ['pier'],
+      'tasks/epic': ['pier'],
       assignee: ['maker'],
       priority: ['high'],
       place: ['pier'],
@@ -65,15 +65,15 @@ export const ROWS = row.array().parse([
   },
   {
     id: 'cage',
-    type: 'task',
+    type: 'tasks/task',
     name: 'Align lantern cage with dusk lighting',
     status: 'to-do',
     about: 'The low sun should fall through the ribs and light the glass, not only the cage.',
-    properties: { epic: ['pier'], assignee: ['theo'], place: ['pier'], at: '2026-03-10T09:30:00Z' },
+    properties: { 'tasks/epic': ['pier'], assignee: ['theo'], place: ['pier'], at: '2026-03-10T09:30:00Z' },
   },
   {
     id: 'barrels',
-    type: 'task',
+    type: 'tasks/task',
     name: 'Place barrels by the market',
     status: 'to-do',
     about: 'Group them in stacks of two and three, with some resting on their sides.',
@@ -81,7 +81,7 @@ export const ROWS = row.array().parse([
   },
   {
     id: 'gulls',
-    type: 'task',
+    type: 'tasks/task',
     name: 'Tune gull wingtip silhouette',
     status: 'done',
     properties: { assignee: ['maker'], place: ['shore'], at: '2026-03-06T17:20:00Z' },
@@ -148,12 +148,18 @@ export const ROWS = row.array().parse([
   },
   {
     id: 'bracket',
-    type: 'task',
+    type: 'tasks/task',
     name: LONG_NAME,
     status: 'in-review',
     about:
       'The old bracket bends when the wind turns, and the chain hides the hook from the market side. Make both of forged iron, keep the rivets, and check that the lantern still swings freely when a boat bumps into the pier.',
-    properties: { epic: ['pier'], assignee: ['iris'], priority: ['high'], place: ['pier'], at: '2026-03-11T08:00:00Z' },
+    properties: {
+      'tasks/epic': ['pier'],
+      assignee: ['iris'],
+      priority: ['high'],
+      place: ['pier'],
+      at: '2026-03-11T08:00:00Z',
+    },
   },
   {
     id: 'gull',

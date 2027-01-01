@@ -38,9 +38,9 @@ export const project = projectId.parse('saltport');
 const page = (id: string, tabs: Readonly<Record<string, object>>) => ({
   id,
   name: id,
-  icon: 'task',
+  icon: 'checkbox',
   tabs: Object.entries(tabs).map(([own, more]) =>
-    Object.assign({ id: own, name: own, icon: 'task', sort: '-at' }, more),
+    Object.assign({ id: own, name: own, icon: 'checkbox', sort: '-at' }, more),
   ),
 });
 const PAGES = [
@@ -57,7 +57,7 @@ const PAGES = [
 /** With this many tasks more than the example has, Task 1 the newest. Whoever uses this computer is Theo. */
 export async function glopperWith(count = 0) {
   const { root, home, finds, remove } = await copyExample({ isDrawn: false });
-  put(root, 'glopper/pages.json', JSON.stringify({ format: 1, pages: PAGES }));
+  put(root, 'glopper/pages.json', JSON.stringify({ format: 2, pages: PAGES }));
   await beTheo(home);
   const here = new Here([{ id: project, folder: root }], finds, home);
   await here.look(project);

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Calculation } from './calculation.ts';
 import { atOnce, Database } from './database.ts';
-import type { Item, Own } from './item.ts';
+import { type Item, kindOfWork, type Own } from './item.ts';
 import { Keep } from './keep.ts';
 import { linkFacts } from './link-names.ts';
 import { Random } from './random.ts';
@@ -15,15 +15,15 @@ const PARTS = [0, 1, 2, 3, 4, 5];
 let random = new Random(Number(GLOPPER_SEED));
 /** One that an extension brings, which other work nests under as under an epic. */
 const MENU = 'cakes/menu';
-const WORK = ['epic', 'task', 'asset', MENU] as const;
+const WORK = ['tasks/epic', 'tasks/task', 'asset', MENU] as const;
 const USERS = ['ann', 'bo', 'cy'];
 /** What each of the others mostly is, so that most of what they name fits. */
 const MOSTLY: Record<string, (typeof WORK)[number]> = {
-  eggs: 'epic',
-  milk: 'epic',
-  flour: 'task',
+  eggs: 'tasks/epic',
+  milk: 'tasks/epic',
+  flour: 'tasks/task',
   lantern: 'asset',
-  ginger: 'task',
+  ginger: 'tasks/task',
   feast: MENU,
 };
 const IDS = [...USERS, ...Object.keys(MOSTLY)];
@@ -49,7 +49,7 @@ const OWN: readonly Definition[] = [
     id: 'read',
     name: 'Read',
     kind: 'link',
-    types: { epic: 'saved', task: { values: { through: 'epic', property: 'read' } } },
+    types: { 'tasks/epic': 'saved', 'tasks/task': { values: { through: 'tasks/epic', property: 'read' } } },
   },
   {
     id: 'kept',
@@ -72,17 +72,17 @@ const OWN: readonly Definition[] = [
     kind: 'choice',
     several: ['asset'],
     types: {
-      task: { values: { through: 'epic', property: 'status' } },
-      asset: { values: { through: 'epic', property: 'status' } },
+      'tasks/task': { values: { through: 'tasks/epic', property: 'status' } },
+      asset: { values: { through: 'tasks/epic', property: 'status' } },
     },
   },
   {
     id: 'keepers',
     name: 'Keepers',
     kind: 'user',
-    several: ['epic', 'user'],
+    several: ['tasks/epic', 'user'],
     types: {
-      epic: { values: { by: 'epic', property: 'assignee' } },
+      'tasks/epic': { values: { by: 'tasks/epic', property: 'assignee' } },
       user: { values: { by: 'assignee', property: 'keepers' } },
     },
   },
@@ -98,15 +98,15 @@ const OWN: readonly Definition[] = [
     name: 'Held',
     kind: 'record',
     of: ['user', 'asset'],
-    several: ['epic'],
-    types: { epic: { values: { by: 'epic', property: 'keeps' } } },
+    several: ['tasks/epic'],
+    types: { 'tasks/epic': { values: { by: 'tasks/epic', property: 'keeps' } } },
   },
   {
     id: 'lead',
     name: 'Lead',
     kind: 'user',
-    several: ['task'],
-    types: { task: { values: { through: 'epic', property: 'assignee' } } },
+    several: ['tasks/task'],
+    types: { 'tasks/task': { values: { through: 'tasks/epic', property: 'assignee' } } },
   },
   {
     id: 'led',
@@ -114,7 +114,7 @@ const OWN: readonly Definition[] = [
     kind: 'number',
     types: {
       user: { count: { by: 'lead' } },
-      task: { count: { through: 'lead' } },
+      'tasks/task': { count: { through: 'lead' } },
       asset: { count: { through: 'friend' } },
     },
   },
@@ -125,8 +125,8 @@ const OWN: readonly Definition[] = [
     kind: 'share',
     types: {
       asset: 'saved',
-      epic: { share: { by: 'inside', done: { 'status-category': 'done' }, property: 'eaten' } },
-      task: {
+      'tasks/epic': { share: { by: 'inside', done: { 'status-category': 'done' }, property: 'eaten' } },
+      'tasks/task': {
         share: {
           by: 'inside',
           filter: { not: { 'status-category': 'canceled' } },
@@ -142,22 +142,22 @@ const OWN: readonly Definition[] = [
     kind: 'share',
     types: {
       user: { share: { by: 'keeps', done: { 'status-category': 'done' }, property: 'eaten' } },
-      epic: { share: { through: 'inside', done: { 'status-category': 'done' }, property: 'served' } },
+      'tasks/epic': { share: { through: 'inside', done: { 'status-category': 'done' }, property: 'served' } },
       asset: { share: { through: 'inside', done: { 'status-category': 'done' }, property: 'served' } },
-      task: 'saved',
+      'tasks/task': 'saved',
     },
   },
   {
     id: 'unanswered',
     name: 'Unanswered',
     kind: 'share',
-    types: { task: { share: { in: 'comments', done: { resolved: true } } } },
+    types: { 'tasks/task': { share: { in: 'comments', done: { resolved: true } } } },
   },
 ];
 /** What some of them say after somebody changed that. */
 const OTHER: Record<string, Partial<Definition>> = {
-  lead: { types: { task: { values: { through: 'epic', property: 'keepers' } } } },
-  led: { types: { user: { count: { by: 'keepers' } }, task: { count: { through: 'epic' } } } },
+  lead: { types: { 'tasks/task': { values: { through: 'tasks/epic', property: 'keepers' } } } },
+  led: { types: { user: { count: { by: 'keepers' } }, 'tasks/task': { count: { through: 'tasks/epic' } } } },
   sizes: { types: { user: { values: { by: 'lead', property: 'size' } } } },
 };
 const setups = [OWN, OWN.map((one) => Object.assign({}, one, OTHER[one.id]))].map((all) => setupWith(all, MENUS));
@@ -168,7 +168,7 @@ const some = (field: string, from: readonly string[]) =>
 const fitting = (field: string, from: readonly string[]) =>
   random.below(5) === 0 ? some(field, IDS) : { [field]: random.one(from) };
 
-const PARENTS = { assignee: 'user', manager: 'user', epic: 'epic', [MENU]: MENU } as const;
+const PARENTS = { assignee: 'user', manager: 'user', 'tasks/epic': 'tasks/epic', [MENU]: MENU } as const;
 const namedIn = (said: Readonly<Partial<Record<string, string>>>): Own['names'] =>
   Object.fromEntries(
     Object.entries(PARENTS).flatMap(([id, of]) => (said[id] === undefined ? [] : [[id, { of, all: [said[id]] }]])),
@@ -176,7 +176,7 @@ const namedIn = (said: Readonly<Partial<Record<string, string>>>): Own['names'] 
 
 const namesOf = (type: string) => ({
   ...fitting('assignee', USERS),
-  ...(type !== 'epic' && fitting('epic', ['eggs', 'milk'])),
+  ...(type !== 'tasks/epic' && fitting('tasks/epic', ['eggs', 'milk'])),
   ...(type !== MENU && fitting(MENU, ['feast'])),
 });
 
@@ -202,7 +202,7 @@ function anItem(id: string): Item {
   const status = isUser ? {} : { status: { id: category, category }, at, detail: { comments, steps } };
   return {
     id,
-    kind: type === MENU ? 'brought' : 'tasks',
+    kind: isUser ? 'team' : kindOfWork(type),
     type,
     record: id,
     name,
@@ -214,8 +214,8 @@ function anItem(id: string): Item {
           status: random.one(['to-do', 'doing', 'done']),
           size: 1 + random.below(3),
           ...(type === 'asset' && { eaten: random.below(5) / 4 }),
-          ...(type === 'task' && { served: random.below(5) / 4 }),
-          ...linkFacts('read', type === 'epic' ? [link] : []),
+          ...(type === 'tasks/task' && { served: random.below(5) / 4 }),
+          ...linkFacts('read', type === 'tasks/epic' ? [link] : []),
         },
     row: {},
     own: {

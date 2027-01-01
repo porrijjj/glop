@@ -1,11 +1,10 @@
 /** What happens to properties that the project and its extensions add to records. */
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { INSTALLED } from '#backend/cache/sample-extension.ts';
-import { bakery, eventsIn } from '#backend/calls/sample.ts';
-import { broughtBy } from '#backend/extensions/brought.ts';
+import { installed } from '#backend/cache/sample-extension.ts';
+import { bakery, eventsIn, computerWith } from '#backend/calls/sample.ts';
 import { extensionIn } from '#backend/files/extension.ts';
 import * as formats from '#backend/files/formats.ts';
-import { fill, lookAtOnce, put, putProject } from '#backend/files/sample.ts';
+import { fill, lookAtOnce, put, putProject, TASKS } from '#backend/files/sample.ts';
 import { VERSION } from '#backend/files/version.ts';
 
 const EGGS = 'Buy eggs lantern-0';
@@ -14,7 +13,7 @@ const flags = extensionIn(
   'flags',
   '/made-up/flags',
   JSON.stringify({
-    format: 5,
+    format: 6,
     id: 'flags',
     name: 'Flags',
     version: '1.0.0',
@@ -24,7 +23,7 @@ const flags = extensionIn(
       {
         id: 'colors',
         name: 'Colors',
-        types: { task: 'saved', asset: 'saved' },
+        types: { 'tasks/task': 'saved', asset: 'saved' },
         kind: 'flags/stripes',
         after: 'priority',
       },
@@ -34,19 +33,19 @@ const flags = extensionIn(
   }),
 );
 /** An installed extension is there from the next question on. */
-let extensions = [...INSTALLED().extensions, flags];
-const { root, here, asking, end } = bakery(() => ({ ...INSTALLED(), ...broughtBy(extensions, []), extensions }));
+let extensions = [installed(), flags];
+const { root, here, asking, end } = bakery(() => computerWith(...extensions));
 const project = (...ids: readonly string[]) => {
-  putProject(root, { extensions: ids.map((id) => ({ id, version: '0.0.0' })) });
+  putProject(root, { extensions: [TASKS, ...ids.map((id) => ({ id, version: '0.0.0' }))] });
 };
 beforeAll(() => {
   const properties = [
-    { id: 'priority', name: 'Priority', types: { task: 'saved' }, kind: 'number' },
+    { id: 'priority', name: 'Priority', types: { 'tasks/task': 'saved' }, kind: 'number' },
     { id: 'paint', name: 'Paint', types: { asset: 'saved' }, kind: 'flags/stripes' },
     { id: 'glaze', name: 'Glaze', types: { asset: 'saved' }, kind: 'text', activity: true },
-    { id: 'talk', name: 'Talk', types: { task: { count: { in: 'comments' } } }, kind: 'number' },
+    { id: 'talk', name: 'Talk', types: { 'tasks/task': { count: { in: 'comments' } } }, kind: 'number' },
   ];
-  put(root, 'glopper/properties.json', JSON.stringify({ format: 2, properties }));
+  put(root, 'glopper/properties.json', JSON.stringify({ format: 3, properties }));
   project('cakes', 'flags');
 });
 afterAll(end);
@@ -67,12 +66,12 @@ test('a property that is added to an asset or a task takes only what fits, on th
   const wrong = (name: string, properties: object) => asking.set({ name, properties });
   await expect(wrong(LANTERN, { 'flags/winds': 'many' })).rejects.toThrow('Winds requires a number');
   await expect(wrong(EGGS, { winds: 3 })).rejects.toThrow(
-    'winds is not a property of a task. Use Epic, Blocked by, Relates to, Requested by, Branch, Pull request, Assignee, Priority, Colors',
+    'winds is not a property of a task. Use Blocked by, Relates to, Requested by, Branch, Pull request, Assignee, Epic, Priority, Colors',
   );
   await expect(wrong(LANTERN, { branch: 'new glaze' })).rejects.toThrow('use a valid Git branch name');
   await expect(wrong(LANTERN, { 'pull-request': 'https://example.org/pull/3' })).rejects.toThrow('requires a branch');
   await expect(wrong(LANTERN, { priority: 3 })).rejects.toThrow(
-    'priority is not a property of an asset. Use Epic, Blocked by, Relates to, Tags',
+    'priority is not a property of an asset. Use Blocked by, Relates to, Tags',
   );
 });
 
@@ -95,7 +94,7 @@ test('each new value of a property whose changes are in Activity is there, and o
 });
 
 test('without its extension a value stays as it is, nobody can change it, and the rest of the record goes on', async () => {
-  extensions = [...INSTALLED().extensions];
+  extensions = [installed()];
   await here.look('bakery');
   const why = 'Extension flags isn’t installed';
   const { notices, properties } = await asking.project();
@@ -121,23 +120,23 @@ test('a value is named when the project does not need its extension, or when tha
   await asking.set({ name: EGGS, description: 'Six.' });
 
   project('cakes', 'flags');
-  extensions = [...INSTALLED().extensions, { ...flags, properties: [] }];
+  extensions = [installed(), { ...flags, properties: [] }];
   await here.look('bakery');
   expect(await problems()).toContain('Extension flags has no property with ID colors');
 });
 
 test('a value that a record cannot have stays until somebody removes it, and stops nothing else', async () => {
-  extensions = [...INSTALLED().extensions, flags];
+  extensions = [installed(), flags];
   const { id } = (await asking.show({ name: EGGS })).row;
   const wrong = { mood: 'good', 'flags/winds': 3, priority: 'high' };
   fill(root, (all) =>
-    all.edit(formats.ownByHand, textOfTask(id), (task) => ({ ...task, properties: { ...task.properties, ...wrong } })),
+    all.edit(formats.byHand, textOfTask(id), (task) => ({ ...task, properties: { ...task.properties, ...wrong } })),
   );
   await here.look('bakery');
   const problems = async () => (await asking.show({ name: EGGS })).problems;
   const all = [
     'Priority: "high" is not a valid number value',
-    'Property Winds does not apply to tasks. Remove it',
+    'Property Winds does not apply to a task. Remove it',
     'properties.json has no property with ID mood',
   ];
   expect((await problems()).toSorted()).toEqual(all);
@@ -158,7 +157,7 @@ test('nobody can write a calculated value, and one in a file counts for nothing'
   );
   const { id } = (await asking.show({ name: EGGS })).row;
   fill(root, (all) =>
-    all.edit(formats.ownByHand, textOfTask(id), (task) => ({ ...task, properties: { ...task.properties, talk: 7 } })),
+    all.edit(formats.byHand, textOfTask(id), (task) => ({ ...task, properties: { ...task.properties, talk: 7 } })),
   );
   await here.look('bakery');
   const { problems, row } = await asking.show({ name: EGGS });

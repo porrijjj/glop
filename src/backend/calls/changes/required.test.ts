@@ -1,10 +1,9 @@
 /** What becomes of a step that is Done when its extension changes, or something is found again. */
 import { afterEach, expect, test } from 'vitest';
-import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
-import { broughtBy } from '#backend/extensions/brought.ts';
+import { EXTENSION, installed } from '#backend/cache/sample-extension.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
-import { bakery } from '#backend/calls/sample.ts';
+import { bakery, computerWith } from '#backend/calls/sample.ts';
 import { Working } from '#backend/calls/sample-steps.ts';
 import { put } from '#backend/files/sample.ts';
 
@@ -26,8 +25,8 @@ afterEach(() => {
 });
 
 const saying = (says: object) => {
-  const extensions = [installed(says)];
-  return () => ({ ...INSTALLED(), ...broughtBy(extensions, []), extensions });
+  const all = computerWith(installed(says));
+  return () => all;
 };
 
 /** The same project on a computer whose extension says something else. */

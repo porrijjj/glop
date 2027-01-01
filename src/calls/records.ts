@@ -22,14 +22,14 @@ const said = {
   properties: z
     .record(words, z.union([value, z.array(value), z.null()]))
     .optional()
-    .describe('Property values, such as priority, or tags'),
+    .describe('Property values, such as priority or tags. List properties with glopper project'),
 };
 
 const instructions = 'Instructions in Markdown for an agent user, shown at the top of glopper guide';
 
 /** What somebody can say about a new user. Nothing keeps who added them, since a user has no activity of their own. */
 export const newUser = {
-  type: words.describe('Type to add: epic, task, asset, user, or a type from an extension'),
+  type: words.describe('Type to add: asset, user, or a type from an extension. List values with glopper choices type'),
   name: words.describe('Record name'),
   description: said.description,
   userType: userType.optional().describe('Whether the user is a person or an agent (required for users)'),
@@ -39,7 +39,7 @@ export const newUser = {
 
 export const add = call({
   kind: 'change',
-  help: 'Add an epic, task, asset, team user, or a type from an extension',
+  help: 'Add work of any type, or a user to the team',
   words: ['type', 'name'],
   others: 'properties',
   takes: z.strictObject({
@@ -47,10 +47,11 @@ export const add = call({
     type: newUser.type,
     name: newUser.name,
     ...said,
-    status: words
+    status: words.optional().describe('Initial status for work without stages (defaults to the first status)'),
+    work: z
+      .array(record)
       .optional()
-      .describe('Initial status for an epic, task, or other work without stages (defaults to the first status)'),
-    work: z.array(record).optional().describe('Existing work to put under a new epic or other grouping record'),
+      .describe('Existing work to put under the new record (only for types that group other work)'),
     assetType: words.optional().describe('Asset type (required for assets)'),
     userType: newUser.userType,
     instructions: newUser.instructions,
@@ -159,7 +160,7 @@ const moving = (file: typeof path) =>
 
 export const move = call({
   kind: 'change',
-  help: 'Change the status of an epic, task, or stage, or cancel a record',
+  help: 'Change the status of work or a stage, or cancel work',
   words: ['name', 'status', 'note'],
   takes: moving(path),
   fromTerminal: moving(anyPath),

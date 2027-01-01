@@ -13,7 +13,7 @@ import { TERMINAL } from '#ways/command/sample.ts';
 const LIBRARY = 'https://github.com/bakers/library';
 const library = 'bakers/library';
 const { format, needs: glopper } = EXTENSION;
-const AREA = { id: 'area', name: 'Area', kind: 'choice', types: { task: 'saved', 'bugs/bug': 'saved' } };
+const AREA = { id: 'area', name: 'Area', kind: 'choice', types: { 'tasks/task': 'saved', 'bugs/bug': 'saved' } };
 const BUG = { id: 'bug', name: 'Bug', many: 'Bugs', about: 'Something is wrong.', icon: 'flag' };
 const BUGS = { format, id: 'bugs', name: 'Bugs', about: 'Bugs.', version: '1.0.0', needs: glopper, types: [BUG] };
 const STORY = { id: 'story', name: 'Story', about: 'The bug is part of it.', kind: 'record', of: ['stories/story'] };

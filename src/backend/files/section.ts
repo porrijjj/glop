@@ -93,7 +93,4 @@ export const SECTIONS: readonly Section[] = placed([
   ...ownOf(definitions.sections),
 ]);
 /** And its tabs, between Details and the stages of a record. */
-export const RECORD_TABS: readonly Section[] = [
-  ...ownOf(definitions.tabs),
-  { ...gloppers, id: 'instructions', name: 'Instructions' },
-];
+export const RECORD_TABS: readonly Section[] = [{ ...gloppers, id: 'instructions', name: 'Instructions' }];

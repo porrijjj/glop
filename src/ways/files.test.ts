@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, onTestFinished, test } from 'vitest';
 import { z } from 'zod';
-import { bakery, extensionAt, INSTALLED } from '#backend/calls/sample.ts';
+import { bakery, computerWith, extensionAt } from '#backend/calls/sample.ts';
 import { fileFor } from './files.ts';
 import { askAt, cookieFrom } from './sample.ts';
 import { serve } from './server.ts';
@@ -16,7 +16,7 @@ const cakes = mkdtempSync(join(tmpdir(), 'cakes-'));
 mkdirSync(join(cakes, 'files'));
 for (const name of ['good.txt', 'run.js', 'other.txt']) writeFileSync(join(cakes, 'files', name), name);
 const listed = ['files/good.txt', 'files/run.js'];
-const { root, here, asking, end } = bakery(() => ({ ...INSTALLED(), extensions: [extensionAt(cakes, listed)] }));
+const { root, here, asking, end } = bakery(() => computerWith(extensionAt(cakes, listed)));
 afterAll(() => {
   end();
   rmSync(cakes, { recursive: true, force: true });

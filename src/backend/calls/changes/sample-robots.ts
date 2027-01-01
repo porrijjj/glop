@@ -1,9 +1,8 @@
 /** Robots that use the files of each other, for tests. */
-import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
-import { type Bakery, bakery, shut } from '#backend/calls/sample.ts';
+import { EXTENSION, installed } from '#backend/cache/sample-extension.ts';
+import { type Bakery, bakery, shut, computerWith } from '#backend/calls/sample.ts';
 import { once } from '#backend/calls/sample-once.ts';
 import { THEO, Working } from '#backend/calls/sample-steps.ts';
-import { broughtBy } from '#backend/extensions/brought.ts';
 import { staged } from '#backend/files/formats.ts';
 import { fill, put } from '#backend/files/sample.ts';
 import { stagedThere } from './staged-here.ts';
@@ -30,7 +29,7 @@ const extensionsWith = (more: readonly string[]) => [
 ];
 export const findsWith = (...more: readonly string[]) => {
   const extensions = extensionsWith(more);
-  return () => ({ ...INSTALLED(), ...broughtBy(extensions, []), extensions });
+  return () => computerWith(...extensions);
 };
 export const FINDS = findsWith();
 

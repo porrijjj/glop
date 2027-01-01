@@ -1,7 +1,7 @@
 {
   "format": 4,
 
-  "type": "task",
+  "type": "tasks/task",
 
   "name": "Place lanterns along the pier",
 
@@ -38,7 +38,7 @@
 
     "size": null,
 
-    "epic": "kgwv82q2q8",
+    "tasks/epic": "kgwv82q2q8",
 
     "relates-to": [
       "s8ppdvd837",

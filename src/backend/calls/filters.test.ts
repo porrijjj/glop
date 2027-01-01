@@ -1,10 +1,9 @@
 import { afterEach, expect, test } from 'vitest';
-import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
-import { broughtBy } from '#backend/extensions/brought.ts';
+import { EXTENSION, installed } from '#backend/cache/sample-extension.ts';
 import { ANN, put } from '#backend/files/sample.ts';
 import { become } from '#backend/files/you.ts';
 import { keepsFor } from '#backend/storage/keeps-for.ts';
-import { bakery } from './sample.ts';
+import { bakery, computerWith } from './sample.ts';
 
 const EGGS = 'Buy eggs lantern-0';
 const LANTERN = 'Lantern lantern-0';
@@ -17,7 +16,7 @@ afterEach(() => {
 function withPies() {
   const [cake] = EXTENSION.types;
   const extensions = [installed({ types: [cake, { ...cake, id: 'pie', name: 'Pie' }] })];
-  const made = bakery(() => ({ ...broughtBy(extensions, []), extensions, types: INSTALLED().types }));
+  const made = bakery(() => computerWith(...extensions));
   ({ end } = made);
   return made;
 }
@@ -58,7 +57,7 @@ test('a filter goes when its choice is gone, or can never fit the asset type bes
     const choices = ids.map((id) => ({ id, name: id }));
     const kind = { kind: 'choice', types: { asset: 'saved' }, several: ['asset'] };
     const properties = [{ id: 'paint', name: 'Paint', ...kind, choices }];
-    put(root, 'glopper/properties.json', JSON.stringify({ format: 2, properties }));
+    put(root, 'glopper/properties.json', JSON.stringify({ format: 3, properties }));
     await here.look('bakery');
   };
   const left = async (filters: object) => (await asking.find({ tab: 'work/open', filters })).uses.filters;
@@ -76,7 +75,7 @@ test('me is whoever asks, in a tab and in every filter for a user', async () => 
   const tab = { id: 'own', name: 'Own', data: 'work', filter: { assignee: 'me' } };
   const activity = { id: 'log', name: 'Log', data: 'activity' };
   const pages = [{ id: 'mine', name: 'Mine', tabs: [tab, activity] }];
-  put(root, 'glopper/pages.json', JSON.stringify({ format: 1, pages }));
+  put(root, 'glopper/pages.json', JSON.stringify({ format: 2, pages }));
   await here.look('bakery');
   const bo = (await asking.add({ type: 'user', name: 'Bo', userType: 'person', by: 'Ann' })).row.id;
   const base = { name: LANTERN, stage: 'bake', by: 'Ann' };
@@ -112,10 +111,10 @@ test('me is whoever asks, in a tab and in every filter for a user', async () => 
 
 test('a tab can start with filters that leave records out, until somebody filters it', async () => {
   const { root, here, asking } = withPies();
-  const open = { type: ['task'], not: { 'status-category': 'done', assignee: ['', 'me'] } };
+  const open = { type: ['tasks/task'], not: { 'status-category': 'done', assignee: ['', 'me'] } };
   const twice = { 'status-category': 'to-do', not: { status: 'done' } };
   const tabs = Object.entries({ open, twice }).map(([id, picked]) => ({ id, name: id, data: 'work', picked }));
-  put(root, 'glopper/pages.json', JSON.stringify({ format: 1, pages: [{ id: 'mine', name: 'Mine', tabs }] }));
+  put(root, 'glopper/pages.json', JSON.stringify({ format: 2, pages: [{ id: 'mine', name: 'Mine', tabs }] }));
   await here.look('bakery');
   await become(keepsFor(root), () => ({ id: ANN, name: 'Ann', color: 'teal' }));
   const bo = (await asking.add({ type: 'user', name: 'Bo', userType: 'person' })).row.id;
@@ -127,7 +126,11 @@ test('a tab can start with filters that leave records out, until somebody filter
   await asking.assign({ name: nobodys, user: null });
   const records = [left, nobodys, ...others];
   const { count, uses } = await asking.find({ tab: 'mine/open', records });
-  expect([count, uses.filters, uses.not]).toEqual([1, { type: ['task'] }, { status: ['done'], assignee: ['', 'me'] }]);
+  expect([count, uses.filters, uses.not]).toEqual([
+    1,
+    { type: ['tasks/task'] },
+    { status: ['done'], assignee: ['', 'me'] },
+  ]);
   const asked = { tab: 'mine/open', filters: {}, not: { assignee: [bo] } };
   expect((await asking.find({ ...asked, records })).count).toBe(3); // what is done has no assignee
   expect((await asking.find({ ...asked, records: [left] })).count).toBe(0);

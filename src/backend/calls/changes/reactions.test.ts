@@ -61,7 +61,7 @@ test('comments and replies are found one by one by who has reacted and with what
   expect(await found({ ...everywhere, filters: { reactions: ['me'] } })).toEqual([white]);
   expect(await found({ tab: 'work/activity', not: { by: ['me'], reactions: ['me ✅'] } })).toEqual([white]);
   const unread = { id: 'unread', name: 'Unread', data: 'activity', filter: { not: { by: 'me', reactions: 'me ✅' } } };
-  put(root, 'glopper/pages.json', JSON.stringify({ format: 1, pages: [{ id: 'mine', name: 'Mine', tabs: [unread] }] }));
+  put(root, 'glopper/pages.json', JSON.stringify({ format: 2, pages: [{ id: 'mine', name: 'Mine', tabs: [unread] }] }));
   await here.look('bakery');
   expect(await found({ tab: 'mine/unread' })).toEqual([white]);
   expect((await asking.project()).notices.join()).not.toContain('pages.json');

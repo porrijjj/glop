@@ -69,7 +69,7 @@ test('a section of an extension stands among those of Glopper, and only says whi
   expect(sections.slice(0, 4)).toMatchObject([
     { id: 'problems' },
     { id: 'description' },
-    { id: 'flags/signals', types: ['task'], properties: ['priority'], drawn: { by: 'flags' } },
+    { id: 'flags/signals', types: ['tasks/task'], properties: ['priority'], drawn: { by: 'flags' } },
     { id: 'open-work' },
   ]);
 });

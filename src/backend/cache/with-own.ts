@@ -64,6 +64,7 @@ export function withOwn<Of extends Here>(all: readonly Of[], wanted: readonly Wa
     /** All that brings something for records. The stages are only in the extensions that have them. */
     toList: {
       extensions,
+      withGlopper: new Set(wanted.flatMap(({ id, found }) => (found?.origin === 'Glopper' ? id : []))),
       ...(own.rows.validations.length + own.rows.tools.length > 0 && { own: [{ ...own.rows, stages: [] }] }),
     },
   };

@@ -174,8 +174,6 @@ interface Definitions {
   /** In the order they stand in. */
   readonly properties: readonly OwnProperty[];
   readonly sections: readonly SectionOfRecords[];
-  /** Beside Details, for what needs more room than a section has. */
-  readonly tabs: readonly SectionOfRecords[];
 }
 
 type Nesting = Pick<OwnProperty, 'id' | 'nests' | 'of'> & { readonly kind: string };
@@ -196,13 +194,9 @@ export function typesWith(
   return { ...own, ...Object.fromEntries(all.filter(nestsWork).map((one) => [nestsUnder(one) ?? '', from(one.id)])) };
 }
 
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- TypeScript reads each word in a JSON file as any text
-const said = types as Definitions;
 /** What types.json says every record can be, and what is worked out for it. */
-export const definitions: Definitions = {
-  ...said,
-  properties: said.properties.map((one) => Object.assign({}, one, { types: typesWith(one, said.properties) })),
-};
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- TypeScript reads each word in a JSON file as any text
+export const definitions = types as Definitions;
 
 /** How types.json calls every type that an extension brings, such as `stories/story`. It calls any other by its ID. */
 export const BROUGHT = 'brought';

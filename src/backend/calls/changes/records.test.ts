@@ -10,10 +10,16 @@ const choices = [
 ];
 beforeAll(() => {
   const properties = [
-    { id: 'priority', name: 'Priority', types: { epic: 'saved', task: 'saved' }, kind: 'choice', choices },
-    { id: 'eggs', name: 'Eggs', types: { task: 'saved' }, kind: 'number' },
+    {
+      id: 'priority',
+      name: 'Priority',
+      types: { 'tasks/epic': 'saved', 'tasks/task': 'saved' },
+      kind: 'choice',
+      choices,
+    },
+    { id: 'eggs', name: 'Eggs', types: { 'tasks/task': 'saved' }, kind: 'number' },
   ];
-  put(root, 'glopper/properties.json', JSON.stringify({ format: 2, properties }));
+  put(root, 'glopper/properties.json', JSON.stringify({ format: 3, properties }));
   put(root, 'notes/oven.txt', 'Hot');
 });
 afterAll(end);
@@ -182,7 +188,7 @@ const task = { type: 'task', name: 'New', properties: { 'requested-by': 'Theo' }
 const cake = { type: 'asset', name: 'New', assetType: 'cake', folder: 'art/new' };
 test.each([
   ['a task nobody asked for', { ...task, properties: {} }, 'Specify Requested by for New'],
-  ['a task with a folder', { ...task, folder: 'art/new' }, 'Tasks cannot have an asset type or folder'],
+  ['a task with a folder', { ...task, folder: 'art/new' }, 'A task cannot have an asset type or folder'],
   ['a status that is not there', { ...task, status: 'gone' }, 'Use To do, Doing, Done'],
   ['a value that is not there', { ...task, properties: { priority: 'odd' } }, 'Use High, Low'],
   ['a text for a number', { ...task, properties: { eggs: 'some' } }, 'Eggs requires a number'],

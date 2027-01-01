@@ -5,7 +5,7 @@ import { setTimeout } from 'node:timers/promises';
 import { afterAll, beforeAll, expect, onTestFinished, test, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { knownOn } from '#backend/calls/at-home.ts';
-import { bakery, extensionAt, INSTALLED, newProject, remove } from '#backend/calls/sample.ts';
+import { bakery, computerWith, extensionAt, newProject, remove } from '#backend/calls/sample.ts';
 import { askAt, cookieFrom } from './sample.ts';
 import { serve } from './server.ts';
 
@@ -15,7 +15,7 @@ const SECRET = 'a'.repeat(43);
 /** Where the extension is on this computer. */
 const cakes = mkdtempSync(join(tmpdir(), 'cakes-'));
 const listed = ['files/good.txt', 'files/gone.txt', 'files/page.html', 'files/run.js'];
-const { here, asking, end } = bakery(() => ({ ...INSTALLED(), extensions: [extensionAt(cakes, listed)] }));
+const { here, asking, end } = bakery(() => computerWith(extensionAt(cakes, listed)));
 const drawing = Buffer.from('<svg><script>alert(1)</script></svg>');
 const glopper = await serve(here, {
   page: { send: (_, response) => response.end('The page') },

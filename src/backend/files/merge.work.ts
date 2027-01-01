@@ -94,11 +94,11 @@ export const assign = saving((all, { eggs }) => {
 });
 export const say = (words: Partial<formats.ByHandWork>) =>
   saving((all, { eggs }) => {
-    all.edit(formats.ownByHand, places.textOf(eggs.place), (now) => ({ ...now, ...words }));
+    all.edit(formats.byHand, places.textOf(eggs.place), (now) => ({ ...now, ...words }));
   });
 export const give = (values: formats.ByHandWork['properties']) =>
   saving((all, { eggs }) => {
-    all.edit(formats.ownByHand, places.textOf(eggs.place), (now) => ({
+    all.edit(formats.byHand, places.textOf(eggs.place), (now) => ({
       ...now,
       properties: { ...now.properties, ...values },
     }));

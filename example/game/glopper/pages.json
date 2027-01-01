@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "pages": [
     {
       "id": "overview",
@@ -9,7 +9,7 @@
         {
           "id": "open",
           "name": "Open work",
-          "icon": "task",
+          "icon": "checkbox",
           "views": [
             "grid",
             "list",
@@ -188,7 +188,7 @@
     {
       "id": "tasks",
       "name": "Tasks",
-      "icon": "task",
+      "icon": "checkbox",
       "tabs": [
         {
           "id": "level-2",
@@ -235,8 +235,8 @@
           "data": "activity",
           "filter": {
             "type": [
-              "epic",
-              "task"
+              "tasks/epic",
+              "tasks/task"
             ]
           }
         }
@@ -274,7 +274,7 @@
         {
           "id": "records",
           "name": "Records",
-          "icon": "task",
+          "icon": "checkbox",
           "views": [
             "look-dev/records"
           ]

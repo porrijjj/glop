@@ -18,10 +18,10 @@ Each page contains one or more tabs, and each tab displays records in one or mor
 
 ```json
 {
-  "format": 1,
+  "format": 2,
   "default_page": "tasks/must",
   "pages": [{
-    "id": "tasks", "name": "Tasks", "icon": "task",
+    "id": "tasks", "name": "Tasks", "icon": "checkbox",
     "tabs": [{
       "id": "must", "name": "Must have", "icon": "board",
       "data": "tasks", "views": ["board", "list", "grid", "table"],
@@ -62,10 +62,10 @@ Setting `hollow` draws the status dot as a ring to distinguish it from another s
 
 ```json
 {
-  "format": 2,
+  "format": 3,
   "properties": [{
     "id": "priority", "name": "Priority", "kind": "choice", "icon": "flag",
-    "types": { "epic": "saved", "task": "saved" },
+    "types": { "tasks/epic": "saved", "tasks/task": "saved" },
     "choices": [{ "id": "must", "name": "Must have" }, { "id": "nice", "name": "Nice to have" }]
   }]
 }

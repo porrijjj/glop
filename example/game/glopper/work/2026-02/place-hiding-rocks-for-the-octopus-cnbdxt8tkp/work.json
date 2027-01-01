@@ -1,7 +1,7 @@
 {
   "format": 4,
 
-  "type": "task",
+  "type": "tasks/task",
 
   "name": "Place hiding rocks for the octopus",
 
@@ -28,7 +28,7 @@
 
     "size": null,
 
-    "epic": null,
+    "tasks/epic": null,
 
     "relates-to": [
       "bqtwk4f53g"

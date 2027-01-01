@@ -22,9 +22,7 @@
 
     "props/camera-distance": "mid-range",
 
-    "epic": [
-      "kgwv82q2q8"
-    ],
+    "tasks/epic": "kgwv82q2q8",
 
     "tags": null
   },

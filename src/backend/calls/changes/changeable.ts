@@ -26,7 +26,7 @@ function savedIn(now: Now, record: StoredRecord): Named {
 /** What any of these changes can be about. A guide or a tool never hides the work that somebody means. */
 const CHANGED = [...everyWork, 'user'];
 const whyNotFor = (name: string, type: string | null): string =>
-  `${name} is ${type === null ? 'something else' : aRecord(type)}; this command only applies to epics, tasks, assets, and other work`;
+  `${name} is ${type === null ? 'something else' : aRecord(type)}; this command only applies to work`;
 
 /** The work or the user that somebody changes. */
 export const recordCalled = (now: Now, name: string): StoredRecord =>

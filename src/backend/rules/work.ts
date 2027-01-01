@@ -26,10 +26,9 @@ export function saidForEach<Of>({ [ALL_WORK]: all, ...each }: Readonly<Record<st
 export const isWork = (type: string): boolean => saysFor(counted, type) !== undefined;
 
 /** Whether the rules about steps say where a record of this type stands. Somebody moves any other by hand. */
-export const hasStages = (type: string): boolean => canDo(type)?.stages === true;
-/** Those of Glopper with stages, and those that somebody moves by hand. */
+const hasStages = (type: string): boolean => canDo(type)?.stages === true;
+/** Those of Glopper with stages. */
 export const stagedTypes: readonly string[] = workTypes.filter(hasStages);
-export const movedTypes: readonly string[] = workTypes.filter((type) => !hasStages(type));
 
 /** Whether a record of this type can have any of these. */
 export const hasAny = (what: 'steps' | 'comments', type: string): boolean =>

@@ -5,7 +5,9 @@ import { afterAll } from 'vitest';
 import type { Installed } from '#backend/cache/from.ts';
 import { broughtBy } from '#backend/extensions/brought.ts';
 import { extensionIn } from '#backend/files/extension.ts';
+import { chosenIn } from '#backend/files/needs.ts';
 import { newProject, put, remove } from '#backend/files/sample.ts';
+import { own } from '#scripts/own.ts';
 
 const HOME = 'project/';
 const EXTENSION = '/extension.json';
@@ -14,13 +16,14 @@ type Files = Readonly<Record<string, { readonly text: string; readonly at?: numb
 /** The files of the project, some with the time they were changed, and of the extensions it needs. */
 const FILES = Object.entries(JSON.parse(readFileSync(join(import.meta.dirname, 'project.json'), 'utf8')) as Files);
 
-/** The extensions the project needs, with what they bring to its records. */
+/** The extensions the project can have, with what they bring to its records. */
 export function installedOf(): Pick<Installed, 'extensions' | 'properties' | 'choices'> {
-  const extensions = FILES.flatMap(([place, { text }]) => {
+  const others = FILES.flatMap(([place, { text }]) => {
     if (!place.endsWith(EXTENSION)) return [];
     const { id } = JSON.parse(text) as { readonly id: string };
     return [extensionIn(id, dirname(place), text)];
   });
+  const extensions = [...chosenIn(own), ...others];
   const { properties, choices } = broughtBy(extensions, []);
   return { extensions, properties, choices };
 }

@@ -26,6 +26,8 @@ export interface Declared {
   /** With those of Glopper that records have saved values for. */
   readonly properties: readonly Added[];
   readonly extensions: readonly Extension[];
+  /** The IDs of those that come with Glopper. Whatever they bring stands before what somebody installed. */
+  readonly withGlopper?: ReadonlySet<string>;
   /** What the project brings itself to work with, if anything. */
   readonly own?: readonly Extension[];
   /** Who brings the guides that it has. */

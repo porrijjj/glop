@@ -25,6 +25,9 @@ const STATUSES: formats.Statuses['statuses'] = [
   { id: 'canceled', name: 'Canceled', category: 'canceled' },
 ];
 
+/** The types of work that it begins with. It can leave these out, or choose others. */
+const BROUGHT: formats.Project['extensions'] = [{ id: 'tasks', version: '0.0.0' }];
+
 function refuse(folder: string): void {
   const why = whyNoProject(folder);
   if (why !== undefined) throw new NotSaved(why);
@@ -38,7 +41,7 @@ async function beginning(stored: Stored, name: string, line: Line): Promise<void
     await turn.settle();
     refuse(folder);
     const { all, copies } = await workedOut(stored, (one) => {
-      one.add(formats.project, places.PROJECT, { edition: EDITION, name, extensions: [] });
+      one.add(formats.project, places.PROJECT, { edition: EDITION, name, extensions: BROUGHT });
       one.add(formats.statuses, places.STATUSES, { statuses: STATUSES });
       one.add(formats.properties, places.PROPERTIES, { properties: [] });
       one.add(formats.pages, places.PAGES, { pages: [WORK] });

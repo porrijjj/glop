@@ -1,10 +1,9 @@
 /** Two people work on one record on two branches without knowing of each other, and Git puts both together. */
 import { afterAll, expect, test } from 'vitest';
-import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
-import { broughtBy } from '#backend/extensions/brought.ts';
+import { EXTENSION, installed } from '#backend/cache/sample-extension.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
-import { bakery } from '#backend/calls/sample.ts';
+import { bakery, computerWith } from '#backend/calls/sample.ts';
 import { THEO, Working } from '#backend/calls/sample-steps.ts';
 import { copyFolder, newProject, put, remove } from '#backend/files/sample.ts';
 
@@ -21,7 +20,7 @@ const withStages = (...stages: readonly string[]) => {
       validations: [{ ...taste, stages, on: ['whole'], looks_at: 'step' }],
     }),
   ];
-  return () => ({ ...INSTALLED(), ...broughtBy(all, []), extensions: all });
+  return () => computerWith(...all);
 };
 const OLDER = withStages('sketch', 'shape', 'smooth');
 const NEWER = withStages('sketch', 'shape', 'smooth', 'ship');

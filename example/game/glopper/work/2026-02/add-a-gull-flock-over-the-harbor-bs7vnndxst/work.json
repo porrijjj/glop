@@ -1,7 +1,7 @@
 {
   "format": 4,
 
-  "type": "task",
+  "type": "tasks/task",
 
   "name": "Add a gull flock over the harbor",
 
@@ -28,7 +28,7 @@
 
     "size": null,
 
-    "epic": "kgwv82q2q8",
+    "tasks/epic": "kgwv82q2q8",
 
     "relates-to": [
       "tz3wzwvs5p"

@@ -13,14 +13,27 @@ put(
   root,
   'glopper/properties.json',
   JSON.stringify({
-    format: 2,
+    format: 3,
     properties: [
-      { id: 'crew', name: 'Crew', types: { task: 'saved', asset: 'saved' }, several: ['task'], kind: 'user' },
-      { id: 'thanks', name: 'Thanks', types: { task: 'saved' }, several: ['task'], kind: 'user', others: true },
-      { id: 'shown', name: 'Display', types: { task: 'saved' }, kind: 'record', of: ['asset'] },
-      { id: 'read', name: 'Read', types: { task: 'saved' }, several: ['task'], kind: 'link' },
+      {
+        id: 'crew',
+        name: 'Crew',
+        types: { 'tasks/task': 'saved', asset: 'saved' },
+        several: ['tasks/task'],
+        kind: 'user',
+      },
+      {
+        id: 'thanks',
+        name: 'Thanks',
+        types: { 'tasks/task': 'saved' },
+        several: ['tasks/task'],
+        kind: 'user',
+        others: true,
+      },
+      { id: 'shown', name: 'Display', types: { 'tasks/task': 'saved' }, kind: 'record', of: ['asset'] },
+      { id: 'read', name: 'Read', types: { 'tasks/task': 'saved' }, several: ['tasks/task'], kind: 'link' },
       { id: 'beside', name: 'Beside', types: { asset: 'saved' }, kind: 'record', of: ['asset'] },
-      { id: 'starts', name: 'Starts', types: { task: 'saved' }, kind: 'date-time' },
+      { id: 'starts', name: 'Starts', types: { 'tasks/task': 'saved' }, kind: 'date-time' },
     ],
   }),
 );

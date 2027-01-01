@@ -26,7 +26,7 @@ function setStaged(now: Before, saved: SavedStaged, said: Said, all: Change): Se
 
 function setByHand(now: Before, saved: SavedByHand, said: Said, all: Change): Sets {
   let sets: Sets = [];
-  all.edit(formats.moved(saved.type), textOf(saved.place), (before) => {
+  all.edit(formats.byHand, textOf(saved.place), (before) => {
     const { text, ...after } = byHandWith(now, { ...saved, text: before }, said, saved.id);
     ({ sets } = after);
     return text;
@@ -45,7 +45,7 @@ export function editValues(
     properties: now(text.properties),
   });
   if (goesThroughStages(saved)) all.edit(formats.staged(saved.type), textOf(saved.place), change);
-  else all.edit(formats.moved(saved.type), textOf(saved.place), change);
+  else all.edit(formats.byHand, textOf(saved.place), change);
 }
 
 export function setRecord(now: Before, saved: SavedRecord, said: Said, signing: Signing, all: Change): void {

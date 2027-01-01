@@ -1,10 +1,13 @@
 {
-  "format": 5,
+  "format": 6,
   "id": "flags",
   "name": "Flags",
   "version": "0.0.0",
   "about": "Draws flags, shows records as pennants and task priority as signal flags, and adds Flag colors, Crew, and Flagship properties.",
-  "needs": [{ "id": "glopper", "version": "0.0.0" }],
+  "needs": [
+    { "id": "glopper", "version": "0.0.0" },
+    { "id": "tasks", "version": "0.0.0" }
+  ],
   "icons": {
     "pennant": { "24": "M5.250 20.250V3.750L18.750 8.250 5.250 12.750", "13": "M3.500 11.500v-10l7 3-7 3" }
   },
@@ -37,7 +40,7 @@
       "id": "signals",
       "name": "Signals",
       "after": "description",
-      "types": ["task"],
+      "types": ["tasks/task"],
       "properties": ["priority"],
       "page": "page/signals.js",
       "style": "page/signals.css"
@@ -47,7 +50,7 @@
     {
       "id": "flag",
       "name": "Flag",
-      "types": ["task"],
+      "types": ["tasks/task"],
       "properties": ["flags/colors"],
       "page": "page/hoist.js",
       "style": "page/hoist.css"
@@ -64,7 +67,7 @@
     {
       "id": "colors",
       "name": "Flag colors",
-      "types": { "epic": "saved", "task": "saved", "asset": "saved" },
+      "types": { "tasks/epic": "saved", "tasks/task": "saved", "asset": "saved" },
       "kind": "flags/stripes",
       "after": "priority"
     },
@@ -72,11 +75,11 @@
       "id": "crew",
       "name": "Crew",
       "types": {
-        "task": "saved",
+        "tasks/task": "saved",
         "asset": { "values": { "by": "flags/flagship", "property": "flags/crew" } },
         "event": { "values": { "through": "record", "property": "flags/crew" } }
       },
-      "several": ["task", "asset", "event"],
+      "several": ["tasks/task", "asset", "event"],
       "kind": "user",
       "after": "assignee"
     },
@@ -89,7 +92,7 @@
     {
       "id": "flagship",
       "name": "Flagship",
-      "types": { "epic": "saved", "task": "saved" },
+      "types": { "tasks/epic": "saved", "tasks/task": "saved" },
       "kind": "record",
       "of": ["asset"]
     }

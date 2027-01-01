@@ -1,7 +1,7 @@
 import { type Has, Whole } from '#extensions/look-dev/page/sample/whole.tsx';
 import { Example, Topic } from '#extensions/look-dev/page/topic.tsx';
 
-const TASKS = { view: 'grid', types: ['task'] } as const;
+const TASKS = { view: 'grid', types: ['tasks/task'] } as const;
 const BY_STATUS: Has = {
   ...TASKS,
   records: ['hook', 'cage', 'barrels', 'gulls'],
@@ -11,9 +11,9 @@ const BY_STATUS: Has = {
 const BY_PLACE: Has = { ...TASKS, records: ['hook', 'cage', 'barrels'], group: 'place' };
 const BY_EPIC: Has = {
   view: 'grid',
-  types: ['epic', 'task'],
+  types: ['tasks/epic', 'tasks/task'],
   records: ['pier', 'hook', 'cage', 'barrels'],
-  group: 'epic',
+  group: 'tasks/epic',
 };
 const IN_LIST: Has = { ...BY_EPIC, view: 'list' };
 const COLUMNS: Has = { ...BY_EPIC, view: 'board' };

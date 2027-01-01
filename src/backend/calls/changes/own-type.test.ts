@@ -1,11 +1,10 @@
 /** Work of a type that an extension brings, which goes through stages like an asset and is one of its own everywhere else. */
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { collections, EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
-import { bakery, eventsIn } from '#backend/calls/sample.ts';
+import { EXTENSION, installed } from '#backend/cache/sample-extension.ts';
+import { bakery, eventsIn, computerWith } from '#backend/calls/sample.ts';
 import { Working } from '#backend/calls/sample-steps.ts';
 import { extensionIn } from '#backend/files/extension.ts';
 import { put } from '#backend/files/sample.ts';
-import { broughtBy } from '#backend/extensions/brought.ts';
 
 const ORDER = {
   id: 'order',
@@ -23,8 +22,7 @@ let project: ReturnType<typeof bakery>;
 let here = [installed(more)];
 beforeEach(async () => {
   here = [installed(more)];
-  const { types } = INSTALLED();
-  project = bakery(() => ({ ...broughtBy(here, []), extensions: here, types }));
+  project = bakery(() => computerWith(...here));
   await project.asking.add(WEDDING);
 });
 afterEach(() => {
@@ -76,7 +74,7 @@ test('without its extension it stays in sight as what it is, and nobody changes 
 });
 
 test.each([
-  [{ ...ORDER, name: 'Task' }, 'Type order: Task is already used by Glopper'],
+  [{ ...ORDER, name: 'User' }, 'Type order: User is already used by Glopper'],
   [{ ...ORDER, many: undefined }, 'types.1.many: missing; add the plural name'],
   [{ ...EXTENSION.types[0], id: 'order', of: 'task' }, 'Type order: of cannot be task. Use asset, or remove of'],
 ])('a type that cannot be one says why: %j', (type, why) => {
@@ -93,7 +91,7 @@ test('one in an older format is named with its version, so a newer one can be fo
   });
 });
 
-test.each([...collections.all.keys()])('no extension has the ID of the list %s of Glopper', (id) => {
+test.each(['work', 'team', 'guides', 'records'])('no extension has the ID of the list %s of Glopper', (id) => {
   const { stopping } = extensionIn(id, `/made-up/${id}`, JSON.stringify({ ...EXTENSION, id }));
   expect(stopping.join('\n')).toContain('reserved by Glopper');
 });

@@ -7,7 +7,7 @@
  */
 import { z } from 'zod';
 import { isWhole } from '#backend/rules/whole-ids.ts';
-import { movedTypes, stagedTypes } from '#backend/rules/work.ts';
+import { stagedTypes } from '#backend/rules/work.ts';
 import { address, alone, pullRequest } from '#calls/shapes/address.ts';
 import type { guides, tools, validations } from './brings.ts';
 import { EDITION } from './edition.ts';
@@ -50,7 +50,7 @@ export const statuses = saved(
   }),
 );
 export const properties = saved(
-  2,
+  3,
   z.strictObject({
     ...ofProject,
   }),
@@ -95,12 +95,12 @@ const page = z.strictObject({
   tabs: z.array(tab).min(1),
 });
 export const pages = saved(
-  1,
+  2,
   z.strictObject({
     /** Where the project opens, as in the address. Without it, at the first tab of the first page. */
     default_page: z
       .string()
-      .regex(/^[a-z0-9][a-z0-9-]*(?:\/[a-z0-9][a-z0-9-]*)?$/u, 'use PAGE or PAGE/TAB, such as tasks/board')
+      .regex(/^[a-z0-9][a-z0-9-]*(?:\/[a-z0-9][a-z0-9-]*)?$/u, 'use PAGE or PAGE/TAB, such as work/open')
       .exactOptional(),
     pages: z.array(page),
   }),
@@ -149,23 +149,17 @@ const valuesOfWork = valuesOfRecord.check(({ value, issues }) => {
     issues.push({ code: 'custom', input: value, message: 'a pull request also requires a branch', continue: true });
 });
 
-/** Work that somebody moves by hand. */
-const byHand = <Type extends z.ZodType<string>>(type: Type) =>
-  saved(
-    4,
-    z.strictObject({
-      type,
-      name: text,
-      about: text.nullable(),
-      files: files.readonly(),
-      properties: valuesOfWork,
-    }),
-  );
-export const ownByHand = byHand(z.enum(movedTypes));
-/** Of a type that an extension brings without stages. */
-const broughtByHand = byHand(whole);
-/** How work of this type is saved that somebody moves by hand. */
-export const moved = (type: string): Format<ByHandWork> => (isWhole(type) ? broughtByHand : ownByHand);
+/** Work that somebody moves by hand. Only extensions bring types of that. */
+export const byHand = saved(
+  4,
+  z.strictObject({
+    type: whole,
+    name: text,
+    about: text.nullable(),
+    files: files.readonly(),
+    properties: valuesOfWork,
+  }),
+);
 
 /** The steps of other work whose files a step uses, each with the name that work had then. */
 const uses = z
@@ -249,15 +243,10 @@ export const hasFolder = ({ type, files_in: where }: Typed): boolean =>
 /** Whether it goes through stages. Its extension can be missing, or have added or taken away stages since. */
 export const isStaged = <Of extends Typed>(says: Of): says is Extract<Of, { readonly steps: unknown }> =>
   says.steps !== undefined;
-/** For a type that nobody knows, so it only says which there are. */
-const own: Format<Work> = { says: z.discriminatedUnion('type', [ownByHand.says, ownStaged.says]) };
-const isOf = (types: readonly string[], type: string) => types.includes(type);
 /** Whatever it says it is. One of an extension that nobody can know is refused as if Glopper brought it. */
 export function work(says: Typed | undefined): Format<Work> {
-  const type = says?.type ?? '';
-  if (says && isWhole(type)) return isStaged(says) ? brought : broughtByHand;
-  if (isOf(movedTypes, type)) return ownByHand;
-  return isOf(stagedTypes, type) ? ownStaged : own;
+  if (!says || !isWhole(says.type)) return ownStaged;
+  return isStaged(says) ? brought : byHand;
 }
 
 /** A part of a record. Its file is called after its ID. */
@@ -278,5 +267,5 @@ export type Guides = Says<typeof guides>;
 export type Validations = Says<typeof validations>;
 export type Tools = Says<typeof tools>;
 export type User = Says<typeof user>;
-export type ByHandWork = Says<typeof ownByHand>;
+export type ByHandWork = Says<typeof byHand>;
 export type Part = Says<typeof part>;

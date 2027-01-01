@@ -5,7 +5,7 @@
   "about": "Save at dusk, quit, and load the game again. Every lantern on the pier is off until the next evening.",
   "files": [],
   "properties": {
-    "epic": null,
+    "tasks/epic": null,
     "relates-to": [
       "s8ppdvd837"
     ],

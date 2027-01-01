@@ -33,6 +33,6 @@ export const byHandProblems = ({ statuses, whyNoStatus }: Statuses, work: ByHand
     : [whyNoStatus ?? `statuses.json has no status with ID ${work.status}`]),
   ...infoProblems(
     (work.files ?? []).map((file) => ({ place: work.name, file: asFile(file) })),
-    { kind: 'task', definedBy: 'a task', properties: [] },
+    { kind: 'record', definedBy: 'a record without stages', properties: [] },
   ),
 ];

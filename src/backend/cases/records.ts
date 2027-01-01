@@ -20,10 +20,19 @@ export const task = ({ statuses, properties, task: one }: TaskCase) => [
   ...valueProblems(one.properties ?? {}, { type: one.type, properties, isHere: () => true }),
 ];
 
+/** The one that an extension adds to nest work. */
+const EPIC = {
+  id: 'tasks/epic',
+  kind: 'record',
+  of: ['tasks/epic'],
+  nests: true,
+  types: { asset: 'saved', brought: 'saved', 'tasks/epic': 'itself' },
+} as const;
+
 /** What a record names in the properties that nest it, as far as one of its type has them. */
 const namedIn = (type: string | null, said: Record<string, string | string[]>): Named =>
   Object.fromEntries(
-    definitions.properties.flatMap((one) => {
+    [EPIC, ...definitions.properties].flatMap((one) => {
       const [of, named] = [nestsUnder(one), said[one.id]];
       const from = saysFor(one.types, type ?? '');
       if (of === undefined || named === undefined || from === undefined || from === 'itself') return [];

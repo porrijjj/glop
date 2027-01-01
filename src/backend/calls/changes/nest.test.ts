@@ -1,8 +1,7 @@
 /** A type that an extension brings for other work to nest under, as under an epic. */
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
-import { bakery } from '#backend/calls/sample.ts';
-import { broughtBy } from '#backend/extensions/brought.ts';
+import { EXTENSION, installed } from '#backend/cache/sample-extension.ts';
+import { bakery, computerWith } from '#backend/calls/sample.ts';
 import { extensionIn } from '#backend/files/extension.ts';
 import { put } from '#backend/files/sample.ts';
 
@@ -34,7 +33,7 @@ let project: ReturnType<typeof bakery>;
 let here = [installed(WITH)];
 beforeEach(() => {
   here = [installed(WITH)];
-  project = bakery(() => ({ ...broughtBy(here, []), extensions: here, types: INSTALLED().types }));
+  project = bakery(() => computerWith(...here));
 });
 afterEach(() => {
   project.end();
@@ -72,7 +71,7 @@ test('a list of such work starts in the grid and goes by what stands below', asy
   const { asking, root } = project;
   here = [installed({ types: [...WITH.types, ERRAND], properties: [SHOP, FOR], tabs: [PLANS] })];
   const tabs = [{ id: 'all', name: 'All', data: 'cakes' }];
-  put(root, 'glopper/pages.json', JSON.stringify({ format: 1, pages: [{ id: 'mine', name: 'Mine', tabs }] }));
+  put(root, 'glopper/pages.json', JSON.stringify({ format: 2, pages: [{ id: 'mine', name: 'Mine', tabs }] }));
   await asking.add(WEDDING);
   const values = { ...ASKED.properties, party: 'Wedding', shop: 'Mill' };
   await asking.add({ ...ASKED, type: 'errand', name: 'Buy flour', properties: values });
@@ -105,9 +104,12 @@ test('only what other work nests under can be added with some of it', async () =
 });
 
 test.each([
-  [{ ...WITH, properties: [{ ...FOR, of: ['epic'] }] }, 'nests needs exactly one type from this extension in of'],
+  [{ ...WITH, properties: [{ ...FOR, of: ['tasks/epic'] }] }, 'nests needs exactly one type from this extension in of'],
   [{ ...WITH, properties: [{ ...FOR, kind: 'user', of: undefined }] }, 'nests: only allowed when kind is record'],
-  [{ ...WITH, properties: [{ ...FOR, types: { task: { count: { by: 'epic' } } } }] }, 'types can only be "saved"'],
+  [
+    { ...WITH, properties: [{ ...FOR, types: { 'tasks/task': { count: { by: 'tasks/epic' } } } }] },
+    'types can only be "saved"',
+  ],
   [{ ...WITH, properties: [FOR, { ...FOR, id: 'also', name: 'Also' }] }, 'Also: another property already nests'],
   [
     {

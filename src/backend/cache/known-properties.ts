@@ -1,6 +1,6 @@
 /** Every property that the definition of a calculated one can name: Glopper's own and those that somebody adds. */
 import { BROUGHT, definitions, saysFor, typesWith, type ValueFrom } from '#backend/rules/definitions.ts';
-import { recordsOf } from '#backend/rules/type-names.ts';
+import { aRecord } from '#backend/rules/type-names.ts';
 import { isWhole } from '#backend/rules/whole-ids.ts';
 import type { Collections } from './collections.ts';
 import type { Added } from './added.ts';
@@ -68,8 +68,8 @@ const RECORDS = definitions.types
   .filter(({ happened, document }) => happened !== true && document !== true)
   .map(({ id }) => id);
 export const ALL = [...RECORDS, BROUGHT];
-export const many = (types: readonly string[]) =>
-  types.map((type) => (type === BROUGHT ? 'records of other types' : recordsOf(type))).join(' or ');
+export const anyOf = (types: readonly string[]) =>
+  types.map((type) => (type === BROUGHT ? 'other work' : aRecord(type))).join(' or ');
 
 /** The types of records that have a property, also as one word for all that extensions bring. */
 export const having = ({ types }: Pick<Known, 'types'>) => [

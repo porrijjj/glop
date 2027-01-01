@@ -136,7 +136,7 @@ const search = () => layer()?.querySelector<HTMLInputElement>('input[type="searc
 
 test('a record holds what belongs to it, and what you look for there is still there on the way back', async () => {
   ends.push(layOut());
-  open(`#/tasks/all?over=record/${EXAMPLE.harbor}%3Fin%3Dwork`);
+  open(`#/tasks/all?over=record/${EXAMPLE.harbor}%3Fin%3Dtasks%252Fwork`);
   await soon(() => expect(link('Place barrels')).toBeDefined());
   const field = search();
   field?.focus();

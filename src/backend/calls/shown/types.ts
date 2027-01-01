@@ -5,7 +5,6 @@ import { definitions, slotsOf } from '#backend/rules/definitions.ts';
 import { hasComments } from '#backend/rules/comments.ts';
 import { nameOf, sentence } from '#backend/rules/type-names.ts';
 import { wholeId } from '#backend/rules/whole-ids.ts';
-import { isWork } from '#backend/rules/work.ts';
 import type { Given } from '#calls/call.ts';
 import type { project } from '#calls/project.ts';
 
@@ -43,8 +42,7 @@ const lostIn = ({ db }: Everything['columns'], known: readonly Named[]): Named[]
 export function typesOf({ setup, columns }: Everything): Shown['types'] {
   const brought = broughtIn(setup);
   const others = [...brought, ...lostIn(columns, brought)].map((one) => Object.assign(one, definitions.brought));
-  const last = definitions.types.findLastIndex(({ id }) => isWork(id));
-  return definitions.types.toSpliced(last + 1, 0, ...others).map((type) => {
+  return [...others, ...definitions.types].map((type) => {
     const { id, name, many, icon, picture, document = false } = type;
     const own = closest(id, setup.collections.all.values());
     const column = own.find((one) => one.column !== undefined)?.column;
