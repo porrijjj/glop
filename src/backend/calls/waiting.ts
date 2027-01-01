@@ -1,38 +1,41 @@
 /** What somebody waits for: everything that somebody else writes to them, and answers to their questions. */
 import type { Now } from '#backend/cache/now.ts';
-import { eventAt, lastOrder, written } from '#backend/cache/stored.ts';
+import { written } from '#backend/cache/stored.ts';
 import type { InShort } from '#backend/files/in-short.ts';
+import { Waits } from '#backend/files/waits.ts';
 import { triedYou } from '#backend/files/you.ts';
 import { meIn } from './agent.ts';
 import { type Came, cameIn } from './came-in.ts';
 import { NO_USER } from './changes/signed.ts';
 import type { Here } from './here.ts';
 import { Refused } from './refusal.ts';
-import { isTo } from './written-to.ts';
 
-const idsOf = (all: ReturnType<typeof written>): ReadonlySet<string> => new Set(all.map(({ id }) => id));
+/** For whoever goes on from one that isn't there, such as after somebody deleted `.glopper`. */
+const unknown = (after: string) =>
+  `Glopper has no wait ${after} in this project on this computer, so it cannot tell what you missed. Look at recent activity on your work, then run glopper wait`;
 
-/** Before anything that can happen, for a project where nothing has yet. */
-const FIRST = new Date(0).toISOString();
+/** Where somebody goes on from: one that ended, with what it knew. */
+interface From {
+  readonly waits: Waits;
+  readonly id: string;
+  readonly user: string;
+  readonly known: ReadonlySet<string>;
+}
 
 export class Waiting {
-  readonly #began = new Date().toISOString();
-  #after: string | undefined;
+  readonly #after: string | undefined;
+  #from: From | undefined;
+  /** All that anybody had written by the last look. */
+  #seen: readonly string[] = [];
   /**
-   * All that anybody had written by the last look. Git can bring something later that is older, and work with old comments can
+   * The same once somebody has all that came in then. Git can bring something later that is older, and work with old comments can
    * get another assignee, so neither the time nor who it is for says what is new.
    */
-  #known: ReadonlySet<string> | undefined;
-  #me: string | undefined;
+  #known: readonly string[] | undefined;
 
-  /** `after` is when somebody stopped waiting. Without it, only what comes from now on counts. */
+  /** `after` is the ID of the one that somebody goes on from. Without it, that is their last one here. */
   constructor(after?: string) {
     this.#after = after;
-  }
-
-  /** From when on somebody has to wait again so that they miss nothing. */
-  get after(): string {
-    return this.#after ?? this.#began; // when it had to end before its first look
   }
 
   /** What came in for whoever works as `by` since the last time. A question with all its answers counts until it is closed. */
@@ -42,25 +45,48 @@ export class Waiting {
     return here.ask(project, (now) => {
       const me = meIn(now, user, by);
       if (me.id === undefined) throw new Refused(me.why);
-      this.#me = me.id;
-      return this.#cameIn(now, me.id);
+      return this.#cameIn(now, project, me.id);
     });
   }
 
   /** Whether something that happened can be what they wait for, by what its file says. Only a look can tell for sure. */
   isOf = ({ what, by, hasNote }: InShort): boolean =>
-    (['commented', 'answered'].includes(what) || hasNote) && (by === undefined || by !== this.#me);
+    (['commented', 'answered'].includes(what) || hasNote) && (by === undefined || by !== this.#from?.user);
 
-  #cameIn(now: Now, me: string): Came[] {
+  /** The first one of somebody begins with what is there, and saves that at once, in case it is stopped by force. */
+  #begin(project: string, user: string, all: readonly string[]): From {
+    const waits = new Waits(project);
+    const last = this.#after ?? waits.last(user);
+    if (last === undefined) {
+      const { id, save } = waits.ending({ user, known: [...all] });
+      save();
+      return { waits, id, user, known: new Set(all) };
+    }
+    const known = waits.known(last);
+    if (!known) throw new Refused(unknown(last));
+    return { waits, id: last, user, known };
+  }
+
+  #cameIn(now: Now, project: string, me: string): Came[] {
     const all = written(now.db);
-    const after = this.#after ?? lastOrder(now.db) ?? FIRST;
-    const known = this.#known ?? idsOf(all.filter(({ order }) => order <= after));
-    this.#known = idsOf(all);
-    const fresh = all
-      .filter(({ id }) => !known.has(id))
-      .map(({ item }) => ({ item, event: eventAt(now.db, item) }))
-      .filter(({ event }) => isTo(now, event, me));
-    this.#after = fresh.reduce((latest, { event: { order } }) => (order > latest ? order : latest), after);
+    const ids = all.map(({ id }) => id);
+    this.#from ??= this.#begin(project, me, ids);
+    const known = this.#known ? new Set(this.#known) : this.#from.known;
+    this.#seen = ids;
+    const fresh = all.filter(({ id }) => !known.has(id)).map(({ item }) => item);
     return cameIn(now, me, fresh);
+  }
+
+  /** Whoever looked has all that came in. Until then it is new again in the next look, since asking for it can fail. */
+  took(): void {
+    this.#known = this.#seen;
+  }
+
+  /** The ID to go on from, and what saves it once all of it is said. None when that is the last one of somebody. */
+  end(): { readonly id: string | undefined; readonly save: () => void } {
+    if (!this.#from || !this.#known) return { id: this.#after, save: () => {} };
+    const { waits, id, user, known: before } = this.#from;
+    const known = this.#known.filter((one) => !before.has(one));
+    return known.length === 0 ? { id, save: () => {} } : waits.ending({ user, after: id, known });
   }
 }

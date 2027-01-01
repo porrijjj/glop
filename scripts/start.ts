@@ -31,6 +31,7 @@ function endQuietly(error: NodeJS.ErrnoException): void {
 export async function start({ home, page, onboarding, own: folder, start: starts }: Glopper): Promise<void> {
   for (const said of [process.stdout, process.stderr]) said.on('error', endQuietly);
   const own = extensionsIn(folder);
+  const afterwards: (() => void)[] = [];
   const { isFine, code, text } = await command(
     process.argv.slice(2),
     {
@@ -42,6 +43,9 @@ export async function start({ home, page, onboarding, own: folder, start: starts
       tell: (line) => {
         process.stderr.write(`${line}\n`);
       },
+      onceSaid: (work) => {
+        afterwards.push(work);
+      },
       get,
       run,
       watch,
@@ -52,6 +56,9 @@ export async function start({ home, page, onboarding, own: folder, start: starts
     },
     finding(home, own),
   );
-  if (text !== '') (isFine ? process.stdout : process.stderr).write(`${text}\n`);
+  const isSaid = (error?: Error | null) => {
+    if (!error) for (const work of afterwards) work();
+  };
+  if (text !== '') (isFine ? process.stdout : process.stderr).write(`${text}\n`, isSaid);
   process.exitCode = code;
 }

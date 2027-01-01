@@ -13,10 +13,8 @@ afterAll(end);
 const CAKE = 'lantern lantern-0';
 const BASE = [CAKE, '--part', 'base', '--stage', 'bake'];
 
-async function as(by: string, ...argv: string[]): Promise<string> {
-  const around = { ...TERMINAL, home: root, folder: join(root, 'art'), env: { GLOPPER_BY: by } };
-  return (await command(argv, around, INSTALLED)).text;
-}
+const around = (by: string) => ({ ...TERMINAL, home: root, folder: join(root, 'art'), env: { GLOPPER_BY: by } });
+const as = async (by: string, ...argv: string[]) => (await command(argv, around(by), INSTALLED)).text;
 
 /** Everything that says something about a new file, which Ann made and Ben has to review. */
 async function sendIn(says: string): Promise<string[]> {
@@ -31,9 +29,9 @@ async function sendIn(says: string): Promise<string[]> {
 }
 
 test('a reviewer sees what others said since the last review only when they ask for it', async () => {
-  const before = new Date().toISOString();
+  await command(['wait'], { ...around('Ben'), untilClosing: () => AbortSignal.abort() }, INSTALLED);
   const revision = await sendIn('one');
-  const waited = await as('Ben', 'wait', '--after', before);
+  const waited = await as('Ben', 'wait');
   expect(waited).toMatch(/bake: in review \(Ann\)[^]*Hidden until you have looked at the files: the maker's note,/u);
   expect(waited).not.toMatch(/o[nf] one/u);
   const first = await as('Ben', 'show', ...BASE);

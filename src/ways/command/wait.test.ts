@@ -1,4 +1,4 @@
-import { rm } from 'node:fs/promises';
+import { readdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { bakery, INSTALLED, newProject, remove } from '#backend/calls/sample.ts';
@@ -8,6 +8,7 @@ import { TERMINAL } from './sample.ts';
 let made: ReturnType<typeof bakery>;
 let home = '';
 let closing = new AbortController();
+let { onceSaid } = TERMINAL;
 beforeEach(() => {
   [made, home, closing] = [bakery(), newProject(), new AbortController()];
 });
@@ -20,17 +21,28 @@ const runAs =
   (name: string) =>
   async (...argv: string[]) => {
     const env = { GLOPPER_BY: name };
-    const terminal = { ...TERMINAL, folder: made.root, home, env, untilClosing: () => closing.signal };
+    const terminal = { ...TERMINAL, folder: made.root, home, env, onceSaid, untilClosing: () => closing.signal };
     return (await command(argv, terminal, INSTALLED)).text;
   };
 const [ann, baker] = [runAs('Ann'), runAs('Baker')];
 const idIn = (text: string) => String(text.split(' ')[0]);
 
-/** Gives the ID of a task of the baker, and how somebody writes there and gets the ID of that. */
+/** As if Glopper closes right after this begins to wait. */
+async function stopped(as: typeof baker, ...argv: string[]): Promise<string> {
+  const before = closing;
+  closing = new AbortController();
+  closing.abort();
+  const said = await as('wait', ...argv);
+  closing = before;
+  return said;
+}
+
+/** Gives the ID of a task of the baker, who has waited before, and how somebody writes there and gets the ID of that. */
 async function begin() {
   await runAs('Ann')('you', 'Ann');
   await ann('add', 'user', 'Baker', '--user-type', 'agent', '--guides', 'Bake cakes');
   const task = idIn(await ann('add', 'task', 'Slice loaf', '--requested-by', 'Ann', '--assignee', 'Baker'));
+  await stopped(baker);
   const ask = async (text: string) =>
     idIn(await baker('comment', task, text, '--options', 'Thick', '--options', 'Thin', '--for', 'Ann'));
   return { task, ask };
@@ -70,8 +82,7 @@ test('nothing that others write between two waits is lost, and nothing comes twi
   const second = await baker(...next(first));
   expect(second).toMatch(/Which loaf\?[^]*or reply with glopper reply\.[^]*The knife is new\./u);
   expect(second).not.toContain('Use the rye.');
-  closing.abort();
-  expect(await baker(...next(second))).toMatch(
+  expect(await stopped(baker, ...next(second).slice(1))).toMatch(
     /^Glopper is closing, so waiting stopped\. Resume with glopper wait --after /u,
   );
 });
@@ -80,14 +91,50 @@ test('in a project where nothing has happened yet, nothing is lost between two w
   remove(join(made.root, 'glopper/work'));
   await ann('you', 'Ann');
   await ann('add', 'user', 'Baker', '--user-type', 'agent', '--guides', 'Bake cakes');
-  const waiting = baker('wait');
-  await baker('find', 'loaf'); // by now it waits
-  closing.abort();
-  const said = await waiting;
-  closing = new AbortController();
+  const said = await stopped(baker);
   const task = idIn(await ann('add', 'task', 'Slice loaf', '--requested-by', 'Ann', '--assignee', 'Baker'));
   await ann('comment', task, 'Use the rye.');
   expect(await baker(...next(said))).toContain('Use the rye.');
+});
+
+/** Says something in a task as if it came with Git, from a computer whose clock is this many minutes off. */
+async function fromGit(task: string, text: string, minutes: number): Promise<void> {
+  const id = idIn(await ann('comment', task, text));
+  const [, place = ''] = /Saved in: (\S+)/u.exec(await ann('show', task)) ?? [];
+  const activity = join(made.root, place, 'activity');
+  const file = (await readdir(activity)).find((name) => name.includes(id)) ?? '';
+  const at = new Date(Date.now() + minutes * 60_000).toISOString();
+  const moved = `${at.replaceAll(/[-:Z]/gu, '').replaceAll(/[T.]/gu, '-')}-${id}.json`;
+  await rename(join(activity, file), join(activity, moved));
+}
+
+test('what comes between two waits is heard, whatever the clock of another computer says', async () => {
+  const { task } = await begin();
+  await fromGit(task, 'The clock is ahead.', 30);
+  const first = await baker('wait');
+  expect(first).toContain('The clock is ahead.');
+  await fromGit(task, 'Git was late.', -30);
+  await ann('comment', task, 'The oven is hot.');
+  const second = await baker(...next(first));
+  expect(second).toMatch(/^(?![^]*ahead)[^]*Git was late\.[^]*The oven is hot\./u);
+});
+
+test('what somebody heard is still new to another one who works as the same user', async () => {
+  const { task } = await begin();
+  const own = next(await stopped(baker));
+  await ann('comment', task, 'The oven is hot.');
+  expect(await baker('wait')).toContain('The oven is hot.');
+  expect(await baker(...own)).toContain('The oven is hot.');
+});
+
+test('one that is stopped by force before it said anything loses nothing', async () => {
+  const { task } = await begin();
+  await ann('comment', task, 'The oven is hot.');
+  onceSaid = () => {};
+  const unsaid = await baker('wait');
+  onceSaid = TERMINAL.onceSaid;
+  expect(await baker('wait')).toContain('The oven is hot.');
+  expect(await baker(...next(unsaid))).toMatch(/^Glopper has no wait \w+ in this project on this computer/u);
 });
 
 test('it also ends with a question for them anywhere, and with each note of somebody else about their work', async () => {
@@ -95,7 +142,7 @@ test('it also ends with a question for them anywhere, and with each note of some
   const other = idIn(await ann('add', 'task', 'Sweep', '--requested-by', 'Ann'));
   /** What the baker hears once somebody did these. Each time only the last one is for them. */
   const hears = async (...did: string[][]) => {
-    const waiting = baker('wait', '--after', new Date().toISOString());
+    const waiting = baker('wait');
     for (const argv of did) await ann(...argv);
     return waiting;
   };

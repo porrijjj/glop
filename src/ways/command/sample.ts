@@ -10,6 +10,9 @@ export const TERMINAL: Omit<Terminal, 'folder' | 'home'> = {
   env: {},
   input: () => '',
   tell: () => {},
+  onceSaid: (work) => {
+    work();
+  },
   get: nothing,
   run: nothing,
   watch: nothing,

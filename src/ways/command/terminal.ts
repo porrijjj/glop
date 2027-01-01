@@ -24,6 +24,8 @@ export interface Terminal {
   readonly input: () => string;
   /** Says something before there is an answer. */
   readonly tell: (line: string) => void;
+  /** Does something once the answer is said, which never happens when this is stopped before that. */
+  readonly onceSaid: (work: () => void) => void;
   /** Gets a file from a website, unless it is larger than `most` or takes longer than `patience`. */
   readonly get: (address: string, most: number, patience?: number) => Promise<Buffer>;
   readonly run: typeof run;

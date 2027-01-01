@@ -43,7 +43,7 @@ static class Command {
   const string Inside = "GLOPPER_INSIDE";
   // Says that this sends something into the input of a command once it has to end. `until-closing.ts` has it too
   const string Told = "GLOPPER_TOLD";
-  const string Stopped = "Glopper is closing, so waiting stopped. Run glopper wait again";
+  const string Stopped = "Glopper is closing, so waiting stopped. Run the same command again";
   const string Updating = "Glopper is still being updated, so this command did not run. Try again in a minute";
   static readonly IntPtr HandleList = (IntPtr) 0x20002;
 
@@ -161,8 +161,8 @@ static class Command {
     return true;
   }
 
-  // `glopper wait` can run for days, so it ends as soon as an update or the uninstaller has the turn. It saves nothing, so
-  // nothing is lost when it has to be ended by force
+  // `glopper wait` can run for days, so it ends as soon as an update or the uninstaller has the turn. It only saves
+  // where it ended once it has said so, and nothing is lost when it has to be ended by force
   static void EndOnceClosing(string app, IntPtr process, IntPtr tell) {
     while (WaitForSingleObject(process, Often) == TimedOut) {
       if (!IsClosing(app)) continue;

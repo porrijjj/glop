@@ -12,13 +12,13 @@ import type { Own, Typed } from './own.ts';
 const takes = z.strictObject({
   ...inProject,
   by: worksAs.describe('User who waits: ID or name (or set GLOPPER_BY once)'),
-  after: z.iso
-    .datetime({ error: 'use the time that the last glopper wait ended with, such as 2026-01-02T03:04:05.678Z' })
+  after: z
+    .string()
     .optional()
-    .describe('Include everything since this time. The command prints the value to use next. Omit to start from now'),
+    .describe('Wait ID printed when a previous wait ended. Omit to continue from your last wait in this project'),
 });
 
-const again = ({ after }: Waiting) => `glopper wait --after ${after}`;
+const again = (after: string | undefined) => `glopper wait${after === undefined ? '' : ` --after ${after}`}`;
 
 /** Looks once, like any other command, and lets go of the project at once. */
 async function look({ finds, terminal, project = '', by }: Typed, waiting: Waiting): Promise<string[]> {
@@ -26,6 +26,7 @@ async function look({ finds, terminal, project = '', by }: Typed, waiting: Waiti
   try {
     const texts: string[] = [];
     for (const one of await waiting.look(here, project, by)) texts.push(await cameText(here, one, { project, by }));
+    waiting.took();
     return texts;
   } finally {
     here.close();
@@ -36,8 +37,8 @@ async function look({ finds, terminal, project = '', by }: Typed, waiting: Waiti
 async function untilSome(typed: Typed, waiting: Waiting, closing: AbortSignal): Promise<string[]> {
   const change = new NextChange(typed.project ?? '', closing, waiting.isOf);
   try {
-    while (!closing.aborted) {
-      await change.begin();
+    do {
+      await change.begin(); // also when it has to end at once, since only a look can tell where to go on from
       const at = performance.now();
       const texts = await look(typed, waiting).catch(async (error: unknown) => {
         await change.refuseGone(); // which is what matters then, whatever went wrong in there
@@ -46,7 +47,7 @@ async function untilSome(typed: Typed, waiting: Waiting, closing: AbortSignal): 
       });
       if (texts.length > 0) return texts;
       await change.next(performance.now() - at);
-    }
+    } while (!closing.aborted);
     return [];
   } finally {
     change.close();
@@ -63,7 +64,9 @@ export const wait: Own = {
   does: async (typed) => {
     const waiting = new Waiting(takes.parse(typed.takes).after);
     const texts = await untilSome(typed, waiting, typed.terminal.untilClosing());
-    if (texts.length === 0) throw new Refused(`Glopper is closing, so waiting stopped. Resume with ${again(waiting)}`);
-    return `${texts.join('\n\n---\n\n')}\n\nKeep waiting with ${again(waiting)}`;
+    const end = waiting.end();
+    typed.terminal.onceSaid(end.save);
+    if (texts.length === 0) throw new Refused(`Glopper is closing, so waiting stopped. Resume with ${again(end.id)}`);
+    return `${texts.join('\n\n---\n\n')}\n\nKeep waiting with ${again(end.id)}`;
   },
 };

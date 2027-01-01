@@ -156,14 +156,14 @@ export const repliesTo = (db: Database, record: string, comment: string): Stored
     .map(eventFrom);
 
 /** Everything that anybody wrote, the oldest first: comments, replies, and notes of a new status. What was deleted isn't there. */
-export const written = (db: Database): { readonly item: number; readonly id: string; readonly order: string }[] =>
+export const written = (db: Database): { readonly item: number; readonly id: string }[] =>
   db
-    .all<[item: number, id: string, order: string]>(
-      `select n, id, sort from items where n in (
+    .all<[item: number, id: string]>(
+      `select n, id from items where n in (
         select n from facts where kind = 'activity' and property = 'kind' and value in ('comment', 'moved', 'review')
       ) and (row->>'$.text' is not null or row->'$.comment' is not null) order by sort, id`,
     )
-    .map(([item, id, order]) => ({ item, id, order }));
+    .map(([item, id]) => ({ item, id }));
 
 /**
  * Who had some work right before something happened there: whoever it was given to last, or else who added it. With stages
@@ -183,7 +183,3 @@ export function whoHad(db: Database, { record, order }: Pick<Stored, 'record' | 
   const given = before.findLast(([kind]) => kind === 'assigned')?.[1];
   return given ?? before.find(([kind]) => kind === 'plan')?.[2] ?? undefined;
 }
-
-/** When the last thing happened, if anything did. */
-export const lastOrder = (db: Database): string | undefined =>
-  db.all<[string]>("select sort from items where kind = 'activity' order by sort desc limit 1")[0]?.[0];
