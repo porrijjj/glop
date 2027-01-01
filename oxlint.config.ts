@@ -91,13 +91,13 @@ const mayImport = {
     'three/addons/**',
     'zod',
   ],
-  // It shows all pieces and every name in the stylesheet
-  'extensions/look-dev/page': ['#page/for-pieces.ts', '#page/style.css?raw', 'react'],
+  // It shows all pieces and every shared size and color
+  'extensions/look-dev/page': ['#page/for-pieces.ts', '#page/styles/names.css?raw', 'react'],
   'example/extensions/*/page': ['glopper/page', 'react'],
   // The window stands still for as long as its process waits, so whatever here touches the disk or Glopper gives a promise
   'src/app': [
     '#calls/app.ts',
-    '#page/style.css?raw',
+    '#page/styles/names.css?raw',
     '#scripts/home.ts',
     '#scripts/made.ts',
     '#scripts/named-colors.ts',
@@ -160,7 +160,7 @@ const only = (
 /** The only classes with a number in them. Whether there is such a name is checked by itself. */
 const NUMBERED = [
   '(?:[mp][xytrbl]?|ends|gap(?:-[xy])?|space-[xy]|inset(?:-[xy])?|top|right|bottom|left|scroll-[mp][xytrbl]?)-[0-6]',
-  '(?:min-|max-)?[wh]-(?:control-)?[0-6]',
+  '(?:min-|max-)?[wh]-(?:control-|icon-)?[0-6]',
   '(?:min-|max-)?[wh]-[1-5]/[2-5]',
   '(?:text|font|leading|shadow|icon)-[1-4]',
   'rounded(?:-[trbl]{1,2})?-[1-3]',
@@ -171,7 +171,7 @@ const NUMBERED = [
 /** Any other number, and a value in brackets, stands for something that has no name. */
 const UNNAMED = {
   pattern: `^(?!(?:.*:)?-?(?:[a-z-]+|${NUMBERED})$)`,
-  message: 'Use a name from style.css. Ask before adding one.',
+  message: 'Use a name from styles/names.css. Ask before adding one.',
 };
 
 /** How the page reaches Glopper and what it keeps in the browser. Only `src/page/data` does either. */
@@ -231,7 +231,7 @@ export default defineConfig({
       rules: {
         'better-tailwindcss/no-unknown-classes': 'error',
         'better-tailwindcss/no-conflicting-classes': 'error',
-        // Sizes and colors have names in style.css, and nothing else is used
+        // Sizes and colors have names in `src/page/styles`, and nothing else is used
         'better-tailwindcss/no-restricted-classes': ['error', { restrict: [UNNAMED] }],
       },
     },

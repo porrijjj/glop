@@ -1,0 +1,22 @@
+@theme static {
+  --spacing-board-least: 244px; /* Min board height before scrolling */
+  --spacing-column-least: 200px; /* Min board column width */
+  --spacing-column-tight: 150px; /* Min board column width in compact multi-column views */
+  --spacing-column-alone: 240px; /* Min board column width in single-column views */
+}
+
+@utility board-columns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: minmax(0, 1fr);
+  grid-auto-columns: minmax(var(--spacing-column-least), 1fr);
+  gap: var(--spacing-5);
+  height: 100%;
+  @container (max-width: 880px) {
+    grid-auto-columns: minmax(var(--spacing-column-tight), 1fr);
+    gap: var(--spacing-4);
+  }
+  @container (max-width: 560px) {
+    grid-auto-columns: minmax(var(--spacing-column-alone), 1fr);
+  }
+}

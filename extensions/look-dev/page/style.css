@@ -301,7 +301,7 @@
 }
 .small-picture {
   width: var(--spacing-thumb);
-  height: var(--spacing-face);
+  height: var(--spacing-icon-4);
 }
 .plays-bar {
   display: flex;
@@ -352,7 +352,7 @@
 }
 .scaled {
   max-width: 100%; /* One that follows the window can be wider than its place */
-  height: var(--icon-2);
+  height: var(--spacing-icon-2);
 }
 .filled {
   background: var(--color-blue-fill);
@@ -370,22 +370,9 @@
     margin: var(--spacing-3) 0 0 calc(-1 * var(--spacing-5));
   }
 }
-.clamped {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-}
 .faded {
   display: inline-block;
   border: var(--spacing-hair) dashed var(--color-line-strong);
-}
-.spinner {
-  display: block;
-  width: var(--spacing-control-3);
-  height: var(--spacing-control-3);
-  border: var(--spacing-strip) solid var(--color-line);
-  border-top-color: var(--color-blue-fill);
-  border-radius: var(--radius-full);
 }
 .fading {
   animation-name: fading;

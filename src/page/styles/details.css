@@ -1,0 +1,20 @@
+@theme static {
+  --spacing-fact-name: 96px; /* Label column width in key-value lists */
+  --spacing-fact: 176px; /* Min column width in Properties grid */
+}
+
+/* Facts with their names above them, in as many columns as fit. */
+@utility sheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--spacing-fact), 100%), 1fr));
+}
+/* One thing in a section, which is as wide as a popup is. */
+@utility in-section {
+  max-width: calc(var(--spacing-reading) + var(--spacing-4));
+}
+/* A tab in a section. It starts and ends where the words of the other sections do. */
+@utility tab-in-section {
+  --spacing-side: 0px;
+  --toolbar-above: 0px;
+  --toolbar-line: 0px;
+}

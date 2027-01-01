@@ -47,7 +47,7 @@ export const WindowComing = () => (
     <header className="window-bar flex flex-none items-center py-1 text-2">
       <Skeleton silent>
         <div className="flex h-control-2 items-center gap-4">
-          <SkeletonBox size="size-face" />
+          <SkeletonBox size="size-icon-4" />
           <span className="w-share">
             <SkeletonLine length="whole" />
           </span>

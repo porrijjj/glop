@@ -1,0 +1,34 @@
+@theme static {
+  --spacing-attached: 96px; /* Tile width of a file attached to an unsent comment */
+}
+
+/* It grows with what is in it, up to ten lines, and then scrolls. */
+@utility text-box {
+  field-sizing: content;
+  max-height: calc(10lh + 2 * var(--spacing-2));
+  overflow-y: auto;
+}
+/* The same, with its words as they will look. While it is empty it says what it is for. */
+@utility formatted {
+  position: relative;
+  white-space: break-spaces;
+  overflow-wrap: anywhere;
+  font-variant-ligatures: none; /* or the cursor couldn't stand inside of one */
+}
+@utility formatted-empty {
+  &::before {
+    content: attr(data-says);
+    float: left;
+    height: 0;
+    color: var(--color-soft);
+    pointer-events: none;
+  }
+}
+/* The keyboard's ring is around the whole box while somebody writes in it. */
+@utility writing-box {
+  &:has(.text-box:focus-visible),
+  &[data-over] {
+    outline: var(--spacing-thick) solid var(--color-focus);
+    outline-offset: var(--spacing-thick);
+  }
+}

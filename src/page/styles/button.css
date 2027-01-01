@@ -1,0 +1,71 @@
+@theme static {
+  --color-point-on: color-mix(
+    in srgb,
+    var(--color-blue) 14%,
+    transparent
+  ); /* Hover background for active toggle buttons */
+  --color-point-danger: color-mix(
+    in srgb,
+    var(--color-red) 14%,
+    transparent
+  ); /* Hover background for the button that removes or deletes something */
+}
+
+/* Buttons that belong to one thing: one edge around all of them, and a line between any two. */
+@utility joined {
+  display: inline-flex;
+  max-width: 100%;
+  anchor-name: --joined;
+  anchor-scope: --joined;
+  & > button {
+    border-color: var(--color-line);
+  }
+  /* Its ring lies over the button beside it */
+  & > button:focus-visible {
+    z-index: var(--z-index-above);
+  }
+  /* A menu hangs on all of it, and not on its own button */
+  & > [popover] {
+    position-anchor: --joined;
+  }
+  & > button:not(:first-of-type) {
+    margin-left: calc(-1 * var(--spacing-hair));
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+  & > button:not(:last-of-type) {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+}
+/* What somebody pressed looks so at once, over any look it has and also while you point at it. When it isn't done after a
+   moment, a ring turns in the place of what it says, which only the eye no longer sees, so its size stays. */
+:is(button, a)[aria-busy='true']:not([data-slow]) {
+  background-color: var(--color-deep);
+}
+[data-slow] {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    @apply turning;
+  }
+  &:not(.ring-at-end) {
+    color: transparent;
+    > * {
+      opacity: var(--opacity-none);
+    }
+  }
+  /* A row keeps its words, which end before the ring. */
+  &.ring-at-end {
+    &::after {
+      left: auto;
+      right: var(--spacing-2);
+    }
+    > :last-child {
+      max-width: calc(100% - var(--spacing-icon-2) - var(--spacing-2));
+    }
+  }
+}

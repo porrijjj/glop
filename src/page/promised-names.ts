@@ -1,4 +1,4 @@
-/** The names of `style.css` that the style of an extension can count on, as `for-extensions.ts` says. */
+/** The names of `styles/names.css` that the style of an extension can count on, as `for-extensions.ts` says. */
 const fills = ['', '-wash', '-fill'];
 const meaning = ['blue', 'green', 'amber', 'red'].flatMap((color) => fills.map((fill) => `${color}${fill}`));
 const colors = ['page', 'raised', 'sunk', 'deep', 'line', 'ink', 'soft', 'firm', 'over', 'label', 'violet', ...meaning];

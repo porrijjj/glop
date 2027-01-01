@@ -1,0 +1,138 @@
+@theme static {
+  --color-veil: #0b0d0fd9; /* Dimmed backdrop behind a popup */
+}
+
+/* What opens over the page, as large as what it shows needs: to read, to look at or only a text. */
+@utility over-page {
+  --spacing-side: var(--spacing-5);
+  --tall: min(90%, 100% - 2 * max(var(--window-top), var(--arrows, 0px))); /* Never under the buttons of the system */
+  margin: auto;
+  max-width: none;
+  max-height: var(--tall);
+  @media (max-width: 675px) {
+    --spacing-side: var(--spacing-3);
+  }
+}
+@utility popup {
+  width: min(calc(var(--spacing-reading) + 2 * var(--spacing-side) + var(--spacing-4)), 96%);
+}
+@utility popup-large {
+  width: min(1240px, 96%);
+  --popup-high: var(--tall);
+  height: var(--popup-high);
+}
+@utility popup-text {
+  width: min(calc(var(--spacing-column) + 2 * var(--spacing-side) + var(--spacing-4)), 96%);
+}
+/* Only a question. */
+@utility popup-prompt {
+  width: min(calc(var(--spacing-glance) + 2 * var(--spacing-side)), 96%);
+  font-size: var(--text-3);
+  font-weight: var(--font-weight-1);
+  text-align: left;
+  white-space: normal;
+}
+/* A file with words is as high as any other, and one that is only heard needs less. */
+@utility popup-column {
+  @apply popup-text;
+  --popup-high: var(--tall);
+  height: var(--popup-high);
+}
+@utility popup-low {
+  @apply popup-large;
+  --popup-high: min(var(--tall), 460px);
+}
+/* One with arrows to the files around this one, which stand below it. A low window keeps room for them there, and as much above it. */
+@utility popup-beside {
+  --arrows: calc(var(--spacing-control-2) + 2 * var(--spacing-thick)); /* One with its ring */
+  --below-popup: calc((100% - var(--popup-high)) / 2);
+}
+/* Right below it, in a strip as high as the space that a popup of full height leaves. The backdrop is dark in both themes. */
+@utility next-arrows {
+  position: fixed;
+  top: calc(100% - var(--below-popup));
+  left: 50%;
+  display: flex;
+  height: calc((100% - var(--tall)) / 2);
+  align-items: center;
+  translate: -50%;
+  color: var(--color-over);
+  color-scheme: dark;
+}
+/* All the room around one belongs to it, so a click that just misses it doesn't close the popup. */
+@utility next-arrow {
+  display: flex;
+  width: calc(var(--spacing-title) + 2 * var(--spacing-3));
+  height: min(100%, var(--spacing-title) + 2 * var(--spacing-3));
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  &[aria-disabled='true'] {
+    cursor: default;
+  }
+  &:focus-visible {
+    outline: none;
+  }
+  &:focus-visible > * {
+    outline: var(--spacing-thick) solid var(--color-focus);
+  }
+}
+/* Until it is known what the next one needs. */
+@utility popup-coming {
+  min-height: var(--tall);
+}
+/* The title of a record, in a row as high as one line of it needs. Several lines have the same room around them. */
+@utility title-lines {
+  padding-block: calc((var(--spacing-title) - 1lh) / 2 - var(--spacing-1));
+}
+/* Its title, and the buttons of a file beside that. In a narrow window they have a row of their own. */
+@utility popup-title {
+  gap: var(--spacing-4);
+  min-height: calc(var(--spacing-title) + var(--spacing-hair));
+  padding: var(--spacing-1) var(--spacing-3) var(--spacing-1) var(--spacing-5);
+  @media (max-width: 675px) {
+    flex-wrap: wrap;
+    gap: var(--spacing-1) var(--spacing-3);
+    padding-left: var(--spacing-3);
+    & > .title-back {
+      margin-right: calc(-1 * var(--spacing-1));
+    }
+    & > h2 {
+      flex: 1;
+    }
+  }
+}
+@utility popup-title-open {
+  min-height: var(--spacing-title);
+}
+/* Back and Close stay beside the first line of a long title. */
+@utility popup-corner {
+  display: flex;
+  align-self: start;
+  margin-top: calc((var(--spacing-title) - 2 * var(--spacing-1) - var(--spacing-control-2)) / 2);
+}
+/* Its arrow stands on the line everything under it starts at, as far as there is room for the ring around it. */
+@utility title-back {
+  margin-right: calc(-1 * var(--spacing-2));
+  margin-left: max(
+    -1 * var(--spacing-2) - var(--spacing-hair) - var(--spacing-icon-2) / 3,
+    2 * var(--spacing-thick) - var(--spacing-side)
+  );
+}
+@utility popup-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-1);
+  @media (max-width: 675px) {
+    flex: 1 1 100%;
+    order: 1;
+    justify-content: flex-start;
+    margin-left: calc(-1 * var(--spacing-2));
+    &:empty {
+      display: none;
+    }
+  }
+}

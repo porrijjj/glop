@@ -3,7 +3,7 @@ import { Skeleton, SkeletonBox, SkeletonLine } from '#page/pieces/skeleton.tsx';
 
 export const RowShape = () => (
   <div className="flex min-h-row items-center gap-2 py-1">
-    <SkeletonBox size="size-face" />
+    <SkeletonBox size="size-icon-4" />
     <div className="flex-1">
       <SkeletonLine length="long" />
       <SkeletonLine length="short" />

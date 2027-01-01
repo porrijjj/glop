@@ -14,7 +14,7 @@
  * - what the `page` of a kind of property gives as its default, which is a component, and what that gets, which is `GivenValue`
  * - the pieces below, with what they take
  * - the version of React in `package.json`
- * - of the names in `style.css` those in `promised-names.ts`
+ * - of the names in `styles/names.css` those in `promised-names.ts`
  * - that the `style` of an extension reaches only what it draws
  *
  * It holds from the first release on, for every Glopper that the `needs` of an extension allows. `for-pieces.ts` has

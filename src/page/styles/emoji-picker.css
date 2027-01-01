@@ -1,0 +1,18 @@
+/* All emoji to choose from. It is as high whatever the search finds, so the field stays where it is, and low enough to
+   have room over or under its button. */
+@utility emoji-picker {
+  width: var(--spacing-glance);
+  max-width: calc(100% + 2 * var(--spacing-1));
+  height: min(var(--spacing-glance), 40vh);
+  overflow: auto;
+  margin: calc(-1 * var(--spacing-1));
+  padding: var(--spacing-1);
+}
+@utility emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--spacing-control-2), 1fr));
+}
+@utility emoji-group {
+  content-visibility: auto;
+  contain-intrinsic-height: auto var(--spacing-menu-tall);
+}

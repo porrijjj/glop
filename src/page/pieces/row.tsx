@@ -12,7 +12,7 @@ import { Status } from './status.tsx';
 /** The widest picture of all rows of a view, which is how much room each of them keeps. */
 type Widest = 'cover' | 'face' | 'icon' | null;
 
-const widths = { cover: 'w-thumb', face: 'w-face', icon: 'w-sign' };
+const widths = { cover: 'w-thumb', face: 'w-icon-4', icon: 'w-icon-2' };
 
 interface PictureProps {
   widest: Widest;
@@ -27,7 +27,7 @@ interface PictureProps {
 export function RowPicture({ widest, cover, face, type }: PictureProps) {
   if (!widest) return null;
   return (
-    <span className={`flex h-face flex-none items-center justify-center text-soft ${widths[widest]}`}>
+    <span className={`flex h-icon-4 flex-none items-center justify-center text-soft ${widths[widest]}`}>
       {cover ?? (face ? <Face face={face} alone /> : type && <TypeSign type={type} />)}
     </span>
   );

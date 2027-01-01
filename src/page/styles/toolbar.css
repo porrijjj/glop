@@ -1,0 +1,34 @@
+@theme static {
+  --spacing-search: 260px; /* Toolbar search input width */
+  --spacing-search-least: 150px; /* Min search width before collapsing to icon */
+  --spacing-search-icon: calc(
+    var(--spacing-icon-2) + 2 * (var(--spacing-2) + var(--spacing-hair))
+  ); /* Compact icon-only search width */
+  --spacing-chip: 300px; /* Max active filter chip width */
+}
+
+/* Nothing in a row gives way but what says so, so it shows when there is too little room. */
+@utility all-stiff {
+  & > * {
+    flex: none;
+  }
+}
+@utility gives-way {
+  .all-stiff > & {
+    flex: 1;
+  }
+}
+@utility toolbar {
+  padding: var(--toolbar-above, var(--spacing-3)) var(--spacing-side) var(--spacing-3);
+  border-bottom: var(--toolbar-line, var(--spacing-hair)) solid var(--color-line);
+}
+/* The search of a toolbar takes the whole row while somebody writes in it and nothing else is left to give. */
+@utility takes-the-row {
+  &:focus-within {
+    position: absolute;
+    z-index: var(--z-index-above);
+    inset: var(--toolbar-above, var(--spacing-3)) var(--spacing-side) var(--spacing-3);
+    max-width: none;
+    background: var(--color-raised);
+  }
+}

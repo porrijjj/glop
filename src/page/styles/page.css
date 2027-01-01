@@ -1,0 +1,113 @@
+/* In the app the page is the top of the window too, with the buttons of the system in one of its corners. How much is left
+   beside them is in `titlebar-area`, which a browser doesn't know. */
+:root {
+  --window-top: env(titlebar-area-height, 0px);
+  --window-left: env(titlebar-area-x, 0px);
+  --window-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+}
+/* Where the window can be moved, whatever is on the page. The system takes what is pressed there, never the page. */
+@utility window-top {
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--window-top);
+  app-region: drag;
+  pointer-events: none;
+}
+/* A row at the top of the window, beside the buttons of the system. What can be pressed in it doesn't move the window. */
+@utility window-bar {
+  min-height: var(--window-top);
+  padding-right: max(var(--spacing-side), var(--window-right) + var(--spacing-2));
+  padding-left: max(var(--spacing-side), var(--window-left));
+  & :is(a, button) {
+    app-region: no-drag;
+  }
+}
+/* What scrolls has the same room with a scroll bar as without. */
+@utility keeps-width {
+  scrollbar-gutter: stable;
+}
+/* Its rows are as wide with a scroll bar as without, and what you see behind one ends right before the bar. */
+@utility list-room {
+  padding-left: calc(var(--spacing-side) - var(--spacing-2));
+  & > div:has([data-index]) {
+    width: calc(100cqw - var(--spacing-side));
+  }
+  &::-webkit-scrollbar {
+    width: var(--spacing-2);
+  }
+  &::-webkit-scrollbar-thumb {
+    border-radius: var(--radius-1);
+    background: var(--color-scroll);
+  }
+}
+@utility board-room {
+  container-type: inline-size;
+  scrollbar-color: var(--color-scroll) transparent;
+  & > div {
+    height: 100%;
+    min-height: var(--spacing-board-least);
+  }
+}
+/* Its scroll bar stands in the room beside the column. It reaches further out than its cards, or it would cut off the
+   ring around one. */
+@utility column-room {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-scroll) transparent;
+  scrollbar-gutter: stable;
+  margin: calc(-1 * var(--spacing-1)) calc(-1 * var(--spacing-3)) 0 calc(-1 * var(--spacing-1));
+  padding: var(--spacing-1) var(--spacing-1) 0;
+}
+/* What stands in the middle starts at `--top`, and never closer to the edge than this. It has the same room on both sides,
+   with a scroll bar as without. */
+@utility from-middle {
+  scrollbar-gutter: stable both-edges;
+  padding-top: max(var(--spacing-5), var(--top));
+}
+/* The row at the top of the window where the app has its buttons. There is none in a browser. */
+@utility window-row {
+  height: var(--window-top);
+}
+/* What scrolls goes on by as much as the toasts cover, so its end is never under them. */
+@utility ends-clear {
+  &::after {
+    content: '';
+    display: block;
+    height: var(--covered, 0px);
+  }
+}
+/* The room at its end that something has anyway. What scrolls inside it has its own. */
+@property --at-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@utility ends-* {
+  --at-end: --value(--spacing-*);
+  padding-bottom: var(--at-end);
+}
+/* Whatever scrolls has room for the button to the top at its end, with as much above the button as below. */
+@layer utilities {
+  [data-scrolls] {
+    --for-top: max(0px, var(--spacing-control-2) + 2 * var(--spacing-3) - var(--at-end));
+    &::after {
+      content: '';
+      display: block;
+      height: calc(var(--covered, 0px) + var(--for-top));
+    }
+  }
+}
+/* The button to the top of what scrolls, at the bottom in the middle of that, and above the toasts. */
+@utility to-top {
+  position: fixed;
+  z-index: var(--z-index-over);
+  left: var(--middle);
+  bottom: calc(max(var(--below), var(--covered, 0px) + var(--below-popup, 0px)) + var(--spacing-3));
+  translate: -50%;
+  white-space: nowrap;
+  transition-duration: var(--transition-duration-fade);
+  transition-property: opacity, visibility;
+}
+@utility to-top-away {
+  visibility: hidden;
+  opacity: var(--opacity-none);
+}

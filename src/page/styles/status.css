@@ -1,0 +1,10 @@
+@theme static {
+  --color-blue-weak: light-dark(
+    color-mix(in srgb, var(--color-blue-fill) 45%, var(--color-page)),
+    color-mix(in srgb, var(--color-blue-fill) 60%, var(--color-page))
+  ); /* Lighter shade for workflow progress: In review and Changed */
+  --color-plain-weak: light-dark(
+    color-mix(in srgb, var(--color-plain-fill) 45%, var(--color-page)),
+    color-mix(in srgb, var(--color-plain-fill) 60%, var(--color-page))
+  ); /* Lighter shade for workflow progress: Waiting */
+}

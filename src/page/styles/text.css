@@ -1,0 +1,5 @@
+@theme static {
+  /* For lists of tasks. The variation selector keeps a browser from drawing them as colored emoji. */
+  --list-style-type-checked: '☑\fe0e  '; /* Completed checkbox */
+  --list-style-type-unchecked: '☐\fe0e  '; /* Unchecked checkbox */
+}
