@@ -9,7 +9,10 @@ import { setupWith } from './sample-extension.ts';
 
 const { GLOPPER_SEED = '7', GLOPPER_ROUNDS = '600' } = process.env;
 
-const random = new Random(Number(GLOPPER_SEED));
+/** All of them only keep the processor busy, and together they would take too long for one test while others do so too. */
+const PARTS = [0, 1, 2, 3, 4, 5];
+/** Each part begins with another one. */
+let random = new Random(Number(GLOPPER_SEED));
 const WORK = ['epic', 'task', 'asset'] as const;
 const USERS = ['ann', 'bo', 'cy'];
 /** What each of the others mostly is, so that most of what they name fits. */
@@ -231,11 +234,12 @@ test('nothing is wrong with these definitions', () => {
   expect(setups.flatMap(({ notices }) => notices)).toEqual([]);
 });
 
-test('one change comes to the same as working out everything', () => {
+test.each(PARTS)('one change comes to the same as working out everything, part %d', (part) => {
+  random = new Random(Number(GLOPPER_SEED) + 1000 * part);
   const db = new Database();
   const items = new Map<string, Item>();
   let used: readonly Calculation[] = [];
-  for (let n = 0; n < Number(GLOPPER_ROUNDS); n += 1) {
+  for (let n = 0; n < Number(GLOPPER_ROUNDS) / PARTS.length; n += 1) {
     used = defined(used);
     const keep = new Keep(db, used);
     for (let more = random.below(2); more >= 0; more -= 1) change(keep, items);
