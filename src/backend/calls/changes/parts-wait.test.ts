@@ -1,10 +1,11 @@
 /** A stage that a part begins only once the whole is done with the one before, because the extension says so. */
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, beforeAll, expect, test } from 'vitest';
 import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
 import { broughtBy } from '#backend/extensions/brought.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
-import { bakery } from '#backend/calls/sample.ts';
+import { type Bakery, bakery } from '#backend/calls/sample.ts';
+import { once } from '#backend/calls/sample-once.ts';
 import { Working } from '#backend/calls/sample-steps.ts';
 import { put } from '#backend/files/sample.ts';
 
@@ -38,16 +39,52 @@ function workOn(root: string, asking: Asking) {
   return { root, asking, make, isAt };
 }
 
-/** A fox with a head, whose shape is done and that of the whole isn't. */
-async function newFox(held: object) {
-  const { root, asking, end } = bakery(saying(held));
-  ends.push(end);
+/** What `work` does in a project, a new one or that of `start`. Each test that asks for it gets one of its own that is as far. */
+function foxAfter(
+  held: object,
+  work: (fox: Fox) => Promise<unknown>,
+  start: () => Bakery | Promise<Bakery> = () => bakery(saying(held)),
+) {
+  const { make, copy } = once(saying(held), async () => {
+    const project = await start();
+    await work(workOn(project.root, project.asking));
+    return [project, undefined];
+  });
+  beforeAll(make);
+  return async () => (await copy())[0];
+}
+type Fox = ReturnType<typeof workOn>;
+
+const add = async ({ asking }: Fox) => {
   await asking.add({ type: 'asset', assetType: 'cake', name: 'Fox', folder: 'art/fox', by: 'ann' });
   await asking.addPart({ name: 'Fox', part: 'head', stages: ['shape', 'smooth', 'ship'] });
-  const fox = workOn(root, asking);
-  await fox.make('sketch');
-  await fox.make('head.shape');
-  return fox;
+};
+/** A fox with a head, whose shape is done and that of the whole isn't. */
+const begin = async (fox: Fox) => {
+  await add(fox);
+  for (const id of ['sketch', 'head.shape']) await fox.make(id);
+};
+const begun = foxAfter({}, begin);
+const begunHeld = foxAfter(HELD, begin);
+const SMOOTH = ['hat.smooth', 'tail.smooth', 'head.smooth', 'smooth'];
+const shaped = foxAfter(HELD, async (fox) => {
+  await add(fox);
+  await fox.asking.addPart({ name: 'Fox', part: 'hat', inside: 'head', stages: ['shape', 'smooth'] });
+  await fox.asking.addPart({ name: 'Fox', part: 'tail', stages: ['shape', 'smooth'] });
+  for (const id of ['sketch', 'hat.shape', 'tail.shape', 'head.shape', 'shape']) await fox.make(id);
+});
+const finished = foxAfter(
+  HELD,
+  async ({ make }) => {
+    for (const id of SMOOTH) await make(id);
+  },
+  shaped,
+);
+
+async function newFox(made: () => Promise<Bakery>): Promise<Fox> {
+  const { root, asking, end } = await made();
+  ends.push(end);
+  return workOn(root, asking);
 }
 
 /** The same project after an update of its extension. */
@@ -60,7 +97,7 @@ function updated(root: string) {
 }
 
 test('a part that was done stays done after the update, although its whole was approved after it', async () => {
-  const { root, make } = await newFox({});
+  const { root, make } = await newFox(begun);
   await make('head.smooth');
   await make('shape');
   const after = updated(root);
@@ -70,12 +107,8 @@ test('a part that was done stays done after the update, although its whole was a
 });
 
 test('a part that changes opens only itself again, what it is inside and the whole', async () => {
-  const { asking, make, isAt } = await newFox(HELD);
-  await asking.addPart({ name: 'Fox', part: 'hat', inside: 'head', stages: ['shape', 'smooth'] });
-  await asking.addPart({ name: 'Fox', part: 'tail', stages: ['shape', 'smooth'] });
-  const smooth = ['hat.smooth', 'tail.smooth', 'head.smooth', 'smooth'];
-  for (const id of ['hat.shape', 'tail.shape', 'head.shape', 'shape', ...smooth]) await make(id);
-  const all = () => Promise.all(smooth.map((id) => isAt(id)));
+  const { make, isAt } = await newFox(finished);
+  const all = () => Promise.all(SMOOTH.map((id) => isAt(id)));
   expect(await all()).toEqual(['done', 'done', 'done', 'done']);
   await make('hat.shape', 'Second');
   expect(await all()).toEqual(['waiting', 'done', 'waiting', 'waiting']);
@@ -88,7 +121,7 @@ test('a part that changes opens only itself again, what it is inside and the who
 });
 
 test('a part that is done while the whole is open stays done, and waits once it changes', async () => {
-  const { root, make } = await newFox({});
+  const { root, make } = await newFox(begun);
   await make('head.smooth');
   const after = updated(root);
   expect(await after.isAt('head.smooth')).toBe('done');
@@ -98,7 +131,7 @@ test('a part that is done while the whole is open stays done, and waits once it 
 });
 
 test('a part waits for the whole, unless somebody plans that it does not', async () => {
-  const { asking, make, isAt } = await newFox(HELD);
+  const { asking, make, isAt } = await newFox(begunHeld);
   const smooth = { name: 'Fox', part: 'head', stage: 'smooth' };
   await expect(asking.move({ ...smooth, status: 'in progress', by: 'ann' })).rejects.toThrow('is waiting for shape');
   await asking.plan({ ...smooth, after: [] });
@@ -112,7 +145,7 @@ test('a part waits for the whole, unless somebody plans that it does not', async
 });
 
 test('every later stage of a part that was done stays done after the update, also in parts of parts', async () => {
-  const { root, asking, make } = await newFox({});
+  const { root, asking, make } = await newFox(begun);
   await asking.addPart({ name: 'Fox', part: 'eye', inside: 'head', stages: ['smooth', 'ship'] });
   for (const id of ['eye.smooth', 'head.smooth', 'eye.ship', 'head.ship', 'shape']) await make(id);
   const after = updated(root);
@@ -124,7 +157,7 @@ test('every later stage of a part that was done stays done after the update, als
 });
 
 test('a whole that is planned after a part that was done stays as it was, and otherwise it says how to solve that', async () => {
-  const { root, asking, make } = await newFox({});
+  const { root, asking, make } = await newFox(begun);
   await asking.addPart({ name: 'Fox', part: 'body', stages: ['shape'] });
   await asking.plan({ name: 'Fox', part: 'body', stage: 'shape', after: ['head.smooth'] });
   const open = updated(root);
@@ -142,7 +175,7 @@ test('a whole that is planned after a part that was done stays as it was, and ot
 });
 
 test('whoever follows that message solves it', async () => {
-  const { root, asking } = await newFox({});
+  const { root, asking } = await newFox(begun);
   await asking.addPart({ name: 'Fox', part: 'body', stages: ['shape'] });
   await asking.plan({ name: 'Fox', part: 'body', stage: 'shape', after: ['head.smooth'] });
   const after = updated(root);

@@ -1,10 +1,11 @@
 /** What a finished step is built on, so what of it opens it again. */
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, beforeAll, expect, test } from 'vitest';
 import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
 import { broughtBy } from '#backend/extensions/brought.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
-import { bakery } from '#backend/calls/sample.ts';
+import { type Bakery, bakery } from '#backend/calls/sample.ts';
+import { once } from '#backend/calls/sample-once.ts';
 import { THEO, Working } from '#backend/calls/sample-steps.ts';
 import { put, remove } from '#backend/files/sample.ts';
 
@@ -48,12 +49,8 @@ function updatedTo(root: string, says: object): Asking {
   return new Asking(here, 'bakery');
 }
 
-/** A fox without any files, and what can be done with it. */
-async function newFox(says: object = SAYS) {
-  const { root, asking, end } = bakery(saying(says));
-  ends.push(end);
-  const { row } = await asking.add({ type: 'asset', assetType: 'cake', name: 'Fox', folder: 'art/fox', by: 'ann' });
-  const name = row.id;
+/** What can be done with the fox that is called `name` there. */
+function foxIn({ root, asking }: Pick<Bakery, 'root' | 'asking'>, name: string) {
   const working = new Working(asking);
   const at = (id: string) => {
     const [stage = '', part] = id.split('.').toReversed();
@@ -76,11 +73,49 @@ async function newFox(says: object = SAYS) {
   return { name, root, asking, working, progress, approve, make };
 }
 
-test('a sketch of one part opens only that part and later the whole, and one of the whole every part', async () => {
-  const { name, asking, progress, approve, make } = await newFox();
-  for (const part of ['head', 'body']) await asking.addPart({ name, part, stages: ['shape'] });
-  for (const id of ['sketch', 'head.shape', 'body.shape', 'shape']) await make(id, 'The first one');
+async function added(project: Bakery): Promise<Fox> {
+  const fox = { type: 'asset', assetType: 'cake', name: 'Fox', folder: 'art/fox', by: 'ann' };
+  const { row } = await project.asking.add(fox);
+  return foxIn(project, row.id);
+}
+type Fox = ReturnType<typeof foxIn>;
 
+/** A fox without any files. */
+async function newFox(says: object = SAYS): Promise<Fox> {
+  const project = bakery(saying(says));
+  const fox = await added(project);
+  ends.push(project.end);
+  return fox;
+}
+
+/** One whose stages are made in this order after `plan`. Each test that asks for it gets one of its own. */
+function foxWith(stages: readonly string[], plan: (fox: Fox) => Promise<unknown>) {
+  const { make, copy } = once(saying(SAYS), async () => {
+    const project = bakery(saying(SAYS));
+    const fox = await added(project);
+    await plan(fox);
+    for (const id of stages) await fox.make(id, 'The first one');
+    return [project, fox.name];
+  });
+  beforeAll(make);
+  return async (): Promise<Fox> => {
+    const [project, name] = await copy();
+    ends.push(project.end);
+    return foxIn(project, name);
+  };
+}
+
+const withShape = foxWith(['sketch', 'shape'], ({ name, asking }) => asking.plan({ name, stage: 'smooth' }));
+const withParts = foxWith(['sketch', 'head.shape', 'body.shape', 'shape'], async ({ name, asking }) => {
+  for (const part of ['head', 'body']) await asking.addPart({ name, part, stages: ['shape'] });
+});
+const withHead = foxWith(['head.sketch', 'sketch', 'head.shape', 'shape', 'smooth'], async ({ name, asking }) => {
+  await asking.addPart({ name, part: 'head', stages: ['sketch', 'shape'] });
+  await asking.plan({ name, stage: 'smooth' });
+});
+
+test('a sketch of one part opens only that part and later the whole', async () => {
+  const { name, asking, progress, approve, make } = await withParts();
   await asking.setPart({ name, part: 'head', stages: ['sketch', 'shape'] });
   await make('head.sketch', 'The face');
   await approve('sketch');
@@ -95,14 +130,18 @@ test('a sketch of one part opens only that part and later the whole, and one of 
   await make('head.shape', 'Oval');
   expect(await progress()).toMatchObject({ 'body.shape': 'done', shape: 'changed' });
   await approve('shape');
+  expect(await progress()).toMatchObject({ shape: 'done' });
+});
+
+test('a sketch of the whole opens every part', async () => {
+  const { progress, make } = await withParts();
   await make('sketch', 'From the side');
-  expect(await progress()).toMatchObject({ 'body.shape': 'changed', shape: 'waiting' });
+  expect(await progress()).toMatchObject({ 'head.shape': 'changed', 'body.shape': 'changed', shape: 'waiting' });
 });
 
 test('what only looks at its own files stays when an earlier step but the one right before changed', async () => {
-  const { name, root, asking, working, progress, approve, make } = await newFox();
-  await asking.plan({ name, stage: 'smooth' });
-  for (const id of STAGES) await make(id, 'The first one');
+  const { name, root, asking, working, progress, approve, make } = await withShape();
+  await make('smooth', 'The first one');
 
   await make('sketch', 'Bigger ears');
   expect(await working.step(name, 'shape')).toMatchObject({ workflowProgress: 'changed', needs: ['Needs Alike'] });
@@ -128,10 +167,7 @@ test.each<[string, object]>([
   ['needs no review of the shape', UNREVIEWED],
   ['begins with the shape', { types: [{ ...SAYS.types[0], stages: ['shape', 'sketch', 'smooth'] }] }],
 ])('nothing opens again when its extension %s, until the work changes', async (_, says) => {
-  const { name, root, asking, working, approve, make } = await newFox();
-  await asking.addPart({ name, part: 'head', stages: ['sketch', 'shape'] });
-  await asking.plan({ name, stage: 'smooth' });
-  for (const id of ['head.sketch', 'sketch', 'head.shape', 'shape', 'smooth']) await make(id, 'The first one');
+  const { name, root, asking, working, approve, make } = await withHead();
   await make('sketch', 'Bigger ears');
   await approve('shape');
   await asking.set({ name, properties: { tags: ['small'] } });
@@ -147,9 +183,8 @@ test.each<[string, object]>([
 });
 
 test('a stage that an update puts before a finished one opens that only once somebody changes its work', async () => {
-  const { name, root, asking, make } = await newFox();
-  await asking.plan({ name, stage: 'smooth' });
-  for (const id of STAGES) await make(id, 'The first one');
+  const { name, root, make } = await withShape();
+  await make('smooth', 'The first one');
 
   const updated = updatedTo(root, { types: [{ ...SAYS.types[0], stages: ['sketch', 'smooth', 'shape'] }] });
   const after = new Working(updated);
@@ -169,12 +204,11 @@ test('a stage that an update puts before a finished one opens that only once som
 });
 
 test.each<[string, string[], string[], string]>([
-  ['is begun', ['sketch', 'shape'], ['sketch', 'smooth', 'shape'], 'smooth'],
-  ['has other files than when it was done', STAGES, ['sketch', 'smooth', 'shape'], 'smooth'],
-  ['comes after it from then on', STAGES, ['shape', 'sketch', 'smooth'], 'sketch'],
+  ['is begun', [], ['sketch', 'smooth', 'shape'], 'smooth'],
+  ['has other files than when it was done', ['smooth'], ['sketch', 'smooth', 'shape'], 'smooth'],
+  ['comes after it from then on', ['smooth'], ['shape', 'sketch', 'smooth'], 'sketch'],
 ])('a finished shape stays done when an update moves a stage that %s', async (_, finished, stages, other) => {
-  const { name, root, asking, make } = await newFox();
-  await asking.plan({ name, stage: 'smooth' });
+  const { name, root, make } = await withShape();
   for (const id of finished) await make(id, 'The first one');
   put(root, `art/fox/${other}.txt`, 'Another one');
   const updated = updatedTo(root, { types: [{ ...SAYS.types[0], stages }] });

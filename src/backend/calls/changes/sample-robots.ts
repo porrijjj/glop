@@ -1,6 +1,7 @@
 /** Robots that use the files of each other, for tests. */
 import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
-import { bakery, shut } from '#backend/calls/sample.ts';
+import { type Bakery, bakery, shut } from '#backend/calls/sample.ts';
+import { once } from '#backend/calls/sample-once.ts';
 import { THEO, Working } from '#backend/calls/sample-steps.ts';
 import { broughtBy } from '#backend/extensions/brought.ts';
 import { staged } from '#backend/files/formats.ts';
@@ -36,12 +37,24 @@ export const FINDS = findsWith();
 export const STATUS = "select value from facts join items using (n) where id = ? and property = 'status'";
 
 export class Robots {
-  readonly #bakery = bakery(FINDS);
-  readonly #ids = new Map<string, string>();
-  readonly #working = new Working(this.#bakery.asking);
-  readonly root = this.#bakery.root;
-  readonly asking = this.#bakery.asking;
-  readonly end = this.#bakery.end;
+  readonly #bakery: Bakery;
+  /** Of each by its name. */
+  readonly #ids: Map<string, string>;
+  readonly #working: Working;
+  readonly root: string;
+  readonly asking: Bakery['asking'];
+  readonly end: () => void;
+
+  constructor(project: Bakery, ids: ReadonlyMap<string, string> = new Map()) {
+    this.#bakery = project;
+    this.#ids = new Map(ids);
+    this.#working = new Working(project.asking);
+    ({ root: this.root, asking: this.asking, end: this.end } = project);
+  }
+
+  get ids(): ReadonlyMap<string, string> {
+    return this.#ids;
+  }
 
   /** Such as "robot shape" or "robot head.shape". */
   at(called: string) {
@@ -165,9 +178,9 @@ export class Robots {
   }
 }
 
-/** A robot, another one from its shape, and one that uses all of that and changes it. All of it is Done. */
-export async function robotsMade(): Promise<Robots> {
-  const robots = new Robots();
+const made = once(FINDS, async () => {
+  const project = bakery(FINDS);
+  const robots = new Robots(project);
   for (const name of ['robot', 'bare', 'walk']) await robots.add(name);
   await robots.make('robot sketch', 'Round');
   await robots.make('robot shape', 'Round');
@@ -176,5 +189,7 @@ export async function robotsMade(): Promise<Robots> {
   await robots.use('walk', { sketch: ['bare sketch'], shape: ['bare shape'], smooth: ['bare smooth'] });
   await robots.begin('walk smooth');
   await robots.make('walk smooth', 'Two steps');
-  return robots;
-}
+  return [project, robots.ids];
+});
+/** A robot, another one from its shape, and one that uses all of that and changes it. All of it is Done. */
+export const robotsMade = async (): Promise<Robots> => new Robots(...(await made.copy()));

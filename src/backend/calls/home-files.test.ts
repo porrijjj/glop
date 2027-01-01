@@ -106,10 +106,13 @@ test('a save gives up and says so when another program never lets go, and the ne
   const other = alone(home, 'settings', { work: () => stuck.promise });
   vi.useFakeTimers({ toFake: ['performance', 'setTimeout'] });
   try {
-    await Promise.all([
-      expect(setTheme(keepsFor(home), 'dark')).rejects.toThrow('settings.db'),
-      vi.advanceTimersByTimeAsync(31_000),
-    ]);
+    const saving = setTheme(keepsFor(home), 'dark');
+    const ends = vi.fn<() => void>();
+    saving.then(ends, ends);
+    vi.advanceTimersByTime(29_000); // at once, since each try in between takes a moment
+    await vi.advanceTimersByTimeAsync(500);
+    expect(ends).not.toHaveBeenCalled();
+    await Promise.all([expect(saving).rejects.toThrow('settings.db'), vi.advanceTimersByTimeAsync(1000)]);
   } finally {
     vi.useRealTimers();
     stuck.resolve();

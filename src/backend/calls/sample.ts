@@ -35,11 +35,15 @@ export const eventsIn = ({ lines }: { readonly lines: readonly object[] }) =>
 /** `finds` gives other extensions on that computer. */
 export function bakery(finds: Finds = INSTALLED) {
   const made = new RandomProject(1);
-  const { root } = made;
+  return { ...opened(made.root, finds), made };
+}
+
+export type Bakery = ReturnType<typeof opened>;
+export function opened(root: string, finds: Finds) {
   const here = new Here([{ id: 'bakery', folder: root }], finds, root);
   const end = () => {
     here.close();
     remove(root);
   };
-  return { root, made, here, asking: new Asking(here, 'bakery'), end };
+  return { root, here, asking: new Asking(here, 'bakery'), end };
 }

@@ -101,18 +101,18 @@ test('a tool decides before anybody asks for a review, and nobody can type that'
   expect((await step())?.workflowProgress).toBe('done');
 });
 
-test('no answer is no result, whatever was wrong, and keeps no other tool from running', async () => {
+test('a tool that fails keeps no other one from running', async () => {
   await newPie('crash');
-  const { isFine, text } = await run('validate', 'Pie');
-  expect(isFine).toBe(false);
+  const { text } = await run('validate', 'Pie');
   expect(text.match(/Oven exited with code 3\n\s+No oven/gu)).toHaveLength(2);
-  for (const said of ['silent', 'mumble', 'elsewhere']) {
-    await attach(said);
-    expect((await run('validate', 'Pie')).isFine).toBe(false);
-  }
+});
+
+test.each(['crash', 'silent', 'mumble', 'elsewhere'])('no answer is no result, as with "%s"', async (said) => {
+  await newPie(said);
+  expect((await run('validate', 'Pie', 'colour')).isFine).toBe(false);
   expect(await outcomes()).toEqual([undefined, undefined]);
   // What a tool only links to stays where it is
-  expect(readFileSync(join(project.root, 'art/pie/pie.txt'), 'utf8')).toBe('elsewhere');
+  expect(readFileSync(join(project.root, 'art/pie/pie.txt'), 'utf8')).toBe(said);
 });
 
 test('a tool that somebody fixed takes back all that it said before', async () => {
