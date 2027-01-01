@@ -18,7 +18,7 @@ const takes = z.strictObject({
     .describe('Include everything since this time. The command prints the value to use next. Omit to start from now'),
 });
 
-const again = ({ after }: Waiting) => `glopper wait${after === undefined ? '' : ` --after ${after}`}`;
+const again = ({ after }: Waiting) => `glopper wait --after ${after}`;
 
 /** Looks once, like any other command, and lets go of the project at once. */
 async function look({ finds, terminal, project = '', by }: Typed, waiting: Waiting): Promise<string[]> {

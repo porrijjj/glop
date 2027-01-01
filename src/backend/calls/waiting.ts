@@ -12,7 +12,11 @@ import { isTo } from './written-to.ts';
 
 const idsOf = (all: ReturnType<typeof written>): ReadonlySet<string> => new Set(all.map(({ id }) => id));
 
+/** Before anything that can happen, for a project where nothing has yet. */
+const FIRST = new Date(0).toISOString();
+
 export class Waiting {
+  readonly #began = new Date().toISOString();
   #after: string | undefined;
   /**
    * All that anybody had written by the last look. Git can bring something later that is older, and work with old comments can
@@ -26,9 +30,9 @@ export class Waiting {
     this.#after = after;
   }
 
-  /** From when on somebody has to wait again so that they miss nothing. None while nothing ever happened in the project. */
-  get after(): string | undefined {
-    return this.#after;
+  /** From when on somebody has to wait again so that they miss nothing. */
+  get after(): string {
+    return this.#after ?? this.#began; // when it had to end before its first look
   }
 
   /** What came in for whoever works as `by` since the last time. A question with all its answers counts until it is closed. */
@@ -49,14 +53,14 @@ export class Waiting {
 
   #cameIn(now: Now, me: string): Came[] {
     const all = written(now.db);
-    const after = this.#after ?? lastOrder(now.db) ?? '';
+    const after = this.#after ?? lastOrder(now.db) ?? FIRST;
     const known = this.#known ?? idsOf(all.filter(({ order }) => order <= after));
     this.#known = idsOf(all);
     const fresh = all
       .filter(({ id }) => !known.has(id))
       .map(({ item }) => ({ item, event: eventAt(now.db, item) }))
       .filter(({ event }) => isTo(now, event, me));
-    this.#after = fresh.reduce((latest, { event: { order } }) => (order > latest ? order : latest), after) || undefined;
+    this.#after = fresh.reduce((latest, { event: { order } }) => (order > latest ? order : latest), after);
     return cameIn(now, me, fresh);
   }
 }

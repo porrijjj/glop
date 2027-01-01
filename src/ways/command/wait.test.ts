@@ -1,4 +1,5 @@
 import { rm } from 'node:fs/promises';
+import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { bakery, INSTALLED, newProject, remove } from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
@@ -73,6 +74,20 @@ test('nothing that others write between two waits is lost, and nothing comes twi
   expect(await baker(...next(second))).toMatch(
     /^Glopper is closing, so waiting stopped\. Resume with glopper wait --after /u,
   );
+});
+
+test('in a project where nothing has happened yet, nothing is lost between two waits either', async () => {
+  remove(join(made.root, 'glopper/work'));
+  await ann('you', 'Ann');
+  await ann('add', 'user', 'Baker', '--user-type', 'agent', '--guides', 'Bake cakes');
+  const waiting = baker('wait');
+  await baker('find', 'loaf'); // by now it waits
+  closing.abort();
+  const said = await waiting;
+  closing = new AbortController();
+  const task = idIn(await ann('add', 'task', 'Slice loaf', '--requested-by', 'Ann', '--assignee', 'Baker'));
+  await ann('comment', task, 'Use the rye.');
+  expect(await baker(...next(said))).toContain('Use the rye.');
 });
 
 test('it also ends with a question for them anywhere, and with each note of somebody else about their work', async () => {
