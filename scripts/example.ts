@@ -1,5 +1,5 @@
 /** A copy of the example with a home folder of its own, since Glopper writes into both. */
-import { cpSync } from 'node:fs';
+import { promises } from 'node:fs';
 import { join } from 'node:path';
 import { extensionsIn, finding } from '#backend/extensions/file-types.ts';
 import { list } from '#backend/extensions/installed.ts';
@@ -12,10 +12,22 @@ type Extension = ReturnType<typeof extensionsIn>[number];
 const drawsNothing = ({ fileTypes, views, sections, propertyKinds }: Extension) =>
   [fileTypes, views, sections, propertyKinds].every(({ length }) => length === 0);
 
+/** All files of a folder at once. One after the other takes more than twice as long, and each can have to wait for the disk. */
+async function copy(from: string, to: string): Promise<void> {
+  await promises.mkdir(to, { recursive: true });
+  const all = await promises.readdir(from, { withFileTypes: true });
+  await Promise.all(
+    all.map((one) => {
+      const [old, its] = [join(from, one.name), join(to, one.name)];
+      return one.isDirectory() ? copy(old, its) : promises.copyFile(old, its);
+    }),
+  );
+}
+
 /** Without `isDrawn`, it has no extension that draws something, which takes a real browser. */
 export async function copyExample({ isDrawn = true } = {}) {
   const [root, home] = [newProject(), newProject()];
-  cpSync(join(EXAMPLE, 'game'), root, { recursive: true });
+  await copy(join(EXAMPLE, 'game'), root);
   const extensions = extensionsIn(join(EXAMPLE, 'extensions')).filter((one) => isDrawn || drawsNothing(one));
   await list.change(home, () => extensions.map(({ id, folder }) => ({ id, folder })));
   return {
