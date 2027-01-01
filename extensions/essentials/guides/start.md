@@ -50,11 +50,11 @@ Every file starts with a `format` number that tells Glopper how to read it. Keep
 ## Comments
 
 - Keep comments to a few sentences: what changed, what you decided, or what you need. Leave out what `glopper show` already says.
-- When you start and before you stop, find unhandled comments and replies from others: `glopper find --tab PAGE/activity --kind comment --not by=me --not "reactions=me ✅"`. Add `--assignee me` to see only work assigned to you.
+- When you start and before you stop, find unhandled comments and replies from others: `glopper find --tab PAGE/activity --kind comment --not by=YOU --not "reactions=YOU ✅"` (`YOU` is your user's name). Add `--assignee YOU` to see only work assigned to you.
 - React with 👀 when you read one, and with ✅ once you have handled it (or confirmed no action is needed): `glopper react NAME COMMENT 👀`. Remove a reaction with `glopper delete-reaction`. A reaction never answers a question.
 - Attach a screenshot with `--files` when helpful. Glopper copies attached files into `files/COMMENT/` inside the record's folder in `glopper/`, unless the file is already in the asset's folder.
 - Ask a question only when you need an answer to continue: `glopper comment NAME TEXT --options "👍 lgtm" --options "Needs work" --for USER` (also works on `glopper reply`). Other is always included, so do not add it as an option.
-- Find questions for you with `glopper find --tab PAGE/activity --question awaiting --for me`, and answer with `glopper answer NAME COMMENT OPTION`. A question for several users stays in that list until everyone answers; your chosen option shows your name beside it.
+- Find questions for you with `glopper find --tab PAGE/activity --question awaiting --for YOU`, and answer with `glopper answer NAME COMMENT OPTION`. A question for several users stays in that list until everyone answers; your chosen option shows your name beside it.
 - Commands that find, show, or change records tell you when a question you asked gets an answer or reply and how to view it, unless they fail or you pass `--json`. Close it with `glopper close-question NAME COMMENT` once you have read the answer and know what to do, without waiting for the work—the answer stays visible, and until you close it the question stays open for everyone asked. List unanswered ones with `glopper find --tab YOU/activity --question awaiting`.
 - Read the reply if someone chose Other. A plain reply is not an answer: read it, and if it settles the question (or it no longer matters), close the question and move on—or ask a new one if you still need an answer.
 - Resolve the comment instead if nothing else in it is open; that closes its questions too.

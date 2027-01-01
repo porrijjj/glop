@@ -7,7 +7,7 @@ import { ID } from '#backend/files/ids.ts';
 import type { You } from '#backend/files/you.ts';
 import type { Before } from '#backend/calls/does.ts';
 import { infoProperties } from '#backend/rules/event-info.ts';
-import { isCalled, namesake, notOnTeam, unclear, type User, userNamed } from '#backend/rules/team.ts';
+import { asThem, isCalled, namesake, notOnTeam, unclear, type User, userNamed } from '#backend/rules/team.ts';
 import { refuseGone } from './unread-team.ts';
 
 type Info = NonNullable<TaskEvent['who']>['info'];
@@ -30,8 +30,9 @@ function refuseTwo({ setup: { name, team } }: Before, { id, name: own }: You, ca
   const other = namesake(team, { id, name: own });
   if (!other) return;
   const ids = [...(team.some((one) => one.id === id) ? [`${id} for yourself`] : []), `${other.id} for them`];
+  const why = `${called} matches both you and another user in ${name}. Use ${ids.join(' or ')}, or choose another name`;
   throw new Refused(
-    `${called} matches both you and another user in ${name}. Use ${ids.join(' or ')}, or choose another name`,
+    other.type === 'agent' ? why : { page: why, typed: `${why}. If both are you, run ${asThem(other)}` },
   );
 }
 

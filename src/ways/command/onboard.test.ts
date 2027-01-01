@@ -42,7 +42,7 @@ test('somebody new reads what Glopper is, then whom they can work as, then what 
   const needs = /^Notice: Nobody on the team has a guide from Cakes yet\./u;
   expect(await there('guide')).toMatch(needs);
   expect(await there('onboard')).toBe(
-    'Welcome.\n\n---\n\nChoose the user for your role:\n\n- `Cleaner`: Sweeps.\n\n---\n\nGive everybody a broom.\n\n---\n\nEvery bakery needs a baker.',
+    'Welcome.\n\n---\n\nAgents, choose the user for your role:\n\n- `Cleaner`: Sweeps.\n\n---\n\nPeople on the team:\n\n- `Theo`\n\n---\n\nGive everybody a broom.\n\n---\n\nEvery bakery needs a baker.',
   );
   await there('add', 'user', 'Baker', '--user-type', 'agent', '--guides', 'Bake cakes');
   expect(await there('guide')).not.toMatch(needs);
@@ -50,6 +50,18 @@ test('somebody new reads what Glopper is, then whom they can work as, then what 
   remove(join(folder, 'extension.json'));
   await there('uninstall', 'cakes');
   expect(await there('onboard')).toMatch(/Give everybody a broom\.[^]*Notice: Extension cakes is not installed/u);
+});
+
+test('a person who was put on the team already is told how to go on as that user, and is never there twice', async () => {
+  await there('init', 'Bakery');
+  const [id = ''] = (await there('add', 'user', 'Ann', '--user-type', 'person')).split(' ');
+  expect(await there('you', 'Ann')).toContain(`run glopper you --as ${id}.`);
+  await runIn(home, 'you', 'Ann'); // where nobody can know it
+  const task = ['add', 'task', 'Bake', '--requested-by', 'Ann', '--by', 'Ann'];
+  expect(await there(...task)).toContain(`run glopper you --as ${id}`);
+  await there('you', '--as', id);
+  expect(await there(...task)).toContain(' Bake (Task');
+  expect((await there('onboard')).match(/`Ann`/gu)).toHaveLength(1);
 });
 
 test('one extension is shown with all that it adds, by its ID or its name', async () => {

@@ -66,6 +66,9 @@ export const isCalled = ({ name }: Pick<User, 'name'>, by: string): boolean => p
 export const namesake = (team: readonly User[], { id, name }: Pick<User, 'id' | 'name'>): User | undefined =>
   team.find((one) => one.id !== id && isCalled(one, name));
 
+/** What somebody types to say that this person on a team is them. An ID is never that of several. */
+export const asThem = ({ id }: Pick<User, 'id'>): string => `glopper you --as ${id}`;
+
 /** Whether two names are the same person or agent. A user is only the same with the same ID, and anyone else by spelling. */
 export function isSame(team: readonly User[], one: string, other: string): boolean {
   const [first, second] = [userNamed(team, one), userNamed(team, other)];
