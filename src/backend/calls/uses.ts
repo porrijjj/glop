@@ -13,6 +13,8 @@ export class Uses {
   readonly #ends = new Map<string, NodeJS.Timeout>();
   /** Those that nobody has used for a moment, the longest unused first. */
   readonly #left = new Set<string>();
+  /** Those that end as soon as nobody is at them. */
+  readonly #leaving = new Set<string>();
   readonly #over: (id: string) => void;
   #isClosed = false;
 
@@ -29,8 +31,15 @@ export class Uses {
     } finally {
       const others = (this.#now.get(id) ?? 1) - 1;
       this.#now.set(id, others);
-      if (others === 0) this.#after(id, MOMENT, () => this.#leave(id));
+      if (others === 0 && this.#leaving.has(id)) this.#end(id);
+      else if (others === 0) this.#after(id, MOMENT, () => this.#leave(id));
     }
+  }
+
+  /** Nobody goes back to this one. */
+  leave(id: string): void {
+    if ((this.#now.get(id) ?? 0) > 0) this.#leaving.add(id);
+    else this.#end(id);
   }
 
   #after(id: string, time: number, work: () => void): void {
@@ -48,6 +57,7 @@ export class Uses {
   #end(id: string): void {
     clearTimeout(this.#ends.get(id));
     this.#left.delete(id);
+    this.#leaving.delete(id);
     this.#over(id);
   }
 

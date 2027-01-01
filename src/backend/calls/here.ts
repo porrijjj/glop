@@ -48,6 +48,12 @@ export class Here {
     return this.#folders.remember(this.home, folder);
   }
 
+  /** Takes a project off the list and closes it, so that somebody can delete its folder. Nothing in it changes. */
+  async forget(id: string): Promise<void> {
+    await this.#folders.forget(this.home, id);
+    this.#kept.leave(id);
+  }
+
   /** Why some projects of this computer can be missing here. */
   whyLost(): string | undefined {
     return this.#folders.whyLost(this.home);

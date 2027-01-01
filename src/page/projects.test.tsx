@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { projectId } from '#calls/shapes/ids.ts';
-import { does, glopperWith } from '#page/testing/glopper.ts';
+import { does, glopperWith, Refused } from '#page/testing/glopper.ts';
 import { soon } from '#page/testing/soon.ts';
 import { openPage } from './open.tsx';
 
@@ -76,6 +76,25 @@ test('the menu tells projects with the same name apart, and Glopper remembers th
   links[1]?.click();
   await soon(() => expect(go).toHaveBeenCalledWith('?project=two'));
   expect(opened).toHaveBeenCalledWith(expect.anything(), { project: 'two' });
+});
+
+test('the menu takes any project but the open one off the list at once, and says so when that fails', async () => {
+  const all = [project('saltport', 'Saltport'), project('two', 'Harbor'), project('gone', 'Pier', 'missing')];
+  const answer = Promise.withResolvers<Record<string, never>>();
+  const forget = vi.spyOn(does, 'forget').mockReturnValue(answer.promise);
+  const { page } = await open(all);
+  const menu = '[popover][aria-label="Projects"]';
+  await soon(() => expect(page.querySelector(menu)).not.toBeNull());
+  page.querySelector(menu)?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }));
+  const buttons = () => [...page.querySelectorAll<HTMLElement>(`${menu} button`)];
+  const labels = () => buttons().map((one) => one.getAttribute('aria-label'));
+  await soon(() => expect(labels()).toEqual(['Remove Harbor from the list', 'Remove Pier from the list']));
+  buttons()[1]?.click();
+  await soon(() => expect(page.querySelector(menu)?.textContent).not.toContain('Pier'));
+  await soon(() => expect(forget).toHaveBeenCalledWith(expect.anything(), { project: 'gone' }));
+  answer.reject(new Refused('The list is locked'));
+  await soon(() => expect(page.textContent).toContain('Pier could not be removed from the list'));
+  expect(labels()).toHaveLength(2);
 });
 
 test('while a project is read the page says how far Glopper is, and what is open stays when it comes', async () => {

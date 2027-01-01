@@ -52,3 +52,8 @@ export async function know(home: string, folder: string, others: readonly Known[
   });
   return now ?? { id: idFor(own, []), folder: own };
 }
+
+/** Takes the project in a folder off the list, also when that folder is gone. Nothing in it changes. */
+export async function forget(home: string, folder: string): Promise<void> {
+  await projects.change(home, (all) => all.filter((one) => one.folder !== folder));
+}

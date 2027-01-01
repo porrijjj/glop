@@ -8,12 +8,16 @@ import { ofLibraries } from './libraries.ts';
 import { init, open } from './opening.ts';
 import { you } from './you.ts';
 
-export const ofComputer: Pick<Does<'change'>, 'open' | 'init' | 'you' | 'settings' | 'emoji' | 'keepDraft'> &
+export const ofComputer: Pick<Does<'change'>, 'open' | 'forget' | 'init' | 'you' | 'settings' | 'emoji' | 'keepDraft'> &
   typeof ofExtensions &
   typeof ofLibraries = {
   ...ofExtensions,
   ...ofLibraries,
   open,
+  forget: async (here, { project }) => {
+    await here.forget(project);
+    return {};
+  },
   init,
   you,
   settings: async ({ keeps }, { theme }) => ({ theme: await setTheme(keeps, theme) }),

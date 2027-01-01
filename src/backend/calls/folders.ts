@@ -1,5 +1,5 @@
 /** Which projects there are on this computer, and where. */
-import { know, knownOn, listedOn } from '#backend/files/known.ts';
+import { forget, know, knownOn, listedOn } from '#backend/files/known.ts';
 import { type Found, foundIn, isProject } from '#backend/files/around.ts';
 import { realPath } from '#backend/files/real-path.ts';
 import { toUse } from '#backend/rules/lists.ts';
@@ -41,6 +41,16 @@ export class Folders {
     const known = listedOn(home, folder) ?? (await saving);
     this.#all = new Map([[known.id, known.folder], ...this.#all]);
     return known.id;
+  }
+
+  /** Takes one off the list. Another window can have done that already. */
+  async forget(home: string, id: string): Promise<void> {
+    const folder = this.#all.get(id);
+    if (folder === undefined) return;
+    const saving = this.#saving.then(() => forget(home, folder));
+    this.#saving = saving.catch(() => {});
+    await saving;
+    this.#all = new Map([...this.#all].filter(([one]) => one !== id));
   }
 
   get #known(): Folder[] {

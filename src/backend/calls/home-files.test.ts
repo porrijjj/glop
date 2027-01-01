@@ -72,6 +72,31 @@ test('without the lists of the home folder everything goes on that does not need
   }
 });
 
+test('a project off the list is closed and stays as it is, also without its folder, and opening it puts it back', async () => {
+  const here = new Here([await know(home, project.root), await know(home, cafe)], finding(home, []), home);
+  const [bakeryId = '', cafeId = ''] = here.ids;
+  const asking = new Asking(here, cafeId);
+  const names = async () => (await asking.projects()).projects.map((one) => one.name);
+  try {
+    await asking.project(); // so it is open
+    const before = textsIn(cafe).text('glopper/project.json');
+    await asking.forget({ project: cafeId });
+    await asking.forget({ project: cafeId }); // another window did that already
+    expect(await names()).toEqual(['Bakery']);
+    expect(here.open).not.toContain(cafeId);
+    expect(knownOn(home).saved.map(({ id }) => id)).toEqual([bakeryId]);
+    expect(textsIn(cafe).text('glopper/project.json')).toBe(before);
+
+    await here.remember(cafe);
+    expect(await names()).toEqual(['Cafe', 'Bakery']);
+    remove(cafe);
+    await asking.forget({ project: cafeId });
+    expect(await names()).toEqual(['Bakery']);
+  } finally {
+    here.close();
+  }
+});
+
 test('of two saves right after each other the last one stays, and everything else goes on until the disk is done', async () => {
   const here = new Here([{ id: 'bakery', folder: project.root }], finding(home, []), home);
   const asking = new Asking(here, 'bakery');

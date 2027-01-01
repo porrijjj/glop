@@ -13,11 +13,12 @@ import {
   addExtension,
 } from './extensions.ts';
 import { notifications } from './notifications.ts';
-import { emoji, faces, init, open, people, projects, settings, watch, you } from './projects.ts';
+import { emoji, faces, forget, init, open, people, projects, settings, watch, you } from './projects.ts';
 
 export const ofComputer = {
   projects,
   open,
+  forget,
   init,
   people,
   faces,

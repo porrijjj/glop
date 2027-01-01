@@ -43,6 +43,7 @@ export class Asking {
   people = this.#asks(calls.people, does.people);
   faces = this.#asks(calls.faces, does.faces);
   you = this.#asks(calls.you, does.you);
+  forget = this.#asks(calls.forget, does.forget);
   project = this.#asks(calls.project, does.project);
   find = this.#asks(calls.find, does.find);
   choices = this.#asks(calls.choices, does.choices);
