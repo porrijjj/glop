@@ -1,4 +1,4 @@
-/** Where a record with stages can stand. The project says it for its tasks, and everything else about a status is the same for both. */
+/** Where a record with stages can stand. The project says it for what somebody moves by hand, and everything else about a status is the same for both. */
 import type { StagedStatus } from './staged.ts';
 import { categories, type Category } from './category.ts';
 import { definitions } from './definitions.ts';
@@ -37,7 +37,7 @@ export const INVALID: Status = {
 };
 const CANCELED = statusLike('canceled', 'Canceled', 'canceled');
 /** Those of records. Their steps have a list of their own. */
-export const OF_ASSETS: readonly Status[] = [
+export const OF_STAGED: readonly Status[] = [
   statusLike('needs changes', 'Needs changes', 'in-progress', WRONG),
   statusLike('in review', 'In review', 'in-progress', { hollow: true }),
   statusLike('in progress', 'In progress', 'in-progress'),
@@ -50,9 +50,9 @@ export const OF_ASSETS: readonly Status[] = [
 /** What a step counts as, which is what the status counts as that its record then has. One that waits is still to do. */
 export function categoryOfStep(workflowProgress: string): Category {
   const status = definitions.workflow_progress.find(({ id }) => id === workflowProgress)?.status;
-  return OF_ASSETS.find(({ id }) => id === status)?.category ?? 'to-do';
+  return OF_STAGED.find(({ id }) => id === status)?.category ?? 'to-do';
 }
 
 /** The status of a record. Once somebody canceled it, nothing else about it matters. */
 export const statusOfStaged = ({ canceled }: Pick<StagedWork, 'canceled'>, whole: StagedStatus | undefined): Status =>
-  canceled ? CANCELED : (OF_ASSETS.find(({ id }) => id === whole?.status) ?? INVALID);
+  canceled ? CANCELED : (OF_STAGED.find(({ id }) => id === whole?.status) ?? INVALID);

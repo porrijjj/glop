@@ -23,7 +23,7 @@ export const recordId = z.string().brand<'Record'>();
 const made = z.string().regex(MADE, 'use 10 characters from 23456789bcdfghjkmnpqrstvwxz');
 /** One for a record that isn't there yet. */
 export const newRecordId = made.brand<'Record'>();
-/** What a record is, such as an epic. */
+/** What a record is. */
 export const typeId = closed<'Type'>();
 export const propertyId = z.string().brand<'Property'>();
 /**

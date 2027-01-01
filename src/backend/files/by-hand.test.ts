@@ -16,14 +16,14 @@ afterAll(() => {
 });
 
 const eggs = () => places.textOf(sample.eggs.place);
-const about = (words: string) => (now: formats.Task) => ({ ...now, about: words });
+const about = (words: string) => (now: formats.ByHandWork) => ({ ...now, about: words });
 
 test('nothing takes the place of what somebody else changed by hand at the same time', async () => {
   const file = join(root, eggs());
   const mine = readFileSync(file, 'utf8').replace('Six of them.', 'Changed by hand.');
   const save = () =>
     changeAlone(root, (all) => {
-      all.edit(formats.task, eggs(), (now) => {
+      all.edit(formats.ownByHand, eggs(), (now) => {
         writeFileSync(file, mine); // by then it was read
         return about('Ten.')(now);
       });
@@ -68,7 +68,7 @@ test.runIf(process.platform === 'win32')('nor what somebody wrote while Glopper 
   });
   const save = () =>
     changeAlone(root, (all) => {
-      all.edit(formats.task, eggs(), about('Ten.'));
+      all.edit(formats.ownByHand, eggs(), about('Ten.'));
     });
   await expect(save).rejects.toThrow('Try again');
   expect(open.isOpen).toBe(false);

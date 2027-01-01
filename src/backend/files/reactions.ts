@@ -1,9 +1,9 @@
 /** The emoji that everybody has on each comment, once every one that somebody took back is gone. */
 import { asEmoji, type Reaction } from '#backend/rules/reactions.ts';
-import type { SavedTaskEvent } from './events.ts';
+import type { SavedByHandEvent } from './events.ts';
 import { calledOf } from './who.ts';
 
-type Reacted = Extract<SavedTaskEvent, { what: 'reacted' | 'reaction deleted' }>;
+type Reacted = Extract<SavedByHandEvent, { what: 'reacted' | 'reaction deleted' }>;
 
 export class Reactions {
   readonly #all = new Map<string, Map<string, Set<string>>>();

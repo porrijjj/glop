@@ -11,7 +11,7 @@ const GROUPS = new Map(
 export const meant = (property: string, choices: readonly string[]): string[] =>
   choices.flatMap((choice) => GROUPS.get(`${property}/${choice}`) ?? [choice]);
 
-/** The kinds of a type that these filters name, such as asset types. */
+/** The kinds of a type that these filters name. */
 export const subtypesIn = (filters: ReadonlyMap<string, readonly string[]>): string[] =>
   Array.from(subtypes, (id) => filters.get(id) ?? []).flat();
 

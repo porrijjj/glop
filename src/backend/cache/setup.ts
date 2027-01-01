@@ -21,7 +21,7 @@ export interface Setup {
   readonly team: readonly User[];
   /** The shared files that nobody can read. */
   readonly lost: Shared['lost'];
-  /** Where an epic or a task can stand. */
+  /** Where work can stand that somebody moves by hand. */
   readonly statuses: NonNullable<Shared['statuses']>['statuses'];
   /** Set while nobody can read which there are. */
   readonly whyNoStatus: string | undefined;

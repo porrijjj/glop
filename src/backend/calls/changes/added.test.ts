@@ -131,7 +131,7 @@ test('a value that a record cannot have stays until somebody removes it, and sto
   const { id } = (await asking.show({ name: EGGS })).row;
   const wrong = { mood: 'good', 'flags/winds': 3, priority: 'high' };
   fill(root, (all) =>
-    all.edit(formats.task, textOfTask(id), (task) => ({ ...task, properties: { ...task.properties, ...wrong } })),
+    all.edit(formats.ownByHand, textOfTask(id), (task) => ({ ...task, properties: { ...task.properties, ...wrong } })),
   );
   await here.look('bakery');
   const problems = async () => (await asking.show({ name: EGGS })).problems;
@@ -158,7 +158,7 @@ test('nobody can write a calculated value, and one in a file counts for nothing'
   );
   const { id } = (await asking.show({ name: EGGS })).row;
   fill(root, (all) =>
-    all.edit(formats.task, textOfTask(id), (task) => ({ ...task, properties: { ...task.properties, talk: 7 } })),
+    all.edit(formats.ownByHand, textOfTask(id), (task) => ({ ...task, properties: { ...task.properties, talk: 7 } })),
   );
   await here.look('bakery');
   const { problems, row } = await asking.show({ name: EGGS });

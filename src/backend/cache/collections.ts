@@ -1,7 +1,7 @@
 /** The lists of records a project has, each with its properties. A tab shows the records of one of them. */
 import { slotsOf, standings, subtypes } from '#backend/rules/definitions.ts';
 import type { Extension } from '#backend/rules/shapes.ts';
-import { OF_ASSETS } from '#backend/rules/statuses.ts';
+import { OF_STAGED } from '#backend/rules/statuses.ts';
 import { isWork, movedTypes, stagedTypes, workTypes } from '#backend/rules/work.ts';
 import { type Kind, WORK } from './item.ts';
 import { type Collection, NAME, type Naming, slotsFor, withLooks } from './collection.ts';
@@ -39,7 +39,7 @@ function stagedOf({ which, declared, stage, ...its }: Staged, named: Naming): Co
   const added = addedTo(declared, ...types);
   const instead = {
     ...grown(declared),
-    status: [named(statusOf(OF_ASSETS))],
+    status: [named(statusOf(OF_STAGED))],
     [which.id]: [which],
     stage: [named(stage)],
   };
@@ -52,7 +52,7 @@ function stagedOf({ which, declared, stage, ...its }: Staged, named: Naming): Co
   };
 }
 
-/** Its assets, if it has any asset type. */
+/** Its records of a finer type, if it has any such type. */
 function assetsOf(extension: Extension, all: Declared, named: Naming): Collection[] {
   if (!hasFiner(extension)) return [];
   const stage = stageOf(
@@ -63,7 +63,7 @@ function assetsOf(extension: Extension, all: Declared, named: Naming): Collectio
   return [stagedOf({ ...its, name: 'assets', kinds: ['assets'], types: stagedTypes }, named)];
 }
 
-/** Those that somebody moves by hand, as the project says for its tasks. */
+/** Those that somebody moves by hand, as the statuses of the project say. */
 function movedOf(which: Property, declared: Declared, status: Property, types: readonly string[]): Collection {
   const added = addedTo(declared, ...types);
   const instead = { ...grown(declared), status: [status], [which.id]: [which], stage: [] };
@@ -78,7 +78,7 @@ function movedOf(which: Property, declared: Declared, status: Property, types: r
   };
 }
 
-/** The records of the types it brings itself, which only stand among all work. `status` is that of the tasks of the project. */
+/** The records of the types it brings itself, which only stand among all work. `status` is that of what somebody moves by hand. */
 function broughtBy(extension: Extension, all: Declared, named: Naming, status: Property): Collection[] {
   const { staged, moved } = typesOf(extension);
   const which = typeOf(extension, all);

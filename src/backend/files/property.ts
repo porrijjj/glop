@@ -25,7 +25,7 @@ const NO_KIND = `use ${KINDS.join(', ')}, or EXTENSION/ID if it comes from an ex
 
 /** Which kind of its type a record is. A validation says with one of its own which types it applies to. */
 const FINER = definitions.types.flatMap(({ slots, document }) => (document ? [] : (slots?.subtype ?? [])));
-/** The subtypes of records that can have something, such as some asset types. Without it all can. */
+/** The subtypes of records that can have something. Without it all can. */
 export const filter = z
   .strictObject(Object.fromEntries(FINER.map((id) => [id, z.union([whole, z.array(whole).min(1)]).exactOptional()])))
   .exactOptional();

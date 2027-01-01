@@ -19,7 +19,7 @@ afterEach(() => {
   remove(root);
 });
 
-const addTask = (name: string) =>
+const addByHand = (name: string) =>
   fill(root, (all) => all.record(taskNamed(name), { what: 'created', to: 'to-do' })).place;
 const known = () => mine.ask(({ db }) => everything(db));
 
@@ -33,7 +33,7 @@ test.each([
     },
   ],
 ])('a comment that somebody corrects %s says so at once, and after a look at everything', async (_, correct) => {
-  const task = addTask('Whisk');
+  const task = addByHand('Whisk');
   const said = fill(root, (all) => {
     all.happened(task, { what: 'commented', text: 'Wrong wrod' });
     return all.writes.map(({ place }) => place).join('');
@@ -49,7 +49,7 @@ test.each([
 
 test('however many events nobody can read, a change that matters to all records begins again once at most', async () => {
   for (let n = 0; n < 10; n += 1) {
-    const folder = `${addTask(`Whisk ${n}`)}/activity`;
+    const folder = `${addByHand(`Whisk ${n}`)}/activity`;
     const [event] = readdirSync(join(root, folder));
     put(root, `${folder}/${String(event).replace(/\w+\.json$/u, 'zzzzzzzzzz.json')}`, '{"format": 1, "broken');
   }

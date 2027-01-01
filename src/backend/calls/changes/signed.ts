@@ -2,7 +2,7 @@
 import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { userWith } from '#backend/cache/setup.ts';
-import type { TaskEvent } from '#backend/files/events.ts';
+import type { ByHandEvent } from '#backend/files/events.ts';
 import { ID } from '#backend/files/ids.ts';
 import type { You } from '#backend/files/you.ts';
 import type { Before } from '#backend/calls/does.ts';
@@ -10,7 +10,7 @@ import { infoProperties } from '#backend/rules/event-info.ts';
 import { asThem, isCalled, namesake, notOnTeam, unclear, type User, userNamed } from '#backend/rules/team.ts';
 import { refuseGone } from './unread-team.ts';
 
-type Info = NonNullable<TaskEvent['who']>['info'];
+type Info = NonNullable<ByHandEvent['who']>['info'];
 
 export interface Signing {
   readonly by?: string | undefined;

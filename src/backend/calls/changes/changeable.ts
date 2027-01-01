@@ -57,6 +57,6 @@ function withStages(now: Now, item: number): SavedStaged {
 export const STAGED = [...stagedTypes, BROUGHT];
 export const stagedCalled = (now: Now, name: string): SavedStaged =>
   withStages(now, recordNamed(now.db, name, STAGED, whyNoStages));
-/** Only one that has a folder of the project and can be in several epics. */
-export const assetCalled = (now: Now, name: string): SavedStaged =>
+/** Only one that has a folder of the project and can stand under several records. */
+export const inFolderCalled = (now: Now, name: string): SavedStaged =>
   withStages(now, recordNamed(now.db, name, stagedTypes));

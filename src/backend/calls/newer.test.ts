@@ -20,7 +20,7 @@ beforeAll(() => {
   put(root, places.PAGES, JSON.stringify({ format: 1, pages: [{ id: 'mine', name: 'Mine', tabs }] }));
   fill(root, (change) => {
     change.edit(formats.staged('asset'), ASSET, (now) => ({ ...now, properties: { price: '3', tags: ['fast'] } }));
-    change.edit(formats.task, EGGS, (now) => ({ ...now, properties: { price: '3' } }));
+    change.edit(formats.ownByHand, EGGS, (now) => ({ ...now, properties: { price: '3' } }));
   });
 });
 afterAll(end);

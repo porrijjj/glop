@@ -33,7 +33,7 @@ const missing = async () => {
 function paint(property: string) {
   const [task] = lookAt(root).found.records.values();
   fill(root, (all) => {
-    all.edit(formats.task, textOf(task?.place ?? ''), (now) => ({
+    all.edit(formats.ownByHand, textOf(task?.place ?? ''), (now) => ({
       ...now,
       properties: { [property]: 'red' },
     }));

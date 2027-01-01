@@ -6,10 +6,10 @@ import { choose } from './choose.ts';
 import { refuseWithout, withoutValues } from './lines-of-values.ts';
 import { nestUnder, refuseNested } from './nest.ts';
 import { signedBy } from './signed.ts';
-import { taskWith } from './task-text.ts';
+import { byHandWith } from './by-hand-text.ts';
 
 /** Gives its ID. */
-export function addTask(now: Before, type: string, takes: TakesOf<'add'>, all: Change): string {
+export function addByHand(now: Before, type: string, takes: TakesOf<'add'>, all: Change): string {
   const { name, status, work } = takes;
   if ((takes.assetType ?? takes.folder) !== undefined)
     throw new Refused('Only assets can have an asset type or folder');
@@ -18,7 +18,7 @@ export function addTask(now: Before, type: string, takes: TakesOf<'add'>, all: C
   const first = status === undefined ? statuses[0] : choose(statuses, status, 'a status');
   if (!first) throw new Refused('This project has no statuses yet');
   const whose = { type, withoutSteps: true } as const;
-  const empty: formats.Task = {
+  const empty: formats.ByHandWork = {
     type,
     name,
     about: null,
@@ -26,7 +26,7 @@ export function addTask(now: Before, type: string, takes: TakesOf<'add'>, all: C
     properties: withoutValues(now.setup.properties, whose),
   };
   const who = signedBy(now, takes);
-  const { text, sets } = taskWith(now, { text: empty, events: [] }, takes);
+  const { text, sets } = byHandWith(now, { text: empty, events: [] }, takes);
   refuseWithout(now.setup.properties, { ...whose, name }, { text, events: sets });
   const { id, place } = all.record(text, { what: 'created', to: first.id, who }, takes.id);
   for (const set of sets) all.happened(place, { ...set, who });

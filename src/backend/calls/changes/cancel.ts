@@ -17,7 +17,7 @@ export function refuseNext({ assignee }: Pick<TakesOf<'move'>, 'assignee'>): voi
   if (assignee !== undefined) throw new Refused('Done and canceled work cannot have an assignee. Omit --assignee');
 }
 
-/** The same for whoever only names somebody. `name` is that of a task or a step. */
+/** The same for whoever only names somebody. `name` is that of a record or a step. */
 export const isOverFor = (name: string, status: string): Refused =>
   new Refused(`${name} is ${status} and cannot have an assignee`);
 

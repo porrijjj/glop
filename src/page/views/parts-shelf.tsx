@@ -1,4 +1,4 @@
-/** The parts of an asset at one stage, each as the first file it has. */
+/** The parts of a record at one stage, each as the first file it has. */
 import type { RecordId } from '#calls/shapes/ids.ts';
 import { toAddress, usePlace, withLink } from '#page/data/address.ts';
 import { useRecord, type Known } from '#page/data/record.ts';

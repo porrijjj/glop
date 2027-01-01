@@ -2,7 +2,7 @@
 import { withoutLinks } from '#backend/rules/files.ts';
 import { originsOf } from '#backend/rules/info.ts';
 import type { ListedFile } from '#backend/rules/shapes.ts';
-import type { StagedEvent, TaskEvent } from './events.ts';
+import type { StagedEvent, ByHandEvent } from './events.ts';
 import type { Placed, SavedStaged } from './read.ts';
 
 type Origin = ReturnType<typeof originsOf>[number];
@@ -10,7 +10,7 @@ type Origin = ReturnType<typeof originsOf>[number];
 type Listed = ListedFile & { readonly sha256?: string };
 
 /** The files that an event lists. */
-export function filesIn(event: StagedEvent | TaskEvent): readonly Listed[] {
+export function filesIn(event: StagedEvent | ByHandEvent): readonly Listed[] {
   if (event.what === 'commented') return event.files ?? [];
   if (event.what === 'attached') return [...(event.files ?? []), ...(event.supporting ?? [])];
   if (event.what === 'moved' && 'step' in event)

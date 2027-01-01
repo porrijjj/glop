@@ -23,7 +23,7 @@ const isMoment = (text: string) => {
 };
 const isText = (value: unknown) => typeof value === 'string' && value.trim() !== '';
 
-/** Whether a property or a choice is for records of this subtype, such as an asset type. */
+/** Whether a property or a choice is for records of this subtype. */
 export const isFor = ({ subtypes }: Pick<RecordProperty, 'subtypes'>, subtype: string | undefined): boolean =>
   subtypes === undefined || (subtype !== undefined && subtypes.includes(subtype));
 

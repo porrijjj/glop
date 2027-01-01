@@ -61,7 +61,7 @@ export const isStatus = ({ names, choices = [] }: Property): boolean =>
 /** Whether it says where a record itself stands. */
 export const isStanding = ({ id }: Property): boolean => standings.has(id);
 
-/** Whether it says which kind of its type a record is, such as an asset type. */
+/** Whether it says which kind of its type a record is. */
 export const isSubtype = (id: string): boolean => subtypes.has(id);
 
 /** Which statuses are over and which are open. It says less than the status, so it is only a heading over them. */

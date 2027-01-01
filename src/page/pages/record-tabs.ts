@@ -1,4 +1,4 @@
-/** The tabs of an open record. Details comes first, then the added ones, and then the stages of an asset. */
+/** The tabs of an open record. Details comes first, then the added ones, and then the stages. */
 import type { Known } from '#page/data/record.ts';
 import { hasDrawn } from '#page/views/drawn-section.tsx';
 import type { Shown } from '#page/views/facts.tsx';

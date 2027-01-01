@@ -69,7 +69,7 @@ function aboutOf(now: Now, records: readonly string[], saysType: boolean): NonNu
 interface AllAbout {
   /** The record that all of it is about, if it is one. */
   readonly owner: string | undefined;
-  /** What the tab is about. In one for some subtypes, such as one asset type, everybody knows them. */
+  /** What the tab is about. In one for some subtypes everybody knows them. */
   readonly filter: ReadonlyMap<string, unknown>;
 }
 

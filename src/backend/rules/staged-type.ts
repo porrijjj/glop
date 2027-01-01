@@ -13,7 +13,7 @@ export type TypesById = ReadonlyMap<string, StagedType>;
 const recordOf = (extension: string, { id, of }: Pick<TypeOfExtension, 'id' | 'of'>): Whose =>
   of === undefined ? { type: wholeIn(extension, id) } : { type: of, subtype: wholeIn(extension, id) };
 
-/** Those that go through stages. Any other works like a task. */
+/** Those that go through stages. Any other is moved by hand. */
 export const withStages = (types: readonly TypeOfExtension[]): TypeWithStages[] =>
   types.flatMap((type) => (type.stages === undefined ? [] : type));
 

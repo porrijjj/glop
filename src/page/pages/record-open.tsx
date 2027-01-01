@@ -17,7 +17,7 @@ interface Props extends Omit<ComponentProps<typeof Details>, 'at'> {
 }
 
 /**
- * An address that names no tab this record has opens an asset at its furthest stage, and any other record at Details. Its
+ * An address that names no tab this record has opens one with stages at its furthest, and any other record at Details. Its
  * Activity is there too, so one that names a line of it opens Details.
  */
 export function RecordOpen({ known, place, inside, to }: Props) {

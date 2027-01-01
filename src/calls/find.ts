@@ -51,7 +51,7 @@ const group = z.object({
   /** How many lines stand under it now, so there is room for them before they are here. */
   lines: z.number(),
   open: z.boolean(),
-  /** When the choice is a record, such as an epic, its heading is the row of that record. */
+  /** When the choice is a record, its heading is the row of that record. */
   row: row.exactOptional(),
 });
 

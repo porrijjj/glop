@@ -22,7 +22,7 @@ import type { Picks, Tab } from './tabs.ts';
 
 export type Filters = ReadonlyMap<string, readonly string[]>;
 
-/** Whether a choice goes with a subtype, such as an asset type, that these filters leave. */
+/** Whether a choice goes with a subtype that these filters leave. */
 function goesWith(types: readonly string[] | undefined, { filters, not }: Picks): boolean {
   const [only, refused] = [subtypesIn(filters), subtypesIn(not)];
   return !types || types.some((type) => (only.length === 0 || only.includes(type)) && !refused.includes(type));
@@ -132,7 +132,7 @@ export class Gathered {
     return known;
   }
 
-  /** What only goes with asset types that the tab leaves out isn't there. */
+  /** What only goes with subtypes that the tab leaves out isn't there. */
   #possible({ id, choices = [] }: Property): readonly Choice[] {
     const { filter, not } = this.tab;
     return choices.filter((choice) => goesWith(isSubtype(id) ? [choice.id] : choice.types, { filters: filter, not }));
@@ -144,7 +144,7 @@ export class Gathered {
     return values.toSorted((a, b) => (number(a) ?? 0) - (number(b) ?? 0));
   }
 
-  /** One that nobody declared stands last with its ID, such as an asset type while its extension is missing. */
+  /** One that nobody declared stands last with its ID, such as a subtype while its extension is missing. */
   #declared(property: Property): readonly Option[] {
     const { id } = property;
     const choices = this.#possible(property);
@@ -214,7 +214,7 @@ export class Gathered {
 
   /**
    * The choices one can filter by, which are those that some item has. An empty one is for having none. Of what goes with
-   * asset types, an item of one that these filters leave has to have it.
+   * subtypes, an item of one that these filters leave has to have it.
    */
   filterable(property: Property, beside?: Picks): string[] {
     const used = this.used(property);
@@ -236,13 +236,13 @@ export class Gathered {
     return !only || this.asks.meant(property.id, only).some((id) => [ME.id, this.#more.me].includes(id));
   }
 
-  /** The asset types a choice goes with, when it doesn't go with any. */
+  /** The subtypes a choice goes with, when it doesn't go with any. */
   #typesOf = ({ id, choices }: Property, choice: string) =>
     isSubtype(id) ? undefined : choices?.find((one) => one.id === choice)?.types;
 
   /**
    * The filters that mean something here. One that no item matches stays. Only a choice that nobody knows any more is let go,
-   * and one that goes with none of the asset types that the filters beside it leave.
+   * and one that goes with none of the subtypes that the filters beside it leave.
    */
   fitting(picks: Picks): Picks {
     const kept = ([id, choices]: readonly [string, readonly string[]]): [string, string[]] => {
@@ -257,7 +257,7 @@ export class Gathered {
     return { filters: left(picks.filters), not: left(picks.not) };
   }
 
-  /** Whether any of these items has a value that isn't itself. The epic of an epic is itself, which says nothing. */
+  /** Whether any of these items has a value that isn't itself. A record that others stand under can name itself, which says nothing. */
   isSaying(property: string, items = this.items): boolean {
     const { of, values } = this.column(property);
     return items.some((item) => {

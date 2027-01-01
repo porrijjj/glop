@@ -17,7 +17,7 @@ export function sizeSoFar({ kind }: LinkInProject, before: string | null, isSlow
 export const HereContext = createContext<(() => void) | null>(null);
 
 /**
- * How large the popup is for what it shows. A part, an asset and any other record with tabs have all the room there is, and what is only
+ * How large the popup is for what it shows. A part and a record with tabs have all the room there is, and what is only
  * something to read is as wide as a text. Null until that is known, unless Glopper isn't running. `here` is the place of what
  * last said it is there.
  */

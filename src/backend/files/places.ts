@@ -92,12 +92,12 @@ export const textOf = (record: string): string => `${record}/work.json`;
 export const partsOf = (record: string): string => `${record}/parts`;
 export const partAt = (record: string, id: string): string => wordAt(partsOf(record), id);
 export const eventsOf = (record: string): string => `${record}/${EVENTS}`;
-/** The files of a record with stages of a type from an extension. An asset has a folder of the project for that. */
+/** The files of a record with stages of a type from an extension. One of a finer type has a folder of the project for that. */
 export const madeOf = (record: string): string => `${record}/made`;
-/** Copies of files that belong to a task or to a comment on any record. */
+/** Copies of files that belong to work without stages or to a comment on any record. */
 export const allFilesOf = (record: string): string => `${record}/files`;
 /**
- * Those of one comment, in the folder of its event, or those of the task itself, in one of an ID of its own. So two people can
+ * Those of one comment, in the folder of its event, or those of the record itself, in one of an ID of its own. So two people can
  * add a file with the same name.
  */
 export const filesOf = (record: string, id: string): string => `${allFilesOf(record)}/${id}`;
@@ -108,7 +108,7 @@ export const commentWith = (record: string, file: string): string | undefined =>
 
 /**
  * Git on Windows refuses the whole project when one path in it is longer than 260 characters, and that counts the folders
- * the project is in. So the place of a copied file leaves about 110 of them for those. Its folder takes up to 91 in a task.
+ * the project is in. So the place of a copied file leaves about 110 of them for those. Its folder takes up to 91 in work without stages.
  */
 const LONGEST = 150;
 /** A name that isn't longer always stays as it is. */

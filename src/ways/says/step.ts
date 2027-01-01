@@ -23,7 +23,7 @@ export function told(
   return [`${row.name}, ${nameOf(step, workflow, words)}: ${says(step)}`, ...stepLines(row.id, step, workflow, words)];
 }
 
-/** On a task it is one of the facts about it, and on work with stages it is about one step. */
+/** On work without stages it is one of the facts about it, and on work with stages it is about one step. */
 export const assignText = (shown: Given<(typeof calls.assign)['gives']>, around: Around): string[] => {
   const { step, ...own } = shown;
   if (step === undefined) return recordText(shown, around);

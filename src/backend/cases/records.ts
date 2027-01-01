@@ -5,18 +5,18 @@ import { idsOf } from '#backend/rules/lists.ts';
 import { definitions, nestsUnder, saysFor } from '#backend/rules/definitions.ts';
 import { type Named, nest, type Parents } from '#backend/rules/nesting.ts';
 import { valueProblems } from '#backend/rules/properties.ts';
-import { taskProblems } from '#backend/rules/tasks.ts';
+import { byHandProblems } from '#backend/rules/by-hand.ts';
 
 type Properties = Parameters<typeof valueProblems>[1]['properties'];
 type Known = Parameters<typeof nest>[0] extends ReadonlyMap<string, infer Of> ? Of : never;
 type Comment = Parameters<typeof commentProblems>[0][number];
 
-type TaskCase = Parameters<typeof taskProblems>[0] & {
+type TaskCase = Parameters<typeof byHandProblems>[0] & {
   properties: Properties;
-  task: Parameters<typeof taskProblems>[1];
+  task: Parameters<typeof byHandProblems>[1];
 };
 export const task = ({ statuses, properties, task: one }: TaskCase) => [
-  ...taskProblems({ statuses }, one),
+  ...byHandProblems({ statuses }, one),
   ...valueProblems(one.properties ?? {}, { type: one.type, properties, isHere: () => true }),
 ];
 

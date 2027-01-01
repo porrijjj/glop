@@ -15,7 +15,7 @@ const fact = z.object({
 });
 
 /**
- * What became of a file: nothing is at its path, or something else, or it is still there and the asset has others in its
+ * What became of a file: nothing is at its path, or something else, or it is still there and the record has others in its
  * place.
  */
 export const since = z.enum(['missing', 'changed', 'replaced']);
@@ -117,7 +117,7 @@ export const file = shown.extend({
   guides: z.record(z.string(), recordId).exactOptional(),
 });
 
-/** A source or a tool as somebody tells it: another file of the same asset, which brings what is known about it, or anything else by its name. */
+/** A source or a tool as somebody tells it: another file of the same record, which brings what is known about it, or anything else by its name. */
 const told = z
   .strictObject({
     file: path.exactOptional(),

@@ -7,7 +7,7 @@ import type { Database } from './database.ts';
 import { Kept } from './kept.ts';
 import { shutNotices } from './notices.ts';
 
-/** Why something with that name isn't what they look for, such as an epic, task, or asset. */
+/** Why something with that name isn't what they look for. */
 export function isNoneOf(name: string, types: readonly string[] = []): string {
   const all = types.map((type, i) => {
     if (type === BROUGHT) return 'other work';

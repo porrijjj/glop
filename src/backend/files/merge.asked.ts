@@ -3,7 +3,7 @@ import { readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { addressOf } from '#backend/rules/files.ts';
 import { History } from './history.ts';
-import { stagedNow, taskNow } from './now.ts';
+import { stagedNow, byHandNow } from './now.ts';
 import * as samples from './sample.ts';
 
 type Sample = samples.Sample;
@@ -17,7 +17,7 @@ export function stepOf(sample: Merged, name = 'base.bake') {
 }
 export function taskOf(sample: Merged) {
   const { task: saved } = read(sample);
-  return saved && taskNow(saved);
+  return saved && byHandNow(saved);
 }
 /** The last status that somebody set for its first part, and how many there were. */
 export const statusOf = (sample: Merged) => [

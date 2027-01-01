@@ -11,11 +11,11 @@ const typeOf = (id: string) => {
 /** As people say it, so an update and a user story. */
 const articleOf = (name: string): 'a' | 'an' => (/^(?:[aeio]|u(?![a-z][aeiou]))/iu.test(name) ? 'an' : 'a');
 
-/** One word, such as task. */
+/** In one word. */
 export const nameOf = (type: string): string => (isWhole(type) ? inWords(type) : typeOf(type).name.toLowerCase());
-/** Such as a task or an epic. */
+/** The same with its article. */
 export const aRecord = (type: string): string => `${articleOf(nameOf(type))} ${nameOf(type)}`;
-/** Those of Glopper together, such as tasks, and one of an extension, such as a story. */
+/** Those of Glopper together, in the plural, and one of an extension, such as a story. */
 export const recordsOf = (type: string): string => (isWhole(type) ? aRecord(type) : typeOf(type).many);
 /** The same at the start of a sentence. */
 export const sentence = (words: string): string => words.charAt(0).toUpperCase() + words.slice(1);

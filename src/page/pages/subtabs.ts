@@ -1,4 +1,4 @@
-/** What of the stages of an open asset somebody looks at: one of them, and one of its subtabs. */
+/** What of the stages of an open record somebody looks at: one of them, and one of its subtabs. */
 import type { ComponentType } from 'react';
 import type { Inside } from '#page/data/address.ts';
 import { standIns, type Workflow, type Stage, stepsAt } from '#page/views/steps.ts';

@@ -12,7 +12,7 @@ interface Shows {
   readonly about?: string;
   /** The folder of its saved files. Left out for what isn't saved in one of its own. */
   readonly place?: string;
-  /** Where the files are that it lists, which for a task is its own folder. Left out while nobody knows. */
+  /** Where the files are that it lists, which for work without stages is its own folder. Left out while nobody knows. */
   readonly folder?: string;
   readonly stages?: readonly {
     readonly id: string;
@@ -178,8 +178,8 @@ export function whoHad(db: Database, { record, order }: Pick<Stored, 'record' | 
     record,
     order,
   );
-  const [isTask] = db.all("select 1 from items where id = ? and kind = 'tasks'", record);
-  if (!isTask) return before.findLast(([, , by]) => by !== null)?.[2] ?? undefined;
+  const [isByHand] = db.all("select 1 from items where id = ? and kind = 'tasks'", record);
+  if (!isByHand) return before.findLast(([, , by]) => by !== null)?.[2] ?? undefined;
   const given = before.findLast(([kind]) => kind === 'assigned')?.[1];
   return given ?? before.find(([kind]) => kind === 'plan')?.[2] ?? undefined;
 }

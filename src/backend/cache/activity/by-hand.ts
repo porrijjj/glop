@@ -1,16 +1,16 @@
-/** Everything that happened to an epic or a task. */
+/** Everything that happened to work that somebody moves by hand. */
 import type { Item } from '#backend/cache/item.ts';
 import { nameOf } from '#backend/cache/said-names.ts';
 import type { Setup } from '#backend/cache/setup.ts';
-import type { SavedTask } from '#backend/files/read.ts';
+import type { SavedByHand } from '#backend/files/read.ts';
 import { withSet } from '#backend/files/values.ts';
 import { answerHappening, commentHappening, questionsOf } from './comments.ts';
 import { eventItem, type Happening } from './event.ts';
 import { setHappening } from './new-value.ts';
 
-type Event = SavedTask['events'][number];
+type Event = SavedByHand['events'][number];
 
-export function taskEvents(saved: SavedTask, setup: Setup): Item[] {
+export function byHandEvents(saved: SavedByHand, setup: Setup): Item[] {
   const { events } = saved;
   const { collections } = setup;
   const idOf = (own: string) => collections.ids.choice('', 'status', own);

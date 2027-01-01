@@ -53,7 +53,7 @@ export function usableType(found: Found): Found {
   return found;
 }
 
-/** The one asset type somebody means. */
+/** The one finer type somebody means. */
 export function stagedTypeCalled(now: Now, called: string): Found {
   const all = listed(now, 'asset-type');
   const without = [...now.setup.without.values()];

@@ -3,7 +3,7 @@ import type { Media } from '#backend/cache/media.ts';
 import type { ExtensionHere } from '#backend/cache/setup.ts';
 import { commentsOf } from '#backend/files/now.ts';
 import { type FileType, typeOf } from '#backend/files/file-type.ts';
-import type { SavedTask } from '#backend/files/read.ts';
+import type { SavedByHand } from '#backend/files/read.ts';
 import { addressOf, asFile, isAddress } from '#backend/rules/files.ts';
 import type { ListedFile } from '#backend/rules/shapes.ts';
 import { shownIn } from '#backend/rules/uses.ts';
@@ -64,8 +64,8 @@ export function coverOfStaged(
   );
 }
 
-/** The newest that somebody showed in a comment, before those of the task itself. */
-export function coverOfTask(saved: SavedTask, by: Choosing): CoverFile | undefined {
+/** The newest that somebody showed in a comment, before those of the record itself. */
+export function coverByHand(saved: SavedByHand, by: Choosing): CoverFile | undefined {
   const shown = commentsOf(saved).flatMap(({ files = [] }) => files);
   return coverAmong([{ folder: saved.place, files: [...shown.toReversed(), ...saved.text.files] }], by);
 }
