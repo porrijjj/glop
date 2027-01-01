@@ -110,13 +110,7 @@ export const you = call({
     /** The one they are in. If they are on its team, a new name or color is there at once. */
     project: projectId.optional().describe('Current project to update right away if you are already on its team'),
   }),
-  gives: z.object({
-    you: user,
-    /**
-     * Where agents find the skill of Glopper from now on, or why they don't, one sentence each. Only the first time.
-     */
-    skills: z.array(z.string()),
-  }),
+  gives: z.object({ you: user }),
 });
 
 export const settings = call({

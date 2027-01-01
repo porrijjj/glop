@@ -7,6 +7,7 @@ import {
   type Serving,
   servingElsewhere,
   servingOn,
+  takeSkills,
 } from '#backend/calls/at-home.ts';
 import { Here } from '#backend/calls/here.ts';
 import { THREAD } from '#backend/calls/looking-program.ts';
@@ -168,6 +169,7 @@ export async function keepServing({ home, finds, page, outside = website, rest =
     here.close();
     return null;
   }
+  takeSkills(home); // here, since this starts once after each update
   const stop = async () => {
     await Promise.race([ended, abandoned(() => glopper.isWatched() || here.unsaved.isAny, rest)]);
     stay();

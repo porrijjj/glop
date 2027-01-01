@@ -2,6 +2,8 @@
 import { type Theme, themeIn } from '#backend/files/settings.ts';
 import { keepsFor } from '#backend/storage/keeps-for.ts';
 
+export { takeSkills } from '#backend/extensions/skills.ts';
+export { START } from '#backend/files/begin.ts';
 export { know, knownOn } from '#backend/files/known.ts';
 export { foundIn, isProject } from '#backend/files/around.ts';
 export { type Serving, servedOn, servingElsewhere, servingOn } from '#backend/files/serving.ts';

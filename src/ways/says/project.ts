@@ -132,7 +132,7 @@ type You = typeof calls.you;
 
 /** The project they are in has a new name at once. */
 export const youText = (
-  { you, skills }: Given<You['gives']>,
+  { you }: Given<You['gives']>,
   _around: undefined,
   { name, color, project }: Taken<You>,
 ): string[] => [
@@ -144,5 +144,4 @@ export const youText = (
           ? 'Projects where you are already on the team update the next time you edit them.'
           : 'Other projects where you are already on the team update the next time you edit them.',
       ]),
-  ...skills,
 ];

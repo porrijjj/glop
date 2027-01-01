@@ -14,8 +14,6 @@ You can also build the installer yourself. See [Building from source](building.m
 
 Set your name once on this computer by entering it in the app, or by running `glopper you "Your name"`.
 
-This also adds a small skill to `.agents/skills` and `.claude/skills` in your home folder so AI agents know when to use Glopper.
-
 ## Settings
 
 Click the gear icon at the top right to switch the theme or manage extensions and libraries. These settings apply across all projects on this computer. You can also set the theme from a terminal with `glopper settings --theme dark` (or `light` or `system`).

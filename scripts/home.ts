@@ -1,7 +1,7 @@
 /**
- * The folder of whoever uses this computer, for what Glopper keeps and writes there, such as the extensions you install
- * and the skills for agents. Only an installed Glopper uses the real one. Any other is still being worked on and has
- * its own in its checkout, so it never changes what somebody really uses. GLOPPER_HOME names another one.
+ * The folder of whoever uses this computer, for what Glopper keeps there, such as the extensions you install. Only an
+ * installed Glopper uses the real one. Any other is still being worked on and has its own in its checkout, so it never
+ * changes what somebody really uses. GLOPPER_HOME names another one.
  */
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';

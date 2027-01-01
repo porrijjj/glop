@@ -61,8 +61,8 @@ test('the built command works by itself, with the guides and the types of files 
   expect(shown).toContain('Bake bread');
   expect(readdirSync(outDir).toSorted()).toEqual(['glopper.mjs', 'onboarding.md']);
   expect(readdirSync(home)).toEqual(['.glopper']); // it knows the project, and nobody has set Glopper up
-  expect(await glopper('you', 'Zoe')).toContain(`Installed agent skill glopper in ${home}`);
-  expect(readdirSync(home).toSorted()).toEqual(['.agents', '.claude', '.glopper']);
+  expect(await glopper('you', 'Zoe')).toContain('You are Zoe');
+  expect(readdirSync(home)).toEqual(['.glopper']); // and nothing of other programs
   expect(readdirSync(other)).toEqual([]);
   await glopper('install', join(import.meta.dirname, '../example/extensions/flags'));
   writeFileSync(join(project, 'pier.flag.json'), '{ "stripes": ["navy"] }');
