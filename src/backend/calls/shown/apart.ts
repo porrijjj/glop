@@ -7,7 +7,7 @@ import { extensionOf, isWhole } from '#backend/rules/whole-ids.ts';
 const GLOPPER = 'glopper';
 const ownerOf = (id: string) => (RESERVED.has(id) ? GLOPPER : extensionOf(id));
 
-/** Two with one name on the same list each say who brings them, such as "Epic (Tasks)". Those of Glopper are always plain. */
+/** Two with one name on the same list each say who brings them, such as "Size (Cakes)". Those of Glopper are always plain. */
 export function namesApart({
   collections,
   extensions,

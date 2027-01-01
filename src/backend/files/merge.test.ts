@@ -3,8 +3,8 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
-import { COMMENTS } from './merge.comments.ts';
-import { ROWS } from './merge.rows.ts';
+import { COMMENTS } from './sample-merge-comments.ts';
+import { ROWS } from './sample-merge-rows.ts';
 import { HOME, MADE } from './places.ts';
 import * as samples from './sample.ts';
 

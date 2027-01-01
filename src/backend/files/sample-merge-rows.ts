@@ -13,7 +13,7 @@ import {
   statusOf,
   stepOf,
   taskOf,
-} from './merge.asked.ts';
+} from './sample-merge-asked.ts';
 import {
   both,
   makeAgain,
@@ -38,7 +38,7 @@ import {
   renameTo,
   newFile,
   type Work,
-} from './merge.work.ts';
+} from './sample-merge-work.ts';
 import { commentsOf } from './now.ts';
 import * as places from './places.ts';
 import { isDeleted } from './read.ts';

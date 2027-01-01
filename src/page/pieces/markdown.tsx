@@ -222,9 +222,11 @@ function drawBlock(tokens: Token[] | Linked, how: How) {
 }
 
 /** The box of an item stands in the place of its bullet, but after its number. */
-function drawItem({ tokens, task, checked }: Tokens.ListItem, look: string, how: How) {
+function drawItem({ tokens, checked }: Tokens.ListItem, look: string, how: How) {
   const box = checked === true ? 'list-checked' : 'list-unchecked';
-  return <li className={`${look} ${task && how.numbered !== true ? box : ''}`}>{draw(tokens, how)}</li>;
+  return (
+    <li className={`${look} ${checked !== undefined && how.numbered !== true ? box : ''}`}>{draw(tokens, how)}</li>
+  );
 }
 
 const drawRow = (cells: readonly Tokens.TableCell[], tag: 'th' | 'td', how: How) =>
