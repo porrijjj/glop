@@ -29,6 +29,8 @@ export interface Terminal {
   readonly run: typeof run;
   readonly watch: typeof watch;
   readonly programs: Programs;
+  /** The folder with what Glopper tells somebody new. */
+  readonly onboarding: string;
   /** The extensions that come with it. */
   readonly own: ReturnType<typeof extensionsIn>;
 }

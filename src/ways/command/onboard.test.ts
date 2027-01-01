@@ -1,0 +1,62 @@
+import { join } from 'node:path';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { finding } from '#backend/calls/installed.ts';
+import { EXTENSION, newProject, put, remove } from '#backend/calls/sample.ts';
+import { command } from '#ways/command.ts';
+import { putBasics, TERMINAL } from './sample.ts';
+
+const BAKE = { id: 'bake', name: 'Bake cakes', about: 'When you bake.', file: 'bake.md' };
+let [home, folder, built, onboarding, bakery] = ['', '', '', '', ''];
+let own: ReturnType<typeof putBasics> = [];
+beforeEach(() => {
+  [home, folder, built, onboarding, bakery] = [newProject(), newProject(), newProject(), newProject(), newProject()];
+  own = putBasics(built);
+  put(built, 'basics/onboarding.md', 'Give everybody a broom.');
+  put(onboarding, 'onboarding.md', 'Welcome.');
+  put(folder, 'extension.json', JSON.stringify({ ...EXTENSION, guides: [BAKE] }));
+  put(folder, 'bake.md', 'Bake it.');
+  put(folder, 'onboarding.md', 'Every bakery needs a baker.');
+});
+afterEach(() => {
+  [home, folder, built, onboarding, bakery].forEach(remove);
+});
+
+const runIn = async (at: string, ...argv: string[]) =>
+  (await command(argv, { ...TERMINAL, home, folder: at, own, onboarding }, finding(home, own))).text;
+const there = (...argv: string[]) => runIn(bakery, ...argv);
+
+test('somebody new reads what Glopper is, then whom they can work as, then what each extension of the project says', async () => {
+  const first = 'Welcome.\n\n---\n\nGive everybody a broom.';
+  expect(await runIn(home, 'onboard')).toBe(first);
+  await there('you', 'Ann');
+  await there('init', 'Bakery');
+  expect(await runIn(home, 'install', folder)).not.toContain('onboard'); // which says nothing of it without a project
+  expect(await there('onboard')).toBe(first);
+
+  expect(await there('install', folder)).toMatch(/\nRun glopper onboard to see what it adds$/u);
+  await there('add', 'user', 'Cleaner', '--user-type', 'agent', '--guides', 'tidy', '--description', 'Sweeps.');
+  await there('add', 'user', 'Theo', '--user-type', 'person');
+  const needs = /^Notice: Nobody on the team has a guide from Cakes yet\./u;
+  expect(await there('guide')).toMatch(needs);
+  expect(await there('onboard')).toBe(
+    'Welcome.\n\n---\n\nChoose the user for your role:\n\n- `Cleaner`: Sweeps.\n\n---\n\nGive everybody a broom.\n\n---\n\nEvery bakery needs a baker.',
+  );
+  await there('add', 'user', 'Baker', '--user-type', 'agent', '--guides', 'Bake cakes');
+  expect(await there('guide')).not.toMatch(needs);
+
+  remove(join(folder, 'extension.json'));
+  await there('uninstall', 'cakes');
+  expect(await there('onboard')).toMatch(/Give everybody a broom\.[^]*Notice: Extension cakes is not installed/u);
+});
+
+test('one extension is shown with all that it adds, by its ID or its name', async () => {
+  await there('init', 'Bakery');
+  await there('install', folder);
+  const shown = await there('extensions', 'cakes');
+  expect(shown).toMatch(
+    /^Cakes [^\n]*, in this project\n[^]*\nTypes\n {2}\S[^]*\nValidations\n {2}\S[^]*\nTools\n {2}mixer: [^]*\nGuides\n {2}glopper guide cakes\/bake: When you bake\.$/u,
+  );
+  expect(await there('extensions', 'Cakes')).toBe(shown);
+  expect(await there('extensions', 'basics')).toMatch(/^Basics [^\n]*\(built-in\)\n/u);
+  expect(await there('extensions', 'pies')).toBe('pies is not an extension. Use Cakes, Basics');
+});

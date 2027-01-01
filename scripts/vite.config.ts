@@ -1,11 +1,11 @@
-/** Makes one file of the `glopper` command. */
+/** Makes one file of the `glopper` command, with what it tells somebody new beside it. */
 import { defineConfig } from 'vite';
 import { madeFrom } from './made.ts';
 
 export default defineConfig({
   ...madeFrom(),
   root: import.meta.dirname,
-  publicDir: false,
+  publicDir: '../src/onboarding',
   ssr: { noExternal: true }, // nobody has our packages
   build: {
     ssr: 'built.ts',

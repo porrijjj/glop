@@ -7,6 +7,7 @@ import { extensionOf } from '#backend/rules/whole-ids.ts';
 import { aboutOf, guidesOf as guidesOfProject } from '#backend/storage/single.ts';
 import { firstFor } from './agent.ts';
 import { guideCalled } from './guide-called.ts';
+import { withoutUser } from './onboard.ts';
 import { Refused } from './refusal.ts';
 
 /** Between two texts, since each has headings of its own. */
@@ -85,9 +86,16 @@ export async function guide(
   const guides = all.flatMap(guidesOf);
   const others = guides.filter(({ id, extension }) => uses.has(extension) && !given.includes(id));
   const shared = forEveryone(others);
+  const notices =
+    project === undefined
+      ? []
+      : await withoutUser(
+          project,
+          extensions.filter(({ id }) => used.includes(id)),
+        );
   const whys = [...its.map((one) => one.why), why].filter((one) => one !== undefined);
   return [
-    ...after(...first, ...(await ownOf(all, given, uses))),
+    ...after(...first, ...notices, ...(await ownOf(all, given, uses))),
     ...(await sharedOf(all, shared, uses)),
     ...listOf(
       others.filter(({ id }) => !shared.includes(id)),

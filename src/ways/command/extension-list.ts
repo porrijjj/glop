@@ -1,13 +1,13 @@
 /** The command that lists the extensions of this computer, and those that the project is missing. */
 import { z } from 'zod';
-import { hereFor } from '#ways/other.ts';
+import { choose } from '#backend/calls/changes/choose.ts';
 import { findExtensions, placesOn, type remove, usedIn } from '#backend/calls/installed.ts';
-import { extensionsFor } from '#backend/calls/missing.ts';
-import { typedIn } from '#backend/calls/refusal.ts';
 import { wrongAround } from '#backend/calls/wrong-around.ts';
 import { call } from '#calls/call.ts';
 import { fromLibraries } from './available.ts';
-import type { Own, Typed } from './own.ts';
+import { detailsOf } from './extension-details.ts';
+import { missingFrom, usedBy } from './missing.ts';
+import type { Own } from './own.ts';
 
 type Extension = Awaited<ReturnType<typeof remove>>['extension'];
 export const called = ({ id: own, name, version }: Extension) =>
@@ -18,33 +18,19 @@ export const wrongIn = ({ why, problems }: Extension) => [...(why === undefined 
 const listed = (one: Extension, whence: string, files: readonly string[] = []) =>
   [`${called(one)} ${whence}`, ...wrongIn(one), ...files].join('\n').replaceAll('\n', '\n  ');
 
-type Missing = Awaited<ReturnType<typeof extensionsFor>>['missing'];
-
-/** What the project is missing. One that nobody can read hides nothing else. */
-async function missingFrom({ around, finds, terminal }: Typed): Promise<{ missing: Missing; lost: string[] }> {
-  if (around === undefined) return { missing: [], lost: [] };
-  const here = hereFor(around, finds, terminal);
-  try {
-    return { missing: (await extensionsFor(here, around)).missing, lost: [] };
-  } catch (error) {
-    const why = typedIn(error);
-    if (why === undefined) throw error;
-    return { missing: [], lost: [`Notice: ${why}`] };
-  } finally {
-    here.close();
-  }
-}
-
-const usedBy = ({ usedBy: names }: Missing[number]) => (names === undefined ? '' : `, used by ${names}`);
+/** What it says in the list, and the rest about it. */
+const rowWith = (one: Extension, text: string) => ({ id: one.id, name: one.name, text, more: detailsOf(one) });
 
 const asked = z.strictObject({
+  name: z.string().min(1).optional().describe('Extension ID or name'),
   available: z.boolean().optional().describe('Also list updates and extensions available from your libraries'),
 });
 
 export const extensionList: Own = {
   call: call({
     kind: 'ask',
-    help: 'List installed and built-in extensions',
+    help: 'List installed and built-in extensions, or show what one adds',
+    words: ['name'],
     takes: asked,
     gives: z.null(),
   }),
@@ -62,14 +48,23 @@ export const extensionList: Own = {
       return listed(one, `${from}${used.has(one.id) ? ', in this project' : ''}`, wrong(one.id));
     };
     const rank = ({ id }: Extension) => (missing.some((one) => one.id === id) ? 0 : used.has(id) ? 1 : 2);
-    const lines = all.toSorted((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)).map(rowOf);
-    const ours = own.map((one) => listed(one, '(built-in)', wrong(one.id)));
-    const others = asked.parse(takes).available === true ? await fromLibraries(terminal, all) : [];
+    const lines = all
+      .toSorted((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
+      .map((one) => rowWith(one, rowOf(one)));
+    const ours = own.map((one) => rowWith(one, listed(one, '(built-in)', wrong(one.id))));
+    const gone = missing
+      .filter(({ found }) => !found)
+      .map((one) => ({ id: one.id, name: one.id, text: `Missing: ${one.id}${usedBy(one)}\n  ${one.fix}`, more: [] }));
+    const { name, available = false } = asked.parse(takes);
+    if (name !== undefined) {
+      const { text, more } = choose([...gone, ...lines, ...ours], name, 'an extension');
+      return [text, ...more, ...lost].join('\n');
+    }
     return [
-      ...missing.flatMap((one) => (one.found ? [] : [`Missing: ${one.id}${usedBy(one)}`, `  ${one.fix}`])),
-      ...(lines.length > 0 ? lines : ['No extensions installed']),
-      ...ours,
-      ...others,
+      ...gone.map(({ text }) => text),
+      ...(lines.length > 0 ? lines.map(({ text }) => text) : ['No extensions installed']),
+      ...ours.map(({ text }) => text),
+      ...(available ? await fromLibraries(terminal, all) : []),
       ...lost,
     ].join('\n');
   },

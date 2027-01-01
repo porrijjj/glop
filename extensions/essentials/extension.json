@@ -3,7 +3,7 @@
   "id": "essentials",
   "name": "Essentials",
   "version": "0.0.0",
-  "about": "How to work with Glopper: making and reviewing work with stages, and writing extensions.",
+  "about": "How to work with Glopper: working on tasks, making work with stages, reviewing any work, and writing extensions.",
   "needs": [
     {
       "id": "glopper",
@@ -19,6 +19,12 @@
       "for_everyone": true
     },
     {
+      "id": "tasks",
+      "name": "Working on tasks",
+      "about": "When you take, update, or hand over plain tasks such as code or text.",
+      "file": "guides/tasks.md"
+    },
+    {
       "id": "making",
       "name": "Making work with stages",
       "about": "When you make or change an asset, or other work with stages.",
@@ -26,8 +32,8 @@
     },
     {
       "id": "reviewing",
-      "name": "Reviewing work with stages",
-      "about": "When you review an asset, or other work with stages.",
+      "name": "Reviewing work",
+      "about": "When you review a task, an asset, or other work.",
       "file": "guides/reviewing.md"
     },
     {
