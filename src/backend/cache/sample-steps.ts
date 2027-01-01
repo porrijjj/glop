@@ -35,7 +35,7 @@ function stepIn(root: string, id: string, key: string) {
       return value && { value, problems: [] };
     },
   };
-  const here = { ...SETUP.extensionOf(saved.stagedType), setup: SETUP };
+  const here = { ...SETUP.extensionOf(saved), setup: SETUP };
   const { now } = standingOf(saved, here, { ...lookIn(root), others });
   return { about: now?.steps.get(key)?.given, tags: currentStaged(saved).work.properties?.['tags'] ?? null };
 }

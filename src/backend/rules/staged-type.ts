@@ -60,13 +60,17 @@ export const stagedTypesOf = (extension: Extension, wrong: StagedType['wrong'] =
     withStages(extension.types).map((type) => [wholeId(extension.id, type.id), gathered(extension, type, wrong)]),
   );
 
+interface Around {
+  readonly types: TypesById;
+  readonly extension: Pick<Extension, 'id' | 'name' | 'types'>;
+  /** Why a record can't be of its type any more, although that is there. */
+  readonly unfit?: string | undefined;
+}
 /** The type with this ID. Every record began with one that was there, so when it isn't, its extension changed. */
-export function typeWith(
-  { types, extension }: { readonly types: TypesById; readonly extension: Pick<Extension, 'id' | 'name' | 'types'> },
-  id: string,
-): StagedType {
+export function typeWith({ types, extension, unfit }: Around, id: string): StagedType {
   const found = types.get(id);
   if (found) return found;
+  if (unfit !== undefined) throw new Invalid([unfit]);
   const type = extension.types.find((one) => wholeId(extension.id, one.id) === id);
   throw new Invalid([
     type

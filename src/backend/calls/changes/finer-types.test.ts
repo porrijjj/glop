@@ -108,6 +108,29 @@ test('its folder is in the project, and a copy of it becomes one of its own', as
   expect((await asking.show({ name: 'copy' })).row).toMatchObject({ type: 'cakes/place' });
 });
 
+test('a record whose subtype belongs to another type now says so, stays as it is, and is fine again once it fits', async () => {
+  const { asking, here: open } = project;
+  await asking.add(place('old', 'pier'));
+  const before = await asking.show({ name: 'old' });
+  const spot = { ...PLACE, id: 'spot', name: 'Spot', many: 'Spots', subtype: { id: 'spot-type', name: 'Spot type' } };
+  here = [installed({ types: [...EXTENSION.types, PLACE, spot, { ...PIER, of: 'spot' }] })];
+  await open.look('bakery');
+  const { row, problems } = await asking.show({ name: 'old' });
+  expect({ row, problems }).toMatchObject({
+    row: { type: 'cakes/place', status: 'invalid' },
+    problems: [expect.stringContaining('Pier is not a subtype of cakes/place in the installed version of Cakes')],
+  });
+  await expect(asking.move({ name: 'old', stage: 'bake', status: 'in progress' })).rejects.toThrow(
+    'Pier is not a subtype',
+  );
+  await expect(asking.fork({ name: 'old', stage: 'bake', folder: 'world/new' })).rejects.toThrow(
+    'Pier is not a subtype',
+  );
+  here = [CAKES];
+  await open.look('bakery');
+  expect(await asking.show({ name: 'old' })).toMatchObject({ row: before.row, problems: [] });
+});
+
 test('it needs what it says, and only the long ID tells two apart', async () => {
   const { asking } = project;
   const { folder, ...without } = place('old', 'pier');

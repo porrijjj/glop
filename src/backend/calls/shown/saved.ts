@@ -71,7 +71,7 @@ export function savedStaged(now: Now, record: StoredRecord): StagedHere | undefi
 function workIn(now: Now, record: StoredRecord): StagedHere | undefined {
   const saved = record.row.stages ? savedRecord(now, record) : undefined;
   if (!saved || !goesThroughStages(saved)) return undefined;
-  const here = now.setup.extensionOf(saved.stagedType);
+  const here = now.setup.extensionOf(saved);
   const type = here.types.get(saved.stagedType);
   if (!type) return undefined;
   const { now: standing, problems: _, recorded: __, ...own } = standingOf(saved, { ...here, setup: now.setup }, now);

@@ -35,8 +35,8 @@ export interface Setup {
   readonly guides: InstalledHere['guides'];
   /** Set while nobody can read which it brings itself. */
   readonly whyNoGuides: string | undefined;
-  /** The extension of a type, whatever a record says there. */
-  readonly extensionOf: (type: string) => ExtensionHere;
+  /** The extension of a record, whatever that says it is. */
+  readonly extensionOf: ReturnType<typeof extensionIn>;
   readonly collections: ReturnType<typeof listsOf>['collections'];
   readonly calculations: ReturnType<typeof listsOf>['calculations'];
   /**
