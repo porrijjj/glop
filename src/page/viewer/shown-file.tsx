@@ -29,7 +29,7 @@ function Shown({ files: [file, other], corner, ...props }: Props) {
     <div className={`relative grid min-h-0 ${hasName ? 'has-corner' : ''}`}>
       <OneFile {...props} file={file} sight={kept.sights.alone} />
       {hasName && (
-        <div className="file-corner">
+        <div className="file-corner left-2">
           <Corner name={file.name} opens="info" kept={kept} alone />
         </div>
       )}

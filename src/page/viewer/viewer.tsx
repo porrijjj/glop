@@ -57,7 +57,7 @@ function Opened(props: Props) {
       className={`file-room flex min-h-0 flex-1 flex-col bg-sunk outline-none ${framed && !hasScreen ? 'file-framed' : ''}`}
     >
       {hasHeader && (
-        <header className="flex screen-title flex-none flex-wrap items-center gap-1 border-b border-line bg-raised py-1 pr-2 pl-3">
+        <header className="title-row flex flex-none flex-wrap items-center gap-1 border-b border-line bg-raised py-1 pr-2 pl-3">
           <FileTitle files={files} kept={kept} />
           <span ref={setOwn} className="ml-auto flex flex-wrap items-center justify-end gap-1" />
         </header>

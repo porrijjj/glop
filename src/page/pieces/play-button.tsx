@@ -23,7 +23,7 @@ export function PlayButton({ does, name, press, fills = false }: Props) {
       className={fills ? 'play-fills' : 'play-button'}
     >
       {fills ? (
-        <span className="play-disc">
+        <span className="play-disc h-icon-3 w-icon-3">
           <Icon name={does} size={1} />
         </span>
       ) : (

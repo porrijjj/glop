@@ -41,6 +41,7 @@
   color-scheme: light dark;
   --default-font-family: var(--font-words);
   --default-mono-font-family: var(--font-mono);
+  --ring: var(--spacing-thick) solid var(--color-focus); /* Around what the keyboard is on */
   --pixel: 1px; /* One pixel of the screen, which the page sets, because it follows the zoom */
 }
 
@@ -63,7 +64,7 @@
     font-size: var(--text-3);
   }
   :focus-visible {
-    outline: var(--spacing-thick) solid var(--color-focus);
+    outline: var(--ring);
     outline-offset: var(--spacing-thick);
   }
   ::placeholder {
@@ -148,7 +149,7 @@
     outline: none;
   }
   &:focus-visible::before {
-    outline: var(--spacing-thick) solid var(--color-focus);
+    outline: var(--ring);
     outline-offset: var(--ring-at, var(--spacing-thick));
   }
 }
@@ -181,10 +182,6 @@
 /* The page keeps the place itself when lines come in above. */
 @utility keeps-place {
   overflow-anchor: none;
-}
-/* The chosen one lies over its neighbors. */
-@utility on-top {
-  z-index: var(--z-index-above);
 }
 /* What only shows has nothing to press, and nothing looks as if it could be. */
 @layer utilities {
