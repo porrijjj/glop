@@ -93,7 +93,7 @@ const Ends = ({ names: [first, second], cut, move }: Cut & { names: readonly [st
       value={cut}
       aria-label={`Compare ${first} and ${second}`}
       onChange={(event) => move(event.target.valueAsNumber)}
-      className="min-w-0 flex-1"
+      className="min-w-0 flex-1 accent-firm"
     />
     <span>{second}</span>
   </div>
