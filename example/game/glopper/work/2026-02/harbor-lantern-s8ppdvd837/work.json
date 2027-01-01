@@ -1,5 +1,5 @@
 {
-  "format": 4,
+  "format": 5,
 
   "type": "asset",
 
@@ -8,8 +8,6 @@
   "name": "Harbor lantern",
 
   "about": "Hangs along the pier and lights up at dusk. The player carries one, so the handle ring must fit a gloved hand.",
-
-  "mentions": [],
 
   "files": [],
 

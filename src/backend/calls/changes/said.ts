@@ -7,7 +7,6 @@ import type { Given } from './choose.ts';
 export interface Said {
   readonly rename?: string | undefined;
   readonly description?: string | null | undefined;
-  readonly mentions?: readonly string[] | undefined;
   readonly properties?: Readonly<Record<string, Given>> | undefined;
 }
 

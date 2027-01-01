@@ -1,5 +1,5 @@
 {
-  "format": 4,
+  "format": 5,
 
   "type": "asset",
 
@@ -8,8 +8,6 @@
   "name": "Crate landing",
 
   "about": "Loaded wooden crate dropped on the pier. Plays frequently during gameplay.",
-
-  "mentions": [],
 
   "files": [],
 

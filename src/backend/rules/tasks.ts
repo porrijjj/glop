@@ -18,7 +18,6 @@ export interface Task {
   readonly about?: string;
   readonly status: string;
   readonly properties?: Readonly<Record<string, unknown>>;
-  readonly mentions?: readonly string[];
   readonly files?: Files;
 }
 

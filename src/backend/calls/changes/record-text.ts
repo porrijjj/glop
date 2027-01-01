@@ -34,6 +34,20 @@ function setTask(now: Before, saved: SavedTask, said: Said, all: Change): Sets {
   return sets;
 }
 
+/** Changes only the values of a record, whatever its type is. */
+export function editValues(
+  saved: SavedRecord,
+  now: (before: formats.Task['properties']) => formats.Task['properties'],
+  all: Change,
+): void {
+  const change = <Of extends Pick<formats.Task, 'properties'>>(text: Of): Of => ({
+    ...text,
+    properties: now(text.properties),
+  });
+  if (goesThroughStages(saved)) all.edit(formats.staged(saved.type), textOf(saved.place), change);
+  else all.edit(formats.moved(saved.type), textOf(saved.place), change);
+}
+
 export function setRecord(now: Before, saved: SavedRecord, said: Said, signing: Signing, all: Change): void {
   const sets = goesThroughStages(saved) ? setStaged(now, saved, said, all) : setTask(now, saved, said, all);
   for (const one of sets) all.happened(saved.place, { ...one, who: signedBy(now, signing) });

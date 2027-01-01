@@ -76,11 +76,11 @@ export function wrongInSections(installed: Installed): readonly Wrong[] {
   const inAll = (what: 'section' | 'tab', all: Installed['sections']) =>
     all
       .filter(({ id }) => isWhole(id))
-      .flatMap(({ extension, name, after, before, data, by = [], properties: has = [] }) =>
+      .flatMap(({ extension, name, after, before, data, by = [], from = [], properties: has = [] }) =>
         [
           ...ofOther(what, all, after ?? before),
           ...(data === undefined ? [] : ofData(data)),
-          ...[...by, ...has].flatMap(ofProperty),
+          ...[...by, from, ...has].flat().flatMap(ofProperty),
         ].map((one) => [extension, `${what === 'tab' ? 'Tab' : 'Section'} ${name} ${one}`] as const),
       );
   return [...inAll('section', installed.sections), ...inAll('tab', installed.recordTabs)];

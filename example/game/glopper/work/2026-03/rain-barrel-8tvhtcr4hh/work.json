@@ -1,5 +1,5 @@
 {
-  "format": 4,
+  "format": 5,
 
   "type": "asset",
 
@@ -8,8 +8,6 @@
   "name": "Rain barrel",
 
   "about": "Stands under the gutter of the harbor office and fills up when it rains.",
-
-  "mentions": [],
 
   "files": [],
 

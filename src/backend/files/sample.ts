@@ -20,7 +20,6 @@ export const taskNamed = (name: string): formats.Task => ({
   type: 'task',
   name,
   about: 'Six of them.',
-  mentions: [],
   files: [],
   properties: { cost: null, due: null, epic: null, 'requested-by': ANN, branch: null, 'pull-request': null },
 });
@@ -29,7 +28,6 @@ export const assetNamed = (name: string): formats.StagedWork => ({
   subtype: 'cakes/cake',
   name,
   about: 'A cake that glows.',
-  mentions: [],
   files: [],
   properties: { epic: null, tags: ['cakes/small'] },
   steps: [{ stage: 'pack' }],

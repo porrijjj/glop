@@ -1,5 +1,5 @@
 {
-  "format": 4,
+  "format": 5,
 
   "type": "asset",
 
@@ -8,8 +8,6 @@
   "name": "Low swell",
 
   "about": "Slow water under the far end of the pier, where nothing else plays.",
-
-  "mentions": [],
 
   "files": [],
 

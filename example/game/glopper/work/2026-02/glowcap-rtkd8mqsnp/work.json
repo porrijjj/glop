@@ -1,5 +1,5 @@
 {
-  "format": 4,
+  "format": 5,
 
   "type": "asset",
 
@@ -8,8 +8,6 @@
   "name": "Glowcap",
 
   "about": "Grows on wet stones under the pier and lights the path at night.",
-
-  "mentions": [],
 
   "files": [],
 

@@ -1,16 +1,11 @@
 {
-  "format": 3,
+  "format": 4,
 
   "type": "task",
 
   "name": "Place lanterns along the pier",
 
   "about": "Mount a lantern on **every second post** so the pier reads clearly at dusk.\n\n- Light up one by one as the player advances\n- Allow the player to pick up the final lantern\n\nWaiting on lantern glass detail.",
-
-  "mentions": [
-    "s8ppdvd837",
-    "svgks88tt6"
-  ],
 
   "files": [
     {
@@ -44,6 +39,12 @@
     "size": null,
 
     "epic": "kgwv82q2q8",
+
+    "relates-to": [
+      "s8ppdvd837",
+      "svgks88tt6",
+      "project.guides/placing"
+    ],
 
     "requested-by": "mnq2whrbbs",
 

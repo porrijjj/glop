@@ -35,8 +35,8 @@ const SHAPE = {
   views,
   /** It lists what has this record as any of these properties, */
   by: z.array(anyWord).min(1).exactOptional(),
-  /** or what this record names itself. */
-  from: z.literal('mentions').exactOptional(),
+  /** or what this record has as that one. */
+  from: anyWord.exactOptional(),
   /** The JavaScript that draws it, for one that lists nothing. */
   page: inFolder.exactOptional(),
   style: inFolder.exactOptional(),

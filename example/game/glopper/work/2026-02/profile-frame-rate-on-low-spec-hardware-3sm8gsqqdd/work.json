@@ -1,15 +1,11 @@
 {
-  "format": 3,
+  "format": 4,
 
   "type": "task",
 
   "name": "Profile frame rate on low-spec hardware",
 
   "about": "Measure pier scene performance with the 7,256-triangle octopus visible.",
-
-  "mentions": [
-    "bqtwk4f53g"
-  ],
 
   "files": [],
 
@@ -33,6 +29,10 @@
     "size": "day",
 
     "epic": null,
+
+    "relates-to": [
+      "bqtwk4f53g"
+    ],
 
     "requested-by": "8mnn4v2jsp",
 

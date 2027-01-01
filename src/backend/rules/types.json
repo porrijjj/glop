@@ -55,6 +55,7 @@
     ], "groups": [{"id": "open", "name": "Open", "choices": ["to-do", "in-progress"]}]},
     {"id": "epic", "name": "Epic", "kind": "record", "of": ["epic"], "several": ["asset"], "clear_on_fork": true, "types": {"epic": "itself", "task": "saved", "asset": "saved", "brought": "saved"}},
     {"id": "blocked-by", "name": "Blocked by", "kind": "record", "of": ["epic", "task", "asset", "brought"], "about": "Other work that should finish before this. It does not change any status or stop anyone from starting", "none": "No blockers", "details_only": true, "several": ["epic", "task", "asset", "brought"], "clear_on_fork": true, "types": {"epic": "saved", "task": "saved", "asset": "saved", "brought": "saved"}},
+    {"id": "relates-to", "name": "Relates to", "kind": "record", "of": ["epic", "task", "asset", "brought", "user", "validation", "tool", "guide"], "about": "Other records that belong with this one. Each shows the other too, and it does not change any status", "none": "No related records", "details_only": true, "several": ["epic", "task", "asset", "brought", "user", "validation", "tool", "guide"], "clear_on_fork": true, "both_ways": true, "types": {"epic": "saved", "task": "saved", "asset": "saved", "brought": "saved", "user": "saved", "validation": "code", "tool": "code", "guide": "code"}},
     {"id": "uses", "name": "Uses", "kind": "record", "of": ["asset", "brought"], "about": "Other work whose files its stages use", "none": "Nothing", "details_only": true, "several": ["asset", "brought"], "types": {"asset": "code", "brought": "code"}},
     {"id": "asset-type", "name": "Asset type", "kind": "choice", "icon": "type", "choices": "added", "types": {"asset": "field", "event": "code"}},
     {"id": "applies-to", "name": "Applies to", "kind": "choice", "icon": "type", "choices": "added", "none": "No type", "several": ["validation", "tool"], "types": {"validation": "field", "tool": "field"}},
@@ -131,7 +132,7 @@
     {"id": "used-by", "name": "Used by", "data": "work", "by": ["uses"], "views": ["table", "grid"], "sort": "-at"},
     {"id": "guides", "name": "Guides", "data": "guides", "from": "guides", "views": ["table", "grid"], "sort": "name"},
     {"id": "direct-reports", "name": "Direct reports", "data": "team", "by": ["manager"], "filter": {"not": {"user-status": ["archived"]}}, "nest": ["records"], "views": ["grid", "table"], "sort": "name"},
-    {"id": "mentions", "name": "Mentions", "data": "work", "from": "mentions", "views": ["table", "grid"], "sort": "-at"},
+    {"id": "relates-to", "name": "Relates to", "data": "records", "from": "relates-to", "views": ["table", "grid"], "sort": "-at"},
     {"id": "activity", "name": "Activity", "data": "activity", "by": ["by"], "views": ["timeline"], "sort": "-when", "log": true}
   ],
   "tabs": [

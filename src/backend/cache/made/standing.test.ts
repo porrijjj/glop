@@ -89,7 +89,6 @@ function standsBy(type: Parameters<typeof workflowOf>[0], ...events: readonly St
       subtype: 'cakes/cake',
       name: 'Cake',
       about: null,
-      mentions: [],
       files: [],
       properties: {},
       steps: [{ stage: 'bake' }],

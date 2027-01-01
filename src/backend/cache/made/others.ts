@@ -1,5 +1,5 @@
 /** What the cache keeps of the validations and tools that extensions and the project bring, and of guides. */
-import type { Item, Kind } from '#backend/cache/item.ts';
+import type { Item, Kind, Own } from '#backend/cache/item.ts';
 import type { Setup } from '#backend/cache/setup.ts';
 import { placeOfRows } from '#backend/files/folders.ts';
 import { broughtBy, type Guide } from '#backend/files/guide.ts';
@@ -14,6 +14,9 @@ export { userItems } from './users.ts';
 
 /** What the type of each is called in types.json. */
 const TYPES = { validations: 'validation', tools: 'tool' } as const;
+
+/** Other records can name it, and it names none itself. */
+const namedOnly = (name: string): Own => ({ name, row: {}, names: {} });
 
 interface Help {
   /** Which record it is. */
@@ -41,7 +44,7 @@ export function guideItem({ id, name, about, file, folder, extension }: Guide, {
     type: 'guide',
     facts: { 'comes-from': broughtBy({ extension }) },
     row: { about, folder, files: [file] },
-    own: { name, row: {}, names: {} }, // since users name it
+    own: namedOnly(name),
   });
 }
 
@@ -60,7 +63,6 @@ export function helpItem({ id, kind, extension, one }: Help, { ids }: Setup['col
       'applies-to': one.types.map((type) => wholeIn(extension.id, type)),
       ...Object.fromEntries(partsOf(one.filter).has),
       stage: choices('stage', one.stages),
-      type: TYPES[kind],
       'comes-from': extension.id,
       ...('required' in one && {
         needed: one.required ? 'yes' : 'no',
@@ -70,5 +72,6 @@ export function helpItem({ id, kind, extension, one }: Help, { ids }: Setup['col
       }),
     },
     row: { about, ...(files.length > 0 && { folder, files }), ...(cover && { cover }) },
+    own: namedOnly(one.name),
   });
 }

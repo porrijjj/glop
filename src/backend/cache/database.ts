@@ -13,7 +13,7 @@ export { isOfNoUse } from './ours.ts';
 export const cacheOf = (root: string): string => join(folderFor(root), 'cache.db');
 
 /** Another number makes every cache again. Raise it whenever something in a cache would come out differently. What is known about files has one of its own, see `carried.ts`. */
-const FORM = 95;
+const FORM = 96;
 
 /**
  * An item is whatever a list can show: a record or an event. Everything lists filter, group or sort by is a fact, one row
@@ -24,8 +24,8 @@ const FORM = 95;
  * out from, and `worked` what was worked out from others.
  *
  * `names` says which record names which others in its file, and `refers` which ones it only holds for a property, without
- * sitting under them. `works` has the open work of each user, the newest first, so nobody has to go through all that names
- * one of them. `naming` says the same of every property along which a value is calculated, once all of them are known,
+ * sitting under them, and for which property that is. `works` has the open work of each user, the newest first, so nobody has
+ * to go through all that names one of them. `naming` says the same of every property along which a value is calculated, once all of them are known,
  * with what a record counts as for the one it sits under, which can be only a part of it.
  *
  * `texts` has the saved files of the project, without a text for one that nothing is made from. One that nobody could read
@@ -86,8 +86,13 @@ const TABLES = `
     primary key (user, at desc, id)
   ) strict, without rowid;
   create index works_in_progress on works (user) where category = 'in-progress';
-  create table refers (id text not null, named text not null, primary key (id, named)) strict, without rowid;
-  create index refers_of_named on refers (named, id);
+  create table refers (
+    id text not null,
+    named text not null,
+    property text not null,
+    primary key (id, named, property)
+  ) strict, without rowid;
+  create index refers_of_named on refers (named, property, id);
   create table naming (
     property text not null,
     named text not null,

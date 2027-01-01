@@ -224,7 +224,7 @@ test('the short ID of a guide hides no record, and what a guide cannot take neve
   expect(await there('show', 'release')).toMatch(/^project\.guides\/release Send cakes out/u);
   expect(await there('move', 'release', 'done')).toMatch(/^Send cakes out is a guide;/u);
   const notes = ['add', 'task', 'Release notes', '--requested-by', 'Ann'];
-  expect(await there(...notes, '--mentions', 'release')).toBe(
+  expect(await there(...notes, '--blocked-by', 'release')).toBe(
     'Send cakes out is not an epic, task, asset, or other work',
   );
   await there(...notes);

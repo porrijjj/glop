@@ -64,7 +64,7 @@ test('you are the same user in every project, and on a team from the first thing
     name: 'Theo',
     type: 'person',
     about: null,
-    properties: { manager: null, guides: null },
+    properties: { manager: null, 'relates-to': null, guides: null },
     color: 'teal',
     archived: false,
   });

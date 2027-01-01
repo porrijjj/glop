@@ -4,7 +4,7 @@ import type { Found } from '#page/data/lines.ts';
 import { NameRoom, type Column } from '#page/pieces/table.tsx';
 import { Value } from '#page/pieces/value.tsx';
 import { startsDown } from './arrangement.ts';
-import { valueOf, type Said, type Shown } from './facts.tsx';
+import { inPlaceOf, valueOf, type Said, type Shown } from './facts.tsx';
 import { useSetupById, type Property } from './named.ts';
 import { useOrder } from './order.ts';
 import { isSplit } from './rows.ts';
@@ -17,16 +17,17 @@ export function useFacts({ columns, types }: Found): Fact[] {
   const { properties, standings, typeOf } = useSetupById();
   const isStanding = ({ id }: Property) => standings.has(id);
   const all = columns.flatMap((id) => properties.get(id) ?? []);
-  const name = types.flatMap((type) => typeOf({ type })?.column ?? [])[0];
+  // Where some records have words of another kind, they say nothing together
+  const [name, ...others] = new Set(types.map((type) => typeOf({ type })?.column));
   return [
     ...all.filter(isStanding),
-    ...(name === undefined ? [] : [{ id: 'about', name, kind: 'words' } as const]),
+    ...(name === undefined || others.length > 0 ? [] : [{ id: 'about', name, kind: 'words' } as const]),
     ...all.filter((one) => !isStanding(one)),
   ];
 }
 
 export function cellOf(shown: Shown, row: Said, property: Property) {
-  const value = valueOf(shown, row, property);
+  const value = valueOf(shown, row, inPlaceOf(shown, row, property));
   return value && <Value oneLine value={value} />;
 }
 

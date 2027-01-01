@@ -1,5 +1,5 @@
 {
-  "format": 4,
+  "format": 5,
 
   "type": "asset",
 
@@ -8,8 +8,6 @@
   "name": "Toy boat",
 
   "about": "Stands on a shelf in the harbor office.",
-
-  "mentions": [],
 
   "files": [],
 

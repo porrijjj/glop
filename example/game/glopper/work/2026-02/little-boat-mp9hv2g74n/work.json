@@ -1,5 +1,5 @@
 {
-  "format": 4,
+  "format": 5,
 
   "type": "asset",
 
@@ -8,8 +8,6 @@
   "name": "Little boat",
 
   "about": "Moored at the end of the pier. The player sails it in the final chapter.",
-
-  "mentions": [],
 
   "files": [],
 

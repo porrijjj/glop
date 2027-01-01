@@ -1,15 +1,11 @@
 {
-  "format": 3,
+  "format": 4,
 
   "type": "task",
 
   "name": "Moor the boat at the pier",
 
   "about": "Rig the boat to rock with the swell and pull lightly against its mooring line.",
-
-  "mentions": [
-    "mp9hv2g74n"
-  ],
 
   "files": [],
 
@@ -36,6 +32,10 @@
     "size": null,
 
     "epic": "kgwv82q2q8",
+
+    "relates-to": [
+      "mp9hv2g74n"
+    ],
 
     "requested-by": "n2jvrdrb7r",
 

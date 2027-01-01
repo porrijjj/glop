@@ -8,7 +8,7 @@ import { refuseWithout, withoutValues } from './lines-of-values.ts';
 import { stagedWith } from './staged-text.ts';
 import { asSaid, isSame } from './values-of-fork.ts';
 
-export type Says = Pick<TakesOf<'add'>, 'name' | 'description' | 'mentions' | 'properties'>;
+export type Says = Pick<TakesOf<'add'>, 'name' | 'description' | 'properties'>;
 
 /** What a fork begins with. */
 export interface Begins extends Pick<StagedWork, 'steps'> {
@@ -25,7 +25,6 @@ export function newText(now: Before, type: StagedType, says: Says, fork?: Begins
     ...record,
     name: says.name,
     about: null,
-    mentions: [],
     files: [],
     properties: { ...withoutValues(properties, record), ...begins.properties },
     steps: fork?.steps ?? firstOf(type).map(({ id }) => ({ stage: id })),

@@ -1,14 +1,14 @@
 {
-  "format": 3,
+  "format": 4,
   "type": "bugs/bug",
   "name": "Lanterns stay dark after loading a save",
   "about": "Save at dusk, quit, and load the game again. Every lantern on the pier is off until the next evening.",
-  "mentions": [
-    "s8ppdvd837"
-  ],
   "files": [],
   "properties": {
     "epic": null,
+    "relates-to": [
+      "s8ppdvd837"
+    ],
     "requested-by": "mnq2whrbbs",
     "branch": null,
     "pull-request": null

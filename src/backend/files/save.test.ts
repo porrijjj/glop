@@ -78,13 +78,13 @@ test('nothing is changed in a project that another Glopper saved, or while nobod
 });
 
 test.each([
-  ['"format": 4', 'requires a newer version of Glopper; update Glopper'],
+  ['"format": 5', 'requires a newer version of Glopper; update Glopper'],
   ['"format": 0', 'uses an older format that this version of Glopper cannot read'],
-  ['"other": 1', 'missing format; expected format 3'],
+  ['"other": 1', 'missing format; expected format 4'],
 ])('a file with %s is refused for that alone, and nothing else is', (says, why) => {
   const place = places.textOf(sample.milk.place);
   const before = readFileSync(join(root, place), 'utf8');
-  put(root, place, before.replace('"format": 3', says).replace('"name"', '"called"'));
+  put(root, place, before.replace('"format": 4', says).replace('"name"', '"called"'));
   const { files, found: all } = lookAt(root);
   const { records, problems } = all;
   const wrong = [...records.values()].flatMap((one) => readRecord(files, one).problems);

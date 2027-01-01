@@ -1,5 +1,5 @@
 {
-  "format": 4,
+  "format": 5,
 
   "type": "asset",
 
@@ -8,8 +8,6 @@
   "name": "Buoy bell",
 
   "about": "Rings when the tide turns to signal that the shore path is dry. Weathered, wet and distant, with one firm strike and two fading rings.",
-
-  "mentions": [],
 
   "files": [],
 

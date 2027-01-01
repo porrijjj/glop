@@ -14,7 +14,6 @@ const text = {
   subtype: 'cakes/cake',
   name: 'Layer cake',
   about: null,
-  mentions: [],
   files: [],
   properties: {},
 };

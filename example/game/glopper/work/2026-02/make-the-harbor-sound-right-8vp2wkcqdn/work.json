@@ -1,13 +1,11 @@
 {
-  "format": 3,
+  "format": 4,
 
   "type": "epic",
 
   "name": "Make the harbor sound right",
 
   "about": "Everything you hear between the boat and the market, from the water to the last creaking plank.",
-
-  "mentions": [],
 
   "files": [],
 

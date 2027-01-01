@@ -59,7 +59,7 @@ function isOver(work: Promise<unknown>): Promise<boolean> {
 }
 
 const rename = (root: string, { place }: { readonly place: string }, name: string) =>
-  put(root, `${place}/work.json`, JSON.stringify({ format: 3, ...taskNamed(name) }));
+  put(root, `${place}/work.json`, JSON.stringify({ format: 4, ...taskNamed(name) }));
 
 test('what was known last shows at once, and whatever decides something waits for the look', async () => {
   const { root, here, go } = await openedAgain((folder) => fill(folder, add('Oats')));

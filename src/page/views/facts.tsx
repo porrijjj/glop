@@ -65,6 +65,12 @@ function statusesIn(shown: Shown, { type, status, properties }: Stands, property
   });
 }
 
+/** The property that says where a record stands, in the place of another one that says so. Any other property stays. */
+export const inPlaceOf = (shown: Shown, row: Said, property: Property): Property =>
+  shown.byId.standings.has(property.id)
+    ? (shown.byId.properties.get(shown.byId.typeOf(row)?.slots.status ?? '') ?? property)
+    : property;
+
 /** Where a record stands, for one that stands anywhere. Work has a status, and a user one of another kind. */
 export function statusOf(shown: Shown, row: Stands) {
   const [property] = standingsOf(shown, row).flatMap((id) => shown.byId.properties.get(id) ?? []);
