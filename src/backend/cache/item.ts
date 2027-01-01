@@ -52,6 +52,8 @@ export interface Refers {
   readonly all: readonly string[];
   /** Why nobody can tell which guides the project has, while that is so. */
   readonly whyNoGuides?: string;
+  /** They are links in a text, so one that leads nowhere is only left out. */
+  readonly isFromText?: true;
 }
 
 /** What a record says that others are worked out from. */

@@ -44,7 +44,7 @@ function saidIn(now: Now, { record, order, row }: StoredEvent, mentioned: Mentio
   return {
     at: row.at ?? order,
     ...(who && { who: whoIn(now, who, mentioned) }),
-    ...(text !== undefined && { text }),
+    ...(text !== undefined && { text: mentioned.text(text) }),
     ...(files.length > 0 && { files: files.map((file) => shown.show(file)) }),
     ...(edited && { edited }),
     ...(deleted && { deleted }),

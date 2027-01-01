@@ -146,7 +146,7 @@ export const OnShelf = ({ file, name }: { file: File; name: string }) => (
 /** As a part of a text. */
 export const Within = ({ file }: { file: File }) => (
   <Soon size="text">
-    <InText files={[file]} />
+    <InText shown={useShown()(names)} files={[file]} />
   </Soon>
 );
 

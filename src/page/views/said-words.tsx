@@ -4,9 +4,9 @@ import type { RecordId } from '#calls/shapes/ids.ts';
 import { useDeleting } from '#page/data/clicks.ts';
 import { useCommentLink, useIsYours, useOnPage, useOwnComment } from '#page/data/comments.ts';
 import { CommentWords, type CommentWordsProps } from '#page/pieces/comment-words.tsx';
-import { Markdown } from '#page/pieces/markdown.tsx';
 import { calledIn, type Shown } from './facts.tsx';
 import { Files } from './files.tsx';
+import { Text } from './linked.tsx';
 import { useReactions } from './reactions.tsx';
 import { ByWhom, moreAbout } from './who.tsx';
 
@@ -56,7 +56,7 @@ export function useWords(
   const isYours = useIsYours()(said) && (deleted || isWritten);
   return {
     ...(who && { who: <ByWhom shown={shown} who={who} /> }),
-    ...(text !== undefined && { text: <Markdown text={text} wide /> }),
+    ...(text !== undefined && { text: <Text shown={shown} text={text} wide /> }),
     ...(files && { files: <Files files={files} /> }),
     line: { facts, at, ...(edited && { edited }), ...(who && moreAbout(shown, who)) },
     deleted,

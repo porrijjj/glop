@@ -7,6 +7,12 @@
       "name": "Place props in the harbor",
       "about": "When you place, move, or light a finished asset in the harbor.",
       "file": "guides/placing.md"
+    },
+    {
+      "id": "lighting",
+      "name": "Light the harbor",
+      "about": "When you add or change a light in the harbor.",
+      "file": "guides/lighting.md"
     }
   ]
 }

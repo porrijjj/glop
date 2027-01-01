@@ -1,22 +1,19 @@
-/** What the cache keeps of the validations and tools that extensions and the project bring, and of guides. */
-import type { Item, Kind, Own } from '#backend/cache/item.ts';
+/** What the cache keeps of the validations and tools that extensions and the project bring. */
+import type { Item, Kind } from '#backend/cache/item.ts';
 import type { Setup } from '#backend/cache/setup.ts';
 import { placeOfRows } from '#backend/files/folders.ts';
-import { broughtBy, type Guide } from '#backend/files/guide.ts';
 import { partsOf } from '#backend/rules/filters.ts';
 import type { Extension, Tool, Validation } from '#backend/rules/shapes.ts';
 import { wholeIn } from '#backend/rules/whole-ids.ts';
 import { type Choosing, coverAmong } from './cover.ts';
 import { shownIn } from './shown.ts';
-import { itemOf } from './users.ts';
+import { itemOf, namedOnly } from './users.ts';
 
+export { guideItem } from './guide.ts';
 export { userItems } from './users.ts';
 
 /** What the type of each is called in types.json. */
 const TYPES = { validations: 'validation', tools: 'tool' } as const;
-
-/** Other records can name it, and it names none itself. */
-const namedOnly = (name: string): Own => ({ name, row: {}, names: {} });
 
 interface Help {
   /** Which record it is. */
@@ -35,18 +32,6 @@ export const helpIn = ({ withTypes, own }: Setup): Help[] =>
       extension[kind].map((one) => ({ id: idOf(extension.id, kind, one.id), kind, extension, one })),
     ),
   );
-
-/** Its text is that of its file, so all that is kept is when to read it. */
-export function guideItem({ id, name, about, file, folder, extension }: Guide, { media }: Choosing): Item {
-  media.know(shownIn(folder, [], [file]));
-  return Object.assign(itemOf(id, name, about), {
-    kind: 'guides' as const,
-    type: 'guide',
-    facts: { 'comes-from': broughtBy({ extension }) },
-    row: { about, folder, files: [file] },
-    own: namedOnly(name),
-  });
-}
 
 export function helpItem({ id, kind, extension, one }: Help, { ids }: Setup['collections'], by: Choosing): Item {
   const choices = (property: string, own: readonly string[]) =>

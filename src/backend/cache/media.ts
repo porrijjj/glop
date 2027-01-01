@@ -5,10 +5,10 @@
 import { isDeepStrictEqual } from 'node:util';
 import { Folders, placeOfExtension } from '#backend/files/folders.ts';
 import { isSame, type Mark } from '#backend/files/look.ts';
-import type { Found } from '#backend/rules/disk.ts';
 import { isAddress } from '#backend/rules/files.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
 import { withBrought } from '#backend/storage/brought.ts';
+import type { Inside } from './content.ts';
 import type { Contents } from './contents.ts';
 import { answered, type Database, type Steps, unpacked } from './database.ts';
 import type { Taking } from './how.ts';
@@ -16,7 +16,7 @@ import type { Taking } from './how.ts';
 /** A file as it was last seen. It has no mark when it isn't there, and nothing found while nobody asked what is in it. */
 interface Seen {
   readonly mark: Mark | undefined;
-  readonly found?: Found;
+  readonly found?: Inside;
 }
 
 /** The mark of a file that nobody can open right now. None is like this, so the next look tries again. */
@@ -101,7 +101,7 @@ export class Media {
     const [size = null, changed = null, found = null] = row ?? [];
     const seen = row && {
       mark: markIn([place, size, changed]),
-      ...(found !== null && { found: unpacked<Found>(found) }),
+      ...(found !== null && { found: unpacked<Inside>(found) }),
     };
     this.#known.set(place, seen);
     return seen;
@@ -135,10 +135,11 @@ export class Media {
    * What is in it, or nothing while somebody has to read it first, which `contents` says. Refuses one that nobody can open right
    * now, such as while another program writes it.
    */
-  look(place: string): Found | undefined {
+  look(place: string, isText = false): Inside | undefined {
+    if (isText) this.contents.wantText(place);
     const { mark, found } = this.#seen(place, true);
     this.#asked.add(place);
-    if (!mark || found) return found;
+    if (!mark || (found && (!isText || found.text !== undefined))) return found;
     const why = this.#closed.get(place);
     if (why !== undefined) throw notOpen(place, why); // it could lie anywhere
     const read = this.contents.found(place, mark);
@@ -152,17 +153,25 @@ export class Media {
   }
 
   /** What is known of a file that belongs to another record. It is no reason to take in anything when that changes. */
-  known = (place: string): Found | undefined => (this.#now.get(place) ?? this.#before(place))?.found;
+  known = (place: string): Inside | undefined => (this.#now.get(place) ?? this.#before(place))?.found;
 
-  /** Looks into files that are only shown. One that nobody can open right now is no reason to refuse anything. */
-  know(places: readonly string[]): void {
-    for (const place of places)
-      try {
-        this.look(place);
-      } catch (error) {
-        if (!(error instanceof Invalid)) throw error;
-      }
+  /** The same for one that is only shown. That nobody can open it right now is no reason to refuse anything. */
+  #shown(place: string, isText?: boolean): Inside | undefined {
+    try {
+      return this.look(place, isText);
+    } catch (error) {
+      if (!(error instanceof Invalid)) throw error;
+      return undefined;
+    }
   }
+
+  /** Looks into files that are only shown. */
+  know(places: readonly string[]): void {
+    for (const place of places) this.#shown(place);
+  }
+
+  /** The words of a file to read. None while it isn't there. */
+  text = (place: string): string | undefined => this.#shown(place, true)?.text;
 
   /** Every file and link somebody asked for since the last time. */
   asked(): readonly string[] {

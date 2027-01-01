@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { address } from './address.ts';
 import { anyIcon } from './icons.ts';
-import { fileTypeId, mark, moment, path, propertyId, workflowId, url, words } from './ids.ts';
+import { fileTypeId, mark, moment, path, propertyId, recordId, workflowId, url, words } from './ids.ts';
 
 const fact = z.object({
   id: z.string(),
@@ -113,6 +113,8 @@ export const file = shown.extend({
   shows: z.record(z.string(), shown).exactOptional(),
   /** The same for the files its links lead to. */
   leads: z.record(z.string(), path).exactOptional(),
+  /** Those of them that are guides, by the same paths. */
+  guides: z.record(z.string(), recordId).exactOptional(),
 });
 
 /** A source or a tool as somebody tells it: another file of the same asset, which brings what is known about it, or anything else by its name. */

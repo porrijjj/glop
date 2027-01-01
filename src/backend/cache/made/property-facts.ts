@@ -1,9 +1,9 @@
 /** What a record says of its properties. */
 import type { Facts, Own, Refers } from '#backend/cache/item.ts';
 import { linkFacts, nameOfLink } from '#backend/cache/link-names.ts';
-import type { Added } from '#backend/cache/added.ts';
 import type { AddedProperties } from '#backend/cache/record-properties.ts';
 import type { Setup } from '#backend/cache/setup.ts';
+import { recordsIn } from '#backend/files/mentions.ts';
 import type { Values } from '#backend/files/values.ts';
 import { WAYS } from '#backend/rules/calculated.ts';
 import { slotsOf } from '#backend/rules/definitions.ts';
@@ -11,6 +11,7 @@ import { fits, isCalculated, isFor, isOf, isSeveral, type Whose } from '#backend
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 
 type Value = string | number;
+type Added = AddedProperties['withOwn'][number];
 
 /** Which kind of its type it is, as a value of the property that says so. */
 export function subtypeFacts({ type, subtype }: Whose): Facts {
@@ -67,9 +68,16 @@ export const parentsOf = (values: Values, whose: Whose, { properties }: Pick<Set
     valuesIn(values, whose, properties).flatMap(([{ id }, all]) => (WAYS.has(id) ? [[id, all.map(String)]] : [])),
   );
 
-/** The other users and records it names. */
-export const refersOf = (values: Values, whose: Whose, setup: Setup): Refers[] =>
-  addedRefers(values, whose, setup).filter(({ property }) => !WAYS.has(property));
+/** The other users and records it names, and those that its `texts` lead to. */
+export const refersOf = (
+  values: Values,
+  whose: Whose,
+  setup: Setup,
+  texts: readonly (string | undefined)[],
+): Refers[] => [
+  ...addedRefers(values, whose, setup).filter(({ property }) => !WAYS.has(property)),
+  ...mentioning(texts.flatMap((text) => recordsIn(text ?? ''))),
+];
 
 /** All of them. */
 export const addedRefers = (
@@ -85,6 +93,12 @@ export const addedRefers = (
         whyNoGuides !== undefined && of.includes('guide') && { whyNoGuides },
       ),
     );
+
+/** The records that a text leads to, by their IDs. */
+export const mentioning = (ids: readonly string[]): Refers[] =>
+  ids.length > 0
+    ? [{ property: 'mentions', called: '', of: [], others: false, all: [...new Set(ids)], isFromText: true }]
+    : [];
 
 /** Whoever looks for something can't see how a date is saved. */
 const WORDS: ReadonlySet<Added['kind']> = new Set(['text', 'number', 'share', 'link']);

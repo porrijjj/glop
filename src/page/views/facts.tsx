@@ -8,14 +8,14 @@ import { Share, Stages } from '#page/pieces/progress.tsx';
 import { Value, type Shown as Drawn } from '#page/pieces/value.tsx';
 import { Cover } from './cover.tsx';
 import { DrawnValue } from './drawn-value.tsx';
-import { isStatus, namedIn, signOf, type Property, type useSetupById } from './named.ts';
+import { isStatus, namedIn, signOf, type Property, type useLinks, type useSetupById } from './named.ts';
 
 /** What is needed to draw any record of an answer. */
 export interface Shown {
   byId: ReturnType<typeof useSetupById>;
   names: Names;
   /** Where a record that something names opens, which is over the page. */
-  linkTo: (record: RecordId) => string;
+  linkTo: ReturnType<typeof useLinks>['linkTo'];
   /** Where one opens that the view is about. */
   hrefOf: (record: RecordId) => string;
 }

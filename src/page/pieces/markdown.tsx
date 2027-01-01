@@ -1,10 +1,12 @@
 /** Text with formatting, as people and agents write it. All of it is drawn as text, so nothing in it can run. */
-import { lexer, type MarkedToken, type Token, type Tokens } from 'marked';
+import type { MarkedToken, Token, Tokens } from 'marked';
 import { createElement, Fragment, useMemo, type MouseEvent, type ReactNode } from 'react';
+import { tokensIn } from '#calls/shapes/written.ts';
 import { APART, LOOKS } from './editor/looks.ts';
 import { asWritten } from './entities.ts';
 import { Guarded } from './guarded.ts';
-import { headingAt, headingsIn } from './headings.ts';
+import { headingAt, headingsIn, useWanted } from './headings.ts';
+import { type Linked, LinkedCard, LinkedName } from './linked-record.tsx';
 import { WebLink } from './web-link.tsx';
 
 interface Props {
@@ -19,6 +21,8 @@ interface Props {
   files?: (files: readonly { path: string; words: string }[]) => ReactNode;
   /** The address a link inside the project goes to. Without one only its words show. */
   linkTo?: (path: string) => string | undefined;
+  /** The record that a link leads to. Alone on its line, it is a card there. */
+  record?: (to: string) => Linked | undefined;
   /** Its lines are as long as its place, as in a log. */
   wide?: boolean;
 }
@@ -54,12 +58,13 @@ const Plain = ({ text }: { text: string }) => <p className="whitespace-pre-wrap"
 
 function Formatted({ text, ...how }: Omit<Props, 'wide'>) {
   const known = useMemo(() => read(text), [text]);
+  useWanted(known?.headings);
   return known ? draw(known.tokens, { ...how, headings: known.headings }) : <Plain text={text} />;
 }
 
 function read(text: string) {
   try {
-    const tokens = lexer(text);
+    const tokens = tokensIn(text);
     // Where a link leads isn't shown, but when that is all somebody wrote, they meant the words
     if (tokens.every(({ type }) => type === 'def' || type === 'space')) return null;
     return { tokens, headings: headingsIn(tokens) };
@@ -129,9 +134,12 @@ const draws: Draws = {
     <code className={`${LOOKS.codeInWords} ${quoted === true ? 'text-firm' : ''}`}>{text}</code>
   ),
   br: () => <br />,
-  link: ({ href, tokens }, how) => {
-    const words = drawIn(tokens, how);
+  link: ({ href, text, tokens }, how) => {
     const to = asWritten(href);
+    const record = how.record?.(to);
+    // One without words of its own is called what the record is
+    if (record) return <LinkedName record={record}>{text === href ? record.name : drawIn(tokens, how)}</LinkedName>;
+    const words = drawIn(tokens, how);
     if (WEB.test(to)) return <WebLink href={to}>{words}</WebLink>;
     if (to.startsWith('#')) return drawToHeading(to, words, how);
     const address = isPath(to) ? how.linkTo?.(to) : undefined;
@@ -179,13 +187,23 @@ const isPicture = (token: Token): boolean =>
   (token.type === 'link' && token.tokens?.length === 1 && token.tokens.every(isPicture));
 const pictureIn = (token: Token): Token => (token.type === 'link' ? (token.tokens?.[0] ?? token) : token);
 
-/** The words of a paragraph and the files among them, each in a block of its own. */
-function blocksOf(tokens: readonly Token[], { file }: How) {
-  const blocks: Token[][] = [];
+/** The record that a link leads to which has its line for itself. In a list it is one of several, and stays a link. */
+function aloneAt(tokens: readonly Token[], at: number, { record, numbered }: How) {
+  const { [at]: token, [at - 1]: before, [at + 1]: after } = tokens;
+  const isAlone = /(?:^|\n[ \t]*)$/u.test(before?.raw ?? '') && /^(?:[ \t]*\n|$)/u.test(after?.raw ?? '');
+  return token?.type === 'link' && isAlone && numbered === undefined
+    ? record?.(asWritten(String(token['href'])))
+    : undefined;
+}
+
+/** The words of a paragraph and the files and records among them, each in a block of its own. */
+function blocksOf(tokens: readonly Token[], how: How) {
+  const blocks: (Token[] | Linked)[] = [];
   let words: Token[] | undefined;
-  for (const token of tokens) {
-    if (file && isPicture(token)) {
-      blocks.push([pictureIn(token)]);
+  for (const [at, token] of tokens.entries()) {
+    const record = aloneAt(tokens, at, how);
+    if (record !== undefined || (how.file && isPicture(token))) {
+      blocks.push(record ?? [pictureIn(token)]);
       words = undefined;
     } else if (words) words.push(token);
     else if (token.raw.trim() !== '') blocks.push((words = [token]));
@@ -193,7 +211,13 @@ function blocksOf(tokens: readonly Token[], { file }: How) {
   return blocks;
 }
 
-function drawBlock(tokens: Token[], how: How) {
+function drawBlock(tokens: Token[] | Linked, how: How) {
+  if ('href' in tokens)
+    return (
+      <div className={APART}>
+        <LinkedCard record={tokens} />
+      </div>
+    );
   const inside = draw(tokens, how);
   return how.file && tokens.every(isPicture) ? inside : <p className={APART}>{inside}</p>;
 }

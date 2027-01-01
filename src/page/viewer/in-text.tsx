@@ -7,7 +7,7 @@ import type { FileInfoProps } from './file-info.tsx';
 import { IfDrawn } from './if-drawn.tsx';
 import { Gone, Part } from './part.tsx';
 
-export interface Around extends Pick<Given, 'load'>, Pick<FileInfoProps, 'linkTo'> {
+export interface Around extends Pick<Given, 'load'>, Pick<FileInfoProps, 'linkTo'>, Pick<Names, 'record'> {
   /** Draws several files side by side. */
   shelf: (files: readonly File[]) => ReactNode;
 }
@@ -15,7 +15,8 @@ export interface Around extends Pick<Given, 'load'>, Pick<FileInfoProps, 'linkTo
 const sayUnlisted = (path: string) => `${path} is not listed with this document and cannot be shown.`;
 
 /** What a type needs to draw the files that one names. */
-export const inText = ({ load, linkTo, shelf }: Around): Names => ({
+export const inText = ({ load, linkTo, record, shelf }: Around): Names => ({
+  ...(record && { record }),
   show: ({ shows }, path, words) => {
     const file = shows?.[path];
     return (

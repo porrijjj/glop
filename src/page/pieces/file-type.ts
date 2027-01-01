@@ -3,6 +3,7 @@ import type { ComponentType, ReactNode } from 'react';
 import type { Spot } from '#calls/shapes/activity.ts';
 import type { Cover, File } from '#calls/shapes/files.ts';
 import type { IconName } from './icons.ts';
+import type { Linked } from './linked-record.tsx';
 
 /** A comment that points at something in the file, with its number. */
 export interface Pin {
@@ -45,6 +46,8 @@ export interface Names {
   readonly shelf: (within: File, files: readonly { path: string; words: string }[]) => ReactNode;
   /** Where a link to another file leads, or nothing when nobody lists that one. */
   readonly linkTo: (within: File, path: string) => string | undefined;
+  /** The record that a link leads to, where somebody can open one. */
+  readonly record?: (within: File, to: string) => Linked | undefined;
 }
 
 /** Everything the viewer tells an open file. */

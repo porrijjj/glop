@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { hasFile } from '#backend/files/on-computer.ts';
 import { type Brings, type Guide, guidesOf, PROJECT_GUIDES } from '#backend/files/guide.ts';
+import { inGuide } from '#backend/files/mentions.ts';
 import { NotSaved } from '#backend/files/write.ts';
 import { isCalled } from '#backend/rules/names.ts';
 import { extensionOf, ownId, typedId } from '#backend/rules/whole-ids.ts';
@@ -25,13 +26,25 @@ export function typedFor(id?: string, among: readonly Pick<Guide, 'id' | 'name'>
 }
 
 /** A line for each of these guides, and `why` nobody can tell what else there is. Nothing when there is none of both. */
-export function listOf(others: readonly Guide[], among: readonly Guide[], why: readonly string[]): string[] {
-  const lines = [...others.map(({ id, about }) => `- \`${typedFor(id, among)}\`: ${about}`), ...why];
-  return lines.length > 0 ? [['Other guides', ...lines].join('\n')] : [];
+export function listOf(
+  name: string,
+  guides: readonly Guide[],
+  among: readonly Guide[],
+  why: readonly string[] = [],
+): string[] {
+  const lines = [...guides.map(({ id, about }) => `- \`${typedFor(id, among)}\`: ${about}`), ...why];
+  return lines.length > 0 ? [[name, ...lines].join('\n')] : [];
 }
 
 /** What is known of the guide with this ID, or why nobody can read it. */
-type Read = { readonly name: string; readonly text: string } | { readonly why: string };
+type Read =
+  | {
+      readonly name: string;
+      readonly text: string;
+      /** The IDs of what its text leads to. */
+      readonly mentions: readonly string[];
+    }
+  | { readonly why: string };
 
 /** An extension, or the project itself. */
 export interface Bringing extends Brings {
@@ -60,5 +73,9 @@ export async function readGuide(all: readonly Bringing[], id: string): Promise<R
   const { name, file } = guide;
   const text = await textOf(from, file);
   if (text === undefined) return { why: `Its file ${file} is missing in ${from.folder}` };
-  return { name, text: `${text.trim()}\n\nReferenced files are in ${dirname(join(from.folder, file))}` };
+  return {
+    name,
+    text: `${text.trim()}\n\nReferenced files are in ${dirname(join(from.folder, file))}`,
+    mentions: inGuide(text, guide, all.flatMap(guidesOf)),
+  };
 }

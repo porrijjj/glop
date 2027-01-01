@@ -28,6 +28,8 @@ export const name = z.object({
   face: face.exactOptional(),
   /** Where it stands: its choice of the property that `slots` of its type has for that. */
   status: choiceId.exactOptional(),
+  /** What it is for, short and without Markdown. Only of one that stands nowhere, such as a guide. */
+  about: z.string().exactOptional(),
 });
 
 /** Every record an answer mentions anywhere, by its ID. In a list also those its filters name. */

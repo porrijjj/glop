@@ -1,4 +1,5 @@
 /** The files that a text names, so whoever shows the text can show them at their place in it. */
+import { guideAt } from '#backend/files/mentions.ts';
 import { measuredOf } from '#backend/cache/measured.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { fileAt } from '#backend/cache/stored.ts';
@@ -21,14 +22,15 @@ const byName = <One>(path: string, names: readonly string[], at: (place: string)
 
 /** `at` gives the file at a place, when somebody lists it. */
 export function filesIn(
-  { db, types }: Now,
+  { db, types, setup }: Now,
   { path, mark }: File,
   at: (place: string) => File | undefined,
-): Pick<File, 'shows' | 'leads'> {
+): Pick<File, 'shows' | 'leads' | 'guides'> {
   const type = typeOf(types, path);
   const { shows, leads } = (type && mark !== undefined ? measuredOf(db, mark, type) : undefined) ?? {};
   return {
     ...(shows && { shows: byName(path, shows, at) }),
     ...(leads && { leads: byName(path, leads, (place) => fileAt(db, place) && place) }),
+    ...(leads && { guides: byName(path, leads, (place) => guideAt(setup.guides, place)?.id) }),
   };
 }

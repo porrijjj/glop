@@ -1,5 +1,6 @@
 /** All there is to know about a record, in sections of the same rank, whatever its type is. */
 import type { Known } from '#page/data/record.ts';
+import { HeadingContext } from '#page/pieces/headings.ts';
 import { Room } from '#page/pieces/room.tsx';
 import { Section } from '#page/pieces/section.tsx';
 import { DrawnSection, hasDrawn } from '#page/views/drawn-section.tsx';
@@ -14,9 +15,11 @@ interface Props {
   place: string;
   /** The line of its own Activity that has to be seen. */
   at: string | undefined;
+  /** The heading of its text that has to be seen. */
+  heading: string | undefined;
 }
 
-export function Details({ known, place, at }: Props) {
+export function Details({ known, place, at, heading }: Props) {
   const shown = useShown()(known.names);
   const { row, files = [] } = known;
   const { sections } = shown.byId.setup;
@@ -40,13 +43,15 @@ export function Details({ known, place, at }: Props) {
   return (
     <Room kind="sections">
       <UntilHere {...{ areHere, isDrawn, place }} />
-      <div className={isDrawn ? '' : 'hidden'}>
-        {all.map(({ id, holds, ...section }, i) => (
-          <Section key={id} first={i === 0} {...section}>
-            {holds}
-          </Section>
-        ))}
-      </div>
+      <HeadingContext value={isDrawn ? heading : undefined}>
+        <div className={isDrawn ? '' : 'hidden'}>
+          {all.map(({ id, holds, ...section }, i) => (
+            <Section key={id} first={i === 0} {...section}>
+              {holds}
+            </Section>
+          ))}
+        </div>
+      </HeadingContext>
     </Room>
   );
 }

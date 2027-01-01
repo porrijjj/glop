@@ -1,9 +1,11 @@
 /** The records an answer mentions, so whoever shows it can name them without asking again. */
+import { recordsIn } from '#backend/files/mentions.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { ME } from '#backend/cache/properties.ts';
 import { standingOf } from '#backend/rules/definitions.ts';
 import type { Given } from '#calls/call.ts';
 import type { names } from '#calls/shapes/records.ts';
+import { short } from './plain.ts';
 
 type Names = Given<typeof names>;
 
@@ -21,6 +23,12 @@ export class Mentioned {
     return id;
   };
 
+  /** The same with the records that a text leads to. */
+  text(text: string): string {
+    for (const id of recordsIn(text)) this.add(id);
+    return text;
+  }
+
   /** Those the project has, and whoever asks. Any other ID is all that is known, or already a name. */
   all(): Names {
     const { items } = this.#now;
@@ -36,7 +44,9 @@ export class Mentioned {
             ...(type !== undefined && { type }),
             name,
             ...(row.face && { face: row.face }),
-            ...(status !== undefined && { status: String(status) }),
+            ...(status === undefined
+              ? row.about !== undefined && { about: short(row.about) }
+              : { status: String(status) }),
           },
         ];
       }),
