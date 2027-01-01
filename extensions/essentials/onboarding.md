@@ -1,5 +1,7 @@
 ## Essentials
 
+Every project can have **tasks** (units of work) and **epics** (larger goals that group them).
+
 Give each agent user the guide for its job:
 
 - `essentials/tasks` — plain tasks such as code or text.

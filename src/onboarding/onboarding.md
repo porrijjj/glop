@@ -3,7 +3,7 @@
 Glopper tracks project work locally so people and AI agents share the same board.
 
 - **Project:** a folder containing a `glopper/` folder. Use the `glopper` command for all work; never edit work files directly.
-- **Work:** **epics** (larger goals) and **tasks** (units of work), each with a status, assignee, and comments.
+- **Work:** everything the project tracks, each with a status, an assignee, and comments. The types of work are explained below.
 - **Users:** the people and agents on the project's team. An agent user is a role with its own guides—not a chat, model, or subagent—and several agents can share one.
 - **Pages and tabs:** what people see in the Glopper app (`glopper open`).
 
@@ -14,4 +14,4 @@ Glopper tracks project work locally so people and AI agents share the same board
 3. **Read your guides** (for agents): `glopper guide --by NAME`.
 4. **Identify yourself** on every command that changes anything with `--by NAME`, or set `GLOPPER_BY` once.
 
-Extensions can add more work types, tools, and guides. Their onboarding notes follow below.
+Extensions add types of work, tools, and guides. Their onboarding notes follow below.
