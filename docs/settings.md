@@ -37,7 +37,7 @@ Each page contains one or more tabs, and each tab displays records in one or mor
 - Use `me` in `filter` or `picked` for the current user. For example, `"filter": { "assignee": "me" }` shows each user their own work. It works for any user property.
 - `not` inside `filter` or `picked` excludes matching records. For example, `"filter": { "not": { "status": "done" } }` shows everything except `done`. It takes the same properties and values as `filter`. In `picked`, a property can appear either inside `not` or outside it, not both, since the dashboard filters each property one way at a time.
 - On a tab with activity, `reactions` takes a user, an emoji, or both: `"filter": { "kind": "comment", "not": { "by": "me", "reactions": "me ✅" } }` shows the comments and replies from others that the current user has not marked ✅.
-- Extensions can add custom [views](../extensions/essentials/guides/extending.md#views) and [icons](../extensions/essentials/guides/extending.md#icons).
+- Extensions can add custom views and icons—see [Adding to the page](../extensions/essentials/guides/page.md).
 
 ## Statuses
 
@@ -71,7 +71,7 @@ Setting `hollow` draws the status dot as a ring to distinguish it from another s
 }
 ```
 
-See [Properties](../extensions/essentials/guides/extending.md#properties) for all supported `kind` values, and [Calculated properties](../extensions/essentials/guides/extending.md#calculated-properties) for values Glopper computes automatically, such as counts.
+See [Adding properties](../extensions/essentials/guides/properties.md) for all supported `kind` values and for calculated properties such as counts.
 
 ## Tags
 
@@ -107,7 +107,7 @@ Extensions bring their own validations. If your project needs more, list them in
 - `types` and `stages` always name the extension too, such as `flags/banner`. Without `types`, the validation applies to every type with one of those stages. A stage that needs no review cannot have validations.
 - `filter` can match any saved choice, including your project's own properties, such as `"filter": { "flags/size": "large" }`.
 - `files` lists images or documents that explain the validation. Put them in `glopper/validations/`.
-- See [Asset types, stages, tags and validations](../extensions/essentials/guides/extending.md#asset-types-stages-tags-and-validations) for all other fields.
+- See [Making tools and validations](../extensions/essentials/guides/tools-validations.md) for all other fields.
 - A project can only add validations. It cannot change or turn off those of an extension. Setting `"looks_at": "step"` on a project validation never narrows which earlier stages make a Done step show as Changed.
 - Steps that are already Done stay Done. A new validation applies to them once the work itself changes.
 - While one of these validations has an error, or Glopper cannot read `validations.json`, no step in this project can be set to Done. An error in a tool also counts as an error in every validation that uses it. Run `glopper project` to see what to fix.
@@ -129,7 +129,7 @@ Your project can also have tools of its own, for validations or general use. Lis
 ```
 
 - `glopper tool palette flag.png` runs it. If an extension has a tool with the same ID, use `project.tools/palette`.
-- This one is written in Python, so it also needs `uv` under `programs`. Copy that from [Tools](../extensions/essentials/guides/extending.md#tools), which shows how to set up a tool step by step. Everything there works the same way here, except that a path starting with `./` refers to a file in `glopper/`.
+- This one is written in Python, so it also needs `uv` under `programs`. Copy that from [Making tools and validations](../extensions/essentials/guides/tools-validations.md), which shows how to set up a tool step by step. Everything there works the same way here, except that a path starting with `./` refers to a file in `glopper/`.
 - `types` and `stages` name the extension too, as in a validation.
 - Project validations can only name tools defined in this project. With `validate` on the tool, `glopper validate NAME` lets it decide an `automatic` validation.
 - If a tool's file is missing, `glopper project` warns about it without stopping steps from being set to Done, since the file may only be missing on this computer. Project tools never run files through symbolic links.
@@ -154,4 +154,4 @@ A guide covers one job or technique. Write it in Markdown in `glopper/guides/`, 
 - With `"for_everyone": true`, every agent gets the whole guide from `glopper guide` without being given it. Use it only for what every agent in the project has to know, such as house rules.
 - Run `glopper guide bread` to read it. `glopper guide` lists it for every agent in the project.
 - To give it to an agent on the team, run `glopper set NAME --guides bread`. That agent then gets its full text from `glopper guide`, after its own instructions.
-- See [Guides](../extensions/essentials/guides/extending.md#guides) for how to write a good guide and how to share guides across projects in an extension.
+- See [Writing guides](../extensions/essentials/guides/writing-guides.md) for how to write a good guide and how to share guides across projects in an extension.

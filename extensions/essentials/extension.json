@@ -45,8 +45,50 @@
     {
       "id": "extending",
       "name": "Writing an extension",
-      "about": "When you write or change an extension with your own types, validations, tools, or guides.",
+      "about": "When you start, try, or share a Glopper extension, or choose which extension guide to read.",
       "file": "guides/extending.md"
+    },
+    {
+      "id": "work-types",
+      "name": "Adding types of work",
+      "about": "When you add asset types, stages, tags, custom work types, subtypes, or grouping work in an extension.",
+      "file": "guides/work-types.md"
+    },
+    {
+      "id": "tools-validations",
+      "name": "Making tools and validations",
+      "about": "When you add tools or validations to a project or an extension.",
+      "file": "guides/tools-validations.md"
+    },
+    {
+      "id": "writing-guides",
+      "name": "Writing guides",
+      "about": "When you write or organize guides, or an extension's onboarding notes.",
+      "file": "guides/writing-guides.md"
+    },
+    {
+      "id": "properties",
+      "name": "Adding properties",
+      "about": "When you add saved, custom, or calculated properties to a project or an extension.",
+      "file": "guides/properties.md"
+    },
+    {
+      "id": "file-types",
+      "name": "Showing files",
+      "about": "When you add a custom file type or viewer in an extension.",
+      "file": "guides/file-types.md"
+    },
+    {
+      "id": "page",
+      "name": "Adding to the page",
+      "about": "When you add icons, views, sections, or tabs in an extension.",
+      "file": "guides/page.md"
+    },
+    {
+      "id": "building-on",
+      "name": "Building on other extensions",
+      "about": "When an extension builds on another extension's types, properties, validations, tools, icons, or file types.",
+      "file": "guides/building-on.md"
     }
   ]
 }

@@ -3,7 +3,11 @@ import { expect, test } from 'vitest';
 import { z } from 'zod';
 import { extensionIn } from '#backend/files/extension.ts';
 
-const said = readFileSync(new URL('../../../extensions/essentials/guides/extending.md', import.meta.url), 'utf8');
+/** Each goes on with the extension that the first one begins. */
+const GUIDES = ['extending', 'work-types', 'tools-validations', 'writing-guides', 'properties', 'file-types', 'page'];
+const said = GUIDES.map((name) =>
+  readFileSync(new URL(`../../../extensions/essentials/guides/${name}.md`, import.meta.url), 'utf8'),
+).join('\n');
 const [smallest = '', ...later] = Array.from(said.matchAll(/^```json\n([^]*?)^```$/gmu), ([, text = '']) => text);
 /** The other blocks are for a project or another extension. */
 const fields = later.filter((text) => text.startsWith('"'));
@@ -19,7 +23,7 @@ const withMore = (all: Readonly<Record<string, unknown>>, more: Readonly<Record<
   ),
 });
 
-test('Glopper takes the extension in its guide, as it is at first and with all that comes later', () => {
+test('Glopper takes the extension in its guides, as it is at first and with all that comes later', () => {
   const whole = [smallest, ...fields.map((text) => `{${text}}`)].map(read).reduce(withMore);
   expect(extensionIn('flags', 'flags', smallest)).toMatchObject({ why: undefined, problems: [] });
   expect(extensionIn('flags', 'flags', JSON.stringify(whole))).toMatchObject({
