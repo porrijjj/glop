@@ -11,6 +11,8 @@ const ALWAYS_HERE = [
   'src/ways/{previews,websites/send}.ts',
   // How it writes that, and lets only one program at a time do so
   'src/backend/files/{flushed,lock,move}.ts',
+  // What was written by the time that somebody on it stopped waiting
+  'src/backend/files/waits.ts',
   // Where projects and extensions are on it, and which Glopper runs on it
   'src/backend/files/at-home.ts',
   // Extensions and the programs they need are installed on it

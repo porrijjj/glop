@@ -1,11 +1,11 @@
 /** What comes in for somebody who waits, with all that says it. */
 import type { Now } from '#backend/cache/now.ts';
-import { eventNamed, type StoredEvent } from '#backend/cache/stored.ts';
+import { eventAt, eventNamed, type StoredEvent } from '#backend/cache/stored.ts';
 import { type News, newsIn } from './news.ts';
 import { type Noted, noted } from './noted.ts';
 import { hiddenFrom } from './shown/first-look.ts';
 import { savedStaged } from './shown/saved.ts';
-import { threadOf } from './written-to.ts';
+import { isTo, threadOf } from './written-to.ts';
 
 /** What came in below one comment. */
 interface Said {
@@ -19,12 +19,6 @@ interface Said {
 }
 
 export type Came = Said | Noted;
-
-/** Something new, with its number in the cache. */
-export interface Fresh {
-  readonly item: number;
-  readonly event: StoredEvent;
-}
 
 /** The IDs of what a user shouldn't read yet about a record. */
 function hiddenIn(now: Now, user: string, record: string): ReadonlySet<string> {
@@ -52,8 +46,14 @@ const partOf = ({ db }: Now, { record: { id: record }, question }: News): Part =
   thread: eventNamed(db, record, question)?.row.comment?.answers ?? question,
 });
 
-/** What is below one comment comes together. Questions of theirs that have all answers count until they are closed. */
-export function cameIn(now: Now, user: string, fresh: readonly Fresh[]): Came[] {
+/**
+ * Given the numbers that new events have in the cache, those for this user. What is below one comment comes together. Questions
+ * of theirs that have all answers count until they are closed.
+ */
+export function cameIn(now: Now, user: string, items: readonly number[]): Came[] {
+  const fresh = items
+    .map((item) => ({ item, event: eventAt(now.db, item) }))
+    .filter(({ event }) => isTo(now, event, user));
   const news = newsIn(now, user).map((one) => ({ one, part: partOf(now, one) }));
   const answered = news.flatMap(({ one, part }) => (one.from === undefined ? part : []));
   const written = fresh.flatMap(({ event }): Part[] => {
