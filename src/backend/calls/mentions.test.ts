@@ -6,8 +6,6 @@ const guide = (id: string, name: string) => ({ id, name, about: `When you ${id}.
 beforeAll(() => {
   const guides = [guide('oven', 'Use the oven'), guide('rack', 'Cool on a rack')];
   put(root, 'glopper/guides.json', JSON.stringify({ format: 1, guides }));
-  const tabs = [{ id: 'guides', name: 'Guides', data: 'guides' }];
-  put(root, 'glopper/pages.json', JSON.stringify({ format: 1, pages: [{ id: 'overview', name: 'Overview', tabs }] }));
   put(root, 'glopper/guides/oven.md', 'Then [let it rest](rack.md#drafts), not [in the pan](pan.md).');
   put(root, 'glopper/guides/rack.md', '# Drafts\n\nKeep the draft away.');
 });
@@ -18,11 +16,12 @@ const EGGS = 'Buy eggs lantern-0';
 const MILK = 'Buy milk lantern-0';
 const by = { by: 'ann' };
 const linkTo = async (name: string) => `glopper://bakery/${(await asking.show({ name })).row.id}`;
-/** What a section of a record, or a tab, lists. */
-const listed = async (tab: string, words?: string) =>
-  (await asking.find({ tab, ...(words !== undefined && { words }) })).lines
-    .flatMap((line) => ('row' in line ? [line.row.name] : []))
-    .toSorted();
+const namesIn = ({ lines }: { lines: readonly object[] }) =>
+  lines.map((line) => String(Reflect.get(Reflect.get(line, 'row') ?? {}, 'name'))).toSorted();
+/** What a section of a record lists. */
+const listed = async (tab: string) => namesIn(await asking.find({ tab }));
+const found = async (type: string, words?: string) =>
+  namesIn(await asking.find({ filters: { type: [type] }, ...(words !== undefined && { words }) }));
 
 test('a record mentions what its texts link to, as long as they do, and both sides show it', async () => {
   const [lantern, eggs, milk] = [await linkTo(LANTERN), await linkTo(EGGS), await linkTo(MILK)];
@@ -43,9 +42,18 @@ test('a record mentions what its texts link to, as long as they do, and both sid
 test('a guide mentions the guides whose files it links to, and is found by any word in its text', async () => {
   expect(await listed('oven/mentions')).toEqual(['Cool on a rack']);
   expect(await listed('rack/mentioned-by')).toEqual(['Use the oven']);
-  expect(await listed('overview/guides', 'draft away')).toEqual(['Cool on a rack']);
+  expect(await found('guide', 'draft away')).toEqual(['Cool on a rack']);
   put(root, 'glopper/guides/oven.md', 'Serve it warm.');
   await here.look('bakery');
-  expect(await listed('overview/guides', 'serve warm')).toEqual(['Use the oven']);
+  expect(await found('guide', 'serve warm')).toEqual(['Use the oven']);
   expect(await listed('rack/mentioned-by')).toEqual([]);
+});
+
+test('whoever names a type finds its records in any project, and otherwise only work', async () => {
+  expect(await found('Guide')).toContain('Use the oven');
+  expect(await found('user')).toContain('Theo');
+  expect((await found('validation')).length * (await found('tool')).length).toBeGreaterThan(0);
+  const both = await asking.find({ filters: { type: ['guide', 'task'] } });
+  expect(namesIn(both)).toEqual(expect.arrayContaining(['Use the oven', EGGS]));
+  expect(namesIn(await asking.find({ words: 'oven' }))).toEqual([]);
 });

@@ -8,6 +8,7 @@ import { useShown } from '#page/views/record.tsx';
 import { hasList } from '#page/views/section-code.ts';
 import { UntilHere, useAllHere } from './all-here.tsx';
 import { drawList, listIn } from './sections-listed.tsx';
+import { useWantedHeading } from './wanted-heading.ts';
 
 interface Props {
   known: Known;
@@ -29,6 +30,7 @@ export function Details({ known, place, at, heading }: Props) {
     full.map(({ id }) => id),
     at !== undefined,
   );
+  const wanted = useWantedHeading(row.id, heading);
   const given = { record: row, files, shown, known };
   // One with nothing in it isn't there
   const all = sections.flatMap((section) => {
@@ -43,7 +45,7 @@ export function Details({ known, place, at, heading }: Props) {
   return (
     <Room kind="sections">
       <UntilHere {...{ areHere, isDrawn, place }} />
-      <HeadingContext value={isDrawn ? heading : undefined}>
+      <HeadingContext value={isDrawn ? wanted : undefined}>
         <div className={isDrawn ? '' : 'hidden'}>
           {all.map(({ id, holds, ...section }, i) => (
             <Section key={id} first={i === 0} {...section}>

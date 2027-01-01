@@ -17,12 +17,15 @@ export const MOST = 20;
 const FEW = 5000;
 
 /** What somebody looks through when they name no tab. */
-const EVERYTHING = { id: 'all', name: 'All', data: 'work', nest: ['records'], sort: '-at' };
+const EVERYTHING = { id: 'all', name: 'All', data: 'work' };
+const ALL_WORK = { ...EVERYTHING, nest: ['records'], sort: '-at' };
 
 /** A tab, or a section of a record, before anybody filters it. */
 export interface Asked {
   /** As PAGE/TAB, or as ID/SECTION. */
   readonly tab?: string | undefined;
+  /** Without a tab, the types that somebody looks for, when they say so. Else it is all work. */
+  readonly types?: readonly string[] | undefined;
   /** Only these records. */
   readonly records?: readonly string[] | undefined;
   /** The ID of whoever asks, when anybody knows. The same tab can have other records for each. */
@@ -94,12 +97,20 @@ export class Everything {
     throw new Refused(unknownPlace([owner, id], this.pages, this.sections));
   }
 
-  gathered({ tab, records, me }: Asked): Gathered {
+  /** The smallest list with all of these types, since that has just what they can say. */
+  #withTypes(types: readonly string[] = []): Tab {
+    const { all, ids } = this.setup.collections;
+    const has = (data: string) => types.every((type) => all.get(data)?.types.includes(type) === true);
+    const data = has(ALL_WORK.data) ? undefined : [...all.keys()].find(has);
+    return tabFrom(data === undefined ? ALL_WORK : { ...EVERYTHING, data }, ids);
+  }
+
+  gathered({ tab, types, records, me }: Asked): Gathered {
     if (tab !== undefined && !records) return this.#inPlace(tab, me);
     const all = tab === undefined ? undefined : this.#inPlace(tab, me);
-    return this.#gathered.get(JSON.stringify([tab, me, records ?? null]), () => {
-      if (!records) return this.#gather(tabFrom(EVERYTHING, this.setup.collections.ids), me);
-      const own = all ?? this.gathered({ me });
+    return this.#gathered.get(JSON.stringify([tab, types, me, records ?? null]), () => {
+      if (!records) return this.#gather(this.#withTypes(types), me);
+      const own = all ?? this.gathered({ types, me });
       const wanted = new Set(records);
       const here = new Set(own.items.filter((item) => wanted.has(this.columns.id(item))));
       return own.only((item) => here.has(item));

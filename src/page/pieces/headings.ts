@@ -36,15 +36,20 @@ export function headingsIn(tokens: readonly Token[]): ReadonlyMap<Token, Heading
   return all;
 }
 
-/** The heading that somebody came for, in the text of an open record. */
-export const HeadingContext = createContext<string | undefined>(undefined);
+/** The heading that somebody came for, in the text of an open record. Whoever comes again wants it anew. */
+export interface Wanted {
+  readonly heading: string;
+  /** How often they came again. */
+  readonly times: number;
+}
+export const HeadingContext = createContext<Wanted | undefined>(undefined);
 
-/** Goes there once the text with it is drawn, and never again, so whoever scrolls on stays where they are. */
+/** Goes there once the text with it is drawn, so whoever scrolls on stays where they are. */
 export function useWanted(headings: ReadonlyMap<Token, Heading> | undefined): void {
   const wanted = use(HeadingContext);
-  const went = useRef<string>(undefined);
+  const went = useRef<Wanted>(undefined);
   useEffect(() => {
-    const heading = wanted === undefined || !headings ? undefined : headingAt(headings, `#${wanted}`);
+    const heading = wanted === undefined || !headings ? undefined : headingAt(headings, `#${wanted.heading}`);
     if (!heading || went.current === wanted) return;
     went.current = wanted;
     heading.place.current?.scrollIntoView();

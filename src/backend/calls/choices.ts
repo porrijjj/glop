@@ -4,7 +4,7 @@ import { searched } from '#backend/cache/words.ts';
 import { idsOf } from '#backend/rules/lists.ts';
 import type { Taken } from '#calls/call.ts';
 import type { choices as definition } from '#calls/choices.ts';
-import { meantBy, tabCalled } from './asked.ts';
+import { meantBy, placeOf, tabCalled } from './asked.ts';
 import type { Answers } from './does.ts';
 import { aboutsOf, choicesOf, propertiesOf, someOf } from './offered.ts';
 import { Mentioned } from './shown/names.ts';
@@ -13,7 +13,7 @@ const isAsked = ({ tab, words, filters, not }: Partial<Taken<typeof definition>>
   [tab, words, filters, not].some((one) => one !== undefined);
 
 export const choices: Answers<typeof definition> = (now, { properties = [], matching = '', take, ...asked }) => {
-  const gathered = now.all.gathered({ tab: tabCalled(now, asked.tab), me: now.me.id });
+  const gathered = now.all.gathered(placeOf(now, { ...asked, tab: tabCalled(now, asked.tab) }));
   const { ignored, ...meant } = meantBy(gathered, asked, now.me);
   const picks = usedIn(gathered, startsOf(gathered), meant);
   const on = [...picks.filters, ...picks.not];
