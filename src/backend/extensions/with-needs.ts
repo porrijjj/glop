@@ -23,7 +23,7 @@ export function whyLacking(
 
 /** Why none of these can be used, since each waits for another one of them. */
 export const whyLoop = (all: readonly Pick<Extension, 'name'>[]): string =>
-  `${allOf(all.map(({ name }) => name))} need each other, so none of them can be used. Contact their authors.`;
+  `${allOf(all.map(({ name }) => name))} need each other, so they cannot be used. Contact their authors.`;
 
 /** What it says about the names of others is only right once those are known. */
 const without = (one: Extension, why: string): Extension => ({ ...one, why, problems: [], stopping: [], wrong: [] });

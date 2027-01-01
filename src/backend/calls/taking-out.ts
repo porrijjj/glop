@@ -19,7 +19,7 @@ function refuseNeededIn({ installed }: Here, others: readonly Wanted[], id: stri
   throw new Refused(
     within(
       wayOut.leaveFirst(by),
-      (way) => `${by.name} needs ${own?.name ?? id}, so it can’t be removed from this project. ${way}`,
+      (way) => `${own?.name ?? id} can’t be removed from this project because ${by.name} needs it. ${way}`,
     ),
   );
 }
@@ -56,7 +56,7 @@ export async function remove(home: string, own: Parameters<typeof refuseOwn>[0],
     throw new Refused(
       within(
         wayOut.uninstallFirst(by),
-        (way) => `${by.name} needs ${extension.name}, so it can’t be uninstalled. ${way}`,
+        (way) => `${extension.name} can’t be uninstalled because ${by.name} needs it. ${way}`,
       ),
     );
   return { extension, kept: (await uninstall(home, id))?.kept };

@@ -601,7 +601,7 @@ Then:
 
 ## Using other extensions
 
-An extension can build on others: add properties to their types, calculate values from their properties, and add choices to a property that allows it. List each one in `needs`, next to Glopper. Here a `stories` extension builds on `bugs`. It lets a bug name the story it happens in, and adds a choice to the bug's **Area**. This is the part of its `extension.json` that does so:
+An extension can build on others: add properties to their types, calculate values from their properties, and add choices to a property that allows it. List each one in `needs`, next to Glopper. Here a `stories` extension builds on `bugs`. It lets a bug name the story it happens in, and adds a choice to the bug's **Area**. In its `extension.json`:
 
 ```json
 {
@@ -625,17 +625,17 @@ An extension can build on others: add properties to their types, calculate value
     "id": "area", "name": "Area", "kind": "choice",
     "types": { "bugs/bug": "saved" }, "choices": "added"
   }],
-  "choices": [{ "property": "bugs/area", "choices": [{ "id": "level", "name": "Level" }] }]
+  "choices": [{ "property": "bugs/area", "choices": [{ "id": "menu", "name": "Menu" }] }]
 }
 ```
 
 - `version` is the oldest version that works. Any newer one does too.
-- You can only use what is in `needs`, always with its full ID, such as `bugs/area`. To use something of an extension that `bugs` needs, list that one as well.
+- You can only use what is in `needs`, always with its full ID, such as `bugs/area`. To use anything from an extension that `bugs` needs, list it in your `needs` too.
 - A choice belongs to the extension that adds it, as in `glopper set BUG --bugs/area stories/scene`.
 - A project can add choices to such a property too, with `choices` in `glopper/properties.json`.
-- `glopper install` also gets the extensions yours needs and adds them to the project. It looks in the project, then in the trusted libraries, so list yours and those it needs in one library. An extension that is too old is updated from its own repo. Anything Glopper cannot find has to be installed first, including one you are still working on in a folder.
-- If one it needs is missing, too old, or has a mistake, nobody can use your extension until that is fixed. Its records stay as they are.
-- An extension cannot be uninstalled or removed from a project while another one there needs it.
+- `glopper install` also gets the extensions yours needs and adds them to the project. It looks in the project first, then in your libraries, so list yours and the extensions it needs in the same library. An extension that is too old is updated from its own repo. Anything Glopper cannot find has to be installed first, including one you are still working on in a folder.
+- If an extension it needs is missing, too old, or has an error, nobody can use your extension until that is fixed. Its records stay as they are.
+- An extension cannot be uninstalled or removed from a project while another extension needs it.
 - Two extensions cannot need each other. Move what both use into a third one.
 - Set Glopper's version in `needs` to at least `0.1.0-beta.10` so older versions tell people to update.
 

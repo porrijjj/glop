@@ -92,7 +92,7 @@ export async function getFrom(
     if (only && id !== only.id) throw new Refused(`${source.from} contains extension ${id}, expected ${only.id}`);
     if (only && isOlder(version, only.version))
       throw new Refused(
-        `${source.from} provides ${name} ${version}, but ${only.by ?? 'this project'} requires ${only.version}`,
+        `${source.from} only has ${name} ${version}, and ${only.by ?? 'this project'} needs ${only.version} or newer`,
       );
     const others = await check(extension, source.from, from);
     world.tell(`Installing ${name} ${version}. Extensions run with full access on this computer`);

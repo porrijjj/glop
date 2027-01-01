@@ -120,8 +120,8 @@ test('what an extension needs comes with it, and its types, properties and choic
   expect(await type('show', 'Crash')).toMatch(/Area: Plot[^]*Story: [^\n]*Harbor/u);
   expect(await type('show', 'Harbor')).toContain('Plot bugs: 1');
 
-  await expect(leave('bugs')).rejects.toThrow('Stories needs Bugs, so it can’t be removed from this project');
-  await expect(uninstall('bugs')).rejects.toThrow('Stories needs Bugs, so it can’t be uninstalled');
+  await expect(leave('bugs')).rejects.toThrow('Bugs can’t be removed from this project because Stories needs it');
+  await expect(uninstall('bugs')).rejects.toThrow('Bugs can’t be uninstalled because Stories needs it');
   await leave('stories');
   await leave('bugs');
   await uninstall('stories');

@@ -59,7 +59,7 @@ export class Defining {
   #named(named: string, owner: Owner): Known {
     if (!OF_GLOPPER.has(named) && !this.#isOwn(named, owner))
       return refuse(
-        `cannot use ${named}. An extension can only use its own properties, and those of Glopper and the extensions in its needs`,
+        `cannot use ${named}. An extension can only use its own properties, Glopper’s, and those of extensions in its needs`,
       );
     const found = this.#known.get(named);
     if (found) return found;
@@ -94,7 +94,7 @@ export class Defining {
       // Users and records are the project's
       if (names.length > 0 ? isExtension(owner) : isWhole(choice) && !this.#isOwn(choice, owner))
         return refuse(
-          `cannot use ${choice}. An extension can only use its own values, and those of Glopper and the extensions in its needs`,
+          `cannot use ${choice}. An extension can only use its own values, Glopper’s, and those of extensions in its needs`,
         );
       if (!known) return own;
       // A record with stages still says its type while its extension is missing
