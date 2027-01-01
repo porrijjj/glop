@@ -2,7 +2,7 @@
 import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import { looks, ON } from './button-looks.ts';
 import { Face } from './face.tsx';
-import { listOf, saying, type Somebody } from './names.tsx';
+import { listOf, saying, type Somebody } from './record-name.tsx';
 import { useRefocus } from './refocus.ts';
 
 interface Option {

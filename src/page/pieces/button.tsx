@@ -4,8 +4,8 @@ import { looks, ON, SMALL } from './button-looks.ts';
 import { Face } from './face.tsx';
 import { Icon } from './icon.tsx';
 import type { IconName } from './icons.ts';
+import { Turning } from './loading.tsx';
 import { Press, type Does } from './press.tsx';
-import { Turning } from './turning.tsx';
 
 const rooms = {
   usual: 'px-3 py-1',

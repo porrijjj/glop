@@ -1,9 +1,9 @@
 /** The lines of Notifications: what takes a while, and what has happened. A toast says the same as one of those. */
 import type { ReactNode } from 'react';
 import { Icon } from './icon.tsx';
+import { Turning } from './loading.tsx';
 import { Share } from './progress.tsx';
 import { Time } from './time.tsx';
-import { Turning } from './turning.tsx';
 
 export interface Told {
   title: string;

@@ -1,5 +1,5 @@
 /** Stands in the place of a file or a picture until it is there. A part of the interface has a `Skeleton` instead. */
-import { createContext, use, useEffect, useState, type ReactNode } from 'react';
+import { createContext, use, useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import { FADE } from './fade.ts';
 import { Icon } from './icon.tsx';
 import type { IconName } from './icons.ts';
@@ -121,3 +121,26 @@ const Percent = ({ share, isSeen }: { share: number; isSeen: boolean }) => (
     {Math.floor(share * 100)}%
   </span>
 );
+
+/** In the place of an icon while what stands beside it goes on. */
+export const Turning = () => <span aria-hidden className="block flex-none turning" />;
+
+interface ComingProps extends Pick<ComponentProps<typeof Loading>, 'icon'> {
+  file: { preview: string | null; width?: number | undefined; height?: number | undefined };
+  loading: boolean;
+  share?: number | undefined;
+  /** The class of what lies behind the picture, when that is see-through. */
+  behind?: string | undefined;
+}
+
+/** Stands in the place of a file until that is there: its small picture, or the icon of what is coming. The picture is no larger than the file will be. One without a size fills its place, and so does its picture. */
+export function Coming({ file: { preview, width, height }, loading, share, icon, behind = '' }: ComingProps) {
+  const size = width === undefined ? 'size-full' : 'max-h-full max-w-full';
+  return (
+    <Loading loading={loading} icon={icon} {...(share !== undefined && { share })}>
+      {preview === null ? undefined : (
+        <img src={preview} alt="" width={width} height={height} className={`object-contain ${size} ${behind}`} />
+      )}
+    </Loading>
+  );
+}

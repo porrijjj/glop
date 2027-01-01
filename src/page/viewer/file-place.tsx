@@ -4,7 +4,7 @@ import { useEffect, type ComponentProps } from 'react';
 import type { File } from '#calls/shapes/files.ts';
 import { Absent } from '#page/pieces/absent.tsx';
 import { useFailed, type Again } from '#page/pieces/again.ts';
-import { Coming } from '#page/pieces/coming.tsx';
+import { Coming } from '#page/pieces/loading.tsx';
 import { DrawnBy } from '#page/viewer/drawn-by.tsx';
 import type { Pane } from '#page/pieces/file-type.ts';
 import { Place } from './instead-of.tsx';
