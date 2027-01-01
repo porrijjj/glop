@@ -98,7 +98,7 @@ test('the installer can close it and Glopper, and what somebody was writing is k
     expect(readFileSync(join(home, '.glopper/drafts.json'), 'utf8')).toContain('It rose twice.');
     // Windows refuses this for as long as any of it runs
     for (const one of [program, node])
-      await expect.poll(() => closeSync(openSync(one, 'a')), { timeout: 5000 }).toBeUndefined();
+      await expect.poll(() => closeSync(openSync(one, 'r+')), { timeout: 5000 }).toBeUndefined();
   } finally {
     await end();
   }
@@ -113,7 +113,7 @@ test('the installer can also close them while nobody can read where Glopper is',
     writeFileSync(file, '{');
     expect(await quit()).toBe(0);
     for (const one of [program, node])
-      await expect.poll(() => closeSync(openSync(one, 'a')), { timeout: 10_000 }).toBeUndefined();
+      await expect.poll(() => closeSync(openSync(one, 'r+')), { timeout: 10_000 }).toBeUndefined();
   } finally {
     writeFileSync(file, says);
     await end();

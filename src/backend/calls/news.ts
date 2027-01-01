@@ -40,11 +40,15 @@ function newsOf(now: Now, asked: StoredEvent, me: string): News[] {
   return [{ ...about, from: userWith(now.setup, from)?.name ?? from }];
 }
 
-/** Of the questions of whoever works as `by`, or else of the user of this computer. The oldest first. */
+/** Of the questions of a user, the oldest first. */
+export const newsIn = (now: Now, me: string): News[] =>
+  openQuestions(now.db, me).flatMap((asked) => newsOf(now, asked, me));
+
+/** The same for whoever works as `by`, or else for the user of this computer. */
 export async function newsFor(here: Here, project: string, by: string | undefined): Promise<News[]> {
   const user = await triedYou(here.keeps);
   return here.ask(project, (now) => {
     const { id: me } = meIn(now, user, by);
-    return me === undefined ? [] : openQuestions(now.db, me).flatMap((asked) => newsOf(now, asked, me));
+    return me === undefined ? [] : newsIn(now, me);
   });
 }

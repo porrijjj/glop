@@ -154,3 +154,36 @@ export const repliesTo = (db: Database, record: string, comment: string): Stored
       comment,
     )
     .map(eventFrom);
+
+/** Everything that anybody wrote, the oldest first: comments, replies, and notes of a new status. What was deleted isn't there. */
+export const written = (db: Database): { readonly item: number; readonly id: string; readonly order: string }[] =>
+  db
+    .all<[item: number, id: string, order: string]>(
+      `select n, id, sort from items where n in (
+        select n from facts where kind = 'activity' and property = 'kind' and value in ('comment', 'moved', 'review')
+      ) and (row->>'$.text' is not null or row->'$.comment' is not null) order by sort, id`,
+    )
+    .map(([item, id, order]) => ({ item, id, order }));
+
+/**
+ * Who had some work right before something happened there: whoever it was given to last, or else who added it. With stages
+ * each of them has somebody of its own, so there it is whoever did something last.
+ */
+export function whoHad(db: Database, { record, order }: Pick<Stored, 'record' | 'order'>): string | undefined {
+  const before = db.all<[kind: string, given: string | null, by: string | null]>(
+    `select facts.value, row->>'$.set.facts.assignee[0]', coalesce(row->>'$.who.user', row->>'$.who.name')
+      from items join facts on facts.n = items.n and facts.property = 'kind'
+      where record = ? and items.kind = 'activity' and sort < ?
+        and facts.value in ('plan', 'assigned', 'moved', 'review', 'updated') order by sort, id`,
+    record,
+    order,
+  );
+  const [isTask] = db.all("select 1 from items where id = ? and kind = 'tasks'", record);
+  if (!isTask) return before.findLast(([, , by]) => by !== null)?.[2] ?? undefined;
+  const given = before.findLast(([kind]) => kind === 'assigned')?.[1];
+  return given ?? before.find(([kind]) => kind === 'plan')?.[2] ?? undefined;
+}
+
+/** When the last thing happened, if anything did. */
+export const lastOrder = (db: Database): string | undefined =>
+  db.all<[string]>("select sort from items where kind = 'activity' order by sort desc limit 1")[0]?.[0];

@@ -53,7 +53,11 @@ function commentsIn({ saved }: StagedHere, reviewer: Reviewer, cuts: ReadonlyMap
  * its last review. `step` is the only one they ask for, if there is one. `also` are results of it about
  * files that it no longer has.
  */
-export function hiddenFrom(now: Asking, own: StagedHere, { me = now.me.id, step, also = [] }: Asked): Hidden {
+export function hiddenFrom(
+  now: Pick<Asking, 'setup' | 'me'>,
+  own: StagedHere,
+  { me = now.me.id, step, also = [] }: Asked,
+): Hidden {
   if (me === undefined || own.work.canceled) return NOTHING;
   const reviewer = new Reviewer(now, me);
   const asked = [...own.steps].filter((one) => (step === undefined || one[0] === step) && reviewer.isAsked(own, one));
