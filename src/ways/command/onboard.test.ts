@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { finding } from '#backend/calls/installed.ts';
-import { EXTENSION, newProject, put, remove } from '#backend/calls/sample.ts';
+import { EXTENSION, newProject, put, putProject, remove } from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
 import { putBasics, TERMINAL } from './sample.ts';
 
@@ -50,6 +50,11 @@ test('somebody new reads what Glopper is, then whom they can work as, then what 
   remove(join(folder, 'extension.json'));
   await there('uninstall', 'cakes');
   expect(await there('onboard')).toMatch(/Give everybody a broom\.[^]*Notice: Extension cakes is not installed/u);
+});
+
+test('an extension that every project has is read once, also when a project lists it', async () => {
+  putProject(bakery, { extensions: [{ id: 'basics', version: '0.0.0' }] });
+  expect(await there('onboard')).toBe('Welcome.\n\n---\n\nGive everybody a broom.');
 });
 
 test('a person who was put on the team already is told how to go on as that user, and is never there twice', async () => {

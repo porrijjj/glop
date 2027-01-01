@@ -110,7 +110,7 @@ glopper add legend "The torn banner"
 - Leave out `stages`, `optional`, and `approval` for work that needs no stages, such as a bug. It then works like a task: it uses the project's statuses, has one assignee, and people move it by hand. Validations and tools cannot list it in `types`. See `example/extensions/bugs`.
 - Work keeps what it started with. If an update adds stages to a type, only new work goes through them. If an update removes stages from a type, existing work with steps is Invalid until a version with those stages is installed.
 - Other work can belong to a type without stages, as tasks belong to an epic. See [Grouping work](#grouping-work).
-- To show all work of your types in a tab of its own, use your extension's ID as `data` in `glopper/pages.json`, such as `"data": "flags"`.
+- To show all work of your custom types in its own tab, set `data` to your extension's ID in `glopper/pages.json`, such as `"data": "flags"`.
 - To limit a property to it, use `"types": { "flags/legend": "saved" }`. To limit a validation or tool to it, use `"types": ["legend"]`.
 - A type cannot reuse a name already used by Glopper (such as `Task`). If two extensions add a type with the same name, Glopper shows the extension name beside each.
 

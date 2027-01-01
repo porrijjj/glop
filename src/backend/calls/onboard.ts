@@ -36,10 +36,11 @@ async function usersIn(project: string): Promise<string[]> {
 }
 
 /** What a project adds to what everybody reads. */
-async function partsOf(project: string, { extensions, why }: ReturnType<typeof choosable>): Promise<string[]> {
+async function partsOf(project: string, { inEvery, extensions, why }: ReturnType<typeof choosable>): Promise<string[]> {
   const { extensions: used, whyOther } = await aboutOf(project);
   if (whyOther !== undefined) return [`Notice: ${whyOther}`]; // or each of its files would say it
   const all = used.flatMap((id) => {
+    if (inEvery.some((one) => one.id === id)) return []; // everybody reads that already
     const extension = extensions.find((one) => one.id === id);
     return extension
       ? onboardingIn(extension.folder)
