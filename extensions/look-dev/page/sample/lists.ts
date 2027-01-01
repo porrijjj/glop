@@ -160,6 +160,12 @@ export function findIn(start: Start, { words, picks, folds, group: picked, order
   return { ...found, asked: { project: PROJECT, view, ...picks } };
 }
 
+/** Nothing here is remembered. They are always the same, as those of a tab are, or a list would count as left with each change. */
+const LEFT: Pick<Listed, 'row' | 'heights'> = {
+  row: { recall: () => {}, remember: () => {} },
+  heights: { recall: () => {}, remember: () => {} },
+};
+
 export const listed = (found: Found, screens: Listed['screens'] = new Map()): Listed => ({
   found,
   error: null,
@@ -167,8 +173,7 @@ export const listed = (found: Found, screens: Listed['screens'] = new Map()): Li
   isOld: false,
   isComing: false,
   screens,
-  row: { recall: () => {}, remember: () => {} },
-  heights: { recall: () => {}, remember: () => {} },
+  ...LEFT,
 });
 
 type Happened = { id: string; at: string } & Record<string, unknown>;
