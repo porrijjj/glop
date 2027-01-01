@@ -45,7 +45,7 @@ export default {
   rules: [
     'Only for what Glopper does; changes to a record belong in its Activity.',
     'An action appears here once it takes longer than two seconds.',
-    'Errors always stay in the list.',
+    'Errors always appear here, even for a quick action.',
     'The list keeps the newest 50 notifications.',
   ],
 } satisfies Part;
