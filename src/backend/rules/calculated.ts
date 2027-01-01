@@ -2,7 +2,7 @@
  * What only all records together can say, and no data: what each sits under, since one of them can be missing or lead back to
  * itself, and what somebody has to do. `calculation.ts` has everything that data says.
  */
-import { categoryIn, type Held } from './calculation.ts';
+import { categoryIn, type Held, isOfOthers, lookOf } from './calculation.ts';
 import { type Category, isOver } from './category.ts';
 import { BROUGHT, calledHere, definitions, hasType } from './definitions.ts';
 import type { Parents } from './nesting.ts';
@@ -31,8 +31,6 @@ export type Rows = ReadonlyMap<string, Row>;
 /** What a property of one record is worked out from. */
 interface About {
   readonly row: Row;
-  /** The IDs of what it sits under in a way. */
-  readonly above: (way: string) => readonly string[];
   /** Of a user, whether anything they have the next move in is in progress. */
   readonly isWorking: () => boolean;
 }
@@ -52,30 +50,14 @@ const CODE: Readonly<Record<string, Work>> = {
   },
 };
 
-/** The ways a record can sit under another. */
-export const WAYS: ReadonlySet<string> = new Set(definitions.parents.map(({ id }) => id));
-
 type Works = readonly (readonly [property: string, work: Work])[];
 /** By the type of record. */
 const WORKS: ReadonlyMap<string | undefined, Works> = new Map(
   [...definitions.types.map(({ id }) => id), BROUGHT].map((type) => [
     type,
     definitions.properties.flatMap(({ id, types }): Works => {
-      const from = types[type];
-      if (from === undefined) return [];
-      const code = from === 'code' ? CODE[id] : undefined;
-      if (code) return [[id, code]];
-      if (!WAYS.has(id)) return [];
-      if (from === 'itself') return [[id, ({ row }) => [row.id]]];
-      return [
-        [
-          id,
-          ({ above }) => {
-            const ids = above(id);
-            return ids.length > 0 ? ids : undefined;
-          },
-        ],
-      ];
+      const code = types[type] === 'code' ? CODE[id] : undefined;
+      return code ? [[id, code]] : [];
     }),
   ]),
 );
@@ -83,9 +65,17 @@ const WORKS: ReadonlyMap<string | undefined, Works> = new Map(
 const UNREAD: Works = [['status-category', ({ row }) => row.status?.category]];
 
 /** The records that sit under another only with a part of them, such as the steps that somebody works on. `each` is the list with those. */
-export const IN_PARTS = definitions.parents.flatMap(({ id: way, children }) =>
-  children.flatMap(({ type, each }) => (each === undefined ? [] : { way, type, each })),
-);
+export const IN_PARTS = definitions.properties
+  .filter(({ nests }) => nests)
+  .flatMap(({ id: way, types }) =>
+    Object.entries(types).flatMap(([type, from]) => {
+      const look = isOfOthers(from) ? lookOf(from) : undefined;
+      return look && 'in' in look ? { way, type, each: look.in } : [];
+    }),
+  );
+
+/** The properties that only name somebody with a part of a record, so it can count as something else for each of them. */
+export const COUNTED: ReadonlySet<string> = new Set(IN_PARTS.map(({ way }) => way));
 
 /**
  * What a record counts as for one it sits under. Where each of its steps says who that is, only theirs count, and as one:
@@ -124,15 +114,16 @@ export function calculate(
   isWorking: (user: string) => boolean,
 ): Map<string, Record<string, Value>> {
   const valuesOf = (link: string, row: Row) => {
-    const about: About = {
-      row,
-      above: (way) => (under.get(link)?.[way] ?? []).flatMap((one) => rows.get(one)?.id ?? []),
-      isWorking: () => isWorking(row.id),
-    };
-    return (row.type === undefined ? UNREAD : (WORKS.get(calledHere(row.type)) ?? [])).flatMap(([id, work]) => {
+    const about: About = { row, isWorking: () => isWorking(row.id) };
+    const own = (row.type === undefined ? UNREAD : (WORKS.get(calledHere(row.type)) ?? [])).flatMap(([id, work]) => {
       const value = work(about);
       return value === undefined ? [] : [[id, value] as const];
     });
+    const above = Object.entries(under.get(link) ?? {}).flatMap(([way, named]) => {
+      const ids = named.flatMap((one) => rows.get(one)?.id ?? []);
+      return ids.length > 0 ? [[way, ids] as const] : [];
+    });
+    return [...own, ...above];
   };
   return new Map(
     [...links].flatMap((link) => {

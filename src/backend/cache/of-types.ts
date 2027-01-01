@@ -1,6 +1,15 @@
 /** The properties that records of some types have: those that types.json lists, and those that extensions and the project add. */
 import { placed } from '#backend/files/entries.ts';
-import { definitions, hasType, type OwnProperty, ownProperty, saysFor } from '#backend/rules/definitions.ts';
+import {
+  BROUGHT,
+  calledHere,
+  definitions,
+  hasType,
+  nestsUnder,
+  type OwnProperty,
+  ownProperty,
+  saysFor,
+} from '#backend/rules/definitions.ts';
 import type { Named } from '#backend/rules/lists.ts';
 import { ownColorOf } from '#backend/rules/pills.ts';
 import { RESERVED } from '#backend/rules/properties.ts';
@@ -39,11 +48,12 @@ function choicesOf({ choices }: OwnProperty | Added): readonly Choice[] | undefi
 }
 
 /** What lists know of a user or a record. It is a choice there. */
-function nameable({ id, kind, others, of }: OwnProperty | Added): Partial<Property> {
-  if (kind === 'user') return others ? { who: true } : { from: 'user' };
-  // What can sit under it can also stand under one that nothing names yet, so all of them are choices
-  const from = definitions.parents.find((way) => way.id === id)?.parent;
-  return from === undefined ? { ...(of && { of }) } : { from };
+function nameable(one: OwnProperty | Added): Partial<Property> {
+  // What can sit under one can also stand under one that nothing names yet, so all of them are choices
+  const from = nestsUnder(one);
+  if (from !== undefined) return { from, nests: true };
+  if (one.kind === 'user') return one.others ? { who: true } : { from: 'user' };
+  return { ...(one.of && { of: one.of }) };
 }
 
 /** One the way lists know it, whoever declares it. */
@@ -103,7 +113,13 @@ interface More {
 
 /** All that records of these types have, in order. */
 export function ofTypes(types: readonly string[], { order, added = [], instead = {} }: More): Property[] {
-  const has = (one: OwnProperty) => one.id !== order.id && types.some((type) => saysFor(one.types, type) !== undefined);
+  // Work can nest under any type that an extension brings
+  const has = (one: OwnProperty) =>
+    one.id !== order.id &&
+    types.some(
+      (type) =>
+        saysFor(one.types, type) !== undefined || (one.with_nested !== undefined && calledHere(type) === BROUGHT),
+    );
   const ofOurs = (one: OwnProperty) => {
     if (!has(one)) return [];
     const others = instead[one.id];

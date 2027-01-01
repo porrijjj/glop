@@ -62,8 +62,8 @@ test.each([
   ['after two hyphens everything is a word', typed('comment', 'eggs', '--', '--no'), { name: 'eggs', text: '--no' }],
   [
     'one of several goes by its name alone',
-    typed('add', 'epic', 'Party', '--asset', 'Cake', '--asset', 'Pie'),
-    { type: 'epic', name: 'Party', assets: ['Cake', 'Pie'] },
+    typed('add', 'epic', 'Party', '--work', 'Cake', '--work', 'Pie'),
+    { type: 'epic', name: 'Party', work: ['Cake', 'Pie'] },
   ],
   [
     'what else is known has names',

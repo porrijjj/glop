@@ -22,8 +22,14 @@ const item = (id: string, type: string, own: Partial<Own>): Item => {
     own: { name: id, row: {}, names: {}, ...own },
   };
 };
-const work = (id: string, type: string, category: Category, names: Own['names'], detail: Record<string, Held> = {}) =>
-  item(id, type, { names, row: { status: { id: category, category }, detail } });
+/** What it sits under, by the property that says so. */
+type Above = Readonly<Partial<Record<'epic' | 'assignee', readonly string[]>>>;
+const namesOf = ({ epic = [], assignee = [] }: Above): Own['names'] => ({
+  epic: { of: 'epic', all: epic },
+  assignee: { of: 'user', all: assignee },
+});
+const work = (id: string, type: string, category: Category, above: Above, detail: Record<string, Held> = {}) =>
+  item(id, type, { names: namesOf(above), row: { status: { id: category, category }, detail } });
 
 const STEPS = [
   { workflowProgress: 'done', by: 'before' },
@@ -34,8 +40,8 @@ const STEPS = [
 const ITEMS = [
   ...['maker', 'next', 'before', 'idle'].map((id) => item(id, 'user', {})),
   work('party', 'epic', 'in-progress', {}, { comments: [{ resolved: false }, { resolved: true }] }),
-  work('eggs', 'task', 'done', { epic: 'party' }),
-  work('milk', 'task', 'canceled', { epic: 'party', assignee: 'idle' }),
+  work('eggs', 'task', 'done', { epic: ['party'] }),
+  work('milk', 'task', 'canceled', { epic: ['party'], assignee: ['idle'] }),
   work('lantern', 'asset', 'in-progress', { epic: ['party'], assignee: ['maker', 'next', 'before'] }, { steps: STEPS }),
   work(
     'boat',

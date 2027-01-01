@@ -14,8 +14,8 @@ type Status = NonNullable<Own['row']['status']>;
 
 /** What only a task or only a record with stages can say. */
 interface Said extends Pick<Item, 'row'>, Pick<Own, 'uses'> {
-  /** What it sits under besides what its properties say. */
-  readonly names: Own['names'];
+  /** The users who have the next move. */
+  readonly assignees: readonly string[];
   readonly status: Status;
   /** The ID its status has in the project. */
   readonly choice: string;
@@ -29,7 +29,7 @@ interface Said extends Pick<Item, 'row'>, Pick<Own, 'uses'> {
 export function recordItem(saved: SavedRecord, said: Said, setup: Setup): Item {
   const { id, type, subtype, events } = saved;
   const { name, about } = saved.text;
-  const { status, choice, facts, row, names, uses, steps, problems } = said;
+  const { status, choice, facts, row, assignees, uses, steps, problems } = said;
   const [created, at] = [events.at(0), events.at(-1)].map((event) => event?.at.getTime());
   const comments = commentsOf(saved);
   const values = valuesOf(saved);
@@ -68,7 +68,7 @@ export function recordItem(saved: SavedRecord, said: Said, setup: Setup): Item {
           comments: threadsOf(comments).flatMap(({ comment, resolved }) => (comment.deleted ? [] : { resolved })),
         },
       },
-      names: { ...parentsOf(values, saved, setup), ...names },
+      names: { ...parentsOf(values, saved, setup), assignee: { of: 'user', all: assignees } },
       ...(refers.length > 0 && { refers }),
       ...(uses && { uses }),
     },

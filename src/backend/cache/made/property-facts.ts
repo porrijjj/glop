@@ -5,8 +5,7 @@ import type { AddedProperties } from '#backend/cache/record-properties.ts';
 import type { Setup } from '#backend/cache/setup.ts';
 import { recordsIn } from '#backend/files/mentions.ts';
 import type { Values } from '#backend/files/values.ts';
-import { WAYS } from '#backend/rules/calculated.ts';
-import { slotsOf } from '#backend/rules/definitions.ts';
+import { nestsUnder, slotsOf } from '#backend/rules/definitions.ts';
 import { fits, isCalculated, isFor, isOf, isSeveral, type Whose } from '#backend/rules/properties.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 
@@ -62,10 +61,13 @@ export const addedFacts = (values: Values, whose: Whose, setup: Setup): Facts =>
       }),
   );
 
-/** Those it sits under, by the way it does. */
+/** Those it sits under, by the property that says so. */
 export const parentsOf = (values: Values, whose: Whose, { properties }: Pick<Setup, 'properties'>): Own['names'] =>
   Object.fromEntries(
-    valuesIn(values, whose, properties).flatMap(([{ id }, all]) => (WAYS.has(id) ? [[id, all.map(String)]] : [])),
+    valuesIn(values, whose, properties).flatMap(([property, all]) => {
+      const of = nestsUnder(property);
+      return of === undefined ? [] : [[property.id, { of, all: all.map(String) }]];
+    }),
   );
 
 /** The other users and records it names, and those that its `texts` lead to. */
@@ -74,10 +76,13 @@ export const refersOf = (
   whose: Whose,
   setup: Setup,
   texts: readonly (string | undefined)[],
-): Refers[] => [
-  ...addedRefers(values, whose, setup).filter(({ property }) => !WAYS.has(property)),
-  ...mentioning(texts.flatMap((text) => recordsIn(text ?? ''))),
-];
+): Refers[] => {
+  const above = parentsOf(values, whose, setup);
+  return [
+    ...addedRefers(values, whose, setup).filter(({ property }) => !(property in above)),
+    ...mentioning(texts.flatMap((text) => recordsIn(text ?? ''))),
+  ];
+};
 
 /** All of them. */
 export const addedRefers = (

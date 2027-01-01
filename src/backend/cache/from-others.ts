@@ -7,11 +7,11 @@
  */
 import { lookOf, type Value, valuesOf } from '#backend/rules/calculation.ts';
 import { hasType } from '#backend/rules/definitions.ts';
-import { asksOf, type Calculation, goesOn, isGathered, nameIn } from './calculation.ts';
+import { asksOf, type Calculation, goesOn, isGathered, isHow, nameIn } from './calculation.ts';
 import { type Database, type Steps, unpacked } from './database.ts';
 import { addressesOf, nameOfLink } from './link-names.ts';
 import { type Known, Looking, pushed, type Looped } from './looking.ts';
-import { HERE, LISTED, listed, Naming, OF_TYPE } from './naming.ts';
+import { HERE, LISTED, listed, Naming, OF_HOW, ofHow } from './naming.ts';
 import { note, setNote } from './notes.ts';
 import { isSame, sortKey } from './order.ts';
 import { portionsOf } from './portions.ts';
@@ -80,7 +80,7 @@ export class FromOthers {
       yield* this.#naming.nameAll(this.#names);
     } else yield* this.#compare();
     for (const all of Map.groupBy(this.#all, (one) => (goesOn(one) ? one.property : one)).values()) {
-      const items = new Set(all.flatMap((one) => [...(isAnew ? this.#allOf(one.type) : this.#touchedIn(one))]));
+      const items = new Set(all.flatMap((one) => [...(isAnew ? this.#naming.allOf(one) : this.#touchedIn(one))]));
       yield;
       if (all.some(goesOn)) yield* this.#goOn(all, items, { isAnew });
       else for (const one of all) yield* this.#workOut(one, items, { isAnew });
@@ -100,15 +100,13 @@ export class FromOthers {
     return new Map(Array.from(all, ([property, values]) => [property, JSON.stringify(values)]));
   }
 
-  #allOf = (type: string): Set<number> =>
-    new Set(this.#db.all<[number]>(`select n from items where ${OF_TYPE} and kind <> 'deleted'`, type).map(([n]) => n));
-
   /** What nothing calculates any more. What was put in since says it itself now. */
   *#takeOutOld(): Steps<void> {
     const before = unpacked<Calculation[]>(note(this.#db, 'calculated') ?? '[]');
-    for (const { property, type, isLink } of before) {
+    for (const old of before) {
+      const { property, type, isLink } = old;
       if (this.#all.some((one) => one.property === property && one.type === type && one.isLink === isLink)) continue;
-      const items = this.#allOf(type).difference(this.#fresh);
+      const items = this.#naming.allOf(old).difference(this.#fresh);
       for (const own of [property, addressesOf(property)])
         for (const item of this.#looking.valuesOf(own, items).keys()) {
           this.#db.run('delete from facts where n = ? and property = ?', item, own);
@@ -170,8 +168,7 @@ export class FromOthers {
   /** The records whose value can be another one now. */
   #touchedIn(one: Calculation): Set<number> {
     // What it was before doesn't count: another type can have the same property saved
-    const isOne = (known: readonly Known[]) =>
-      known.slice(-1).some(({ type }) => type !== null && hasType([one.type], type));
+    const isOne = (known: readonly Known[]) => known.slice(-1).some(({ type }) => isHow(one, type));
     const own = [...this.#fresh].filter((item) => isOne(this.#changes.get(item)?.known ?? []));
     if (one.from === 'itself') return new Set(own);
     const [look, name = ''] = [lookOf(one.from), nameIn(one)];
@@ -189,10 +186,10 @@ export class FromOthers {
     }
     const found =
       'by' in look
-        ? this.#db.all<[number]>(`select n from items where ${OF_TYPE} and id in ${LISTED}`, one.type, listed(ids))
+        ? this.#db.all<[number]>(`select n from items where ${OF_HOW} and id in ${LISTED}`, ...ofHow(one), listed(ids))
         : this.#db.all<[number]>(
-            `select n from naming join items using (n) where ${OF_TYPE} and property = ? and named in ${LISTED}`,
-            one.type,
+            `select n from naming join items using (n) where ${OF_HOW} and property = ? and named in ${LISTED}`,
+            ...ofHow(one),
             name,
             listed(ids),
           );
@@ -209,9 +206,9 @@ export class FromOthers {
     return this.#db
       .all<[number]>(
         `select distinct n from facts join items using (n)
-          where facts.kind in ${HERE} and property = ? and ${OF_TYPE} and value in ${LISTED}`,
+          where facts.kind in ${HERE} and property = ? and ${OF_HOW} and value in ${LISTED}`,
         one.property,
-        one.type,
+        ...ofHow(one),
         listed(called.flatMap(({ known }) => known.map(({ id }) => id))),
       )
       .flat();
@@ -245,7 +242,7 @@ export class FromOthers {
     for (const level of levels) {
       const known = [...this.#looking.known(level.filter((item) => due.has(item)))];
       for (const one of all) {
-        const own = known.flatMap(([item, { type }]) => (type !== null && hasType([one.type], type) ? item : []));
+        const own = known.flatMap(([item, { type }]) => (isHow(one, type) ? item : []));
         for (const item of yield* this.#workOut(one, new Set(own), { ...how, inLoop }))
           for (const holder of holdersOf(item)) due.add(holder);
       }
@@ -259,7 +256,9 @@ export class FromOthers {
       for (const item of this.#workOutSome(one, portion, how)) changed.push(item);
       yield;
     }
-    if (how.isAnew && this.#names.has(one.property) && changed.length > 0) yield* this.#naming.again(one.property);
+    // That of one itself names nobody else
+    if (how.isAnew && one.from !== 'itself' && this.#names.has(one.property) && changed.length > 0)
+      yield* this.#naming.again(one.property);
     return changed;
   }
 

@@ -1,8 +1,9 @@
 /** The choices that a project or an extension adds to a property of somebody else, and all that its rules can then ask about. */
 import { z } from 'zod';
-import { definitions, ownProperty } from '#backend/rules/definitions.ts';
+import { definitions, hasType, ownProperty, saysFor } from '#backend/rules/definitions.ts';
 import type { Choice, ChoiceProperty } from '#backend/rules/shapes.ts';
 import { isWhole, ownId, wholeIn } from '#backend/rules/whole-ids.ts';
+import { saidForEach, typesMeant } from '#backend/rules/work.ts';
 import { whole } from './pieces.ts';
 import {
   choices,
@@ -36,10 +37,12 @@ export const moreChoices = z.strictObject({
 export const ofProject = {
   properties: z.array(
     // Nobody else knows a property of one project
-    property.refine((one) => !isGrowing(one), {
-      path: ['choices'],
-      error: '"added" only works in an extension; list the choices here',
-    }),
+    property
+      .refine((one) => !isGrowing(one), {
+        path: ['choices'],
+        error: '"added" only works in an extension; list the choices here',
+      })
+      .refine((one) => !one.nests, { path: ['nests'], error: 'only works in an extension; remove it' }),
   ),
   /** What it adds to the choices of a property of Glopper or of an extension. */
   choices: z.array(moreChoices).exactOptional(),
@@ -75,7 +78,7 @@ export function askableIn(
 ): ChoiceProperty[] {
   const all = [own, ...others];
   const savedIn = ({ types }: { readonly types: Readonly<Record<string, unknown>> }) =>
-    records.filter((one) => types[one] === 'saved');
+    records.filter((one) => saysFor(saidForEach(types), one) === 'saved');
   const addedTo = (id: string): Choice[] =>
     all.flatMap((by) =>
       (by.choices ?? []).filter(({ property: to }) => to === id).flatMap((one) => choicesIn(one, by.id)),
@@ -103,7 +106,7 @@ export function askableIn(
             name: one.name,
             kind: 'choice' as const,
             types: savedIn(one),
-            several: (one.several ?? []).filter((its) => records.includes(its)),
+            several: records.filter((its) => hasType(typesMeant(one.several ?? []), its)),
             choices: isGrowing(one) ? addedTo(id) : choicesIn(one),
           },
           isGrowing(one) && { grows: true as const },

@@ -4,6 +4,7 @@ import { definitions, type ValueFrom } from '#backend/rules/definitions.ts';
 import { eitherOf } from '#backend/rules/lists.ts';
 import { filterOf } from './filter.ts';
 import { isWhole } from '#backend/rules/whole-ids.ts';
+import { ALL_WORK } from '#backend/rules/work.ts';
 import { anyWord, whole } from './pieces.ts';
 import { inWords, reasons } from './reasons.ts';
 
@@ -43,13 +44,16 @@ function valueFrom(said: unknown): From {
 const WITHOUT = new Set(definitions.types.filter(({ document }) => document).map(({ id }) => id));
 const TYPES = definitions.types.map(({ id }) => id).filter((id) => !WITHOUT.has(id));
 /** An event has no file that somebody could change. */
-const SAVED = definitions.types.filter(({ id, happened }) => TYPES.includes(id) && !happened).map(({ id }) => id);
+const SAVED = [
+  ALL_WORK,
+  ...definitions.types.filter(({ id, happened }) => TYPES.includes(id) && !happened).map(({ id }) => id),
+];
 
 function typeFrom(type: string, said: unknown): From {
   if (WITHOUT.has(type))
     return { why: `no record references a ${type}, so nothing can be calculated for it. Remove it` };
-  if (!TYPES.includes(type) && !whole.safeParse(type).success)
-    return { why: `unknown type. Use ${eitherOf([...TYPES, 'EXTENSION/ID if it comes from an extension'])}` };
+  if (![ALL_WORK, ...TYPES].includes(type) && !whole.safeParse(type).success)
+    return { why: `unknown type. Use ${eitherOf([ALL_WORK, ...TYPES, 'EXTENSION/ID if it comes from an extension'])}` };
   const found = valueFrom(said);
   return 'from' in found && found.from === 'saved' && !isWhole(type) && !SAVED.includes(type)
     ? {

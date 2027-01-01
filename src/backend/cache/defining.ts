@@ -3,7 +3,7 @@
  * in one sentence.
  */
 import { HELD, isOfOthers, lookOf, type OfOthers } from '#backend/rules/calculation.ts';
-import { type Filter, hasType, type Look, type ValueFrom } from '#backend/rules/definitions.ts';
+import { BROUGHT, type Filter, hasType, type Look, type ValueFrom } from '#backend/rules/definitions.ts';
 import { meant, partsOf } from '#backend/rules/filters.ts';
 import { eitherOf, joined, toUse } from '#backend/rules/lists.ts';
 import { extensionOf, isWhole, ownId } from '#backend/rules/whole-ids.ts';
@@ -173,7 +173,8 @@ export class Defining {
     owner: Owner,
     taken: (one: Known) => void,
   ): Calculation {
-    const own = { property: of.id, type };
+    const besides = type === BROUGHT ? Object.keys(of.types).filter(isWhole) : [];
+    const own = { property: of.id, type, ...(besides.length > 0 && { besides }) };
     if (from === 'itself') {
       if (!hasType(of.names, type))
         refuse(`"itself" requires ${type === 'user' ? 'kind user, or ' : ''}kind record with ${type} in of`);

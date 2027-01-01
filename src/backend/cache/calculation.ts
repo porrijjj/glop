@@ -1,6 +1,6 @@
 /** How the values of one property are calculated for one type of record, once everything in its definition is looked up. */
 import { lookOf, type OfOthers } from '#backend/rules/calculation.ts';
-import type { Filter } from '#backend/rules/definitions.ts';
+import { type Filter, hasType } from '#backend/rules/definitions.ts';
 import { partsOf } from '#backend/rules/filters.ts';
 import { addressesOf } from './link-names.ts';
 
@@ -8,6 +8,8 @@ import { addressesOf } from './link-names.ts';
 export interface Calculation {
   readonly property: string;
   readonly type: string;
+  /** The types that get it another way, where `type` is the word for all that extensions bring. */
+  readonly besides?: readonly string[];
   readonly from: OfOthers | 'itself';
   /** The types of the records it looks at. */
   readonly types: readonly string[];
@@ -16,6 +18,10 @@ export interface Calculation {
   /** Whether its values are links, which come with their addresses. */
   readonly isLink?: true;
 }
+
+/** Whether it is how a record of this type gets the property. */
+export const isHow = ({ type, besides = [] }: Calculation, of: string | null): boolean =>
+  of !== null && hasType([type], of) && !besides.includes(of);
 
 /** The property that names the records it looks at, if it looks at any. */
 export function nameIn({ from }: Calculation): string | undefined {

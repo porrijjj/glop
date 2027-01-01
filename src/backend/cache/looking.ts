@@ -1,5 +1,5 @@
 /** Reads in the cache what a calculation looks at: other records, or what a record holds itself. */
-import { WAYS } from '#backend/rules/calculated.ts';
+import { COUNTED } from '#backend/rules/calculated.ts';
 import { heldSays, lookOf, type Says, type Value } from '#backend/rules/calculation.ts';
 import { asksOf, type Calculation, nameIn } from './calculation.ts';
 import { type Database, type Steps, unpacked } from './database.ts';
@@ -13,7 +13,7 @@ export interface Known {
   /** None while its file can't be read, and none of a deleted one, which isn't there any more. */
   readonly type: string | null;
 }
-/** A record it looks at, with its status category there when it sits under what looks at it. */
+/** A record it looks at, with its status category there when that differs with what looks at it. */
 type Seen = readonly [item: number, counts?: string | null];
 
 const CATEGORY = 'status-category';
@@ -114,8 +114,8 @@ export class Looking {
     }
     const seen = this.#seenBy(one, items);
     const others = new Set([...seen.values()].flat().map(([item]) => item));
-    // What they count as is known already where they sit under what looks at them
-    const isCounted = 'by' in look && WAYS.has(look.by);
+    // What they count as is known already where that differs with what looks at them
+    const isCounted = 'by' in look && COUNTED.has(look.by);
     const asked = asksOf(one).filter((property) => !isCounted || property !== CATEGORY);
     const said = new Map(asked.map((property) => [property, this.valuesOf(property, others)]));
     // Of a link its address says everything

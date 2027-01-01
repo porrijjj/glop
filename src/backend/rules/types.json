@@ -13,22 +13,6 @@
     {"id": "event", "name": "Event", "many": "events", "icon": "clock", "picture": "cover", "happened": true}
   ],
   "brought": {"picture": "cover", "view": "list", "comments": true, "stages": true, "slots": {"status": "status", "beside": "stage", "who": "assignee", "facts": ["epic"], "strip": "progress", "end": "at"}},
-  "parents": [
-    {"id": "epic", "parent": "epic", "children": [
-      {"type": "task"},
-      {"type": "asset"},
-      {"type": "brought"}
-    ]},
-    {"id": "manager", "parent": "user", "children": [
-      {"type": "user"}
-    ]},
-    {"id": "assignee", "parent": "user", "children": [
-      {"type": "epic"},
-      {"type": "task"},
-      {"type": "asset", "each": "steps"},
-      {"type": "brought", "each": "steps"}
-    ]}
-  ],
   "workflow_progress": [
     {"id": "needs changes", "name": "Needs changes", "tone": "red", "status": "needs changes"},
     {"id": "changed", "name": "Changed", "tone": "blue", "weak": true, "status": "in review"},
@@ -53,7 +37,7 @@
       {"id": "done", "name": "Done", "tone": "green"},
       {"id": "canceled", "name": "Canceled", "tone": "green", "hollow": true}
     ], "groups": [{"id": "open", "name": "Open", "choices": ["to-do", "in-progress"]}]},
-    {"id": "epic", "name": "Epic", "kind": "record", "of": ["epic"], "several": ["asset"], "clear_on_fork": true, "types": {"epic": "itself", "task": "saved", "asset": "saved", "brought": "saved"}},
+    {"id": "epic", "name": "Epic", "kind": "record", "of": ["epic"], "nests": true, "several": ["asset"], "clear_on_fork": true, "types": {"epic": "itself", "task": "saved", "asset": "saved", "brought": "saved"}},
     {"id": "blocked-by", "name": "Blocked by", "kind": "record", "of": ["epic", "task", "asset", "brought"], "about": "Other work that should finish before this. It does not change any status or stop anyone from starting", "none": "No blockers", "details_only": true, "several": ["epic", "task", "asset", "brought"], "clear_on_fork": true, "types": {"epic": "saved", "task": "saved", "asset": "saved", "brought": "saved"}},
     {"id": "relates-to", "name": "Relates to", "kind": "record", "of": ["epic", "task", "asset", "brought", "user", "validation", "tool", "guide"], "about": "Other records that belong with this one. Each shows the other too, and it does not change any status", "none": "No related records", "details_only": true, "several": ["epic", "task", "asset", "brought", "user", "validation", "tool", "guide"], "clear_on_fork": true, "both_ways": true, "types": {"epic": "saved", "task": "saved", "asset": "saved", "brought": "saved", "user": "saved", "validation": "code", "tool": "code", "guide": "code"}},
     {"id": "mentions", "name": "Mentions", "kind": "record", "of": ["epic", "task", "asset", "brought", "user", "validation", "tool", "guide"], "about": "Records that its description, comments, instructions, or text link to", "none": "No mentions", "details_only": true, "several": ["epic", "task", "asset", "brought", "user", "guide"], "types": {"epic": "code", "task": "code", "asset": "code", "brought": "code", "user": "code", "guide": "code"}},
@@ -78,7 +62,7 @@
     ]},
     {"id": "comes-from", "name": "Comes from", "kind": "choice", "icon": "pin", "plain": true, "choices": "added", "types": {"validation": "field", "tool": "field", "guide": "field"}},
     {"id": "user-type", "name": "User type", "kind": "choice", "icon": "type", "choices": "user-types", "types": {"user": "field"}},
-    {"id": "manager", "name": "Manager", "kind": "user", "types": {"user": "saved"}},
+    {"id": "manager", "name": "Manager", "kind": "user", "nests": true, "types": {"user": "saved"}},
     {"id": "guides", "name": "Guides", "kind": "record", "of": ["guide"], "about": "What the agent reads in full from glopper guide, right after its instructions", "several": ["user"], "types": {"user": "saved"}},
     {"id": "users", "name": "Users", "kind": "user", "several": ["guide"], "types": {"user": "itself", "guide": {"values": {"by": "guides", "property": "users", "filter": {"not": {"user-status": ["archived"]}}}}}},
     {"id": "kind", "name": "Event", "kind": "choice", "plain": true, "types": {"event": "field"}, "choices": [
@@ -94,15 +78,13 @@
     {"id": "requested-by", "name": "Requested by", "kind": "user", "others": true, "none": "No requester", "required": true, "clear_on_fork": true, "types": {"epic": "saved", "task": "saved", "brought": "saved"}},
     {"id": "branch", "name": "Branch", "kind": "choice", "choices": "any", "details_only": true, "clear_on_fork": true, "types": {"epic": "saved", "task": "saved", "asset": "saved", "brought": "saved"}},
     {"id": "pull-request", "name": "Pull request", "kind": "link", "clear_on_fork": true, "types": {"epic": "saved", "task": "saved", "asset": "saved", "brought": "saved"}},
-    {"id": "assignee", "name": "Assignee", "kind": "user", "several": ["asset", "brought", "event"], "before": "requested-by", "activity": true, "change": {"event": "assigned", "says": "Assigned to"}, "types": {"epic": "saved", "task": "saved", "asset": {"values": {"in": "steps", "property": "assignee", "filter": {"status-category": "open"}}}, "brought": {"values": {"in": "steps", "property": "assignee", "filter": {"status-category": "open"}}, "without": "saved"}, "event": {"values": {"through": "record", "property": "assignee"}}}},
-    {"id": "progress", "name": "Progress", "kind": "share", "types": {
-      "epic": {"share": {"by": "epic", "filter": {"status-category": ["open", "done", ""]}, "done": {"status-category": "done"}, "property": "progress"}},
+    {"id": "assignee", "name": "Assignee", "kind": "user", "nests": true, "several": ["asset", "brought", "event"], "before": "requested-by", "activity": true, "change": {"event": "assigned", "says": "Assigned to"}, "types": {"epic": "saved", "task": "saved", "asset": {"values": {"in": "steps", "property": "assignee", "filter": {"status-category": "open"}}}, "brought": {"values": {"in": "steps", "property": "assignee", "filter": {"status-category": "open"}}, "without": "saved"}, "event": {"values": {"through": "record", "property": "assignee"}}}},
+    {"id": "progress", "name": "Progress", "kind": "share", "with_nested": {"share": {"filter": {"status-category": ["open", "done", ""]}, "done": {"status-category": "done"}, "property": "progress"}}, "types": {
       "asset": {"share": {"in": "steps", "done": {"workflow-progress": "done"}}},
       "brought": {"share": {"in": "steps", "done": {"workflow-progress": "done"}}}
     }},
-    {"id": "open-work", "name": "Open work", "kind": "number", "types": {
-      "user": {"count": {"by": "assignee", "filter": {"status-category": ["open", ""]}}},
-      "epic": {"count": {"by": "epic", "filter": {"status-category": ["open", ""]}}}
+    {"id": "open-work", "name": "Open work", "kind": "number", "with_nested": {"count": {"filter": {"status-category": ["open", ""]}}}, "types": {
+      "user": {"count": {"by": "assignee", "filter": {"status-category": ["open", ""]}}}
     }},
     {"id": "comments", "name": "Comments", "kind": "number", "types": {
       "epic": {"count": {"in": "comments", "filter": {"resolved": false}}},

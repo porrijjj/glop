@@ -39,7 +39,7 @@ export function stagedItem(
         ...(stages && { stages }),
         ...(cover && { cover }),
       },
-      names: { assignee: workersIn(steps, category) },
+      assignees: workersIn(steps, category),
       ...(now && uses.length > 0 && { uses: [...new Set(uses.map((one) => one.id))] }),
       ...(now && { steps: [...steps.values()] }),
       problems: eachOnce([...told(problems), ...standing.problems]),

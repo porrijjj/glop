@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Calculation } from './calculation.ts';
 import { atOnce, Database } from './database.ts';
-import type { Item } from './item.ts';
+import type { Item, Own } from './item.ts';
 import { Keep } from './keep.ts';
 import { linkFacts } from './link-names.ts';
 import { Random } from './random.ts';
@@ -13,7 +13,9 @@ const { GLOPPER_SEED = '7', GLOPPER_ROUNDS = '600' } = process.env;
 const PARTS = [0, 1, 2, 3, 4, 5];
 /** Each part begins with another one. */
 let random = new Random(Number(GLOPPER_SEED));
-const WORK = ['epic', 'task', 'asset'] as const;
+/** One that an extension brings, which other work nests under as under an epic. */
+const MENU = 'cakes/menu';
+const WORK = ['epic', 'task', 'asset', MENU] as const;
 const USERS = ['ann', 'bo', 'cy'];
 /** What each of the others mostly is, so that most of what they name fits. */
 const MOSTLY: Record<string, (typeof WORK)[number]> = {
@@ -22,13 +24,25 @@ const MOSTLY: Record<string, (typeof WORK)[number]> = {
   flour: 'task',
   lantern: 'asset',
   ginger: 'task',
+  feast: MENU,
 };
 const IDS = [...USERS, ...Object.keys(MOSTLY)];
-const SAVED = { epic: 'saved', task: 'saved', asset: 'saved' } as const;
+const SAVED = { work: 'saved' } as const;
+const MENUS: Parameters<typeof setupWith>[1] = [
+  {
+    id: MENU,
+    extension: 'cakes',
+    name: 'Menu',
+    kind: 'record',
+    of: [MENU],
+    nests: true,
+    types: { work: 'saved', [MENU]: 'itself' },
+  },
+];
 type Definition = Parameters<typeof setupWith>[0][number];
 /** More than Glopper's own, of every kind, that ask about those and about one another. */
 const OWN: readonly Definition[] = [
-  { id: 'keeps', name: 'Keeps', kind: 'record', of: ['user', 'asset'], types: SAVED, several: [...WORK] },
+  { id: 'keeps', name: 'Keeps', kind: 'record', of: ['user', 'asset'], types: SAVED, several: ['work'] },
   { id: 'friend', name: 'Friend', kind: 'user', others: true, types: SAVED },
   { id: 'size', name: 'Size', kind: 'number', types: SAVED },
   {
@@ -104,7 +118,7 @@ const OWN: readonly Definition[] = [
       asset: { count: { through: 'friend' } },
     },
   },
-  { id: 'inside', name: 'Inside', kind: 'record', of: [...WORK], types: SAVED, several: ['asset'] },
+  { id: 'inside', name: 'Inside', kind: 'record', of: ['work'], types: SAVED, several: ['asset'] },
   {
     id: 'eaten',
     name: 'Eaten',
@@ -146,13 +160,25 @@ const OTHER: Record<string, Partial<Definition>> = {
   led: { types: { user: { count: { by: 'keepers' } }, task: { count: { through: 'epic' } } } },
   sizes: { types: { user: { values: { by: 'lead', property: 'size' } } } },
 };
-const setups = [OWN, OWN.map((one) => Object.assign({}, one, OTHER[one.id]))].map((all) => setupWith(all));
+const setups = [OWN, OWN.map((one) => Object.assign({}, one, OTHER[one.id]))].map((all) => setupWith(all, MENUS));
 const some = (field: string, from: readonly string[]) =>
   random.below(3) === 0 ? {} : { [field]: random.one([...from, 'gone']) };
 
 /** Mostly one of those that fit. */
 const fitting = (field: string, from: readonly string[]) =>
   random.below(5) === 0 ? some(field, IDS) : { [field]: random.one(from) };
+
+const PARENTS = { assignee: 'user', manager: 'user', epic: 'epic', [MENU]: MENU } as const;
+const namedIn = (said: Readonly<Partial<Record<string, string>>>): Own['names'] =>
+  Object.fromEntries(
+    Object.entries(PARENTS).flatMap(([id, of]) => (said[id] === undefined ? [] : [[id, { of, all: [said[id]] }]])),
+  );
+
+const namesOf = (type: string) => ({
+  ...fitting('assignee', USERS),
+  ...(type !== 'epic' && fitting('epic', ['eggs', 'milk'])),
+  ...(type !== MENU && fitting(MENU, ['feast'])),
+});
 
 /** Anybody can name anybody, also themselves, so there are loops and names of the wrong type. */
 function anItem(id: string): Item {
@@ -165,9 +191,6 @@ function anItem(id: string): Item {
   const comments = [{ resolved: random.below(2) === 0 }];
   const steps = [{ workflowProgress: random.one(['done', 'in progress', 'waiting']), ...some('by', USERS) }];
   const link = `https://example.org/${random.below(3)}`;
-  const names = isUser
-    ? some('manager', USERS)
-    : { ...fitting('assignee', USERS), ...fitting('epic', ['eggs', 'milk']) };
   const held = [random.one([...IDS, 'gone']), random.one(IDS)];
   const insides = Array.from({ length: type === 'asset' ? 2 : 1 }, () => random.one(Object.keys(MOSTLY)));
   const refers = [
@@ -179,7 +202,7 @@ function anItem(id: string): Item {
   const status = isUser ? {} : { status: { id: category, category }, at, detail: { comments, steps } };
   return {
     id,
-    kind: 'tasks',
+    kind: type === MENU ? 'brought' : 'tasks',
     type,
     record: id,
     name,
@@ -195,7 +218,13 @@ function anItem(id: string): Item {
           ...linkFacts('read', type === 'epic' ? [link] : []),
         },
     row: {},
-    own: { name, row: status, names, ...(type === 'asset' && some('origin', IDS)), ...(!isUser && { refers }) },
+    own: {
+      name,
+      row: status,
+      names: namedIn(isUser ? some('manager', USERS) : namesOf(type)),
+      ...(type === 'asset' && some('origin', IDS)),
+      ...(!isUser && { refers }),
+    },
   };
 }
 

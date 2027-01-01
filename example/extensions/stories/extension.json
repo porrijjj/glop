@@ -17,6 +17,9 @@
   "icons": {
     "book": {
       "24": "M12 6.250v13.500M12 6.250C9.500 4.500 6.500 4.250 3.750 4.250v13.500c2.750 0 5.750.250 8.250 2 2.500-1.750 5.500-2 8.250-2V4.250c-2.750 0-5.750.250-8.250 2"
+    },
+    "curtain": {
+      "24": "M3.750 4.750h16.500M5.250 4.750v14.500c3.500-1 5.750-5.500 6.750-14.500c1 9 3.250 13.500 6.750 14.500V4.750"
     }
   },
   "types": [
@@ -31,6 +34,13 @@
         "by": ["person"],
         "open_results": "allowed"
       }
+    },
+    {
+      "id": "act",
+      "name": "Act",
+      "many": "Acts",
+      "icon": "stories/curtain",
+      "about": "One part of the plot, with all the work that goes into it."
     }
   ],
   "stages": [
@@ -73,12 +83,35 @@
   ],
   "properties": [
     {
+      "id": "act",
+      "name": "Act",
+      "about": "The act this work is for.",
+      "kind": "record",
+      "of": ["stories/act"],
+      "nests": true,
+      "types": { "work": "saved", "stories/act": "itself" },
+      "clear_on_fork": true
+    },
+    {
       "id": "story",
       "name": "Story",
       "about": "The story in which the bug happens.",
       "kind": "record",
       "of": ["stories/story"],
       "types": { "bugs/bug": "saved" }
+    }
+  ],
+  "tabs": [
+    {
+      "id": "work",
+      "name": "Work",
+      "types": ["stories/act"],
+      "data": "work",
+      "by": ["stories/act"],
+      "nest": ["records"],
+      "group": "status-category",
+      "views": ["table", "grid", "board"],
+      "sort": "-at"
     }
   ],
   "choices": [

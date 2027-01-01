@@ -12,6 +12,8 @@ export interface Added extends RecordProperty {
   /** The property it stands right after or before. */
   readonly after?: string;
   readonly before?: string;
+  /** Records nest under the one that they name here. */
+  readonly nests?: true;
   /** What Activity says of a change. */
   readonly change?: NonNullable<OwnProperty['change']>;
   /** What draws its values, when an extension does. */

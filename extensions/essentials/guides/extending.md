@@ -109,6 +109,7 @@ glopper add legend "The torn banner"
 - Its files are stored in `made/` inside the record's folder, so it needs no `--folder`.
 - Leave out `stages`, `optional`, and `approval` for work that needs no stages, such as a bug. It then works like a task: it uses the project's statuses, has one assignee, and people move it by hand. Validations and tools cannot list it in `types`. See `example/extensions/bugs`.
 - Work keeps what it started with. If an update adds stages to a type, only new work goes through them. If an update removes stages from a type, existing work with steps is Invalid until a version with those stages is installed.
+- Other work can belong to a type without stages, as tasks belong to an epic. See [Grouping work](#grouping-work).
 - To limit a property to it, use `"types": { "flags/legend": "saved" }`. To limit a validation or tool to it, use `"types": ["legend"]`.
 - A type cannot reuse a name already used by Glopper (such as `Task`). If two extensions add a type with the same name, Glopper shows the extension name beside each.
 
@@ -516,7 +517,7 @@ A property's `kind` says what its values are:
 | `choice` | One of the property's `choices`, each an `{ "id", "name" }` object with optional `about` and `filter`. The property's optional `icon` goes on all of its pills. Add `"plain": true` to show values as plain text instead of pills and omit them from cards. With `"choices": "added"`, [other extensions and projects](#using-other-extensions) can add choices. |
 | `link` | A web URL (`http://` or `https://`). |
 | `user` | A user on the team. Add `"others": true` to also allow names outside the team. |
-| `record` | An epic, task, or asset. Requires `of` to name which types are allowed, such as `"of": ["asset"]`. |
+| `record` | An epic, task, asset, or other record. Requires `of` to name which types are allowed, such as `"of": ["asset"]`, or `"of": ["work"]` for any work. |
 
 It can also be a property kind from an extension, which draws the value its own way. Save this one as `flags/page/stripes.js`:
 
@@ -546,7 +547,8 @@ And this as `flags/page/stripes.css`:
 ```
 
 - Outside your extension, use the full ID: `glopper set TASK --flags/colors "crimson gold"`.
-- `types` maps each type that can have the property to how its value is produced. Use `"saved"` when people and agents set it (allowed only on `epic`, `task`, `asset`, and `user`). For calculated values, see **Calculated properties** below.
+- `types` maps each type that can have the property to how its value is produced. Use `"saved"` when people and agents set it (allowed only on work and `user`). For calculated values, see **Calculated properties** below.
+- `"work"` stands for every type of work, including those from any extension: `"types": { "work": "saved" }`. If you also name a specific type, such as `"task"`, its setting applies instead. `several` and `of` accept `"work"` too.
 - `several` lists which of those `types` can hold more than one value, such as `"several": ["task"]`. Repeat the option to set multiple values: `--crew Iris --crew Theo`.
 - Add `"required": true` to require a saved value on every new record. Existing records do not need one.
 - Add `"activity": true` to log every change of a saved value in Activity (work only, not users).
@@ -559,9 +561,36 @@ And this as `flags/page/stripes.css`:
 - If your code fails, the plain value is shown.
 - Without your extension, its values stay saved, but nobody can see or change them. A project's own property with one of your kinds shows its values as plain text.
 
+### Grouping work
+
+An epic groups other work. A type from your extension can do the same. Add `"nests": true` to a record property for that type, and work sits under the record named in it. Here a fleet holds any work:
+
+```json
+"types": [{
+  "id": "fleet", "name": "Fleet", "many": "Fleets", "icon": "flag",
+  "about": "All the work for one group of ships."
+}],
+"properties": [{
+  "id": "fleet", "name": "Fleet", "kind": "record", "of": ["flags/fleet"], "nests": true,
+  "types": { "work": "saved", "flags/fleet": "itself" }
+}]
+```
+
+```
+glopper add fleet "Northern fleet" --work "Torn banner" --work "Sew the flags"
+glopper set "Paint the masts" --flags/fleet "Northern fleet"
+```
+
+- Lists show the work under its fleet and can be grouped by fleet. Each fleet gets **Progress** and **Open work**, as an epic does.
+- `"flags/fleet": "itself"` makes each fleet the heading of its own group. Without it, a fleet could belong to another fleet.
+- `of` names exactly one type, from your own extension and without stages. Only one property can group work under each type.
+- To list the work of a fleet in a tab of its own, add a [tab](#tabs) with `"data": "work", "by": ["flags/fleet"]`.
+
+See `example/extensions/stories`, where an act holds everything made for one part of the plot.
+
 ### Calculated properties
 
-Glopper can also calculate a property's values on `epic`, `task`, `asset`, `user`, and `event`. This example adds a crew property to tasks and counts each user's open work across crews:
+Glopper can also calculate a property's values on any work, `user`, and `event`. This example adds a crew property to tasks and counts each user's open work across crews:
 
 ```json
 {

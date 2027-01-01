@@ -2,7 +2,7 @@
  * How the values of a project's properties are calculated, as Glopper, its extensions and the project itself define it, in an
  * order in which each stands behind all that it asks about. A mistake takes out only what depends on it.
  */
-import { overlaps, WAYS } from '#backend/rules/calculated.ts';
+import { overlaps } from '#backend/rules/calculated.ts';
 import { lookOf } from '#backend/rules/calculation.ts';
 import { turns, walk } from '#backend/rules/graph.ts';
 import { joined } from '#backend/rules/lists.ts';
@@ -56,7 +56,12 @@ export class Calculations {
   constructor(around: Around) {
     const defining = new Defining(around);
     this.#defining = defining;
-    this.defined = new Map([...OF_GLOPPER.values()].map((of) => [of.id, define(defining, of)]));
+    this.defined = new Map(
+      [...OF_GLOPPER.keys()].flatMap((id) => {
+        const of = defining.known(id);
+        return of ? [[id, define(defining, of)]] : [];
+      }),
+    );
     const added = around.properties.all.flatMap(({ id, wrong }) => {
       const of = defining.known(id);
       return of ? { id, wrong, of } : [];
@@ -90,6 +95,8 @@ export class Calculations {
 
   #nameOf = (property: string): string =>
     this.#defining.known(this.#addedAs.get(property) ?? property)?.name ?? property;
+
+  #nests = (property: string) => this.#defining.known(this.#addedAs.get(property) ?? property)?.nests === true;
 
   #all = (): ByKey =>
     Map.groupBy(
@@ -135,6 +142,6 @@ export class Calculations {
     const all = this.#all();
     return walked(all)
       .order.flatMap((key) => all.get(key) ?? [])
-      .filter(({ property }) => !WAYS.has(property));
+      .filter(({ property, from }) => from === 'itself' || !this.#nests(property));
   }
 }

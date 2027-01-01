@@ -1,0 +1,19 @@
+{
+  "format": 4,
+
+  "type": "stories/act",
+
+  "name": "Night falls",
+
+  "about": "From the first step ashore until the light at the end of the pier goes out.",
+
+  "files": [],
+
+  "properties": {
+    "requested-by": "n2jvrdrb7r",
+
+    "branch": null,
+
+    "pull-request": null
+  }
+}
