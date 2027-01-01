@@ -3,18 +3,22 @@
  * wrong before that is tried again the next time, without a word to anybody who didn't ask.
  */
 import { rm } from 'node:fs/promises';
+import { setTimeout as pause } from 'node:timers/promises';
 import { ipcMain } from 'electron';
 import { VERSION } from '#ways/for-app.ts';
 import type { Update } from '#calls/app.ts';
 import { before as shape, type Before } from './before.ts';
-import { LOOK, RESTART, UNFINISHED, UPDATE } from './bridge.ts';
-import { type Closing, install } from './installing.ts';
+import { LOOK, RESTART, STOP_WAITING, UNFINISHED, UPDATE } from './bridge.ts';
+import { type Closing, giveUp, install } from './installing.ts';
 import { isPage } from './ours.ts';
 import { type Download, dropKept, isWhole, updater } from './updater.ts';
 
 /** The app starts first. */
 const FIRST = 5000;
 const EACH = 4 * 60 * 60 * 1000;
+/** Somebody can press twice within this. */
+const TWICE = 500;
+const PAUSE = 100;
 
 /** Why the installer has changed nothing, by what it calls that. */
 const STOPPED: Readonly<Record<string, string>> = {
@@ -59,6 +63,7 @@ class Updates {
   /** Everybody who asks meanwhile waits for the same answer. */
   #looking: Promise<string | undefined> | undefined;
   #isRestarting = false;
+  #isWaiting = false;
 
   constructor(its: Its, asking: Asking) {
     this.#its = its;
@@ -93,7 +98,11 @@ class Updates {
     if (!this.#found) return last ? { version: last.version, is: 'failed', ...wrong } : null;
     const { version, got, download } = this.#found;
     const how = download ? ({ is: 'ready' } as const) : ({ is: 'coming', ...(got && { got }) } as const);
-    return { version, ...how, ...wrong, ...(this.#isRestarting && { isGoingOn: true }) };
+    return { version, ...how, ...wrong, ...this.#going };
+  }
+
+  get #going(): Pick<Update, 'isGoingOn' | 'isWaiting'> {
+    return { ...(this.#isRestarting && { isGoingOn: true }), ...(this.#isWaiting && { isWaiting: true }) };
   }
 
   #change(now: Found): void {
@@ -137,10 +146,25 @@ class Updates {
     }
     this.#stopped = undefined;
     this.#change(this.#found); // or a second failure would look like the first
-    const stopped = await install(this.#asking, download.file, { version, unfinished });
+    const stopped = await install(this.#asking, download.file, { version, unfinished }, this.#waits);
     this.#isRestarting = false;
+    this.#isWaiting = false;
     if (stopped !== null) this.#stopped = { version, why: whyOf(stopped) };
     this.#change(this.#found);
+  }
+
+  #waits = (now: boolean): void => {
+    if (now === this.#isWaiting) return;
+    this.#isWaiting = now;
+    this.#change(this.#found);
+  };
+
+  /** The installer then ends by itself, and `restart` with it. The same button restarts after that, so this takes a moment. */
+  async stopWaiting(): Promise<void> {
+    if (!this.#found?.download || !this.#isWaiting) return;
+    await giveUp(this.#found.download.file);
+    await pause(TWICE);
+    while (this.#isRestarting) await pause(PAUSE);
   }
 }
 
@@ -158,6 +182,9 @@ export function keepUpdated(asking: Asking): void {
   );
   ipcMain.handle(RESTART, async ({ senderFrame }, left: unknown) => {
     if (await isPage(asking.home, senderFrame)) await updates?.restart(shape.shape.unfinished.parse(left));
+  });
+  ipcMain.handle(STOP_WAITING, async ({ senderFrame }) => {
+    if (await isPage(asking.home, senderFrame)) await updates?.stopWaiting();
   });
   let unfinished = asking.before?.unfinished ?? [];
   ipcMain.handle(UNFINISHED, async ({ senderFrame }) => {

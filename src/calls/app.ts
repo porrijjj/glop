@@ -15,6 +15,8 @@ export interface Update {
   readonly stopped?: { readonly version: string; readonly why: string };
   /** Whether it is being installed right now, also when this page is newer than the click that began it. */
   readonly isGoingOn?: boolean;
+  /** Whether it can't go on before running commands have finished. */
+  readonly isWaiting?: boolean;
 }
 
 /** What would be lost if the page went now. */
@@ -48,6 +50,8 @@ export interface App {
    * this Glopper stays, such as to keep what somebody is writing.
    */
   readonly restartToUpdate: (first?: Promise<readonly string[]>) => Promise<void>;
+  /** Gives up the update while it waits for commands. It ends once that is over, and the update can be installed later. */
+  readonly stopWaiting: () => Promise<void>;
   /** The IDs that the Glopper before this one left to update. It gives them only once. */
   readonly unfinished: () => Promise<readonly string[]>;
   /** Says that Glopper doesn't have all that somebody wrote or added here, so the page can't go yet. */

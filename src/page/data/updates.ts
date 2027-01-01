@@ -52,8 +52,12 @@ export function useNewGlopper() {
     why: update?.why ?? (stopped && `${notUpdatedTo(stopped.version)}. ${stopped.why}`),
     isTold: update !== undefined,
     isGoingOn: update?.isGoingOn === true,
+    isWaiting: update?.isWaiting === true,
   };
 }
+
+/** Gives up the update of Glopper while it waits for commands. It ends once that is over. */
+export const stopWaiting = () => window.glopper?.stopWaiting().catch(() => {}); // on a full disk it goes on waiting
 
 /** Looks for all of them right now. `why` is why it couldn't, until somebody looks anew. */
 export function useLook() {

@@ -10,6 +10,7 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
 
 static class Command {
   [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -32,9 +33,14 @@ static class Command {
   const int UsesHandles = 0x100;
   const int IsExtended = 0x80000;
   const int NoWindow = 0x8000000;
+  const int InUse = 32;
+  const int Patience = 60000; // an update holds a command up for a few seconds
+  // Set in what a command starts: a command in there belongs to it, and would otherwise wait for an update that waits for it
+  const string Inside = "GLOPPER_INSIDE";
+  const string Updating = "Glopper is still being updated, so this command did not run. Try again in a minute";
   static readonly IntPtr HandleList = (IntPtr) 0x20002;
 
-  [DllImport("kernel32", CharSet = CharSet.Unicode)]
+  [DllImport("kernel32", CharSet = CharSet.Unicode, SetLastError = true)]
   static extern bool CreateProcessW(string program, StringBuilder line, IntPtr process, IntPtr thread, bool inherits,
     int flags, IntPtr environment, string folder, ref Start start, out Started started);
 
@@ -83,17 +89,56 @@ static class Command {
     return list;
   }
 
+  // By which commands and an installer find each other, only for the Glopper in this folder. `installer.nsh` has the same names
+  static string Named(string sign, string app) {
+    return @"Local\Glopper " + sign + " " + app.ToLowerInvariant().Replace('\\', '/');
+  }
+
+  // Windows takes it back from a program that ends in any way
+  static EventWaitHandle Runs(string app) {
+    return new EventWaitHandle(false, EventResetMode.ManualReset, Named("runs", app));
+  }
+
+  // Waits while an update has the turn. What this starts then is already the new Glopper. After that `runs` says that a command runs, and no update begins until it is closed.
+  // Gives whether the command can start
+  static bool TakeTurn(string app, out EventWaitHandle runs) {
+    runs = null;
+    try {
+      runs = Runs(app); // before it looks, or both could begin at once
+      Mutex update;
+      if (!Mutex.TryOpenExisting(Named("updates", app), out update)) return true;
+      runs.Dispose();
+      try {
+        if (!update.WaitOne(Patience)) return false;
+      } catch (AbandonedMutexException) { } // the installer has ended without giving it back
+      runs = Runs(app);
+      update.ReleaseMutex();
+      update.Dispose();
+    } catch (UnauthorizedAccessException) { } // another user has them. No update can replace a Node that runs, either way
+    return true;
+  }
+
   static int Main() {
     string app = Path.GetDirectoryName(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location));
     string node = Path.Combine(app, @"resources\node.exe");
     string script = Path.Combine(app, @"resources\app\command\glopper.mjs");
+    string typed = Typed();
+    bool isApart = typed.StartsWith(Apart + " ", StringComparison.Ordinal);
+    if (isApart) typed = typed.Substring(Apart.Length);
+    EventWaitHandle runs = null;
+    if (Environment.GetEnvironmentVariable(Inside) == null) {
+      if (!TakeTurn(app, out runs)) {
+        Console.Error.WriteLine(Updating);
+        return 1;
+      }
+      // That one goes on until somebody ends it, which an update does itself
+      if (typed.TrimStart().StartsWith("serve", StringComparison.Ordinal) && runs != null) runs.Close();
+      else Environment.SetEnvironmentVariable(Inside, "1");
+    }
     Console.CancelKeyPress += (_, press) => press.Cancel = true; // Node hears it too, and ends by itself
     Start start = new Start();
     start.Size = Marshal.SizeOf(start);
     Started started;
-    string typed = Typed();
-    bool isApart = typed.StartsWith(Apart + " ", StringComparison.Ordinal);
-    if (isApart) typed = typed.Substring(Apart.Length);
     StringBuilder line = new StringBuilder("\"" + node + "\" \"" + script + "\"" + typed);
     start.Input = GetStdHandle(-10);
     start.Output = GetStdHandle(-11);
@@ -108,13 +153,14 @@ static class Command {
     // Somebody sets it for programs of their own, and this Node could refuse to start with it
     Environment.SetEnvironmentVariable("NODE_OPTIONS", null);
     if (!CreateProcessW(node, line, IntPtr.Zero, IntPtr.Zero, given.Length > 0, flags, IntPtr.Zero, null, ref start, out started)) {
-      Console.Error.WriteLine("Could not start " + node);
+      Console.Error.WriteLine(Marshal.GetLastWin32Error() == InUse ? Updating : "Could not start " + node);
       return 1;
     }
     if (isApart) return 0; // or this one would keep open what it has inherited itself
     WaitForSingleObject(started.Process, Forever);
     int code;
     GetExitCodeProcess(started.Process, out code);
+    GC.KeepAlive(runs);
     return code;
   }
 }
