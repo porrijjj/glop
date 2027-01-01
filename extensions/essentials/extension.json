@@ -3,7 +3,7 @@
   "id": "essentials",
   "name": "Essentials",
   "version": "0.0.0",
-  "about": "How to work with Glopper: making and reviewing work with stages, and writing extensions.",
+  "about": "How to work with Glopper: working on tasks, making work with stages, reviewing any work, and writing extensions.",
   "needs": [
     {
       "id": "glopper",
