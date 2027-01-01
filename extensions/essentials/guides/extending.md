@@ -125,6 +125,7 @@ A guide explains how to do one type of work well: in what order, what often goes
 
 - `about` says when to read it, so an agent can choose between several.
 - If another guide should be read first, say so at the top of yours—for example, "Read `glopper guide essentials/making` first." Then yours only needs to cover what is specific to flags.
+- To point to another guide of your extension, link to its file, such as `[Hang a banner](hanging.md)` or one section of it, `[Ropes](hanging.md#ropes)`. Alone on its line, the link shows as a card on the dashboard. `glopper guide` lists every guide yours links to at the end, with when to read it.
 - With `"for_everyone": true`, every agent gets the whole guide from `glopper guide` without being given it. Use it only for what every agent in the project has to know, such as house rules. Set `needs` to at least `0.1.0-beta.10` so older Glopper versions tell people to update instead of refusing the field.
 - Run `glopper guide flags/making` to read it. Run `glopper install ../flags` again so agents discover it automatically.
 - To add a guide to an agent on the team, run `glopper set NAME --guides "Make flags"`. That agent then gets it from `glopper guide`, after its own instructions.
@@ -436,7 +437,7 @@ export default function Signals({ record }) {
 
 - **A section with a `page` appears only on records that have one of its `properties`,** so Glopper doesn't load your code just to find nothing to show. Here the project needs a `priority` property with the choices `must` and `nice`.
 - `types` limits it to some types of records: `epic`, `task`, `asset`, `user`, `validation` or `tool`. Leave it out for all of them.
-- `after` or `before` names the section yours stands next to: `problems`, `description`, `open-work`, `blocked-by`, `blocks`, `guides`, `work`, `direct-reports`, `relates-to`, `properties`, or `activity`, or one from an extension such as `flags/signals`. Without either, yours comes last.
+- `after` or `before` names the section yours stands next to: `problems`, `description`, `open-work`, `blocked-by`, `blocks`, `guides`, `work`, `direct-reports`, `relates-to`, `mentions`, `mentioned-by`, `properties`, or `activity`, or one from an extension such as `flags/signals`. Without either, yours comes last.
 - Your code receives `record`, `files`, and `shown`. `record` has `id`, `name`, and `properties`, and `shown` is passed to widgets from `glopper/page`, such as `RecordLink`.
 - A section can also list records without any code. Leave out `page`, `style` and `properties`, and say what it lists as in a tab of `glopper/pages.json`. `by` names the properties that lead to the record: `"data": "work", "by": ["requested-by"], "types": ["user"]` lists everything that a user asked for.
 - If a project does not have the section's `data` or `properties`, the section is left out without a warning. `glopper extensions` warns only about names that can't work here, not about properties a project might define itself.

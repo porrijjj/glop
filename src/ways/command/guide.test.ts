@@ -236,6 +236,20 @@ test('the short ID of a guide hides no record, and what a guide cannot take neve
   expect(await there('set', 'release', '--branch', 'oven')).toContain('Release notes (Task');
 });
 
+test('the guides that a text links to come last, each once, and not when they are there already', async () => {
+  const { bakery, there } = await guided();
+  const frost = { id: 'frost', name: 'Frost cakes', about: 'When you frost.', file: 'guides/frost.md' };
+  put(bakery, 'glopper/guides.json', JSON.stringify({ format: 1, guides: [RELEASE, frost] }));
+  put(bakery, 'glopper/guides/release.md', '[Frost](frost.md#thin) it, and [frost](frost.md) it again.');
+  put(bakery, 'glopper/guides/frost.md', 'Before you [send it out](release.md).');
+  const last = /\n\nGuides mentioned above\n- `glopper guide frost`: When you frost\.$/u;
+  const baker = () => runIn(bakery, { GLOPPER_BY: 'Baker' }, 'guide');
+  expect(await there('guide', 'release')).toMatch(last);
+  expect(await baker()).toMatch(last);
+  await there('set', 'Baker', '--guides', 'release', '--guides', 'frost');
+  expect(await baker()).not.toContain('mentioned above');
+});
+
 test('while nobody can read the guides of a project, no message calls them missing', async () => {
   const { bakery, there } = await guided();
   put(bakery, 'glopper/guides.json', '<<<<<<< HEAD\n{ "format": 1, "guides": [] }\n=======\n');

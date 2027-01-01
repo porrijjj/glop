@@ -75,8 +75,8 @@ interface Reader {
 
 /**
  * What an agent has to read, after what it should follow. With a name it is that guide. Without one it is every guide of
- * its own and every one for everybody, with a line for each other guide of the project, those that the texts mention last. `own` are the extensions that come
- * with Glopper.
+ * its own and every one for everybody, with a line for each other guide of the project, those that the texts mention
+ * last. `own` are the extensions that come with Glopper.
  */
 export async function guide(
   home: string,
