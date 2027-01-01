@@ -131,7 +131,7 @@ export const whetherToLeave = (one: Installed): ReactNode =>
   one.usedBy === undefined ? undefined : (
     <>
       <p>Remove {one.name} from this project?</p>
-      <p className="text-soft">{usedBy(one)}</p>
+      <p className="text-soft">{usedBy(one)}. Nothing is deleted.</p>
     </>
   );
 
