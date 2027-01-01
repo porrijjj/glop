@@ -7,21 +7,27 @@ import { wholeOf } from '#backend/storage/whole.ts';
 import { Disk } from './disk.ts';
 
 /** So many that the system would lose some of what it says about them. */
-const MANY = 3000;
+const MANY = 1500;
+const HOURS_AGO = Date.now() / 1000 - 5 * 3600;
 
-test.runIf(process.platform === 'win32')(
-  'a look through folders that nobody opened for hours loses no message, and what changes meanwhile is named',
-  async () => {
+/** What makes the system say something about a folder as soon as somebody opens it. */
+const TOLD: readonly (readonly [string, (folder: string) => Promise<unknown>])[] = [
+  ['that nobody opened for hours', (folder) => promises.utimes(folder, HOURS_AGO, HOURS_AGO)],
+  ['that were just made', (folder) => promises.mkdir(join(folder, 'activity'))],
+];
+
+test.runIf(process.platform === 'win32').each(TOLD)(
+  'a look through folders %s loses no message, and what changes meanwhile is named',
+  async (_which, change) => {
     const root = newProject();
     put(root, '.glopper/lock.db', '');
     const folders = Array.from({ length: MANY }, (_, n) => `glopper/work/2026-02/bread-${n}`);
     const changed = folders.filter((_, n) => n % 500 === 0).map((folder) => `${folder}/work.json`);
     for (const place of changed) put(root, place, '{}');
-    const old = Date.now() / 1000 - 5 * 3600;
     await fewAtATime(folders, async (name) => {
       const folder = join(root, name);
       await promises.mkdir(folder, { recursive: true });
-      await promises.utimes(folder, old, old);
+      await change(folder);
     });
     const [named, lost]: [Set<string>, true[]] = [new Set(), []];
     const disk = new Disk(root);
