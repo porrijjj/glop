@@ -3,6 +3,7 @@
  * wrong before that is tried again the next time, without a word to anybody who didn't ask.
  */
 import { rm } from 'node:fs/promises';
+import { setTimeout as pause } from 'node:timers/promises';
 import { ipcMain } from 'electron';
 import { VERSION } from '#ways/for-app.ts';
 import type { Update } from '#calls/app.ts';
@@ -15,6 +16,9 @@ import { type Download, dropKept, isWhole, updater } from './updater.ts';
 /** The app starts first. */
 const FIRST = 5000;
 const EACH = 4 * 60 * 60 * 1000;
+/** Somebody can press twice within this. */
+const TWICE = 500;
+const PAUSE = 100;
 
 /** Why the installer has changed nothing, by what it calls that. */
 const STOPPED: Readonly<Record<string, string>> = {
@@ -155,9 +159,12 @@ class Updates {
     this.#change(this.#found);
   };
 
-  /** The installer then ends by itself, and `restart` with it. */
+  /** The installer then ends by itself, and `restart` with it. The same button restarts after that, so this takes a moment. */
   async stopWaiting(): Promise<void> {
-    if (this.#found?.download && this.#isWaiting) await giveUp(this.#found.download.file);
+    if (!this.#found?.download || !this.#isWaiting) return;
+    await giveUp(this.#found.download.file);
+    await pause(TWICE);
+    while (this.#isRestarting) await pause(PAUSE);
   }
 }
 

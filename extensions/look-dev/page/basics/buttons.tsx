@@ -106,6 +106,12 @@ const ALONE = [
       Save
     </Button>,
   ],
+  [
+    'Loading button with cancel',
+    <Button key="cancels" look="main" turning>
+      Cancel update
+    </Button>,
+  ],
   ['Loading icon button', <Button key="loads-icon" look="plain" icon="more" label="More actions" going />],
   [
     'Loading menu row',

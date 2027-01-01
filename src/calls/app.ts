@@ -50,7 +50,7 @@ export interface App {
    * this Glopper stays, such as to keep what somebody is writing.
    */
   readonly restartToUpdate: (first?: Promise<readonly string[]>) => Promise<void>;
-  /** Gives up the update while it waits for commands. It can be installed later. */
+  /** Gives up the update while it waits for commands. It ends once that is over, and the update can be installed later. */
   readonly stopWaiting: () => Promise<void>;
   /** The IDs that the Glopper before this one left to update. It gives them only once. */
   readonly unfinished: () => Promise<readonly string[]>;

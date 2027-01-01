@@ -9,22 +9,22 @@ import {
   useUpdates,
   useUpdatingAll,
 } from '#page/data/updates.ts';
-import { Button } from '#page/pieces/button.tsx';
 import { Entries, Entry } from '#page/pieces/entry.tsx';
 import { Failed } from '#page/pieces/notice.tsx';
 import { useRefocus } from '#page/pieces/refocus.ts';
 import { canWork } from './extension-row.tsx';
 import { Facts, WhatsNew } from './facts.tsx';
-import { DOWNLOADING, GLOPPER, UpdateGlopper, UPDATING, Waits } from './updates.tsx';
+import { DOWNLOADING, GLOPPER, UpdateButton, UpdateGlopper, UPDATING, Waits } from './updates.tsx';
 
 interface ListProps {
   glopper: ReturnType<typeof useNewGlopper>;
   extensions: readonly Newer[];
 }
 
-export function List({ glopper: { ready, coming, why }, extensions }: ListProps) {
+export function List({ glopper: { ready, coming, why, isWaiting }, extensions }: ListProps) {
   const going = useUpdates();
   const isRunning = useUpdatingAll();
+  const isWorking = isRunning && !isWaiting; // extensions come first, so one that is still here then has failed
   const newest = ready ?? coming;
   const isAlone = extensions.length === (newest ? 0 : 1); // then the button says that it goes on
   return (
@@ -34,14 +34,14 @@ export function List({ glopper: { ready, coming, why }, extensions }: ListProps)
           name="Glopper"
           version={newest.version}
           repo={GLOPPER}
-          running={coming ? DOWNLOADING : isRunning && !isAlone ? UPDATING : undefined}
+          running={coming ? DOWNLOADING : isWorking && !isAlone ? UPDATING : undefined}
           failed={isRunning ? undefined : why}
           waits={<Waits />}
         />
       )}
       {extensions.map((one) => {
         const { isUpdating, failure } = going(one);
-        const running = isUpdating || (isRunning && ready) ? UPDATING : undefined;
+        const running = isUpdating || (isWorking && ready) ? UPDATING : undefined;
         return (
           <Row
             key={one.id}
@@ -57,7 +57,7 @@ export function List({ glopper: { ready, coming, why }, extensions }: ListProps)
 
 /** The buttons under all of them: `retry`, and the one for all that can work. What is the only one is updated by itself. */
 export function Foot({
-  glopper: { ready, coming },
+  glopper: { ready, coming, isWaiting },
   extensions,
   project,
   retry,
@@ -80,17 +80,16 @@ export function Foot({
   const isOnlyGlopper = restarts && extensions.length === 0;
   return (
     <div ref={button} className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-3 text-2">
-      {restarts && !isOnlyGlopper && <span className="text-1 text-soft">Glopper will restart</span>}
+      {restarts && !isOnlyGlopper && !isWaiting && <span className="text-1 text-soft">Glopper will restart</span>}
       {retry}
       {isOnlyGlopper && <UpdateGlopper />}
       {canUpdate && !isOnlyGlopper && (
-        <Button
-          look="main"
+        <UpdateButton
           going={isUpdating}
-          onClick={() => (only ? update(only) : updateAll({ extensions: able, restarts }))}
+          onUpdate={() => (only ? update(only) : updateAll({ extensions: able, restarts }))}
         >
           {only ? (isAlone ? 'Update' : `Update ${only.name}`) : 'Update all'}
-        </Button>
+        </UpdateButton>
       )}
     </div>
   );
