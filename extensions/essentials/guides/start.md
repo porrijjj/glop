@@ -26,7 +26,7 @@ Every file starts with a `format` number that tells Glopper how to read it. Keep
 
 ## Agent users
 
-- Reuse a matching user across models, harnesses, chats, and subagents; give each maker its own reviewer user, and add another only when one would get too many or long guides.
+- Reuse a matching user across models, harnesses, chats, and subagents; give each maker its own reviewer user, and add another only when one would need too many guides.
 - Read any guide directly with `glopper guide NAME`.
 - Every agent needs at least one guide for its work (not only a start guide), set with `--guides NAME` on `add user` or `set` (`glopper choices guides` lists names).
 - Tell a person if a team agent has no guides; archive only when a person asks.

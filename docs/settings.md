@@ -137,7 +137,7 @@ Your project can also have tools of its own, for validations or general use. Lis
 
 ## Guides
 
-A guide explains how to do one type of work well. Write it in Markdown in `glopper/guides/`, such as `glopper/guides/bread.md`, and list it in `glopper/guides.json`. Create that file if the project has none:
+A guide covers one job or technique. Write it in Markdown in `glopper/guides/`, such as `glopper/guides/bread.md`, and list it in `glopper/guides.json`. Create that file if the project has none:
 
 ```json
 {
