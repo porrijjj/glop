@@ -1,7 +1,7 @@
 /** The emoji under a comment or a reply, each with how many chose it. One that you chose is blue, and a click takes yours back. */
 import { SMALL } from './button-looks.ts';
 import { Emoji, EmojiButton, type DrawPicker } from './emoji.tsx';
-import { listOf, saying, type Somebody } from './names.tsx';
+import { listOf, saying, type Somebody } from './record-name.tsx';
 
 interface Reaction {
   emoji: string;

@@ -27,7 +27,11 @@ export interface MenuRow extends Omit<Choice, 'heading'> {
   says?: string;
   /** After that. */
   sign?: IconName;
-  onChoose?: () => void;
+  onChoose?: (() => void) | undefined;
+  /** A website that it opens beside Glopper. */
+  href?: string | undefined;
+  /** A line sets it off from those above it. */
+  apart?: boolean;
   /** Its own menu, which opens beside it. */
   opens?: MenuRows;
 }

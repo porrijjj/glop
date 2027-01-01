@@ -3,7 +3,7 @@ import { useRef, type ComponentProps } from 'react';
 import type { Offers } from '#page/data/choices.ts';
 import type { Found } from '#page/data/lines.ts';
 import { memory, useMemory } from '#page/data/memory.ts';
-import { Search } from '#page/pieces/search.tsx';
+import { Search } from '#page/pieces/field.tsx';
 import { Arrange } from './arrange.tsx';
 import { FilterMenu, OnChip, useFilters } from './filter.tsx';
 import { useGivingWay } from './lay-out.ts';

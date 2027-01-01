@@ -1,7 +1,7 @@
 /** The place of one file, and what stands in it for that. */
 import type { ComponentProps, ReactNode } from 'react';
 import type { File } from '#calls/shapes/files.ts';
-import { Coming } from '#page/pieces/coming.tsx';
+import { Coming } from '#page/pieces/loading.tsx';
 import { Fitted } from '#page/pieces/fitted.tsx';
 
 export const Place = ({ children }: { children: ReactNode }) => (

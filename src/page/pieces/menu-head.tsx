@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import type { MenuRows } from './choices.ts';
 import { Either } from './either.tsx';
-import { Search } from './search.tsx';
+import { Search } from './field.tsx';
 
 interface TopProps extends Pick<FinderProps, 'words' | 'onChange'> {
   turn: MenuRows['turn'];

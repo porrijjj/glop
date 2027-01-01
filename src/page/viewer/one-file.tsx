@@ -1,6 +1,6 @@
 /** One file, or why it can't be shown, and its buttons. */
 import type { ComponentProps, ReactNode } from 'react';
-import { Coming } from '#page/pieces/coming.tsx';
+import { Coming } from '#page/pieces/loading.tsx';
 import { useElsewhere } from '#page/pieces/elsewhere.ts';
 import { Buttons } from './buttons.tsx';
 import type { Drawn } from './drawn.tsx';

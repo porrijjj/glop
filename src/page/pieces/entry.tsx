@@ -1,8 +1,8 @@
-import { useId, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
-import { Button, type ButtonProps } from './button.tsx';
-import { Panel, useOpen } from './panel.tsx';
+import { useState, type ReactNode, type Ref } from 'react';
+import type { ButtonProps } from './button.tsx';
+import { Menu } from './menu.tsx';
 import { Prompt, type Asks } from './prompt.tsx';
-import { start, walk } from './walk.ts';
+import { SkeletonBox, SkeletonLine } from './skeleton.tsx';
 
 interface Props {
   name: ReactNode;
@@ -30,6 +30,13 @@ export const Entry = ({ name, says, quiet, notice, children, ref }: Props) => (
     </div>
     {notice}
   </Line>
+);
+
+/** A row of `Entries` that is still coming. */
+export const EntryComing = () => (
+  <Entry name={<SkeletonLine />} says={<SkeletonLine length="long" />} quiet={<SkeletonLine length="short" />}>
+    <SkeletonBox size="h-control-2 w-share" />
+  </Entry>
 );
 
 /** One that is no more than its own words, or whatever else stands between two lines of the list. */
@@ -70,46 +77,30 @@ interface MoreProps {
 
 const NONE: readonly never[] = [];
 
-const ROW =
-  'flex min-h-control-2 w-full cursor-pointer items-center rounded-2 px-2 text-left whitespace-nowrap outline-none hover:bg-sunk focus-visible:bg-sunk';
-
 /** What else can be done with it, behind three dots at the end of its row. */
 export function More({ name, deeds, last = NONE, off = false, going = false, look = 'plain' }: MoreProps) {
-  const id = useId();
-  const { open, onToggle, onBeforeToggle } = useOpen();
   const [asking, setAsking] = useState<Deed>();
-  if (deeds.length === 0 && last.length === 0) return null;
+  const all = [...deeds, ...last];
+  if (all.length === 0) return null;
+  const rows = all.map((deed, i) => ({
+    id: deed.name,
+    name: deed.name,
+    href: deed.href,
+    onChoose: deed.asks ? () => setAsking(deed) : deed.onChoose,
+    apart: i > 0 && i === deeds.length,
+  }));
   return (
     <>
-      <Button
+      <Menu
+        atEnd
         look={look}
         icon="more"
         label="More actions"
+        name={name}
+        rows={{ kind: 'deeds', rows }}
         off={off && !going}
         going={going}
-        opens={{ id, kind: 'menu', open }}
       />
-      <Panel
-        id={id}
-        label={name}
-        kind="menu"
-        place="hangs-end"
-        open={open}
-        onBeforeToggle={onBeforeToggle}
-        onToggle={(event) => {
-          onToggle(event);
-          if (event.newState === 'open') start(event.currentTarget);
-        }}
-        onKeyDown={walk}
-      >
-        {deeds.map((deed) => (
-          <Row key={deed.name} deed={deed} ask={setAsking} />
-        ))}
-        {deeds.length > 0 && last.length > 0 && <hr className="my-1 border-line" />}
-        {last.map((deed) => (
-          <Row key={deed.name} deed={deed} ask={setAsking} />
-        ))}
-      </Panel>
       {asking?.asks && (
         <Prompt
           {...asking.asks}
@@ -123,17 +114,4 @@ export function More({ name, deeds, last = NONE, off = false, going = false, loo
       )}
     </>
   );
-}
-
-const closeThen = (then: (() => void) | undefined) => (event: MouseEvent<HTMLElement>) => {
-  event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover();
-  then?.();
-};
-
-function Row({ deed, ask }: { deed: Deed; ask: (deed: Deed) => void }) {
-  const { name, href, onChoose, asks } = deed;
-  const same = { role: 'menuitem', tabIndex: -1, className: ROW, children: name };
-  if (href !== undefined)
-    return <a href={href} target="_blank" rel="noreferrer" title={href} onClick={closeThen(onChoose)} {...same} />;
-  return <button type="button" onClick={closeThen(asks ? () => ask(deed) : onChoose)} {...same} />;
 }

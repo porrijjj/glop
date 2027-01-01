@@ -20,19 +20,19 @@ export const BASICS: Sections = {
   values: ['pill', 'value', 'time', 'web-link', 'named-facts'],
   text: ['markdown', 'linked-record'],
   buttons: ['button', 'press', 'joined', 'either', 'copy-link', 'place-row'],
-  fields: ['text-box', 'attached', 'text-tools', 'words-field', 'field', 'search'],
+  fields: ['text-box', 'attached', 'text-tools', 'words-field', 'field'],
   entries: ['entry'],
-  skeletons: ['skeleton', 'entry-coming'],
+  skeletons: ['skeleton'],
   overlays: ['menu', 'menu-head', 'panel', 'emoji', 'emoji-picker', 'fold', 'edge', 'to-top'],
   prompts: ['prompt', 'over-page'],
-  messages: ['notice', 'toast', 'notification', 'turning', 'says', 'middle'],
+  messages: ['notice', 'toast', 'notification', 'says', 'middle'],
 };
 
 export const MEDIA: Sections = {
   types: ['thumb'],
   'open-file': ['fitted', 'spots', 'play-button', 'time-bar'],
   'several-files': ['shelf'],
-  loading: ['loading', 'coming'],
+  loading: ['loading'],
   'web-links': ['website'],
   unavailable: ['absent'],
 };
@@ -41,17 +41,7 @@ export const RECORDS: Sections = {
   'one-record': ['record-name', 'glance', 'card', 'facts', 'row', 'table'],
   types: ['face'],
   'open-record': ['section'],
-  activity: [
-    'timeline',
-    'event-line',
-    'comment',
-    'comment-words',
-    'comment-bar',
-    'reactions',
-    'names',
-    'question',
-    'finding',
-  ],
+  activity: ['timeline', 'event-line', 'comment', 'comment-words', 'comment-bar', 'reactions', 'question', 'finding'],
   problems: [],
 };
 

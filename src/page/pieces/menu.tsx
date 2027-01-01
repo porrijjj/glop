@@ -1,5 +1,5 @@
 /** A button with its menu: a list to choose from, by mouse or with the arrows, letters, Home and End. */
-import { useId, useRef, useState, type ToggleEvent } from 'react';
+import { Fragment, useId, useState, type ComponentProps, type MouseEvent, type ToggleEvent } from 'react';
 import { Button, type ButtonProps } from './button.tsx';
 import { narrow, one, type Choice, type MenuRow, type MenuRows } from './choices.ts';
 import { Icon } from './icon.tsx';
@@ -12,19 +12,23 @@ import { giveBack, openBy, start, walk } from './walk.ts';
 /** With more rows than this to choose from, a menu starts with a search field, whichever menu it is. */
 const MANY = 10;
 
-interface Props extends Pick<ButtonProps, 'look' | 'icon' | 'children' | 'label' | 'arrow' | 'on' | 'off' | 'room'> {
+type OfButton = 'look' | 'icon' | 'children' | 'label' | 'arrow' | 'on' | 'off' | 'room' | 'going';
+
+interface Props extends Pick<ButtonProps, OfButton> {
   /** What the menu is about. */
   name: string;
   rows: MenuRows;
+  /** Its button stands at the right end of a row. */
+  atEnd?: boolean;
 }
 
-export function Menu({ name, rows, ...button }: Props) {
+export function Menu({ name, rows, atEnd = false, ...button }: Props) {
   const id = useId();
   const { open, ...toggles } = useOpen();
   return (
     <>
       <Button {...button} opens={{ id, kind: 'menu', open }} onKeyDown={openBy('ArrowDown', 'ArrowUp')} />
-      <List id={id} name={name} rows={rows} open={open} {...toggles} />
+      <List id={id} name={name} rows={rows} open={open} place={atEnd ? 'hangs-end' : 'hangs'} {...toggles} />
     </>
   );
 }
@@ -61,7 +65,7 @@ export function Choose({ name, options, picked, onPick, none }: ChooseProps) {
 interface ListProps extends Pick<Props, 'name' | 'rows'> {
   id: string;
   open: boolean;
-  beside?: boolean;
+  place: NonNullable<ComponentProps<typeof Panel>['place']>;
   onBeforeToggle: (event: ToggleEvent<HTMLElement>) => void;
   onToggle: (event: ToggleEvent<HTMLElement>) => void;
 }
@@ -71,7 +75,7 @@ function List({
   name,
   rows: { kind, turn, first, rows, isComing = false },
   open,
-  beside = false,
+  place,
   onBeforeToggle,
   onToggle,
 }: ListProps) {
@@ -95,7 +99,7 @@ function List({
       id={id}
       label={name}
       kind="menu"
-      place={beside ? 'hangs-beside' : 'hangs'}
+      place={place}
       open={open}
       onBeforeToggle={(event) => event.target === event.currentTarget && onBeforeToggle(event)}
       onToggle={toggle}
@@ -105,7 +109,10 @@ function List({
       {first && <Row row={first} kind={kind} isOut={words.trim() !== ''} />}
       {first && words.trim() === '' && <hr className="my-1 border-line" />}
       {rows.map((row) => (
-        <Row key={row.id} row={row} kind={kind} hasIcons={hasIcons} isOut={!left.has(row.id)} />
+        <Fragment key={row.id}>
+          {row.apart === true && <hr className="my-1 border-line" />}
+          <Row row={row} kind={kind} hasIcons={hasIcons} isOut={!left.has(row.id)} />
+        </Fragment>
       ))}
       {isComing && <RowsComing />}
       {!isComing && left.size === 0 && <p className="px-2 py-1 text-soft">No matches</p>}
@@ -139,44 +146,54 @@ interface RowProps {
 
 function Row({ row, kind, hasIcons = false, isOut }: RowProps) {
   const id = useId();
-  const button = useRef<HTMLButtonElement>(null);
   const { open, ...toggles } = useOpen();
-  const choose = () => {
-    if (kind === 'one' || kind === 'deeds') button.current?.closest<HTMLElement>('[popover]')?.hidePopover();
-    row.onChoose?.();
+  const { opens, href, onChoose } = row;
+  const isDone = kind === 'one' || kind === 'deeds';
+  const choose = ({ currentTarget }: MouseEvent<HTMLElement>) => {
+    if (isDone) currentTarget.closest<HTMLElement>('[popover]')?.hidePopover();
+    onChoose?.();
   };
-  const { opens } = row;
+  const role = roles[kind];
+  const same = {
+    tabIndex: -1,
+    className: `flex w-full cursor-pointer items-center gap-2 rounded-2 text-left whitespace-nowrap outline-none hover:bg-sunk focus-visible:bg-sunk ${row.under === true ? 'pr-2 pl-6' : 'px-2'} ${open ? 'bg-sunk' : ''} ${isOut ? OUT : 'min-h-control-2'}`,
+    children: <Words row={row} kind={kind} hasIcons={hasIcons} />,
+  };
+  if (href !== undefined)
+    return <a href={href} target="_blank" rel="noreferrer" title={href} onClick={choose} role={role} {...same} />;
   return (
     <>
       <button
-        ref={button}
         type="button"
-        role={roles[kind]}
-        tabIndex={-1}
+        role={role}
         aria-checked={kind === 'plain' || kind === 'deeds' ? undefined : (row.on ?? false)}
         {...(opens
           ? { 'aria-haspopup': 'menu', popoverTarget: id, onKeyDown: openBy('ArrowRight') }
           : { onClick: choose })}
-        className={`flex w-full cursor-pointer items-center gap-2 rounded-2 text-left whitespace-nowrap outline-none hover:bg-sunk focus-visible:bg-sunk ${row.under === true ? 'pr-2 pl-6' : 'px-2'} ${open ? 'bg-sunk' : ''} ${isOut ? OUT : 'min-h-control-2'}`}
-      >
-        {kind === 'several' && <Box on={row.on ?? false} />}
-        {kind === 'one' && <Tick on={row.on ?? false} />}
-        {row.icon !== undefined && <Icon name={row.icon} className="text-soft" />}
-        {row.icon === undefined && hasIcons && <span className="w-icon-2 flex-none" />}
-        <span className={`cut-short ${row.heads === true ? 'font-2' : ''}`}>
-          {row.status && <Dot {...row.status} className="dot mr-2" />}
-          {row.drawn ?? row.name}
-        </span>
-        {row.says !== undefined && (
-          <span className="w-chosen flex-auto truncate pl-3 text-right text-soft">{row.says}</span>
-        )}
-        {row.sign !== undefined && <Icon name={row.sign} className="text-soft" />}
-        {opens && <Icon name="right" className="text-soft" />}
-      </button>
-      {opens && <List id={id} name={row.name} rows={opens} open={open} beside {...toggles} />}
+        {...same}
+      />
+      {opens && <List id={id} name={row.name} rows={opens} open={open} place="hangs-beside" {...toggles} />}
     </>
   );
 }
+
+const Words = ({ row, kind, hasIcons }: Omit<Required<RowProps>, 'isOut'>) => (
+  <>
+    {kind === 'several' && <Box on={row.on ?? false} />}
+    {kind === 'one' && <Tick on={row.on ?? false} />}
+    {row.icon !== undefined && <Icon name={row.icon} className="text-soft" />}
+    {row.icon === undefined && hasIcons && <span className="w-icon-2 flex-none" />}
+    <span className={`cut-short ${row.heads === true ? 'font-2' : ''}`}>
+      {row.status && <Dot {...row.status} className="dot mr-2" />}
+      {row.drawn ?? row.name}
+    </span>
+    {row.says !== undefined && (
+      <span className="w-chosen flex-auto truncate pl-3 text-right text-soft">{row.says}</span>
+    )}
+    {row.sign !== undefined && <Icon name={row.sign} className="text-soft" />}
+    {row.opens && <Icon name="right" className="text-soft" />}
+  </>
+);
 
 const BOX = 'icon-2 sign tick-place';
 
