@@ -22,7 +22,7 @@ const ask = {
   extension: (one: Parameters<typeof rowsProblems>[0]) => [...extensionProblems(one), ...rowsProblems(one)],
   face: faceOf,
   files,
-  properties: (all: Parameters<typeof addedProblems>[0]) => addedProblems(all, []),
+  properties: (all: Parameters<typeof addedProblems>[0]) => addedProblems(all, [], 'extension'),
   questions,
   task,
   under,

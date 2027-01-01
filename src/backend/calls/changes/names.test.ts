@@ -162,7 +162,11 @@ const textOf = (id: string, name: string) => ({ id, name, kind: 'text', types: {
 test('a property called like an option or like another one is told apart, and only whoever can rename it is told', async () => {
   const cakes = installed({ properties: [textOf('description', 'Short text'), textOf('epic', 'Epic')] });
   const { root, here, asking } = bakeryOf(cakes);
-  put(root, 'glopper/properties.json', JSON.stringify({ format: 3, properties: [textOf('party', 'Epic')] }));
+  put(
+    root,
+    'glopper/properties.json',
+    JSON.stringify({ format: 3, properties: [textOf('party', 'Epic'), textOf('description', 'Long text')] }),
+  );
   await here.look('bakery');
   const { properties, notices } = await asking.project();
   expect(properties.map(({ name }) => name).filter((name) => name.startsWith('Epic'))).toEqual([
@@ -172,6 +176,7 @@ test('a property called like an option or like another one is told apart, and on
   ]);
   expect(optionFor('cakes/description', properties)).toBe('cakes/description');
   expect(notices.join('\n')).toContain('Property Epic: tasks/epic has the same name');
+  expect(notices.join('\n')).toContain('Property Long text conflicts with the reserved glopper option --description');
   expect(sameNames(computerWith(cakes), []).map(([extension]) => extension)).toEqual(['cakes']);
 });
 

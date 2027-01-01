@@ -1,7 +1,7 @@
 /** What a call takes, the way somebody types it: words in their order, and options with a name. */
 import { z } from 'zod';
 import type { AnyCall } from '#calls/call.ts';
-import { typed } from '#calls/option.ts';
+import { KNOWN, typed } from '#calls/option.ts';
 
 /** What a value can be. */
 export interface Form {
@@ -89,8 +89,6 @@ function optionOf(field: string, shape: Shape, isNeeded: boolean): Option {
 }
 
 const REST = '...';
-/** Nobody types these: the project is the one around somebody, and `me` whoever they work as. */
-const KNOWN = ['project', 'me'];
 
 export function optionsOf({ takes, fromTerminal = takes, words = [], others, onlyPage = [] }: AnyCall): Options {
   const { properties = {}, required = [] } = z.toJSONSchema(fromTerminal, { io: 'input' });

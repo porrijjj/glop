@@ -34,7 +34,7 @@ export const listProblems = (
   { typesOf, ofProperties, lists, installed }: Noticed,
 ): Sentence[] => [
   ...inFile(STATUSES, duplicates(statuses, 'status')),
-  ...inFile(PROPERTIES, addedProblems(properties, choices)),
+  ...inFile(PROPERTIES, addedProblems(properties, choices, 'project')),
   ...inFile(PROPERTIES, unknownTypes({ properties, choices }, typesOf)),
   ...inFile(GUIDES, guideProblems(guides)),
   ...guideNotice(users),
