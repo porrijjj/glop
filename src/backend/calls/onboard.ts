@@ -6,22 +6,32 @@ import { forEveryone, guidesOf } from '#backend/files/guide.ts';
 import { guidesOf as guidesOfUser } from '#backend/rules/guided.ts';
 import { aboutOf, teamOf } from '#backend/storage/single.ts';
 
+type Team = Awaited<ReturnType<typeof teamOf>>;
 type Extensions = readonly InstalledExtension[];
 
 /** Between two texts, since each has headings of its own. */
 const LINE = '\n\n---\n\n';
 
-/** The agents on the team with what each does, so that somebody can choose one. */
-async function usersIn(project: string): Promise<string[]> {
-  const { users, lost } = await teamOf(project);
-  const agents = [...users.values()].filter(({ type }) => type === 'agent');
-  const lines = agents.map(({ name, about }) => {
+/** Everybody on the team who wasn't archived. */
+const activeIn = ({ users }: Team) => [...users.values()].filter(({ archived }) => !archived);
+
+/** These users with what each does, or nothing without any. */
+function listed(title: string, users: ReturnType<typeof activeIn>): string[] {
+  const lines = users.map(({ name, about }) => {
     const does = about === null ? '' : `: ${about.trim().replaceAll(/\s*\n\s*/gu, ' ')}`;
     return `- \`${name}\`${does}`;
   });
+  return lines.length > 0 ? [[title, '', ...lines].join('\n')] : [];
+}
+
+/** The agents on the team, so that somebody can choose one, and the people, for whoever got a name wrong. */
+async function usersIn(project: string): Promise<string[]> {
+  const team = await teamOf(project);
+  const { agent = [], person = [] } = Object.groupBy(activeIn(team), ({ type }) => type);
   return [
-    ...(lines.length > 0 ? [['Choose the user for your role:', '', ...lines].join('\n')] : []),
-    ...lost.map(({ place, why }) => `Notice: ${place}: ${why}`),
+    ...listed('Agents, choose the user for your role:', agent),
+    ...listed('People on the team:', person),
+    ...team.lost.map(({ place, why }) => `Notice: ${place}: ${why}`),
   ];
 }
 
@@ -60,9 +70,9 @@ export async function withoutUser(project: string, used: Extensions): Promise<st
     return own.length > 0 && hasOnboarding(one.folder) ? [{ name: one.name, guides: own }] : [];
   });
   if (asking.length === 0) return [];
-  const { users, lost } = await teamOf(project);
-  if (lost.length > 0) return []; // any of those can have one
-  const given = new Set(Array.from(users.values(), guidesOfUser).flat());
+  const team = await teamOf(project);
+  if (team.lost.length > 0) return []; // any of those can have one
+  const given = new Set(activeIn(team).flatMap(guidesOfUser));
   return asking
     .filter(({ guides }) => guides.every((id) => !given.has(id)))
     .map(

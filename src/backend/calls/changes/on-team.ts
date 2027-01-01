@@ -7,7 +7,7 @@ import type { Change } from '#backend/files/change.ts';
 import { addYou } from '#backend/files/team.ts';
 import { withoutValues } from './lines-of-values.ts';
 import { asNow, type You } from '#backend/files/you.ts';
-import { faceOf, namesake } from '#backend/rules/team.ts';
+import { asThem, faceOf, namesake } from '#backend/rules/team.ts';
 
 /** Whether a text in JSON names somebody by their ID. */
 export const isNamedIn = ({ id }: You, json: string | undefined): boolean =>
@@ -29,10 +29,13 @@ export const isUpToDate = ({ setup: { team } }: Now, you: You): boolean =>
 /** Refuses whoever is called like somebody else on the team. */
 export function refuseNamesake({ setup: { name, team } }: Pick<Now, 'setup'>, you: You): void {
   const other = namesake(team, you);
-  if (other)
-    throw new Refused(
-      `Another user in ${name} is already named ${other.name}. Select that existing user or choose a different name`,
-    );
+  if (!other) return;
+  const why = `Another user in ${name} is already named ${other.name}.`;
+  if (other.type === 'agent') throw new Refused(`${why} Choose a different name`);
+  throw new Refused({
+    page: `${why} Select that existing user or choose a different name`,
+    typed: `${why} If that is you, run ${asThem(other)}. Otherwise choose a different name`,
+  });
 }
 
 /**

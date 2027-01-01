@@ -8,7 +8,7 @@ import { ID } from './ids.ts';
 export const text = z.string().regex(/\S/u, 'cannot be empty');
 /** Windows can't have a file or folder with one of these names, whatever its ending. */
 const RESERVED = String.raw`(?:con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[1-9¹²³])`;
-const KEPT_BY_WINDOWS = 'reserved file name on Windows; choose another name';
+const KEPT_BY_WINDOWS = 'reserved file name on Windows; choose a different name';
 const asWord = (start: z.ZodString) =>
   start
     .regex(/^[a-z0-9][a-z0-9-]*$/u, 'use lowercase letters, digits, and hyphens')

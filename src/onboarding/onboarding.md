@@ -10,7 +10,9 @@ Glopper tracks project work locally so people and AI agents share the same board
 ## How to start
 
 1. **Create a project** if there is none yet: `glopper init NAME`.
-2. **Pick your user.** Use a team user that fits your job, or add yourself with `glopper add user NAME --user-type agent --guides GUIDE` (or `--user-type person`).
+2. **Pick your user.**
+   - **People:** set your name on this computer with `glopper you NAME`. You join a project's team with your first change there.
+   - **Agents:** use a team user that fits your job, or add one with `glopper add user NAME --user-type agent --guides GUIDE`.
 3. **Read your guides** (for agents): `glopper guide --by NAME`.
 4. **Identify yourself** on every command that changes anything with `--by NAME`, or set `GLOPPER_BY` once.
 
