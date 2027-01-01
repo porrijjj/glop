@@ -1,6 +1,7 @@
 /** What single things are called: records, choices, values, dates and whoever did something. */
 import type { Given } from '#calls/call.ts';
 import type { who } from '#calls/shapes/activity.ts';
+import { optionFor } from '#calls/shapes/option.ts';
 import type { value } from '#calls/shapes/records.ts';
 import type { validation } from '#calls/shapes/workflow.ts';
 import type { Names, Project } from './around.ts';
@@ -42,6 +43,9 @@ export class Words {
   }
 
   property = (id: string): Property | undefined => this.#project.properties.find((one) => one.id === id);
+
+  /** What people type for it. */
+  option = (id: string): string => optionFor(id, this.#project.properties);
 
   type = (id: unknown): string => this.#project.types.find((one) => one.id === id)?.name ?? '';
 

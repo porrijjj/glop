@@ -2,12 +2,12 @@
 import type { Added } from '#backend/cache/added.ts';
 import type { AddedProperties } from '#backend/cache/record-properties.ts';
 import { Refused } from '#backend/cache/refused.ts';
-import { calledIn } from '#backend/calls/meant.ts';
-import { toUse } from '#backend/rules/lists.ts';
+import { calledIn, instead } from '#backend/calls/meant.ts';
 import { isCalculated, isFor, isOf, type Whose } from '#backend/rules/properties.ts';
 import { nearest } from '#backend/rules/names.ts';
 import { aRecord, nameOf } from '#backend/rules/type-names.ts';
 import { within } from '#backend/rules/sentence.ts';
+import { optionFor } from '#calls/shapes/option.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 
 export { isSeveral } from '#backend/rules/properties.ts';
@@ -36,12 +36,12 @@ export function propertyCalled({ withOwn: all, whyWithout }: AddedProperties, ca
   }
   const settable = known.filter((one) => !isCalculated(one, whose));
   const near = nearest(settable, called);
-  const instead = toUse(settable.map((one) => one.name)) || ' (none defined)';
+  const others = instead(settable) || ' (none defined)';
   const isNone = `is not a property of ${aRecord(type)}`;
   throw new Refused(
     {
-      page: `${called} ${isNone}${near ? `. Did you mean ${near.name}?` : instead}`,
-      typed: `--${called} ${isNone}${near ? `. Did you mean --${near.id}?` : instead}`,
+      page: `${called} ${isNone}${near ? `. Did you mean ${near.name}?` : others}`,
+      typed: `--${called} ${isNone}${near ? `. Did you mean --${optionFor(near.id, all)}?` : others}`,
     },
     'properties',
   );

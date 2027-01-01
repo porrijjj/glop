@@ -3,7 +3,8 @@ import { meant as choicesMeant } from '#backend/rules/filters.ts';
 import type { Filters, Gathered } from '#backend/cache/gathered.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import { instead as insteadOf } from '#backend/rules/lists.ts';
-import { allCalled, isCalled } from '#backend/rules/names.ts';
+import { isCalled } from '#backend/rules/names.ts';
+import { allBrought } from '#backend/rules/whole-ids.ts';
 import { isFilter, isOfUsers, ME, type Property, userIn, withUser } from '#backend/cache/properties.ts';
 import { recordIn } from '#calls/shapes/record-link.ts';
 import type { Me } from './agent.ts';
@@ -32,13 +33,12 @@ export const instead = (all: readonly Named[]) =>
     MOST,
   );
 
-/** An exact ID wins. A name that several have is refused with their IDs, so nobody gets another one than they mean. */
-export function calledIn<Of extends Named>(
-  all: readonly Of[],
-  called: string,
-  find: (all: readonly Of[], text: string) => Of[] = allCalled,
-): Of | undefined {
-  const found = new Map(find(all, recordIn(called)).map((one) => [one.id, one]));
+/**
+ * An exact ID wins. Somebody can leave out which extension brings it. What several are called is refused with their IDs, so
+ * nobody gets another one than they mean.
+ */
+export function calledIn<Of extends Named>(all: readonly Of[], called: string): Of | undefined {
+  const found = new Map(allBrought(all, recordIn(called)).map((one) => [one.id, one]));
   if (found.size < 2) return found.values().next().value;
   const ids = [...found.keys()];
   const more = ids.length > MOST ? `, and ${ids.length - MOST} more` : '';

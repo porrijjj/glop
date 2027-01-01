@@ -1,6 +1,6 @@
 /** The lists of records a project has, each with its properties. A tab shows the records of one of them. */
 import { slotsOf, standings, subtypes } from '#backend/rules/definitions.ts';
-import { isWork, movedTypes, workTypes } from '#backend/rules/work.ts';
+import { isWork, movedTypes, stagedTypes, workTypes } from '#backend/rules/work.ts';
 import { type Kind, WORK } from './item.ts';
 import { type Collection, NAME, type Naming, slotsFor, withLooks } from './collection.ts';
 import { guidesOf, helpOf } from './help-lists.ts';
@@ -49,13 +49,22 @@ const shownOf = (types: readonly string[], all: readonly Collection[]) => ({
   ),
 });
 
+const stagedIn = (all: readonly Collection[]) => [...new Set(all.flatMap(({ staged = [] }) => staged))];
+
+/** The type whose words stand for all of them together: the only one that none of the others nest under. */
+function calledOf(types: readonly string[], properties: readonly Property[]): Pick<Collection, 'called'> {
+  const above = new Set(properties.flatMap(({ nests, from }) => (nests && from !== undefined ? from : [])));
+  const [called, ...others] = types.filter((type) => !above.has(type));
+  return called !== undefined && others.length === 0 ? { called } : {};
+}
+
 /** Several with the same name as one. */
 function every(all: readonly Collection[]): Collection[] {
   const [first] = all;
   const types = [...new Set(all.flatMap((one) => one.types))];
-  return first
-    ? [{ ...first, types, properties: together(all.map((one) => one.properties)), ...shownOf(types, all) }]
-    : [];
+  const properties = together(all.map((one) => one.properties));
+  const called = first?.isMixed === true ? {} : calledOf(types, properties);
+  return first ? [{ ...first, ...called, types, staged: stagedIn(all), properties, ...shownOf(types, all) }] : [];
 }
 
 /** Everything that is open, done or canceled. That is also a record with stages while nobody has its extension, and what nobody can read. */
@@ -66,6 +75,7 @@ function workOf(all: readonly Collection[]): Collection {
     name: 'work',
     kinds: WORK,
     types,
+    staged: [...stagedTypes, ...stagedIn(work)],
     isMixed: true,
     properties: together(work.map((one) => one.properties)),
     order: NAME,
@@ -110,6 +120,7 @@ function recordsOf(all: readonly Collection[]): Collection {
     name: 'records',
     kinds: [...new Set(all.flatMap(({ kinds }) => kinds))],
     types,
+    staged: stagedIn(all),
     isMixed: true,
     properties: together(all.map((one) => one.properties)).filter((one) => !isStanding(one) || one.id === OF_WORK),
     order: NAME,

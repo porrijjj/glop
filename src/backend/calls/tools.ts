@@ -4,7 +4,7 @@ import type { Now } from '#backend/cache/now.ts';
 import { methodOf } from '#backend/rules/rows.ts';
 import { ofProject, PROJECT, wholeId } from '#backend/rules/whole-ids.ts';
 import type { calls } from '#calls/list.ts';
-import { chooseBrought } from './changes/choose.ts';
+import { choose } from './changes/choose.ts';
 import type { Answers } from './does.ts';
 import { whereIn } from './shown/address.ts';
 import { Mentioned } from './shown/names.ts';
@@ -37,7 +37,7 @@ function everyOne<Of extends Thing>(
 /** All of them, or the one that somebody calls like this. */
 function called<Of extends Thing>(all: readonly Of[], name: string | undefined, what: string): readonly Of[] {
   if (name === undefined) return all;
-  return [chooseBrought(all, name, what)];
+  return [choose(all, name, what)];
 }
 
 /** What one fits, by the ID it has as a record. */

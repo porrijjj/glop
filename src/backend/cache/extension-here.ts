@@ -76,6 +76,8 @@ export function wantedBy(needs: readonly Wanted[], installed: AllInstalled) {
     wanted,
     uses: new Set(wanted.flatMap(({ id, why }) => (why === undefined ? id : []))),
     without: new Map(wanted.flatMap(({ id, why }) => (why === undefined ? [] : [[id, why] as const]))),
+    /** What the other extensions on this computer have for records. */
+    unused: installed.extensions.flatMap(({ id, forWork = [] }) => (needs.some((one) => one.id === id) ? [] : forWork)),
   };
 }
 

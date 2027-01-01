@@ -165,7 +165,7 @@ function toChoose(id: string, { stages }: Workflow, words: Words): string[] {
   const all = new Map(stages.flatMap(({ unchosen = [] }) => unchosen).map((one) => [one.property, one.choices]));
   return Array.from(all, ([property, choices]) => {
     const names = choices.map((choice) => words.choice(property, choice)).join(', ');
-    return `Choose ${words.property(property)?.name ?? property}: glopper set ${id} --${property} VALUE (${names})`;
+    return `Choose ${words.property(property)?.name ?? property}: glopper set ${id} --${words.option(property)} VALUE (${names})`;
   });
 }
 

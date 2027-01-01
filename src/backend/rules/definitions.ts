@@ -37,7 +37,6 @@ export interface Slots {
 interface Can {
   /** What stands before its name in a row. */
   readonly picture: 'face' | 'cover';
-  readonly view?: 'list';
   readonly document?: true;
   readonly comments?: true;
   /**
