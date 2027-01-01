@@ -4,7 +4,7 @@ import type { Found } from '#page/data/lines.ts';
 import { NameRoom, type Column } from '#page/pieces/table.tsx';
 import { Value } from '#page/pieces/value.tsx';
 import { startsDown } from './arrangement.ts';
-import { valueOf, type Said, type Shown } from './facts.tsx';
+import { inPlaceOf, valueOf, type Said, type Shown } from './facts.tsx';
 import { useSetupById, type Property } from './named.ts';
 import { useOrder } from './order.ts';
 import { isSplit } from './rows.ts';
@@ -27,7 +27,7 @@ export function useFacts({ columns, types }: Found): Fact[] {
 }
 
 export function cellOf(shown: Shown, row: Said, property: Property) {
-  const value = valueOf(shown, row, property);
+  const value = valueOf(shown, row, inPlaceOf(shown, row, property));
   return value && <Value oneLine value={value} />;
 }
 

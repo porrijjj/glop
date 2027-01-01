@@ -123,7 +123,9 @@ export class List {
     const shown = new Set([...Object.values(slots).flatMap(onCard), ...inTable]);
     const own = properties.map(({ id }) => id).filter((id) => shown.has(id));
     const inOrder = [...own.filter((id) => standings.has(id)), ...own.filter((id) => !standings.has(id))];
-    return inOrder.filter((id) => this.#gathered.isSaying(id, this.items));
+    const isSaying = (id: string) => this.#gathered.isSaying(id, this.items);
+    // Where a record stands has one column, also when that is another property for some of them
+    return inOrder.filter((id) => isSaying(id) || (standings.has(id) && [...standings].some(isSaying)));
   }
 
   /** How to sort by a property. One that no item has a value for leaves them in their own order. */

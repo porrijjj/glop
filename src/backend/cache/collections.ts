@@ -1,5 +1,5 @@
 /** The lists of records a project has, each with its properties. A tab shows the records of one of them. */
-import { slotsOf, subtypes } from '#backend/rules/definitions.ts';
+import { slotsOf, standings, subtypes } from '#backend/rules/definitions.ts';
 import type { Extension } from '#backend/rules/shapes.ts';
 import { OF_ASSETS } from '#backend/rules/statuses.ts';
 import { isWork, movedTypes, stagedTypes, workTypes } from '#backend/rules/work.ts';
@@ -8,7 +8,7 @@ import { type Collection, NAME, type Naming, slotsFor, withLooks } from './colle
 import { guidesOf, helpOf } from './help-lists.ts';
 import { finerOf, forStagedOf, hasFiner, stageOf, typeOf, typesOf } from './of-extensions.ts';
 import { addedTo, type Declared, grown, ofStatuses, ofTypes, own, statusOf } from './of-types.ts';
-import { countedLast, Ids, type Property, together } from './properties.ts';
+import { countedLast, Ids, isStanding, type Property, together } from './properties.ts';
 
 /** What happened to records is in order of this. */
 const WHEN = own('when');
@@ -161,14 +161,17 @@ function teamOf(declared: Declared): Collection {
   };
 }
 
-/** Every record there is. Two types can have a property of the same name, as the status of a user is another one than that of work. */
+/** Where work stands. */
+const [OF_WORK] = standings;
+
+/** Every record there is. Only work can be filtered by where it stands, since two properties with the same name couldn't be told apart. */
 function recordsOf(all: readonly Collection[]): Collection {
   const types = [...new Set(all.flatMap((one) => one.types))];
   return {
     name: 'records',
     kinds: [...new Set(all.flatMap(({ kinds }) => kinds))],
     types,
-    properties: together(all.map((one) => one.properties)),
+    properties: together(all.map((one) => one.properties)).filter((one) => !isStanding(one) || one.id === OF_WORK),
     order: NAME,
     ...shownOf(types, all),
   };
