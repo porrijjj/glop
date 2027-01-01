@@ -6,6 +6,9 @@ const TASKS = ['hook', 'cage', 'barrels', 'gulls', 'bracket'];
 const FEW = ['lantern', 'boat', 'narrow', 'toy', 'rope'];
 const WORK = { types: ['tasks/epic', 'tasks/task'], records: ['pier', ...TASKS], nests: true } as const;
 
+/** Those a tab can be switched to. */
+export const VIEWS = ['list', 'grid', 'table', 'board'];
+
 export const ASSETS = { view: 'grid', types: ['asset'], records: FEW } satisfies Has;
 
 export const LIST: Has = { ...WORK, view: 'list', group: 'status' };

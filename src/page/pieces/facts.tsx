@@ -5,7 +5,7 @@ import { Status } from './status.tsx';
 import { Time } from './time.tsx';
 
 const Between = () => (
-  <span aria-hidden className="mx-1">
+  <span aria-hidden className="mx-1 flex-none">
     ·
   </span>
 );
@@ -65,12 +65,14 @@ export function QuietLine({ facts, at, note, end }: LineProps) {
   );
 }
 
-/** Without a width of its own it never moves anything into another line. */
+/** It never moves anything into another line. */
 const Note = ({ says, end }: { says: string; end: ReactNode }) => (
   <span className="flex min-w-0 flex-auto items-baseline">
-    <span className="flex w-0 max-w-max grow items-baseline overflow-x-clip">
-      <Between />
-      <span className="cut-short">{says}</span>
+    <span className="fits-or-hides">
+      <span className="flex items-baseline">
+        <Between />
+        <span className="cut-short">{says}</span>
+      </span>
     </span>
     <span className="flex-none">{end}</span>
   </span>

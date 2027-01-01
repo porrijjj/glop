@@ -120,6 +120,7 @@ const mayImport = {
     '#package.json',
     '#backend/**',
     '#calls/**',
+    '#extensions/look-dev/page/order.ts', // which pieces belong together
     '#page/sharing.ts',
     '#ways/**',
     'node:*',
@@ -255,8 +256,7 @@ export default defineConfig({
         'src/page/pieces/to-top.tsx',
         'src/page/viewer/side-bar.tsx',
         'src/page/viewer/twin.tsx',
-        'extensions/look-dev/page/styles.tsx',
-        'extensions/look-dev/page/basics/overlays.tsx',
+        'extensions/look-dev/page/{styles,components/resize-edge}.tsx',
         'extensions/text-files/page/{chunks,lines,table}.tsx',
       ],
       rules: { 'react/forbid-dom-props': ['error', { forbid: ['style'] }] },

@@ -1,9 +1,10 @@
 /** Every size and color that several components share, by its name and with what it is for, as the page's own stylesheet says it. */
 import type { CSSProperties, ReactNode } from 'react';
-import css from '#page/styles/names.css?raw';
 import { Icon } from '#page/for-pieces.ts';
+import css from '#page/styles/names.css?raw';
 import { LookDev } from './look-dev.tsx';
-import { Example, Topic } from './topic.tsx';
+import { Block, Box } from './part.tsx';
+import { EmojiStyle, IconStyle } from './signs.tsx';
 
 interface Style {
   name: string;
@@ -31,7 +32,7 @@ function read(): Group[] {
 const LINE = 'Harbor lantern on the pier';
 const Words = ({ style }: { style: CSSProperties }) => <span style={style}>{LINE}</span>;
 const Line = ({ height }: { height: string }) => <i className="bar" style={{ height }} />;
-const Box = ({ style }: { style: CSSProperties }) => <i className="box" style={style} />;
+const Sample = ({ style }: { style: CSSProperties }) => <i className="box" style={style} />;
 const Swatch = ({ value, scheme }: { value: string; scheme: string }) => (
   <i className="swatch" style={{ colorScheme: scheme }}>
     <i style={{ background: value }} />
@@ -65,9 +66,9 @@ const samples: [start: string, draw: (value: string) => ReactNode][] = [
       </span>
     ),
   ],
-  ['spacing-control', (height) => <Box style={{ height }} />],
-  ['spacing-row', (height) => <Box style={{ height }} />],
-  ['spacing-title', (height) => <Box style={{ height }} />],
+  ['spacing-control', (height) => <Sample style={{ height }} />],
+  ['spacing-row', (height) => <Sample style={{ height }} />],
+  ['spacing-title', (height) => <Sample style={{ height }} />],
   ['spacing-hair', (height) => <Line height={height} />],
   ['spacing-thick', (height) => <Line height={height} />],
   ['spacing-strip', (height) => <Line height={height} />],
@@ -87,8 +88,8 @@ const samples: [start: string, draw: (value: string) => ReactNode][] = [
     ),
   ],
   ['spacing-', (width) => <Scaled width={width} />],
-  ['radius-', (borderRadius) => <Box style={{ borderRadius }} />],
-  ['shadow-', (boxShadow) => <Box style={{ boxShadow }} />],
+  ['radius-', (borderRadius) => <Sample style={{ borderRadius }} />],
+  ['shadow-', (boxShadow) => <Sample style={{ boxShadow }} />],
   ['text-', (fontSize) => <Words style={{ fontSize }} />],
   ['font-weight-', (fontWeight) => <Words style={{ fontWeight }} />],
   ['font-', (fontFamily) => <Words style={{ fontFamily }} />],
@@ -98,7 +99,7 @@ const samples: [start: string, draw: (value: string) => ReactNode][] = [
     (lineHeight) => <span style={{ lineHeight, display: 'block' }}>{LINE}, with its glass and its flame</span>,
   ],
   ['z-index-', (value) => <Layer value={value} />],
-  ['aspect-', (aspectRatio) => <Box style={{ aspectRatio, height: 'auto', width: '100%' }} />],
+  ['aspect-', (aspectRatio) => <Sample style={{ aspectRatio, height: 'auto', width: '100%' }} />],
   [
     'opacity-',
     (opacity) => (
@@ -123,7 +124,7 @@ const isPlain = (value: string) => !/[(,]/u.test(value);
 function One({ name, value, about }: Style) {
   const draw = samples.find(([start]) => name.startsWith(start))?.[1];
   return (
-    <div className="named style">
+    <div className="style">
       <dt>{draw?.(`var(--${name})`)}</dt>
       <dd>
         <code>{name}</code>
@@ -137,6 +138,7 @@ function One({ name, value, about }: Style) {
 /** Which groups of the stylesheet stand together. */
 const TOPICS = [
   {
+    id: 'color',
     name: 'Color',
     about:
       'Semantic color tokens with light and dark values. Use colors for their assigned meaning rather than decoration.',
@@ -150,22 +152,26 @@ const TOPICS = [
     ],
   },
   {
+    id: 'text',
     name: 'Text',
     about: 'A small scale of font sizes and weights to establish clear visual hierarchy.',
     groups: ['Typography'],
   },
   {
+    id: 'spacing',
     name: 'Spacing and sizing',
     about:
       'Fixed spacing and control size tokens so layouts align consistently. Pick the nearest token rather than custom pixel values.',
     groups: ['Spacing', 'Control heights', 'Icons', 'Layout and sizing'],
   },
   {
+    id: 'elevation',
     name: 'Elevation and borders',
     about: 'Use borders to separate adjacent surfaces and shadows for floating layers above the page.',
     groups: ['Border radius', 'Borders and dividers', 'Shadows', 'Layers and limits'],
   },
   {
+    id: 'motion',
     name: 'Motion',
     about: 'Brief transitions used sparingly when elements open, close, or update.',
     groups: ['Timing'],
@@ -181,34 +187,58 @@ const MORE: Readonly<Record<string, string>> = {
 
 const Groups = ({ of }: { of: readonly Group[] }) =>
   of.map(({ name, about, styles }) => (
-    <Example
+    <Block
       key={name}
       name={name}
       about={[`${about.charAt(0).toUpperCase()}${about.slice(1)}`, MORE[name]].filter(Boolean).join(' ')}
     >
-      <dl className="stack">
+      <dl className="styles">
         {styles.map((style) => (
           <One key={style.name} {...style} />
         ))}
       </dl>
-    </Example>
+    </Block>
   ));
 
+const ALL = read();
+const OTHERS = ALL.filter(({ name }) => !known.has(name));
+const PARTS = [
+  ...TOPICS.map(({ groups, ...topic }) => {
+    const own = groups.flatMap((group) => ALL.find(({ name }) => name === group) ?? []);
+    return Object.assign(topic, { shows: <Groups of={own} /> });
+  }),
+  {
+    id: 'icons',
+    name: 'Icons',
+    about: 'One meaning for each icon. Extensions and projects use them by these names.',
+    shows: <IconStyle />,
+  },
+  {
+    id: 'emoji',
+    name: 'Emoji',
+    about: 'For reactions and user-written text. Never for buttons or labels, which use icons.',
+    shows: <EmojiStyle />,
+  },
+  ...(OTHERS.length > 0
+    ? [
+        {
+          id: 'others',
+          name: 'Everything else',
+          about: 'Named in the stylesheet, and not yet in a place here.',
+          shows: <Groups of={OTHERS} />,
+        },
+      ]
+    : []),
+];
+
 export default function Styles() {
-  const all = read();
-  const others = all.filter(({ name }) => !known.has(name));
   return (
-    <LookDev>
-      {TOPICS.map(({ name, about, groups }) => (
-        <Topic key={name} name={name} about={about}>
-          <Groups of={groups.flatMap((group) => all.find((one) => one.name === group) ?? [])} />
-        </Topic>
+    <LookDev label="Styles" groups={[{ parts: PARTS }]}>
+      {PARTS.map(({ shows, ...part }) => (
+        <Box key={part.id} {...part}>
+          {shows}
+        </Box>
       ))}
-      {others.length > 0 && (
-        <Topic name="Everything else" about="Named in the stylesheet, and not yet in a place here.">
-          <Groups of={others} />
-        </Topic>
-      )}
     </LookDev>
   );
 }

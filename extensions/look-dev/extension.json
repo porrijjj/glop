@@ -3,7 +3,7 @@
   "id": "look-dev",
   "name": "Look dev",
   "version": "0.0.0",
-  "about": "Reference for Glopper’s design tokens, UI widgets, media viewers, records, and views.",
+  "about": "How Glopper looks: its sizes and colors, its components, and the patterns made from them.",
   "needs": [
     {
       "id": "glopper",
@@ -20,35 +20,19 @@
       "style": "page/style.css"
     },
     {
-      "id": "basics",
-      "name": "Basics",
+      "id": "components",
+      "name": "Components",
       "icon": "shapes",
       "lines": "none",
-      "page": "page/basics.tsx",
+      "page": "page/components.tsx",
       "style": "page/style.css"
     },
     {
-      "id": "media",
-      "name": "Media",
-      "icon": "image",
-      "lines": "none",
-      "page": "page/media.tsx",
-      "style": "page/style.css"
-    },
-    {
-      "id": "records",
-      "name": "Records",
-      "icon": "checkbox",
-      "lines": "none",
-      "page": "page/records.tsx",
-      "style": "page/style.css"
-    },
-    {
-      "id": "views",
-      "name": "Views",
+      "id": "patterns",
+      "name": "Patterns",
       "icon": "grid",
       "lines": "none",
-      "page": "page/views.tsx",
+      "page": "page/patterns.tsx",
       "style": "page/style.css"
     }
   ]

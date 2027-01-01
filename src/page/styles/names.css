@@ -79,10 +79,9 @@
   --color-ink: light-dark(#2c2c29, #e9e9e6); /* Primary text */
   --color-soft: light-dark(#73736e, #a2a4a6); /* Secondary text, metadata, and hints */
   --color-firm: light-dark(#575953, #b9bbb7); /* Secondary text on tinted surfaces and filled slider tracks */
-  /* Interactive: focus, hover, selection, and scrollbar colors. */
+  /* Interactive: focus, hover, and selection colors. */
   --color-focus: #4380c2; /* Keyboard focus ring */
   --color-point: color-mix(in srgb, var(--color-soft) 12%, transparent); /* Hovered row or expand arrow */
-  --color-scroll: color-mix(in srgb, var(--color-soft) 45%, transparent); /* Scrollbars */
   /* Semantic colors: blue for selected or in progress, green for done or passing, amber for warnings, and red for errors or changes needed. */
   --color-blue: light-dark(#34679b, #93bfec); /* Foreground text */
   --color-blue-wash: light-dark(#e3effb, #20344a); /* Tinted background */
