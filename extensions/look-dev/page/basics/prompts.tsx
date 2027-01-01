@@ -28,8 +28,8 @@ export default function Prompts() {
       >
         <Named
           rows={[
-            ['With an explanation', <Asking key="library" accept="Remove library" asks={LIBRARY} />],
-            ['Question only', <Asking key="comment" accept="Delete" asks={COMMENT} />],
+            ['With details', <Asking key="library" accept="Remove library" asks={LIBRARY} />],
+            ['Title only', <Asking key="comment" accept="Delete" asks={COMMENT} />],
           ]}
         />
       </Example>
