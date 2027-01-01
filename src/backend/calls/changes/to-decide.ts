@@ -3,7 +3,7 @@ import type { Now } from '#backend/cache/now.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Tool, Validation } from '#backend/rules/shapes.ts';
 import type { StepWorkflow } from '#backend/rules/step.ts';
-import { deciding, lacksResult, validationsFor, whyWrong } from '#backend/rules/validations.ts';
+import { deciding, lacksResult, validationsFor, whyNoneDone, whyWrong } from '#backend/rules/validations.ts';
 import { whyUnseen } from './looked-at.ts';
 import { addressesOf, questionFor } from './question-for.ts';
 import type { StepHere } from './step-called.ts';
@@ -37,7 +37,10 @@ function wanted(own: StepHere, { results }: StepWorkflow, called: string | undef
       throw new Refused(`${name} is not decided automatically by a tool. Record your finding with glopper result`);
     return named;
   }
-  if (decisions.length === 0) throw new Refused(`${about} has no validations decided automatically by a tool`);
+  if (decisions.length === 0) {
+    const why = whyNoneDone(type); // then nobody can tell whether there are any
+    throw new Refused(why.length > 0 ? why : `${about} has no validations decided automatically by a tool`);
+  }
   return decisions.filter(({ validation }) => lacksResult(validation, step, results));
 }
 
