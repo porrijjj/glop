@@ -107,7 +107,7 @@ function Arrow({ side, row }: { side: 'left' | 'right'; row: RefObject<HTMLEleme
       tabIndex={-1}
       aria-label={`Scroll tabs ${side}`}
       onClick={move}
-      className={`absolute top-1 flex h-control-2 w-control-1 cursor-pointer items-center justify-center rounded-2 text-2 hover:bg-sunk ${side === 'left' ? '-left-2' : '-right-2'}`}
+      className={`absolute top-1 flex h-control-2 w-control-1 cursor-pointer items-center justify-center rounded-2 text-2 hover:lit ${side === 'left' ? '-left-2' : '-right-2'}`}
     >
       <Icon name={side} />
     </button>

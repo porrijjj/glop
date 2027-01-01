@@ -169,6 +169,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* What you point at, in one gray everywhere. It lies over whatever color the place has, so nothing behind it shows. */
+@utility lit {
+  background-image: linear-gradient(var(--color-point), var(--color-point));
+}
 /* For what is cut at its edge, where a ring around it would not show. */
 @utility ring-inside {
   --ring-at: calc(-1 * var(--spacing-thick));

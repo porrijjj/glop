@@ -47,7 +47,7 @@ export function PlaceRow({ name, icon, under, href, isOpen = false, onGo, going 
       aria-current={isOpen ? 'page' : undefined}
       onClick={go}
       {...looks}
-      className={`${ROW} hover:bg-sunk aria-[current]:bg-blue-wash aria-[current]:text-blue`}
+      className={`${ROW} hover:lit aria-[current]:bg-blue-wash aria-[current]:text-blue`}
     >
       {words}
     </a>
@@ -56,7 +56,7 @@ export function PlaceRow({ name, icon, under, href, isOpen = false, onGo, going 
 
 /** Something to do, among the places. */
 export const DoesRow = ({ name, onClick }: { name: string; onClick: Does }) => (
-  <Press onClick={onClick} className={`${ROW} w-full cursor-pointer text-left hover:bg-sunk`}>
+  <Press onClick={onClick} className={`${ROW} w-full cursor-pointer text-left hover:lit`}>
     {name}
   </Press>
 );

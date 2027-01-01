@@ -70,7 +70,7 @@ const Arrow = ({ side, label, to, go }: ArrowProps) => (
     className="next-arrow group"
   >
     <span
-      className={`flex h-control-2 w-control-2 items-center justify-center rounded-2 ${to === undefined ? '' : 'group-hover:bg-point'}`}
+      className={`flex h-control-2 w-control-2 items-center justify-center rounded-2 ${to === undefined ? '' : 'group-hover:lit'}`}
     >
       <span className={`flex ${to === undefined ? 'opacity-off' : ''}`}>
         <Icon name={side} />

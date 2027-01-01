@@ -163,7 +163,10 @@ button.model-choice {
 @media (hover: hover) {
   .model-choice:hover,
   .model-object:hover {
-    background: var(--color-sunk);
+    background: var(--color-point);
+  }
+  .model-object > .model-choice:hover {
+    background: none;
   }
 }
 .model-choice.model-choice-on {

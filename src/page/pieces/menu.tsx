@@ -156,7 +156,7 @@ function Row({ row, kind, hasIcons = false, isOut }: RowProps) {
   const role = roles[kind];
   const same = {
     tabIndex: -1,
-    className: `flex w-full cursor-pointer items-center gap-2 rounded-2 text-left whitespace-nowrap outline-none hover:bg-sunk focus-visible:bg-sunk ${row.under === true ? 'pr-2 pl-6' : 'px-2'} ${open ? 'bg-sunk' : ''} ${isOut ? OUT : 'min-h-control-2'}`,
+    className: `flex w-full cursor-pointer items-center gap-2 rounded-2 text-left whitespace-nowrap outline-none hover:lit focus-visible:lit ${row.under === true ? 'pr-2 pl-6' : 'px-2'} ${open ? 'lit' : ''} ${isOut ? OUT : 'min-h-control-2'}`,
     children: <Words row={row} kind={kind} hasIcons={hasIcons} />,
   };
   if (href !== undefined)

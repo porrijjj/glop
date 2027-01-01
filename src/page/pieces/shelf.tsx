@@ -63,7 +63,7 @@ export const PlainFiles = ({ files }: PlainProps) => (
           ) : (
             <Box
               {...(href !== undefined && { href })}
-              className={`${PLAIN} font-2 ${href === undefined ? '' : 'hover:bg-sunk'}`}
+              className={`${PLAIN} font-2 ${href === undefined ? '' : 'hover:lit'}`}
             >
               <Icon name="file" />
               <span>{name}</span>

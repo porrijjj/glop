@@ -176,7 +176,7 @@ interface PickProps {
 const Pick = ({ name, label, on, pick, face, children }: PickProps) => (
   <label
     title={label}
-    className={`relative flex items-center gap-2 rounded-2 ${children === undefined ? 'min-h-row min-w-row p-1' : 'px-2 py-1'} ${on ? 'bg-blue-wash' : 'hover:bg-sunk'}`}
+    className={`relative flex items-center gap-2 rounded-2 ${children === undefined ? 'min-h-row min-w-row p-1' : 'px-2 py-1'} ${on ? 'bg-blue-wash' : 'hover:lit'}`}
   >
     <input
       type="radio"

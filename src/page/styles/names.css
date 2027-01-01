@@ -67,7 +67,7 @@
   /* Surfaces and borders: backgrounds, dividers, and backdrops. */
   --color-page: light-dark(#fff, #18191a); /* Page background */
   --color-raised: light-dark(#fff, #1f2122); /* Cards, buttons, and menus */
-  --color-sunk: light-dark(#f6f6f4, #27292b); /* Hovered buttons, notices, and file viewer backdrops */
+  --color-sunk: light-dark(#f6f6f4, #27292b); /* Notices, code, and file viewer backdrops */
   --color-deep: light-dark(#e6e9ed, #303336); /* Media placeholder backdrop and selected surfaces */
   --color-line: light-dark(#e8e7e4, #35383b); /* Default borders and dividers */
   --color-line-strong: color-mix(
@@ -81,7 +81,7 @@
   --color-firm: light-dark(#575953, #b9bbb7); /* Secondary text on tinted surfaces and filled slider tracks */
   /* Interactive: focus, hover, and selection colors. */
   --color-focus: #4380c2; /* Keyboard focus ring */
-  --color-point: color-mix(in srgb, var(--color-soft) 12%, transparent); /* Hovered row or expand arrow */
+  --color-point: color-mix(in srgb, var(--color-soft) 12%, transparent); /* Hover tint over any background */
   /* Semantic colors: blue for selected or in progress, green for done or passing, amber for warnings, and red for errors or changes needed. */
   --color-blue: light-dark(#34679b, #93bfec); /* Foreground text */
   --color-blue-wash: light-dark(#e3effb, #20344a); /* Tinted background */

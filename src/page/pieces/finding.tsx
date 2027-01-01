@@ -50,7 +50,7 @@ interface FindingProps {
 export function Finding({ name, look = name, of, how, says, fold, instead = false, children }: FindingProps) {
   const open = fold?.open === true;
   return (
-    <article className={`finding rounded-2 text-3 ${fold ? 'hover:bg-sunk' : ''}`}>
+    <article className={`finding rounded-2 text-3 ${fold ? 'hover:lit' : ''}`}>
       <h4 className="flex flex-wrap content-start items-baseline gap-x-2 font-3">
         {fold ? (
           <Fold {...fold} name={name} row>

@@ -150,7 +150,7 @@ const Emojis = memo(function Emojis({ name, all }: Shown) {
             title={each.name}
             aria-label={each.name}
             data-emoji={each.emoji}
-            className="flex min-h-control-2 cursor-pointer items-center justify-center rounded-2 outline-none hover:bg-sunk focus-visible:bg-sunk"
+            className="flex min-h-control-2 cursor-pointer items-center justify-center rounded-2 outline-none hover:lit focus-visible:lit"
           >
             <Emoji size={3}>{each.emoji}</Emoji>
           </button>
