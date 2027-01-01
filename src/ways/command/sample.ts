@@ -14,6 +14,7 @@ export const TERMINAL: Omit<Terminal, 'folder' | 'home'> = {
   run: nothing,
   watch: nothing,
   programs: { page: '', start: () => Promise.resolve(), browse: () => Promise.resolve(false) },
+  onboarding: '',
   own: [],
 };
 

@@ -14,6 +14,7 @@ if (isMainThread)
   await start({
     home,
     page: join(import.meta.dirname, '../page'),
+    onboarding: import.meta.dirname,
     own: join(import.meta.dirname, '../extensions'),
     start: () => startServing(home),
   });

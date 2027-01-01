@@ -18,22 +18,17 @@ Every file starts with a `format` number that tells Glopper how to read it. Keep
 
 ## Getting started
 
-1. Identify yourself by setting `GLOPPER_BY` to your name (or passing `--by NAME` to commands). Agents also set `GLOPPER_INFO` with event details, such as `agent-model=NAME, agent-effort=NAME`.
-   Once `GLOPPER_BY` is set, every `glopper guide` (including `essentials/making`, `essentials/reviewing`, and project or other extension guides) starts with your agent's instructions, and plain `glopper guide` includes its guides. Run `glopper guide` again and follow them. Only edit an agent's instructions or guides when a person asks.
+1. Add `--by NAME` to every command that changes something, or set `GLOPPER_BY` once. Agents also set `GLOPPER_INFO` with event details, such as `agent-model=NAME, agent-effort=NAME`. Every `glopper guide` starts with your agent's instructions, and plain `glopper guide` includes your guides and any guides for everyone. Only edit an agent's instructions or guides when a person asks.
 2. Run `glopper project` to view the project configuration, statuses, and properties.
-3. Run `glopper find` to list the work, and `glopper show NAME` to see everything about one of them, including its open comments. Read those before you start.
+3. Run `glopper find` to list work, and `glopper show NAME` to see everything about one record, including its open comments. Read those before you start.
    When given a `glopper://` link (such as `glopper://PROJECT/RECORD/COMMENT`), run `glopper show LINK` from any folder to view that exact record, comment, or reply. Other commands also accept it in place of the record and comment.
 4. Run `glopper help COMMAND` for help on any command.
 
 ## Agent users
 
-An agent user is mostly the guides for a role (Reviewer, Writer), not a model, harness, chat, or subagent.
-
-- Reuse one across models, harnesses, chats, and subagents; several agents can share it.
-- Read any guide with `glopper guide NAME`.
-- Add another only when one would get too many or long guides.
-- Every agent needs at least one guide. Give it the ones for its work, not only a start guide, with `--guides NAME` on `add user` or `set` (`glopper choices guides` lists names).
-- Makers cannot review their own files; a person or separate agent reviews them under their own `GLOPPER_BY` name (no team user needed).
+- Reuse a matching user across models, harnesses, chats, and subagents; add another only when one would get too many or long guides.
+- Read any guide directly with `glopper guide NAME`.
+- Every agent needs at least one guide for its work (not only a start guide), set with `--guides NAME` on `add user` or `set` (`glopper choices guides` lists names).
 - Tell a person if a team agent has no guides; archive only when a person asks.
 
 ## Briefing another agent
@@ -45,20 +40,11 @@ An agent user is mostly the guides for a role (Reviewer, Writer), not a model, h
 
 ## Next guides
 
-- **Make or change an asset, or other work with stages:** `glopper guide essentials/making`
-- **Review it:** `glopper guide essentials/reviewing`
-- **Work on a specific type:** any project or extension guides that fit your work. The list below names them and says when to read each.
-
-A task about anything else needs no other guide.
-
-## Tasks
-
-- Find your work with `glopper find --assignee me`.
-- The assignee is whoever acts next. Until someone else is assigned, that is whoever added the work. Done and canceled work has no assignee.
-- Assign yourself with `glopper assign` when you start, and update the status with `glopper move NAME STATUS` (adding a short note when helpful). When someone else should act next, name them in the same command with `--assignee USER`.
-- When other work should finish first, set it with `glopper set NAME --blocked-by OTHER` (repeat it for several, since it replaces the list). `glopper show` lists what blocks a record and what it blocks, each with its status. Nothing stops you from starting anyway, so look there first and decide.
-- Keep a task's description about what is wanted. Do not turn it into a report. Put what you did or found in a comment.
-- Use `glopper add task` to track follow-up work, and specify who requested it.
+- **Plain tasks (code, text, general work):** `glopper guide essentials/tasks`
+- **Make or change work with stages:** `glopper guide essentials/making`
+- **Review work with stages:** `glopper guide essentials/reviewing`
+- **Write an extension:** `glopper guide essentials/extending`
+- **Other work:** any project or extension guides that fit your work (listed below with when to read each).
 
 ## Comments
 
@@ -73,7 +59,3 @@ A task about anything else needs no other guide.
 - Resolve the comment instead if nothing else in it is open; that closes its questions too.
 - Reply with `glopper reply`, and resolve a comment only after addressing it. Reopen a resolved comment with `glopper reopen` before replying.
 - Edit your own comment with `glopper edit-comment`, or delete it with `glopper delete-comment`.
-
-## Writing extensions
-
-Run `glopper guide essentials/extending` to learn how to write an extension with your own types, validations, tools, or guides.

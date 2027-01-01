@@ -10,7 +10,7 @@ glopper open                                         # open the dashboard in you
 
 You can also open the folder directly in the Glopper desktop app instead of running `glopper open`.
 
-`glopper init` also adds a line to `AGENTS.md` that tells AI agents to run `glopper guide`.
+`glopper init` also adds a line to `AGENTS.md` that tells AI agents to run `glopper onboard`, or `glopper guide` if they already have a name on the team.
 
 ## Add an extension
 

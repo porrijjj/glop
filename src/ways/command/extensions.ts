@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { needed } from '#backend/calls/around.ts';
 import { hereFor } from '#ways/other.ts';
 import { install } from '#backend/calls/extensions.ts';
-import { guide, remove, runTool, takeSkills, writeSkills } from '#backend/calls/installed.ts';
+import { guide, hasOnboarding, remove, runTool, takeSkills, writeSkills } from '#backend/calls/installed.ts';
 import { Refused } from '#backend/calls/refusal.ts';
 import { leave } from '#backend/calls/need.ts';
 import { call, worksAs } from '#calls/call.ts';
@@ -80,6 +80,8 @@ export const extensions: Readonly<Record<string, Own>> = {
         const { installed, known, missing } = await install(here, around, { said, replaces }, terminal);
         const done = installed.flatMap(installedNow).concat(known.map((one) => `${one} is already installed`));
         if (installed.length > 0) done.push(...writeSkills(terminal.home));
+        if (around !== undefined && installed.some(({ extension: { folder } }) => hasOnboarding(folder)))
+          done.push(`Run glopper onboard to see what ${installed.length > 1 ? 'they add' : 'it adds'}`);
         if (missing.length > 0) throw new Refused([...done, ...missing].join('\n'));
         return done.join('\n');
       } finally {
@@ -108,7 +110,7 @@ export const extensions: Readonly<Record<string, Own>> = {
   guide: {
     call: call({
       kind: 'ask',
-      help: 'Read the Glopper guide, or a project or extension guide. Agents start here',
+      help: 'Read your instructions and guides, or one guide of the project or an extension',
       words: ['id'],
       takes: guided,
       gives: z.null(),

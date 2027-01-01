@@ -14,7 +14,7 @@ const ALWAYS_HERE = [
   // Where projects and extensions are on it, and which Glopper runs on it
   'src/backend/files/at-home.ts',
   // Extensions and the programs they need are installed on it
-  'src/backend/extensions/{file-types,guides,installed,installing,missing,preparing,programs,skills,source,unpacked,with-code}.ts',
+  'src/backend/extensions/{file-types,guides,installed,installing,missing,onboarding,preparing,programs,skills,source,unpacked,with-code}.ts',
   'src/backend/files/folders.ts',
   'src/ways/drawn.ts',
   // A tool runs on it, and gets its question and gives its answer in files

@@ -128,7 +128,8 @@ A guide explains how to do one type of work well: in what order, what often goes
 - With `"for_everyone": true`, every agent gets the whole guide from `glopper guide` without being given it. Use it only for what every agent in the project has to know, such as house rules. Set `needs` to at least `0.1.0-beta.10` so older Glopper versions tell people to update instead of refusing the field.
 - Run `glopper guide flags/making` to read it. Run `glopper install ../flags` again so agents discover it automatically.
 - To add a guide to an agent on the team, run `glopper set NAME --guides "Make flags"`. That agent then gets it from `glopper guide`, after its own instructions.
-- In your extension's start guide, say which guide to read for which work, and suggest adding team users only where they are really needed.
+- In your extension's start guide, say which guide to read for which work.
+- To tell a project which users your extension needs and which guide each gets, add a short `onboarding.md` beside `extension.json`. `glopper onboard` shows it in every project that uses the extension. Suggest users only where they are really needed.
 - Keep it short, and skip a top heading since its name already appears above it. Put details that only some people need into other files beside it.
 - A project can also have guides of its own, without an extension. List them the same way in `glopper/guides.json`, with `"format": 1` at the top and the Markdown files in `glopper/guides/`.
 - To show all guides of a project in a tab, use `"data": "guides"` in `pages.json`.

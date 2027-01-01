@@ -19,6 +19,12 @@
       "for_everyone": true
     },
     {
+      "id": "tasks",
+      "name": "Working on tasks",
+      "about": "When you take, update, or hand over plain tasks such as code or text.",
+      "file": "guides/tasks.md"
+    },
+    {
       "id": "making",
       "name": "Making work with stages",
       "about": "When you make or change an asset, or other work with stages.",

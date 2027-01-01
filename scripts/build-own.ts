@@ -1,5 +1,5 @@
 /** Builds the extensions that come with Glopper, each by itself and into the form that anybody else's has. */
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join } from 'node:path';
 import { build, type InlineConfig, type Plugin } from 'vite';
 import type { SavedExtension } from '#backend/files/extension.ts';
@@ -96,7 +96,8 @@ async function buildOne(folder: string, outDir: string, more: readonly Plugin[])
     ...(drawn.size === 0 ? [] : [build(pages(folder, outDir, drawn, more))]),
     ...[...all('backend')].map((file) => build(backend(folder, outDir, file, more))),
   ]);
-  for (const file of [...all('style'), ...guides.map((one) => one.file)]) {
+  const told = ['onboarding.md'].filter((file) => existsSync(join(folder, file)));
+  for (const file of [...all('style'), ...guides.map((one) => one.file), ...told]) {
     mkdirSync(dirname(join(outDir, file)), { recursive: true });
     copyFileSync(join(folder, file), join(outDir, file));
   }
