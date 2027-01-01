@@ -5,7 +5,7 @@ import { tokensIn } from '#calls/shapes/written.ts';
 import { APART, LOOKS } from './editor/looks.ts';
 import { asWritten } from './entities.ts';
 import { Guarded } from './guarded.ts';
-import { headingAt, headingsIn, useWanted } from './headings.ts';
+import { headingAt, headingsIn } from './headings.ts';
 import { type Linked, LinkedCard, LinkedName } from './linked-record.tsx';
 import { WebLink } from './web-link.tsx';
 
@@ -58,7 +58,6 @@ const Plain = ({ text }: { text: string }) => <p className="whitespace-pre-wrap"
 
 function Formatted({ text, ...how }: Omit<Props, 'wide'>) {
   const known = useMemo(() => read(text), [text]);
-  useWanted(known?.headings);
   return known ? draw(known.tokens, { ...how, headings: known.headings }) : <Plain text={text} />;
 }
 
