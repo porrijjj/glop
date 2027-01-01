@@ -20,10 +20,12 @@ export const hasWords = (words: string, ...texts: readonly (string | undefined)[
   texts.join('\n').toLowerCase().includes(words.trim().toLowerCase());
 
 /** Where one is from that has no repo. The place itself is there when you point at it. */
-const placeOf = ({ from, isLinked }: Installed) =>
-  from === undefined ? undefined : (
+const placeOf = ({ from, isLinked, isBuiltIn }: Installed) => {
+  if (isBuiltIn === true) return 'Built-in';
+  return from === undefined ? undefined : (
     <span title={from}>{isLinked ? 'Linked from a folder' : 'Installed from a ZIP file'}</span>
   );
+};
 
 export const whatsNew = (repo: string) => ({ name: 'What’s new', href: `${repo}/releases` });
 export const openRepo = (repo: string) => ({ name: 'Open repo', href: repo });
@@ -82,7 +84,7 @@ interface InstalledProps {
 }
 
 export function InstalledRow({ one, listed, note, project, moved }: InstalledProps) {
-  const { id, name, version, about, problems, isUsed, isOther, isMissing, isUsable } = one;
+  const { id, name, version, about, problems, isUsed, isOther, isMissing, isUsable, isBuiltIn } = one;
   const repo = one.repo ?? listed?.repo;
   const { row, moving } = useMoving(id, moved);
   const doing = useDoing(project);
@@ -109,7 +111,7 @@ export function InstalledRow({ one, listed, note, project, moved }: InstalledPro
       ref={row}
       name={name}
       says={about ?? listed?.about}
-      facts={[version, listed?.by, placeOf(one), isMissing ? usedBy(one) : undefined]}
+      facts={[isBuiltIn === true ? undefined : version, listed?.by, placeOf(one), isMissing ? usedBy(one) : undefined]}
       problems={note === undefined ? problems : [...problems, note]}
       failures={[doing.failure, failure]}
       running={isUpdating ? 'update' : doing.running}
@@ -118,8 +120,8 @@ export function InstalledRow({ one, listed, note, project, moved }: InstalledPro
       links={[...(newer ? [whatsNew(newer.repo)] : []), ...(repo === undefined ? [] : [openRepo(repo)])]}
       last={[
         ...(isUsed ? [{ ...deedOf.leave, onChoose: moving(doing.leave(id)), asks: whetherToLeave(one) }] : []),
-        // The project uses another one than this
-        ...(isUsed && !isOther
+        // The project uses another one than this, and what comes with Glopper stays
+        ...(isBuiltIn === true || (isUsed && !isOther)
           ? []
           : [{ ...deedOf.uninstall, onChoose: moving(doing.uninstall(id)), asks: whetherToUninstall(one) }]),
       ]}

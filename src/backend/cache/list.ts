@@ -143,7 +143,7 @@ export class List {
     if (own && chosen !== NONE) return own.id;
     if (this.#view.lines !== 'columns') return NONE;
     // Several types of record with statuses of their own have only the status category in common
-    const isMixed = collection.kinds.length > 1 && this.#gathered.asks.typesOf(collection.types).length !== 1;
+    const isMixed = collection.isMixed === true && this.#gathered.asks.typesOf(collection.types).length !== 1;
     const status = collection.properties.find(isStanding);
     const usual = tab.splits[0] ?? tab.group ?? (isMixed ? CATEGORY : status?.id);
     const needed = this.#gathered.choosable(usual) ?? status;

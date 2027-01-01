@@ -1,5 +1,5 @@
 /** What anybody reads who is new to Glopper or to a project. It changes nothing. */
-import { triedExtensions } from '#backend/extensions/installed.ts';
+import { choosable } from '#backend/extensions/choosable.ts';
 import { hasOnboarding, onboardingIn } from '#backend/extensions/onboarding.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import { forEveryone, guidesOf } from '#backend/files/guide.ts';
@@ -36,11 +36,11 @@ async function usersIn(project: string): Promise<string[]> {
 }
 
 /** What a project adds to what everybody reads. */
-async function partsOf(project: string, home: string): Promise<string[]> {
+async function partsOf(project: string, { inEvery, extensions, why }: ReturnType<typeof choosable>): Promise<string[]> {
   const { extensions: used, whyOther } = await aboutOf(project);
   if (whyOther !== undefined) return [`Notice: ${whyOther}`]; // or each of its files would say it
-  const { extensions, why } = triedExtensions(home);
   const all = used.flatMap((id) => {
+    if (inEvery.some((one) => one.id === id)) return []; // everybody reads that already
     const extension = extensions.find((one) => one.id === id);
     return extension
       ? onboardingIn(extension.folder)
@@ -55,9 +55,10 @@ export async function onboard(
   { folder, own }: { readonly folder: string; readonly own: Extensions },
   project: string | undefined,
 ): Promise<string> {
-  const ours = own.flatMap((one) => onboardingIn(one.folder));
+  const known = choosable(home, own);
+  const ours = known.inEvery.flatMap((one) => onboardingIn(one.folder));
   const [users, parts] =
-    project === undefined ? [[], []] : await Promise.all([usersIn(project), partsOf(project, home)]);
+    project === undefined ? [[], []] : await Promise.all([usersIn(project), partsOf(project, known)]);
   return [...onboardingIn(folder), ...users, ...ours, ...parts].join(LINE);
 }
 

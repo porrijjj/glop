@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { address, alone } from '#calls/shapes/address.ts';
 import { otherFile } from '#backend/rules/files.ts';
+import { isOwnList } from '#backend/rules/own-lists.ts';
 import { PROJECT } from '#backend/rules/whole-ids.ts';
 import { ID } from './ids.ts';
 
@@ -14,9 +15,12 @@ const asWord = (start: z.ZodString) =>
     .regex(/^[a-z0-9][a-z0-9-]*$/u, 'use lowercase letters, digits, and hyphens')
     .regex(new RegExp(`^(?!${RESERVED}$)`, 'u'), KEPT_BY_WINDOWS);
 export const word = asWord(z.string());
-/** The one of an extension. Glopper and a project stand in its place for what they bring themselves. */
+/**
+ * The one of an extension. Glopper and a project stand in its place for what they bring themselves, and a tab names the list of an
+ * extension by it.
+ */
 export const extensionId = word.refine(
-  (id) => !['glopper', PROJECT].includes(id),
+  (id) => !['glopper', PROJECT].includes(id) && !isOwnList(id),
   'reserved by Glopper; choose another ID',
 );
 /** Where an extension names something that only it can have, so nobody has to say whose that is. */

@@ -85,6 +85,19 @@ test('its records are of a finer type of any extension, which has the stages, an
   });
 });
 
+test('the list of its extension knows the finer types of every other', async () => {
+  const { asking, root, here: open } = project;
+  const tabs = [{ id: 'cakes', name: 'Cakes', data: 'cakes' }];
+  put(root, 'glopper/pages.json', JSON.stringify({ format: 1, pages: [{ id: 'mine', name: 'Mine', tabs }] }));
+  await open.look('bakery');
+  await asking.add(place('old', 'pier'));
+  await asking.add(place('coral', 'reef'));
+  expect(await asking.find({ tab: 'mine/cakes', filters: { 'place-type': ['reef'] } })).toMatchObject({
+    count: 1,
+    lines: [{ row: { name: 'coral' } }],
+  });
+});
+
 test('its folder is in the project, and a copy of it becomes one of its own', async () => {
   const { asking, root, here: open } = project;
   await asking.add(place('old', 'pier'));

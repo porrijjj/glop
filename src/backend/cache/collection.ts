@@ -14,6 +14,10 @@ export interface Collection {
   readonly kinds: readonly Kind[];
   /** The types its records can have. */
   readonly types: readonly string[];
+  /** Others have records of its kinds too, so it has only those of its types. */
+  readonly isByType?: true;
+  /** Its types have statuses of their own, so they have only the status category in common. */
+  readonly isMixed?: boolean;
   /** They are what happened to records, and no records themselves. */
   readonly happened?: true;
   /** The type whose words stand for all of them together, when there is one. */

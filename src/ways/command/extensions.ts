@@ -41,16 +41,20 @@ const uninstalling = z.strictObject({
 });
 
 type Installing = Awaited<ReturnType<typeof install>>['installed'][number];
-function installedNow({ extension, why, folder, from, isNew }: Installing): string[] {
-  const where = folder === undefined ? '' : `. Linked directly from ${folder}; changes there take effect immediately`;
-  const needs = `Added ${called(extension)} to this project`;
-  return [
-    `Installed ${called(extension)}${where}`,
-    ...(isNew ? [from === undefined ? `${needs} (no download URL recorded)` : `${needs} from ${from}`] : []),
-    ...(why === undefined ? [] : [`Tools unavailable: ${why}`]),
-    ...wrongIn(extension),
-  ];
-}
+const installedNow =
+  (own: readonly { readonly folder: string }[]) =>
+  ({ extension, why, folder, from, isNew }: Installing): string[] => {
+    const where = folder === undefined ? '' : `. Linked directly from ${folder}; changes there take effect immediately`;
+    const needs = `Added ${called(extension)} to this project`;
+    if (own.some((one) => one.folder === extension.folder))
+      return [isNew ? needs : `${extension.id} is already installed`];
+    return [
+      `Installed ${called(extension)}${where}`,
+      ...(isNew ? [from === undefined ? `${needs} (no download URL recorded)` : `${needs} from ${from}`] : []),
+      ...(why === undefined ? [] : [`Tools unavailable: ${why}`]),
+      ...wrongIn(extension),
+    ];
+  };
 
 export const extensions: Readonly<Record<string, Own>> = {
   install: {
@@ -66,7 +70,9 @@ export const extensions: Readonly<Record<string, Own>> = {
       try {
         const { address: said, replace: replaces = false } = address.parse(takes);
         const { installed, known, missing } = await install(here, around, { said, replaces }, terminal);
-        const done = installed.flatMap(installedNow).concat(known.map((one) => `${one} is already installed`));
+        const done = installed
+          .flatMap(installedNow(terminal.own))
+          .concat(known.map((one) => `${one} is already installed`));
         if (around !== undefined && installed.some(({ extension: { folder } }) => hasOnboarding(folder)))
           done.push(`Run glopper onboard to see what ${installed.length > 1 ? 'they add' : 'it adds'}`);
         if (missing.length > 0) throw new Refused([...done, ...missing].join('\n'));

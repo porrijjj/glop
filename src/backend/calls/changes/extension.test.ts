@@ -181,7 +181,7 @@ test('a section or a tab of an extension lists what belongs to a record of its t
   const asked = { id: 'asked', name: 'Asked for', data: 'work', by: ['requested-by'], types: ['user'] };
   const sections = [
     { ...asked, before: 'activity' },
-    { ...asked, id: 'pies', data: 'pies.assets' },
+    { ...asked, id: 'pies', data: 'pies' },
   ]; // pies aren't here
   const { asking } = bakeryWith({ sections, tabs: [{ ...asked, id: 'board' }] });
   const setup = await asking.project();

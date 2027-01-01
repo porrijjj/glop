@@ -38,6 +38,8 @@ export const installed = call({
         from: z.string().exactOptional(),
         /** Whether it is used from a folder that somebody works in. */
         isLinked: z.boolean(),
+        /** Whether it comes with Glopper, so it is there for good and has no version of its own. */
+        isBuiltIn: z.literal(true).exactOptional(),
         /** The project can need one that isn't on this computer. */
         isHere: z.boolean(),
         isUsed: z.boolean(),

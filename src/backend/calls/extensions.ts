@@ -1,14 +1,14 @@
 /** Installs what adds to Glopper on this computer, as somebody names it in a terminal. What the page can install is in `trusted.ts`. */
-import { findExtensions, placesOn } from '#backend/extensions/installed.ts';
+import { placesOn } from '#backend/extensions/installed.ts';
 import { refuseOwn } from '#backend/extensions/replacing.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
-import type { New, Wanted } from '#backend/files/needs.ts';
+import { isInEvery, type New, type Wanted } from '#backend/files/needs.ts';
 import { isOlder } from '#backend/files/version.ts';
 import { type Around, type Asked, completeHere, getFrom, type Installing } from './get-extension.ts';
 import type { Here } from './here.ts';
 import { need, needNew, needsNow, refuseUnsaved } from './need.ts';
 import { Refused, typedIn } from './refusal.ts';
-import { usableOn } from './with-needed.ts';
+import { onComputer, usableOn } from './with-needed.ts';
 
 /** `isOther` says that somebody has the one of another repo. */
 interface Needed extends Wanted {
@@ -25,8 +25,6 @@ interface Installed {
   /** Why something could not be installed, one sentence each. */
   readonly missing: readonly string[];
 }
-
-const onComputer = (here: Here, id: string | undefined) => findExtensions(here.home)().find((one) => one.id === id);
 
 /** One that is on this computer already, as it is. */
 function knownAs(here: Here, { id, folder }: InstalledExtension): Installing {
@@ -93,7 +91,7 @@ export async function install(
   { said, replaces }: { readonly said: string | undefined; readonly replaces: boolean },
   world: Around,
 ): Promise<Installed> {
-  refuseOwn(world.own, said);
+  refuseOwn(world.own.filter(isInEvery), said);
   const needs = project === undefined ? [] : await needsNow(here, project);
   const needed = project === undefined ? [] : await here.ask(project, ({ setup }) => setup.extensions);
   const wanted = said === undefined ? needed : needed.filter(({ id }) => id === said);

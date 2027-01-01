@@ -75,7 +75,7 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
   const { statuses } = shared.statuses ?? { statuses: [] };
   const { wanted, without, ...needs } = wantedBy(shared.project?.extensions ?? [], installed);
   const users = usersOf(shared.users);
-  const uses = new Set([...installed.own, ...needs.uses]);
+  const uses = new Set([...installed.inEvery, ...needs.uses]);
   const icons = iconsFor(installed, uses);
   const { notices: ofIcons, pages, properties } = iconsIn(shared, { icons, uses, without });
   const own = { properties, choices: shared.properties?.choices ?? [] };

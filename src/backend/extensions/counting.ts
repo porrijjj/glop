@@ -2,7 +2,6 @@
 import { existsSync, readdirSync, rmSync, statSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import type { InstalledExtension as Extension } from '#backend/files/extension.ts';
-import { isInEvery } from '#backend/files/needs.ts';
 import { NotSaved } from '#backend/files/write.ts';
 import { allIn, type Known, list, reading } from './installed.ts';
 import { whyLacking } from './with-needs.ts';
@@ -57,7 +56,7 @@ export async function count(
   others: readonly Extension[],
 ): Promise<void> {
   await list.change(home, (all) => {
-    const found = [...others.filter(isInEvery), ...reading()(all)];
+    const found = [...others.filter(({ origin }) => origin === 'Glopper'), ...reading()(all)];
     for (const need of extension.needs) {
       const why = whyLacking(
         extension,

@@ -13,9 +13,12 @@ import { addedBy } from './record-properties.ts';
 type Wrong = readonly [extension: string, why: string];
 
 const usableOf = ({ extensions }: Installed) => extensions.filter(({ why }) => why === undefined);
+/** Whether one is here that nobody can use, which its own line says. */
+const isBroken = ({ extensions }: Installed, id: string) =>
+  extensions.some((one) => one.id === id && one.why !== undefined);
 /** The IDs of every extension that can be used here, those that come with Glopper too. */
 const usesOf = (installed: Installed): ReadonlySet<string> =>
-  new Set([...installed.own, ...idsOf(usableOf(installed))]);
+  new Set([...installed.inEvery, ...idsOf(usableOf(installed))]);
 
 /** All there is on this computer, as a project with these properties that uses every extension would have it. */
 function everythingOf(installed: Installed, own: readonly OwnProperty[]) {
@@ -41,8 +44,7 @@ function sayIn(installed: Installed) {
   const uses = usesOf(installed);
   return (named: string, owner: string, wrong: string): string[] => {
     if (owner === '' || uses.has(owner)) return [wrong];
-    const isBroken = installed.extensions.some(({ id }) => id === owner); // which its own line says
-    return isBroken ? [] : [`references ${named}, which requires extension ${owner} (not installed)`];
+    return isBroken(installed, owner) ? [] : [`references ${named}, which requires extension ${owner} (not installed)`];
   };
 }
 
@@ -52,7 +54,6 @@ function sayIn(installed: Installed) {
  */
 export function wrongInSections(installed: Installed): readonly Wrong[] {
   const { all: lists, properties } = everythingOf(installed, []).collections;
-  const names = [...lists.keys()].filter((name) => !name.includes('.'));
 
   const say = sayIn(installed);
   /** What it wants to stand beside, which has to be one of the same. */
@@ -61,12 +62,10 @@ export function wrongInSections(installed: Installed): readonly Wrong[] {
     const own = idsOf(all).filter((id) => !isWhole(id));
     return say(named, extensionOf(named), `references unknown ${what} ${named}${toUse(own)}`);
   };
-  const ofData = (named: string): string[] => {
-    if (lists.has(named)) return [];
-    const [owner = '', list] = named.split('.');
-    const isOfExtension = list !== undefined && !lists.has(owner);
-    return say(named, isOfExtension ? owner : '', `references unknown data ${named}. Use ${joined(names)}`);
-  };
+  const ofData = (named: string): string[] =>
+    lists.has(named) || isBroken(installed, named)
+      ? []
+      : [`references unknown data ${named}. Use ${joined([...lists.keys()])}`];
   const ofProperty = (named: string): string[] => {
     const owner = extensionOf(named);
     if (owner === '' || properties.some(({ id }) => id === named)) return [];

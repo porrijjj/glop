@@ -17,7 +17,7 @@ export function whyLacking(
   if (!found) return `${name} needs extension ${id} ${version} or newer, which isn’t installed. Install it first.`;
   if (found.why !== undefined) return `${name} needs ${found.name}, which can’t be used: ${found.why}`;
   return found.version !== undefined && isOlder(found.version, version)
-    ? `${name} needs ${found.name} ${version} or newer, and you have ${found.version}. Update ${isInEvery(found) ? 'Glopper' : found.name} first.`
+    ? `${name} needs ${found.name} ${version} or newer, and you have ${found.version}. Update ${found.origin === 'Glopper' ? 'Glopper' : found.name} first.`
     : undefined;
 }
 
@@ -66,7 +66,7 @@ export function withNeeds(): (all: readonly Extension[]) => readonly Extension[]
 
 /**
  * One of these that has to go before this one. Never one that this one needs as well, since neither could ever go then, and none
- * for one that comes with Glopper, since it stays there for all.
+ * for one that every project has, since it stays there for all.
  */
 export function goesBefore(all: readonly Extension[], id: string): Extension | undefined {
   if (all.some((one) => one.id === id && isInEvery(one))) return undefined;
