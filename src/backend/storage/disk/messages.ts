@@ -18,7 +18,8 @@ function isOthers(name: string): boolean {
   return (!isIn(place, HOME) || isIn(place, TOOL_FILES)) && names.some((one) => SKIP.has(one));
 }
 
-const isIgnored = (name: string): boolean => isOthers(name) && !isSign(name.replaceAll('\\', '/'));
+/** Only a folder that is gone goes by its full path, and whoever listens has to hear that, wherever it was. */
+const isIgnored = (name: string): boolean => !isAbsolute(name) && isOthers(name) && !isSign(name.replaceAll('\\', '/'));
 
 /** The same as long as nobody puts another folder in its place. */
 const identity = ({ dev, ino }: { readonly dev: bigint; readonly ino: bigint }) => `${dev} ${ino}`;
@@ -46,7 +47,7 @@ export class Messages implements Listening {
         return;
       }
       if (name === null || name === '') onLost();
-      // Only a folder that is gone goes by its full path. Windows would then say so without end
+      // The folder is gone. Windows would say so without end
       else if (isAbsolute(name)) {
         onLost();
         all.close();

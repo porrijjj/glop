@@ -1,3 +1,5 @@
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { newProject, put, remove } from '#backend/files/sample.ts';
 import { Messages } from './messages.ts';
@@ -8,14 +10,23 @@ const listener = () => ({
   onOver: vi.fn<() => void>(),
 });
 
-test.runIf(process.platform === 'win32')('Windows no longer speaks of a folder that is gone', async () => {
-  const root = newProject();
-  const { onNews, onLost, onOver } = listener();
-  const messages = new Messages(root, { onNews, onLost, onOver });
-  remove(root);
-  await expect.poll(() => onOver.mock.calls.length).toBe(1);
-  expect(await messages.isElsewhere()).toBe(true);
-});
+/** Glopper ignores what is in `dist`, but not a project that somebody has in there. */
+test.runIf(process.platform === 'win32').each(['', 'dist/bakery'])(
+  'Windows no longer speaks of a folder that is gone, in "%s"',
+  async (inside) => {
+    const around = newProject();
+    onTestFinished(() => {
+      remove(around);
+    });
+    const root = join(around, inside);
+    mkdirSync(root, { recursive: true });
+    const { onNews, onLost, onOver } = listener();
+    const messages = new Messages(root, { onNews, onLost, onOver });
+    remove(root);
+    await expect.poll(() => onOver.mock.calls.length).toBe(1);
+    expect(await messages.isElsewhere()).toBe(true);
+  },
+);
 
 test.runIf(process.platform === 'win32')(
   'what another program wrote right before a change is known to it',
