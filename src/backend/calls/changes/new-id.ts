@@ -6,7 +6,7 @@ import { nestsWork } from '#backend/rules/definitions.ts';
 import { idsOf } from '#backend/rules/lists.ts';
 import type { calls } from '#calls/list.ts';
 import { addedBefore } from './added-before.ts';
-import { assetCalled } from './changeable.ts';
+import { inFolderCalled } from './changeable.ts';
 import { withLeftOut } from './shown.ts';
 
 export const newId: Changes<typeof calls.newId> = (now, takes, all) => {
@@ -15,7 +15,7 @@ export const newId: Changes<typeof calls.newId> = (now, takes, all) => {
   if (before !== undefined) return withLeftOut(before, []);
   const { folder, work } = whoseCopy(all, takes.folder);
   const without = idsOf(now.setup.properties.withOwn.filter(nestsWork));
-  const leftOut = copyRecord(all, assetCalled(now, work), { name: called, id, without });
+  const leftOut = copyRecord(all, inFolderCalled(now, work), { name: called, id, without });
   all.disown(folder, id, work);
   return withLeftOut(id, namedIn(folder, leftOut));
 };

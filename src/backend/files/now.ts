@@ -1,10 +1,10 @@
 /** A record as it is now, in the shapes the rules take. */
 import { keyOf } from '#backend/rules/plan.ts';
 import type { StagedWork, Files, Who } from '#backend/rules/shapes.ts';
-import type { Task } from '#backend/rules/tasks.ts';
+import type { ByHand } from '#backend/rules/by-hand.ts';
 import type { StagedEvent } from './events.ts';
 import { History } from './history.ts';
-import type { SavedStaged, SavedTask } from './read.ts';
+import type { SavedStaged, SavedByHand } from './read.ts';
 import { valuesOf } from './values.ts';
 import { calledOf, whoOf } from './who.ts';
 
@@ -50,8 +50,8 @@ export function stagedNow(
   };
 }
 
-/** None for a task whose first event is missing, since nothing then says where it stands. */
-export function taskNow({ text, events }: SavedTask): Task | undefined {
+/** None for work whose first event is missing, since nothing then says where it stands. */
+export function byHandNow({ text, events }: SavedByHand): ByHand | undefined {
   const status = events.findLast((event) => event.what === 'moved' || event.what === 'created')?.to;
   if (status === undefined) return undefined;
   const { type, name, about, files } = text;
@@ -65,7 +65,7 @@ export function taskNow({ text, events }: SavedTask): Task | undefined {
   };
 }
 
-export function commentsOf({ events }: Pick<SavedStaged | SavedTask, 'events'>): Comment[] {
+export function commentsOf({ events }: Pick<SavedStaged | SavedByHand, 'events'>): Comment[] {
   const answers = Map.groupBy(
     events.flatMap((event) => (event.what === 'answered' ? event : [])),
     ({ comment }) => comment,

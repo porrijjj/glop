@@ -50,7 +50,7 @@ const whole = <Of extends z.ZodType<Said>>(shape: Of) =>
       path: ['options'],
     });
 
-const fileOfAsset = z.strictObject({
+const fileOfRecord = z.strictObject({
   path: path.describe('File path, or file name if unique'),
   step: stepId.optional().describe('Step containing the file. Omit to use the first matching step'),
   mark: mark.optional().describe('SHA-256 fingerprint of the file version reviewed. Defaults to the current file'),
@@ -94,8 +94,8 @@ const commenting = (file: typeof path) =>
       ...inProject,
       name: record,
       ...said(file),
-      on: fileOfAsset
-        .or(fileOfAsset.shape.path.transform((one): z.output<typeof fileOfAsset> => ({ path: one })))
+      on: fileOfRecord
+        .or(fileOfRecord.shape.path.transform((one): z.output<typeof fileOfRecord> => ({ path: one })))
         .optional()
         .describe('File path, or file name if unique'),
       ...once,

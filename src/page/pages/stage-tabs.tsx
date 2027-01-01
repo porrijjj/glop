@@ -1,4 +1,4 @@
-/** The open stage of an asset: its subtabs, and under them what the open one holds. */
+/** The open stage of a record: its subtabs, and under them what the open one holds. */
 import { type ReactNode, useState } from 'react';
 import type { Inside } from '#page/data/address.ts';
 import { Tabs } from '#page/pieces/tabs.tsx';
@@ -10,7 +10,7 @@ interface Props {
   given: GivenSection;
   workflow: Workflow;
   open: NonNullable<ReturnType<typeof openAt>>;
-  /** Where the page remembers what somebody did in the asset. */
+  /** Where the page remembers what somebody did in the record. */
   place: string;
   /** Where something else in it opens. */
   to: (change: Inside) => string;

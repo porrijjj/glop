@@ -2,13 +2,13 @@
 import { type Added, OF_GLOPPER } from '#backend/cache/added.ts';
 import type { AddedProperties } from '#backend/cache/record-properties.ts';
 import { Refused } from '#backend/cache/refused.ts';
-import type { Task } from '#backend/files/formats.ts';
+import type { ByHandWork } from '#backend/files/formats.ts';
 import { type Saying, valuesOf } from '#backend/files/values.ts';
 import { byCharacter, idsOf } from '#backend/rules/lists.ts';
 import { isCalculated, isOf } from '#backend/rules/properties.ts';
 import type { Whose } from '#backend/rules/shapes.ts';
 
-type Values = Task['properties'];
+type Values = ByHandWork['properties'];
 
 const OWN = idsOf(OF_GLOPPER);
 

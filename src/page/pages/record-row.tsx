@@ -1,4 +1,4 @@
-/** The row of tabs of an open record: Details, the added ones, and the stages of an asset, each with a line of its own. */
+/** The row of tabs of an open record: Details, the added ones, and the stages, each with a line of its own. */
 import { NOTHING_INSIDE, type Inside } from '#page/data/address.ts';
 import type { Known } from '#page/data/record.ts';
 import { Tabs } from '#page/pieces/tabs.tsx';

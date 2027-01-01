@@ -10,7 +10,7 @@ export const InSectionContext = createContext(false);
 const kinds = {
   /** Words and whatever is read. */
   usual: 'px-side ends-6',
-  /** What a stage of an asset holds, under its tabs. */
+  /** What a stage holds, under its tabs. */
   stage: 'px-side ends-6',
   /** Files in groups, which bring the room above them. */
   shelf: 'px-side ends-6',

@@ -6,7 +6,7 @@ import * as formats from './formats.ts';
 import { EDITION } from './edition.ts';
 import { newId } from './ids.ts';
 import * as places from './places.ts';
-import { goesThroughStages, readRecord, type SavedStaged, type SavedRecord, type SavedTask } from './read.ts';
+import { goesThroughStages, readRecord, type SavedStaged, type SavedRecord, type SavedByHand } from './read.ts';
 import { copyAll, fingerprint, moveAll, newProject, write, writeDated } from './sample-files.ts';
 import { knownAt, lookAt, type Project } from './sample-look.ts';
 
@@ -16,7 +16,7 @@ export { lookAt, type Project } from './sample-look.ts';
 export const ANN = newId();
 export const HASH = '1'.repeat(64);
 
-export const taskNamed = (name: string): formats.Task => ({
+export const taskNamed = (name: string): formats.ByHandWork => ({
   type: 'task',
   name,
   about: 'Six of them.',
@@ -167,7 +167,7 @@ export function savedAt(files: Project['files'], { records }: Project['found'], 
 export function read(
   { root, lantern, eggs }: Sample,
   { files, found }: Project = lookAt(root),
-): { asset: SavedStaged | undefined; task: SavedTask | undefined } {
+): { asset: SavedStaged | undefined; task: SavedByHand | undefined } {
   const [asset, task] = [lantern, eggs].map(({ id }) => savedAt(files, found, id));
   return {
     asset: asset && goesThroughStages(asset) ? asset : undefined,

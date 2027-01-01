@@ -5,7 +5,7 @@ import { hasFolder } from '#backend/rules/work.ts';
 import { madeOf, WORK } from '#backend/files/places.ts';
 import type { StagedType } from '#backend/rules/shapes.ts';
 
-/** What a new fork is called. An asset has its files in a folder of the project, and goes by the name of that. */
+/** What a new fork is called. One with its files in a folder of the project goes by the name of that. */
 export function nameOfFork(
   { record, many }: Pick<StagedType, 'record' | 'many'>,
   { called, folder }: Pick<TakesOf<'fork'>, 'called' | 'folder'>,

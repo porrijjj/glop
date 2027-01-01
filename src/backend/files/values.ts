@@ -1,14 +1,14 @@
 /** What a record says for each of its properties. */
-import type { TaskEvent } from './events.ts';
-import type { Task } from './formats.ts';
+import type { ByHandEvent } from './events.ts';
+import type { ByHandWork } from './formats.ts';
 import { calledOf, whoFrom } from './who.ts';
 
-type Saved = Task['properties'];
+type Saved = ByHandWork['properties'];
 /** Of those that have a value. */
 export type Values = Readonly<Record<string, NonNullable<Saved[string]>>>;
 
-type Set = Extract<TaskEvent, { what: 'set' }>;
-type Assigned = Extract<TaskEvent, { what: 'assigned' }>;
+type Set = Extract<ByHandEvent, { what: 'set' }>;
+type Assigned = Extract<ByHandEvent, { what: 'assigned' }>;
 
 export interface Saying {
   readonly text: { readonly properties: Saved };

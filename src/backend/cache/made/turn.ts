@@ -5,7 +5,7 @@
 import { type Setup, userWith } from '#backend/cache/setup.ts';
 import type { History } from '#backend/files/history.ts';
 import { ID } from '#backend/files/ids.ts';
-import type { SavedTask } from '#backend/files/read.ts';
+import type { SavedByHand } from '#backend/files/read.ts';
 import { valuesOf } from '#backend/files/values.ts';
 import { calledOf } from '#backend/files/who.ts';
 import { type Category, isOver } from '#backend/rules/category.ts';
@@ -50,8 +50,8 @@ export function turnAt(setup: Users, history: History, key: string, found: StepN
   );
 }
 
-/** Of an epic or a task. It stays with whoever was named, since only its project knows what each status asks for. */
-export function assigneeOf(setup: Users, saved: SavedTask, category: Category): string[] {
+/** Of work that somebody moves by hand. It stays with whoever was named, since only its project knows what each status asks for. */
+export function assigneeOf(setup: Users, saved: SavedByHand, category: Category): string[] {
   if (isOver(category)) return [];
   const { assignee } = valuesOf(saved);
   const addedBy = saved.events.find(({ what }) => what === 'created')?.who;

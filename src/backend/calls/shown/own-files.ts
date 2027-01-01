@@ -42,7 +42,7 @@ export function listedFile(now: Now, record: StoredRecord, path: string): File {
   return withFull(now, files.show(own));
 }
 
-/** Those of a task, a validation or a tool, in the order it lists them. */
+/** Those of work without stages, a validation or a tool, in the order it lists them. */
 export function ownFiles(now: Now, found: StoredRecord): File[] {
   const listed = listOf(now, found);
   const files = filesOf(now, found, listed);

@@ -151,7 +151,7 @@ export function stageIn({ byId, names }: Shown, { id, workflowProgress, planned,
   return { name, says: planned > 1 ? `${stands} · ${finished} of ${planned} done` : stands, tone: { tone, weak } };
 }
 
-/** How far a record is: a piece for each stage of an asset, and one bar for anything else. */
+/** How far a record is: a piece for each stage, and one bar for anything else. */
 export function progressOf(shown: Shown, row: Row) {
   const { stages = [], properties } = row;
   const pieces = stages.flatMap((stage) => {

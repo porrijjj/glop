@@ -60,11 +60,11 @@ export const knownSpot = z
     error: 'object and camera require position',
   });
 
-/** The file of an asset a comment is about, as it was then. */
+/** The file of a record a comment is about, as it was then. */
 const commented = z.object({
   step: stepId,
   path,
-  /** What the asset calls it now, or the last part of its path. */
+  /** What the record calls it now, or the last part of its path. */
   name: z.string(),
   mark,
   spot: spot.exactOptional(),
@@ -107,7 +107,7 @@ const reply = z.object({
 
 export const comment = reply.extend({
   file: commented.exactOptional(),
-  /** What became of the file since. None while the asset has it as it was. */
+  /** What became of the file since. None while the record has it as it was. */
   state: since.exactOptional(),
   resolved: z.boolean(),
   /** The oldest first. */
@@ -172,7 +172,7 @@ export const event = z.object({
   files: z.array(file).exactOptional(),
   /** What it says was changed since. */
   edited: z.literal(true).exactOptional(),
-  /** The files somebody made for a step of an asset with this, as they were called then. */
+  /** The files somebody made for a step with this, as they were called then. */
   made: z.object({ step: stepId, files: z.array(path) }).exactOptional(),
   /** What the reviewer saw. */
   results: z.array(result).exactOptional(),

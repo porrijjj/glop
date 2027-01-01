@@ -48,7 +48,7 @@
   --spacing-thick: 2px; /* Active tab underline, blockquotes, pin outlines, and focus rings */
   --spacing-strip: 4px; /* Progress bar height */
   /* Layout and sizing: shared widths, heights, and element dimensions. */
-  --spacing-reading: 960px; /* Max width for reading views (timeline, Look dev, open task) */
+  --spacing-reading: 960px; /* Max width for reading views (timeline, Look dev, open record) */
   --spacing-column: 640px; /* Document reading width */
   --spacing-words: 75ch; /* Max line length for prose */
   --spacing-menu: 190px; /* Min menu width */

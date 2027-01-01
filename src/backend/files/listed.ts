@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { isAddress } from '#backend/rules/files.ts';
 import { ownFile } from './staged-files.ts';
 import type { Change } from './change.ts';
-import type { TaskEvent } from './events.ts';
+import type { ByHandEvent } from './events.ts';
 import { anyFileAt, placeInside } from './file-at.ts';
 import { filesOf, formerly, hasRoom } from './places.ts';
 import { goesThroughStages, type SavedRecord as Saved, withPlace } from './read.ts';
@@ -44,7 +44,7 @@ function copiedTo({ place: record }: Saved, all: readonly string[], id: string, 
   });
 }
 
-type Said = Omit<Extract<TaskEvent, { what: 'commented' }>, 'files'>;
+type Said = Omit<Extract<ByHandEvent, { what: 'commented' }>, 'files'>;
 
 /** One that a record has in its own folder stays there. */
 function listedWith(saved: Saved, all: readonly string[], id: string, change: Change): Listed[] {

@@ -43,7 +43,7 @@ export class Asks {
   has = (property: string, choices: readonly string[]): Test =>
     has(this.#around.column(property), this.meant(property, choices));
 
-  /** Whether it is of one of these subtypes, such as an asset type, or of any when there are none, and of none of the refused. */
+  /** Whether it is of one of these subtypes, or of any when there are none, and of none of the refused. */
   ofSubtypes(only: readonly string[], refused: readonly string[]): Test {
     const isOf = (kinds: readonly string[]): Test => {
       const tests = Array.from(subtypes, (id) => this.has(id, kinds));

@@ -79,11 +79,11 @@ const listing = <Shown extends z.ZodType>(shown: Shown) =>
     .array(z.union([link, shown]))
     .readonly()
     .exactOptional();
-/** A task has a copy of its own of each file somebody shows. */
-const commentOnTask = comment(event('commented', { ...said, files: listing(file) }));
+/** Work without stages has a copy of its own of each file somebody shows. */
+const commentByHand = comment(event('commented', { ...said, files: listing(file) }));
 /**
  * One that lies in the folder of the record stays there, and its fingerprint says what somebody showed. Of any other the
- * comment has a copy of its own, as on a task, and that one has none.
+ * comment has a copy of its own, as on work without stages, and that one has none.
  */
 const commentOnStaged = comment(event('commented', { ...said, files: listing(z.union([kept, file])) }));
 
@@ -117,7 +117,7 @@ const set = event('set', { property: anyWord, value: valueOfRecord });
 const deleted = event('deleted', {});
 
 /** What can happen to work that somebody moves by hand. */
-export const taskEvent = saved(
+export const byHandEvent = saved(
   3,
   z.discriminatedUnion('what', [
     event('created', { to: word }),
@@ -125,7 +125,7 @@ export const taskEvent = saved(
     event('moved', { to: word, note: text.exactOptional() }),
     /** Who has the next move on it, or that nobody is named any more. */
     event('assigned', { to: somebody.nullable() }),
-    commentOnTask,
+    commentByHand,
     commentEdited,
     commentDeleted,
     answered,
@@ -267,7 +267,7 @@ export const stagedEvent = saved(
 );
 
 /** The way they are saved. */
-export type SavedTaskEvent = z.infer<typeof taskEvent.says>;
+export type SavedByHandEvent = z.infer<typeof byHandEvent.says>;
 export type SavedStagedEvent = z.infer<typeof stagedEvent.says>;
 
 /** What became of a comment since. A deleted one has no words, no files and no question any more. */
@@ -294,5 +294,5 @@ export type OfComment =
 type Known<Event extends { what: string }> =
   | Exclude<Event, { what: 'commented' | OfComment }>
   | (Extract<Event, { what: 'commented' }> & Since);
-export type TaskEvent = Known<SavedTaskEvent>;
+export type ByHandEvent = Known<SavedByHandEvent>;
 export type StagedEvent = Known<SavedStagedEvent>;

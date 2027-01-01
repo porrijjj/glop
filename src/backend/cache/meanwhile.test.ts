@@ -31,7 +31,7 @@ const names = () => {
   return all.filter((name) => !name.startsWith('Buy'));
 };
 const rename = (name: string) => {
-  put(root, textOf(task.place), JSON.stringify({ format: formats.task.number, ...taskNamed(name) }));
+  put(root, textOf(task.place), JSON.stringify({ format: formats.ownByHand.number, ...taskNamed(name) }));
 };
 /** Somebody does this each time after everything was asked and before it is taken in. */
 const after = (work: () => Promise<unknown>): How => ({

@@ -50,14 +50,14 @@ export interface Property extends Named {
 export interface Choice extends Named {
   /** When to choose it. */
   readonly about?: string;
-  /** The subtypes of records that can have it, such as some asset types. Without them all can. */
+  /** The subtypes of records that can have it. Without them all can. */
   readonly subtypes?: Ids;
 }
 
 /** What kind of record something is. */
 export interface Whose {
   readonly type: string;
-  /** Such as its asset type. */
+  /** Which kind of its type it is. */
   readonly subtype?: string;
   /** Somebody moves it by hand. Of a type that an extension brings, only the record itself can tell. */
   readonly withoutSteps?: true;
@@ -74,7 +74,7 @@ export interface RecordProperty extends Omit<Property, 'kind' | 'choices'> {
   readonly grows?: true;
   /** The types of records that can have it. */
   readonly types: Ids;
-  /** The subtypes of them that can, such as some asset types. Without them all can. */
+  /** The subtypes of them that can. Without them all can. */
   readonly subtypes?: Ids;
   /** Those types that can have several values. */
   readonly several?: Ids;
@@ -163,9 +163,9 @@ interface OfItsOwn {
   readonly many: string;
   readonly icon: IconName;
 }
-/** Either a finer one of a type of Glopper, such as asset, or a type of its own. */
+/** Either a finer one of a type of Glopper or a type of its own. */
 export type TypeWithStages = Staged & ({ readonly of: 'asset' } | OfItsOwn);
-/** One without stages works like a task. */
+/** One without stages is moved by hand. */
 export type TypeOfExtension =
   | TypeWithStages
   | (Described & OfItsOwn & { readonly stages?: undefined; readonly optional?: undefined });

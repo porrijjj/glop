@@ -161,11 +161,11 @@ const byHand = <Type extends z.ZodType<string>>(type: Type) =>
       properties: valuesOfWork,
     }),
   );
-export const task = byHand(z.enum(movedTypes));
+export const ownByHand = byHand(z.enum(movedTypes));
 /** Of a type that an extension brings without stages. */
 const broughtByHand = byHand(whole);
 /** How work of this type is saved that somebody moves by hand. */
-export const moved = (type: string): Format<Task> => (isWhole(type) ? broughtByHand : task);
+export const moved = (type: string): Format<ByHandWork> => (isWhole(type) ? broughtByHand : ownByHand);
 
 /** The steps of other work whose files a step uses, each with the name that work had then. */
 const uses = z
@@ -199,7 +199,7 @@ const wasCopy = {
       ? 'an older version of Glopper made this fork as a copy, which this version cannot read'
       : undefined,
 };
-const asset = saved(
+const ownStaged = saved(
   STAGED,
   z.strictObject(
     {
@@ -214,12 +214,12 @@ const asset = saved(
 /** Its type is that of an extension, so it has no finer one. */
 const brought = saved(STAGED, z.strictObject({ type: whole, ...throughStages }, wasCopy));
 
-type OfAsset = Says<typeof asset>;
-export interface StagedWork extends Omit<OfAsset, 'subtype'>, Partial<Pick<OfAsset, 'subtype'>> {}
-export type Work = Task | StagedWork;
+type OwnStaged = Says<typeof ownStaged>;
+export interface StagedWork extends Omit<OwnStaged, 'subtype'>, Partial<Pick<OwnStaged, 'subtype'>> {}
+export type Work = ByHandWork | StagedWork;
 
 /** How a record of this type with stages is saved. */
-export const staged = (type: string): Format<StagedWork> => (isWhole(type) ? brought : asset);
+export const staged = (type: string): Format<StagedWork> => (isWhole(type) ? brought : ownStaged);
 
 /** What tells how a record is saved: its type, and whether it has steps. */
 export interface Typed {
@@ -232,14 +232,14 @@ export const typed: Format<Typed> = { says: z.looseObject({ type: z.string(), st
 export const isStaged = <Of extends Typed>(says: Of): says is Extract<Of, { readonly steps: unknown }> =>
   says.steps !== undefined;
 /** For a type that nobody knows, so it only says which there are. */
-const own: Format<Work> = { says: z.discriminatedUnion('type', [task.says, asset.says]) };
+const own: Format<Work> = { says: z.discriminatedUnion('type', [ownByHand.says, ownStaged.says]) };
 const isOf = (types: readonly string[], type: string) => types.includes(type);
 /** Whatever it says it is. One of an extension that nobody can know is refused as if Glopper brought it. */
 export function work(says: Typed | undefined): Format<Work> {
   const type = says?.type ?? '';
   if (says && isWhole(type)) return isStaged(says) ? brought : broughtByHand;
-  if (isOf(movedTypes, type)) return task;
-  return isOf(stagedTypes, type) ? asset : own;
+  if (isOf(movedTypes, type)) return ownByHand;
+  return isOf(stagedTypes, type) ? ownStaged : own;
 }
 
 /** A part of a record. Its file is called after its ID. */
@@ -260,5 +260,5 @@ export type Guides = Says<typeof guides>;
 export type Validations = Says<typeof validations>;
 export type Tools = Says<typeof tools>;
 export type User = Says<typeof user>;
-export type Task = Says<typeof task>;
+export type ByHandWork = Says<typeof ownByHand>;
 export type Part = Says<typeof part>;

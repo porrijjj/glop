@@ -11,7 +11,7 @@ interface Step {
   readonly part?: string | undefined;
 }
 
-/** What to type for all about a step, or about one revision of it. `id` is that of its asset. */
+/** What to type for all about a step, or about one revision of it. `id` is that of its record. */
 export const commandFor = ({ id }: { readonly id: string }, { stage, part }: Step, revision?: string): string =>
   [
     'glopper show',

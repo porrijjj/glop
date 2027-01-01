@@ -10,7 +10,7 @@ import { FileSoon } from './file-soon.tsx';
 interface Props {
   record: RecordId;
   step: Step;
-  /** Where the page remembers what somebody did in the asset. */
+  /** Where the page remembers what somebody did in the record. */
   place: string;
   /** Where its buttons go. */
   above: Element | null;

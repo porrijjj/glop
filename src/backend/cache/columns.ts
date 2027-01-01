@@ -126,7 +126,7 @@ export class Columns {
     return column;
   }
 
-  /** What the tasks and assets say for a property that things happened to. */
+  /** What all work says for a property that things happened to. */
   ofRecords(property: string): Column {
     const known = this.#ofRecords.get(property);
     if (known) return known;

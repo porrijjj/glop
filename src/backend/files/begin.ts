@@ -16,7 +16,7 @@ export const START =
   'If you were given a role or name (such as Reviewer), run `glopper guide --by NAME`. Otherwise run `glopper onboard`.';
 const LINE = `This project uses Glopper for its work. ${START} If \`glopper\` is missing, https://github.com/porrijjj/glopper says how to get it.`;
 
-/** What a task goes through. A project can change these like any other of its lists. */
+/** What work goes through that somebody moves by hand. A project can change these like any other of its lists. */
 const STATUSES: formats.Statuses['statuses'] = [
   { id: 'to-do', name: 'To do', category: 'to-do' },
   { id: 'in-progress', name: 'In progress', category: 'in-progress' },

@@ -31,7 +31,7 @@ const TYPES = [
 const MANY: Readonly<Record<string, string>> = { property: 'properties' };
 const counted = (type: string, count: number) => `${count} ${count === 1 ? type : (MANY[type] ?? `${type}s`)}`;
 
-/** What names an extension, such as `4 assets, 1 task`. None when nothing does. */
+/** What names an extension, such as `4 stories, 1 bug`. None when nothing does. */
 function usedBy(id: string, rows: readonly Row[]): string | undefined {
   const countOf = (type: string) =>
     rows.reduce(

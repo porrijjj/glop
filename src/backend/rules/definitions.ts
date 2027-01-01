@@ -15,7 +15,7 @@ export interface Filter {
 
 /** Which property fills which slot, wherever a record is shown. */
 export interface Slots {
-  /** Which kind of its type it is, such as the asset type of a record. */
+  /** Which kind of its type it is, after the extension that brings it. */
   readonly subtype?: string;
   /** Where it stands: on a card, in a row and beside Activity. */
   readonly status?: string;

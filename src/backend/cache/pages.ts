@@ -46,7 +46,7 @@ const both = (ofPage: Filter = {}, ofTab: Filter = {}): Filter => ({
 });
 
 /**
- * The filter of a page in one of its tabs. A page about some asset types is also about the validations and tools for them, and
+ * The filter of a page in one of its tabs. A page about some subtypes is also about the validations and tools for them, and
  * those say with a property of their own which types they are for.
  */
 function filterIn(data: string | undefined, { not, ...has }: Filter = {}, { all }: WholeSetup['collections']): Filter {

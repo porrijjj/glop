@@ -1,7 +1,7 @@
 /** Reads what the saved files of a project say. */
 import { hasFolder } from '#backend/rules/work.ts';
 import { tooEarly } from './clock.ts';
-import { stagedEvent, taskEvent, type StagedEvent, type TaskEvent } from './events.ts';
+import { stagedEvent, byHandEvent, type StagedEvent, type ByHandEvent } from './events.ts';
 import * as formats from './formats.ts';
 import { idIn } from './ids.ts';
 import type { Format } from './json.ts';
@@ -30,8 +30,8 @@ interface Saved<Text, Event> {
 /** Whether somebody deleted it. Then it counts as gone everywhere, and only its files stay. */
 export const isDeleted = ({ events }: SavedRecord): boolean => events.some(({ what }) => what === 'deleted');
 
-/** Work that somebody moves by hand: an epic, a task, or what an extension brings without stages. */
-export interface SavedTask extends Saved<formats.Task, TaskEvent> {
+/** Work that somebody moves by hand, also of a type that an extension brings without stages. */
+export interface SavedByHand extends Saved<formats.ByHandWork, ByHandEvent> {
   readonly withoutSteps: true;
 }
 export interface SavedStaged extends Saved<formats.StagedWork, StagedEvent> {
@@ -49,7 +49,7 @@ export interface SavedStaged extends Saved<formats.StagedWork, StagedEvent> {
   /** What nobody can read could say where it stands. */
   readonly lost?: readonly Problem[];
 }
-export type SavedRecord = SavedTask | SavedStaged;
+export type SavedRecord = SavedByHand | SavedStaged;
 
 /** Whether the rules about steps are for it. Its own file says so, and never the folder it is in. */
 export const goesThroughStages = (saved: SavedRecord): saved is SavedStaged => !('withoutSteps' in saved);
@@ -83,7 +83,7 @@ export const isLostIn = (lost: readonly Problem[], place: string): boolean =>
 /** What to say of something that only this file could tell, such as `Status is`. */
 export const unread = (what: string, place: string): string => `${what} unavailable because ${place} could not be read`;
 
-/** Why nobody can say where a task stands. None while the statuses can be read. */
+/** Why nobody can say where work stands. None while the statuses can be read. */
 export const whyNoStatus = (lost: readonly Problem[]): string | undefined =>
   isLostIn(lost, places.STATUSES) ? unread('Status is', places.STATUSES) : undefined;
 
@@ -206,9 +206,9 @@ export function readShared(files: Files): Read<Shared> {
 }
 
 /** Its files are in its own folder, so no other one is ever looked into for it. */
-function readTask(reader: Reader, found: Found, text: formats.Task): SavedTask {
+function readByHand(reader: Reader, found: Found, text: formats.ByHandWork): SavedByHand {
   const { id, place } = found;
-  return { id, type: text.type, withoutSteps: true, place, text, events: saidNow(reader.events(taskEvent, found)) };
+  return { id, type: text.type, withoutSteps: true, place, text, events: saidNow(reader.events(byHandEvent, found)) };
 }
 
 type Shown = NonNullable<Extract<StagedEvent, { what: 'commented' }>['files']>[number];
@@ -256,7 +256,7 @@ export function readRecord(files: Files, found: Found): Read<SavedRecord | undef
       places.markerIn(found.folder),
       `${found.id} is not an asset, so it has no folder; delete this file`,
     );
-  const saved = text && (formats.isStaged(text) ? readStaged(reader, found, text) : readTask(reader, found, text));
+  const saved = text && (formats.isStaged(text) ? readStaged(reader, found, text) : readByHand(reader, found, text));
   reader.shut(found);
   const { lost } = reader.problems;
   return reader.read(saved && goesThroughStages(saved) && lost.length > 0 ? { ...saved, lost } : saved);

@@ -92,13 +92,13 @@ export const move = (task: 'eggs' | 'milk', to: string) =>
 export const assign = saving((all, { eggs }) => {
   all.happened(eggs.place, { what: 'assigned', to: { user: samples.ANN } });
 });
-export const say = (words: Partial<formats.Task>) =>
+export const say = (words: Partial<formats.ByHandWork>) =>
   saving((all, { eggs }) => {
-    all.edit(formats.task, places.textOf(eggs.place), (now) => ({ ...now, ...words }));
+    all.edit(formats.ownByHand, places.textOf(eggs.place), (now) => ({ ...now, ...words }));
   });
-export const give = (values: formats.Task['properties']) =>
+export const give = (values: formats.ByHandWork['properties']) =>
   saving((all, { eggs }) => {
-    all.edit(formats.task, places.textOf(eggs.place), (now) => ({
+    all.edit(formats.ownByHand, places.textOf(eggs.place), (now) => ({
       ...now,
       properties: { ...now.properties, ...values },
     }));

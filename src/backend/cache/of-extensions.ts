@@ -31,7 +31,7 @@ export function typesOf({ id, types }: Extension): Record<'staged' | 'moved', st
 export const hasFiner = ({ types, validations, tools }: Extension): boolean =>
   types.length + validations.length + tools.length === 0 || types.some(isFiner);
 
-/** Its finer types, which say which kind of asset something is. */
+/** Its finer types, which say which kind of its type something is. */
 export const finerOf = (extension: Extension, declared: Declared): Property => ({
   ...own('asset-type'),
   choices: choicesOf(extension, extension.types.filter(isFiner), declared),

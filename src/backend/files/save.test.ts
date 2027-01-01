@@ -34,7 +34,7 @@ const everything = () => {
 };
 
 const eggs = () => places.textOf(sample.eggs.place);
-const about = (words: string) => (now: formats.Task) => ({ ...now, about: words });
+const about = (words: string) => (now: formats.ByHandWork) => ({ ...now, about: words });
 
 test.each([Number.NaN, Number.POSITIVE_INFINITY])(
   'what refuses a change, such as %d, leaves every file as it was',
@@ -42,7 +42,7 @@ test.each([Number.NaN, Number.POSITIVE_INFINITY])(
     const before = everything();
     const save = () =>
       changeAlone(root, (all) => {
-        all.edit(formats.task, eggs(), about('Ten.'));
+        all.edit(formats.ownByHand, eggs(), about('Ten.'));
         const judged = { step: 'base.bake', about: { files: HASH }, finding: 'Good.', data: { value } };
         all.happened(sample.lantern.place, {
           what: 'validated',
@@ -62,7 +62,7 @@ test('nothing is changed in a project that another Glopper saved, or while nobod
   const saving = (project: string) => () => {
     put(root, places.PROJECT, project);
     return changeAlone(root, (all) => {
-      all.edit(formats.task, eggs(), about('Ten.'));
+      all.edit(formats.ownByHand, eggs(), about('Ten.'));
     });
   };
   const newer = JSON.stringify({ format: 9, edition: 9, new: true });
@@ -97,7 +97,7 @@ test('a change that fails halfway is undone', async () => {
   const before = everything();
   const save = () =>
     changeAlone(root, (all) => {
-      all.edit(formats.task, eggs(), about('Ten.'));
+      all.edit(formats.ownByHand, eggs(), about('Ten.'));
       addUser(all, 'Bo');
       all.add(formats.marker, 'glopper/blocked/glopper.json', { work: sample.lantern.id });
     });
@@ -147,9 +147,9 @@ test('two changes that Git put together can break a rule, which stops no other c
     'Buy milk lantern',
     ['properties: a pull request also requires a branch'],
   ]);
-  const edit = (words: Partial<formats.Task>) => () =>
+  const edit = (words: Partial<formats.ByHandWork>) => () =>
     changeAlone(root, (all) => {
-      all.edit(formats.task, place, (now) => ({ ...now, ...words }));
+      all.edit(formats.ownByHand, place, (now) => ({ ...now, ...words }));
     });
   const propertiesWith = (pull: string | null) => ({ ...value?.text.properties, 'pull-request': pull });
   const broken = readFileSync(join(root, place), 'utf8');
@@ -178,7 +178,7 @@ test('what a stopped program left halfway is undone by the next change', async (
     const { changeAlone } = await import('#backend/files/sample-change.ts');
     await changeAlone(process.argv[1], (all) => {
       all.copy(process.argv[1] + '/glopper/project.json', 'art/empty/new/deep');
-      all.edit(formats.task, process.argv[2], (now) => ({ ...now, about: 'Ten.' }));
+      all.edit(formats.ownByHand, process.argv[2], (now) => ({ ...now, about: 'Ten.' }));
       all.happened(process.argv[3], { what: 'moved', to: 'done' });
     });`;
   await running(program, eggs(), sample.eggs.place);

@@ -56,7 +56,7 @@ export class Naming {
     this.#count(own, some);
   }
 
-  /** An asset has another status category for each user it names, since only some of its steps are about them. */
+  /** A record with stages has another status category for each user it names, since only some of its steps are about them. */
   #count(properties: string, some: string): void {
     for (const { way, type } of IN_PARTS) {
       const rows = this.#db.all<[number, string, string]>(

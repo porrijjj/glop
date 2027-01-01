@@ -6,7 +6,7 @@
 /** One property that splits a list. */
 export interface Split {
   readonly property: string;
-  /** Its choices, in order. `item` is the record a choice stands for, such as an epic. */
+  /** Its choices, in order. `item` is the record a choice stands for, such as the one that its tab groups by. */
   readonly choices: readonly { readonly id: string; readonly item?: number }[];
   /** Those to show even with nothing in them. */
   readonly always: ReadonlySet<string>;

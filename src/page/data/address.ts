@@ -3,7 +3,7 @@ import { createContext, use, useMemo, useSyncExternalStore } from 'react';
 import { path, recordId, stepId, type Path, type RecordId, type StepId } from '#calls/shapes/ids.ts';
 import { useProject, type Setup } from './project.ts';
 
-/** What is chosen inside an open record: one of its tabs, or a stage of an asset and what is shown of it. */
+/** What is chosen inside an open record: one of its tabs, or a stage and what is shown of it. */
 export interface Inside {
   in?: string | undefined;
   step?: string | undefined;

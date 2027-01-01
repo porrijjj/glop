@@ -1,8 +1,8 @@
 import type { Changes } from '#backend/calls/does.ts';
 import { stagedTypes } from '#backend/rules/work.ts';
 import type { calls } from '#calls/list.ts';
-import { addAsset, addStaged } from './add-staged.ts';
-import { addTask } from './add-task.ts';
+import { addInFolder, addStaged } from './add-staged.ts';
+import { addByHand } from './add-by-hand.ts';
 import { addUser } from './add-user.ts';
 import { addedBefore } from './added-before.ts';
 import { typeCalled } from './staged-type.ts';
@@ -17,7 +17,7 @@ export const add: Changes<typeof calls.add> = (now, takes, all) => {
   const adds = () => {
     if (type === 'user') return addUser(now, takes, all);
     if (typeof found !== 'string') return addStaged(now, found, takes, all);
-    return stagedTypes.includes(type) ? addAsset(now, takes, all) : addTask(now, type, takes, all);
+    return stagedTypes.includes(type) ? addInFolder(now, takes, all) : addByHand(now, type, takes, all);
   };
   return shownRecord(addedBefore(now, id, type, name) ?? adds());
 };

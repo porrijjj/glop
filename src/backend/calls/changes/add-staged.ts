@@ -20,8 +20,8 @@ export function keepWith(now: Before, found: Found, { takes, ...begins }: New, a
   return id;
 }
 
-/** An asset has files in a folder of the project, and a type of an extension that says what it goes through. Gives its ID. */
-export function addAsset(now: Before, takes: TakesOf<'add'>, all: Change): string {
+/** It has files in a folder of the project, and a type of an extension that says what it goes through. Gives its ID. */
+export function addInFolder(now: Before, takes: TakesOf<'add'>, all: Change): string {
   const { name, assetType, folder } = takes;
   refuseHeld(takes, 'assets');
   if (assetType === undefined) throw new Refused(`Choose an asset type for ${name}`, 'assetType');

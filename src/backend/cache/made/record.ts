@@ -12,7 +12,7 @@ import { addedFacts, addedWords, namesIn, parentsOf, refersOf, subtypeFacts } fr
 
 type Status = NonNullable<Own['row']['status']>;
 
-/** What only a task or only a record with stages can say. */
+/** What only work without stages or only a record with stages can say. */
 interface Said extends Pick<Item, 'row'>, Pick<Own, 'uses'> {
   /** The users who have the next move. */
   readonly assignees: readonly string[];

@@ -141,7 +141,7 @@ export class RandomProject {
     const epic = this.#random.one([null, newId(), ...this.#samples.map(({ eggs }) => eggs.id)]);
     const name = `${this.#count % 12} eggs`;
     fill(this.root, (all) => {
-      all.edit(formats.task, places.textOf(this.#samples[0]?.eggs.place ?? ''), (now) => ({
+      all.edit(formats.ownByHand, places.textOf(this.#samples[0]?.eggs.place ?? ''), (now) => ({
         ...now,
         name,
         type,
@@ -262,7 +262,7 @@ export class RandomProject {
     };
     const properties = this.#random.one([[], [saved], [calculated]]);
     fill(this.root, (all) => {
-      all.edit(formats.task, places.textOf(this.#sample().eggs.place), (now) => ({
+      all.edit(formats.ownByHand, places.textOf(this.#sample().eggs.place), (now) => ({
         ...now,
         properties: { ...now.properties, tray: ANN },
       }));

@@ -17,7 +17,7 @@ const choice = z.object({
   hollow: z.boolean().exactOptional(),
   /** The status category of a status, which is a choice of the property `status-category`. */
   category: choiceId.exactOptional(),
-  /** The asset types it goes with. Left out when it goes with any. */
+  /** The subtypes it goes with. Left out when it goes with any. */
   types: z.array(choiceId).exactOptional(),
 });
 
@@ -38,7 +38,7 @@ const property = z.object({
   names: z.boolean().exactOptional(),
   /** What having none is called, such as Unassigned. */
   none: z.string(),
-  /** In order. Left out when they come from the records, such as epics and branches. */
+  /** In order. Left out when they come from the records, such as branches. */
   choices: z.array(choice).exactOptional(),
   /** What its choices stand under in a filter: the status categories of a status, which each choice names. */
   headings: z.array(z.object({ id: choiceId, name: z.string() })).exactOptional(),

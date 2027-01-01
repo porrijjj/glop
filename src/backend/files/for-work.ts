@@ -37,7 +37,7 @@ const approval = z.strictObject({
   by: some(z.enum(['person', 'agent'])),
   open_results: z.enum(['allowed', 'block']),
 });
-/** A finer type of asset, or a type of its own, which is then beside Epic, Task and Asset everywhere. */
+/** A finer type of one that is there, or a type of its own, which is then beside Glopper's own everywhere. */
 const type = z.discriminatedUnion(
   'of',
   [
@@ -48,7 +48,7 @@ const type = z.discriminatedUnion(
         of: z.undefined().optional(),
         many: z.string('missing; add the plural name, such as Stories').regex(/\S/u, 'cannot be empty'),
         icon: anyIcon,
-        /** Without any, somebody moves each record by hand, as a task. */
+        /** Without any, somebody moves each record by hand. */
         stages: owns.exactOptional(),
         optional: owns.exactOptional(),
         approval: approval.exactOptional(),

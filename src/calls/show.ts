@@ -60,7 +60,7 @@ export const show = call({
     files: z.array(file).exactOptional(),
     /** Only of a record with stages whose steps are known. */
     workflow: workflow.exactOptional(),
-    /** The one that was asked for. Then `asset` has only that, those it waits for and those whose reviews matter to it. */
+    /** The one that was asked for. Then `workflow` has only that, those it waits for and those whose reviews matter to it. */
     step: stepId.exactOptional(),
     /** The revision of that step that was asked for. */
     revision: mark.exactOptional(),

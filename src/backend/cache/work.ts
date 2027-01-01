@@ -5,7 +5,7 @@ import { stagedItems } from './staged.ts';
 import type { From } from './from.ts';
 import type { Item } from './item.ts';
 import { deletedItem, told, unreadable } from './made/unreadable.ts';
-import { taskItems } from './tasks.ts';
+import { byHandItems } from './by-hand.ts';
 
 export function workItems(found: Found, from: From): Item[] {
   const { value: saved, problems } = readRecord(from.texts, found);
@@ -14,5 +14,5 @@ export function workItems(found: Found, from: From): Item[] {
   if (isDeleted(saved)) return [deletedItem(saved)];
   return goesThroughStages(saved)
     ? stagedItems({ value: saved, problems }, from)
-    : taskItems({ value: saved, problems }, from);
+    : byHandItems({ value: saved, problems }, from);
 }

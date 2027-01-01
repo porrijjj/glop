@@ -1,7 +1,7 @@
 /** What somebody says about the properties of a record. */
 import { Refused } from '#backend/cache/refused.ts';
 import type { Before } from '#backend/calls/does.ts';
-import type { Task } from '#backend/files/formats.ts';
+import type { ByHandWork } from '#backend/files/formats.ts';
 import { type Saying, setIn, setting, valuesOf } from '#backend/files/values.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 import { holdsItself } from '#backend/rules/nesting.ts';
@@ -10,7 +10,7 @@ import { inOrder } from './lines-of-values.ts';
 import { type For, isSeveral, propertyCalled, strayCalled } from './property-called.ts';
 import { valueOf } from './value-text.ts';
 
-type Values = Task['properties'];
+type Values = ByHandWork['properties'];
 /** What happens to a record. */
 export type Sets = readonly ReturnType<typeof setting>[];
 interface Said {
