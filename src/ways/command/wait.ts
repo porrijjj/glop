@@ -62,7 +62,7 @@ export const wait: Own = {
     gives: z.null(),
   }),
   does: async (typed) => {
-    const waiting = new Waiting(takes.parse(typed.takes).after);
+    const waiting = new Waiting(takes.parse(typed.takes).after, typed.terminal.tell);
     const texts = await untilSome(typed, waiting, typed.terminal.untilClosing());
     const end = waiting.end();
     typed.terminal.onceSaid(end.save);

@@ -36,10 +36,11 @@ type Says = typeof BUGS | typeof STORIES;
 let project: ReturnType<typeof bakery>;
 let home = '';
 let here = new Here([], INSTALLED, '');
-let web = new Map<string, string | Buffer>();
+let web = new Map<string, string | Buffer | (() => Promise<never>)>();
 const world = {
   get: (address: string) => {
     const file = web.get(address);
+    if (typeof file === 'function') return file();
     return file === undefined
       ? Promise.reject(new Refused(`Could not get ${address}`))
       : Promise.resolve(Buffer.from(file));
@@ -148,6 +149,25 @@ test('one that is too old is updated from where it is, and one that nobody can g
   // The project has an address for it, but no library lists it, so no click gets it
   await expect(install()).rejects.toThrow('Stories needs extension bugs 1.1.0 or newer, which isn’t installed');
   expect(onComputer()).toEqual([]);
+});
+
+test('one that came along stays when its install fails and another one needs it by then', async () => {
+  const own = newProject();
+  put(own, 'extension.json', JSON.stringify(STORIES));
+  const pier = { ...BUGS, id: 'pier', name: 'Pier', types: [] };
+  const more = [...glopper, ...['bugs', 'plums', 'rope'].map((id) => ({ id, version: '1.0.0' }))];
+  lists('bugs', 'plums', 'rope', 'pier');
+  release(BUGS);
+  release({ ...pier, id: 'plums' }, { properties: [] });
+  release(pier, { properties: [], needs: more });
+  web.set('https://github.com/bakers/rope.git/info/refs?service=git-upload-pack', async () => {
+    await type('install', own);
+    throw new Refused('The rope is lost');
+  });
+  await expect(install('pier')).rejects.toThrow('The rope is lost');
+  expect(onComputer()).toEqual(['bugs 1.0.0', 'stories 1.0.0']);
+  expect(await type('extensions', 'stories')).not.toContain('needs');
+  remove(own);
 });
 
 test('two that need each other are refused, and when they come to that later, each can still go', async () => {

@@ -1,14 +1,16 @@
 /** Installs an extension on this computer, and takes it off again. */
-import { existsSync, readdirSync, rmSync, statSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { EXTENSION, extensionIn, idIn, type InstalledExtension } from '#backend/files/extension.ts';
 import { newId } from '#backend/files/ids.ts';
 import { inWords, NotSaved } from '#backend/files/write.ts';
-import { allIn, contentIn, homeOf, type Known, list } from './installed.ts';
+import { contentIn, homeOf, list } from './installed.ts';
+import { allOrNone, count, drop, isOwn, tidy } from './counting.ts';
 import { missingAmong } from './missing.ts';
 import { keptAtHome, prepared } from './preparing.ts';
 import { type Got, whyUnusable, type World } from './source.ts';
 import { extensionFiles, unpack } from './unpacked.ts';
+
+export { allOrNone };
 
 /** An extension by the ID it gives itself. Refuses one that nobody could use. */
 function usable(
@@ -33,55 +35,6 @@ function usableFrom(got: Pick<Got, 'from' | 'ifOlder'>, content: string | undefi
   } catch (error) {
     throw whyUnusable(error, got);
   }
-}
-
-const isOwn = ({ from }: Known) => from !== undefined;
-
-/** From now on this one counts. Until then the one before did, so there is never half of one. */
-async function count(home: string, now: Known): Promise<void> {
-  await list.change(home, (all) => {
-    const before = all.find(({ id }) => id === now.id);
-    if (before && isOwn(before) && before.folder !== now.folder) leave(before.folder);
-    // It keeps its place, since the first one that brings a file ending has it
-    return before ? all.map((one) => (one === before ? now : one)) : [...all, now];
-  });
-}
-
-/** Does something with a folder that another program can be using. It is tried again when the next one is installed. */
-function attempt(work: () => void): void {
-  try {
-    work();
-  } catch (error) {
-    if (!(error instanceof Error && 'code' in error)) throw error;
-  }
-}
-
-const drop = (folder: string) => {
-  attempt(() => {
-    rmSync(folder, { recursive: true, force: true });
-  });
-};
-
-/** Its tools can still run, and an agent can still read its guide, so `tidy` counts from now on. */
-const leave = (folder: string) => {
-  attempt(() => {
-    utimesSync(folder, new Date(), new Date());
-  });
-};
-
-/** Nothing takes longer than this to be installed, or goes on longer with a version that was replaced. */
-const LONG = 24 * 60 * 60 * 1000;
-
-const foldersIn = (folder: string) =>
-  existsSync(folder)
-    ? readdirSync(folder, { withFileTypes: true }).flatMap((one) => (one.isDirectory() ? join(folder, one.name) : []))
-    : [];
-
-/** Deletes the versions that were replaced, and what a Glopper left that was stopped halfway. */
-function tidy(home: string): void {
-  const kept = new Set(list.read(home).map(({ folder }) => folder));
-  for (const folder of foldersIn(allIn(home)).flatMap(foldersIn))
-    if (!kept.has(folder) && Date.now() - statSync(folder).mtimeMs > LONG) drop(folder);
 }
 
 interface Installing {
@@ -115,7 +68,7 @@ export async function installFrom(
   const others = await check(usable(folder, content, folder), folder);
   const extension = usable(folder, content, folder, others);
   const { why, done } = await trying(home, extension, world, anew);
-  await count(home, { id: extension.id, folder, ...done });
+  await count(home, { id: extension.id, folder, ...done }, extension, others);
   return { extension, why, folder };
 }
 
@@ -160,33 +113,10 @@ export async function installZip(
     const { why, done } = await trying(home, extension, world);
     if (why !== undefined && list.read(home).some((one) => one.id === id))
       throw new NotSaved(`${why}\nThe previous version was kept`);
-    await count(home, { id, folder, from, ...done });
+    await count(home, { id, folder, from, ...done }, extension, others);
     return { extension, why };
   } catch (error) {
     drop(folder);
-    throw error;
-  }
-}
-
-/**
- * Does this, which can also install others. When it is refused in the end, each of those is again what it was before, so nobody
- * is left with something they never asked for. `also` gathers them.
- */
-export async function allOrNone<Of>(
-  home: string,
-  also: Pick<Installing, 'extension'>[],
-  work: () => Promise<Of>,
-): Promise<Of> {
-  const [before, known] = [list.read(home), also.length];
-  try {
-    return await work();
-  } catch (error) {
-    const ids = new Set(also.splice(known).map(({ extension }) => extension.id));
-    const now = list.read(home).filter((one) => ids.has(one.id) && isOwn(one));
-    await list.change(home, (all) =>
-      all.flatMap((one) => (ids.has(one.id) ? before.filter(({ id }) => id === one.id) : one)),
-    );
-    for (const { folder } of now) if (!before.some((one) => one.folder === folder)) drop(folder);
     throw error;
   }
 }

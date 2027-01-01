@@ -1,4 +1,4 @@
-import { readdir, rename, rm } from 'node:fs/promises';
+import { readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { bakery, INSTALLED, newProject, remove } from '#backend/calls/sample.ts';
@@ -9,8 +9,10 @@ let made: ReturnType<typeof bakery>;
 let home = '';
 let closing = new AbortController();
 let { onceSaid } = TERMINAL;
+let told: string[] = [];
+const tell = (line: string) => told.push(line);
 beforeEach(() => {
-  [made, home, closing] = [bakery(), newProject(), new AbortController()];
+  [made, home, closing, told] = [bakery(), newProject(), new AbortController(), []];
 });
 afterEach(() => {
   made.end();
@@ -21,7 +23,8 @@ const runAs =
   (name: string) =>
   async (...argv: string[]) => {
     const env = { GLOPPER_BY: name };
-    const terminal = { ...TERMINAL, folder: made.root, home, env, onceSaid, untilClosing: () => closing.signal };
+    const around = { ...TERMINAL, folder: made.root, home, env, onceSaid };
+    const terminal = { ...around, tell, untilClosing: () => closing.signal };
     return (await command(argv, terminal, INSTALLED)).text;
   };
 const [ann, baker] = [runAs('Ann'), runAs('Baker')];
@@ -125,6 +128,35 @@ test('what somebody heard is still new to another one who works as the same user
   await ann('comment', task, 'The oven is hot.');
   expect(await baker('wait')).toContain('The oven is hot.');
   expect(await baker(...own)).toContain('The oven is hot.');
+});
+
+test('a plain wait goes on whatever happened to what the others saved, and says when it has to begin anew', async () => {
+  const { task } = await begin();
+  const file = join(made.root, '.glopper/waits.jsonl');
+  await rm(file);
+  told = [];
+  const waiting = baker('wait');
+  await expect.poll(() => told).toEqual([expect.stringContaining('Waiting from now on')]);
+  await rm(file, { force: true }); // while it waits
+  await ann('comment', task, 'The oven is hot.');
+  const first = await waiting;
+  await ann('comment', task, 'The rye is in.');
+  const second = await baker(...next(first));
+  expect(second).toMatch(/^(?![^]*hot)[^]*The rye is in\./u);
+  await ann('comment', task, 'The rye is out.');
+  await baker('wait');
+
+  const [one = '', other = '', ...rest] = (await readFile(file, 'utf8')).split('\n').filter((line) => line !== '');
+  await writeFile(file, [one, other.slice(0, 20), ...rest].join('\n'));
+  expect(await baker('wait')).toMatch(/^(?![^]*hot)[^]*The rye is in\.[^]*The rye is out\./u);
+  told = [];
+  await writeFile(file, one.slice(0, 20));
+  await ann('comment', task, 'Slice it.');
+  await stopped(baker);
+  expect(told).toEqual([expect.stringContaining('Waiting from now on')]);
+  await ann('comment', task, 'Serve it.');
+  expect(await baker('wait')).toMatch(/^(?![^]*Slice it\.)[^]*Serve it\./u);
+  expect(told).toHaveLength(1);
 });
 
 test('one that is stopped by force before it said anything loses nothing', async () => {

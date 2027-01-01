@@ -14,9 +14,13 @@ import { Refused } from './refusal.ts';
 const unknown = (after: string) =>
   `Glopper has no wait ${after} in this project on this computer, so it cannot tell what you missed. Look at recent activity on your work, then run glopper wait`;
 
+/** For whoever has none to go on from, also when somebody deleted or damaged what they had. */
+const ANEW =
+  'Waiting from now on, since no earlier wait is saved for you in this project on this computer. Look at recent activity on your work for anything older';
+
 /** Where somebody goes on from: one that ended, with what it knew. */
 interface From {
-  readonly waits: Waits;
+  readonly project: string;
   readonly id: string;
   readonly user: string;
   readonly known: ReadonlySet<string>;
@@ -24,6 +28,7 @@ interface From {
 
 export class Waiting {
   readonly #after: string | undefined;
+  readonly #tell: (line: string) => void;
   #from: From | undefined;
   /** All that anybody had written by the last look. */
   #seen: readonly string[] = [];
@@ -33,9 +38,13 @@ export class Waiting {
    */
   #known: readonly string[] | undefined;
 
-  /** `after` is the ID of the one that somebody goes on from. Without it, that is their last one here. */
-  constructor(after?: string) {
+  /**
+   * `after` is the ID of the one that somebody goes on from. Without it, that is their last one here. `tell` says something at
+   * once, before anything has come in.
+   */
+  constructor(after: string | undefined, tell: (line: string) => void) {
     this.#after = after;
+    this.#tell = tell;
   }
 
   /** What came in for whoever works as `by` since the last time. A question with all its answers counts until it is closed. */
@@ -53,18 +62,19 @@ export class Waiting {
   isOf = ({ what, by, hasNote }: InShort): boolean =>
     (['commented', 'answered'].includes(what) || hasNote) && (by === undefined || by !== this.#from?.user);
 
-  /** The first one of somebody begins with what is there, and saves that at once, in case it is stopped by force. */
+  /** One that begins anew knows what is there, and saves that at once, in case it is stopped by force. */
   #begin(project: string, user: string, all: readonly string[]): From {
-    const waits = new Waits(project);
+    const waits = new Waits(project, this.#tell);
     const last = this.#after ?? waits.last(user);
     if (last === undefined) {
       const { id, save } = waits.ending({ user, known: [...all] });
+      this.#tell(ANEW);
       save();
-      return { waits, id, user, known: new Set(all) };
+      return { project, id, user, known: new Set(all) };
     }
     const known = waits.known(last);
     if (!known) throw new Refused(unknown(last));
-    return { waits, id: last, user, known };
+    return { project, id: last, user, known };
   }
 
   #cameIn(now: Now, project: string, me: string): Came[] {
@@ -85,7 +95,9 @@ export class Waiting {
   /** The ID to go on from, and what saves it once all of it is said. None when that is the last one of somebody. */
   end(): { readonly id: string | undefined; readonly save: () => void } {
     if (!this.#from || !this.#known) return { id: this.#after, save: () => {} };
-    const { waits, id, user, known: before } = this.#from;
+    const { project, id, user, known: before } = this.#from;
+    const waits = new Waits(project, this.#tell);
+    if (!waits.known(id)) return waits.ending({ user, known: [...this.#known] }); // somebody deleted or damaged it meanwhile
     const known = this.#known.filter((one) => !before.has(one));
     return known.length === 0 ? { id, save: () => {} } : waits.ending({ user, after: id, known });
   }

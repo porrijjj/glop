@@ -28,7 +28,7 @@ test.runIf(process.platform === 'win32')(
     expect(isFree).toThrow('EBUSY');
     expect(await takeTurn()).toBe(true);
     const said: unknown = expect.stringMatching(
-      /^Glopper is closing, so waiting stopped\. Resume with glopper wait --after \S+\n$/u,
+      /^(?:Waiting from now on, [^\n]+\n)?Glopper is closing, so waiting stopped\. Resume with glopper wait --after \S+\n$/u,
     );
     for (const { over } of all) expect(await over).toEqual([1, '', said]);
     await expect.poll(isFree, { timeout: 5000 }).toBeUndefined();
