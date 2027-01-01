@@ -7,6 +7,7 @@ import type { Doing, Failure } from '#page/data/failure.ts';
 import { Button } from '#page/pieces/button.tsx';
 import { Entry, More } from '#page/pieces/entry.tsx';
 import { Problems } from '#page/pieces/notice.tsx';
+import type { Asks } from '#page/pieces/prompt.tsx';
 import { useRefocus } from '#page/pieces/refocus.ts';
 import { Facts } from './facts.tsx';
 
@@ -16,7 +17,7 @@ export interface Deed {
   look?: 'main';
   onChoose: () => void;
   /** What it asks before it does that. */
-  asks?: ReactNode;
+  asks?: Asks | undefined;
 }
 
 interface Props {

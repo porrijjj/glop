@@ -64,7 +64,7 @@ export function CommentBar({ kind, reactions, onReply, settle, link, own, ref }:
               look="bare"
               name={`More for this ${kind}`}
               deeds={[{ name: 'Edit', onChoose: own.onEdit }]}
-              last={[{ name: 'Delete', onChoose: own.onDelete, asks: <p>Delete this {kind}?</p> }]}
+              last={[{ name: 'Delete', onChoose: own.onDelete, asks: { question: `Delete this ${kind}?` } }]}
             />
           </span>
         )}

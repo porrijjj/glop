@@ -89,18 +89,23 @@ export function StartButtons({ opening: { choose, ...left } }: { opening: Openin
         </Button>
         <Button onClick={choose.toOpen}>{OPEN}</Button>
       </div>
-      <Left {...left} />
+      <Left {...left} centered />
     </div>
   );
 }
 
+interface LeftProps extends Pick<Opening, 'empty' | 'make' | 'failed'> {
+  /** It stands in the middle of a page, and not at the end of a popup. */
+  centered?: boolean;
+}
+
 /** What came of a folder that somebody chose, when it didn't lead to a project. */
-const Left = ({ empty, make, failed }: Pick<Opening, 'empty' | 'make' | 'failed'>) => (
+const Left = ({ empty, make, failed, centered = false }: LeftProps) => (
   <>
     {empty && (
       <div className="grid gap-2 px-2 py-1 font-1">
         <output className="wrap-anywhere">{empty.folder} is not a Glopper project yet.</output>
-        <span>
+        <span className={centered ? undefined : 'justify-self-end'}>
           <Button look="main" onClick={() => make(empty)}>
             Create project here
           </Button>

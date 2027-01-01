@@ -2,6 +2,7 @@
 import type { Ref } from 'react';
 import type { Installed, Listed, OneLibrary } from '#page/data/settings.ts';
 import { Entries, More } from '#page/pieces/entry.tsx';
+import type { Asks } from '#page/pieces/prompt.tsx';
 import { WebLink } from '#page/pieces/web-link.tsx';
 import { ExtensionSection } from './extension-list.tsx';
 import { ListedRow, standingOf, type AroundRows } from './extension-rows.tsx';
@@ -56,9 +57,7 @@ export function LibrarySection({ one, found, all, first, isSaid, onRemove, ref, 
   );
 }
 
-const whetherToRemove = (name: string) => (
-  <>
-    <p>Remove {name}?</p>
-    <p className="text-soft">Installed extensions won’t be removed.</p>
-  </>
-);
+const whetherToRemove = (name: string): Asks => ({
+  question: `Remove ${name}?`,
+  says: 'Installed extensions won’t be removed.',
+});
