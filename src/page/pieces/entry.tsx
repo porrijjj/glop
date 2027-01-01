@@ -139,6 +139,8 @@ const focus = (box: HTMLElement | null) => box?.focus();
 const Question = ({ deed: { name, asks, onChoose } }: { deed: Deed }) => (
   <div ref={focus} tabIndex={-1} className="grid justify-items-start gap-2 p-2 whitespace-normal outline-none">
     {asks}
-    <Button onClick={closeThen(onChoose)}>{name}</Button>
+    <span className="justify-self-end">
+      <Button onClick={closeThen(onChoose)}>{name}</Button>
+    </span>
   </div>
 );
