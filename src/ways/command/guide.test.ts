@@ -4,13 +4,14 @@ import { afterEach, beforeEach, expect, onTestFinished, test } from 'vitest';
 import { finding } from '#backend/calls/installed.ts';
 import { EXTENSION, newProject, put, remove } from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
-import { TERMINAL } from './sample.ts';
+import { putBasics, TERMINAL } from './sample.ts';
 
 const BAKE = { id: 'bake', name: 'Bake cakes', about: 'Bake "round" cakes: all.', file: 'guides/a.md' };
-let [home, folder, guides] = ['', '', ''];
+let [home, folder, built] = ['', '', ''];
+let own: ReturnType<typeof putBasics> = [];
 beforeEach(() => {
-  [home, folder, guides] = [newProject(), newProject(), newProject()];
-  put(guides, 'start.md', 'Start here.');
+  [home, folder, built] = [newProject(), newProject(), newProject()];
+  own = putBasics(built);
   put(
     folder,
     'extension.json',
@@ -22,11 +23,11 @@ beforeEach(() => {
   put(folder, 'guides/a.md', 'Bake it.');
 });
 afterEach(() => {
-  [home, folder, guides].forEach(remove);
+  [home, folder, built].forEach(remove);
 });
 
 const runIn = async (at: string, env: Record<string, string>, ...argv: string[]) =>
-  (await command(argv, { ...TERMINAL, home, folder: at, env, guides }, finding(home, []))).text;
+  (await command(argv, { ...TERMINAL, home, folder: at, env, own }, finding(home, own))).text;
 const run = (...argv: string[]) => runIn(home, {}, ...argv);
 /** What the skill of its first guide is called. */
 const NAME = `glopper-${EXTENSION.id}-bake`;
@@ -49,8 +50,7 @@ test('an agent finds the guides of an extension as long as that is installed', a
   put(home, '.glopper/extensions.json', '{"format": 2}');
   expect(await run('guide')).toMatch(/^Start here\.[^]*extensions\.json: requires a newer/u);
   put(home, '.glopper/extensions.json', list);
-  put(guides, 'extending.md', 'Write it.');
-  expect(await run('guide', 'extending')).toMatch(/^Write it\./u);
+  expect(await run('guide', 'basics/tidy')).toMatch(/^Sweep\./u);
   remove(join(home, '.agents/skills/glopper'));
   await run('uninstall', 'cakes');
   expect(readdirSync(join(home, '.claude/skills'))).toEqual(['glopper']);
@@ -58,14 +58,14 @@ test('an agent finds the guides of an extension as long as that is installed', a
 });
 
 test('agents get the skill of Glopper when somebody sets it up, and it stays away once it is deleted', async () => {
-  const own = join(home, '.claude/skills/glopper');
+  const first = join(home, '.claude/skills/glopper');
   await run('you');
-  expect(existsSync(own)).toBe(false); // since nobody has said who they are
+  expect(existsSync(first)).toBe(false); // since nobody has said who they are
   expect(await run('you', 'Ann')).toMatch(/^You are Ann\n[^]*Installed agent skill glopper in /u);
-  expect(readFileSync(join(own, 'SKILL.md'), 'utf8')).toContain('glopper guide');
-  remove(own);
+  expect(readFileSync(join(first, 'SKILL.md'), 'utf8')).toContain('glopper guide');
+  remove(first);
   expect(await run('you', 'Zoe')).not.toContain('agent skill');
-  expect(existsSync(own)).toBe(false);
+  expect(existsSync(first)).toBe(false);
 });
 
 test('a skill of the same name that Glopper did not write stays as it is', async () => {
@@ -96,15 +96,8 @@ test('an agent gets the guides it works by after its instructions, each once, an
   expect(await as('Ann', 'guide')).toMatch(/^Start here\.[^]*cakes\/bake`/u);
   expect(await as('Baker', 'guide', 'judge cakes')).toMatch(/^You are Baker[^]*Be quick\.\n\n---\n\nBake it\./u);
 
-  put(guides, 'making.md', 'Attach it.');
-  const made = { ...BAKE, with: ['making'] };
-  const both = [made, { ...made, id: 'judge', name: 'Judge cakes' }];
-  put(folder, 'extension.json', JSON.stringify({ ...EXTENSION, guides: both }));
-  expect(await as('Baker', 'guide', 'judge cakes')).toMatch(/Be quick\.\n\n---\n\nAttach it\.\n\n---\n\nBake it\./u);
-  await as('Ann', 'set', 'Baker', '--guides', 'Bake cakes', '--guides', 'Judge cakes');
-  const all = await as('Baker', 'guide');
-  expect(all).toMatch(/Attach it\.[^]*Your guide Bake cakes[^]*Your guide Judge cakes/u);
-  expect(all.match(/Attach it\./gu)).toHaveLength(1);
+  await as('Ann', 'set', 'Baker', '--guides', 'Bake cakes', '--guides', 'tidy');
+  expect(await as('Baker', 'guide')).toMatch(/Your guide Bake cakes[^]*Your guide Tidy up[^]*Sweep\.[^]*Start here\./u);
 
   put(folder, 'extension.json', JSON.stringify({ ...EXTENSION, guides: [{ ...BAKE, id: 'oven' }] }));
   expect(await as('Baker', 'guide')).toMatch(/Notice: [^\n]*cakes\/bake[^]*Start here\.[^]*cakes\/oven/u);
@@ -123,7 +116,7 @@ test('every guide a user can be given is listed with when to read it, before any
   await there('init', '--name', 'Bakery');
   await there('install', folder);
   expect(await there('choices', 'guides')).toMatch(
-    /^Guides: .*\n {2}Bake cakes: Bake "round" cakes: all\.\n {2}Judge cakes: When you judge\.$/u,
+    /^Guides: .*\n {2}Bake cakes: Bake "round" cakes: all\.\n {2}Judge cakes: When you judge\.\n {2}Tidy up: When you are done\.$/u,
   );
   await there('add', 'user', 'Baker', '--user-type', 'agent', '--guides', 'Judge cakes');
   expect(await there('show', 'Baker')).toContain('cakes/judge Judge cakes');
@@ -136,7 +129,7 @@ test('every guide a user can be given is listed with when to read it, before any
   put(folder, 'extension.json', JSON.stringify({ ...EXTENSION, guides: tarts }));
   await run('install', folder);
   const many = await there('choices', 'guides');
-  expect(many).toMatch(/ {2}Tart 49: [^\n]*\n {2}10 more: --matching WORDS$/u);
+  expect(many).toMatch(/ {2}Tart 49: [^\n]*\n {2}11 more: --matching WORDS$/u);
   expect(await there('choices', 'guides', '--matching', 'tart 59')).toMatch(/^Guides: [^\n]*\n {2}Tart 59: [^\n]*$/u);
 });
 
@@ -149,9 +142,9 @@ test('an agent needs a guide to join the team and keeps its last one, and one wi
   await run('you', 'Ann');
   await there('init', '--name', 'Bakery');
   const baker = ['add', 'user', 'Baker', '--user-type', 'agent'];
-  expect(await there(...baker)).toMatch(/^Baker needs at least one guide, but this project has none yet\./u);
-  await there('install', folder);
   expect(await there(...baker)).toMatch(/^Specify --guides for Baker\./u);
+  expect(await there(...baker, '--guides', 'first')).toMatch(/^Every agent already gets Work here /u);
+  await there('install', folder);
   const [id = ''] = (await there(...baker, '--guides', 'Bake cakes')).split(' ');
   expect(await there('set', 'Baker', '--guides', 'none')).toMatch(/^Baker needs at least one guide\./u);
   expect(await there('add', 'user', 'Theo', '--user-type', 'person')).toContain('Theo');
@@ -203,10 +196,9 @@ test('a guide of the project goes by its own ID, and nothing else of that name i
   expect(await there('show', 'dough')).toMatch(/^[^\n]*\)\nRequested by: release\nBranch: release\n/u);
   expect(await there('choices', 'branch')).toBe('Branch: release, No branch');
 
-  bring({ ...guide, id: 'making' }, { ...guide, id: 'icing', file: 'guides/icing.md' });
-  expect(await there('project')).toMatch(
-    /Guide ID making is [^]*guides\.json: Guide icing: missing guides\/icing\.md/u,
-  );
+  bring({ ...guide, id: 'tidy' }, { ...guide, id: 'icing', file: 'guides/icing.md' });
+  expect(await there('project')).toMatch(/guides\.json: Guide icing: missing guides\/icing\.md/u);
+  expect(await there('guide')).toMatch(/guide project\.guides\/tidy`[^]*guide basics\/tidy`/u);
   expect(await there('show', 'Baker')).toMatch(/Guides on Baker references missing guide project\.guides\/release/u);
   expect(await as('Baker', 'guide')).toMatch(/Notice: [^\n]*release[^]*Start here\./u);
 });

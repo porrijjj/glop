@@ -10,7 +10,7 @@
 <p align="center">
   <a href="#installation"><b>Installation</b></a> ·
   <a href="docs/README.md">Docs</a> ·
-  <a href="docs/guides/extending.md">Extensions</a> ·
+  <a href="extensions/essentials/guides/extending.md">Extensions</a> ·
   <a href="example/game">Example project</a> ·
   <a href="LICENSE">MIT license</a>
 </p>
@@ -24,7 +24,7 @@
 
 ## Standardized asset workflow &nbsp;<img src="docs/images/slime-puzzled.svg" height="44" alt="">
 
-Ask an AI for the same thing twice and you get two different results. Glopper takes every asset of a type through the stages and validations set for that type. You define both in an [extension](docs/guides/extending.md).
+Ask an AI for the same thing twice and you get two different results. Glopper takes every asset of a type through the stages and validations set for that type. You define both in an [extension](extensions/essentials/guides/extending.md).
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/workflow-phone-dark.webp">

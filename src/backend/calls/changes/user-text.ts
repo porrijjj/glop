@@ -33,8 +33,7 @@ export function valuesOfNew(now: Before, { userType, ...itself }: New, said: Val
   const empty = { text: { properties: withoutValues(known, { type: 'user' }) }, events: [] };
   const { properties } = valuesWith(now, empty, Object.entries(said), { type: 'user', itself });
   refuseWithout(known, { type: 'user', name: itself.name }, { text: { properties }, events: [] });
-  if (lacksGuide({ type: userType, properties }))
-    throw new Refused(whyNotWithout(itself.name, now.setup.guides.length > 0, now.setup.whyNoGuides));
+  if (lacksGuide({ type: userType, properties })) throw new Refused(whyNotWithout(itself.name, now.setup.whyNoGuides));
   return properties;
 }
 

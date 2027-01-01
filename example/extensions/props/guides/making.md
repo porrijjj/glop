@@ -1,3 +1,5 @@
+Read `glopper guide essentials/making` first.
+
 The player sees most props from across the harbor, so the outline counts more than any detail.
 
 ## Before you start

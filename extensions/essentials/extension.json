@@ -1,0 +1,40 @@
+{
+  "format": 5,
+  "id": "essentials",
+  "name": "Essentials",
+  "version": "0.0.0",
+  "about": "How to work with Glopper: making and reviewing work with stages, and writing extensions.",
+  "needs": [
+    {
+      "id": "glopper",
+      "version": "0.0.0"
+    }
+  ],
+  "guides": [
+    {
+      "id": "start",
+      "name": "Working with Glopper",
+      "about": "Before any work in a project. Every agent gets it from glopper guide.",
+      "file": "guides/start.md",
+      "for_everyone": true
+    },
+    {
+      "id": "making",
+      "name": "Making work with stages",
+      "about": "When you make or change an asset, or other work with stages.",
+      "file": "guides/making.md"
+    },
+    {
+      "id": "reviewing",
+      "name": "Reviewing work with stages",
+      "about": "When you review an asset, or other work with stages.",
+      "file": "guides/reviewing.md"
+    },
+    {
+      "id": "extending",
+      "name": "Writing an extension",
+      "about": "When you write or change an extension with your own types, validations, tools, or guides.",
+      "file": "guides/extending.md"
+    }
+  ]
+}

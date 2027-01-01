@@ -85,7 +85,7 @@ const backend = (folder: string, outDir: string, file: string, more: readonly Pl
 
 async function buildOne(folder: string, outDir: string, more: readonly Plugin[]): Promise<void> {
   const says = JSON.parse(readFileSync(join(folder, 'extension.json'), 'utf8')) as SavedExtension;
-  const { file_types: types = [], views = [], sections = [], property_kinds: kinds = [] } = says;
+  const { file_types: types = [], views = [], sections = [], property_kinds: kinds = [], guides = [] } = says;
   const all = (key: 'backend' | 'page' | 'style') =>
     new Set(
       [...types, ...views, ...sections, ...kinds].flatMap((one) => (key in one ? (one[key as 'page'] ?? []) : [])),
@@ -96,7 +96,10 @@ async function buildOne(folder: string, outDir: string, more: readonly Plugin[])
     ...(drawn.size === 0 ? [] : [build(pages(folder, outDir, drawn, more))]),
     ...[...all('backend')].map((file) => build(backend(folder, outDir, file, more))),
   ]);
-  for (const file of all('style')) copyFileSync(join(folder, file), join(outDir, file));
+  for (const file of [...all('style'), ...guides.map((one) => one.file)]) {
+    mkdirSync(dirname(join(outDir, file)), { recursive: true });
+    copyFileSync(join(folder, file), join(outDir, file));
+  }
   const names: Readonly<Record<string, string>> = { backend: '.mjs', page: '.js' };
   const built = (key: string, value: unknown) =>
     typeof value === 'string' && key in names ? `${nameOf(value)}${names[key] ?? ''}` : value;

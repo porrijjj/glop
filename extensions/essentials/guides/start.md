@@ -19,7 +19,7 @@ Every file starts with a `format` number that tells Glopper how to read it. Keep
 ## Getting started
 
 1. Identify yourself by setting `GLOPPER_BY` to your name (or passing `--by NAME` to commands). Agents also set `GLOPPER_INFO` with event details, such as `agent-model=NAME, agent-effort=NAME`.
-   Once `GLOPPER_BY` is set, every `glopper guide` (including `making`, `reviewing`, and project or extension guides) starts with your agent's instructions, and plain `glopper guide` includes its guides. Run `glopper guide` again and follow them. Only edit an agent's instructions or guides when a person asks.
+   Once `GLOPPER_BY` is set, every `glopper guide` (including `essentials/making`, `essentials/reviewing`, and project or other extension guides) starts with your agent's instructions, and plain `glopper guide` includes its guides. Run `glopper guide` again and follow them. Only edit an agent's instructions or guides when a person asks.
 2. Run `glopper project` to view the project configuration, statuses, and properties.
 3. Run `glopper find` to list the work, and `glopper show NAME` to see everything about one of them, including its open comments. Read those before you start.
    When given a `glopper://` link (such as `glopper://PROJECT/RECORD/COMMENT`), run `glopper show LINK` from any folder to view that exact record, comment, or reply. Other commands also accept it in place of the record and comment.
@@ -45,8 +45,8 @@ An agent user is mostly the guides for a role (Reviewer, Writer), not a model, h
 
 ## Next guides
 
-- **Make or change an asset, or other work with stages:** `glopper guide making`
-- **Review it:** `glopper guide reviewing`
+- **Make or change an asset, or other work with stages:** `glopper guide essentials/making`
+- **Review it:** `glopper guide essentials/reviewing`
 - **Work on a specific type:** any project or extension guides that fit your work. The list below names them and says when to read each.
 
 A task about anything else needs no other guide.
@@ -76,4 +76,4 @@ A task about anything else needs no other guide.
 
 ## Writing extensions
 
-Run `glopper guide extending` to learn how to write an extension with your own types, validations, tools, or guides.
+Run `glopper guide essentials/extending` to learn how to write an extension with your own types, validations, tools, or guides.

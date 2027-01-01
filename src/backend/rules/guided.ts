@@ -12,16 +12,11 @@ export const guidesOf = ({ properties }: Pick<User, 'properties'>): string[] =>
 export const lacksGuide = (user: Pick<User, 'type' | 'properties' | 'archived'>): boolean =>
   user.type === 'agent' && !user.archived && guidesOf(user).length === 0;
 
-/**
- * Why nobody can add an agent without one. Only a command adds and changes users. `areThere` says whether the project has any
- * to give, and `whyUnknown` why nobody can tell which ones it brings.
- */
-export function whyNotWithout(name: string, areThere: boolean, whyUnknown: string | undefined): string {
-  if (areThere) return `Specify --guides for ${name}. Every agent needs at least one guide (${LISTS})`;
-  return whyUnknown === undefined
-    ? `${name} needs at least one guide, but this project has none yet. Write one and list it in glopper/guides.json (see glopper guide extending), or install an extension that has guides`
+/** Why nobody can add an agent without one. `whyUnknown` is why nobody can tell which ones the project has. */
+export const whyNotWithout = (name: string, whyUnknown: string | undefined): string =>
+  whyUnknown === undefined
+    ? `Specify --guides for ${name}. Every agent needs at least one guide (${LISTS})`
     : `${name} needs at least one guide, but ${whyUnknown}`;
-}
 
 /** Why nobody can take away the last one. */
 export const whyNotLast = (name: string): string =>

@@ -5,6 +5,7 @@ import type { Now } from '#backend/cache/now.ts';
 import { ME, type Property } from '#backend/cache/properties.ts';
 import type { Picks } from '#backend/cache/tabs.ts';
 import { calledIn } from './meant.ts';
+import { forEveryone } from '#backend/files/guide.ts';
 import { plain } from './shown/plain.ts';
 import { isWholeIn } from './shown/row.ts';
 
@@ -50,14 +51,15 @@ export function choicesOf(gathered: Gathered, property: Property, picks: Picks):
 
 const NONE: Picks = { filters: new Map(), not: new Map() };
 
-/** The first choices of a property, and how many there are. Nobody can be given an archived user. */
+/** The first choices of a property, and how many there are. Nobody can be given an archived user, or a guide that everybody gets. */
 export function someOf({ db, setup }: Now, gathered: Gathered, property: Property, wanted: Wanted): Some {
   const { picks, words, take } = wanted;
   const { choices, from, who, of } = property;
   const named = who ? 'user' : from;
   const types = named === undefined ? of : [named];
   if (!picks && !choices && types) {
-    const without = setup.users.filter((user) => user.archived).map(({ id }) => id);
+    const archived = setup.users.filter((user) => user.archived).map(({ id }) => id);
+    const without = [...archived, ...forEveryone(setup.guides)];
     return recordsOf(db, { types, words, without, take });
   }
   const isWhole = !picks && choices !== undefined;

@@ -9,7 +9,6 @@ import { spawn } from '#backend/files/starting.ts';
 import { buildOwn } from './build-own.ts';
 
 const folder = newProject();
-const guides = join(import.meta.dirname, '../docs/guides');
 const outDir = join(folder, 'command');
 const home = join(folder, 'home');
 const other = join(folder, 'other');
@@ -36,7 +35,7 @@ async function glopper(...argv: string[]): Promise<string> {
   return parts.join('');
 }
 
-test('the built command works by itself, with its guides and the types of files', async () => {
+test('the built command works by itself, with the guides and the types of files that ship with it', async () => {
   await Promise.all([
     build({ configFile: join(import.meta.dirname, 'vite.config.ts'), build: { outDir }, logLevel: 'error' }),
     buildOwn(join(folder, 'extensions')), // where it finds them
@@ -49,7 +48,7 @@ test('the built command works by itself, with its guides and the types of files'
   const activity = ['find', '--tab', 'bake bread/activity', '--json'];
   const [found, guide, shown] = await Promise.all([
     glopper(...activity),
-    glopper('guide', 'making'),
+    glopper('guide', 'essentials/making'),
     glopper('show', 'bake bread'),
     ...['--help', '--version', 'choices'].map((shows) => glopper(shows)),
   ]);
@@ -57,7 +56,7 @@ test('the built command works by itself, with its guides and the types of files'
   expect(found).toContain('"type": "markdown"');
   expect(guide).toContain('# Making work with stages');
   expect(shown).toContain('Bake bread');
-  expect(readdirSync(outDir).toSorted()).toEqual(['glopper.mjs', ...readdirSync(guides)].toSorted());
+  expect(readdirSync(outDir)).toEqual(['glopper.mjs']);
   expect(readdirSync(home)).toEqual(['.glopper']); // it knows the project, and nobody has set Glopper up
   expect(await glopper('you', 'Ann')).toContain(`Installed agent skill glopper in ${home}`);
   expect(readdirSync(home).toSorted()).toEqual(['.agents', '.claude', '.glopper']);

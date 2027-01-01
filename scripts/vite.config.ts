@@ -1,11 +1,11 @@
-/** Makes one file of the `glopper` command, with its guides beside it, since agents open those themselves. */
+/** Makes one file of the `glopper` command. */
 import { defineConfig } from 'vite';
 import { madeFrom } from './made.ts';
 
 export default defineConfig({
   ...madeFrom(),
   root: import.meta.dirname,
-  publicDir: '../docs/guides',
+  publicDir: false,
   ssr: { noExternal: true }, // nobody has our packages
   build: {
     ssr: 'built.ts',

@@ -1,3 +1,5 @@
+Read `glopper guide essentials/reviewing` first.
+
 Look at the prop before you read what its maker says about it.
 
 1. View it from the front, the side, and the back, then from as far away as the camera.

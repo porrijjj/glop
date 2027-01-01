@@ -1,3 +1,5 @@
+Read `glopper guide essentials/making` first.
+
 A noise plays over water, wind, and other noises, so it has to be clear in a mix and not only by itself.
 
 1. Record each layer by itself, a few times.

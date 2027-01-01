@@ -15,8 +15,7 @@
       "id": "making",
       "name": "Make props",
       "about": "When you make or change a prop, from its first sketch to its paint.",
-      "file": "guides/making.md",
-      "with": ["making"]
+      "file": "guides/making.md"
     },
     {
       "id": "rehearsing",
@@ -28,8 +27,7 @@
       "id": "reviewing",
       "name": "Review props",
       "about": "When you review a prop that somebody else made.",
-      "file": "guides/reviewing.md",
-      "with": ["reviewing"]
+      "file": "guides/reviewing.md"
     }
   ],
   "types": [

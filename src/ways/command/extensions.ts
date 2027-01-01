@@ -29,9 +29,7 @@ const address = z.strictObject({
 const guided = z.strictObject({
   id: some
     .optional()
-    .describe(
-      'Project or extension guide ID or name, making or reviewing for work with stages, or extending to write an extension. Omit for the main guide',
-    ),
+    .describe('Guide ID or name. Omit for your instructions, your guides, and the guides for everyone'),
   by: worksAs,
 });
 const uninstalling = z.strictObject({
@@ -115,9 +113,9 @@ export const extensions: Readonly<Record<string, Own>> = {
       takes: guided,
       gives: z.null(),
     }),
-    does: ({ terminal: { home, guides }, around: project, takes }) => {
+    does: ({ terminal: { home, own }, around: project, takes }) => {
       const { id: name, by } = guided.parse(takes);
-      return guide(home, guides, name, { project, by });
+      return guide(home, own, name, { project, by });
     },
   },
   tool: {
