@@ -1,5 +1,5 @@
 /** What libraries have list: the extensions in them, and what can be updated. */
-import type { remove } from '#backend/calls/installed.ts';
+import type { remove } from '#backend/calls/taking-out.ts';
 import { librariesFor } from '#backend/calls/libraries.ts';
 import { updatesFor } from '#backend/calls/updates.ts';
 import { outsideOf } from './libraries.ts';

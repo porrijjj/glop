@@ -2,6 +2,7 @@
 import { list } from '#backend/extensions/installed.ts';
 import { librariesIn } from '#backend/files/libraries.ts';
 import { nameOf, repoIn } from '#backend/files/repo.ts';
+import { allOf } from '#backend/rules/lists.ts';
 import type { AnyCall, Given, Taken } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import type { Here } from './here.ts';
@@ -32,6 +33,7 @@ const ABOUT: { readonly [Name in Change]?: (here: Here, takes: Taken<Of<Name>>) 
 
 /** What is known only from the answer. None when nothing came of it, which the page then says where somebody pressed. */
 const CAME: { readonly [Name in Change]?: (gives: Given<Of<Name>['gives']>) => About | null } = {
+  installListed: ({ name, also = [] }) => ({ name: allOf([name, ...also]) }),
   updateExtension: ({ version }) => ({ version }),
   addLibrary: ({ isAdded, name }) => (isAdded ? { name } : null),
   open: ({ project }) => (project === null ? null : {}),

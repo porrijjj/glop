@@ -2,18 +2,11 @@
 import { entriesFor } from '#backend/files/entries.ts';
 import { PROJECT, PROPERTIES } from '#backend/files/places.ts';
 import type { Properties } from '#backend/files/formats.ts';
-import {
-  type BroughtChoices,
-  type BroughtProperty,
-  choicesIn,
-  forSubtypes,
-  type MoreChoices,
-  type OwnProperty,
-} from '#backend/files/property.ts';
+import { type BroughtProperty, choicesIn, forSubtypes, isGrowing, type OwnProperty } from '#backend/files/property.ts';
 import { isLostIn, type Shared, unread } from '#backend/files/read.ts';
-import type { Choice } from '#backend/rules/shapes.ts';
 import { type Added, OF_GLOPPER } from './added.ts';
 import { type InstalledHere, kindsFor } from './for-page.ts';
+import { grownBy, wrongChoices } from './grown-choices.ts';
 import { kindOf, typesFrom } from './property-kinds.ts';
 import { notNeeded } from './wanted.ts';
 
@@ -42,22 +35,8 @@ export interface AddedProperties {
   readonly whyWithout: (extension: string) => Sentence | undefined;
   /** Whether nothing else says that this extension is missing, since the project doesn't need it. */
   readonly isStrange: (extension: string) => boolean;
-}
-
-/** The choices of one of Glopper's. When two have the same name, that of an extension says whose it is. */
-function grownBy(property: string, brought: readonly BroughtChoices[], own: readonly MoreChoices[]): Choice[] {
-  const ofProject = own.filter((one) => one.property === property).flatMap((one) => choicesIn(one));
-  const others = brought
-    .filter((one) => one.property === property)
-    .flatMap((one) => choicesIn(one, one.extension).map((choice) => ({ choice, by: one.by })));
-  const names = [...ofProject, ...others.map(({ choice }) => choice)].map(({ name }) => name.toLowerCase());
-  const isShared = (name: string) => names.filter((one) => one === name.toLowerCase()).length > 1;
-  return [
-    ...others.map(({ choice, by }) =>
-      isShared(choice.name) ? Object.assign({}, choice, { name: `${choice.name} (${by})` }) : choice,
-    ),
-    ...ofProject,
-  ];
+  /** Whether this extension can name what the other one brings. */
+  readonly isNeeded: (extension: string, by: string) => boolean;
 }
 
 /** Its own come first, and those of extensions by their ID. The notices are about `properties.json`. */
@@ -78,6 +57,8 @@ export function addedBy(
   };
   const kinds = kindsFor(installed, uses);
   const notices: Notice[] = [];
+  const brought = installed.choices.filter(({ extension }) => uses.has(extension));
+  const grownFor = ({ id }: { readonly id: string }) => ({ choices: grownBy(id, brought, more), grows: true as const });
   const added = (one: OwnProperty | BroughtProperty, isOwn: boolean): Added => {
     const { is, notice, extension = '' } = kindOf(one, kinds, whyWithout);
     // Of an extension that the project needs, something else says already that it is missing
@@ -87,7 +68,7 @@ export function addedBy(
       ...said,
       ...typesFrom(one),
       ...forSubtypes(one),
-      ...(choices && { choices: choicesIn(one) }),
+      ...(choices !== undefined && (isGrowing(one) ? grownFor(one) : { choices: choicesIn(one) })),
       ...(detailsOnly && { detailsOnly }),
       ...(clearOnFork && { clearOnFork }),
       ...is,
@@ -97,15 +78,14 @@ export function addedBy(
     ...own.map((one) => added(one, true)),
     ...entriesFor(installed.properties, uses).map((one) => added(one, false)),
   ];
-  const brought = installed.choices.filter(({ extension }) => uses.has(extension));
-  const grown = OF_GLOPPER.map((one) =>
-    one.grows ? Object.assign({}, one, { choices: grownBy(one.id, brought, more) }) : one,
-  );
+  const grown = OF_GLOPPER.map((one) => (one.grows ? Object.assign({}, one, grownFor(one)) : one));
   return {
     all,
     withOwn: [...grown, ...all],
     whyWithout,
     isStrange,
-    notices,
+    isNeeded: (extension, by) =>
+      installed.extensions.some(({ id, needs }) => id === by && needs.some((one) => one.id === extension)),
+    notices: [...notices, ...wrongChoices(more, installed, whyWithout, without)],
   };
 }

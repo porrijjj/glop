@@ -17,6 +17,8 @@ const now = z.object({
   version: z.string(),
   /** Why its tools can't run yet. */
   why: z.string().exactOptional(),
+  /** The names of those that were installed with it because something needs them. */
+  also: z.array(z.string()).exactOptional(),
 });
 
 export const installed = call({

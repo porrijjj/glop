@@ -8,6 +8,8 @@ const asking = (what: string): Sentence => ({
   typed: `Ask whoever added it where to get ${what}, then install it with glopper install.`,
 });
 
+type Brings = Readonly<Record<'id' | 'name', string>>;
+
 export const wayOut = {
   install: (id: string): Sentence => ({
     page: goTo('install'),
@@ -37,6 +39,15 @@ export const wayOut = {
     typed: `To replace yours for all projects on this computer, run glopper install ${id} --replace.`,
   }),
   updateGlopper: 'Update Glopper.',
+  /** For one that another extension needs, which has to go before it. */
+  leaveFirst: ({ id, name }: Brings): Sentence => ({
+    page: `Remove ${name} from this project first.`,
+    typed: `To remove ${name} first, run glopper uninstall ${id} --from-project.`,
+  }),
+  uninstallFirst: ({ id, name }: Brings): Sentence => ({
+    page: `Uninstall ${name} first.`,
+    typed: `To uninstall ${name} first, run glopper uninstall ${id}.`,
+  }),
   /** In Settings itself. An extension that the open project uses can only be uninstalled once it is removed from there. */
   uninstall: (isUsed: boolean) => (isUsed ? 'Remove it from this project, then uninstall it.' : 'Uninstall it first.'),
 };

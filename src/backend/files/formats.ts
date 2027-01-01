@@ -13,7 +13,7 @@ import type { guides, tools, validations } from './brings.ts';
 import { EDITION } from './edition.ts';
 import { filterOf } from './filter.ts';
 import { type Format, saved } from './json.ts';
-import { moreChoices, property } from './property.ts';
+import { ofProject } from './more-choices.ts';
 import { anything, anyWord, file, id, link, step, text, valuesOfRecord, version, whole, word } from './pieces.ts';
 
 /**
@@ -52,9 +52,7 @@ export const statuses = saved(
 export const properties = saved(
   2,
   z.strictObject({
-    properties: z.array(property),
-    /** What the project adds to the choices of a property of Glopper. */
-    choices: z.array(moreChoices).exactOptional(),
+    ...ofProject,
   }),
 );
 

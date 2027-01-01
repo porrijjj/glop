@@ -10,7 +10,7 @@ const OFTEN = 1000;
 const PATIENCE = 2000;
 
 type Rest = Parameters<typeof hereWith>;
-type From = Pick<Terminal, 'home' | 'tell'>;
+type From = Pick<Terminal, 'home' | 'tell' | 'get' | 'run'>;
 
 /**
  * What another Glopper knows, also when it has to look at everything first, since a look beside that would only make both
@@ -38,8 +38,12 @@ async function knownTo(at: Serving, folder: string, say: From['tell']) {
 }
 
 /** The project that a command is about, or none. */
-export const hereFor = (project: Rest[0], finds: Rest[1], { home, tell: say }: From): ReturnType<typeof hereWith> =>
-  hereWith(project, finds, home, async (folder) => {
+export const hereFor = (
+  project: Rest[0],
+  finds: Rest[1],
+  { home, tell: say, get, run }: From,
+): ReturnType<typeof hereWith> =>
+  hereWith(project, finds, home, { get, run }, async (folder) => {
     const at = await servedOn(home).catch(() => null); // it can also do without
     return at ? knownTo(at, folder, say) : undefined;
   });

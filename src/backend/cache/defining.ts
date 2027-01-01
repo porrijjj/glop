@@ -49,12 +49,18 @@ export class Defining {
 
   known = (id: string): Known | undefined => this.#known.get(id);
 
-  /** An extension knows only Glopper and itself, wherever it is used. */
-  #isOwn = (named: string, owner: Owner): boolean => !isExtension(owner) || extensionOf(named) === owner;
+  /** An extension knows only Glopper, itself and those that it needs, wherever it is used. */
+  #isOwn(named: string, owner: Owner): boolean {
+    if (owner === undefined || owner === '') return true;
+    const extension = extensionOf(named);
+    return extension === owner || this.#around.properties.isNeeded(extension, owner);
+  }
 
   #named(named: string, owner: Owner): Known {
     if (!OF_GLOPPER.has(named) && !this.#isOwn(named, owner))
-      return refuse(`cannot use ${named}. An extension can only use its own properties and those of Glopper`);
+      return refuse(
+        `cannot use ${named}. An extension can only use its own properties, and those of Glopper and the extensions in its needs`,
+      );
     const found = this.#known.get(named);
     if (found) return found;
     const extension = extensionOf(named);
@@ -87,7 +93,9 @@ export class Defining {
         return refuse(`cannot filter by ${ME.id} because a calculated property has the same value for everyone`);
       // Users and records are the project's
       if (names.length > 0 ? isExtension(owner) : isWhole(choice) && !this.#isOwn(choice, owner))
-        return refuse(`cannot use ${choice}. An extension can only use its own values and those of Glopper`);
+        return refuse(
+          `cannot use ${choice}. An extension can only use its own values, and those of Glopper and the extensions in its needs`,
+        );
       if (!known) return own;
       // A record with stages still says its type while its extension is missing
       const isMissing = isWhole(choice) && this.#around.properties.whyWithout(extensionOf(choice)) !== undefined;

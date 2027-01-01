@@ -6,12 +6,11 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { inOrder } from '#backend/files/entries.ts';
 import { type InstalledExtension, extensionIn } from '#backend/files/extension.ts';
-import { wrongWith } from '#backend/files/file-type.ts';
 import { broughtBy } from './brought.ts';
-import { typesIn } from './with-code.ts';
-import { ownersOf, sayTaken, takenFrom } from './endings.ts';
-import { contentIn, findExtensions, reading, triedExtensions } from './installed.ts';
-import { missingIn } from './missing.ts';
+import { contentIn, reading, triedExtensions } from './installed.ts';
+import { withNeeds } from './with-needs.ts';
+
+export { wrongFiles } from './wrong-files.ts';
 
 /** The extensions that come with Glopper, each in a folder with its ID. They are read like any other. */
 export const extensionsIn = (folder: string): readonly InstalledExtension[] =>
@@ -26,22 +25,12 @@ export const extensionsIn = (folder: string): readonly InstalledExtension[] =>
  */
 export function finding(home: string, own: readonly InstalledExtension[]) {
   const read = reading();
+  const complete = withNeeds();
+  const ours = new Set(own.map(({ folder }) => folder));
   return () => {
     const { extensions: installed, why } = triedExtensions(home, read);
-    const extensions = inOrder(own, installed);
-    return { extensions, ...broughtBy(extensions, own), ...(why !== undefined && { whyUnknown: why }) };
+    const extensions = complete(inOrder(own, installed));
+    const builtIn = extensions.filter(({ folder }) => ours.has(folder));
+    return { extensions, ...broughtBy(extensions, builtIn), ...(why !== undefined && { whyUnknown: why }) };
   };
-}
-
-/** What is wrong with the files of each extension, by its ID and one sentence each. This runs the code of their file types. */
-export function wrongFiles(home: string, own: readonly InstalledExtension[]): ReadonlyMap<string, readonly string[]> {
-  const all = inOrder(own, findExtensions(home)());
-  const owners = ownersOf(all);
-  return new Map(
-    all.map((extension) => {
-      const types = typesIn(extension, own.includes(extension)).flatMap(wrongWith);
-      const taken = takenFrom(extension, owners).map(sayTaken);
-      return [extension.id, [...new Set([...missingIn(home, extension), ...types, ...taken])]];
-    }),
-  );
 }

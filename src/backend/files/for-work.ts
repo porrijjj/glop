@@ -5,7 +5,8 @@ import { recordsIn, withTypes } from '#backend/rules/staged-type.ts';
 import { filterOf } from './filter.ts';
 import { anyIcon } from './icon.ts';
 import { anything, anyWord, file, link, path, text, ownWord, whole, word } from './pieces.ts';
-import { askableIn, fileProperty } from './property.ts';
+import { askableIn, type Declares, type Declaring } from './more-choices.ts';
+import { fileProperty } from './property.ts';
 import { command } from './run.ts';
 
 const isOnce = (all: readonly unknown[]) => new Set(all.map((one) => JSON.stringify(one))).size === all.length;
@@ -137,13 +138,17 @@ function typeFrom(said: z.infer<typeof type>): TypeOfExtension {
   return stages && by ? { ...its, stages, ...(optional && { optional }), approval: by } : its;
 }
 
-export function broughtForWork({
-  id,
-  name,
-  properties,
-  choices,
-  ...said
-}: Said & Parameters<typeof askableIn>[2] & { readonly id: string; readonly name: string }): ForWork {
+/** `others` are the extensions that it needs. */
+export function broughtForWork(
+  {
+    id,
+    name,
+    properties = [],
+    choices = [],
+    ...said
+  }: Said & Declares & { readonly id: string; readonly name: string },
+  others: readonly Declaring[],
+): ForWork {
   const { stages = [], validations = [], tools = [] } = said;
   const types = (said.types ?? []).map(typeFrom);
   const { file_properties, data } = said;
@@ -155,7 +160,7 @@ export function broughtForWork({
     stages,
     validations: withTypes(types, validations),
     tools: withTypes(types, tools),
-    properties: askableIn(id, records, { ...(properties && { properties }), ...(choices && { choices }) }),
+    properties: askableIn(records, { id, properties, choices }, others),
     ...(file_properties && { file_properties }),
     ...(data && { data }),
   };

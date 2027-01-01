@@ -23,5 +23,24 @@
       "icon": "bugs/beetle",
       "about": "Something in the game that does not work as it should."
     }
+  ],
+  "properties": [
+    {
+      "id": "area",
+      "name": "Area",
+      "about": "The part of the game where it happens.",
+      "kind": "choice",
+      "types": { "bugs/bug": "saved" },
+      "choices": "added"
+    }
+  ],
+  "choices": [
+    {
+      "property": "bugs/area",
+      "choices": [
+        { "id": "level", "name": "Level" },
+        { "id": "menu", "name": "Menu" }
+      ]
+    }
   ]
 }

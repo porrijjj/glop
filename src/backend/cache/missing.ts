@@ -1,6 +1,6 @@
 /**
  * The extensions that a project needs and that it can't use: those that it lists and that aren't on this computer, and those
- * that something in it names while it doesn't list them.
+ * that something in it, or another extension of it, names while it doesn't list them.
  */
 import { PROJECT } from '#backend/files/places.ts';
 import { isLostIn, readShared } from '#backend/files/read.ts';
@@ -11,7 +11,7 @@ import { inSql, kindOfWork, WORK } from './item.ts';
 import { Kept } from './kept.ts';
 import { namedBySettings } from './named-extensions.ts';
 import type { WholeSetup } from './setup.ts';
-import { type AllInstalled, howToFix, type WantedHere } from './wanted.ts';
+import { type AllInstalled, howToFix, unlistedIn, type WantedHere } from './wanted.ts';
 
 type Row = readonly [extension: string, type: string, count: number];
 
@@ -26,7 +26,7 @@ const namedByRecords = (db: Database): Row[] =>
 const OTHER = 'record';
 const TYPES = [
   [...workTypes.toSorted(byCharacter), OTHER],
-  ['page', 'tab', 'property'],
+  ['extension', 'page', 'tab', 'property'],
 ];
 const MANY: Readonly<Record<string, string>> = { property: 'properties' };
 const counted = (type: string, count: number) => `${count} ${count === 1 ? type : (MANY[type] ?? `${type}s`)}`;
@@ -66,7 +66,11 @@ export function missingIn({ db, setup: { uses } }: Asked, { extensions: here, wh
   const shared = readShared(Kept.shared(db)).value;
   if (whyUnknown !== undefined || isLostIn(shared.lost, PROJECT)) return [];
   const listed = shared.project?.extensions ?? [];
-  const rows = [...namedByRecords(db), ...namedBySettings(shared).map(([id, type]): Row => [id, type, 1])];
+  const rows = [
+    ...namedByRecords(db),
+    ...namedBySettings(shared).map(([id, type]): Row => [id, type, 1]),
+    ...unlistedIn(listed, { extensions: here }).map((id): Row => [id, 'extension', 1]),
+  ];
   const foundOf = (id: string) => here.find((one) => one.id === id);
   const isListed = (id: string) => listed.some((one) => one.id === id);
   const ids = new Set([...listed.map(({ id }) => id), ...rows.map(([id]) => id)]);

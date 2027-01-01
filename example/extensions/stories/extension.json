@@ -8,6 +8,10 @@
     {
       "id": "glopper",
       "version": "0.0.0"
+    },
+    {
+      "id": "bugs",
+      "version": "0.0.0"
     }
   ],
   "icons": {
@@ -65,6 +69,22 @@
       "method": "manual",
       "required": true,
       "evidence": false
+    }
+  ],
+  "properties": [
+    {
+      "id": "story",
+      "name": "Story",
+      "about": "The story in which the bug happens.",
+      "kind": "record",
+      "of": ["stories/story"],
+      "types": { "bugs/bug": "saved" }
+    }
+  ],
+  "choices": [
+    {
+      "property": "bugs/area",
+      "choices": [{ "id": "scene", "name": "Story scene" }]
     }
   ]
 }

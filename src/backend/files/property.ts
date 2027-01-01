@@ -3,9 +3,9 @@
  * `properties` of its `extension.json`. An extension can also bring kinds of properties, which draw a value their own way.
  */
 import { z } from 'zod';
-import { definitions, ownProperty, slotsOf } from '#backend/rules/definitions.ts';
+import { definitions, slotsOf } from '#backend/rules/definitions.ts';
 import { type Drawing, inFolder, isInOneFolder, notInOneFolder } from './drawn.ts';
-import type { Choice, ChoiceProperty, Whose } from '#backend/rules/shapes.ts';
+import type { Choice, Whose } from '#backend/rules/shapes.ts';
 import { eitherOf, toUse } from '#backend/rules/lists.ts';
 import { extensionOf, isWhole, wholeId } from '#backend/rules/whole-ids.ts';
 import { workTypes } from '#backend/rules/work.ts';
@@ -26,7 +26,7 @@ const NO_KIND = `use ${KINDS.join(', ')}, or EXTENSION/ID if it comes from an ex
 /** Which kind of its type a record is. A validation says with one of its own which types it applies to. */
 const FINER = definitions.types.flatMap(({ slots, document }) => (document ? [] : (slots?.subtype ?? [])));
 /** The subtypes of records that can have something, such as some asset types. Without it all can. */
-const filter = z
+export const filter = z
   .strictObject(Object.fromEntries(FINER.map((id) => [id, z.union([whole, z.array(whole).min(1)]).exactOptional()])))
   .exactOptional();
 const choice = z.strictObject({
@@ -36,7 +36,9 @@ const choice = z.strictObject({
   about: text.exactOptional(),
   filter,
 });
-const choices = z.array(choice).min(1);
+export const choices = z.array(choice).min(1);
+/** In place of a list: others give it all of its choices. */
+const ADDED = 'added';
 const OWN_TYPES = [...workTypes, 'user', 'event'];
 const type = z.union([z.enum(OWN_TYPES), whole], {
   error: ({ input }) =>
@@ -65,7 +67,7 @@ const said = {
   /** One of Glopper, or one that an extension brings, such as `flags/stripes`. */
   kind: z.string().refine(isKind, NO_KIND),
   icon: pillIcon.exactOptional(),
-  choices: choices.exactOptional(),
+  choices: z.union([choices, z.string().pipe(z.literal(ADDED))]).exactOptional(),
   /** Whether its choices are plain text and no pills. */
   plain: z.literal(true).exactOptional(),
   /** The types of records that it can name. */
@@ -156,26 +158,6 @@ export const propertyKind = z
   })
   .refine(isInOneFolder, notInOneFolder);
 
-/** Those of Glopper that others add choices to. */
-const GROWING = definitions.properties.filter(
-  ({ choices: which, types }) => which === 'added' && Object.values(types).includes('saved'),
-);
-/** Choices for one of them. */
-export const moreChoices = z.strictObject({
-  property: z.enum(
-    GROWING.map(({ id }) => id),
-    { error: `use ${GROWING.map(({ id }) => id).join(', ')}; no other property accepts more choices` },
-  ),
-  filter,
-  choices,
-});
-export type MoreChoices = z.output<typeof moreChoices>;
-/** What a project or an extension adds. */
-interface Declares {
-  readonly properties?: readonly OwnProperty[];
-  readonly choices?: readonly MoreChoices[];
-}
-
 /** What only the subtypes that all of these filters leave can have, as the rules take it. Without a filter it is for all. */
 export function forSubtypes(...all: readonly Pick<Said, 'filter'>[]): Pick<Choice, 'subtypes'> {
   const [first, ...others] = all
@@ -184,11 +166,19 @@ export function forSubtypes(...all: readonly Pick<Said, 'filter'>[]): Pick<Choic
   return first ? { subtypes: first.filter((one) => others.every((some) => some.includes(one))) } : {};
 }
 
-type Naming = Pick<Said, 'filter'> & { readonly choices?: readonly Pick<Said, 'filter'>[] };
+/** Those that it says itself. */
+const listedChoices = <Of>(all: readonly Of[] | typeof ADDED | undefined): readonly Of[] =>
+  all === undefined || all === ADDED ? [] : all;
+/** Whether others add choices to it. */
+export const isGrowing = ({ choices: all }: Pick<OwnProperty, 'choices'>): boolean => all === ADDED;
+
+type Naming = Pick<Said, 'filter'> & { readonly choices?: readonly Pick<Said, 'filter'>[] | typeof ADDED };
 /** The types that a property and its choices are for, as far as they name any. */
 export const subtypesIn = (one: Naming): string[] => [
   ...new Set(
-    [one, ...(one.choices ?? [])].flatMap(({ filter: own = {} }) => Object.values(own).flatMap((some) => some ?? [])),
+    [one, ...listedChoices(one.choices)].flatMap(({ filter: own = {} }) =>
+      Object.values(own).flatMap((some) => some ?? []),
+    ),
   ),
 ];
 
@@ -197,10 +187,12 @@ export const wholeTypesIn = ({ types = {}, several = [], of = [] }: Partial<Said
   ...new Set([...Object.keys(types), ...several, ...of].filter(isWhole)),
 ];
 
-type TypesOf = (extension: string) => readonly Whose[] | undefined;
+/** Gives all of an extension, or none while nobody can tell. */
+export type TypesOf = (extension: string) => readonly Whose[] | undefined;
 type Named = Partial<Said> & Naming & { readonly name: string };
 
-function unknownIn(one: Named, typesOf: TypesOf): string[] {
+/** What is wrong with the types that this names, one sentence each. Another one can be right. */
+export function unknownIn(one: Named, typesOf: TypesOf): string[] {
   const unknown = (what: string, named: string, known: readonly string[] | undefined) =>
     known && !known.includes(named) ? [`Property ${one.name}: unknown ${what} ${named}${toUse(known)}`] : [];
   return [
@@ -219,67 +211,19 @@ function unknownIn(one: Named, typesOf: TypesOf): string[] {
   ];
 }
 
-/**
- * What is wrong with the types that these name, one sentence each. `typesOf` gives all of an extension, or none while
- * nobody can tell. Another one can be right.
- */
-export const unknownTypes = ({ properties = [], choices: more = [] }: Declares, typesOf: TypesOf): string[] => [
-  ...properties.flatMap((one) => unknownIn(one, typesOf)),
-  ...more.flatMap(({ property: to, ...one }) => unknownIn({ ...one, name: ownProperty(to).name }, typesOf)),
-];
-
 /** All that something says about its choices, with an extension in front of their IDs when it adds them to the property of somebody else. */
-export const choicesIn = (
-  { choices: all = [], ...together }: Partial<Pick<MoreChoices, 'choices' | 'filter'>>,
-  extension = '',
-): Choice[] =>
-  all.map(({ id, name, about, ...own }) => ({
+export function choicesIn({ choices: its, ...together }: Pick<Said, 'choices' | 'filter'>, extension = ''): Choice[] {
+  const choiceOf = ({ id, name, about, ...own }: z.output<typeof choice>): Choice => ({
     id: extension === '' ? id : wholeId(extension, id),
     name,
     ...(about !== undefined && { about }),
     ...forSubtypes(together, own),
-  }));
-
-/** The choice properties that the rules of an extension, or of a project without one, can ask these types of records about: what records say, and not what is calculated. */
-export function askableIn(
-  extension: string,
-  records: readonly string[],
-  { properties = [], choices: more = [] }: Declares,
-): ChoiceProperty[] {
-  const savedIn = ({ types }: { readonly types: Readonly<Record<string, unknown>> }) =>
-    records.filter((one) => types[one] === 'saved');
-  return [
-    ...GROWING.flatMap(({ id, name, types, several = [] }) => {
-      const own = more.filter(({ property: to }) => to === id).flatMap((one) => choicesIn(one, extension));
-      const asked = { id, name, kind: 'choice' as const, types: savedIn({ types }), several, choices: own };
-      return own.length === 0 ? [] : [{ ...asked, grows: true as const }];
-    }),
-    ...properties
-      .filter((one) => one.kind === 'choice' && savedIn(one).length > 0)
-      .map((one): ChoiceProperty =>
-        Object.assign(
-          {
-            id: extension === '' ? one.id : wholeId(extension, one.id),
-            name: one.name,
-            kind: 'choice' as const,
-            types: savedIn(one),
-            several: (one.several ?? []).filter((its) => records.includes(its)),
-            choices: choicesIn(one),
-          },
-          forSubtypes(one),
-        ),
-      ),
-  ];
+  });
+  return listedChoices(its).map(choiceOf);
 }
 
 export type OwnProperty = z.output<typeof property>;
 export interface BroughtProperty extends Omit<OwnProperty, 'id'>, Entry {}
-/** The choices that an extension adds to a property of Glopper. */
-export interface BroughtChoices extends MoreChoices {
-  readonly extension: string;
-  /** What that extension is called. */
-  readonly by: string;
-}
 export interface PropertyKind extends Omit<z.output<typeof propertyKind>, 'id' | 'page' | 'style'>, Entry, Drawing {}
 
 const plainChoices = z.array(z.strictObject({ id: word, name: text })).min(1);

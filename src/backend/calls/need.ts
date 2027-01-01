@@ -1,13 +1,14 @@
 /** What a project says about the extensions it needs, and where everybody who works on it gets them. */
 import * as formats from '#backend/files/formats.ts';
-import { type Adding, isElsewhere, needing, type New, type Wanted } from '#backend/files/needs.ts';
+import { type Adding, isElsewhere, needing, needingAll, type New, type Wanted } from '#backend/files/needs.ts';
 import { PROJECT } from '#backend/files/places.ts';
 import { changeAt, needsAt } from '#backend/storage/change-at.ts';
-import type { Installing } from './extensions.ts';
+import type { Installing } from './get-extension.ts';
 import type { Here } from './here.ts';
 import { whyNeeded } from './missing.ts';
 import { lineUp } from './patience.ts';
 import { butHere, Refused } from './refusal.ts';
+import { neededWith } from './with-needed.ts';
 
 /** What a project needs, by its own file as it is right now. */
 export const needsNow = (here: Here, project: string): Promise<readonly Wanted[]> => needsAt(here.folder(project));
@@ -21,31 +22,19 @@ export function refuseMoved(needs: readonly Wanted[], id: string, place: string)
     );
 }
 
-/** Everybody who works on the project then needs the same. Gives whether that is new. */
-export async function need(here: Here, project: string, installing: New, adding: Adding): Promise<boolean> {
-  let isNew = false;
-  await here.change(project, (_, all) => {
-    all.edit(formats.project, PROJECT, (now) => {
-      const then = needing(now, installing, adding);
-      isNew = then !== undefined;
-      return then ?? now;
+/** Everybody who works on the project then needs the same, with all that this one needs. Gives the IDs of those that are new. */
+export async function need(here: Here, project: string, installing: New, adding: Adding): Promise<readonly string[]> {
+  let changed: readonly string[] = [];
+  const all = { installing, needed: neededWith(here, installing.extension) };
+  await here.change(project, (_, change) => {
+    change.edit(formats.project, PROJECT, (now) => {
+      const then = needingAll(now, all, adding) ?? now;
+      changed = then.extensions.filter((one) => !now.extensions.includes(one)).map(({ id }) => id);
+      return then;
     });
     return () => {};
   });
-  return isNew;
-}
-
-/** From then on the project does without it. Its records stay, and are there again once it needs the extension again. */
-export async function leave(here: Here, project: string, id: string): Promise<void> {
-  await here.change(project, (_, all) => {
-    all.edit(formats.project, PROJECT, (now) => {
-      const extensions = now.extensions.filter((one) => one.id !== id);
-      if (extensions.length === now.extensions.length)
-        throw new Refused(`Extension ${id} is not added to this project`);
-      return { ...now, extensions };
-    });
-    return () => {};
-  });
+  return changed;
 }
 
 /**
@@ -64,7 +53,7 @@ export function refuseUnsaved(here: Here, project: string, installing: New, addi
 }
 
 /** The same as `need` for one that was only now installed. Something can still have happened to the project since it was tried. */
-export async function needNew(here: Here, project: string, installing: Installing, adding: Adding): Promise<boolean> {
+export async function needNew(here: Here, project: string, installing: Installing, adding: Adding) {
   try {
     return await need(here, project, installing, adding);
   } catch (error) {
