@@ -59,6 +59,13 @@ export const open = call({
   gives: z.object({ project: projectId.nullable() }),
 });
 
+export const forget = call({
+  kind: 'change',
+  help: 'Remove a project from the list on this computer. Its folder and files remain, and opening it adds it again',
+  takes: z.strictObject({ project: projectId.describe('The project') }),
+  gives: z.object({}),
+});
+
 export const init = call({
   kind: 'change',
   help: 'Initialize a Glopper project in this folder',

@@ -5,13 +5,10 @@ import type { Folders } from './folders.ts';
 import { Lookers, type LookersOptions, type Open } from './lookers.ts';
 import { type AsksOther, Looks, type Saved, type Saving, type Work } from './looks.ts';
 import { Measures } from './measures.ts';
-import { Opened, type Speaking } from './opened.ts';
+import { LET_GO, Opened, type Speaking } from './opened.ts';
 import { besideGit, isBusy, isDamaged, patiently, StillReading } from './patience.ts';
 import { Refused } from './refusal.ts';
 import { Uses } from './uses.ts';
-
-/** Somebody closed the project during a look. */
-const LET_GO = new Error('The project was closed');
 
 export interface KeptOptions extends LookersOptions, Speaking {
   readonly asksOther?: AsksOther;
@@ -282,6 +279,9 @@ export class Kept {
     this.#due.set(id, due);
     return due;
   }
+
+  /** Closes one that nobody goes back to, once all that goes on there is done. */
+  leave = (id: string): void => this.#uses.leave(id);
 
   /** Closes a project that nobody uses. */
   #letGo(id: string): void {

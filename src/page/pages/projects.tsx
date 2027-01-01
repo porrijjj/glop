@@ -12,10 +12,18 @@ const NEW = 'New project';
 const OPEN = 'Open project';
 
 /** Why nobody can go to one. */
-const WHY_NOT: { readonly [State in ReturnType<typeof useProjects>[number]['state']]?: string } = {
+const WHY_NOT: { readonly [State in ReturnType<typeof useProjects>['projects'][number]['state']]?: string } = {
   missing: 'Folder not found',
   closed: 'Can’t open folder',
 };
+
+/** Takes the keyboard to the row after this one, or it would be lost with it. */
+function goBeside(button: HTMLElement): void {
+  const row = button.parentElement;
+  const beside =
+    row?.nextElementSibling?.matches('div') === true ? row.nextElementSibling : row?.previousElementSibling;
+  beside?.querySelector<HTMLElement>('a, button')?.focus();
+}
 
 interface Props {
   /** The one that is open, and where its row leads. */
@@ -23,7 +31,7 @@ interface Props {
 }
 
 export function ProjectMenu({ open }: Props) {
-  const projects = useProjects();
+  const { projects, takeOff } = useProjects();
   const { choose, pick, ...left } = useOpening();
   const isTwice = (name: string) => projects.filter((one) => one.name === name).length > 1;
   return (
@@ -34,14 +42,28 @@ export function ProjectMenu({ open }: Props) {
         const under = [...(why === undefined ? [] : [why]), ...(isTwice(name) ? [folder] : [])];
         const isOpen = id === open?.id;
         return (
-          <PlaceRow
-            key={id}
-            name={name}
-            under={under.length > 0 ? under.join(': ') : undefined}
-            href={why === undefined ? (isOpen ? open.href : addressOf(id)) : undefined}
-            isOpen={isOpen}
-            onGo={isOpen ? undefined : () => pick(id)}
-          />
+          <div key={id} className="flex items-center gap-1">
+            <div className="min-w-0 flex-1">
+              <PlaceRow
+                name={name}
+                under={under.length > 0 ? under.join(': ') : undefined}
+                href={why === undefined ? (isOpen ? open.href : addressOf(id)) : undefined}
+                isOpen={isOpen}
+                onGo={isOpen ? undefined : () => pick(id)}
+              />
+            </div>
+            {!isOpen && (
+              <Button
+                look="bare"
+                icon="close"
+                label={`Remove ${name} from the list`}
+                onClick={({ currentTarget }) => {
+                  goBeside(currentTarget);
+                  takeOff({ id, name });
+                }}
+              />
+            )}
+          </div>
         );
       })}
       {choose && (

@@ -1,15 +1,36 @@
 /** The projects on this computer, and how somebody goes to another one or makes one. */
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { z } from 'zod';
 import type { App } from '#calls/app.ts';
-import type { ProjectId } from '#calls/shapes/ids.ts';
+import { projectId, type ProjectId } from '#calls/shapes/ids.ts';
 import { addressOf } from './address.ts';
 import { useConnection, whyNot } from './connection.ts';
+import { usePressed } from './pressed.ts';
 
 const useAll = () => useQuery(useConnection().ask.projects.queryOptions({})).data;
 
-/** None while Glopper hasn't said it. */
-export const useProjects = () => useAll()?.projects ?? [];
+const listed = z.object({ id: projectId, name: z.string() });
+
+/** None while Glopper hasn't said it. `takeOff` takes one off the list, and nothing else of it changes. */
+export function useProjects() {
+  const all = useAll()?.projects ?? [];
+  const { ask, client, queries } = useConnection();
+  const { ahead, press } = usePressed({
+    what: ['forget project'],
+    form: listed,
+    lost: ({ name }) => `${name} could not be removed from the list`,
+    save: async ({ id }) => {
+      await client.forget.mutate({ project: id });
+      await queries.invalidateQueries({ queryKey: ask.projects.queryKey() });
+    },
+    replaces: (one, other) => one.id === other.id,
+  });
+  return {
+    projects: all.filter(({ id }) => !ahead.some((one) => one.id === id)),
+    takeOff: (one: z.infer<typeof listed>) => press(() => one),
+  };
+}
 
 const NONE: readonly string[] = [];
 /** What is wrong on this computer, whatever the project. */

@@ -8,6 +8,9 @@ import { Early } from './early.ts';
 import type { Looks } from './looks.ts';
 import type { Measures } from './measures.ts';
 
+/** Somebody closed the project during a look. */
+export const LET_GO = new Error('The project was closed');
+
 export interface Speaking {
   /** How it speaks to whoever asks. */
   readonly say?: Now['say'] | undefined;

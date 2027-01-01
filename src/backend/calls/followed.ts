@@ -38,7 +38,14 @@ const CAME: { readonly [Name in Change]?: (gives: Given<Of<Name>['gives']>) => A
 };
 
 /** These are about this computer, or about a project that no page shows yet, so the one that they name says nothing. */
-const FOR_ALL: ReadonlySet<string> = new Set<Change>(['installListed', 'updateExtension', 'you', 'open', 'init']);
+const FOR_ALL: ReadonlySet<string> = new Set<Change>([
+  'installListed',
+  'updateExtension',
+  'you',
+  'open',
+  'forget',
+  'init',
+]);
 /** Nobody asks for these, and the page says it when one fails. */
 const UNSAID: ReadonlySet<string> = new Set<Change>(['keepDraft']);
 
