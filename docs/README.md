@@ -16,6 +16,6 @@
 - [Working with Glopper](../extensions/essentials/guides/start.md)
 - [Working on tasks](../extensions/essentials/guides/tasks.md)
 - [Making work with stages](../extensions/essentials/guides/making.md)
-- [Reviewing work with stages](../extensions/essentials/guides/reviewing.md)
+- [Reviewing work](../extensions/essentials/guides/reviewing.md)
 
 See the [glossary](../src/glossary.json) for definitions of Glopper terms.

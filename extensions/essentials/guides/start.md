@@ -42,7 +42,7 @@ Every file starts with a `format` number that tells Glopper how to read it. Keep
 
 - **Plain tasks (code, text, general work):** `glopper guide essentials/tasks`
 - **Make or change work with stages:** `glopper guide essentials/making`
-- **Review work with stages:** `glopper guide essentials/reviewing`
+- **Review work:** `glopper guide essentials/reviewing`
 - **Write an extension:** `glopper guide essentials/extending`
 - **Other work:** any project or extension guides that fit your work (listed below with when to read each).
 

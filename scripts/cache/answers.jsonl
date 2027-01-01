@@ -446,7 +446,7 @@
 {"id":"dthc27wqq5/wzkvd6vgvv","type":"event","name":"Added to Doing","at":"2025-12-31T21:00:00.000Z","facts":{"kind":["plan"],"type":["task"]},"problems":[]}
 {"id":"essentials/extending","type":"guide","name":"Writing an extension","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
 {"id":"essentials/making","type":"guide","name":"Making work with stages","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
-{"id":"essentials/reviewing","type":"guide","name":"Reviewing work with stages","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
+{"id":"essentials/reviewing","type":"guide","name":"Reviewing work","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
 {"id":"essentials/start","type":"guide","name":"Working with Glopper","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
 {"id":"essentials/tasks","type":"guide","name":"Working on tasks","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
 {"id":"fcgpgmv6r2","type":"task","name":"Bake 48","facts":{"assignee":["7xs79gwsbn"],"at":[1767477600000],"comments":[1],"created":[1767434400000],"epic":["tbhrkjg2b6"],"mentions":["8gn9p8fpvd","vnkj8tt54g"],"requested-by":["5qqz3jv5v2"],"status":["next"],"status-category":["to-do"],"type":["task"]},"problems":[]}

@@ -32,8 +32,8 @@
     },
     {
       "id": "reviewing",
-      "name": "Reviewing work with stages",
-      "about": "When you review an asset, or other work with stages.",
+      "name": "Reviewing work",
+      "about": "When you review a task, an asset, or other work.",
       "file": "guides/reviewing.md"
     },
     {

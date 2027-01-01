@@ -1,6 +1,15 @@
-# Reviewing work with stages
+# Reviewing work
 
-Only review work made by someone else. Whoever attached any of the files or links, or was the first to set the step to In review with their current contents, counts as a maker.
+Only review work made by someone else.
+
+- Read the request in the description first and compare the result against it.
+- Open or run the result yourself instead of trusting the maker's summary.
+- Say what is wrong, where it is, and how to tell it is right; keep optional suggestions separate, and say if there is anything you could not inspect.
+- Plain tasks have no approval that Glopper enforces. When changes are needed, give the task back to its maker with `glopper move NAME "In progress" NOTE --assignee USER`. Otherwise use `glopper move NAME Done NOTE`.
+
+## Work with stages
+
+Whoever attached any of the files or links, or was the first to set the step to In review with their current contents, counts as a maker.
 
 1. Run `glopper show NAME --stage STAGE` (add `--part PART` for a part) to view the stage's goal, completion criteria, files, revision, last review, earlier step files, and one line per earlier revision (add `--revision REVISION` to open one in full). While the step is In review and assigned to you, notes, results, and comments added since the last review stay hidden; the last line tells you how to show them once you have looked at the files. If the project or extension has guides that apply to reviewing, read them for review criteria.
 2. Read the request at the top of the description, then open the files yourself and compare them against the request, the stage's goal, and its references. Work that matches its references but misses the request needs changes.
