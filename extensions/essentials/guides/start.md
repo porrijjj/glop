@@ -44,7 +44,8 @@ Every file starts with a `format` number that tells Glopper how to read it. Keep
 - **Plain tasks (code, text, general work):** `glopper guide essentials/tasks`
 - **Make or change work with stages:** `glopper guide essentials/making`
 - **Review work:** `glopper guide essentials/reviewing`
-- **Write an extension:** `glopper guide essentials/extending`
+- **Write tools, validations, or guides:** `glopper guide essentials/tools-validations`, `glopper guide essentials/writing-guides`
+- **Write an extension:** `glopper guide essentials/extending` (links to the other extension guides)
 - **Other work:** any project or extension guides that fit your work (listed below with when to read each). `glopper find --type guide WORDS` searches the full text of all guides.
 
 ## Comments

@@ -444,12 +444,19 @@
 {"id":"dthc27wqq5/f88gnjp963","type":"event","name":"Assigned to Ann Flour","at":"2026-01-03T10:00:00.000Z","facts":{"kind":["assigned"],"type":["task"]},"problems":[]}
 {"id":"dthc27wqq5/skgs8ktwt2","type":"event","name":"Comment","at":"2026-01-03T13:00:00.000Z","text":"Good.","facts":{"by":["5qqz3jv5v2"],"kind":["comment"],"type":["task"]},"problems":[]}
 {"id":"dthc27wqq5/wzkvd6vgvv","type":"event","name":"Added to Doing","at":"2025-12-31T21:00:00.000Z","facts":{"kind":["plan"],"type":["task"]},"problems":[]}
+{"id":"essentials/building-on","type":"guide","name":"Building on other extensions","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
 {"id":"essentials/extending","type":"guide","name":"Writing an extension","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
+{"id":"essentials/file-types","type":"guide","name":"Showing files","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
 {"id":"essentials/making","type":"guide","name":"Making work with stages","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
+{"id":"essentials/page","type":"guide","name":"Adding to the page","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
 {"id":"essentials/producing","type":"guide","name":"Running a project","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
+{"id":"essentials/properties","type":"guide","name":"Adding properties","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
 {"id":"essentials/reviewing","type":"guide","name":"Reviewing work","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
 {"id":"essentials/start","type":"guide","name":"Working with Glopper","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
 {"id":"essentials/tasks","type":"guide","name":"Working on tasks","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
+{"id":"essentials/tools-validations","type":"guide","name":"Making tools and validations","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
+{"id":"essentials/work-types","type":"guide","name":"Adding types of work","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
+{"id":"essentials/writing-guides","type":"guide","name":"Writing guides","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
 {"id":"fcgpgmv6r2","type":"task","name":"Bake 48","facts":{"assignee":["7xs79gwsbn"],"at":[1767477600000],"comments":[1],"created":[1767434400000],"epic":["tbhrkjg2b6"],"relates-to":["8gn9p8fpvd","vnkj8tt54g"],"requested-by":["5qqz3jv5v2"],"status":["next"],"status-category":["to-do"],"type":["task"]},"problems":[]}
 {"id":"fcgpgmv6r2/3mfs7rnvrr","type":"event","name":"Added to Next","at":"2026-01-03T10:00:00.000Z","facts":{"kind":["plan"],"type":["task"]},"problems":[]}
 {"id":"fcgpgmv6r2/868kkhfjc3","type":"event","name":"Assigned to Cy","at":"2026-01-03T10:00:00.001Z","facts":{"kind":["assigned"],"type":["task"]},"problems":[]}
