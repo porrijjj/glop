@@ -8,7 +8,8 @@
     "extensions/*/*.ts",
     "extensions/*/page/{image,video,sound,model,text,code,json,table,markdown}.tsx",
     "extensions/*/page/{draw,color}.ts",
-    "extensions/look-dev/page/{styles,basics,media,records,views}.tsx",
+    "extensions/look-dev/page/{styles,components,patterns}.tsx",
+    "extensions/look-dev/page/{components,patterns}/*.tsx",
     "extensions/*/page/*.eval.ts"
   ],
   "ignoreDependencies": ["@types/debug", "@types/semver"],

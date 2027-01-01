@@ -50,7 +50,7 @@ export function Details({ of }: { of: string }) {
         <Section title="Description" first>
           <Markdown text={words} />
           {files.length > 0 && (
-            <div className="under">
+            <div className="under-text">
               <Files files={files} />
             </div>
           )}

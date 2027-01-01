@@ -256,35 +256,19 @@
           ]
         },
         {
-          "id": "basics",
-          "name": "Basics",
+          "id": "components",
+          "name": "Components",
           "icon": "shapes",
           "views": [
-            "look-dev/basics"
+            "look-dev/components"
           ]
         },
         {
-          "id": "media",
-          "name": "Media",
-          "icon": "image",
-          "views": [
-            "look-dev/media"
-          ]
-        },
-        {
-          "id": "records",
-          "name": "Records",
-          "icon": "checkbox",
-          "views": [
-            "look-dev/records"
-          ]
-        },
-        {
-          "id": "views",
-          "name": "Views",
+          "id": "patterns",
+          "name": "Patterns",
           "icon": "grid",
           "views": [
-            "look-dev/views"
+            "look-dev/patterns"
           ]
         }
       ]

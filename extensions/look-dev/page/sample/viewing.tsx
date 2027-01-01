@@ -1,12 +1,11 @@
 /** How files stand in the examples. What somebody does with one is remembered only while the tab is open. */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import {
   type Alike,
   Cover,
   type File,
   file as shape,
   filesOf,
-  FileTile,
   InText,
   type Kept,
   load,
@@ -16,7 +15,7 @@ import {
   Viewer,
   useProject,
 } from '#page/for-pieces.ts';
-import { Captioned, HERE, Soon } from '#extensions/look-dev/page/topic.tsx';
+import { HERE, Soon } from '#extensions/look-dev/page/part.tsx';
 import { saidOf, useTalk } from './comments.tsx';
 import { names } from './records.ts';
 
@@ -101,47 +100,16 @@ function useDrawn(file: File): File {
   return picture === undefined ? file : { ...file, preview: shape.shape.preview.parse(picture) };
 }
 
-/** What it does in each of its small places, where that isn't the same. */
-export interface SmallSays {
-  card?: string;
-  tile?: string;
-  row?: string;
-}
-type PlaceName = keyof SmallSays;
-
-/** The three small places a file has, with whatever stands in them. */
-export const InSmall = ({ draw, says }: { draw: (place: PlaceName) => ReactNode; says?: SmallSays | undefined }) => (
-  <Captioned
-    of={[
-      ['Card', <Frame key="card">{draw('card')}</Frame>, says?.card],
-      ['Tile', <Frame key="tile">{draw('tile')}</Frame>, says?.tile],
-      [
-        'Row',
-        <div key="row" className="small-picture">
-          {draw('row')}
-        </div>,
-        says?.row,
-      ],
-    ]}
-  />
-);
-const Frame = ({ children }: { children: ReactNode }) => <div className="framed-picture">{children}</div>;
-
-/** On a card, on a tile and at the start of a row. */
-export function Small({ file, says }: { file: File; says?: SmallSays | undefined }) {
+/** Where a file stands in small, as it looks there. */
+export function InPlace({ file, place }: { file: File; place: 'card' | 'tile' | 'row' }) {
   const drawn = useDrawn(file);
+  const isRow = place === 'row';
   return (
-    <InSmall
-      draw={(place) => <Cover file={drawn} place={place} {...(place !== 'row' && { href: HERE })} />}
-      says={says}
-    />
+    <div className={isRow ? 'row-file' : 'small-file'}>
+      <Cover file={drawn} place={place} {...(!isRow && { href: HERE })} />
+    </div>
   );
 }
-
-/** On a shelf, with a name that says what it is an example of. */
-export const OnShelf = ({ file, name }: { file: File; name: string }) => (
-  <FileTile file={useDrawn(file)} name={name} href={HERE} />
-);
 
 /** As a part of a text. */
 export const Within = ({ file }: { file: File }) => (

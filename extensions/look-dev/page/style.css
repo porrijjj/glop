@@ -1,25 +1,64 @@
 /* The few sizes only Look dev has. */
 .look-dev {
-  --topic: 230px; /* What a piece is for, beside its examples */
-  --named: 190px; /* An example with its label at the right */
+  --named: 190px; /* A style with its name at the right */
   --sample: 84px; /* An icon with its name under it */
-  --sample-file: 132px; /* The place of a file */
-  --list: 320px; /* About as wide as a list starts, and as a card gets */
-  --little: 420px; /* A view in little room, and how high one with a few records is */
-  --some: 640px; /* A view in less room, and how high an open record is */
+  --sample-file: 200px; /* How wide a file in small is, and how high a pane that can be dragged */
+  --little: 420px; /* How high something is that scrolls in an example */
+  --some: 640px; /* How high an open file is */
 }
 
-/* A section: its name and what it is for, and its examples under that. */
-.topic {
+/* The names of all parts stand at the left where there is room for them, and the parts beside them. */
+.look-dev {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.names {
+  display: grid;
+  flex: none;
+  align-content: start;
+  gap: var(--spacing-4);
+  width: var(--spacing-menu);
+  padding: var(--spacing-3);
+  overflow-y: auto;
+  border-right: var(--spacing-hair) solid var(--color-line);
+  background: var(--color-sunk);
+  font-size: var(--text-2);
+  @media (max-width: 760px) {
+    display: none;
+  }
+  & h2 {
+    padding: var(--spacing-1) var(--spacing-2);
+    color: var(--color-soft);
+    font-weight: var(--font-weight-2);
+  }
+  & button {
+    display: block;
+    width: 100%;
+    min-height: var(--spacing-control-1);
+    padding-inline: var(--spacing-2);
+    border-radius: var(--radius-2);
+    text-align: left;
+    cursor: pointer;
+    &:hover {
+      background: var(--color-point);
+    }
+    &[aria-current] {
+      background: var(--color-deep);
+    }
+  }
+}
+
+/* A component, a pattern or some styles: what it is for, and blocks such as its examples and rules. */
+.part {
+  display: grid;
+  gap: var(--spacing-5);
   padding-block: var(--spacing-6);
-  border-top: var(--spacing-hair) solid var(--color-line);
-  .quiet + & {
-    padding-top: var(--spacing-5);
-    border-top: 0;
+  & + & {
+    border-top: var(--spacing-hair) solid var(--color-line);
   }
   &:first-child {
-    padding-top: var(--spacing-2);
-    border-top: 0;
+    padding-top: 0;
   }
   & > header > h2 {
     font-size: var(--text-4);
@@ -28,151 +67,141 @@
     letter-spacing: var(--tracking-snug);
   }
   & > header > p {
-    max-width: var(--spacing-column);
     margin-top: var(--spacing-1);
     color: var(--color-soft);
   }
 }
-
-/* An example: what it is, and the real thing beside it, or under it when that needs all the room. */
-.example {
+.block-of {
   display: grid;
-  grid-template-columns: var(--topic) minmax(0, 1fr);
-  gap: var(--spacing-3) var(--spacing-6);
-  margin-top: var(--spacing-6);
-  &.wide {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  @media (max-width: 760px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  & > header > h3 {
-    font-weight: var(--font-weight-3);
-  }
-  & > header > p {
-    max-width: var(--spacing-column);
+  gap: var(--spacing-3);
+  & > div > h3 {
     color: var(--color-soft);
     font-size: var(--text-2);
+    font-weight: var(--font-weight-2);
   }
 }
-.shown {
-  display: grid;
-  align-content: start;
-  gap: var(--spacing-4);
-  min-width: 0;
-  /* A button alone is as wide as its words */
-  & > button {
-    justify-self: start;
-  }
+.about {
+  max-width: var(--spacing-column);
+  color: var(--color-soft);
+  font-size: var(--text-2);
 }
-.named {
+.rules {
   display: grid;
-  grid-template-columns: var(--named) minmax(0, 1fr);
-  gap: var(--spacing-4);
-  align-items: center;
-  @media (max-width: 760px) {
-    grid-template-columns: 120px minmax(0, 1fr);
-  }
-  /* What opens and closes stays where it is, and its label beside its first line. */
-  &.grows {
-    align-items: start;
-    & > dd {
-      display: grid;
-      align-items: center;
-      min-height: var(--spacing-control-2);
-    }
-  }
-  & > dd {
+  gap: var(--spacing-1);
+  max-width: var(--spacing-column);
+  padding-left: var(--spacing-4);
+  list-style: disc;
+}
+
+/* An example is as wide as what it shows, or has its share of the row. */
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--spacing-5);
+}
+.example {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-2);
+  max-width: 100%;
+  & > h4 {
     color: var(--color-soft);
+    font-size: var(--text-1);
+  }
+  /* What is lower than a button has its middle where that of a button is */
+  &:is(.own, .card) > .shown {
+    display: grid;
+    align-items: center;
+    min-height: var(--spacing-control-2);
+  }
+  &.own > .shown {
+    justify-items: start;
+  }
+  &.card {
+    width: calc((100% - 2 * var(--spacing-5)) / 3);
+  }
+  &.half {
+    width: calc((100% - var(--spacing-5)) / 2);
+  }
+  &.most {
+    width: calc((200% - var(--spacing-5)) / 3);
+  }
+  &.wide {
+    width: 100%;
+  }
+  @media (max-width: 760px) {
+    &.card,
+    &.half,
+    &.most {
+      width: 100%;
+    }
   }
 }
 
-/* How examples stand together. */
+/* How things stand in an example. */
+.side-by-side {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  &.wide-gaps {
+    column-gap: var(--spacing-5);
+  }
+}
 .stack {
   display: grid;
   gap: var(--spacing-3);
-  &.tight {
-    gap: var(--spacing-2);
-  }
-  &.narrow {
-    justify-items: start;
-  }
-  &.small {
-    font-size: var(--text-2);
-  }
 }
-.side-by-side {
+.quiet {
+  color: var(--color-soft);
+}
+.as-menu {
+  width: var(--spacing-menu);
+}
+.in-popover {
+  padding: var(--spacing-2);
+}
+.title-line {
   display: flex;
-  gap: var(--spacing-2);
-  &.wraps {
-    flex-wrap: wrap;
-  }
-}
-.three-across {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: baseline;
   gap: var(--spacing-3);
-  align-items: start;
-  width: 100%;
-  @media (max-width: 760px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.names {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spacing-2) var(--spacing-5);
-}
-.icons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-3) var(--spacing-1);
-  & > li {
-    display: grid;
-    justify-items: center;
-    gap: var(--spacing-2);
-    width: var(--sample);
-    color: var(--color-soft);
-    font-size: var(--text-1);
-    text-align: center;
-  }
-  & .strong-icon {
-    color: var(--color-ink);
-  }
+  font-size: var(--text-4);
+  font-weight: var(--font-weight-3);
 }
 
-/* The place that a piece has elsewhere. */
+/* On one line with the headings of groups, which have room above them. */
+.beside-groups {
+  display: grid;
+  align-items: center;
+  min-height: calc(var(--spacing-4) + var(--spacing-control-2));
+  padding-top: var(--spacing-4);
+}
+
+/* The place that something has elsewhere. */
 .framed {
   display: flex;
   border: var(--spacing-hair) solid var(--color-line);
   border-radius: var(--radius-3);
-  /* Sections go from edge to edge in it, and nothing of them stands over its corners. */
-  &.sections {
-    display: block;
-    overflow: clip;
-  }
-  &.low {
-    height: var(--spacing-title);
-  }
-  &.low-room {
-    flex-direction: column;
-    height: calc(var(--list) / 2);
-  }
-  &.scrolls {
-    display: block;
-    overflow: auto;
-    padding: var(--spacing-3);
+  & > * {
+    flex: 1;
+    min-width: 0;
   }
   &.tall-file {
     flex-direction: column;
     height: var(--some);
     overflow: hidden;
+    & > * {
+      flex: none;
+    }
+    & > :last-child {
+      flex: 1;
+      min-height: 0;
+    }
   }
-}
-.details {
-  flex: 1;
-  min-width: 0;
+  &.edge-room {
+    height: var(--sample-file);
+    overflow: hidden;
+  }
 }
 .open-title {
   display: flex;
@@ -182,18 +211,42 @@
   font-size: var(--text-4);
   font-weight: var(--font-weight-3);
 }
-.under {
+/* A pane that can be dragged at its edge, beside or below what gets the rest of the room. */
+.edge-room {
+  & > .quiet {
+    padding: var(--spacing-3);
+  }
+  & > .edge-try {
+    position: relative;
+    flex: none;
+    order: -1;
+    min-width: 25%;
+    max-width: 75%;
+    padding: var(--spacing-3);
+    border-right: var(--spacing-hair) solid var(--color-line);
+  }
+  &.below {
+    flex-direction: column;
+    & > .edge-try {
+      order: 0;
+      min-height: 25%;
+      max-width: none;
+      max-height: 75%;
+      border-top: var(--spacing-hair) solid var(--color-line);
+      border-right: 0;
+    }
+  }
+}
+.details {
+  flex: 1;
+  min-width: 0;
+}
+.under-text {
   margin-top: var(--spacing-3);
 }
-.above-file {
-  display: flex;
-  flex: none;
-  justify-content: flex-end;
-  align-items: center;
-  gap: var(--spacing-1);
-  min-height: var(--spacing-title);
-  padding-inline: var(--spacing-2);
-  border-bottom: var(--spacing-hair) solid var(--color-line);
+/* What the viewer puts in here stands in the row itself. */
+.passes-on {
+  display: contents;
 }
 
 /* A whole view, as high as what is in it, so nothing in it scrolls but where that is what it shows. */
@@ -207,13 +260,6 @@
   &.scrolls {
     height: var(--little);
   }
-  &.pads {
-    padding: var(--spacing-2) var(--spacing-side) var(--spacing-4);
-  }
-}
-/* The line under a toolbar is the frame's own when nothing comes after it. */
-.toolbar-alone {
-  margin-bottom: calc(-1 * var(--spacing-hair));
 }
 .as-high {
   display: flex;
@@ -221,14 +267,9 @@
   flex-direction: column;
   min-height: 0;
 }
-.of-types {
-  margin-top: var(--spacing-4);
-}
-.some-room {
-  max-width: var(--some);
-}
-.little-room {
-  max-width: var(--little);
+/* The line under a toolbar is the frame's own when nothing comes after it. */
+.toolbar-alone {
+  margin-bottom: calc(-1 * var(--spacing-hair));
 }
 
 /* What isn't there before it is near the screen has about its room. */
@@ -241,104 +282,78 @@
   }
 }
 
-/* A file in small, in each of its places. */
-.looks {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--spacing-4);
-  & > figure {
-    max-width: var(--list);
-  }
-  & figcaption {
-    margin-top: var(--spacing-1);
-    max-width: 200px;
-    color: var(--color-soft);
-    font-size: var(--text-1);
-    & > strong {
-      display: block;
-      color: var(--color-ink);
-      font-weight: var(--font-weight-2);
-    }
-  }
-}
-.framed-picture {
+/* A file in small. */
+.small-file {
   position: relative;
-  width: 200px;
+  width: var(--sample-file);
   overflow: hidden;
   border-radius: var(--radius-2);
-}
-.card-alone {
-  max-width: var(--list);
-}
-.quiet {
-  color: var(--color-soft);
-}
-.edge-try {
-  position: relative;
-  flex: none;
-  min-width: 140px;
-  max-width: 80%;
-  padding: var(--spacing-3);
-  border-right: var(--spacing-hair) solid var(--color-line);
-}
-.edge-says {
-  padding: var(--spacing-3);
-  color: var(--color-soft);
-}
-.sample-file {
-  position: relative;
-  width: 200px;
-  height: var(--sample-file);
-  overflow: hidden;
-  border-radius: var(--radius-2);
-  background: var(--color-deep);
-  & > img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
+  &.coming {
+    aspect-ratio: var(--aspect-tile);
+    background: var(--color-deep);
   }
 }
-.small-picture {
+
+.row-file {
   width: var(--spacing-thumb);
   height: var(--spacing-icon-4);
 }
-.plays-bar {
-  display: flex;
-}
-.as-list {
-  max-width: var(--list);
-}
-.talk {
-  display: grid;
-  gap: var(--spacing-5);
-  max-width: var(--spacing-column);
-}
-.panel-says {
-  padding: var(--spacing-2);
-}
-.fold-try {
-  display: grid;
-  grid-template: minmax(var(--spacing-control-2), auto) / auto minmax(0, 1fr);
-  align-items: center;
-  & > p {
-    grid-column: 1 / -1;
-    padding-left: calc(2 * var(--spacing-arrow));
-  }
-}
+
 .stays-open {
-  & [popover] {
+  /* Not those that open from inside it */
+  & [popover]:not([popover] [popover]) {
     display: block;
     position: static;
   }
   /* What opens stands under its button, whatever holds the two */
-  & :has(> [popover]) {
+  & :has(> [popover]):not([popover] *) {
     flex-direction: column;
     align-items: start;
   }
 }
 
+/* The icons by their names. */
+.icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3) var(--spacing-1);
+  & > li {
+    display: grid;
+    justify-items: center;
+    gap: var(--spacing-2);
+    width: var(--sample);
+    color: var(--color-soft);
+    font-size: var(--text-1);
+    text-align: center;
+    & > :first-child {
+      color: var(--color-ink);
+    }
+  }
+}
+
 /* The styles by their names. */
+.styles {
+  display: grid;
+  gap: var(--spacing-3);
+}
+.style {
+  display: grid;
+  grid-template-columns: var(--named) minmax(0, 1fr);
+  gap: var(--spacing-4);
+  align-items: center;
+  & code {
+    font-family: var(--font-mono);
+    font-size: var(--text-2);
+  }
+  & > dd > span {
+    margin-left: var(--spacing-2);
+  }
+  & > dd > span,
+  & > dd > p {
+    color: var(--color-soft);
+    font-size: var(--text-2);
+  }
+}
 .bar {
   display: block;
   background: var(--color-blue-fill);
@@ -408,20 +423,4 @@
 }
 .size {
   display: block;
-}
-.style > dd {
-  color: var(--color-ink);
-  & > code {
-    font-family: var(--font-mono);
-    font-size: var(--text-2);
-  }
-  & > span {
-    margin-left: var(--spacing-2);
-    color: var(--color-soft);
-    font-size: var(--text-2);
-  }
-  & > p {
-    color: var(--color-soft);
-    font-size: var(--text-2);
-  }
 }

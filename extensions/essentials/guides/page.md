@@ -105,10 +105,8 @@ Props are `name`, `width`, and `options`. Wrap it in `Room` from `glopper/page` 
   "id": "look-dev", "name": "Look dev", "icon": "shown",
   "tabs": [
     { "id": "styles", "name": "Styles", "views": ["look-dev/styles"] },
-    { "id": "basics", "name": "Basics", "views": ["look-dev/basics"] },
-    { "id": "media", "name": "Media", "views": ["look-dev/media"] },
-    { "id": "records", "name": "Records", "views": ["look-dev/records"] },
-    { "id": "views", "name": "Views", "views": ["look-dev/views"] }
+    { "id": "components", "name": "Components", "views": ["look-dev/components"] },
+    { "id": "patterns", "name": "Patterns", "views": ["look-dev/patterns"] }
   ]
 }
 ```
