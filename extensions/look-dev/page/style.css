@@ -60,6 +60,10 @@
   align-content: start;
   gap: var(--spacing-4);
   min-width: 0;
+  /* A button alone is as wide as its words */
+  & > button {
+    justify-self: start;
+  }
 }
 .named {
   display: grid;
@@ -327,6 +331,11 @@
     display: block;
     position: static;
   }
+  /* What opens stands under its button, whatever holds the two */
+  & :has(> [popover]) {
+    flex-direction: column;
+    align-items: start;
+  }
 }
 
 /* The styles by their names. */
@@ -342,6 +351,7 @@
   background: var(--color-raised);
 }
 .scaled {
+  max-width: 100%; /* One that follows the window can be wider than its place */
   height: var(--icon-2);
 }
 .filled {
