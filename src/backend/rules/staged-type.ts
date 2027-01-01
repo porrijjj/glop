@@ -44,6 +44,7 @@ function gathered(extension: Extension, type: TypeWithStages, wrong: StagedType[
     also: [],
     validations: extension.validations.filter(fits),
     wrong,
+    unsure: [],
     tools: extension.tools.filter(fits),
     approval,
     file_properties,

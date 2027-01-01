@@ -19,8 +19,8 @@ afterEach(() => {
   remove(folder);
 });
 
-/** Installs an extension with one type of file. `other` is what it says besides or instead of that. */
-const bring = (id: string, backend: string, other: object = {}) => {
+/** Installs an extension with one type of file. `other` is what that says besides or instead, and `more` what the extension does. */
+const bring = (id: string, backend: string, other: object = {}, more: object = {}) => {
   const type = { id, name: 'Level', icon: 'grid', endings: { '.level.json': {} }, cover: true, backend: 'level.mjs' };
   const says = {
     format: 5,
@@ -30,7 +30,7 @@ const bring = (id: string, backend: string, other: object = {}) => {
     about: 'Levels.',
     needs: [{ id: 'glopper', version: '0.0.0' }],
   };
-  put(folder, `some/${id}/extension.json`, JSON.stringify({ ...says, file_types: [{ ...type, ...other }] }));
+  put(folder, `some/${id}/extension.json`, JSON.stringify({ ...says, file_types: [{ ...type, ...other }], ...more }));
   put(folder, `some/${id}/level.mjs`, backend);
   return list.change(folder, (all) => [
     ...all.filter((one) => one.id !== id),
@@ -60,6 +60,34 @@ test('an extension brings a type of file, which decides nothing', async () => {
   expect(measured('maps/Harbor.LEVEL.json', tiles)?.more).toEqual({ tiles: 32 });
   expect(measured('harbor.level.json', '')).toBeUndefined();
   expect(() => measured('harbor.level.json', '{ "status": "done" }')).toThrow('status');
+});
+
+test('a type of file can have the viewer of one that its extension needs', async () => {
+  const icons = { tile: { '24': 'M4 4h16v16H4z' } };
+  await bring('levels', 'export default { measure: () => ({ seconds: 3 }) };', { page: 'page/level.js' }, { icons });
+  put(folder, 'some/levels/page/level.js', '');
+  const needs = ['glopper', 'levels'].map((id) => ({ id, version: '0.0.0' }));
+  const like = { name: 'Map', icon: 'levels/tile', cover: true };
+  const maps = (viewer: string, its = needs) => {
+    const file_types = [
+      { ...like, id: 'map', endings: { '.map': {} }, viewer },
+      { ...like, id: 'figure', endings: { '.figure': {} }, viewer: 'model' },
+    ];
+    return bring('maps', '', {}, { needs: its, file_types });
+  };
+  await maps('levels/levels');
+  expect(measured('harbor.map', 'x')).toEqual({ seconds: 3 });
+  const viewers = ['harbor.map', 'ann.figure'].map((file) => typeOf(typesNow(), file)?.draws);
+  expect(viewers).toMatchObject([
+    { extension: 'levels', page: 'page/level.js' },
+    { extension: 'model-files', page: 'page/model.tsx' },
+  ]);
+  const found = () => finding(folder, extensionsIn(OWN))().extensions.find(({ id }) => id === 'maps');
+  expect(found()).toMatchObject({ why: undefined, problems: [] });
+  await maps('levels/level');
+  expect(found()?.stopping.join('')).toContain('File type map: unknown file type levels/level');
+  await maps('levels/levels', needs.slice(0, 1));
+  expect(found()?.why).toContain('cannot use icon levels/tile');
 });
 
 test('an extension can name every type of file that comes with Glopper, and no other', () => {

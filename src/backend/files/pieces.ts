@@ -34,10 +34,13 @@ export const whole = z
 export const anyWord = z
   .string()
   .regex(/^(?:[a-z0-9][a-z0-9-]*\/)?[a-z0-9][a-z0-9-]*$/u, 'use ID, or EXTENSION/ID if it comes from an extension');
-/** A validation as the event of a step names it: as its extension does, or one of the project, such as `project.validations/colors`. */
+/**
+ * A validation as the event of a step names it: as the extension of its type does, or one of another extension or of the project,
+ * such as `flags/colors` or `project.validations/colors`.
+ */
 export const validationNamed = z.union([
-  word,
-  z.string().regex(/^project\.validations\/[a-z0-9][a-z0-9-]*$/u, 'use ID or project.validations/ID'),
+  anyWord,
+  z.string().regex(/^project\.validations\/[a-z0-9][a-z0-9-]*$/u, 'use ID, EXTENSION/ID, or project.validations/ID'),
 ]);
 /** The same for a tool of the project. */
 export const toolOfProject = z.string().regex(/^project\.tools\/[a-z0-9][a-z0-9-]*$/u, 'use project.tools/ID');

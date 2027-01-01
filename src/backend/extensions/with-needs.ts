@@ -25,6 +25,12 @@ export function whyLacking(
 export const whyLoop = (all: readonly Pick<Extension, 'name'>[]): string =>
   `${allOf(all.map(({ name }) => name))} need each other, so they cannot be used. Contact their authors.`;
 
+/** Those that need each other together, each group after all that it needs. */
+function groupsOf(all: readonly Extension[]): string[][] {
+  const ids = new Set(all.map(({ id }) => id));
+  return together(new Map(all.map(({ id, needs }) => [id, needs.map((one) => one.id).filter((to) => ids.has(to))])));
+}
+
 /** What it says about the names of others is only right once those are known. */
 const without = (one: Extension, why: string): Extension => ({ ...one, why, problems: [], stopping: [], wrong: [] });
 
@@ -40,9 +46,7 @@ export function withNeeds(): (all: readonly Extension[]) => readonly Extension[]
   };
   return (all) => {
     const done = new Map(all.map((one) => [one.id, one]));
-    const graph = new Map(all.map(({ id, needs }) => [id, needs.map((one) => one.id).filter((to) => done.has(to))]));
-    // Those that it needs come before it
-    for (const group of together(graph)) {
+    for (const group of groupsOf(all)) {
       const some = group.flatMap((id) => done.get(id) ?? []);
       for (const one of some) {
         if (one.needs.length === 0 || one.why !== undefined) continue;
@@ -58,4 +62,14 @@ export function withNeeds(): (all: readonly Extension[]) => readonly Extension[]
     }
     return all.map((one) => done.get(one.id) ?? one);
   };
+}
+
+/**
+ * One of these that has to go before this one. Never one that this one needs as well, since neither could ever go then, and none
+ * for one that comes with Glopper, since it stays there for all.
+ */
+export function goesBefore(all: readonly Extension[], id: string): Extension | undefined {
+  if (all.some((one) => one.id === id && isInEvery(one))) return undefined;
+  const own = groupsOf(all).find((group) => group.includes(id)) ?? [];
+  return all.find((one) => !own.includes(one.id) && one.needs.some((its) => its.id === id));
 }

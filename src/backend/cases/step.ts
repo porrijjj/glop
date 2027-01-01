@@ -3,6 +3,7 @@ import { idsOf } from '#backend/rules/lists.ts';
 import { needsOf } from '#backend/rules/notes.ts';
 import { fileOutcome } from '#backend/rules/outcomes.ts';
 import type { StagedWork, StagedType } from '#backend/rules/shapes.ts';
+import { onPage } from '#backend/rules/sentence.ts';
 import type { StepWorkflow } from '#backend/rules/step.ts';
 import { outcomeOf, toolsFor, validationsFor } from '#backend/rules/validations.ts';
 
@@ -21,6 +22,6 @@ export function stepAnswer(type: StagedType, asset: StagedWork, found: StepWorkf
     files: Object.fromEntries(
       attachedTo(step).map((file) => [addressOf(file), fileOutcome({ type, work: asset }, found, file) ?? 'none']),
     ),
-    needs: needsOf({ type, work: asset, found, gone: [] }),
+    needs: needsOf({ type, work: asset, found, gone: [] }).map(onPage),
   };
 }

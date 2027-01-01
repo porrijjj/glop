@@ -1,5 +1,5 @@
 /** Installs the newest version of an extension from its repo on GitHub. */
-import { installZip } from '#backend/extensions/installing.ts';
+import { allOrNone, installZip } from '#backend/extensions/installing.ts';
 import { refuseOwn, refuseTaken } from '#backend/extensions/replacing.ts';
 import { sourceOf, type World } from '#backend/extensions/source.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
@@ -19,8 +19,8 @@ interface Wanted {
 }
 
 type Check = (one: InstalledExtension, from: string) => Promise<void> | void;
-/** The names of what was installed because something else needs it. */
-type Also = string[];
+/** What was installed because something else needs it. */
+type Also = { readonly extension: InstalledExtension }[];
 
 /** What an extension of this project gets what it needs with. Only an address that a library lists or that it is from already counts. */
 async function gettingFor(here: Here, world: World, project: string | undefined, also: Also): Promise<Getting> {
@@ -36,7 +36,7 @@ async function gettingFor(here: Here, world: World, project: string | undefined,
           });
       };
       const { extension } = await newest(here, world, { repo, id, project, way, also }, check);
-      also.push(extension.name);
+      also.push({ extension });
     },
   };
 }
@@ -67,18 +67,22 @@ export const fromRepo = (here: Here, { repo, id, project, isAdded }: Wanted, che
   here.outside.inLine(async (world) => {
     const also: Also = [];
     let isNeeded = false;
-    const installing = await newest(here, world, { repo, id, project, way: [], also }, async (extension, from) => {
-      await check(extension, from);
-      if (project !== undefined) isNeeded = await refuseUnsaved(here, project, { extension, from }, { isAdded });
-    });
+    const installing = await allOrNone(here.home, also, () =>
+      newest(here, world, { repo, id, project, way: [], also }, async (extension, from) => {
+        await check(extension, from);
+        if (project !== undefined) isNeeded = await refuseUnsaved(here, project, { extension, from }, { isAdded });
+      }),
+    );
     if (project !== undefined && isNeeded) await needNew(here, project, installing, { isAdded });
-    return { ...installing, also };
+    return { ...installing, also: also.map((one) => one.extension.name) };
   });
 
 /** Installs what one that is here already still needs. */
 export const completing = (here: Here, extension: InstalledExtension, project: string) =>
   here.outside.inLine(async (world) => {
-    await gettingNeeds(here, extension, await gettingFor(here, world, project, []));
+    const also: Also = [];
+    const getting = await gettingFor(here, world, project, also);
+    await allOrNone(here.home, also, () => gettingNeeds(here, extension, getting));
   });
 
 export const shown = ({ extension: { name, version }, why, also }: Awaited<ReturnType<typeof fromRepo>>) => ({

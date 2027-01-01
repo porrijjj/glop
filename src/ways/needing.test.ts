@@ -134,6 +134,8 @@ test('one that is too old is updated from where it is, and one that nobody can g
   await install('bugs');
   release(STORIES, { needs: [...glopper, { id: 'bugs', version: '1.1.0' }] });
   await expect(install()).rejects.toThrow('only has Bugs 1.0.0, and Stories needs 1.1.0 or newer');
+  release(BUGS, { version: '1.2.0', properties: [] });
+  await expect(install()).rejects.toThrow('extension bugs has no property area');
   expect(onComputer()).toEqual(['bugs 1.0.0']);
   release(BUGS, { version: '1.2.0' });
   await install();
@@ -148,11 +150,23 @@ test('one that is too old is updated from where it is, and one that nobody can g
   expect(onComputer()).toEqual([]);
 });
 
-test('two that need each other are refused, and nothing of them is installed', async () => {
+test('two that need each other are refused, and when they come to that later, each can still go', async () => {
   release(BUGS, { needs: [...glopper, { id: 'stories', version: '1.0.0' }] });
   release(STORIES);
   await expect(install()).rejects.toThrow('Stories and Bugs need each other');
   expect([await listed(), onComputer()]).toEqual([[], []]);
+
+  const folders = [newProject(), newProject()] as const;
+  const [bugs, stories] = folders;
+  put(bugs, 'extension.json', JSON.stringify({ ...BUGS, properties: [{ ...AREA, choices: 'added' }] }));
+  put(stories, 'extension.json', JSON.stringify(STORIES));
+  await type('install', bugs);
+  await type('install', stories);
+  put(bugs, 'extension.json', JSON.stringify({ ...BUGS, needs: [...glopper, { id: 'stories', version: '1.0.0' }] }));
+  await leave('bugs');
+  await uninstall('bugs');
+  expect([await listed(), onComputer()]).toMatchObject([[{ id: 'stories' }], ['stories 1.0.0']]);
+  folders.forEach(remove);
 });
 
 test('a project without one that another needs says so, and glopper install gets it', async () => {
@@ -190,5 +204,5 @@ test.each([
   release(BUGS, bugs);
   release(STORIES, stories);
   await expect(install()).rejects.toThrow(why);
-  expect(await listed()).toEqual([]);
+  expect([await listed(), onComputer()]).toEqual([[], []]);
 });

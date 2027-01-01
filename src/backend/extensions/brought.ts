@@ -4,7 +4,7 @@ import { type Brought, OWN_FOR_PAGE } from '#backend/files/for-page.ts';
 import { guidesOf } from '#backend/files/guide.ts';
 import { iconsOf } from '#backend/files/icon.ts';
 import { wholeId } from '#backend/rules/whole-ids.ts';
-import { drawnIn, typesIn } from './with-code.ts';
+import { drawnIn, typesIn, withViewers } from './with-code.ts';
 
 type Brings = InstalledExtension;
 
@@ -27,7 +27,7 @@ export function broughtBy(all: readonly Brings[], own: readonly Brings[]): Broug
   return {
     own: own.map(({ id }) => id),
     icons: all.flatMap(iconsOf),
-    types: all.flatMap((one) => typesIn(one, own.includes(one))),
+    types: withViewers(all.flatMap((one) => typesIn(one, own.includes(one)))),
     views: [...OWN_FOR_PAGE.views, ...views],
     sections: [...OWN_FOR_PAGE.sections, ...sections],
     recordTabs: [...OWN_FOR_PAGE.recordTabs, ...recordTabs],

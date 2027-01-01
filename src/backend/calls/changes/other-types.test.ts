@@ -33,6 +33,6 @@ test('a stage only takes main files of its types, and any supporting ones', asyn
 test('a type of file that is neither from Glopper nor from the extension is a mistake of the extension', async () => {
   const { asking } = bakeryTaking('markdwn');
   expect((await asking.project()).notices.join('\n')).toMatch(
-    /Stage bake: unknown file type markdwn\. Use a built-in file type \(image, .*\) or one this extension adds, such as cakes\/recipe/u,
+    /Stage bake: unknown file type markdwn\. Use a built-in file type \(image, .*\), one this extension adds \(such as cakes\/recipe\), or one from an extension in needs/u,
   );
 });

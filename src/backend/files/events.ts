@@ -249,7 +249,7 @@ export const stagedEvent = saved(
        * that it said at once has the same run, and takes the place of what it said before.
        */
       tool: z
-        .union([z.strictObject({ id: word, version, run: id }), z.strictObject({ id: toolOfProject, run: id })])
+        .union([z.strictObject({ id: anyWord, version, run: id }), z.strictObject({ id: toolOfProject, run: id })])
         .exactOptional(),
       data: anything.exactOptional(),
     }),

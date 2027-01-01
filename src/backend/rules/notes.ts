@@ -2,6 +2,7 @@
 import { type Obstacle, obstaclesTo, type Setting } from './conditions.ts';
 import type { StatusOfStep } from './progress.ts';
 import type { StagedType, StagedWork } from './shapes.ts';
+import type { Sentence } from './sentence.ts';
 import { hasFiles, hasReview, type StepWorkflow } from './step.ts';
 import { nameUsed } from './uses.ts';
 import { resultsFor, unsettledIn, type Unsettled, validationsFor, whyNoneDone, whyWrong } from './validations.ts';
@@ -48,7 +49,7 @@ export function whyNot(to: StatusOfStep, asked: Asked, setter: Setter): Obstacle
 }
 
 /** What has to be there, in a sentence each. The others are about whoever sets it, or about other steps. */
-const WORDS: Partial<Record<Obstacle, (asked: Asked) => string[]>> = {
+const WORDS: Partial<Record<Obstacle, (asked: Asked) => Sentence[]>> = {
   'only uses files': ({ found }) => [
     `This stage only uses ${(found.step.uses ?? []).map(nameUsed).join(' and ')}. Attach files of its own first`,
   ],
@@ -66,7 +67,7 @@ const WORDS: Partial<Record<Obstacle, (asked: Asked) => string[]>> = {
   'is open': (asked) => unsettled(asked).open.map(({ name }) => `${name} is still open`),
 };
 
-export const inWords = (obstacle: Obstacle, asked: Asked): string[] => WORDS[obstacle]?.(asked) ?? [];
+export const inWords = (obstacle: Obstacle, asked: Asked): Sentence[] => WORDS[obstacle]?.(asked) ?? [];
 
 /** Anybody who may set it. */
 const SOMEBODY: Setter = { hasNote: true, isOwnWork: false, mayReview: true };
@@ -75,7 +76,7 @@ const SOMEBODY: Setter = { hasNote: true, isOwnWork: false, mayReview: true };
  * What it needs before it can go on, also while it waits. With `isHiding` it says nothing about validations, since that
  * would give away what others found.
  */
-export function needsOf(asked: Asked, isHiding = false): string[] {
+export function needsOf(asked: Asked, isHiding = false): Sentence[] {
   const { type, found } = asked;
   const { workflowProgress, step } = found;
   if (workflowProgress === 'done' || found.onlyUses) return [];

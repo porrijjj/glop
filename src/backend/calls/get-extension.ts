@@ -1,5 +1,5 @@
 /** Gets one extension for somebody in a terminal, after all that it needs. */
-import { installFrom, installZip } from '#backend/extensions/installing.ts';
+import { allOrNone, installFrom, installZip } from '#backend/extensions/installing.ts';
 import { refuseAnother, refuseOwn, refuseTaken, replacing } from '#backend/extensions/replacing.ts';
 import { sourceOf, type World } from '#backend/extensions/source.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
@@ -34,8 +34,8 @@ export interface Asked {
   readonly said: string;
   /** Whether it can take the place of another, for every project on this computer. */
   readonly replaces: boolean;
-  /** Told of each one that is installed because another one needs it. */
-  readonly also: (one: Installing) => void;
+  /** Gathers each one that is installed because another one needs it. */
+  readonly also: Installing[];
 }
 /** The only one that it may be, and what asks for it. Without `by`, that is the project. */
 interface Only {
@@ -54,16 +54,20 @@ const gettingFor = (here: Here, asked: Asked, world: Around): Getting => ({
   addressIn: (id) => asked.needs.find((one) => one.id === id)?.from,
   trustsProject: true,
   get: async ({ address, ...only }, way) => {
-    asked.also(await getFrom(here, address, { ...asked, said: address, replaces: false }, world, { only, way }));
+    asked.also.push(await getFrom(here, address, { ...asked, said: address, replaces: false }, world, { only, way }));
   },
 });
 
 /** Installs what one that is here already still needs. */
 export const completeHere = (here: Here, extension: InstalledExtension, asked: Asked, world: Around) =>
-  gettingNeeds(here, extension, gettingFor(here, asked, world));
+  allOrNone(here.home, asked.also, () => gettingNeeds(here, extension, gettingFor(here, asked, world)));
+
+/** When it is refused, nothing that it needs stays either. */
+export const getFrom = (...all: Parameters<typeof getting>): Promise<Installing> =>
+  allOrNone(all[0].home, all[2].also, () => getting(...all));
 
 /** Says what it is before anything of it is written. */
-export async function getFrom(
+async function getting(
   here: Here,
   address: string,
   asked: Asked,

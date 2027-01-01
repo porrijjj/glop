@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import type { ChoiceProperty, TypeOfExtension } from '#backend/rules/shapes.ts';
 import { recordsIn, withTypes } from '#backend/rules/staged-type.ts';
+import { namedBy, type Others } from '#backend/rules/with-others.ts';
 import { filterOf } from './filter.ts';
 import { anyIcon } from './icon.ts';
 import { anything, anyWord, file, link, path, text, ownWord, whole, word } from './pieces.ts';
@@ -14,20 +15,22 @@ const once = <Of extends z.ZodType>(one: Of) => z.array(one).refine(isOnce, 'con
 const some = <Of extends z.ZodType>(one: Of) => z.array(one).min(1).refine(isOnce, 'contains duplicate values');
 /** The IDs of some of its own stages or types. */
 const owns = some(ownWord);
+/** The same, or those of an extension that it needs. */
+const anys = some(anyWord);
 const named = { id: word, name: text };
 const choice = z.string();
 /**
  * What a validation or a tool fits, by the IDs that its file has for types and stages. Without `types` it is for every type with
  * one of its stages.
  */
-const fitting = (ids: typeof owns) => ({
+const fitting = (ids: typeof anys) => ({
   types: ids.exactOptional(),
   stages: ids,
   /** The choices a record needs for it: any of these of a property, and one of every property. In `not` those it must not have. */
   filter: filterOf(z.union([choice, some(choice)])).exactOptional(),
   files: once(z.union([path, link, file])).exactOptional(),
 });
-const fits = fitting(owns);
+const fits = fitting(anys);
 
 const described = { ...named, about: text };
 const approval = z.strictObject({
@@ -130,6 +133,8 @@ export interface ForWork extends Pick<Said, 'file_properties' | 'data'> {
   readonly validations: readonly Fitting<z.infer<typeof validation>>[];
   readonly tools: readonly Fitting<z.infer<typeof tool>>[];
   readonly properties: readonly ChoiceProperty[];
+  /** The types and stages of other extensions that its validations and tools are for. */
+  readonly others: Others;
 }
 
 function typeFrom(said: z.infer<typeof type>): TypeOfExtension {
@@ -147,20 +152,26 @@ export function broughtForWork(
     choices = [],
     ...said
   }: Said & Declares & { readonly id: string; readonly name: string },
-  others: readonly Declaring[],
+  others: readonly (Declaring & { readonly forWork: ForWork | undefined })[],
 ): ForWork {
   const { stages = [], validations = [], tools = [] } = said;
   const types = (said.types ?? []).map(typeFrom);
   const { file_properties, data } = said;
-  const records = [...new Set(recordsIn({ id, types }).map(({ type: one }) => one))];
+  const ofOthers = namedBy(
+    [...validations, ...tools],
+    others.flatMap(({ forWork: its }) => its ?? []),
+  );
+  const all = [...types, ...ofOthers.types];
+  const records = [...new Set(recordsIn({ id, types: all }).map(({ type: one }) => one))];
   return {
     id,
     name,
     types,
     stages,
-    validations: withTypes(types, validations),
-    tools: withTypes(types, tools),
+    validations: withTypes(all, validations),
+    tools: withTypes(all, tools),
     properties: askableIn(records, { id, properties, choices }, others),
+    others: ofOthers,
     ...(file_properties && { file_properties }),
     ...(data && { data }),
   };

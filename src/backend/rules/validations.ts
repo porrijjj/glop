@@ -4,7 +4,8 @@ import { addressOf } from './files.ts';
 import { asksIn, meant } from './filters.ts';
 import type { Asked } from './given.ts';
 import type { StagedWork, StagedType, Outcome, Result, Step, Tool, Validation } from './shapes.ts';
-import { extensionOf, ofProject } from './whole-ids.ts';
+import type { Sentence } from './sentence.ts';
+import { isWhole } from './whole-ids.ts';
 
 const suits = (one: Validation | Tool, work: StagedWork, step: Step) =>
   one.stages.includes(step.stage) && suitsWork(one, work);
@@ -33,9 +34,9 @@ export const validationsFor = (type: StagedType, work: StagedWork, step: Step): 
 export const looksAtStep = (validations: readonly Validation[]): boolean =>
   validations.length > 0 && validations.every(({ looks_at }) => looks_at === 'step');
 
-/** The same for everything that a review of the step is about. Those of the project can only add to what its extension says. */
+/** The same for everything that a review of the step is about. Those of the project and of other extensions can only add to what its own says. */
 export const reviewLooksAtStep = (validations: readonly Validation[]): boolean =>
-  looksAtStep(validations) && looksAtStep(validations.filter(({ id }) => extensionOf(id) !== ofProject('validations')));
+  looksAtStep(validations) && looksAtStep(validations.filter(({ id }) => !isWhole(id)));
 
 export const toolsFor = (type: StagedType, work: StagedWork, step: Step): Tool[] =>
   type.tools.filter((tool) => suits(tool, work, step));
@@ -73,8 +74,8 @@ export function whyWrong({ wrong }: StagedType, { id }: Pick<Validation, 'id'>):
   return why.length === 0 ? undefined : why.join('. ');
 }
 
-/** What somebody has to correct before any step of this type can be Done. */
-export const whyNoneDone = ({ wrong }: StagedType): string[] => toFix(wrong);
+/** What somebody has to correct or to install before any step of this type can be Done. */
+export const whyNoneDone = ({ wrong, unsure }: StagedType): Sentence[] => [...toFix(wrong), ...unsure];
 
 /** What a reviewer has to deal with first. */
 export interface Unsettled {

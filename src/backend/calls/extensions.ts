@@ -60,7 +60,7 @@ async function getNeeded(
   const listed: string[] = [];
   const missing: string[] = [];
   for (const one of wanted.filter(lacks)) {
-    const asked: Asked = { project, needs, said: one.id, replaces, also: (its) => done.push(its) };
+    const asked: Asked = { project, needs, said: one.id, replaces, also: done };
     try {
       const found = onComputer(here, one.id);
       const isFine = found?.version !== undefined && found.why === undefined && !isOlder(found.version, one.version);
@@ -103,7 +103,7 @@ export async function install(
       `${project === undefined ? 'No Glopper project found here' : 'This project does not list any extensions yet'}. Pass a folder, ZIP file, or URL to install`,
     );
   const done: Installing[] = [];
-  const asked: Asked = { project, needs, said, replaces, also: (its) => done.push(its) };
+  const asked: Asked = { project, needs, said, replaces, also: done };
   const adding = { isAdded: true };
   const tries = async (one: New) => {
     if (project !== undefined) await refuseUnsaved(here, project, one, adding);

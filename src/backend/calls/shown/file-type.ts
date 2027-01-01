@@ -9,5 +9,5 @@ type Shown = Given<(typeof project)['gives']>['fileTypes'][number];
 /** None draws one that is `wrong`. */
 export const fileTypeOf = (type: FileType, wrong: ReadonlySet<string>): Shown => {
   const { id, name, icon } = type;
-  return { id, name, icon, ...(!wrong.has(id) && drawnBy(type)) };
+  return { id, name, icon, ...(!wrong.has(id) && drawnBy(type.draws ?? type)) };
 };
