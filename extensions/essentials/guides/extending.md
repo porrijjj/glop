@@ -125,7 +125,7 @@ A guide explains how to do one type of work well: in what order, what often goes
 
 - `about` says when to read it, so an agent can choose between several.
 - If another guide should be read first, say so at the top of yours—for example, "Read `glopper guide essentials/making` first." Then yours only needs to cover what is specific to flags.
-- To point to another guide of your extension, link to its file, such as `[Hang a banner](hanging.md)` or one section of it, `[Ropes](hanging.md#ropes)`. Alone on its line, the link shows as a card on the dashboard. `glopper guide` lists every guide yours links to at the end, with when to read it.
+- To reference another guide in your extension, link to its file, such as `[Hang a banner](hanging.md)` or a section like `[Ropes](hanging.md#ropes)`. Alone on its own line, the link appears as a card on the dashboard. `glopper guide` lists every linked guide at the end with when to read it.
 - With `"for_everyone": true`, every agent gets the whole guide from `glopper guide` without being given it. Use it only for what every agent in the project has to know, such as house rules. Set `needs` to at least `0.1.0-beta.10` so older Glopper versions tell people to update instead of refusing the field.
 - Run `glopper guide flags/making` to read it. Run `glopper install ../flags` again so agents discover it automatically.
 - To add a guide to an agent on the team, run `glopper set NAME --guides "Make flags"`. That agent then gets it from `glopper guide`, after its own instructions.

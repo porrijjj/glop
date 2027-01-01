@@ -5,7 +5,7 @@
 
   "name": "Place glowcaps under the pier",
 
-  "about": "Choose **one** glowcap silhouette or combine them under the pier.\n\n1. Compare all three shapes in dusk light\n2. Confirm player walking clearance\n3. Lock placement\n\nThey have to stay as dim as [Light the harbor](glopper://saltport/project.guides%2Flighting) says, so they lead nobody away from the lanterns:\n\nglopper://saltport/place-lanterns-along-the-pier-gx8vtnqh27",
+  "about": "Choose **one** glowcap silhouette or combine them under the pier.\n\n1. Compare all three shapes in dusk light\n2. Confirm player walking clearance\n3. Lock placement\n\nThey have to stay as dim as [Light the harbor](glopper://saltport/project.guides%2Flighting) says, so they do not lead players away from the lanterns:\n\nglopper://saltport/place-lanterns-along-the-pier-gx8vtnqh27",
 
   "files": [],
 

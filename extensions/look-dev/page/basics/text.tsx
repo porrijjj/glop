@@ -58,7 +58,7 @@ export default function Text() {
       </Example>
       <Example
         name="Record links"
-        about="A link among words opens the record. Alone on its line, it is a card with the status, or with when to read a guide."
+        about="A link in a sentence opens the record. Alone on its own line, it is a card with the status, or with when to read a guide."
       >
         <Markdown text={LINKS} record={(to) => RECORDS[to]} />
       </Example>
