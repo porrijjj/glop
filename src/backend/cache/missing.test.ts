@@ -3,7 +3,7 @@ import * as formats from '#backend/files/formats.ts';
 import { textOf } from '#backend/files/places.ts';
 import { fill, lookAt, put, putProject, remove } from '#backend/files/sample.ts';
 import type { Installed } from './from.ts';
-import { missingIn } from './missing.ts';
+import { namingIn } from './missing.ts';
 import { Project } from './project.ts';
 import { INSTALLED } from './sample-extension.ts';
 import { look } from './sample-open.ts';
@@ -27,7 +27,7 @@ afterEach(() => {
 const lists = (...extensions: formats.Project['extensions']) => putProject(root, { extensions });
 const missing = async () => {
   await look(open);
-  return open.ask((now) => missingIn(now, here)).map(({ id, usedBy }) => [id, usedBy]);
+  return open.ask((now) => namingIn(now, here).missing).map(({ id, usedBy }) => [id, usedBy]);
 };
 /** Gives a task a value of a property that an extension brings. */
 function paint(property: string) {
@@ -48,6 +48,7 @@ test('an extension is missing while its assets are there and the project does no
   const cakes = { id: 'cakes', version: '1.0.0' };
   lists(cakes);
   expect(await missing()).toEqual([]);
+  expect(open.ask((now) => namingIn(now, here)).usedBy('cakes')).toBe('1 asset');
   lists();
   expect(await missing()).toEqual([['cakes', '1 asset']]);
   here = NOTHING;

@@ -2,15 +2,15 @@
  * The commands for what adds to Glopper. A terminal can name any address or folder. The page can only install what a library lists that somebody trusts, and a project never installs anything.
  */
 import { z } from 'zod';
-import { needed } from '#backend/calls/around.ts';
 import { hereFor } from '#ways/other.ts';
 import { install } from '#backend/calls/extensions.ts';
 import { guide, hasOnboarding, runTool } from '#backend/calls/installed.ts';
 import { Refused } from '#backend/calls/refusal.ts';
-import { leave, remove } from '#backend/calls/taking-out.ts';
+import { remove } from '#backend/calls/taking-out.ts';
 import { call, worksAs } from '#calls/call.ts';
 import { called, extensionList, wrongIn } from './extension-list.ts';
-import type { Own, Typed } from './own.ts';
+import { leaving } from './leaving.ts';
+import type { Own } from './own.ts';
 
 const some = z.string().min(1);
 const address = z.strictObject({
@@ -50,18 +50,6 @@ function installedNow({ extension, why, folder, from, isNew }: Installing): stri
     ...(why === undefined ? [] : [`Tools unavailable: ${why}`]),
     ...wrongIn(extension),
   ];
-}
-
-/** Only the project does without it. */
-async function leaving({ terminal, finds, around }: Typed, extension: string): Promise<string> {
-  const project = needed(around);
-  const here = hereFor(project, finds, terminal);
-  try {
-    await leave(here, project, extension);
-    return `Removed ${extension} from this project. It remains installed on this computer`;
-  } finally {
-    here.close();
-  }
 }
 
 export const extensions: Readonly<Record<string, Own>> = {

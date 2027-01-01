@@ -42,20 +42,22 @@ async function usedIn(here: Here, open: string | undefined) {
   return (extension: string) => [...new Set(all.flatMap(({ name, uses }) => (uses.includes(extension) ? [name] : [])))];
 }
 
+const NO_PROJECT: Awaited<ReturnType<typeof extensionsFor>> = { needed: [], missing: [], usedBy: () => {} };
+
 export const installed: Asks['installed'] = async (here, { project }) => {
   const all = here.installed;
-  const { needed, missing } = project === undefined ? { needed: [], missing: [] } : await extensionsFor(here, project);
+  const { needed, missing, usedBy } = project === undefined ? NO_PROJECT : await extensionsFor(here, project);
   const folder = project === undefined ? undefined : here.folder(project);
   const wrong = await wrongAround(here.home, ownIn(here), { installed: all, project: folder });
   const others = await usedIn(here, project);
   const inProject = (id: string) => {
-    const lacking = missing.find((one) => one.id === id);
     const its = needed.find((one) => one.id === id);
+    const names = usedBy(id);
     return {
       isUsed: its !== undefined,
       isOther: its?.isOther === true,
-      isMissing: lacking !== undefined,
-      ...(lacking?.usedBy !== undefined && { usedBy: lacking.usedBy }),
+      isMissing: missing.some((one) => one.id === id),
+      ...(names !== undefined && { usedBy: names }),
     };
   };
   const known = list.tried(here.home).saved.flatMap((one): Shown[] => {

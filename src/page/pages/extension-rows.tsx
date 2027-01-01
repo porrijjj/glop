@@ -27,7 +27,7 @@ const placeOf = ({ from, isLinked }: Installed) =>
 export const whatsNew = (repo: string) => ({ name: 'What’s new', href: `${repo}/releases` });
 export const openRepo = (repo: string) => ({ name: 'Open repo', href: repo });
 
-/** What names one that is missing. */
+/** What names it, such as one that is missing. */
 export const usedBy = ({ usedBy: names }: Installed) => (names === undefined ? undefined : `Used by ${names}`);
 
 /** A row that goes to another section is made anew there, and takes back the focus it had. One that is gone hands it on. */
@@ -108,7 +108,7 @@ export function InstalledRow({ one, listed, note, project, moved }: InstalledPro
       ref={row}
       name={name}
       says={about ?? listed?.about}
-      facts={[version, listed?.by, placeOf(one), usedBy(one)]}
+      facts={[version, listed?.by, placeOf(one), isMissing ? usedBy(one) : undefined]}
       problems={note === undefined ? problems : [...problems, note]}
       failures={[doing.failure, failure]}
       running={isUpdating ? 'update' : doing.running}
@@ -116,7 +116,7 @@ export function InstalledRow({ one, listed, note, project, moved }: InstalledPro
       deeds={deeds}
       links={[...(newer ? [whatsNew(newer.repo)] : []), ...(repo === undefined ? [] : [openRepo(repo)])]}
       last={[
-        ...(isUsed ? [{ ...deedOf.leave, onChoose: moving(doing.leave(id)) }] : []),
+        ...(isUsed ? [{ ...deedOf.leave, onChoose: moving(doing.leave(id)), asks: whetherToLeave(one) }] : []),
         // The project uses another one than this
         ...(isUsed && !isOther
           ? []
@@ -125,6 +125,15 @@ export function InstalledRow({ one, listed, note, project, moved }: InstalledPro
     />
   );
 }
+
+/** Nothing when nobody would miss it. */
+export const whetherToLeave = (one: Installed): ReactNode =>
+  one.usedBy === undefined ? undefined : (
+    <>
+      <p>Remove {one.name} from this project?</p>
+      <p className="text-soft">{usedBy(one)}</p>
+    </>
+  );
 
 const whetherToUninstall = ({ name, others }: Installed): ReactNode => (
   <>
