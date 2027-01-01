@@ -3,7 +3,7 @@
   "id": "essentials",
   "name": "Essentials",
   "version": "0.0.0",
-  "about": "How to work with Glopper: working on tasks, making work with stages, reviewing any work, and writing extensions.",
+  "about": "How to work with Glopper: running a project, working on tasks, making work with stages, reviewing any work, and writing extensions.",
   "needs": [
     {
       "id": "glopper",
@@ -17,6 +17,12 @@
       "about": "Before any work in a project. Every agent gets it from glopper guide.",
       "file": "guides/start.md",
       "for_everyone": true
+    },
+    {
+      "id": "producing",
+      "name": "Running a project",
+      "about": "When you plan work, brief other agents, or coordinate a project.",
+      "file": "guides/producing.md"
     },
     {
       "id": "tasks",
