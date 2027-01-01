@@ -168,6 +168,29 @@ export async function installZip(
   }
 }
 
+/**
+ * Does this, which can also install others. When it is refused in the end, each of those is again what it was before, so nobody
+ * is left with something they never asked for. `also` gathers them.
+ */
+export async function allOrNone<Of>(
+  home: string,
+  also: Pick<Installing, 'extension'>[],
+  work: () => Promise<Of>,
+): Promise<Of> {
+  const [before, known] = [list.read(home), also.length];
+  try {
+    return await work();
+  } catch (error) {
+    const ids = new Set(also.splice(known).map(({ extension }) => extension.id));
+    const now = list.read(home).filter((one) => ids.has(one.id) && isOwn(one));
+    await list.change(home, (all) =>
+      all.flatMap((one) => (ids.has(one.id) ? before.filter(({ id }) => id === one.id) : one)),
+    );
+    for (const { folder } of now) if (!before.some((one) => one.folder === folder)) drop(folder);
+    throw error;
+  }
+}
+
 /** Gives where it was, or nothing when it wasn't there. A folder that somebody works in stays as it is. */
 export async function uninstall(home: string, id: string): Promise<{ readonly kept: string | undefined } | undefined> {
   const found = list.read(home).find((one) => one.id === id);

@@ -2,8 +2,8 @@
 import { findExtensions } from '#backend/extensions/installed.ts';
 import { uninstall } from '#backend/extensions/installing.ts';
 import { refuseOwn } from '#backend/extensions/replacing.ts';
+import { goesBefore } from '#backend/extensions/with-needs.ts';
 import * as formats from '#backend/files/formats.ts';
-import { isInEvery, type Wanted } from '#backend/files/needs.ts';
 import { PROJECT } from '#backend/files/places.ts';
 import { within } from '#backend/rules/sentence.ts';
 import { wayOut } from '#backend/rules/way-out.ts';
@@ -11,11 +11,15 @@ import type { Here } from './here.ts';
 import { Refused } from './refusal.ts';
 
 /** Refuses to take out one that another one of the project needs. */
-function refuseNeededIn({ installed }: Here, others: readonly Wanted[], id: string): void {
+function refuseNeededIn({ installed }: Here, others: formats.Project['extensions'], id: string): void {
   const all = installed.extensions;
   const own = all.find((one) => one.id === id);
-  const by = all.find((one) => others.some((other) => other.id === one.id) && one.needs.some((its) => its.id === id));
-  if (!by || (own && isInEvery(own))) return;
+  const used = new Set([id, ...others.map((one) => one.id)]);
+  const by = goesBefore(
+    all.filter((one) => used.has(one.id)),
+    id,
+  );
+  if (!by) return;
   throw new Refused(
     within(
       wayOut.leaveFirst(by),
@@ -51,7 +55,7 @@ function calledOn(home: string, id: string) {
 export async function remove(home: string, own: Parameters<typeof refuseOwn>[0], id: string) {
   refuseOwn(own, id);
   const extension = calledOn(home, id);
-  const by = findExtensions(home)().find(({ needs }) => needs.some((one) => one.id === id));
+  const by = goesBefore(findExtensions(home)(), id);
   if (by)
     throw new Refused(
       within(
