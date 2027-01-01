@@ -97,9 +97,10 @@ export const broughtForPage = ({
   guides,
 });
 
-/** What is wrong with the types of files and the properties, which records need, one sentence each. */
+/** What is wrong with the types of files and the properties, which records need, one sentence each. `subtypes` are the properties that its types have for their finer ones. */
 export const pageProblems = (
   { fileTypes, properties, choices: more }: ForPage,
+  subtypes: Parameters<typeof addedProblems>[0],
   typesOf: Parameters<typeof unknownTypes>[1],
 ): string[] => [
   ...duplicates(fileTypes, 'file type'),
@@ -107,7 +108,7 @@ export const pageProblems = (
     fileTypes.flatMap(({ endings }) => Object.keys(endings).map((id) => ({ id }))),
     'file ending',
   ),
-  ...addedProblems(properties, more),
+  ...addedProblems([...subtypes, ...properties], more),
   ...unknownTypes({ properties, choices: more }, typesOf),
 ];
 

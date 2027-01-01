@@ -25,6 +25,6 @@ test('a copied folder becomes an asset of its own, with everything that happened
   rename(root, 'art/copy', 'art/lantern-0/copy');
   await here.look('bakery');
   expect((await asking.project()).notices).toContain(
-    'art/lantern-0/copy: nested inside another asset folder (art/lantern-0). Move one of the assets out',
+    'art/lantern-0/copy: nested inside the folder of another record (art/lantern-0). Move one of them out',
   );
 });

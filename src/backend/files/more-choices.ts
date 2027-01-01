@@ -5,17 +5,8 @@ import type { Choice, ChoiceProperty } from '#backend/rules/shapes.ts';
 import { isWhole, ownId, wholeIn } from '#backend/rules/whole-ids.ts';
 import { saidForEach, typesMeant } from '#backend/rules/work.ts';
 import { whole } from './pieces.ts';
-import {
-  choices,
-  choicesIn,
-  filter,
-  forSubtypes,
-  isGrowing,
-  type OwnProperty,
-  property,
-  type TypesOf,
-  unknownIn,
-} from './property.ts';
+import { choices, choicesIn, filter, forSubtypes, isGrowing, type OwnProperty, property } from './property.ts';
+import { type TypesOf, unknownIn } from './property-names.ts';
 
 /** Those of Glopper that others add choices to. */
 const GROWING = definitions.properties.filter(

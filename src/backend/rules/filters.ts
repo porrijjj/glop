@@ -1,5 +1,5 @@
 /** What a filter in a file means. */
-import { definitions, type Filter, subtypes } from './definitions.ts';
+import { definitions, type Filter } from './definitions.ts';
 
 const GROUPS = new Map(
   definitions.properties.flatMap(({ id, groups = [] }) =>
@@ -10,10 +10,6 @@ const GROUPS = new Map(
 /** The choices a filter names. Any of them can stand for several, such as open. */
 export const meant = (property: string, choices: readonly string[]): string[] =>
   choices.flatMap((choice) => GROUPS.get(`${property}/${choice}`) ?? [choice]);
-
-/** The kinds of a type that these filters name. */
-export const subtypesIn = (filters: ReadonlyMap<string, readonly string[]>): string[] =>
-  Array.from(subtypes, (id) => filters.get(id) ?? []).flat();
 
 type All = readonly (readonly [property: string, choices: readonly string[]])[];
 const listed = (choices: Readonly<Record<string, unknown>>): All =>

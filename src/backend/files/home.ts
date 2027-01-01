@@ -43,7 +43,9 @@ function refuseNested(all: Change, folder: string, isDeleted: (work: string) => 
     .toSorted(); // so that it always names the same one
   const other = [...above, ...under].find((one) => isOwned(all, one, isDeleted));
   if (other === undefined) return;
-  throw new NotSaved(`${folder} cannot be used because it overlaps with another asset folder (${sayFolder(other)})`);
+  throw new NotSaved(
+    `${folder} cannot be used because it overlaps with the folder of another record (${sayFolder(other)})`,
+  );
 }
 
 /** Its place the way all are written. It can be there already, but only with files that no other record has. */
@@ -56,7 +58,7 @@ export function homeFor(all: Change, called: string, isDeleted: (work: string) =
   if (other !== undefined) throw new NotSaved(`${other} is a file, not a folder. Choose a different path`);
   if (!isListed) throw new NotSaved(`${folder} is ignored by Glopper. Choose a different folder`);
   if (isOwned(all, folder, isDeleted))
-    throw new NotSaved(`${folder} is already used by another asset. Choose a different folder`);
+    throw new NotSaved(`${folder} is already used by another record. Choose a different folder`);
   refuseNested(all, folder, isDeleted);
   return folder;
 }
@@ -71,10 +73,10 @@ export function whoseCopy(all: Change, called: string): { folder: string; work: 
     (place) => posix.basename(place) === MARKER,
   );
   const own = markers.find((place) => place.toLowerCase() === `${folder}/${MARKER}`.toLowerCase());
-  if (own === undefined) throw new NotSaved(`${folder} is not an asset folder`);
+  if (own === undefined) throw new NotSaved(`${folder} is not the folder of a record`);
   const { work } = saysIn(marker, own, all.text(own));
   if (!markers.some((place) => place !== own && workIn(all, place) === work))
-    throw new NotSaved(`No duplicate asset found for ${folder}; it does not appear to be a copy`);
+    throw new NotSaved(`No duplicate record found for ${folder}; it does not appear to be a copy`);
   refuseNested(all, posix.dirname(own), () => false);
   return { folder: posix.dirname(own), work };
 }

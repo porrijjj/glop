@@ -14,7 +14,7 @@ import type { Fault } from './wrong.ts';
 const isOfOthers = (one: Property) => isStatus(one) && !standings.has(one.id);
 
 /** What only takes the values of another property has the choices of that. */
-function completed({ all, properties, ids }: Collections, defined: ReadonlyMap<string, Defined>): Collections {
+function completed({ all, properties, ...others }: Collections, defined: ReadonlyMap<string, Defined>): Collections {
   const byId = new Map(properties.map((one) => [one.id, one]));
   const own = (one: Property): Property => {
     const { choices, names } = byId.get(defined.get(one.id)?.copies ?? '') ?? {};
@@ -48,7 +48,7 @@ function completed({ all, properties, ids }: Collections, defined: ReadonlyMap<s
         },
       ] as const,
   );
-  return { all: new Map(lists), properties: properties.map(own), ids };
+  return { all: new Map(lists), properties: properties.map(own), ...others };
 }
 
 interface Lists {

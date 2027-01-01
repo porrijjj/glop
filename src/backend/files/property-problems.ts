@@ -1,5 +1,6 @@
 /** What is wrong with the properties of an extension, and with the choices that it adds to those of others. */
 import { nestsUnder } from '#backend/rules/definitions.ts';
+import { isMoved } from '#backend/rules/finer.ts';
 import { extensionOf, wholeId } from '#backend/rules/whole-ids.ts';
 import type { ForPage } from './for-page.ts';
 import type { ForWork } from './for-work.ts';
@@ -26,9 +27,7 @@ function whyNot({ types, of = [] }: OwnProperty, own: ReadonlyMap<string, boolea
 
 /** Each of its types without stages can hold other work, in one way. */
 function nestingProblems(properties: readonly OwnProperty[], { id, types }: ForWork): string[] {
-  const own = new Map(
-    types.filter(({ of }) => of === undefined).map((one) => [wholeId(id, one.id), one.stages !== undefined]),
-  );
+  const own = new Map(types.filter(({ of }) => of === undefined).map((one) => [wholeId(id, one.id), !isMoved(one)]));
   const nesting = properties.filter(({ nests }) => nests);
   return [
     ...nesting.flatMap((one) => {

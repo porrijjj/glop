@@ -25,6 +25,7 @@ interface Other extends Declaring, Pick<ForPage, 'fileTypes' | 'icons'> {
 }
 
 /** With any of these, nobody can use it. */
+export { strangeTypes } from './extension-types.ts';
 export { strangeIcons } from './strange-names.ts';
 
 /** `unfit` is what is wrong with the form of the file, and `others` are the extensions that it needs, as far as anybody knows them. */
@@ -38,9 +39,10 @@ export function problemsIn(
     return extension && (extension.forWork ? recordsIn(extension.forWork) : []);
   };
   const rows = withOthers(forWork);
+  const subtypes = forWork.types.flatMap(({ subtype }) => subtype ?? []);
   const stopping = [
     ...unfit,
-    ...pageProblems(forPage, typesOf),
+    ...pageProblems(forPage, subtypes, typesOf),
     ...propertyProblems(said, { forWork, forPage }, others),
     ...extensionProblems(forWork),
     ...strangeFileTypes(forWork, forPage, { needs: said.needs, others }),

@@ -19,13 +19,12 @@ export function addedBefore(now: Now, id: string | undefined, type: string, name
   return before?.id;
 }
 
-/** The same for a fork, before anybody looks for the work that is from, since the fork itself can fit the name of that. */
-export function forkedBefore(now: Now, { id, called, folder }: TakesOf<'fork'>): string | undefined {
+/** The same for a new record with stages, whose type nobody says again. */
+export function stagedBefore(now: Now, id: string | undefined, name: string): string | undefined {
   const { type = '' } = now.items.named(id ?? '') ?? {};
-  return addedBefore(
-    now,
-    id,
-    hasType(STAGED, type) ? type : '',
-    called ?? (folder === undefined ? '' : nameFor(folder)),
-  );
+  return addedBefore(now, id, hasType(STAGED, type) ? type : '', name);
 }
+
+/** The same for a fork, before anybody looks for the work that is from, since the fork itself can fit the name of that. */
+export const forkedBefore = (now: Now, { id, called, folder }: TakesOf<'fork'>): string | undefined =>
+  stagedBefore(now, id, called ?? (folder === undefined ? '' : nameFor(folder)));

@@ -1,20 +1,23 @@
 /** The lists of records a project has, each with its properties. A tab shows the records of one of them. */
 import { slotsOf, standings, subtypes } from '#backend/rules/definitions.ts';
 import type { Extension } from '#backend/rules/shapes.ts';
-import { OF_STAGED } from '#backend/rules/statuses.ts';
-import { isWork, movedTypes, stagedTypes, workTypes } from '#backend/rules/work.ts';
-import { type Kind, WORK } from './item.ts';
+import { isWork, movedTypes, workTypes } from '#backend/rules/work.ts';
+import { type Kind, kindOfWork, WORK } from './item.ts';
 import { type Collection, NAME, type Naming, slotsFor, withLooks } from './collection.ts';
 import { guidesOf, helpOf } from './help-lists.ts';
-import { finerOf, forStagedOf, hasFiner, stageOf, typeOf, typesOf } from './of-extensions.ts';
-import { addedTo, type Declared, grown, ofStatuses, ofTypes, own, statusOf } from './of-types.ts';
-import { countedLast, Ids, isStanding, type Property, together } from './properties.ts';
+import { forStagedOf, stageOf, typeOf, typesOf } from './of-extensions.ts';
+import { finerIn } from './of-finer.ts';
+import { addedTo, type Declared, grown, ofStatuses, ofStaged, ofTypes, own } from './of-types.ts';
+import { countedLast, Ids, isStanding, isSubtype, type Property, together } from './properties.ts';
 
 /** What happened to records is in order of this. */
 const WHEN = own('when');
 
 /** What says which kind of its type a record is comes from the lists of those records, whose extensions have them. */
 const noSubtypes = Object.fromEntries(Array.from(subtypes, (id) => [id, []]));
+
+/** The name of the list of assets. */
+const ASSETS = 'assets';
 
 const activityOf = (declared: Declared): Collection => ({
   name: 'activity',
@@ -27,41 +30,47 @@ const activityOf = (declared: Declared): Collection => ({
 });
 
 interface Staged extends Pick<Collection, 'name' | 'kinds' | 'types'> {
-  /** What says which of the types each is. */
-  readonly which: Property;
+  /** What says which of the types each is, by the ID of that. */
+  readonly which: Readonly<Record<string, readonly Property[]>>;
+  /** What says which finer type a record is of, where that is a property of an extension, by the type of the record. */
+  readonly finer?: Readonly<Record<string, Property>>;
   readonly declared: Declared;
   readonly stage: Property;
 }
 
 /** Records with stages of one extension. No tab shows only those, but their properties are declared together. */
-function stagedOf({ which, declared, stage, ...its }: Staged, named: Naming): Collection {
+function stagedOf({ which, finer = {}, declared, stage, ...its }: Staged, named: Naming): Collection {
   const { types } = its;
   const added = addedTo(declared, ...types);
   const instead = {
     ...grown(declared),
-    status: [named(statusOf(OF_STAGED))],
-    [which.id]: [which],
+    status: [named(ofStaged)],
+    ...which,
     stage: [named(stage)],
   };
-  const properties = ofTypes(types, { order: NAME, added, instead });
+  const properties = ofTypes(types, { order: NAME, added: [...Object.values(finer), ...added], instead });
   return {
     ...its,
     properties,
     order: NAME,
-    slots: slotsFor(types, { added, instead }),
+    slots: slotsFor(types, { added, instead, finer }),
   };
 }
 
-/** Its records of a finer type, if it has any such type. */
-function assetsOf(extension: Extension, all: Declared, named: Naming): Collection[] {
-  if (!hasFiner(extension)) return [];
-  const stage = stageOf(
-    extension,
-    extension.types.filter(({ of }) => of !== undefined),
-  );
-  const its = { which: finerOf(extension, all), declared: forStagedOf(extension, all, 'finer'), stage };
-  return [stagedOf({ ...its, name: 'assets', kinds: ['assets'], types: stagedTypes }, named)];
-}
+/** Its records of finer types, for each type that those belong to. */
+const finerBy = (extension: Extension, all: Declared, named: Naming): Collection[] =>
+  finerIn(extension, all).map(({ of: { id }, types, which }) => {
+    const kind = kindOfWork(id);
+    const isBrought = kind === 'brought';
+    const its = {
+      // Whoever brings the type itself says what that is called
+      which: isBrought ? { type: [] } : { [which.id]: [which] },
+      ...(isBrought && { finer: { [id]: which } }),
+      declared: forStagedOf(extension, all, 'finer'),
+      stage: stageOf(extension, types),
+    };
+    return stagedOf({ ...its, name: isBrought ? 'work' : ASSETS, kinds: [kind], types: [id] }, named);
+  });
 
 /** Those that somebody moves by hand, as the statuses of the project say. */
 function movedOf(which: Property, declared: Declared, status: Property, types: readonly string[]): Collection {
@@ -89,7 +98,12 @@ function broughtBy(extension: Extension, all: Declared, named: Naming, status: P
   );
   return [
     ...(staged.length > 0
-      ? [stagedOf({ which, declared, stage, name: 'work', kinds: ['brought'], types: staged }, named)]
+      ? [
+          stagedOf(
+            { which: { [which.id]: [which] }, declared, stage, name: 'work', kinds: ['brought'], types: staged },
+            named,
+          ),
+        ]
       : []),
     ...(moved.length > 0 ? [movedOf(which, declared, status, moved)] : []),
   ];
@@ -107,7 +121,15 @@ const shownOf = (types: readonly string[], all: readonly Collection[]) => ({
   slots: Object.fromEntries(
     types.map((type) => {
       const isKnown = all.some(({ slots }) => type in slots);
-      return [type, { ...slotsOf(type), facts: factsIn(all, isKnown ? type : undefined) }];
+      const subtype = all.map(({ slots }) => slots[type]?.subtype).find((id) => id !== undefined);
+      return [
+        type,
+        {
+          ...slotsOf(type),
+          ...(subtype !== undefined && { subtype }),
+          facts: factsIn(all, isKnown ? type : undefined),
+        },
+      ];
     }),
   ),
 });
@@ -183,6 +205,8 @@ export interface Collections {
   readonly ids: Ids;
   /** Every property there is, once. */
   readonly properties: readonly Property[];
+  /** The ID of what says which kind of its type a record is, by the types of work that have one. */
+  readonly subtypes: ReadonlyMap<string, string>;
 }
 
 export function collectionsOf(declared: Declared): Collections {
@@ -195,16 +219,24 @@ export function collectionsOf(declared: Declared): Collections {
   const status = naming('')(ofStatuses(declared));
   const tasks = tasksOf(declared, status);
   const team = teamOf(declared);
-  const assets = declared.extensions.flatMap((one) => assetsOf(one, declared, naming(one.id)));
+  const ofFiner = declared.extensions.flatMap((one) => finerBy(one, declared, naming(one.id)));
+  const assets = ofFiner.filter(({ name }) => name === ASSETS);
+  // The properties of assets come first, whatever the extensions bring besides
+  const finer = [...assets, ...ofFiner.filter((one) => !assets.includes(one))];
   const brought = declared.extensions.flatMap((one) => broughtBy(one, declared, naming(one.id), status));
   const help = [...declared.extensions, ...(declared.own ?? [])].flatMap((one) =>
     helpOf(one, declared, naming(one.id)),
   );
   const ofKind = (kind: Kind) => help.filter(({ kinds }) => kinds.includes(kind));
-  const types = assets.map((one) => one.properties.filter(({ id }) => subtypes.has(id)));
+  // An event of an asset says itself what that was, and for any other its record does
+  const types = finer.map((one) =>
+    one.properties
+      .filter(isSubtype)
+      .map((its) => (subtypes.has(its.id) ? its : Object.assign({}, its, { ofRecord: its.id }))),
+  );
   const activity = activityOf(declared);
-  const lists = [tasks, team, ...assets, ...brought, ...help];
-  const work = workOf([...assets, ...brought, tasks, team]);
+  const lists = [tasks, team, ...finer, ...brought, ...help];
+  const work = workOf([...finer, ...brought, tasks, team]);
   const others = [...every(ofKind('validations')), ...every(ofKind('tools')), guidesOf(declared)];
   const all = [
     tasks,
@@ -218,6 +250,9 @@ export function collectionsOf(declared: Declared): Collections {
   return {
     all: new Map(all.map((one) => [one.name, one])),
     ids,
+    subtypes: new Map(
+      Object.entries(work.slots).flatMap(([type, { subtype }]) => (subtype === undefined ? [] : [[type, subtype]])),
+    ),
     properties: withLooks(countedLast(together([[NAME], ...all.map((one) => one.properties), [WHEN]])), lists),
   };
 }

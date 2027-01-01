@@ -5,7 +5,6 @@ import { idIn } from './ids.ts';
 import type { Format } from './json.ts';
 import { lostOfGuides, lostOfTools, lostOfValidations } from './lost.ts';
 import { type Problem, Problems } from './problems.ts';
-import { hasFolder } from '#backend/rules/work.ts';
 import * as places from './places.ts';
 import { canBeIts, tellShut } from './tell-shut.ts';
 
@@ -146,8 +145,8 @@ export function nested(records: ReadonlyMap<string, Found>) {
 
 /** Whether one of the folders of the project can be that of a record, as far as anybody knows. */
 function lacksFolder(files: Files, { place }: Found): boolean {
-  const type = new Problems().read(formats.typed, files, places.textOf(place))?.type;
-  return type === undefined || hasFolder(type);
+  const said = new Problems().read(formats.typed, files, places.textOf(place));
+  return said === undefined || formats.hasFolder(said);
 }
 
 /** What the lists of the project name and nobody has, each with the file that names it. */

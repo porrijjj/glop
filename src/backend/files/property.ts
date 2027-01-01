@@ -5,9 +5,9 @@
 import { z } from 'zod';
 import { definitions, slotsOf } from '#backend/rules/definitions.ts';
 import { type Drawing, inFolder, isInOneFolder, notInOneFolder } from './drawn.ts';
-import type { Choice, Whose } from '#backend/rules/shapes.ts';
-import { eitherOf, toUse } from '#backend/rules/lists.ts';
-import { extensionOf, isWhole, wholeId } from '#backend/rules/whole-ids.ts';
+import type { Choice } from '#backend/rules/shapes.ts';
+import { eitherOf } from '#backend/rules/lists.ts';
+import { isWhole, wholeId } from '#backend/rules/whole-ids.ts';
 import { ALL_WORK, isWork, workTypes } from '#backend/rules/work.ts';
 import type { Entry } from './entries.ts';
 import { pillIcon } from './icon.ts';
@@ -27,7 +27,12 @@ const NO_KIND = `use ${KINDS.join(', ')}, or EXTENSION/ID if it comes from an ex
 const FINER = definitions.types.flatMap(({ slots, document }) => (document ? [] : (slots?.subtype ?? [])));
 /** The subtypes of records that can have something. Without it all can. */
 export const filter = z
-  .strictObject(Object.fromEntries(FINER.map((id) => [id, z.union([whole, z.array(whole).min(1)]).exactOptional()])))
+  .partialRecord(
+    z.union([z.enum(FINER), whole], {
+      error: `use ${eitherOf([...FINER, 'EXTENSION/ID for a custom type’s subtype'])}`,
+    }),
+    z.union([whole, z.array(whole).min(1)]),
+  )
   .exactOptional();
 const choice = z.strictObject({
   id: word,
@@ -38,7 +43,7 @@ const choice = z.strictObject({
 });
 export const choices = z.array(choice).min(1);
 /** In place of a list: others give it all of its choices. */
-const ADDED = 'added';
+export const ADDED = 'added';
 const OWN_TYPES = [ALL_WORK, ...workTypes, 'user', 'event'];
 const type = z.union([z.enum(OWN_TYPES), whole], {
   error: ({ input }) =>
@@ -136,14 +141,13 @@ function check({ value, issues }: z.core.ParsePayload<Said>): void {
       'activity',
       'only saved values on epics, tasks, assets, and other work can be logged in Activity; remove it or change types',
     );
-  const without = Object.keys(value.types).find(
-    (one) => !Object.hasOwn(value.filter ?? {}, slotsOf(one).subtype ?? ''),
-  );
+  const filtered = Object.keys(value.filter ?? {});
+  // Which one a type of an extension has, only the extension can say, so `unknownIn` looks at those
+  const isFiltered = (one: string) =>
+    isWhole(one) ? filtered.some(isWhole) : filtered.includes(slotsOf(one).subtype ?? '');
+  const without = Object.keys(value.types).find((one) => !isFiltered(one));
   if (value.filter && without !== undefined)
-    refuse(
-      'filter',
-      `${Object.keys(value.filter).join(', ')} does not exist for ${without}; remove filter or ${without}`,
-    );
+    refuse('filter', `${filtered.join(', ')} does not exist for ${without}; remove filter or ${without}`);
   if (strange !== undefined) refuse('several', `${strange} is not in types; add it to types or remove it from several`);
 }
 
@@ -172,49 +176,10 @@ export function forSubtypes(...all: readonly Pick<Said, 'filter'>[]): Pick<Choic
 }
 
 /** Those that it says itself. */
-const listedChoices = <Of>(all: readonly Of[] | typeof ADDED | undefined): readonly Of[] =>
+export const listedChoices = <Of>(all: readonly Of[] | typeof ADDED | undefined): readonly Of[] =>
   all === undefined || all === ADDED ? [] : all;
 /** Whether others add choices to it. */
 export const isGrowing = ({ choices: all }: Pick<OwnProperty, 'choices'>): boolean => all === ADDED;
-
-type Naming = Pick<Said, 'filter'> & { readonly choices?: readonly Pick<Said, 'filter'>[] | typeof ADDED };
-/** The types that a property and its choices are for, as far as they name any. */
-export const subtypesIn = (one: Naming): string[] => [
-  ...new Set(
-    [one, ...listedChoices(one.choices)].flatMap(({ filter: own = {} }) =>
-      Object.values(own).flatMap((some) => some ?? []),
-    ),
-  ),
-];
-
-/** The types of extensions that have it or that it names. */
-export const wholeTypesIn = ({ types = {}, several = [], of = [] }: Partial<Said>): string[] => [
-  ...new Set([...Object.keys(types), ...several, ...of].filter(isWhole)),
-];
-
-/** Gives all of an extension, or none while nobody can tell. */
-export type TypesOf = (extension: string) => readonly Whose[] | undefined;
-type Named = Partial<Said> & Naming & { readonly name: string };
-
-/** What is wrong with the types that this names, one sentence each. Another one can be right. */
-export function unknownIn(one: Named, typesOf: TypesOf): string[] {
-  const unknown = (what: string, named: string, known: readonly string[] | undefined) =>
-    known && !known.includes(named) ? [`Property ${one.name}: unknown ${what} ${named}${toUse(known)}`] : [];
-  return [
-    ...wholeTypesIn(one).flatMap((named) => {
-      const own = typesOf(extensionOf(named))?.filter(({ subtype }) => subtype === undefined);
-      const known = own?.map(({ type: its }) => its);
-      return unknown('type', named, known);
-    }),
-    ...subtypesIn(one).flatMap((named) =>
-      unknown(
-        'asset type',
-        named,
-        typesOf(extensionOf(named))?.flatMap(({ subtype }) => subtype ?? []),
-      ),
-    ),
-  ];
-}
 
 /** All that something says about its choices, with an extension in front of their IDs when it adds them to the property of somebody else. */
 export function choicesIn({ choices: its, ...together }: Pick<Said, 'choices' | 'filter'>, extension = ''): Choice[] {

@@ -91,6 +91,11 @@ export const anyStep = z
   )
   .refine((one) => !one.includes('/') || ID.test(one.split('/')[0] ?? ''), 'not a valid ID');
 export const anything = z.record(z.string(), z.json());
+const isOnce = (all: readonly unknown[]) => new Set(all.map((one) => JSON.stringify(one))).size === all.length;
+/** A list that has nothing twice. */
+export const once = <Of extends z.ZodType>(one: Of) => z.array(one).refine(isOnce, 'contains duplicate values');
+/** The same with at least one in it. */
+export const some = <Of extends z.ZodType>(one: Of) => z.array(one).min(1).refine(isOnce, 'contains duplicate values');
 const value = z.union([z.string(), z.number()]);
 const values = z.record(word, value);
 export const valueOfRecord = z.union([value, z.array(value).min(1)]).nullable();

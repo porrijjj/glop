@@ -3,10 +3,11 @@ import { Refused } from '#backend/cache/refused.ts';
 import type { Before, TakesOf } from '#backend/calls/does.ts';
 import type { Change } from '#backend/files/change.ts';
 import { homeFor } from '#backend/files/home.ts';
-import { madeOf, WORK } from '#backend/files/places.ts';
+import { madeOf } from '#backend/files/places.ts';
 import { sentence } from '#backend/rules/type-names.ts';
 import { addWith } from './new-staged.ts';
-import { type Found, stagedTypeCalled, usableType } from './staged-type.ts';
+import { refusePlace } from './place-of-files.ts';
+import { type Found, usableType } from './staged-type.ts';
 
 type New = Omit<Parameters<typeof addWith>[2], 'folder'> & { readonly takes: Pick<TakesOf<'add'>, 'folder'> };
 
@@ -20,25 +21,15 @@ export function keepWith(now: Before, found: Found, { takes, ...begins }: New, a
   return id;
 }
 
-/** It has files in a folder of the project, and a type of an extension that says what it goes through. Gives its ID. */
-export function addInFolder(now: Before, takes: TakesOf<'add'>, all: Change): string {
-  const { name, assetType, folder } = takes;
-  refuseHeld(takes, 'assets');
-  if (assetType === undefined) throw new Refused(`Choose an asset type for ${name}`, 'assetType');
-  if (folder === undefined) throw new Refused(`Specify a folder for ${name}`, 'folder');
-  return keepWith(now, stagedTypeCalled(now, assetType), { takes }, all);
-}
-
-function refuseHeld({ status, work }: TakesOf<'add'>, many: string): void {
+/** Its own stages say where it stands. */
+export function refuseHeld({ status, work }: TakesOf<'add'>, many: string): void {
   if ((status ?? work) !== undefined)
     throw new Refused(`${sentence(many)} cannot hold other work or have a manual status`);
 }
 
-/** A record of a type that an extension brings has its files beside what it says. Gives its ID. */
+/** A record of a type that an extension brings has its files beside what it says, unless that wants a folder for them. Gives its ID. */
 export function addStaged(now: Before, found: Found, takes: TakesOf<'add'>, all: Change): string {
-  const { many } = found.type;
-  refuseHeld(takes, many);
-  if ((takes.assetType ?? takes.folder) !== undefined)
-    throw new Refused(`Only assets can have an asset type or folder. Files for ${many} go in ${madeOf(`${WORK}/…`)}`);
+  refuseHeld(takes, found.type.many);
+  refusePlace(takes, { ...found.type, id: found.type.record.type });
   return keepWith(now, usableType(found), { takes }, all);
 }

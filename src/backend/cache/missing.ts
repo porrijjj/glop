@@ -30,7 +30,7 @@ interface Missing extends Pick<WantedHere, 'id' | 'found'> {
 
 interface Asked {
   readonly db: Database;
-  readonly setup: Pick<WholeSetup, 'uses'>;
+  readonly setup: Pick<WholeSetup, 'uses' | 'collections'>;
 }
 interface Naming {
   /** None while nobody can tell what the project lists, or what is on this computer. */
@@ -39,12 +39,15 @@ interface Naming {
   readonly usedBy: (id: string) => string | undefined;
 }
 
-export function namingIn({ db, setup: { uses } }: Asked, { extensions: here, whyUnknown }: AllInstalled): Naming {
+export function namingIn(
+  { db, setup: { uses, collections } }: Asked,
+  { extensions: here, whyUnknown }: AllInstalled,
+): Naming {
   const shared = readShared(Kept.shared(db)).value;
   const listed = shared.project?.extensions ?? [];
   const byRecords = namedByRecords(db);
   const bySettings = [
-    ...namedBySettings(shared).map(([id, type]): Row => [id, type, 1]),
+    ...namedBySettings(shared, collections).map(([id, type]): Row => [id, type, 1]),
     ...unlistedIn(listed, { extensions: here }).map((id): Row => [id, 'extension', 1]),
   ];
   const usedBy = usedByIn({ byRecords, bySettings }, here);

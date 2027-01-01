@@ -49,10 +49,15 @@ const both = (ofPage: Filter = {}, ofTab: Filter = {}): Filter => ({
  * The filter of a page in one of its tabs. A page about some subtypes is also about the validations and tools for them, and
  * those say with a property of their own which types they are for.
  */
-function filterIn(data: string | undefined, { not, ...has }: Filter = {}, { all }: WholeSetup['collections']): Filter {
+function filterIn(
+  data: string | undefined,
+  { not, ...has }: Filter = {},
+  { all, properties }: WholeSetup['collections'],
+): Filter {
   const own = all.get(data ?? '')?.properties ?? [];
-  const its = own.find(({ id }) => isSubtype(id));
-  const named = (id: string) => (its && isSubtype(id) && !own.some((one) => one.id === id) ? its.id : id);
+  const its = own.find(isSubtype);
+  const isOne = (id: string) => properties.some((one) => one.id === id && isSubtype(one));
+  const named = (id: string) => (its && isOne(id) && !own.some((one) => one.id === id) ? its.id : id);
   const inTab = <Of>(filters: Readonly<Record<string, Of>>) =>
     Object.fromEntries(Object.entries(filters).map(([id, choices]) => [named(id), choices]));
   return { ...inTab(has), ...(not && { not: inTab(not) }) };

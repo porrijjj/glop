@@ -1,9 +1,9 @@
 /** Gathers what a type is made of, so that no rule has to look for what fits it. */
 import { askedIn } from './asked.ts';
 import { Invalid } from './invalid.ts';
-import type { StagedType, Extension, Stage, TypeOfExtension, TypeWithStages, Whose } from './shapes.ts';
+import type { StagedType, Extension, Stage, Whose } from './shapes.ts';
 import { idsOf } from './lists.ts';
-import { recordsOf } from './type-names.ts';
+import type { TypeOfExtension, TypeWithStages } from './types-of-extensions.ts';
 import { wholeId, wholeIn } from './whole-ids.ts';
 
 /** By the whole ID of each. */
@@ -11,7 +11,7 @@ export type TypesById = ReadonlyMap<string, StagedType>;
 
 /** What a record of this type is. */
 const recordOf = (extension: string, { id, of }: Pick<TypeOfExtension, 'id' | 'of'>): Whose =>
-  of === undefined ? { type: wholeIn(extension, id) } : { type: of, subtype: wholeIn(extension, id) };
+  of === undefined ? { type: wholeIn(extension, id) } : { type: of.id, subtype: wholeIn(extension, id) };
 
 /** Those that go through stages. Any other is moved by hand. */
 export const withStages = (types: readonly TypeOfExtension[]): TypeWithStages[] =>
@@ -31,12 +31,14 @@ function gathered(extension: Extension, type: TypeWithStages, wrong: StagedType[
   const { id, name, stages, optional = [], approval } = type;
   const { file_properties = [], data = {} } = extension;
   const fits = ({ types }: { readonly types: readonly string[] }) => types.includes(id);
+  const { many, files } = type.of ?? type;
   return {
     id: wholeId(extension.id, id),
     own: id,
     record: recordOf(extension.id, type),
     name,
-    many: type.of === undefined ? type.many : recordsOf(type.of),
+    many,
+    ...(files && { files }),
     extension: { id: extension.id, name: extension.name },
     stages: stages.flatMap((stage) => extension.stages.find((one) => one.id === stage) ?? []),
     optional,
@@ -82,8 +84,15 @@ export function firstOf(type: StagedType): Stage[] {
   return needed.length > 0 ? needed : type.stages.slice(0, 1);
 }
 
+/** What a record can be, with the ID of the property that says its finer type. */
+export interface Possible extends Whose {
+  readonly by?: string;
+}
 /** What the records of all its types are, or of some. */
 export const recordsIn = (
   { id, types }: Pick<Extension, 'id' | 'types'>,
   some: readonly string[] = idsOf(types),
-): Whose[] => types.filter((type) => some.includes(type.id)).map((type) => recordOf(id, type));
+): Possible[] =>
+  types
+    .filter((type) => some.includes(type.id))
+    .map((type) => Object.assign(recordOf(id, type), type.of && { by: type.of.property.id }));

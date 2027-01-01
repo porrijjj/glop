@@ -69,7 +69,9 @@ test('it has none of what only stages or other types have', async () => {
       `${called} has no stages`,
     );
   await expect(asking.move({ name, stage: 'bake', status: 'done', by: 'ann' })).rejects.toThrow('has no stages');
-  await expect(asking.add({ ...SOUR, name: 'Dry', folder: 'art/dry' })).rejects.toThrow('Only assets can have');
+  await expect(asking.add({ ...SOUR, name: 'Dry', folder: 'art/dry' })).rejects.toThrow(
+    'cannot have an asset type or folder',
+  );
 });
 
 test('its own file says whether it has steps, whatever its extension says since', async () => {

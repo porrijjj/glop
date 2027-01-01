@@ -14,7 +14,8 @@ const articleOf = (name: string): 'a' | 'an' => (/^(?:[aeio]|u(?![a-z][aeiou]))/
 /** In one word. */
 export const nameOf = (type: string): string => (isWhole(type) ? inWords(type) : typeOf(type).name.toLowerCase());
 /** The same with its article. */
-export const aRecord = (type: string): string => `${articleOf(nameOf(type))} ${nameOf(type)}`;
+export const withArticle = (name: string): string => `${articleOf(name)} ${name}`;
+export const aRecord = (type: string): string => withArticle(nameOf(type));
 /** Those of Glopper together, in the plural, and one of an extension, such as a story. */
 export const recordsOf = (type: string): string => (isWhole(type) ? aRecord(type) : typeOf(type).many);
 /** The same at the start of a sentence. */

@@ -1,5 +1,4 @@
 /** Reads what the saved files of a project say. */
-import { hasFolder } from '#backend/rules/work.ts';
 import { tooEarly } from './clock.ts';
 import { stagedEvent, byHandEvent, type StagedEvent, type ByHandEvent } from './events.ts';
 import * as formats from './formats.ts';
@@ -9,6 +8,8 @@ import type { Files, Found } from './look.ts';
 import * as places from './places.ts';
 import { saidNow } from './said.ts';
 import { type LeftOut, notOpen, type Problem, Problems } from './problems.ts';
+
+export { hasFolder } from './formats.ts';
 
 /** An event with its ID and the moment it happened. The name of its file says both, unless the event itself knows better when. */
 export type Happened<Event> = Event & { readonly id: string; readonly at: Date };
@@ -223,8 +224,8 @@ const withPlaces = (event: Placed<StagedEvent>, record: string): Placed<StagedEv
     : event;
 
 /** Where the files of a record with stages are, as `Found` says it. */
-function filesOf({ place, folder, shut = [] }: Found, type: string): Pick<SavedStaged, 'folder' | 'shut'> {
-  return hasFolder(type) ? { folder, shut } : { folder: places.madeOf(place) };
+function filesOf({ place, folder, shut = [] }: Found, text: formats.StagedWork): Pick<SavedStaged, 'folder' | 'shut'> {
+  return formats.hasFolder(text) ? { folder, shut } : { folder: places.madeOf(place) };
 }
 
 function readStaged(reader: Reader, found: Found, text: formats.StagedWork): SavedStaged {
@@ -241,7 +242,7 @@ function readStaged(reader: Reader, found: Found, text: formats.StagedWork): Sav
     text,
     parts,
     events,
-    ...filesOf(found, type),
+    ...filesOf(found, text),
     leftOut: reader.leftOut,
   };
 }
@@ -251,11 +252,8 @@ export function readRecord(files: Files, found: Found): Read<SavedRecord | undef
   const reader = new Reader(files);
   const place = places.textOf(found.place);
   const text = reader.one(formats.work(new Problems().read(formats.typed, files, place)), place);
-  if (text && !hasFolder(text.type) && found.folder !== undefined)
-    reader.problems.add(
-      places.markerIn(found.folder),
-      `${found.id} is not an asset, so it has no folder; delete this file`,
-    );
+  if (text && !formats.hasFolder(text) && found.folder !== undefined)
+    reader.problems.add(places.markerIn(found.folder), `${found.id} has no folder in this project; delete this file`);
   const saved = text && (formats.isStaged(text) ? readStaged(reader, found, text) : readByHand(reader, found, text));
   reader.shut(found);
   const { lost } = reader.problems;

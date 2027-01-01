@@ -49,9 +49,16 @@ export const OF_GLOPPER: ReadonlyMap<string, Known> = new Map(
   definitions.properties.map((one) => [one.id, knownFrom(one, one.types)]),
 );
 
+/** What says which finer type a record of an extension is of. */
+const ofFiner = ({ properties, subtypes }: Collections) =>
+  Array.from(subtypes, ([type, id]) => ({ type, its: properties.find((one) => one.id === id) })).flatMap(
+    ({ type, its }) => (its && isWhole(its.id) ? [[its.id, knownFrom(its, { [type]: 'saved' })] as const] : []),
+  );
+
 /** By what somebody writes to name them. */
-export const knownIn = ({ properties }: Pick<Around, 'properties'>): ReadonlyMap<string, Known> =>
+export const knownIn = ({ collections, properties }: Around): ReadonlyMap<string, Known> =>
   new Map([
+    ...ofFiner(collections),
     ...properties.all.map((one) => [one.id, knownFrom(one, one.from)] as const),
     ...definitions.properties.map((one) => [one.id, knownFrom(one, typesWith(one, properties.all))] as const),
   ]);

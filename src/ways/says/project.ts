@@ -52,9 +52,7 @@ function choiceLines(id: string, { choices: all, more: others, abouts }: Choices
   const named = Map.groupBy(some, (one) => words.choice(id, one));
   const lines = some.map((one) => {
     const known = choices.find((choice) => choice.id === one);
-    const fits = known?.types
-      ? ` (only for ${known.types.map((type) => words.choice('asset-type', type)).join(', ')})`
-      : '';
+    const fits = known?.types ? ` (only for ${known.types.map((type) => words.subtype(type)).join(', ')})` : '';
     const called = words.choice(id, one);
     const isShared = (named.get(called)?.length ?? 0) > 1; // then only its ID says which one it is
     return {

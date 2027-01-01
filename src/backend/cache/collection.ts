@@ -39,15 +39,21 @@ export type Naming = (one: Property) => Property;
 interface More {
   readonly added?: readonly Property[];
   readonly instead?: Readonly<Record<string, readonly Property[]>>;
+  /** What an extension has for the finer types of some of them. */
+  readonly finer?: Readonly<Record<string, Property>>;
 }
 
 /** What each of these types says, with everything that stands in the place of one of its own. */
-export const slotsFor = (types: readonly string[], { added = [], instead = {} }: More): Collection['slots'] =>
+export const slotsFor = (
+  types: readonly string[],
+  { added = [], instead = {}, finer = {} }: More,
+): Collection['slots'] =>
   Object.fromEntries(
     types.map((type) => {
       const slots = slotsOf(type);
       const facts = (slots.facts ?? []).flatMap((id) => (instead[id] ? idsOf(instead[id]) : id));
-      return [type, { ...slots, facts: [...facts, ...onCards(added)] }];
+      const subtype = finer[type]?.id ?? slots.subtype;
+      return [type, { ...slots, ...(subtype !== undefined && { subtype }), facts: [...facts, ...onCards(added)] }];
     }),
   );
 

@@ -126,7 +126,7 @@ interface Known extends Whose {
   readonly lacksChoices?: true;
 }
 
-/** What a sentence calls the finer type of a record, or its type when it has no finer one. */
+/** What a sentence calls the finer type of a record, or its type when that has none or when an extension brings it. */
 const subtypeOf = (type: string): string => {
   const { subtype } = slotsOf(type);
   return subtype === undefined ? nameOf(type) : ownProperty(subtype).name.toLowerCase();

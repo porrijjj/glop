@@ -57,8 +57,8 @@ test('it goes through its stages with files in its own folder, and is found by i
 
 test('it takes nothing that only assets have, and only its stages have a status', async () => {
   const { asking } = project;
-  await expect(asking.add({ ...WEDDING, folder: 'art/wedding' })).rejects.toThrow('Only assets can have');
-  await expect(asking.add({ ...WEDDING, assetType: 'cake' })).rejects.toThrow('Only assets can have');
+  await expect(asking.add({ ...WEDDING, folder: 'art/wedding' })).rejects.toThrow('Orders cannot have a folder');
+  await expect(asking.add({ ...WEDDING, assetType: 'cake' })).rejects.toThrow('Orders cannot have an asset type');
   await expect(asking.set({ name: 'Wedding', properties: { tags: 'small' }, by: 'ann' })).rejects.toThrow(
     'of an order',
   );
@@ -78,7 +78,7 @@ test('without its extension it stays in sight as what it is, and nobody changes 
 test.each([
   [{ ...ORDER, name: 'Task' }, 'Type order: Task is already used by Glopper'],
   [{ ...ORDER, many: undefined }, 'types.1.many: missing; add the plural name'],
-  [{ ...ORDER, of: 'task' }, 'types.1.of: must be asset, or remove it'],
+  [{ ...EXTENSION.types[0], id: 'order', of: 'task' }, 'Type order: of cannot be task. Use asset, or remove of'],
 ])('a type that cannot be one says why: %j', (type, why) => {
   const said = JSON.stringify({ ...EXTENSION, types: [...EXTENSION.types, type] });
   const { why: unread = '', problems } = extensionIn('cakes', '/made-up/cakes', said);

@@ -46,7 +46,7 @@ export function recordItem(saved: SavedRecord, said: Said, setup: Setup): Item {
     words: [name, about ?? '', ...addedWords(values, saved, setup)],
     facts: {
       ...addedFacts(values, saved, setup),
-      ...subtypeFacts(saved),
+      ...subtypeFacts(saved, setup.collections.subtypes.get(type)),
       ...facts,
       ...filled({ created, at }),
       status: choice,
