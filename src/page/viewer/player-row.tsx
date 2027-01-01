@@ -28,7 +28,7 @@ export function PlayerRow({ player, pins, aim, repeats, turnRepeat }: Props) {
     return [{ id, chosen: isChosen, pin: button, from, ...(until !== undefined && { until }) }];
   });
   return (
-    <div className="relative on-top flex flex-none items-center gap-3 bg-raised px-3 py-2 text-2">
+    <div className="above flex flex-none items-center gap-3 bg-raised px-3 py-2 text-2">
       <PlayButton does={playing ? 'pause' : 'play'} press={() => (playing ? pause() : play())} />
       <TimeBar
         seconds={seconds}

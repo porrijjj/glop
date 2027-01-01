@@ -111,7 +111,7 @@ const fades = (isThere: boolean) =>
 
 const Ring = ({ isSeen, children }: { isSeen: boolean; children: ReactNode }) => (
   <span className={`all-in-one size-ring rounded-full bg-label-name text-1 text-ink tabular-nums ${fades(isSeen)}`}>
-    <span aria-hidden className="h-control-3 w-control-3 animate-turn rounded-full ring-line" />
+    <span aria-hidden className="h-control-3 w-control-3 spinner" />
     {children}
   </span>
 );

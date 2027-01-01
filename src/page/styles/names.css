@@ -31,7 +31,7 @@
   --spacing-icon-1: 12px; /* Expand and dropdown arrows */
   --spacing-icon-2: 16px; /* Inline icons, button icons, and type icons in rows */
   --spacing-icon-3: 20px; /* Inline user avatars and title type icons */
-  --spacing-icon-4: 28px; /* User avatars in rows, and the icon there when no thumbnail is shown */
+  --spacing-icon-4: 28px; /* User avatars in rows, and the icon shown when there is no thumbnail */
   /* Control heights: standard heights for buttons, inputs, and rows. */
   --spacing-control-1: 24px; /* Compact nested button */
   --spacing-control-2: 32px; /* Standard button or input */

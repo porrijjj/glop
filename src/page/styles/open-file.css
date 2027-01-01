@@ -53,10 +53,6 @@
     opacity: var(--opacity-behind);
   }
 }
-/* The row of a title where a file has the whole screen. */
-@utility screen-title {
-  min-height: calc(var(--spacing-title) + var(--spacing-hair));
-}
 /* A plain button whose words start where they would without it. */
 @utility words-first {
   margin-left: calc(-1 * var(--spacing-2) - var(--spacing-hair));
@@ -107,9 +103,6 @@
     }
   }
 }
-@utility twin-over {
-  grid-template-columns: minmax(0, 1fr);
-}
 /* What stands where a file would be. */
 @utility file-instead {
   position: relative;
@@ -129,13 +122,6 @@
   --room-above: var(--spacing-below-name);
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-}
-/* The name of a file lies over its corner, and isn't cut or faded with it. */
-@utility twin-corner {
-  z-index: var(--z-index-over);
-  place-self: start;
-  max-width: calc(100% - 2 * var(--spacing-2));
-  margin: var(--spacing-2);
 }
 @utility ring-name {
   box-shadow: 0 0 0 var(--spacing-hair) var(--color-edge-name);
@@ -195,12 +181,11 @@
     }
   }
 }
-/* The name of a file on the file itself, in its corner. */
+/* The name of a file on the file itself, in its corner. It isn't cut or faded with it. */
 @utility file-corner {
   position: absolute;
   z-index: var(--z-index-over);
   top: var(--spacing-2);
-  left: var(--spacing-2);
   max-width: calc(100% - 2 * var(--spacing-2));
 }
 /* What else lies over the file stays below that name. */

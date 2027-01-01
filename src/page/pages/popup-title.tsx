@@ -21,7 +21,9 @@ interface Props {
 }
 
 export const PopupTitle = ({ id, before, children, beside, open = false, buttons, end }: Props) => (
-  <header className={`popup-title flex flex-none items-center ${open ? 'popup-title-open' : 'border-b border-line'}`}>
+  <header
+    className={`popup-title flex flex-none items-center ${open ? 'min-h-title' : 'title-row border-b border-line'}`}
+  >
     {before && (
       <span className="popup-corner title-back">
         <Back to={before} />
