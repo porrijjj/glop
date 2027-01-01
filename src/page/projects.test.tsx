@@ -52,10 +52,14 @@ const project = (id: string, name: string, state: 'ready' | 'missing' | 'closed'
 test('without a project the app starts with one in a folder somebody chooses, and offers to make one there', async () => {
   const chosen = { id: projectId.parse('chosen'), folder: 'games/harbor' };
   const { page, make, go, press } = await open([], () => Promise.resolve(chosen));
+  const prompt = () => page.querySelector('[role=alertdialog]');
   await press('Open project');
-  await soon(() => expect(page.textContent).toContain('games/harbor is not a Glopper project yet.'));
+  await soon(() => expect(prompt()?.textContent).toContain('Create a new project in games/harbor?'));
   expect(go).not.toHaveBeenCalled();
-  await press('Create project here');
+  make.mockRejectedValueOnce(new Refused('The folder is locked'));
+  await press('Create project');
+  await soon(() => expect(prompt()?.textContent).toContain('The folder is locked'));
+  await press('Create project');
   await soon(() => expect(go).toHaveBeenCalledWith('?project=harbor'));
   expect(make).toHaveBeenCalledWith(expect.anything(), { project: 'chosen' });
 });

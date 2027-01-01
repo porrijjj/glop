@@ -58,6 +58,7 @@ export function LibrarySection({ one, found, all, first, isSaid, onRemove, ref, 
 }
 
 const whetherToRemove = (name: string): Asks => ({
-  question: `Remove ${name}?`,
+  title: `Remove ${name}?`,
+  isDangerous: true,
   says: 'Installed extensions won’t be removed.',
 });

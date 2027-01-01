@@ -3,14 +3,11 @@ import type { ProjectId } from '#calls/shapes/ids.ts';
 import type { User } from '#calls/shapes/records.ts';
 import { Skeleton, SkeletonLine } from '#page/pieces/skeleton.tsx';
 import { HeaderEnd } from './header-end.tsx';
-import { HeaderMenu } from './header-menu.tsx';
 import { Notifications } from './notifications.tsx';
 import { type Page, PageMenu } from './page-menu.tsx';
 import { ProjectMenu } from './projects.tsx';
 import { UserMenu } from './user-menu.tsx';
 import { Warnings } from './warnings.tsx';
-
-const PROJECTS = 'Projects';
 
 interface Props {
   you: User;
@@ -30,13 +27,7 @@ export function Header({ you, project, pages = NONE, page, notices = NONE, isCom
   return (
     <header className="window-bar flex flex-none items-center gap-2 py-1 text-2 font-2">
       <UserMenu you={you} project={project?.id} />
-      <HeaderMenu
-        name={project?.name ?? PROJECTS}
-        does={project ? 'switch project' : 'select a project'}
-        label={PROJECTS}
-      >
-        <ProjectMenu open={project && { id: project.id, href: project.home }} />
-      </HeaderMenu>
+      <ProjectMenu open={project} />
       {(isComing || page) && (
         <span aria-hidden className="font-1 text-soft">
           /

@@ -131,10 +131,15 @@ export function InstalledRow({ one, listed, note, project, moved }: InstalledPro
 export const whetherToLeave = (one: Installed): Asks | undefined =>
   one.usedBy === undefined
     ? undefined
-    : { question: `Remove ${one.name} from this project?`, says: `${usedBy(one)}. Nothing is deleted.` };
+    : {
+        title: `Remove ${one.name} from this project?`,
+        isDangerous: true,
+        says: `${usedBy(one)}. Nothing is deleted.`,
+      };
 
 const whetherToUninstall = ({ name, others }: Installed): Asks => ({
-  question: `Uninstall ${name} from this computer?`,
+  title: `Uninstall ${name} from this computer?`,
+  isDangerous: true,
   ...(others.length > 0 && { says: `Used in ${others.join(', ')}` }),
 });
 

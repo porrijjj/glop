@@ -114,7 +114,10 @@ export function More({ name, deeds, last = NONE, off = false, going = false, loo
         <Prompt
           {...asking.asks}
           accept={asking.name}
-          onAccept={() => asking.onChoose?.()}
+          onAccept={() => {
+            setAsking(undefined);
+            asking.onChoose?.();
+          }}
           onClose={() => setAsking(undefined)}
         />
       )}

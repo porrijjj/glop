@@ -14,7 +14,13 @@ test('only its button accepts a prompt, and Escape closes nothing that is under 
   const tell = (what: string) => vi.fn<() => void>(() => told.push(what));
   root.render(
     <OverPage title="settings" size="" onClose={tell('popup closed')}>
-      <Prompt question="Remove Pies?" accept="Remove" onAccept={tell('accepted')} onClose={tell('prompt closed')} />
+      <Prompt
+        title="Remove Pies?"
+        isDangerous
+        accept="Remove"
+        onAccept={tell('accepted')}
+        onClose={tell('prompt closed')}
+      />
     </OverPage>,
   );
   const prompt = () => page.querySelector('[role=alertdialog]');
@@ -24,5 +30,5 @@ test('only its button accepts a prompt, and Escape closes nothing that is under 
   document.activeElement?.dispatchEvent(escape);
   expect(told).toEqual(['prompt closed']);
   prompt()?.querySelector<HTMLElement>('button:last-of-type')?.click();
-  expect(told).toEqual(['prompt closed', 'prompt closed', 'accepted']);
+  expect(told).toEqual(['prompt closed', 'accepted']);
 });

@@ -16,7 +16,13 @@ const Props = ({ failed }: { failed?: string }) => (
     <More
       name="Props"
       deeds={[]}
-      last={[{ name: 'Uninstall', onChoose: nothing, asks: { question: 'Uninstall Props from this computer?' } }]}
+      last={[
+        {
+          name: 'Uninstall',
+          onChoose: nothing,
+          asks: { title: 'Uninstall Props from this computer?', isDangerous: true },
+        },
+      ]}
     />
   </Entry>
 );

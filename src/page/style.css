@@ -150,6 +150,11 @@
     var(--color-blue) 14%,
     transparent
   ); /* Hover background for active toggle buttons */
+  --color-point-danger: color-mix(
+    in srgb,
+    var(--color-red) 14%,
+    transparent
+  ); /* Hover background for the button that removes or deletes something */
   --color-open: color-mix(in srgb, var(--color-deep), var(--color-soft) 7%); /* Selected record row */
   --color-scroll: color-mix(in srgb, var(--color-soft) 45%, transparent); /* Scrollbars */
   /* Semantic colors: blue for selected or in progress, green for done or passing, amber for warnings, and red for errors or changes needed. */

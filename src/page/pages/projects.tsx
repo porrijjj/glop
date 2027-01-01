@@ -1,13 +1,15 @@
 /** Every project on this computer to go to, and in the app how to open or make another one. */
+import { useRef, useState } from 'react';
 import { addressOf } from '#page/data/address.ts';
-import { useOpening, useProjects } from '#page/data/projects.ts';
+import { type Chosen, useMaking, useOpening, useProjects } from '#page/data/projects.ts';
 import { Button } from '#page/pieces/button.tsx';
 import { Failed } from '#page/pieces/notice.tsx';
 import { DoesRow, PlaceRow } from '#page/pieces/place-row.tsx';
-
-type Opening = ReturnType<typeof useOpening>;
+import { Prompt } from '#page/pieces/prompt.tsx';
+import { HeaderMenu } from './header-menu.tsx';
 
 export const NO_PROJECTS = 'No projects yet.';
+const PROJECTS = 'Projects';
 const NEW = 'New project';
 const OPEN = 'Open project';
 
@@ -27,15 +29,47 @@ function goBeside(button: HTMLElement): void {
 
 interface Props {
   /** The one that is open, and where its row leads. */
-  open?: { id: string; href: string } | undefined;
+  open?: { id: string; name: string; home: string } | undefined;
 }
 
 export function ProjectMenu({ open }: Props) {
+  const [empty, setEmpty] = useState<Chosen>();
+  return (
+    <>
+      <HeaderMenu name={open?.name ?? PROJECTS} does={open ? 'switch project' : 'select a project'} label={PROJECTS}>
+        <Projects open={open} onEmpty={setEmpty} />
+      </HeaderMenu>
+      {empty && <MakeThere chosen={empty} onClose={() => setEmpty(undefined)} />}
+    </>
+  );
+}
+
+/** Asks whether to make a project in a folder that has none yet. */
+function MakeThere({ chosen, onClose }: { chosen: Chosen; onClose: () => void }) {
+  const { make, failed } = useMaking(chosen);
+  return (
+    <Prompt
+      title="Not a Glopper project"
+      says={`Create a new project in ${chosen.folder}?`}
+      isDangerous={false}
+      accept="Create project"
+      onAccept={make}
+      failed={failed}
+      onClose={onClose}
+    />
+  );
+}
+
+function Projects({ open, onEmpty }: Props & { onEmpty: (chosen: Chosen) => void }) {
   const { projects, takeOff } = useProjects();
-  const { choose, pick, ...left } = useOpening();
+  const menu = useRef<HTMLDivElement>(null);
+  const { choose, pick, failed } = useOpening((chosen) => {
+    menu.current?.closest<HTMLElement>('[popover]')?.hidePopover(); // first, so its button has the focus to come back to
+    onEmpty(chosen);
+  });
   const isTwice = (name: string) => projects.filter((one) => one.name === name).length > 1;
   return (
-    <div className="max-w-glance">
+    <div ref={menu} className="max-w-glance">
       {projects.length === 0 && <p className="px-2 py-1 text-soft">{NO_PROJECTS}</p>}
       {projects.map(({ id, name, folder, state }) => {
         const why = WHY_NOT[state];
@@ -47,7 +81,7 @@ export function ProjectMenu({ open }: Props) {
               <PlaceRow
                 name={name}
                 under={under.length > 0 ? under.join(': ') : undefined}
-                href={why === undefined ? (isOpen ? open.href : addressOf(id)) : undefined}
+                href={why === undefined ? (isOpen ? open.home : addressOf(id)) : undefined}
                 isOpen={isOpen}
                 onGo={isOpen ? undefined : () => pick(id)}
               />
@@ -66,56 +100,43 @@ export function ProjectMenu({ open }: Props) {
           </div>
         );
       })}
-      {choose && (
-        <>
-          <hr className="my-1 border-line" />
-          <DoesRow name={NEW} onClick={choose.toMake} />
-          <DoesRow name={OPEN} onClick={choose.toOpen} />
-        </>
-      )}
-      <Left {...left} />
+      {choose && <OtherWays {...choose} />}
+      <OpeningFailed why={failed} />
     </div>
   );
 }
 
+const OtherWays = ({ toMake, toOpen }: NonNullable<ReturnType<typeof useOpening>['choose']>) => (
+  <>
+    <hr className="my-1 border-line" />
+    <DoesRow name={NEW} onClick={toMake} />
+    <DoesRow name={OPEN} onClick={toOpen} />
+  </>
+);
+
 /** Without a project, both ways to one are buttons in place of a page. Only the app has them. */
-export function StartButtons({ opening: { choose, ...left } }: { opening: Opening }) {
+export function StartButtons() {
+  const [empty, setEmpty] = useState<Chosen>();
+  const { choose, failed } = useOpening(setEmpty);
   if (!choose) return null;
   return (
     <div className="mx-auto grid max-w-glance gap-4 pb-6 text-center text-2">
       <div className="flex flex-wrap justify-center gap-2">
-        <Button look={left.empty ? 'usual' : 'main'} onClick={choose.toMake}>
+        <Button look="main" onClick={choose.toMake}>
           {NEW}
         </Button>
         <Button onClick={choose.toOpen}>{OPEN}</Button>
       </div>
-      <Left {...left} centered />
+      <OpeningFailed why={failed} />
+      {empty && <MakeThere chosen={empty} onClose={() => setEmpty(undefined)} />}
     </div>
   );
 }
 
-interface LeftProps extends Pick<Opening, 'empty' | 'make' | 'failed'> {
-  /** It stands in the middle of a page, and not at the end of a popup. */
-  centered?: boolean;
-}
-
-/** What came of a folder that somebody chose, when it didn't lead to a project. */
-const Left = ({ empty, make, failed, centered = false }: LeftProps) => (
-  <>
-    {empty && (
-      <div className="grid gap-2 px-2 py-1 font-1">
-        <output className="wrap-anywhere">{empty.folder} is not a Glopper project yet.</output>
-        <span className={centered ? undefined : 'justify-self-end'}>
-          <Button look="main" onClick={() => make(empty)}>
-            Create project here
-          </Button>
-        </span>
-      </div>
-    )}
-    {failed !== undefined && (
-      <div className="px-2 py-1">
-        <Failed why={failed} />
-      </div>
-    )}
-  </>
-);
+/** Why a folder that somebody chose could not be opened. */
+const OpeningFailed = ({ why }: { why: string | undefined }) =>
+  why !== undefined && (
+    <div className="px-2 py-1">
+      <Failed why={why} />
+    </div>
+  );
