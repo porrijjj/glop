@@ -1,4 +1,5 @@
 /** What the command says about itself. All of it comes from the list of calls. */
+import { START } from '#backend/calls/at-home.ts';
 import { ownProperties } from '#backend/calls/own-properties.ts';
 import type { AnyCall } from '#calls/call.ts';
 import { commandFor, nameOf, type Option, optionsOf, wordFor } from './options.ts';
@@ -65,6 +66,6 @@ export function helpFor(name: string, call: AnyCall): string {
 }
 
 export const helpForAll = (calls: Readonly<Record<string, AnyCall>>): string =>
-  ['Glopper manages the work of a project: epics, tasks, assets, and what its extensions add.']
+  [START, '', 'Glopper manages the work of a project: epics, tasks, assets, and what its extensions add.']
     .concat('', columns(Object.entries(calls).map(([name, call]) => [usageOf(name, call), call.help])), '', GENERAL)
     .join('\n');

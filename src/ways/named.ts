@@ -1,4 +1,5 @@
 /** The commands there are: every call that has a text to answer with. */
+import { START } from '#backend/calls/at-home.ts';
 import { calls } from '#calls/list.ts';
 import { says } from './says/list.ts';
 import { Mistyped } from './command/mistyped.ts';
@@ -15,5 +16,5 @@ export const commands = Object.fromEntries(Object.entries(calls).filter(([name])
 export function callNamed(typed: string) {
   const name = Object.keys(commands).find((one) => commandFor(one) === typed);
   if (name !== undefined && isCommand(name)) return [name, calls[name]] as const;
-  throw new Mistyped(`Unknown command: ${typed}. Run glopper help for available commands`);
+  throw new Mistyped(`Unknown command: ${typed}. Run glopper help for available commands.\n${START}`);
 }

@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { needed } from '#backend/calls/around.ts';
 import { hereFor } from '#ways/other.ts';
 import { install } from '#backend/calls/extensions.ts';
-import { guide, hasOnboarding, runTool, takeSkills, writeSkills } from '#backend/calls/installed.ts';
+import { guide, hasOnboarding, runTool } from '#backend/calls/installed.ts';
 import { Refused } from '#backend/calls/refusal.ts';
 import { leave, remove } from '#backend/calls/taking-out.ts';
 import { call, worksAs } from '#calls/call.ts';
@@ -79,7 +79,6 @@ export const extensions: Readonly<Record<string, Own>> = {
         const { address: said, replace: replaces = false } = address.parse(takes);
         const { installed, known, missing } = await install(here, around, { said, replaces }, terminal);
         const done = installed.flatMap(installedNow).concat(known.map((one) => `${one} is already installed`));
-        if (installed.length > 0) done.push(...writeSkills(terminal.home));
         if (around !== undefined && installed.some(({ extension: { folder } }) => hasOnboarding(folder)))
           done.push(`Run glopper onboard to see what ${installed.length > 1 ? 'they add' : 'it adds'}`);
         if (missing.length > 0) throw new Refused([...done, ...missing].join('\n'));
@@ -103,8 +102,7 @@ export const extensions: Readonly<Record<string, Own>> = {
       if (fromProject) return leaving(typed, id);
       const { extension, kept } = await remove(terminal.home, terminal.own, id);
       const rest = kept === undefined ? '' : `. ${kept} was not modified`;
-      const lines = [`Uninstalled ${called(extension)}${rest}`, ...takeSkills(terminal.home)];
-      return lines.join('\n');
+      return `Uninstalled ${called(extension)}${rest}`;
     },
   },
   guide: {

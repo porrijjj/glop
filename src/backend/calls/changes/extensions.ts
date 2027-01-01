@@ -1,5 +1,4 @@
 /** What the page changes about the extensions of this computer and of a project. */
-import { takeSkills } from '#backend/extensions/skills.ts';
 import type { Does } from '#backend/calls/does.ts';
 import type { Here } from '#backend/calls/here.ts';
 import { findExtensions } from '#backend/calls/installed.ts';
@@ -36,7 +35,6 @@ export const ofExtensions: Pick<Does<'change'>, Own> = {
   uninstallExtension: (here, { id }) =>
     here.outside.inLine(async () => {
       await remove(here.home, ownIn(here), id);
-      takeSkills(here.home);
       return {};
     }),
 };

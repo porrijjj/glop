@@ -1,5 +1,4 @@
 import type { Here } from '#backend/calls/here.ts';
-import { writeSkills } from '#backend/calls/installed.ts';
 import { shownUser } from '#backend/calls/people.ts';
 import { oneAtATime } from '#backend/calls/patience.ts';
 import { butHere } from '#backend/calls/refusal.ts';
@@ -12,22 +11,16 @@ import { refuseNamesake, tell } from './on-team.ts';
 /** In the order they came, so the last name is the one that stays. Each project gets the newest one after that, so nobody waits for it here. */
 const inLine = oneAtATime();
 
-/**
- * Nobody is on the team of a project before they write something there. Whoever says it for the first time sets Glopper
- * up, so that is when agents get its skill. Somebody who deletes that afterwards doesn't want it, so it never comes
- * back from here.
- */
+/** Nobody is on the team of a project before they write something there. */
 export async function you(here: Here, takes: Taken<typeof definition>): Promise<Given<(typeof definition)['gives']>> {
   const { name, color } = takes;
   const project = (name ?? color) === undefined ? undefined : takes.project;
   const asked = project === undefined ? Promise.resolve() : here.ask(project, ({ setup }) => ({ setup }));
-  let skills: string[] = [];
   const now = await inLine(here.home, asked, async () => {
     const [next, there] = await Promise.all([becomes(here, takes), asked]);
     return become(here.keeps, (before) => {
       const said = next(before);
       if (there) refuseNamesake(there, said); // before anything is saved
-      if (before === undefined) skills = writeSkills(here.home);
       return said;
     });
   });
@@ -36,5 +29,5 @@ export async function you(here: Here, takes: Taken<typeof definition>): Promise<
     await tell(here, project, now).catch((error: unknown) => {
       throw butHere(error, (why) => `Your user was updated on this computer, but not in this project. ${why}`);
     });
-  return { you: shownUser({ ...now, type: 'person' }), skills };
+  return { you: shownUser({ ...now, type: 'person' }) };
 }

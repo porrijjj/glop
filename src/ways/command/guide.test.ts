@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, onTestFinished, test } from 'vitest';
 import { finding } from '#backend/calls/installed.ts';
@@ -29,17 +29,9 @@ afterEach(() => {
 const runIn = async (at: string, env: Record<string, string>, ...argv: string[]) =>
   (await command(argv, { ...TERMINAL, home, folder: at, env, own }, finding(home, own))).text;
 const run = (...argv: string[]) => runIn(home, {}, ...argv);
-/** What the skill of its first guide is called. */
-const NAME = `glopper-${EXTENSION.id}-bake`;
-const JUDGE = `glopper-${EXTENSION.id}-judge`;
-const skill = (place: string) => join(home, place, 'skills', NAME);
 
 test('an agent finds the guides of an extension as long as that is installed', async () => {
-  expect(await run('install', folder)).toContain(`Installed agent skills glopper, ${NAME}, ${JUDGE} in `);
-  expect(await run('install', folder)).not.toContain('agent skill'); // since nothing is new
-  const said = readFileSync(join(skill('.claude'), 'SKILL.md'), 'utf8');
-  expect(said).toContain(`---\nname: ${NAME}\ndescription: "Bake \\"round\\" cakes: all."\n---\n`);
-  expect(readFileSync(join(skill('.agents'), 'SKILL.md'), 'utf8')).toBe(said);
+  await run('install', folder);
   expect(await run('guide', 'cakes/bake')).toMatch(/^Bake it\.\n\nReferenced files are in .*guides$/u);
   expect(await run('guide', 'bake cakes')).toBe(await run('guide', 'cakes/bake'));
   expect(await run('guide', 'cakes')).toMatch(/is not a guide.*Judge cakes/u);
@@ -51,29 +43,8 @@ test('an agent finds the guides of an extension as long as that is installed', a
   expect(await run('guide')).toMatch(/^Start here\.[^]*extensions\.json: requires a newer/u);
   put(home, '.glopper/extensions.json', list);
   expect(await run('guide', 'basics/tidy')).toMatch(/^Sweep\./u);
-  remove(join(home, '.agents/skills/glopper'));
   await run('uninstall', 'cakes');
-  expect(readdirSync(join(home, '.claude/skills'))).toEqual(['glopper']);
-  expect(readdirSync(join(home, '.agents/skills'))).toEqual([]); // what somebody deleted stays away
-});
-
-test('agents get the skill of Glopper when somebody sets it up, and it stays away once it is deleted', async () => {
-  const first = join(home, '.claude/skills/glopper');
-  await run('you');
-  expect(existsSync(first)).toBe(false); // since nobody has said who they are
-  expect(await run('you', 'Ann')).toMatch(/^You are Ann\n[^]*Installed agent skill glopper in /u);
-  expect(readFileSync(join(first, 'SKILL.md'), 'utf8')).toContain('glopper guide');
-  remove(first);
-  expect(await run('you', 'Zoe')).not.toContain('agent skill');
-  expect(existsSync(first)).toBe(false);
-});
-
-test('a skill of the same name that Glopper did not write stays as it is', async () => {
-  put(skill('.claude'), 'SKILL.md', 'Mine');
-  expect(await run('install', folder)).toContain(`${NAME} because it was not created by Glopper`);
-  await run('uninstall', 'cakes');
-  expect(readFileSync(join(skill('.claude'), 'SKILL.md'), 'utf8')).toBe('Mine');
-  expect(existsSync(skill('.agents'))).toBe(false);
+  expect(await run('guide', 'cakes/bake')).toMatch(/not a guide|not installed/u);
 });
 
 test('an agent gets the guides it works by after its instructions, each once, and is told which one is missing', async () => {
@@ -102,8 +73,6 @@ test('an agent gets the guides it works by after its instructions, each once, an
   put(folder, 'extension.json', JSON.stringify({ ...EXTENSION, guides: [{ ...BAKE, id: 'oven' }] }));
   expect(await as('Baker', 'guide')).toMatch(/Notice: [^\n]*cakes\/bake[^]*Start here\.[^]*cakes\/oven/u);
   expect(await as('Ann', 'show', 'Baker')).toMatch(/Problem: Guides on Baker references missing guide cakes\/bake/u);
-  await run('install', folder);
-  expect(readdirSync(join(home, '.claude/skills'))).toEqual(['glopper', `glopper-${EXTENSION.id}-oven`]);
 });
 
 test('every guide a user can be given is listed with when to read it, before anybody has one', async () => {

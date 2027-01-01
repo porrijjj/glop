@@ -1,7 +1,6 @@
 /** Installs the newest version of an extension from its repo on GitHub. */
 import { installZip } from '#backend/extensions/installing.ts';
 import { refuseOwn, refuseTaken } from '#backend/extensions/replacing.ts';
-import { writeSkills } from '#backend/extensions/skills.ts';
 import { sourceOf, type World } from '#backend/extensions/source.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import { isOlder } from '#backend/files/version.ts';
@@ -72,7 +71,6 @@ export const fromRepo = (here: Here, { repo, id, project, isAdded }: Wanted, che
       await check(extension, from);
       if (project !== undefined) isNeeded = await refuseUnsaved(here, project, { extension, from }, { isAdded });
     });
-    writeSkills(here.home);
     if (project !== undefined && isNeeded) await needNew(here, project, installing, { isAdded });
     return { ...installing, also };
   });
@@ -81,7 +79,6 @@ export const fromRepo = (here: Here, { repo, id, project, isAdded }: Wanted, che
 export const completing = (here: Here, extension: InstalledExtension, project: string) =>
   here.outside.inLine(async (world) => {
     await gettingNeeds(here, extension, await gettingFor(here, world, project, []));
-    writeSkills(here.home);
   });
 
 export const shown = ({ extension: { name, version }, why, also }: Awaited<ReturnType<typeof fromRepo>>) => ({
