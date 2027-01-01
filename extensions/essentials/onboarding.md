@@ -4,6 +4,7 @@ Every project can have **tasks** (units of work) and **epics** (larger goals tha
 
 Give each agent user the guide for its job:
 
+- `essentials/producing` — a Producer who plans work and coordinates other agents.
 - `essentials/tasks` — plain tasks such as code or text.
 - `essentials/extending` — writing or editing a Glopper extension.
 - `essentials/reviewing` — every reviewer (plain tasks and work with stages).

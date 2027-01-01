@@ -446,6 +446,7 @@
 {"id":"dthc27wqq5/wzkvd6vgvv","type":"event","name":"Added to Doing","at":"2025-12-31T21:00:00.000Z","facts":{"kind":["plan"],"type":["task"]},"problems":[]}
 {"id":"essentials/extending","type":"guide","name":"Writing an extension","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
 {"id":"essentials/making","type":"guide","name":"Making work with stages","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
+{"id":"essentials/producing","type":"guide","name":"Running a project","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
 {"id":"essentials/reviewing","type":"guide","name":"Reviewing work","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
 {"id":"essentials/start","type":"guide","name":"Working with Glopper","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
 {"id":"essentials/tasks","type":"guide","name":"Working on tasks","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
