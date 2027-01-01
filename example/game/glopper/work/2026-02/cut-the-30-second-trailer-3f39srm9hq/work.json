@@ -1,7 +1,7 @@
 {
   "format": 4,
 
-  "type": "task",
+  "type": "tasks/task",
 
   "name": "Cut the 30-second trailer",
 
@@ -28,7 +28,7 @@
 
     "size": "week",
 
-    "epic": "vtxshzpgkt",
+    "tasks/epic": "vtxshzpgkt",
 
     "relates-to": [
       "mp9hv2g74n",

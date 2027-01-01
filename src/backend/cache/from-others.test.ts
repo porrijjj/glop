@@ -8,7 +8,7 @@ import { SETUP } from './sample-extension.ts';
 type Held = NonNullable<Own['row']['detail']>[string];
 const KINDS: Record<string, Item['kind']> = { user: 'team', asset: 'assets' };
 const item = (id: string, type: string, own: Partial<Own>): Item => {
-  const kind = KINDS[type] ?? 'tasks';
+  const kind = KINDS[type] ?? 'brought';
   return {
     id,
     kind,
@@ -23,9 +23,9 @@ const item = (id: string, type: string, own: Partial<Own>): Item => {
   };
 };
 /** What it sits under, by the property that says so. */
-type Above = Readonly<Partial<Record<'epic' | 'assignee', readonly string[]>>>;
-const namesOf = ({ epic = [], assignee = [] }: Above): Own['names'] => ({
-  epic: { of: 'epic', all: epic },
+type Above = Readonly<Partial<Record<'tasks/epic' | 'assignee', readonly string[]>>>;
+const namesOf = ({ 'tasks/epic': epic = [], assignee = [] }: Above): Own['names'] => ({
+  'tasks/epic': { of: 'tasks/epic', all: epic },
   assignee: { of: 'user', all: assignee },
 });
 const work = (id: string, type: string, category: Category, above: Above, detail: Record<string, Held> = {}) =>
@@ -39,10 +39,16 @@ const STEPS = [
 ];
 const ITEMS = [
   ...['maker', 'next', 'before', 'idle'].map((id) => item(id, 'user', {})),
-  work('party', 'epic', 'in-progress', {}, { comments: [{ resolved: false }, { resolved: true }] }),
-  work('eggs', 'task', 'done', { epic: ['party'] }),
-  work('milk', 'task', 'canceled', { epic: ['party'], assignee: ['idle'] }),
-  work('lantern', 'asset', 'in-progress', { epic: ['party'], assignee: ['maker', 'next', 'before'] }, { steps: STEPS }),
+  work('party', 'tasks/epic', 'in-progress', {}, { comments: [{ resolved: false }, { resolved: true }] }),
+  work('eggs', 'tasks/task', 'done', { 'tasks/epic': ['party'] }),
+  work('milk', 'tasks/task', 'canceled', { 'tasks/epic': ['party'], assignee: ['idle'] }),
+  work(
+    'lantern',
+    'asset',
+    'in-progress',
+    { 'tasks/epic': ['party'], assignee: ['maker', 'next', 'before'] },
+    { steps: STEPS },
+  ),
   work(
     'boat',
     'asset',
@@ -86,7 +92,7 @@ test('an epic counts how far the work in it is, also when only a step of that mo
       'boat',
       'asset',
       'in-progress',
-      { epic: ['party'] },
+      { 'tasks/epic': ['party'] },
       {
         steps: [...Array.from({ length: finished }, () => 'done'), 'waiting'].map((workflowProgress) => ({
           workflowProgress,
@@ -99,8 +105,14 @@ test('an epic counts how far the work in it is, also when only a step of that mo
     atOnce(keep.workOut());
     return db.all("select value from facts join items using (n) where id = 'party' and property = 'progress'").flat();
   };
-  const lantern = work('lantern', 'asset', 'done', { epic: ['party'] }, { steps: [{ workflowProgress: 'waiting' }] });
-  expect(progressWith(work('party', 'epic', 'in-progress', {}), lantern, boat(3))).toEqual([0.875]);
+  const lantern = work(
+    'lantern',
+    'asset',
+    'done',
+    { 'tasks/epic': ['party'] },
+    { steps: [{ workflowProgress: 'waiting' }] },
+  );
+  expect(progressWith(work('party', 'tasks/epic', 'in-progress', {}), lantern, boat(3))).toEqual([0.875]);
   expect(progressWith(boat(4))).toEqual([0.9]);
   db.close();
 });

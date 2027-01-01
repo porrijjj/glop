@@ -16,7 +16,7 @@ test('a change says which epic its work no longer fits, and only that change', a
     await added('task', 'Bake bread', { epic: party }),
     await added('task', 'Boil jam', { epic: party }),
   ];
-  const says = (status: string, work: string) => [{ id: party, type: 'epic', name: 'Party', status, work }];
+  const says = (status: string, work: string) => [{ id: party, type: 'tasks/epic', name: 'Party', status, work }];
   expect(await moved(bread, 'doing')).toEqual(says('to-do', 'in-progress'));
   expect((await asking.set({ name: bread, description: 'With seeds' })).mismatches).toBeUndefined();
   expect(await moved(party, 'doing')).toBeUndefined();

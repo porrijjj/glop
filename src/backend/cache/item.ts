@@ -4,7 +4,7 @@ import type { Row } from '#backend/rules/calculated.ts';
 import type { Named } from '#backend/rules/nesting.ts';
 import type { Used } from '#backend/rules/uses.ts';
 import { isWhole } from '#backend/rules/whole-ids.ts';
-import { everyWork, hasStages, workTypes } from '#backend/rules/work.ts';
+import { everyWork, workTypes } from '#backend/rules/work.ts';
 import type { Fact } from './database.ts';
 
 /**
@@ -12,7 +12,6 @@ import type { Fact } from './database.ts';
  * of which only the ID and the name are known. What is `brought` has a type of an extension. Work that is `unread` has a file that nobody can read, so it has no type.
  */
 export type Kind =
-  | 'tasks'
   | 'assets'
   | 'brought'
   | 'team'
@@ -24,17 +23,14 @@ export type Kind =
   | 'unread';
 
 /** What has a status category. */
-export const WORK: readonly Kind[] = ['assets', 'brought', 'tasks', 'unread'];
+export const WORK: readonly Kind[] = ['assets', 'brought', 'unread'];
 /** Those kinds in a condition in SQL. */
 export const inSql = (kinds: readonly Kind[]): string => `(${kinds.map((kind) => `'${kind}'`).join(', ')})`;
 /** That of work. */
-export const kindOfWork = (type: string): Kind => {
-  if (isWhole(type)) return 'brought';
-  return hasStages(type) ? 'assets' : 'tasks';
-};
+export const kindOfWork = (type: string): Kind => (isWhole(type) ? 'brought' : 'assets');
 
 const COULD_BE: ReadonlyMap<Kind, readonly string[]> = new Map([
-  ...Map.groupBy(workTypes, kindOfWork),
+  ['assets', workTypes],
   ['brought', [BROUGHT]],
   ['unread', everyWork],
 ]);

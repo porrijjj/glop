@@ -78,7 +78,7 @@ export const lineIcon = z.enum([
   'people',
   'layers',
   'house',
-  'task',
+  'checkbox',
   'person',
   'image',
   'file',

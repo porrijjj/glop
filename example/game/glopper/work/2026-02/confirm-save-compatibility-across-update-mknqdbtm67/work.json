@@ -1,7 +1,7 @@
 {
   "format": 4,
 
-  "type": "task",
+  "type": "tasks/task",
 
   "name": "Confirm save compatibility across updates",
 
@@ -28,7 +28,7 @@
 
     "size": "day",
 
-    "epic": null,
+    "tasks/epic": null,
 
     "requested-by": "n2jvrdrb7r",
 

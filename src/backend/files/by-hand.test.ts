@@ -23,7 +23,7 @@ test('nothing takes the place of what somebody else changed by hand at the same 
   const mine = readFileSync(file, 'utf8').replace('Six of them.', 'Changed by hand.');
   const save = () =>
     changeAlone(root, (all) => {
-      all.edit(formats.ownByHand, eggs(), (now) => {
+      all.edit(formats.byHand, eggs(), (now) => {
         writeFileSync(file, mine); // by then it was read
         return about('Ten.')(now);
       });
@@ -68,7 +68,7 @@ test.runIf(process.platform === 'win32')('nor what somebody wrote while Glopper 
   });
   const save = () =>
     changeAlone(root, (all) => {
-      all.edit(formats.ownByHand, eggs(), about('Ten.'));
+      all.edit(formats.byHand, eggs(), about('Ten.'));
     });
   await expect(save).rejects.toThrow('Try again');
   expect(open.isOpen).toBe(false);

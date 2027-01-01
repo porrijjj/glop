@@ -1,8 +1,7 @@
 /** Work of a type that an extension brings without stages, which works like a task. */
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
-import { bakery } from '#backend/calls/sample.ts';
-import { broughtBy } from '#backend/extensions/brought.ts';
+import { EXTENSION, installed } from '#backend/cache/sample-extension.ts';
+import { bakery, computerWith } from '#backend/calls/sample.ts';
 import { extensionIn } from '#backend/files/extension.ts';
 
 const COMPLAINT = {
@@ -23,8 +22,7 @@ let project: ReturnType<typeof bakery>;
 let here = having(COMPLAINT);
 beforeEach(async () => {
   here = having(COMPLAINT);
-  const { types } = INSTALLED();
-  project = bakery(() => ({ ...broughtBy(here, []), extensions: here, types }));
+  project = bakery(() => computerWith(...here));
   await project.asking.add(SOUR);
 });
 afterEach(() => {

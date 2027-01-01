@@ -1,11 +1,10 @@
 /** How things that have the same name, or a name like the ID of another, are told apart. */
 import { afterEach, expect, test } from 'vitest';
-import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
-import { bakery } from '#backend/calls/sample.ts';
-import { broughtBy } from '#backend/extensions/brought.ts';
+import { EXTENSION, installed } from '#backend/cache/sample-extension.ts';
+import { bakery, computerWith } from '#backend/calls/sample.ts';
 import { extensionIn, type InstalledExtension } from '#backend/files/extension.ts';
 import { newId } from '#backend/files/ids.ts';
-import { addUser, fill, put, putProject } from '#backend/files/sample.ts';
+import { addUser, fill, put, addProject } from '#backend/files/sample.ts';
 
 const CAKE = 'Lantern lantern-0';
 const EGGS = 'Buy eggs lantern-0';
@@ -17,10 +16,9 @@ afterEach(() => {
 
 /** A project on a computer with these extensions. */
 function bakeryOf(...extensions: readonly InstalledExtension[]) {
-  const { types } = INSTALLED();
-  const made = bakery(() => ({ ...broughtBy(extensions, []), extensions, types }));
+  const made = bakery(() => computerWith(...extensions));
   ({ end } = made);
-  putProject(made.root, { extensions: extensions.map(({ id }) => ({ id, version: '0.0.0' })) });
+  addProject(made.root, ...extensions.map(({ id }) => id));
   return made;
 }
 
@@ -61,7 +59,7 @@ test('an exact ID wins over a name, and a name that several have is answered wit
 
   await expect(give({ tags: 'Red' })).rejects.toThrow('Red is not a value of Tags. Use Small');
   const choices = [{ property: 'tags', choices: [{ id: 'cherry', name: 'Red' }] }];
-  put(root, 'glopper/properties.json', JSON.stringify({ format: 2, properties: [], choices }));
+  put(root, 'glopper/properties.json', JSON.stringify({ format: 3, properties: [], choices }));
   await here.look('bakery');
   expect(await give({ tags: 'Red' })).toMatchObject({ tags: ['cherry'], 'cakes/mood': ['ruby'] });
   expect((await asking.find({ filters: { Mood: ['Red'] } })).count).toBe(1);
@@ -106,12 +104,12 @@ const choiceOf = (id: string, name: string, type: string, names: Readonly<Record
 test('two properties or choices with one name stay two, also beside the stage of an asset', async () => {
   const { root, here, asking } = bakeryOf(installed());
   const properties = [
-    choiceOf('level', 'Level', 'task', { a: 'High', b: 'Low', c: 'High' }),
-    choiceOf('soon', 'Priority', 'task', { x: 'Today' }),
-    choiceOf('dear', 'Priority', 'task', { y: 'Very' }),
+    choiceOf('level', 'Level', 'tasks/task', { a: 'High', b: 'Low', c: 'High' }),
+    choiceOf('soon', 'Priority', 'tasks/task', { x: 'Today' }),
+    choiceOf('dear', 'Priority', 'tasks/task', { y: 'Very' }),
     choiceOf('scene', 'Stage', 'asset', { hall: 'Hall' }),
   ];
-  put(root, 'glopper/properties.json', JSON.stringify({ format: 2, properties }));
+  put(root, 'glopper/properties.json', JSON.stringify({ format: 3, properties }));
   await here.look('bakery');
   const { row } = await asking.set({ name: EGGS, properties: { level: 'c', soon: 'x', dear: 'y' } });
   expect(row.properties).toMatchObject({ level: ['c'], soon: ['x'], dear: ['y'] });
@@ -144,7 +142,7 @@ test('a choice keeps its own ID, whatever stands before it, and a project can na
   });
 
   const place = choiceOf('place', 'Runs on', 'asset', { sea: 'Sea' });
-  put(root, 'glopper/properties.json', JSON.stringify({ format: 2, properties: [place] }));
+  put(root, 'glopper/properties.json', JSON.stringify({ format: 3, properties: [place] }));
   await here.look('bakery');
   expect((await asking.set({ name: 'Tart', properties: { place: 'sea' } })).row.properties).toMatchObject({
     place: ['sea'],

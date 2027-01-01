@@ -1,7 +1,7 @@
 {
   "format": 4,
 
-  "type": "task",
+  "type": "tasks/task",
 
   "name": "Add creaking planks on the pier",
 
@@ -28,7 +28,7 @@
 
     "size": null,
 
-    "epic": "8vp2wkcqdn",
+    "tasks/epic": "8vp2wkcqdn",
 
     "requested-by": "mnq2whrbbs",
 

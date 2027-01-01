@@ -16,6 +16,8 @@ export interface Collection {
   readonly types: readonly string[];
   /** Others have records of its kinds too, so it has only those of its types. */
   readonly isByType?: true;
+  /** Those of its types that go through stages. */
+  readonly staged?: readonly string[];
   /** Its types have statuses of their own, so they have only the status category in common. */
   readonly isMixed?: boolean;
   /** They are what happened to records, and no records themselves. */

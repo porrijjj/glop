@@ -1,10 +1,9 @@
 /** What a finished step is built on, so what of it opens it again. */
 import { afterEach, beforeAll, expect, test } from 'vitest';
-import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
-import { broughtBy } from '#backend/extensions/brought.ts';
+import { EXTENSION, installed } from '#backend/cache/sample-extension.ts';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
-import { type Bakery, bakery } from '#backend/calls/sample.ts';
+import { type Bakery, bakery, computerWith } from '#backend/calls/sample.ts';
 import { once } from '#backend/calls/sample-once.ts';
 import { THEO, Working } from '#backend/calls/sample-steps.ts';
 import { put, remove } from '#backend/files/sample.ts';
@@ -36,8 +35,8 @@ afterEach(() => {
 });
 
 const saying = (says: object) => {
-  const extensions = [installed(says)];
-  return () => ({ ...INSTALLED(), ...broughtBy(extensions, []), extensions });
+  const all = computerWith(installed(says));
+  return () => all;
 };
 
 /** The same project after an update of its extension. */

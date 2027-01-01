@@ -20,7 +20,7 @@
 
     "mood": null,
 
-    "epic": null,
+    "tasks/epic": null,
 
     "tags": [
       "noises/signal"

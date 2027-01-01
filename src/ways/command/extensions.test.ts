@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { know } from '#backend/calls/at-home.ts';
 import { findExtensions } from '#backend/calls/installed.ts';
 import { Here } from '#backend/calls/here.ts';
-import { bakery, EXTENSION, INSTALLED, newProject, put, putProject, remove, zipOf } from '#backend/calls/sample.ts';
+import { bakery, computerWith, EXTENSION, newProject, put, putProject, remove, zipOf } from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
 import { TERMINAL } from './sample.ts';
 
@@ -30,7 +30,7 @@ const get = (address: string) => {
   const file = web.get(address);
   return file ? Promise.resolve(file) : Promise.reject(new Error(`Nobody expected ${address}`));
 };
-const finds = () => ({ ...INSTALLED(), extensions: findExtensions(home)(), types: [] });
+const finds = () => ({ ...computerWith(...findExtensions(home)()), types: [] });
 /** What happens while a program runs. */
 let begin: () => Promise<unknown> = () => Promise.resolve();
 const starts = async (program: string) => {
@@ -40,6 +40,7 @@ const starts = async (program: string) => {
 };
 const terminal = {
   ...TERMINAL,
+  own: computerWith().extensions,
   tell: (line: string) => told.push(line),
   get,
   run: starts,
@@ -67,7 +68,7 @@ test('an extension in a folder counts from its first day on, and so does each ch
   say({ needs: [{ id: 'glopper', version: '900.0.0' }] });
   expect(await run('install', folder)).toContain('Pies 1.2.0 needs Glopper 900.0.0');
   expect(await run('extensions')).toMatch(
-    /^Missing: cakes, used by 1 asset\n {2}Extension cakes [^\n]+\nNo extensions installed$/u,
+    /^Missing: cakes, used by 1 asset\n {2}Extension cakes [^\n]+\nNo extensions installed\nTasks [^\n]+$/u,
   );
   say({});
   const here = new Here([{ id: 'bakery', folder: project.root }], finds, home);

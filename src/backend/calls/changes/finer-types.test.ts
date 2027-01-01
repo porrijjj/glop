@@ -1,9 +1,8 @@
 /** A type of an extension with finer types and files in the project, as an asset has them. Another extension brings one of those. */
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
-import { bakery } from '#backend/calls/sample.ts';
+import { EXTENSION, installed } from '#backend/cache/sample-extension.ts';
+import { bakery, computerWith } from '#backend/calls/sample.ts';
 import { Working } from '#backend/calls/sample-steps.ts';
-import { broughtBy } from '#backend/extensions/brought.ts';
 import { extensionIn } from '#backend/files/extension.ts';
 import { addProject, copyFolder, put } from '#backend/files/sample.ts';
 
@@ -53,7 +52,7 @@ let project: ReturnType<typeof bakery>;
 let here = [CAKES, reefsWith(REEF)];
 beforeEach(() => {
   here = [CAKES, reefsWith(REEF)];
-  project = bakery(() => ({ ...broughtBy(here, []), extensions: here, types: INSTALLED().types }));
+  project = bakery(() => computerWith(...here));
   addProject(project.root, 'cakes', 'reefs');
 });
 afterEach(() => {
@@ -88,7 +87,7 @@ test('its records are of a finer type of any extension, which has the stages, an
 test('the list of its extension knows the finer types of every other', async () => {
   const { asking, root, here: open } = project;
   const tabs = [{ id: 'cakes', name: 'Cakes', data: 'cakes' }];
-  put(root, 'glopper/pages.json', JSON.stringify({ format: 1, pages: [{ id: 'mine', name: 'Mine', tabs }] }));
+  put(root, 'glopper/pages.json', JSON.stringify({ format: 2, pages: [{ id: 'mine', name: 'Mine', tabs }] }));
   await open.look('bakery');
   await asking.add(place('old', 'pier'));
   await asking.add(place('coral', 'reef'));

@@ -1,13 +1,13 @@
 {
-  "format": 2,
+  "format": 3,
 
   "properties": [
     {
       "id": "milestone",
       "name": "Milestone",
       "types": {
-        "epic": "saved",
-        "task": "saved"
+        "tasks/epic": "saved",
+        "tasks/task": "saved"
       },
       "kind": "choice",
       "icon": "star",
@@ -26,8 +26,8 @@
       "id": "priority",
       "name": "Priority",
       "types": {
-        "epic": "saved",
-        "task": "saved"
+        "tasks/epic": "saved",
+        "tasks/task": "saved"
       },
       "kind": "choice",
       "icon": "flag",
@@ -46,8 +46,8 @@
       "id": "place",
       "name": "Location",
       "types": {
-        "epic": "saved",
-        "task": "saved"
+        "tasks/epic": "saved",
+        "tasks/task": "saved"
       },
       "kind": "choice",
       "icon": "pin",
@@ -70,8 +70,8 @@
       "id": "size",
       "name": "Size",
       "types": {
-        "epic": "saved",
-        "task": "saved"
+        "tasks/epic": "saved",
+        "tasks/task": "saved"
       },
       "kind": "choice",
       "icon": "ruler",
@@ -94,8 +94,8 @@
       "id": "due",
       "name": "Due",
       "types": {
-        "epic": "saved",
-        "task": "saved"
+        "tasks/epic": "saved",
+        "tasks/task": "saved"
       },
       "kind": "date"
     },
@@ -103,8 +103,8 @@
       "id": "copies",
       "name": "Copies",
       "types": {
-        "epic": "saved",
-        "task": "saved"
+        "tasks/epic": "saved",
+        "tasks/task": "saved"
       },
       "kind": "number"
     },

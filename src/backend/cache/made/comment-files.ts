@@ -9,6 +9,6 @@ export function filesProblems(saved: SavedByHand): string[] {
   const all = [...files, ...commentsOf(saved).flatMap((comment) => comment.files ?? [])];
   return infoProblems(
     all.map((file) => ({ place: name, file: asFile(file) })),
-    { kind: 'task', definedBy: 'a task', properties: [] },
+    { kind: 'record', definedBy: 'a record without stages', properties: [] },
   );
 }

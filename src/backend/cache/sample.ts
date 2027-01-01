@@ -137,26 +137,26 @@ export class RandomProject {
 
   /** Also makes an epic of a task, or a task of an epic that has others. */
   readonly #rename = (): void => {
-    const type = this.#random.one(['epic', 'task'] as const);
+    const type = this.#random.one(['tasks/epic', 'tasks/task'] as const);
     const epic = this.#random.one([null, newId(), ...this.#samples.map(({ eggs }) => eggs.id)]);
     const name = `${this.#count % 12} eggs`;
     fill(this.root, (all) => {
-      all.edit(formats.ownByHand, places.textOf(this.#samples[0]?.eggs.place ?? ''), (now) => ({
+      all.edit(formats.byHand, places.textOf(this.#samples[0]?.eggs.place ?? ''), (now) => ({
         ...now,
         name,
         type,
-        properties: { ...now.properties, epic },
+        properties: { ...now.properties, 'tasks/epic': epic },
       }));
     });
   };
 
   readonly #gather = (): void => {
-    const epics = this.#samples.filter(() => this.#random.below(3) === 0).map(({ eggs }) => eggs.id);
+    const epic = this.#random.one([null, ...this.#samples.map(({ eggs }) => eggs.id)]);
     const place = places.textOf(this.#sample().lantern.place);
     fill(this.root, (all) => {
       all.edit(formats.staged('asset'), place, (now) => ({
         ...now,
-        properties: { ...now.properties, epic: epics.length === 0 ? null : epics },
+        properties: { ...now.properties, 'tasks/epic': epic },
       }));
     });
   };
@@ -255,14 +255,14 @@ export class RandomProject {
   /** Adds a property, takes it out again, or calculates what records said themselves before. */
   readonly #define = (): void => {
     const own = { id: 'tray', name: 'Tray', kind: 'user' };
-    const saved = { ...own, types: { task: 'saved', asset: 'saved' } };
+    const saved = { ...own, types: { 'tasks/task': 'saved', asset: 'saved' } };
     const calculated = {
       ...own,
-      types: { task: { values: { through: 'epic', property: 'assignee' } }, asset: 'saved' },
+      types: { 'tasks/task': { values: { through: 'tasks/epic', property: 'assignee' } }, asset: 'saved' },
     };
     const properties = this.#random.one([[], [saved], [calculated]]);
     fill(this.root, (all) => {
-      all.edit(formats.ownByHand, places.textOf(this.#sample().eggs.place), (now) => ({
+      all.edit(formats.byHand, places.textOf(this.#sample().eggs.place), (now) => ({
         ...now,
         properties: { ...now.properties, tray: ANN },
       }));

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, onTestFinished, test } from 'vitest';
 import { finding } from '#backend/calls/installed.ts';
-import { EXTENSION, newProject, put, remove } from '#backend/calls/sample.ts';
+import { EXTENSION, newProject, put, remove, TASKS } from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
 import { putBasics, TERMINAL } from './sample.ts';
 
@@ -11,7 +11,7 @@ let [home, folder, built] = ['', '', ''];
 let own: ReturnType<typeof putBasics> = [];
 beforeEach(() => {
   [home, folder, built] = [newProject(), newProject(), newProject()];
-  own = putBasics(built);
+  own = [...putBasics(built), TASKS];
   put(
     folder,
     'extension.json',
@@ -85,7 +85,7 @@ test('every guide a user can be given is listed with when to read it, before any
   await there('init', '--name', 'Bakery');
   await there('install', folder);
   expect(await there('choices', 'guides')).toMatch(
-    /^Guides: .*\n {2}Bake cakes: Bake "round" cakes: all\.\n {2}Judge cakes: When you judge\.\n {2}Tidy up: When you are done\.$/u,
+    /^Guides: .*\n {2}Bake cakes: Bake "round" cakes: all\.\n {2}Judge cakes: When you judge\.\n {2}Tidy up: When you are done\.\n {2}Working on tasks: [^\n]+$/u,
   );
   await there('add', 'user', 'Baker', '--user-type', 'agent', '--guides', 'Judge cakes');
   expect(await there('show', 'Baker')).toContain('cakes/judge Judge cakes');
@@ -98,7 +98,7 @@ test('every guide a user can be given is listed with when to read it, before any
   put(folder, 'extension.json', JSON.stringify({ ...EXTENSION, guides: tarts }));
   await run('install', folder);
   const many = await there('choices', 'guides');
-  expect(many).toMatch(/ {2}Tart 49: [^\n]*\n {2}11 more: --matching WORDS$/u);
+  expect(many).toMatch(/ {2}Tart 49: [^\n]*\n {2}12 more: --matching WORDS$/u);
   expect(await there('choices', 'guides', '--matching', 'tart 59')).toMatch(/^Guides: [^\n]*\n {2}Tart 59: [^\n]*$/u);
 });
 
@@ -193,9 +193,7 @@ test('the short ID of a guide hides no record, and what a guide cannot take neve
   expect(await there('show', 'release')).toMatch(/^project\.guides\/release Send cakes out/u);
   expect(await there('move', 'release', 'done')).toMatch(/^Send cakes out is a guide;/u);
   const notes = ['add', 'task', 'Release notes', '--requested-by', 'Ann'];
-  expect(await there(...notes, '--blocked-by', 'release')).toBe(
-    'Send cakes out is not an epic, task, asset, or other work',
-  );
+  expect(await there(...notes, '--blocked-by', 'release')).toBe('Send cakes out is not an asset or other work');
   await there(...notes);
   expect(await there('show', 'release')).toMatch(/^release matches 2 records\.[^]*project\.guides\/release /u);
   expect(await there('show', 'project.guides/release')).toMatch(/^project\.guides\/release Send cakes out/u);

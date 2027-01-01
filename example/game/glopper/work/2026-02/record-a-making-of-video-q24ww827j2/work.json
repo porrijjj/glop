@@ -1,7 +1,7 @@
 {
   "format": 4,
 
-  "type": "task",
+  "type": "tasks/task",
 
   "name": "Record a making-of video",
 
@@ -28,7 +28,7 @@
 
     "size": "week",
 
-    "epic": "vtxshzpgkt",
+    "tasks/epic": "vtxshzpgkt",
 
     "requested-by": "mnq2whrbbs",
 

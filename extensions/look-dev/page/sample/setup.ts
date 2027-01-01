@@ -4,7 +4,7 @@ import { project, type Setup } from '#page/for-pieces.ts';
 const WORK = {
   status: 'status',
   who: 'assignee',
-  facts: ['epic', 'priority', 'place', 'due'],
+  facts: ['tasks/epic', 'priority', 'place', 'due'],
   strip: 'progress',
   end: 'at',
 };
@@ -22,8 +22,8 @@ const SETUP = project.gives.parse({
     { id: 'activity', name: 'Activity', log: true },
   ],
   types: [
-    { id: 'epic', name: 'Epic', article: 'an', many: 'epics', icon: 'layers', picture: 'cover', slots: WORK },
-    { id: 'task', name: 'Task', article: 'a', many: 'tasks', icon: 'task', picture: 'cover', slots: WORK },
+    { id: 'tasks/epic', name: 'Epic', article: 'an', many: 'epics', icon: 'layers', picture: 'cover', slots: WORK },
+    { id: 'tasks/task', name: 'Task', article: 'a', many: 'tasks', icon: 'checkbox', picture: 'cover', slots: WORK },
     {
       id: 'asset',
       name: 'Asset',
@@ -97,7 +97,7 @@ const SETUP = project.gives.parse({
       none: 'No status',
       choices: [{ id: 'working', name: 'Working', tone: 'blue' }],
     },
-    { id: 'epic', name: 'Epic', kind: 'choice', icon: 'layers', names: true, none: 'No epic' },
+    { id: 'tasks/epic', name: 'Epic', kind: 'choice', icon: 'layers', names: true, none: 'No epic' },
     { id: 'assignee', name: 'Assignee', kind: 'choice', icon: 'person', names: true, none: 'No assignee' },
     {
       id: 'priority',

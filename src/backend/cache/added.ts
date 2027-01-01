@@ -33,7 +33,8 @@ export const OF_GLOPPER: readonly Added[] = definitions.properties.flatMap(
       const its = from[type];
       return typeof its === 'object' && 'without' in its;
     });
-    if (types.length === calculated.length || kind === 'reaction') return []; // which only events have
+    const isNeverSaved = types.length === calculated.length && savedWithoutSteps.length === 0;
+    if (isNeverSaved || kind === 'reaction') return []; // which only events have
     return [
       Object.assign(
         one,

@@ -46,6 +46,8 @@ export interface Setup {
   readonly uses: ReadonlySet<string>;
   /** The extensions of the project that nobody here can use, by their ID, with the reason. */
   readonly without: ReturnType<typeof wantedBy>['without'];
+  /** What the other extensions on this computer have for records, for whoever names some of that. */
+  readonly unused: ReturnType<typeof wantedBy>['unused'];
 }
 export interface WholeSetup extends Setup {
   readonly name: string;
@@ -73,9 +75,9 @@ export const userWith = ({ users }: Pick<Setup, 'users'>, id: string | undefined
 /** `installed` is what there is on this computer. */
 export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
   const { statuses } = shared.statuses ?? { statuses: [] };
-  const { wanted, without, ...needs } = wantedBy(shared.project?.extensions ?? [], installed);
-  const users = usersOf(shared.users);
-  const uses = new Set([...installed.inEvery, ...needs.uses]);
+  const { wanted, uses: needed, ...others } = wantedBy(shared.project?.extensions ?? [], installed);
+  const { without } = others;
+  const uses = new Set([...installed.inEvery, ...needed]);
   const icons = iconsFor(installed, uses);
   const { notices: ofIcons, pages, properties } = iconsIn(shared, { icons, uses, without });
   const own = { properties, choices: shared.properties?.choices ?? [] };
@@ -85,7 +87,7 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
     without,
     lost: shared.lost,
   });
-  const guides = shared.guides?.guides ?? [];
+  const [users, guides] = [usersOf(shared.users), shared.guides?.guides ?? []];
   const { notices: ofPage, ...forPage } = forPageOf(installed, uses, guides);
   const lists = listsOf({ statuses, ...brought.toList, guiding: guidingIn(forPage.guides, installed) }, added);
   return {
@@ -94,7 +96,7 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
     withTypes,
     own: brought.own,
     uses,
-    without,
+    ...others,
     users,
     team: users.filter(({ archived }) => !archived),
     lost: shared.lost,

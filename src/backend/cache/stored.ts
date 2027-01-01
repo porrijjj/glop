@@ -166,8 +166,8 @@ export const written = (db: Database): { readonly item: number; readonly id: str
     .map(([item, id]) => ({ item, id }));
 
 /**
- * Who had some work right before something happened there: whoever it was given to last, or else who added it. With stages
- * each of them has somebody of its own, so there it is whoever did something last.
+ * Who had some work right before something happened there: whoever it was given to last, or else who added it. Where it goes
+ * through stages, each of them has somebody of its own, so there it is whoever did something last.
  */
 export function whoHad(db: Database, { record, order }: Pick<Stored, 'record' | 'order'>): string | undefined {
   const before = db.all<[kind: string, given: string | null, by: string | null]>(
@@ -178,8 +178,8 @@ export function whoHad(db: Database, { record, order }: Pick<Stored, 'record' | 
     record,
     order,
   );
-  const [isByHand] = db.all("select 1 from items where id = ? and kind = 'tasks'", record);
-  if (!isByHand) return before.findLast(([, , by]) => by !== null)?.[2] ?? undefined;
+  const [isStaged] = db.all("select 1 from items where id = ? and row->'$.stages' is not null", record);
+  if (isStaged) return before.findLast(([, , by]) => by !== null)?.[2] ?? undefined;
   const given = before.findLast(([kind]) => kind === 'assigned')?.[1];
   return given ?? before.find(([kind]) => kind === 'plan')?.[2] ?? undefined;
 }

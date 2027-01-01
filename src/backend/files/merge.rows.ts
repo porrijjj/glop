@@ -137,8 +137,8 @@ export const ROWS: readonly Row[] = [
   {
     name: 'a branch, and an epic',
     one: give({ branch: 'eggs' }),
-    other: give({ epic: samples.ANN }),
-    after: (sample) => [taskOf(sample)?.properties?.['branch'], taskOf(sample)?.properties?.['epic']],
+    other: give({ 'tasks/epic': samples.ANN }),
+    after: (sample) => [taskOf(sample)?.properties?.['branch'], taskOf(sample)?.properties?.['tasks/epic']],
     is: ['eggs', samples.ANN],
   },
   {

@@ -41,7 +41,7 @@ Every file starts with a `format` number that tells Glopper how to read it. Keep
 ## Next guides
 
 - **Plan and coordinate a project:** `glopper guide essentials/producing`
-- **Plain tasks (code, text, general work):** `glopper guide essentials/tasks`
+- **Plain tasks (code, text, general work):** `glopper guide tasks/tasks`
 - **Make or change work with stages:** `glopper guide essentials/making`
 - **Review work:** `glopper guide essentials/reviewing`
 - **Write tools, validations, or guides:** `glopper guide essentials/tools-validations`, `glopper guide essentials/writing-guides`

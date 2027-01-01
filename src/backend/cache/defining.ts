@@ -9,7 +9,7 @@ import { eitherOf, joined, toUse } from '#backend/rules/lists.ts';
 import { extensionOf, isWhole, ownId } from '#backend/rules/whole-ids.ts';
 import { hasAny } from '#backend/rules/work.ts';
 import type { Calculation } from './calculation.ts';
-import { ALL, type Around, canHave, having, type Known, knownIn, many, OF_GLOPPER } from './known-properties.ts';
+import { ALL, type Around, canHave, having, type Known, knownIn, anyOf, OF_GLOPPER } from './known-properties.ts';
 import { ME } from './properties.ts';
 import { refuse, Wrong } from './wrong.ts';
 
@@ -108,7 +108,7 @@ export class Defining {
       all.map(([named, choices]) => {
         const property = this.#named(named, owner);
         if (!canHave(property, types))
-          refuse(`cannot filter by ${property.name} because ${many(types)} do not have it`);
+          refuse(`cannot filter by ${property.name} because ${anyOf(types)} does not have it`);
         if (!['choice', 'user', 'record'].includes(property.kind))
           refuse(`cannot filter by ${property.name} because only choice, user, and record properties can be filtered`);
         return [property.id, this.#choicesIn(property, choices, owner)] as const;
@@ -120,12 +120,13 @@ export class Defining {
   #look(look: Look, type: string, owner: Owner): Looks {
     const { filter = {} } = look;
     if ('in' in look) {
-      if (!hasAny(look.in, type)) refuse(`cannot use ${look.in} because ${many([type])} do not have any`);
+      if (!hasAny(look.in, type)) refuse(`cannot use ${look.in} because ${anyOf([type])} does not have any`);
       return { look: { in: look.in, filter: heldFilter(look.in, filter) }, types: [], isSeveral: true };
     }
     if ('by' in look) {
       const by = this.#named(look.by, owner);
-      if (!hasType(by.names, type)) refuse(`cannot use by ${look.by} because ${by.name} does not hold ${many([type])}`);
+      if (!hasType(by.names, type))
+        refuse(`cannot use by ${look.by} because ${by.name} does not hold ${anyOf([type])}`);
       const types = having(by);
       if (types.length === 0) refuse(`cannot use by ${look.by} because only events have ${by.name}`);
       return { look: { by: by.id, filter: this.#filter(filter, types, owner) }, types, isSeveral: true };
@@ -133,7 +134,7 @@ export class Defining {
     const { id, name, types, names, several } = this.#named(look.through, owner);
     if (names.length === 0) refuse(`cannot use through ${look.through} because ${name} does not hold records`);
     if (!canHave({ types }, [type]))
-      refuse(`cannot use through ${look.through} because ${many([type])} do not have ${name}`);
+      refuse(`cannot use through ${look.through} because ${anyOf([type])} does not have ${name}`);
     const own = { through: id, filter: this.#filter(filter, names, owner) };
     return { look: own, types: names, isSeveral: hasType(several, type) };
   }
@@ -144,14 +145,14 @@ export class Defining {
       refuse(`cannot take ${named} from ${look.in}${toUse(takenFrom(look.in))}`);
     const taken = this.#named(named, owner);
     if (!('in' in look) && !canHave(taken, types))
-      refuse(`cannot take ${taken.name} because ${many(types)} do not have it`);
+      refuse(`cannot take ${taken.name} because ${anyOf(types)} does not have it`);
     if (taken.kind !== of.kind) refuse(`takes ${taken.name}, so use kind ${taken.kind}`);
     const missing = taken.names.filter((one) => !of.names.includes(one));
     if (missing.length > 0) refuse(`takes ${taken.name}, so add ${joined(missing)} to of`);
     if (taken.others && !of.others)
       refuse(`takes ${taken.name}, which allows names outside the team, so add "others": true`);
     if ((isSeveral || types.some((one) => hasType(taken.several, one))) && !hasType(of.several, type))
-      refuse(`can have several values for ${many([type])}, so add ${type} to several`);
+      refuse(`can have several values for ${anyOf([type])}, so add ${type} to several`);
     return taken;
   }
 
@@ -161,7 +162,7 @@ export class Defining {
       refuse(`cannot use property with ${look.in} because ${look.in} do not have share properties. Remove property`);
     const { id, name, kind, types: has } = this.#named(named, owner);
     if (kind !== 'share') refuse(`cannot use ${name} because its kind is ${kind}. Use a property of kind share`);
-    if (!canHave({ types: has }, types)) refuse(`cannot use ${name} because ${many(types)} do not have it`);
+    if (!canHave({ types: has }, types)) refuse(`cannot use ${name} because ${anyOf(types)} does not have it`);
     return id;
   }
 

@@ -3,7 +3,7 @@ import { promises } from 'node:fs';
 import { join } from 'node:path';
 import { extensionsIn, finding } from '#backend/extensions/file-types.ts';
 import { list } from '#backend/extensions/installed.ts';
-import { newProject, putProject, remove } from '#backend/files/sample.ts';
+import { newProject, putProject, remove, TASKS } from '#backend/files/sample.ts';
 import { own } from './own.ts';
 
 export const EXAMPLE = join(import.meta.dirname, '../example');
@@ -30,13 +30,15 @@ export async function copyExample({ isDrawn = true } = {}) {
   await copy(join(EXAMPLE, 'game'), root);
   const extensions = extensionsIn(join(EXAMPLE, 'extensions')).filter((one) => isDrawn || drawsNothing(one));
   await list.change(home, () => extensions.map(({ id, folder }) => ({ id, folder })));
-  if (!isDrawn)
-    putProject(root, { name: 'Saltport', extensions: extensions.map(({ id }) => ({ id, version: '0.0.0' })) });
+  if (!isDrawn) {
+    const its = extensions.map(({ id }) => ({ id, version: '0.0.0' }));
+    putProject(root, { name: 'Saltport', extensions: [TASKS, ...its] });
+  }
   return {
     root,
     home,
     extensions,
-    finds: finding(home, isDrawn ? own : []),
+    finds: finding(home, isDrawn ? own : own.filter(drawsNothing)),
     remove: () => {
       for (const folder of [root, home]) remove(folder);
     },

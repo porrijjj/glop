@@ -62,7 +62,7 @@ glopper add legend "The torn banner"
 - Other work can belong to a type without stages, as tasks belong to an epic (see **Grouping work** below).
 - Show all work of your custom types in its own tab by setting `data` to your extension's ID in `glopper/pages.json`, such as `"data": "flags"`.
 - Limit a property with `"types": { "flags/legend": "saved" }`, and a validation or tool with `"types": ["legend"]`.
-- Never reuse a Glopper type name (such as `Task`). If two extensions share a type name, Glopper shows the extension name beside each.
+- Never reuse a Glopper type name (such as `User`). If two extensions share a type name, Glopper shows the extension name beside each.
 
 ## Subtypes and project folders
 

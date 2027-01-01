@@ -1,6 +1,6 @@
 /** A small made-up project with everything there is to ask about it, for tests. */
-import type { Finds } from '#backend/cache/from.ts';
-import { EXTENSION, installed, INSTALLED } from '#backend/cache/sample-extension.ts';
+import type { Finds, Installed } from '#backend/cache/from.ts';
+import { EXTENSION, installed, INSTALLED, TASKS } from '#backend/cache/sample-extension.ts';
 import { broughtBy } from '#backend/extensions/brought.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
@@ -10,7 +10,7 @@ import { Asking } from './ask-all.ts';
 import { Here } from './here.ts';
 
 /** What there is on the computer of whoever uses it. */
-export { EXTENSION, INSTALLED } from '#backend/cache/sample-extension.ts';
+export { EXTENSION, INSTALLED, TASKS } from '#backend/cache/sample-extension.ts';
 export { zipOf } from '#backend/extensions/sample.ts';
 export { linkTo, newProject, put, putProject, putUsers, remove } from '#backend/files/sample.ts';
 export { shut } from '#backend/files/sample-shut.ts';
@@ -24,8 +24,13 @@ const extensionWith = (folder: string, other: object): InstalledExtension => ({ 
 
 /** A computer that has only this extension, for `bakery`. */
 export function findsWith(folder: string, other: object): Finds {
-  const extensions = [extensionWith(folder, other)];
-  return () => ({ ...INSTALLED(), ...broughtBy(extensions, []), extensions });
+  const all = computerWith(extensionWith(folder, other));
+  return () => all;
+}
+/** A computer that has Tasks, which comes with Glopper, and these extensions that somebody installed. */
+export function computerWith(...others: readonly InstalledExtension[]): Installed {
+  const extensions = [TASKS, ...others.map((one) => Object.assign({}, one, { origin: 'elsewhere' as const }))];
+  return { ...broughtBy(extensions, []), extensions, types: INSTALLED().types };
 }
 
 /** The events in an answer about activity. */

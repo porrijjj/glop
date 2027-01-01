@@ -7,11 +7,13 @@ import { VERSION } from '#backend/files/version.ts';
 import { RECORD_TABS, SECTIONS } from '#backend/files/section.ts';
 import { VIEWS } from '#backend/files/view.ts';
 import type { Installed } from './from.ts';
+import { NEEDED, OF_TASKS, TASKS } from './sample-tasks.ts';
 import { setupOf } from './setup.ts';
 
+export { TASKS };
 /** What the extension that brings its types says. */
 export const EXTENSION = {
-  format: 5,
+  format: 6,
   id: 'cakes',
   name: 'Cakes',
   version: '1.2.0',
@@ -73,7 +75,7 @@ export const installed = (other: object = {}): InstalledExtension =>
   extensionIn(EXTENSION.id, '/made-up/cakes', JSON.stringify({ ...EXTENSION, ...other }));
 
 const all: Installed = {
-  extensions: [installed()],
+  extensions: [TASKS, installed()],
   inEvery: [],
   icons: [],
   types: [
@@ -93,8 +95,8 @@ const all: Installed = {
   ],
   views: VIEWS,
   sections: SECTIONS,
-  recordTabs: RECORD_TABS,
-  properties: [],
+  recordTabs: [...RECORD_TABS, ...OF_TASKS.recordTabs],
+  properties: OF_TASKS.properties,
   choices: installed().choices.map((more) => Object.assign({}, more, { extension: EXTENSION.id, by: EXTENSION.name })),
   propertyKinds: [],
   guides: [
@@ -136,11 +138,11 @@ export const setupWith = (own: readonly OwnProperty[], brought: Installed['prope
   setupOf(
     {
       ...nothing,
-      project: { edition: EDITION, name: 'Bakery', extensions: [{ id: EXTENSION.id, version: '0.0.0' }] },
+      project: { edition: EDITION, name: 'Bakery', extensions: [NEEDED, { id: EXTENSION.id, version: '0.0.0' }] },
       statuses: statusesWith('Doing'),
       properties: { properties: [...own] },
     },
-    { ...all, properties: brought },
+    { ...all, properties: [...all.properties, ...brought] },
   );
 export const SETUP = setupWith([]);
 /** What its lists can hold. */

@@ -103,7 +103,8 @@ export async function guide(
       ? []
       : await withoutUser(
           project,
-          extensions.filter(({ id }) => used.includes(id)),
+          // A project gets one of Glopper without asking for it, so it need not have a user for that
+          extensions.filter((one) => used.includes(one.id) && !own.includes(one)),
         );
   const whys = [...its.map((one) => one.why), why].filter((one) => one !== undefined);
   return [

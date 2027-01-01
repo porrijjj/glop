@@ -23,7 +23,7 @@ afterEach(() => {
 const bring = (id: string, backend: string, other: object = {}, more: object = {}) => {
   const type = { id, name: 'Level', icon: 'grid', endings: { '.level.json': {} }, cover: true, backend: 'level.mjs' };
   const says = {
-    format: 5,
+    format: 6,
     id,
     name: id,
     version: '1.0.0',

@@ -1,5 +1,5 @@
 {
-  "format": 5,
+  "format": 6,
   "id": "look-dev",
   "name": "Look dev",
   "version": "0.0.0",
@@ -38,7 +38,7 @@
     {
       "id": "records",
       "name": "Records",
-      "icon": "task",
+      "icon": "checkbox",
       "lines": "none",
       "page": "page/records.tsx",
       "style": "page/style.css"

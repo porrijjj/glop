@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import * as formats from '#backend/files/formats.ts';
 import { textOf } from '#backend/files/places.ts';
-import { fill, lookAt, put, putProject, remove } from '#backend/files/sample.ts';
+import { fill, lookAt, put, putProject, remove, TASKS as LISTED } from '#backend/files/sample.ts';
 import type { Installed } from './from.ts';
 import { namingIn } from './missing.ts';
 import { Project } from './project.ts';
-import { INSTALLED } from './sample-extension.ts';
+import { INSTALLED, TASKS } from './sample-extension.ts';
 import { look } from './sample-open.ts';
 import { RandomProject } from './sample.ts';
 
-const NOTHING: Installed = { ...INSTALLED(), extensions: [] };
+const NOTHING: Installed = { ...INSTALLED(), extensions: [TASKS] };
 
 let root = '';
 let open: Project;
@@ -24,7 +24,8 @@ afterEach(() => {
   remove(root);
 });
 
-const lists = (...extensions: formats.Project['extensions']) => putProject(root, { extensions });
+const lists = (...extensions: formats.Project['extensions']) =>
+  putProject(root, { extensions: [LISTED, ...extensions] });
 const missing = async () => {
   await look(open);
   return open.ask((now) => namingIn(now, here).missing).map(({ id, usedBy }) => [id, usedBy]);
@@ -33,7 +34,7 @@ const missing = async () => {
 function paint(property: string) {
   const [task] = lookAt(root).found.records.values();
   fill(root, (all) => {
-    all.edit(formats.ownByHand, textOf(task?.place ?? ''), (now) => ({
+    all.edit(formats.byHand, textOf(task?.place ?? ''), (now) => ({
       ...now,
       properties: { [property]: 'red' },
     }));
@@ -41,7 +42,7 @@ function paint(property: string) {
 }
 const page = (tab: object) => {
   const pages = [{ id: 'work', name: 'Work', tabs: [{ id: 'all', name: 'All', data: 'work', ...tab }] }];
-  put(root, 'glopper/pages.json', JSON.stringify({ format: 1, pages }));
+  put(root, 'glopper/pages.json', JSON.stringify({ format: 2, pages }));
 };
 
 test('an extension is missing while its assets are there and the project does not list it, or nobody has it here', async () => {
@@ -73,8 +74,8 @@ test('one that is too old or broken is not missing, and nobody says so of any wh
 
 test('records that name one count before the pages and properties that do', async () => {
   lists({ id: 'cakes', version: '1.0.0' });
-  const properties = [{ id: 'paint', name: 'Paint', types: { task: 'saved' }, kind: 'flags/stripes' }];
-  put(root, 'glopper/properties.json', JSON.stringify({ format: 2, properties }));
+  const properties = [{ id: 'paint', name: 'Paint', types: { 'tasks/task': 'saved' }, kind: 'flags/stripes' }];
+  put(root, 'glopper/properties.json', JSON.stringify({ format: 3, properties }));
   expect(await missing()).toEqual([['flags', '1 property']]);
   page({ views: ['list', 'flags/pennants'], filter: { branch: ['ideas/new'], 'asset-type': ['maps/island'] } });
   expect(await missing()).toEqual([

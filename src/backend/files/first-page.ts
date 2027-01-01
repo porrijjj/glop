@@ -6,13 +6,13 @@ const ITEMS = { data: 'work', nest: ['records'], views: ['grid', 'list', 'table'
 export const WORK: Pages['pages'][number] = {
   id: 'work',
   name: 'Work',
-  icon: 'task',
+  icon: 'checkbox',
   tabs: [
     {
       ...ITEMS,
       id: 'open',
       name: 'Open work',
-      icon: 'task',
+      icon: 'checkbox',
       filter: { 'status-category': 'open' },
       group: 'status-category',
       columns: 'all',

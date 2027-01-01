@@ -31,7 +31,7 @@ beforeEach(async () => {
   put(
     project.root,
     'glopper/pages.json',
-    JSON.stringify({ format: 1, pages: [{ id: 'mine', name: 'Mine', tabs: TABS }] }),
+    JSON.stringify({ format: 2, pages: [{ id: 'mine', name: 'Mine', tabs: TABS }] }),
   );
   here = new Here([{ id: 'bakery', folder: project.root }], finding(home, own), home);
   await type('you', '--as', 'Ann');

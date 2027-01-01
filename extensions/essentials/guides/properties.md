@@ -9,7 +9,7 @@ This example adds flag colors to `extension.json` by adding the property to `pro
 ```json
 "properties": [{
   "id": "colors", "name": "Flag colors",
-  "types": { "epic": "saved", "task": "saved", "asset": "saved" },
+  "types": { "work": "saved" },
   "kind": "flags/stripes", "after": "priority"
 }],
 "property_kinds": [{
@@ -59,8 +59,8 @@ And this as `flags/page/stripes.css`:
 
 - Outside your extension, use the full ID: `glopper set TASK --flags/colors "crimson gold"`.
 - `types` maps each type that can have the property to how its value is produced. Use `"saved"` when people and agents set it (allowed only on work and `user`). For calculated values, see **Calculated properties** below.
-- `"work"` stands for every type of work, including those from any extension: `"types": { "work": "saved" }`. If you also name a specific type, such as `"task"`, its setting applies instead. `several` and `of` accept `"work"` too.
-- `several` lists which of those `types` can hold more than one value, such as `"several": ["task"]`. Repeat the option to set multiple values: `--crew Iris --crew Theo`.
+- `"work"` stands for every type of work, including those from any extension: `"types": { "work": "saved" }`. If you also name a specific type, such as `"tasks/task"`, its setting applies instead. `several` and `of` accept `"work"` too.
+- `several` lists which of those `types` can hold more than one value, such as `"several": ["work"]`. Repeat the option to set multiple values: `--crew Iris --crew Theo`.
 - Add `"required": true` to require a saved value on every new record. Existing records do not need one.
 - Add `"activity": true` to log every change of a saved value in Activity (work only, not users).
 - `as` sets how Glopper saves, sorts, and searches values of a property kind: as `text`, `number`, or `date`. Your code receives the property's `value` and `name`.
@@ -68,17 +68,17 @@ And this as `flags/page/stripes.css`:
 - `after` or `before` names the property yours stands next to. Without either, yours comes after the others.
 - Add `"clear_on_fork": true` so `glopper fork` does not carry this value over. Use it for values specific to a single record, such as a due date.
 - Add `"details_only": true` to show the property only in Details, never on cards or in tables.
-- **A project defines its own properties the same way in `glopper/properties.json`:** `{ "format": 2, "properties": [...] }`, and can use a property kind from an extension such as `"kind": "flags/stripes"`. It can also add tags there with `choices`.
+- **A project defines its own properties the same way in `glopper/properties.json`:** `{ "format": 3, "properties": [...] }`, and can use a property kind from an extension such as `"kind": "flags/stripes"`. It can also add tags there with `choices`.
 - If your code fails, the plain value is shown. Without your extension, its values stay saved, but nobody can see or change them; a project's own property using one of your kinds shows its values as plain text.
 
 ## Calculated properties
 
-Glopper can calculate a property's values on any work, `user`, and `event`. This example adds a crew property to tasks and counts each user's open work across crews:
+Glopper can calculate a property's values on any work, `user`, and `event`. This example adds a crew property to all work and counts each user's open work across crews:
 
 ```json
 {
   "id": "crew", "name": "Crew", "kind": "user",
-  "types": { "task": "saved" }, "several": ["task"]
+  "types": { "work": "saved" }, "several": ["work"]
 },
 {
   "id": "open-crew-work", "name": "Open crew work", "kind": "number",
@@ -96,8 +96,8 @@ Glopper can calculate a property's values on any work, `user`, and `event`. This
 
 Each of the first three requires one of these to pick which records to look at:
 
-- `by`: records that point to this one in a property. For an epic, `"by": "epic"` finds every record in that epic.
-- `through`: records that this one points to in a property. For a task, `"through": "epic"` finds its epic.
+- `by`: records that point to this one in a property. For an epic, `"by": "tasks/epic"` finds every record in that epic.
+- `through`: records that this one points to in a property. For a task, `"through": "tasks/epic"` finds its epic.
 - `in`: what the record holds itself: `"steps"` on work with stages (with `workflow-progress`, `status-category`, and `assignee`), or `"comments"` (with `resolved`).
 
 Then:

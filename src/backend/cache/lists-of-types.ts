@@ -33,6 +33,7 @@ function stagedOf({ which, finer = {}, declared, stage, ...its }: Staged, named:
   const properties = ofTypes(types, { order: NAME, added: [...Object.values(finer), ...added], instead });
   return {
     ...its,
+    staged: types,
     properties,
     order: NAME,
     slots: slotsFor(types, { added, instead, finer }),

@@ -1,6 +1,5 @@
 /** Which views a tab offers. */
 import { hasRecords, type RecordView, type View } from '#backend/files/view.ts';
-import { canDo } from '#backend/rules/definitions.ts';
 import { idsOf, toUse } from '#backend/rules/lists.ts';
 import { extensionOf, isWhole } from '#backend/rules/whole-ids.ts';
 import type { Collection } from './collection.ts';
@@ -17,11 +16,12 @@ export const recordViews = ({ views }: Known): readonly RecordView[] => views.fi
 
 /**
  * The views a tab offers, and the one it starts with. It has those of an extension only when it names them, and one that
- * nobody here has is left out. Records of several types that start in different ones start in the grid.
+ * nobody here has is left out. Without one that it names, records that all go through stages start in the list, which has room
+ * for those, and any others in the grid.
  */
 export function viewsOf(
   tab: Tab,
-  { types, happened }: Collection,
+  { types, staged = [], happened }: Collection,
   all: Known,
 ): { readonly all: readonly RecordView[]; readonly first: RecordView } {
   const { views = [], isInRecord } = tab;
@@ -29,8 +29,8 @@ export function viewsOf(
   const [named] = views.flatMap((id) => known.find((one) => one.id === id) ?? []);
   if (named) return { all: known.filter(({ id }) => views.includes(id)), first: named };
   const own = known.filter(({ id, lines }) => !isWhole(id) && (lines === 'days') === (happened === true));
-  const starts = new Set(typesLeft(tab, types).map((type) => canDo(type)?.view ?? 'grid'));
-  const usual = starts.size === 1 ? starts.values().next().value : 'grid';
+  const left = typesLeft(tab, types);
+  const usual = left.length > 0 && left.every((type) => staged.includes(type)) ? 'list' : 'grid';
   const first = own.find(({ id }) => id === usual) ?? own[0];
   if (!first) throw new Error('Glopper has no view of its own for this');
   return { all: own, first };

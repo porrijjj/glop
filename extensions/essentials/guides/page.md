@@ -115,12 +115,12 @@ Props are `name`, `width`, and `options`. Wrap it in `Room` from `glopper/page` 
 
 ## Sections
 
-Details is split into titled sections. This example shows a task's priority as signal flags. Add to `extension.json`:
+Details is split into titled sections. This example shows a record's priority as signal flags. Add to `extension.json`:
 
 ```json
 "sections": [{
   "id": "signals", "name": "Signals", "after": "description",
-  "types": ["task"], "properties": ["priority"],
+  "properties": ["priority"],
   "page": "page/signals.js", "style": "page/signals.css"
 }]
 ```
@@ -132,7 +132,7 @@ import { createElement as draw } from 'react';
 
 const COLORS = { must: ['crimson', 'gold'], nice: ['seagreen'] };
 
-/** The priority of a record as signal flags. */
+/** A record's priority as signal flags. */
 export default function Signals({ record }) {
   const colors = record.properties.priority.flatMap((one) => COLORS[one] ?? []);
   const flags = colors.map((color) => draw('span', { key: color, style: { background: color } }));
@@ -155,7 +155,7 @@ Save `flags/page/signals.css`:
 ```
 
 - **A section with `page` appears only on records that have one of its `properties`,** so Glopper does not load your code unnecessarily (here the project needs a `priority` property with choices `must` and `nice`).
-- `types` limits it to specific record types: `epic`, `task`, `asset`, `user`, `validation`, `tool`, `guide`, or custom types (`EXTENSION/ID`). Omit for all.
+- `types` limits it to specific record types: `asset`, `user`, `validation`, `tool`, `guide`, or one from an extension (`EXTENSION/ID`, such as `tasks/task`). Omit for all.
 - `after` or `before` places it next to a built-in section (`problems`, `description`, `open-work`, `blocked-by`, `blocks`, `uses`, `used-by`, `guides`, `direct-reports`, `relates-to`, `mentions`, `mentioned-by`, `properties`, `activity`) or an extension section (`flags/signals`). Without either, it comes last.
 - Props: `record` (`id`, `name`, `properties`), `files`, and `shown` (pass to widgets from `glopper/page` such as `RecordLink`).
 - To list records without code, omit `page`, `style`, and `properties`, and use tab fields plus `by` or `from` (e.g. `"data": "work", "by": ["requested-by"], "types": ["user"]`).
@@ -163,12 +163,12 @@ Save `flags/page/signals.css`:
 
 ## Tabs
 
-An extension can add tabs beside Details for content that needs more room. This example shows a task's flag colors (from [Adding properties](properties.md)) as one large flag. Add to `extension.json`:
+An extension can add tabs beside Details for content that needs more room. This example shows a record's flag colors (from [Adding properties](properties.md)) as one large flag. Add to `extension.json`:
 
 ```json
 "tabs": [{
   "id": "flag", "name": "Flag",
-  "types": ["task"], "properties": ["flags/colors"],
+  "properties": ["flags/colors"],
   "page": "page/hoist.js", "style": "page/hoist.css"
 }]
 ```
@@ -203,5 +203,5 @@ Save `flags/page/hoist.css`:
 
 - Tabs accept the same fields and props as sections, appear on the same matching records, and can list records without code: `{ "id": "board", "name": "Board", "types": ["user"], "data": "work", "by": ["assignee"], "views": ["board", "table"] }`.
 - **Use either a section or a tab for a feature, not both.** Reusing an `id` in `sections` and `tabs` is an error.
-- Added tabs appear after Details and before stages. Use `after` or `before` with another added tab (`flags/flag`) or a built-in tab: `work` (an epic's work) or `instructions` (an agent's instructions).
+- Added tabs appear after Details and before stages. Use `after` or `before` with another added tab (`flags/flag`) or a built-in tab: `instructions` (an agent's instructions) or `tasks/work` (an epic's work).
 - Work with stages still opens at its furthest stage with work in Main (or Details if none yet); other records open at Details. Errors are isolated to this tab.

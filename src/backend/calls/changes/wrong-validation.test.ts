@@ -1,8 +1,7 @@
 /** What a mistake in a validation or a tool of an extension keeps people from, and what still works. */
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
-import { broughtBy } from '#backend/extensions/brought.ts';
-import { bakery } from '#backend/calls/sample.ts';
+import { EXTENSION, installed } from '#backend/cache/sample-extension.ts';
+import { bakery, computerWith } from '#backend/calls/sample.ts';
 import { Working } from '#backend/calls/sample-steps.ts';
 
 const [TASTE] = EXTENSION.validations;
@@ -36,8 +35,7 @@ let project: ReturnType<typeof bakery>;
 let working: Working;
 beforeEach(() => {
   here = [installed()];
-  const { types } = INSTALLED();
-  project = bakery(() => ({ ...broughtBy(here, []), extensions: here, types }));
+  project = bakery(() => computerWith(...here));
   working = new Working(project.asking);
 });
 afterEach(() => {

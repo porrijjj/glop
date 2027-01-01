@@ -5,10 +5,10 @@ import { inTerminal } from '#backend/rules/sentence.ts';
 import { setupWith } from './sample-extension.ts';
 
 type Types = Record<string, unknown>;
-const TASK = { task: 'saved' };
+const TASK = { 'tasks/task': 'saved' };
 /** What each other property here can name. */
 const AROUND = [
-  { id: 'crew', name: 'Crew', kind: 'user', types: TASK, several: ['task'] },
+  { id: 'crew', name: 'Crew', kind: 'user', types: TASK, several: ['tasks/task'] },
   { id: 'size', name: 'Size', kind: 'number', types: TASK },
   { id: 'mood', name: 'Mood', kind: 'choice', types: TASK, choices: [{ id: 'good', name: 'Good' }] },
 ];
@@ -26,8 +26,8 @@ test.each<[object, string]>([
   [count({ by: 'team' }), 'uses unknown property team'],
   [count({ by: 'cakes/eggs' }), 'uses unknown property eggs from extension cakes'],
   [count({ by: 'pies/eggs' }), 'Extension pies isn’t installed'],
-  [count({ by: 'size' }), 'cannot use by size because Size does not hold users'],
-  [count({ by: 'crew', through: 'epic' }), 'types.user: count: use exactly one of by, through, or in'],
+  [count({ by: 'size' }), 'cannot use by size because Size does not hold a user'],
+  [count({ by: 'crew', through: 'tasks/epic' }), 'types.user: count: use exactly one of by, through, or in'],
   [
     count({ by: 'crew', filter: { size: '3' } }),
     'cannot filter by Size because only choice, user, and record properties can be filtered',
@@ -37,8 +37,8 @@ test.each<[object, string]>([
     count({ by: 'crew', filter: { crew: 'me' } }),
     'cannot filter by me because a calculated property has the same value for everyone',
   ],
-  [count({ by: 'crew', filter: { manager: '' } }), 'cannot filter by Manager because tasks do not have it'],
-  [count({ in: 'steps' }), 'cannot use steps because users do not have any'],
+  [count({ by: 'crew', filter: { manager: '' } }), 'cannot filter by Manager because a task does not have it'],
+  [count({ in: 'steps' }), 'cannot use steps because a user does not have any'],
   [one('text', { user: { count: { by: 'crew' } } }), 'count requires kind number'],
   [
     one('text', { user: { sum: { by: 'crew' } } }),
@@ -46,7 +46,7 @@ test.each<[object, string]>([
   ],
   [
     one('number', { user: { values: { by: 'crew', property: 'size' } } }),
-    'can have several values for users, so add user to several',
+    'can have several values for a user, so add user to several',
   ],
   [
     one('number', { user: { values: { by: 'crew', property: 'mood' } } }, { several: ['user'] }),
@@ -58,7 +58,7 @@ test.each<[object, string]>([
   ],
   [
     one('number', { event: 'saved' }),
-    'types.event: only work, epic, task, asset, and user can have saved values. Calculate the value or remove this type',
+    'types.event: only work, asset, and user can have saved values. Calculate the value or remove this type',
   ],
   [
     one('number', { tool: { count: { by: 'crew' } } }),
@@ -68,8 +68,8 @@ test.each<[object, string]>([
     one(
       'number',
       {
-        asset: { values: { through: 'epic', property: 'mine' } },
-        epic: { values: { through: 'epic', property: 'mine' } },
+        asset: { values: { through: 'tasks/epic', property: 'mine' } },
+        'tasks/epic': { values: { through: 'tasks/epic', property: 'mine' } },
       },
       { several: ['asset'] },
     ),
@@ -84,17 +84,20 @@ test.each<[object, string]>([
 });
 
 test('a status that is taken from others is never where a record itself stands', () => {
-  const taken = one('choice', { task: { values: { through: 'epic', property: 'status' } } });
+  const taken = one('choice', { 'tasks/task': { values: { through: 'tasks/epic', property: 'status' } } });
   const { collections } = inProject(taken);
   const tasks = collections.all.get('tasks');
-  expect(tasks?.slots['task']?.facts).not.toContain('mine');
+  expect(tasks?.slots['tasks/task']?.facts).not.toContain('mine');
   expect(tasks?.inTable).toContain('mine');
   const mine = tasks?.properties.find(({ id }) => id === 'mine');
   expect(mine?.choices).toContainEqual(expect.objectContaining({ tone: 'blue' }));
 });
 
 test('a number is a column of every list that has it, and on no card', () => {
-  const { collections } = inProject(count({ by: 'crew' }), { ...one('number', { task: 'saved' }), id: 'copies' });
+  const { collections } = inProject(count({ by: 'crew' }), {
+    ...one('number', { 'tasks/task': 'saved' }),
+    id: 'copies',
+  });
   const numbers = new Set(collections.properties.filter(({ kind }) => kind === 'number').map(({ id }) => id));
   expect([...numbers].toSorted()).toEqual(expect.arrayContaining(['comments', 'copies', 'mine', 'open-work']));
   const ofRecords = [...collections.all.values()].filter(({ happened }) => happened !== true);

@@ -1,8 +1,7 @@
 /** A stage that needs no review, so anybody finishes it. */
 import { afterAll, expect, test } from 'vitest';
-import { EXTENSION, INSTALLED, installed } from '#backend/cache/sample-extension.ts';
-import { broughtBy } from '#backend/extensions/brought.ts';
-import { bakery, eventsIn } from '#backend/calls/sample.ts';
+import { EXTENSION, installed } from '#backend/cache/sample-extension.ts';
+import { bakery, eventsIn, computerWith } from '#backend/calls/sample.ts';
 import { put } from '#backend/files/sample.ts';
 
 const [cake] = EXTENSION.types;
@@ -35,8 +34,7 @@ const more = {
   ],
 };
 const { root, asking, end } = bakery(() => {
-  const all = [installed(more)];
-  return { ...broughtBy(all, []), extensions: all, types: INSTALLED().types };
+  return computerWith(installed(more));
 });
 afterAll(end);
 

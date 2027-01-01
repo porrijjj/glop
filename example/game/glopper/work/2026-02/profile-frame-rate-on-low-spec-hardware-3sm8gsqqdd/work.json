@@ -1,7 +1,7 @@
 {
   "format": 4,
 
-  "type": "task",
+  "type": "tasks/task",
 
   "name": "Profile frame rate on low-spec hardware",
 
@@ -28,7 +28,7 @@
 
     "size": "day",
 
-    "epic": null,
+    "tasks/epic": null,
 
     "relates-to": [
       "bqtwk4f53g"

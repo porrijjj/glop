@@ -1,5 +1,6 @@
 import type { Given, Taken } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
+import { optionFor } from '#calls/shapes/option.ts';
 import type { Around, Project } from './around.ts';
 import { decidedBy, Words } from './words.ts';
 
@@ -39,7 +40,9 @@ export function projectText(project: Project): string[] {
     'Properties',
     ...properties
       .filter(({ choices }) => choices?.length !== 0)
-      .map((one) => `  --${one.id}: ${one.name}${one.choices ? ` (${namesOf(one.choices)})` : ''}`),
+      .map(
+        (one) => `  --${optionFor(one.id, properties)}: ${one.name}${one.choices ? ` (${namesOf(one.choices)})` : ''}`,
+      ),
     ...notices.map((notice) => `Notice: ${notice}`),
   ];
 }

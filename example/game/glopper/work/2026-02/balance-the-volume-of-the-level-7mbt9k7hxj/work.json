@@ -1,7 +1,7 @@
 {
   "format": 4,
 
-  "type": "task",
+  "type": "tasks/task",
 
   "name": "Balance the volume of the level",
 
@@ -28,7 +28,7 @@
 
     "size": "day",
 
-    "epic": "8vp2wkcqdn",
+    "tasks/epic": "8vp2wkcqdn",
 
     "relates-to": [
       "qgmqktzkkz",
