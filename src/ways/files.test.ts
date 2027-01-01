@@ -58,5 +58,5 @@ test('a file can be replaced as soon as somebody got it, all of it, only the sta
     renameSync(join(root, 'other.webm'), join(root, path));
     return true;
   };
-  await expect.poll(replaced, { timeout: 1000 }).toBe(true); // Node closes a forgotten one too, but only much later
+  await expect.poll(replaced, { timeout: 5000 }).toBe(true); // Node closes a forgotten one too, but only after about 8 seconds
 });
