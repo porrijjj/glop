@@ -56,6 +56,11 @@ export class Memory {
       const rows = this.#kept.rows(folder);
       return typeof rows === 'string' ? { code: rows } : rows?.map(({ name }) => name);
     });
+  below = (folders: readonly string[]) =>
+    each<readonly string[] | NotRead>(folders, (folder) => {
+      const start = folder === '' ? 0 : folder.length + 1;
+      return this.#kept.isFolder(folder) ? this.#kept.in(folder).map((place) => place.slice(start)) : undefined;
+    });
   places = (places: readonly string[]) =>
     each(places, (place) => (this.#kept.files.has(place) && isListable(place) ? place : undefined));
   real = (places: readonly string[]) =>

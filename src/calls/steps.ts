@@ -35,7 +35,7 @@ const attaching = (file: typeof path) =>
       .array(file)
       .optional()
       .describe(
-        'Main files to attach. Existing files stay attached, except in a single-file stage where a new file replaces the current one. May include web links when the stage allows them',
+        'Main files to attach. Existing files stay attached, except in a single-file stage where a new file replaces the current one. May include web links when the stage allows them. A folder that contains index.html attaches everything in it; for a game, name its folder',
       ),
     supporting: z
       .array(file)
@@ -64,6 +64,8 @@ export const attach = call({
     lacking: z.array(z.string()),
     /** The links that are saved with another address, which always means the same. */
     links: z.array(z.object({ from: z.string(), to: z.string() })),
+    /** The folders that somebody named, with how many files came from each and how large those are together. */
+    folders: z.array(z.object({ folder: z.string(), files: z.number(), bytes: z.number() })),
     /** What was wrong in what was said about its files before. */
     leftOut: z.array(leftOut),
   }),

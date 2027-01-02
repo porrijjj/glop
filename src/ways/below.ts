@@ -8,10 +8,17 @@ import { mismatchText } from './says/changed.ts';
 import { newsText } from './says/news.ts';
 
 /** What any change can say besides what it is about. */
-const remarks = z.object({ mismatches });
+const remarks = z.object({
+  mismatches,
+  /** The release that everybody in the project needs from now on, when this change is why. */
+  requires: z.string().exactOptional(),
+});
 
-export const remarksIn = (answer: object, { project }: Around): string[] =>
-  mismatchText(remarks.parse(answer), project);
+export function remarksIn(answer: object, { project }: Around): string[] {
+  const { requires, ...others } = remarks.parse(answer);
+  const needs = `This project now requires Glopper ${requires} or newer. Everyone who works on it must update to open it`;
+  return [...mismatchText(others, project), ...(requires === undefined ? [] : [needs])];
+}
 
 interface Asking {
   readonly project: string | undefined;

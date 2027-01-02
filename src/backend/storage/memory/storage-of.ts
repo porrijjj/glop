@@ -46,6 +46,7 @@ function lateStorage(kept: Kept): Storage {
     contents: late(its.contents),
     texts: late(its.texts),
     inside: late(its.inside),
+    below: late(its.below),
     places: late(its.places),
     real: late(its.real),
     within: late(its.within),

@@ -3,7 +3,7 @@ import { closeSync, openSync, symlinkSync, writeSync } from 'node:fs';
 import { join } from 'node:path';
 import { Change } from './change.ts';
 import * as formats from './formats.ts';
-import { EDITION } from './edition.ts';
+import { OLDEST } from './edition.ts';
 import { newId } from './ids.ts';
 import * as places from './places.ts';
 import { goesThroughStages, readRecord, type SavedStaged, type SavedRecord, type SavedByHand } from './read.ts';
@@ -87,7 +87,7 @@ export const rename = (root: string, from: string, to: string): void => {
 export const NEEDED = ['tasks', 'assets'].map((id) => ({ id, version: '0.0.0' }));
 /** Says what the project is, without which nothing can be saved. */
 export const putProject = (root: string, { name = 'Bakery', extensions = NEEDED }: Partial<formats.Project>): void => {
-  const says = { format: formats.project.number, edition: EDITION, name, extensions };
+  const says = { format: formats.project.number, edition: OLDEST, name, extensions };
   put(root, places.PROJECT, JSON.stringify(says, undefined, 2));
 };
 /** `ids` are those of its other extensions. */

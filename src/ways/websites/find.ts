@@ -2,7 +2,7 @@
 import type { Website } from '#backend/calls/websites.ts';
 import { type Finds, load, type Loaded } from './load.ts';
 import { pictureType } from './picture.ts';
-import { read } from './read.ts';
+import { read } from '#calls/page-says.ts';
 
 /** For a page with all that belongs to it. */
 const PATIENCE = 20_000;

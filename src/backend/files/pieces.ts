@@ -165,4 +165,8 @@ export const link = z.strictObject({ link: address, ...said });
 export const file = z.strictObject({ path, ...said });
 /** A file as it was at that moment. */
 export const kept = z.strictObject({ path, sha256: hash, ...said });
+const needed = <One extends z.ZodType>(one: One) => z.array(one).min(1).readonly().exactOptional();
+/** The same for those that a comment shows, each with others that came along because it needs them. */
+export const shownFile = file.extend({ needed: needed(z.strictObject({ path })) });
+export const shownKept = kept.extend({ needed: needed(z.strictObject({ path, sha256: hash })) });
 export const evidence = z.strictObject({ path, sha256: hash, against: anyPath.exactOptional(), ...said });

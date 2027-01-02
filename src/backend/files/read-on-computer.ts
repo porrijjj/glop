@@ -1,6 +1,7 @@
 /** Reads files of this computer by their full path, however large they are. */
 import { createHash } from 'node:crypto';
 import { closeSync, openSync, promises, readSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { fewAtATime } from './few.ts';
 import type { Mark } from './look.ts';
 import type { Reads } from './prints.ts';
@@ -52,6 +53,25 @@ export const ON_COMPUTER: Reads = {
   },
   read: readAll,
 };
+
+/** Every file in each of these folders, by its path from there. It goes behind no link. */
+export async function belowOnComputer(
+  folders: readonly string[],
+): Promise<ReadonlyMap<string, readonly string[] | NotRead>> {
+  const below = new Map<string, readonly string[] | NotRead>();
+  for (const folder of folders)
+    try {
+      const rows = await promises.readdir(folder, { withFileTypes: true, recursive: true });
+      const files = rows.filter((row) => row.isFile()).map((row) => relative(folder, join(row.parentPath, row.name)));
+      below.set(
+        folder,
+        files.map((file) => file.replaceAll('\\', '/')),
+      );
+    } catch (error) {
+      below.set(folder, { code: codeOf(error) });
+    }
+  return below;
+}
 
 /** What is in a file, while everybody else waits. It is read piece by piece too. */
 export function fingerprint(file: string): string {

@@ -13,7 +13,8 @@ interface Place {
   readonly worktree: string | undefined;
 }
 
-const isFile = (file: string) => wordedAt(file, () => statSync(file, { throwIfNoEntry: false }))?.isFile() === true;
+const foundAt = (file: string) => wordedAt(file, () => statSync(file, { throwIfNoEntry: false }));
+const isFile = (file: string) => foundAt(file)?.isFile() === true;
 const withSlashes = (file: string) => file.replaceAll('\\', '/');
 
 /** The path of a file from this folder. None when it lies outside. */
@@ -23,7 +24,7 @@ function inside(folder: string, file: string): string | undefined {
 }
 
 /**
- * A file that is there, seen from the folder somebody is in, by its path from the folder of the project, or by its full one
+ * A file that is there, or a folder where one can come from anywhere, seen from the folder somebody is in, by its path from the folder of the project, or by its full one
  * when it lies outside. Anything else stays as they typed it, since a call also knows a file by less.
  *
  * What somebody has in a worktree is never the file with the same path in the project, which can say something else.
@@ -31,14 +32,16 @@ function inside(folder: string, file: string): string | undefined {
 function pathOf(typed: string, { isFromAnywhere }: Form, { folder, root, worktree }: Place): string {
   if (typed.includes('://')) return typed;
   const file = resolve(folder, typed);
-  const isThere = isFile(file);
+  const isThere = isFile(file) || (isFromAnywhere && foundAt(file)?.isDirectory() === true);
   const copy = worktree === undefined ? undefined : inside(worktree, file);
   if (copy !== undefined && isFromAnywhere) return withSlashes(file);
   if (copy !== undefined && isThere)
     throw new Mistyped(
       `${typed} is in a Git worktree; Glopper only tracks files in the main checkout. Use ${withSlashes(join(root, copy))}`,
     );
-  return isThere ? (inside(root, file) ?? withSlashes(file)) : withSlashes(typed);
+  const path = inside(root, file);
+  const own = path === undefined || path === '' ? withSlashes(file) : path;
+  return isThere ? own : withSlashes(typed);
 }
 
 /** Not every shell puts files in the place of a wildcard. `how` says how to name several instead. */

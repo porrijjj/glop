@@ -14,10 +14,8 @@ import { alreadyThere, type Copy, refusedAt, refusedIn, type Write } from './wri
 const NOTICED = 1000;
 
 /** Two names that only differ in capitals, or in how a letter is put together, are one file on some computers. */
-export const isSameFile = (one: string, other: string): boolean => {
-  const [own, others] = [one, other].map((name) => name.normalize('NFC').toLowerCase());
-  return own === others;
-};
+const asFile = (name: string): string => name.normalize('NFC').toLowerCase();
+export const isSameFile = (one: string, other: string): boolean => asFile(one) === asFile(other);
 
 /**
  * It goes by what is known of the files. While something isn't known yet, it goes on without that, since then all of it is worked
@@ -26,7 +24,7 @@ export const isSameFile = (one: string, other: string): boolean => {
 export class Change {
   /** The folder of the project. */
   readonly root: string;
-  readonly copies: Copy[] = [];
+  readonly #copies = new Map<string, Copy>();
   readonly known: Known;
   readonly #writes = new Map<string, Write>();
   /** The folders of the records that it adds, where nothing can be yet. */
@@ -40,6 +38,10 @@ export class Change {
   constructor(root: string, known: Known) {
     this.root = root;
     this.known = known;
+  }
+
+  get copies(): readonly Copy[] {
+    return [...this.#copies.values()];
   }
 
   get writes(): readonly Write[] {
@@ -219,11 +221,12 @@ export class Change {
     const names = this.names(folder);
     for (let n = 1; ; n += 1) {
       const name = places.nameIn(folder, base, n > 1 ? n : undefined);
-      const pending = this.copies.find((one) => isSameFile(one.place, `${folder}/${name}`));
+      const wanted = `${folder}/${name}`;
+      const pending = this.#copies.get(asFile(wanted));
       const there = names.find((one) => isSameFile(one, name));
       if (!pending && there === undefined) {
-        this.copies.push({ place: `${folder}/${name}`, source, sha256: made });
-        return `${folder}/${name}`;
+        this.#copies.set(asFile(wanted), { place: wanted, source, sha256: made });
+        return wanted;
       }
       const place = pending?.place ?? `${folder}/${there}`;
       if ((pending?.sha256 ?? this.#sha256If(place)) === made) return place;
@@ -236,7 +239,8 @@ export class Change {
     to: string,
     { path, sha256, as = path }: { readonly path: string; readonly sha256: string; readonly as?: string },
   ): void {
-    this.copies.push({ place: `${to}/${as}`, source: `${from}/${path}`, sha256 });
+    const place = `${to}/${as}`;
+    this.#copies.set(asFile(place), { place, source: `${from}/${path}`, sha256 });
   }
 
   /** Adds a file with this in it. Whether there is one already shows once it is saved. */

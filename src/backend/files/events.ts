@@ -16,6 +16,8 @@ import {
   anyWord,
   id,
   kept,
+  shownFile,
+  shownKept,
   link,
   moment,
   path,
@@ -80,12 +82,12 @@ const listing = <Shown extends z.ZodType>(shown: Shown) =>
     .readonly()
     .exactOptional();
 /** Work without stages has a copy of its own of each file somebody shows. */
-const commentByHand = comment(event('commented', { ...said, files: listing(file) }));
+const commentByHand = comment(event('commented', { ...said, files: listing(shownFile) }));
 /**
  * One that lies in the folder of the record stays there, and its fingerprint says what somebody showed. Of any other the
  * comment has a copy of its own, as on work without stages, and that one has none.
  */
-const commentOnStaged = comment(event('commented', { ...said, files: listing(z.union([kept, file])) }));
+const commentOnStaged = comment(event('commented', { ...said, files: listing(z.union([shownKept, shownFile])) }));
 
 /** Whoever wrote a comment has written it anew. The files it shows stay, and only with some can it be without words. */
 const commentEdited = signed('comment edited', { comment: id, text: text.exactOptional() });

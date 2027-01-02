@@ -19,15 +19,36 @@
  * 3. It can also run on a project that has the new edition already, for old files that came in with a merge.
  *
  * Nothing converts a project yet. What does would begin where `whyOther` finds an older one.
+ *
+ * While the last release could still use everything in a project, that keeps the edition of that release, so nobody has to
+ * update for what nobody uses. It gets a newer one with the first thing that needs it, see `needEdition`.
  */
 import { z } from 'zod';
 import { parsed, Unreadable } from './json.ts';
 
-/** The one that this Glopper reads and writes. */
-export const EDITION = 7;
+/** Those that this Glopper reads and writes, the oldest first. A new project begins with that one. */
+export const EDITIONS = [7, 8] as const;
+export const [OLDEST] = EDITIONS;
+type Edition = (typeof EDITIONS)[number];
+/** What needs a newer one than the oldest: a file of a comment with others that it needs. */
+export const WITH_NEEDED = 8 satisfies Edition;
+/** The release that was the first to read each of these. */
+const SINCE: Readonly<Partial<Record<Edition, string>>> = { [WITH_NEEDED]: '0.4.0' };
 
 /** Only this field, since any other can be another one there. */
 const SAYS = z.looseObject({ edition: z.int().default(0) });
+
+/** None when it is one that this Glopper doesn't know. */
+const editionIn = (text: string): Edition | undefined => {
+  const says = SAYS.safeParse(parsed(text)).data?.edition;
+  return EDITIONS.find((one) => one === says);
+};
+
+/** The release that somebody needs from now on for a project whose project.json said one thing and now says another. None when that stays as it was. */
+export function newlyNeeded(before: string, now: string): string | undefined {
+  const edition = editionIn(now);
+  return edition === undefined || edition === editionIn(before) ? undefined : SINCE[edition];
+}
 
 /**
  * Why this Glopper can't use a project, by the text of its project.json. None as well when nobody can read that, which
@@ -36,8 +57,8 @@ const SAYS = z.looseObject({ edition: z.int().default(0) });
 export function whyOther(text: () => string): string | undefined {
   try {
     const its = SAYS.safeParse(parsed(text())).data?.edition;
-    if (its === undefined || its === EDITION) return undefined;
-    return its > EDITION
+    if (its === undefined || EDITIONS.some((one) => one === its)) return undefined;
+    return its > OLDEST
       ? 'This project requires a newer version of Glopper. Update Glopper to open it'
       : 'This project was saved with an older version of Glopper and cannot be opened by this version';
   } catch (error) {

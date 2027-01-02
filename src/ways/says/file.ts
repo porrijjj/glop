@@ -2,20 +2,12 @@ import type { Given } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
 import type { Around } from './around.ts';
 import { commentLines } from './comment.ts';
-import { dayOf, GONE, inside, momentOf, percent, Words } from './words.ts';
+import { dayOf, GONE, inside, momentOf, percent, sizeOf, Words } from './words.ts';
 
 type Shown = Given<(typeof calls.file)['gives']>;
 type File = Shown['file'];
 type Fact = File['info']['facts'][number];
 type Origin = File['info']['sources'][number];
-
-const KILO = 1000;
-const UNITS = ['bytes', 'KB', 'MB', 'GB'];
-
-function sizeOf(bytes: number): string {
-  const step = bytes < KILO ? 0 : Math.min(Math.floor(Math.log10(bytes) / 3), UNITS.length - 1);
-  return `${Number((bytes / KILO ** step).toFixed(1))} ${UNITS[step]}`;
-}
 
 /** Any other kind is shown as it is. */
 const SAID: Partial<Record<Fact['kind'], (value: string, words: Words) => string>> = {

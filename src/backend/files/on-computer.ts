@@ -17,6 +17,11 @@ export const hasFile = (folder: string, place: string): boolean =>
 /** Refuses one that isn't there, and one that nobody can copy into a project. */
 export function refuseMissing(file: string): void {
   if (!isFile(file)) throw new NotSaved(`File not found: ${file}`);
+  refuseKept(file);
+}
+
+/** Refuses what Git or Glopper keeps in its own folder. */
+export function refuseKept(file: string): void {
   const why = reachable.safeParse(realPath(file).replaceAll('\\', '/')).error?.issues[0]?.message;
   if (why !== undefined) throw new NotSaved(`${file}: ${why}`);
 }

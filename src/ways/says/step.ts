@@ -6,7 +6,7 @@ import { leftOutText, recordText } from './changed.ts';
 import { shortOf } from './cut.ts';
 import { nameOf } from './step-names.ts';
 import { stepLines } from './steps.ts';
-import { inside, Words } from './words.ts';
+import { count, inside, sizeOf, Words } from './words.ts';
 
 type Shown = Given<(typeof calls.result)['gives']>;
 type Step = NonNullable<Shown['workflow']>['steps'][number];
@@ -45,7 +45,7 @@ export const moveText = (shown: Given<(typeof calls.move)['gives']>, around: Aro
 const AGAIN = 'This stage was Done. For a new version, set it to In progress';
 
 export function attachText(shown: Given<(typeof calls.attach)['gives']>, around: Around): string[] {
-  const { isNew, removed, brought, lacking, links } = shown;
+  const { isNew, removed, brought, lacking, links, folders } = shown;
   const [first = '', ...others] = told(shown, around, (step) => {
     const revision = step?.revision === undefined ? '' : `, revision ${shortOf(step.revision)}`;
     return `${isNew ? 'attached' : 'already attached'}${revision}`;
@@ -54,10 +54,14 @@ export function attachText(shown: Given<(typeof calls.attach)['gives']>, around:
   const isChanged = isNew && now === 'changed';
   const gone = removed.length > 0 ? [`No longer attached: ${removed.join(', ')}`] : [];
   const also = brought.length > 0 ? [`Also attached (needed): ${brought.join(', ')}`] : [];
+  const whole = folders.map(
+    ({ folder, files, bytes }) => `From ${folder}: ${count(files, 'file')}, ${sizeOf(bytes)}, opens with index.html`,
+  );
   const saved = links.map(({ from, to }) => `Saved ${from} as ${to}, which always leads to the same content`);
   return [
     first,
     ...saved,
+    ...whole,
     ...also,
     ...lacking,
     ...gone,

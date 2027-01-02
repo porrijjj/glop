@@ -9,9 +9,11 @@ type Origin = ReturnType<typeof originsOf>[number];
 /** One that somebody looked at has its fingerprint. */
 type Listed = ListedFile & { readonly sha256?: string };
 
+const withNeeded = (file: Listed): Listed[] => ('link' in file ? [file] : [file, ...(file.needed ?? [])]);
+
 /** The files that an event lists. */
 export function filesIn(event: StagedEvent | ByHandEvent): readonly Listed[] {
-  if (event.what === 'commented') return event.files ?? [];
+  if (event.what === 'commented') return (event.files ?? []).flatMap(withNeeded);
   if (event.what === 'attached') return [...(event.files ?? []), ...(event.supporting ?? [])];
   if (event.what === 'moved' && 'step' in event)
     return [...(event.files ?? []), ...(event.supporting ?? []), ...(event.evidence ?? [])];

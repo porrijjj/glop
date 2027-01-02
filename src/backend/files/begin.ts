@@ -2,7 +2,7 @@
 import { basename, resolve } from 'node:path';
 import { WORK } from './first-page.ts';
 import * as formats from './formats.ts';
-import { EDITION } from './edition.ts';
+import { OLDEST } from './edition.ts';
 import type { Line } from './turn.ts';
 import * as places from './places.ts';
 import { whyNoProject } from './why-no-project.ts';
@@ -41,7 +41,7 @@ async function beginning(stored: Stored, name: string, line: Line): Promise<void
     await turn.settle();
     refuse(folder);
     const { all, copies } = await workedOut(stored, (one) => {
-      one.add(formats.project, places.PROJECT, { edition: EDITION, name, extensions: BROUGHT });
+      one.add(formats.project, places.PROJECT, { edition: OLDEST, name, extensions: BROUGHT });
       one.add(formats.statuses, places.STATUSES, { statuses: STATUSES });
       one.add(formats.properties, places.PROPERTIES, { properties: [] });
       one.add(formats.pages, places.PAGES, { pages: [WORK] });

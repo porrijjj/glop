@@ -1,6 +1,6 @@
 import type { Given } from '#calls/call.ts';
 import type { comment, knownSpot } from '#calls/shapes/activity.ts';
-import { dayOf, fileIn, inside, type Words } from './words.ts';
+import { count, dayOf, fileIn, inside, sizeOf, type Words } from './words.ts';
 
 type Comment = Given<typeof comment>;
 type Reply = Comment['replies'][number];
@@ -33,7 +33,10 @@ function aboutOf({ file, state }: Comment): string {
   return ` on ${fileIn({ path: file.path, ...(state && { state }) })}${where}`;
 }
 
-const filesOf = ({ files = [] }: Pick<Comment, 'files'>) => files.map(({ path }) => path);
+const filesOf = ({ files = [] }: Pick<Comment, 'files'>) =>
+  files.map(({ path, needed }) =>
+    needed ? `${path} (with ${count(needed.files, 'more file')}, ${sizeOf(needed.bytes)})` : path,
+  );
 
 /** What somebody can answer, and who has. */
 function optionsIn({ options, other }: NonNullable<Reply['question']>, words: Words): string {

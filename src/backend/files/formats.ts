@@ -8,7 +8,7 @@
 import { z } from 'zod';
 import { address, alone, pullRequest } from '#calls/shapes/address.ts';
 import type { guides, tools, validations } from './brings.ts';
-import { EDITION } from './edition.ts';
+import { EDITIONS } from './edition.ts';
 import { filterOf } from './filter.ts';
 import { type Format, saved } from './json.ts';
 import { ofProject } from './more-choices.ts';
@@ -24,7 +24,7 @@ export const project = saved(
   1,
   z.strictObject({
     /** What a Glopper has to know to use the project at all. */
-    edition: z.literal(EDITION),
+    edition: z.literal(EDITIONS),
     name: text,
     /** Each with the oldest version that works here, and with the address that always gives one that does, if it has any. */
     extensions: z.array(z.strictObject({ id: word, version, from: address.exactOptional() })),

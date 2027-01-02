@@ -120,6 +120,9 @@ const LONGEST_ENDING = 12;
 export const hasRoom = (folder: string, file: string): boolean =>
   folder.length + 1 + Math.min(file.length, SHORT) <= LONGEST;
 
+/** Whether a file can be at this place as it is, for one that others know by its name. */
+export const fitsGit = (place: string): boolean => place.length <= LONGEST;
+
 /** What a copy of a file is called in this folder: as before, or the start of that with the same ending when it is too long. */
 export function nameIn(folder: string, file: string, number?: number): string {
   const { name, ext } = parse(file);
