@@ -17,7 +17,9 @@ function closest(type: string, collections: Iterable<Collection>): Collection[] 
   return own.filter(({ types }) => types.length === few);
 }
 
-type Named = Pick<(typeof definitions)['types'][number], 'id' | 'name' | 'many' | 'icon'>;
+interface Named extends Pick<(typeof definitions)['types'][number], 'id' | 'name' | 'many' | 'icon'> {
+  readonly opens?: string;
+}
 
 /** Those that the extensions of the project bring, each with the name it has here. */
 export function broughtIn({ withTypes, collections }: Everything['setup']): Named[] {
@@ -27,7 +29,8 @@ export function broughtIn({ withTypes, collections }: Everything['setup']): Name
     extension.types.flatMap((type) => {
       if (type.of !== undefined) return [];
       const id = wholeId(extension.id, type.id);
-      return { id, name: names.get(id) ?? type.name, many: type.many, icon: type.icon };
+      const { many, icon, opens } = type;
+      return { id, name: names.get(id) ?? type.name, many, icon, ...(opens !== undefined && { opens }) };
     }),
   ).flat();
 }
@@ -50,6 +53,7 @@ export function typesOf({ setup, columns }: Everything): Shown['types'] {
     return Object.assign(
       { id, name, many, icon, picture, slots, comments: hasComments(id), document },
       column !== undefined && { column },
+      'opens' in type && type.opens !== undefined && { opens: type.opens },
     );
   });
 }

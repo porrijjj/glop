@@ -17,15 +17,18 @@ interface Props extends Omit<ComponentProps<typeof Details>, 'at'> {
 }
 
 /**
- * An address that names no tab this record has opens one with stages at its furthest, and any other record at Details. Its
- * Activity is there too, so one that names a line of it opens Details.
+ * An address that says nothing of what is open in it opens the tab that its type names, if the record has that one. Otherwise,
+ * and when it names a tab this record doesn't have, one with stages opens at its furthest, and any other record at Details.
+ * Its Activity is there too, so an address that names a line of it opens Details.
  */
 export function RecordOpen({ known, place, inside, to }: Props) {
   const { workflow, row, files = [] } = known;
   const shown = useShown()(known.names);
   const given = { record: row, files, shown, known };
   const added = addedTo(shown, known);
-  const tab = added.find(({ id }) => id === inside.in);
+  const isSaid = inside.in !== undefined || inside.step !== undefined || inside.at !== undefined;
+  const wanted = isSaid ? inside.in : shown.byId.typeOf(row)?.opens;
+  const tab = added.find(({ id }) => id === wanted);
   const isDetails = inside.in === DETAILS.id || inside.at !== undefined;
   const stage = tab || isDetails || !workflow ? null : openAt(workflow, inside);
   const open = tab?.id ?? (stage ? String(stage.stage.id) : DETAILS.id);

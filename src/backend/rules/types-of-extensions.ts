@@ -33,12 +33,15 @@ export interface Above extends WithFiles {
 interface OfItsOwn extends WithFiles, Pick<Above, 'many'> {
   readonly of?: undefined;
   readonly icon: IconName;
+  /** The tab that each of its records that has it opens on, with its extension in front. */
+  readonly opens?: string;
 }
 /** A finer one of a type that is there, which says everything else. */
 interface Finer {
   readonly of: Above;
   readonly many?: undefined;
   readonly files?: undefined;
+  readonly opens?: undefined;
 }
 export type TypeWithStages = Staged & { readonly subtype?: undefined } & (Finer | OfItsOwn);
 interface WithoutStages extends Described, OfItsOwn {
