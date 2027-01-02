@@ -7,7 +7,7 @@ export const Tiles = ({ children }: { children: ReactNode }) => <div className="
 
 interface Props {
   name: string;
-  /** What it says after its name, such as its website. */
+  /** What it says after its name, such as its website, or its type when it is called by its title. */
   about?: string | undefined;
   /** Where it opens. Left out when there is nothing to open. */
   href?: string;

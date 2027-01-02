@@ -53,7 +53,11 @@ function Dialog({ all, links, last }: DialogProps) {
     depth < links.length && size === null && !isSlow && kept !== null && last.kind === 'file' && links.length > 1;
   const shown = links.length - (isUnder ? 2 : 1);
   return (
-    <PopupFrame title={titleId(shown)} size={size ?? (isUnder ? kept : sizeSoFar(last, kept, isSlow))}>
+    <PopupFrame
+      title={titleId(shown)}
+      keepsEscape={last.kind === 'run'}
+      size={size ?? (isUnder ? kept : sizeSoFar(last, kept, isSlow))}
+    >
       {/* A file can take the place of another one, and what is around them stays */}
       {links.map((link, i) => (
         <Activity key={link.kind === 'file' ? `file ${i}` : nameLink(link)} mode={i === shown ? 'visible' : 'hidden'}>

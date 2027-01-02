@@ -73,6 +73,10 @@
     {
       "path": "sketch/planks.csv",
       "name": "Planks"
+    },
+    {
+      "path": "sketch/around.html",
+      "name": "Around the stack"
     }
   ]
 }

@@ -69,6 +69,7 @@ const SAMPLES: Readonly<Record<string, All>> = {
   markdown: plain(FILES.notes),
   text: plain(FILES.sizes),
   code: plain(FILES.stackPy),
+  html: plain(FILES.harbor),
   json: plain(FILES.stackJson),
   table: plain(FILES.planks),
 };

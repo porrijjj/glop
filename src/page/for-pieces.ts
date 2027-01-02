@@ -74,6 +74,7 @@ export * from './pieces/section.tsx';
 export * from './pieces/shelf.tsx';
 export * from './pieces/skeleton.tsx';
 export * from './pieces/spots.tsx';
+export * from './pieces/start.ts';
 export * from './pieces/status.tsx';
 export * from './pieces/table.tsx';
 export * from './pieces/tabs.tsx';

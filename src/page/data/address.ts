@@ -15,15 +15,17 @@ export interface Inside {
 export const NOTHING_INSIDE = { in: undefined, step: undefined, sub: undefined, at: undefined } satisfies Inside;
 
 /**
- * What a popup shows. In the address it is `record/ID?in=…&step=…&sub=…&at=…`, `part/ID/STEP`, `file/PATH` or `settings/TAB`. A file has a
- * record and a step only when nothing else tells it apart from the same file elsewhere.
+ * What a popup shows. In the address it is `record/ID?in=…&step=…&sub=…&at=…`, `part/ID/STEP`, `file/PATH`, `run/PATH` or
+ * `settings/TAB`. A file has a record and a step only when nothing else tells it apart from the same file elsewhere.
  */
 export type Link = LinkInProject | { kind: 'settings'; tab: string };
 
 export type LinkInProject =
   | ({ kind: 'record'; record: RecordId } & Inside)
   | { kind: 'part'; record: RecordId; step: StepId }
-  | { kind: 'file'; path: Path; record?: RecordId | undefined; step?: StepId | undefined };
+  | { kind: 'file'; path: Path; record?: RecordId | undefined; step?: StepId | undefined }
+  /** It runs, such as a game. */
+  | { kind: 'run'; path: Path };
 
 export interface Place extends Inside {
   page?: string | undefined;
@@ -46,11 +48,17 @@ const cut = (text: string, sign: string) => {
   return at < 0 ? ([text, ''] as const) : ([text.slice(0, at), text.slice(at + 1)] as const);
 };
 
+/**
+ * What somebody has started since the page was loaded. Its code can be from anybody, so nothing starts by an address alone, such as
+ * one in a text, or when the page or the app opens where it was left.
+ */
+const started = new Set<Path>();
+
 function writeLink(link: Link) {
   if (link.kind === 'settings') return `settings/${link.tab}`;
-  if (link.kind === 'file') {
-    const file = link.path.replaceAll(/[%?]/gu, encodeURIComponent);
-    return joined(`file/${file}`, ask({ record: link.record, step: link.step }));
+  if (link.kind === 'file' || link.kind === 'run') {
+    const file = `${link.kind}/${link.path.replaceAll(/[%?]/gu, encodeURIComponent)}`;
+    return link.kind === 'run' ? file : joined(file, ask({ record: link.record, step: link.step }));
   }
   const name = `${link.kind}/${encodeURIComponent(link.record)}`;
   return link.kind === 'part'
@@ -69,6 +77,10 @@ function readLink(text: string): Link | null {
     const file = path.parse(decodeURIComponent(id));
     const step = stepId.optional().safeParse(of('step')).data;
     return { kind, path: file, record: recordId.optional().parse(of('record')), step };
+  }
+  if (kind === 'run') {
+    const file = path.parse(decodeURIComponent(id));
+    return started.has(file) ? { kind, path: file } : null;
   }
   if (kind === 'settings') return { kind, tab: id };
   const [first, step] = cut(id, '/');
@@ -217,6 +229,12 @@ export const closeLink = () => {
   const place = readPlace(location.hash);
   location.hash = toAddress({ ...place, over: place.over?.slice(0, -1) });
 };
+
+/** Starts an HTML file, over whatever is open now. */
+export function start(file: Path): void {
+  started.add(file);
+  location.hash = toAddress(withLink(readPlace(location.hash), { kind: 'run', path: file }));
+}
 
 /** Puts another one in its place, as long as it is still the last one. Going back then leads to where that one was opened. */
 export function replaceLink(from: Link, to: Link): void {

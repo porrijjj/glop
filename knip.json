@@ -6,7 +6,7 @@
     "src/page/main.tsx",
     "src/page/for-extensions.ts",
     "extensions/*/*.ts",
-    "extensions/*/page/{image,video,sound,model,text,code,json,table,markdown}.tsx",
+    "extensions/*/page/{image,video,sound,model,text,code,html,json,table,markdown}.tsx",
     "extensions/*/page/{draw,color}.ts",
     "extensions/look-dev/page/{styles,components,patterns}.tsx",
     "extensions/look-dev/page/{components,patterns}/*.tsx",

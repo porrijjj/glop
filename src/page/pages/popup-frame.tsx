@@ -3,6 +3,6 @@ import type { ComponentProps } from 'react';
 import { closeLink } from '#page/data/address.ts';
 import { OverPage } from '#page/pieces/over-page.tsx';
 
-export const PopupFrame = (props: Pick<ComponentProps<typeof OverPage>, 'title' | 'size' | 'children'>) => (
-  <OverPage onClose={closeLink} {...props} />
-);
+export const PopupFrame = (
+  props: Pick<ComponentProps<typeof OverPage>, 'title' | 'size' | 'keepsEscape' | 'children'>,
+) => <OverPage onClose={closeLink} {...props} />;

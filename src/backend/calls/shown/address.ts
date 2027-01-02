@@ -38,6 +38,17 @@ export const needed = ({ db, id }: Now, path: string, names: readonly string[]):
     }),
   );
 
+/** Where the page gets the first of these that is there. One can be written out in the file itself. */
+export const firstOf = ({ db, id }: Now, path: string, names: readonly string[] = []): string | undefined =>
+  names
+    .map((name) => {
+      if (name.startsWith('data:image/')) return name;
+      const place = placeBeside(path, name);
+      const { found } = fileAt(db, place) ?? {};
+      return found && found.toDownload === undefined ? urlOf(id, place, found.sha256) : undefined;
+    })
+    .find((at) => at !== undefined);
+
 /** Whether any of them isn't downloaded, so that this one can't be shown as it is. */
 export const isWaiting = ({ db }: Now, path: string, names: readonly string[]): boolean =>
   names.some((name) => fileAt(db, placeBeside(path, name))?.found?.toDownload !== undefined);

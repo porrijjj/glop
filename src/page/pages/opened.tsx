@@ -4,6 +4,7 @@ import { FileOver } from './file-over.tsx';
 import { PartOver } from './part-over.tsx';
 import { HereContext } from './popup-size.ts';
 import { RecordOver } from './record-over.tsx';
+import { RunOver } from './run-over.tsx';
 
 interface Props {
   link: LinkInProject;
@@ -15,6 +16,7 @@ interface Props {
 
 export function Opened({ link, before, title, onHere }: Props) {
   if (link.kind === 'file') return <FileOver link={link} before={before} title={title} />;
+  if (link.kind === 'run') return <RunOver link={link} before={before} title={title} />;
   if (link.kind === 'part') return <PartOver link={link} before={before} title={title} />;
   return (
     <HereContext value={onHere}>

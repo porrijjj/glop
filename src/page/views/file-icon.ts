@@ -1,8 +1,15 @@
 import type { Cover } from '#calls/shapes/files.ts';
 import { useProject } from '#page/data/project.ts';
 
-/** Gives the icon of the type of a file. */
-export function useFileIcon() {
+type Typed = Pick<Cover, 'type'>;
+
+/** Gives what the type of a file is called, and its icon. */
+export function useFileType() {
   const { fileTypes } = useProject().setup;
-  return ({ type }: Pick<Cover, 'type'>) => fileTypes.find(({ id }) => id === type)?.icon ?? 'file';
+  return ({ type }: Typed) => fileTypes.find(({ id }) => id === type);
+}
+
+export function useFileIcon() {
+  const typeOf = useFileType();
+  return (file: Typed) => typeOf(file)?.icon ?? 'file';
 }

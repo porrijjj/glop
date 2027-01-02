@@ -36,16 +36,8 @@ export const file = call({
 
 export const play = call({
   kind: 'watch',
-  help: 'Run an HTML file with the files that came with it, such as a game, for as long as somebody listens',
-  takes: z.strictObject({
-    ...inProject,
-    path: path.describe('The HTML file'),
-    /** The page makes it, so that what it shows goes on when the connection was away for a moment. */
-    id: z
-      .string()
-      .regex(/^[0-9a-f]{32}$/u, 'use 32 random hexadecimal digits')
-      .describe('A random ID for this run'),
-  }),
+  help: 'Run an HTML file with the files attached alongside it, such as a game, while it stays open',
+  takes: z.strictObject({ ...inProject, path: path.describe('The HTML file') }),
   /** Where the page finds the frame around it, once it runs. */
   gives: z.object({ shown: z.string() }),
 });

@@ -43,6 +43,10 @@ export { PinButton, Spots, type Box } from './pieces/spots.tsx';
 export { Deck } from './pieces/deck.ts';
 export { TimeBar, type Mark } from './pieces/time-bar.tsx';
 export { PlayButton } from './pieces/play-button.tsx';
+/** For a type whose files run, such as a page. Nothing of one may run in any other way. */
+export { useStart } from './pieces/start.ts';
+/** What a page has for whoever shows it in small. */
+export { PagePicture } from './pieces/website.tsx';
 /** A word or a sign in the corner of a file, such as how long it is, for a type that draws all of a card itself. */
 export { Badge } from './pieces/thumb.tsx';
 export { sayClock } from './pieces/clock.ts';
