@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
@@ -207,19 +207,19 @@ test('a new file is never half written, also where one file cannot have two name
   expect(added.map(([, text]) => text?.trim())).toEqual([expect.stringMatching(/^\{.*"done".*\}$/su)]);
 });
 
-/** Runs a program of its own on the project, and gives its exit code. */
+/** Runs a program of its own on the project, and gives 0, or with what it ended and what it said. */
 const running = (program: string, ...words: readonly string[]) =>
-  new Promise<number | null>((resolve) => {
-    const start = [
+  new Promise<number | string>((resolve) => {
+    const how = [
       '--import',
       import.meta.resolve('./no-disk-waits.ts'),
       '--input-type=module-typescript',
       '-e',
       program,
-      root,
-      ...words,
     ];
-    spawn(process.execPath, start).on('close', resolve);
+    execFile(process.execPath, [...how, root, ...words], (error, _, said) => {
+      resolve(error ? `${error.code ?? error.signal}: ${said}` : 0);
+    });
   });
 
 test('a file that another program has open for a moment keeps nothing from being saved', async () => {
