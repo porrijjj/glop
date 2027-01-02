@@ -6,9 +6,9 @@ import type { ProjectId } from '#calls/shapes/ids.ts';
 import { useConnection } from './connection.ts';
 import { usePressed } from './pressed.ts';
 
-export type { Startable, Starting } from '#calls/app.ts';
+export type { Starting } from '#calls/app.ts';
 /** What somebody has to say before a program starts. */
-export type Question = Extract<Starting, { is: 'asks' | 'unknown' }>;
+export type Question = Extract<Starting, { is: 'asks' | 'asks to run' | 'unknown' }>;
 export type Starter = Required<Pick<App, 'start' | 'chooseProgram'>>;
 
 /** None in a browser and wherever else Glopper can't start anything. It never changes. */

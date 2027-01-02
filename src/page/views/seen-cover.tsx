@@ -17,13 +17,13 @@ export interface Props extends Pick<Kind, 'place'> {
 }
 
 export function SeenCover({ file, place, href }: Props) {
-  const { type, state, program } = file;
+  const { type, state, name, program, starts = false } = file;
   const isElsewhere = useElsewhere();
   const kind: Kind = { place, icon: useFileIcon()(file) };
   const none = <Thumb {...kind} preview={null} absent={absentOf(kind, file, { says: sayAbsent(state) })} />;
   if (isElsewhere(file)) return <WebsiteCover {...kind} file={file} />;
-  if (type === null && !state && program !== undefined)
-    return <Thumb {...kind} preview={null} instead={<Program program={program} place={place} />} />;
+  if (type === null && !state && (starts || program !== undefined))
+    return <Thumb {...kind} preview={null} instead={<Program name={program ?? name} place={place} />} />;
   if (type === null || state) return none;
   return (
     <IfDrawn type={type} instead={none} before={<Thumb {...kind} preview={null} coming />}>

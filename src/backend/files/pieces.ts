@@ -169,15 +169,18 @@ export const file = z.strictObject(placed);
 /** A file as it was at that moment. */
 export const kept = z.strictObject({ ...placed, sha256: hash });
 const needed = <One extends z.ZodType>(one: One) => z.array(one).min(1).readonly().exactOptional();
-/** One of a comment that a program opens. It stays where it is, so its path is from the folder of the project, which the `/` says. */
+/**
+ * One of a comment that somebody can start, or that a program opens. It stays where it is, so its path is from the folder of the
+ * project, which the `/` says.
+ */
 const startable = z.strictObject({
   path: z.string().check(({ value: at, issues }) => {
     const why = at.startsWith('/') ? path.safeParse(at.slice(1)).error?.issues[0]?.message : 'start this path with /';
     if (why !== undefined) issues.push({ code: 'custom', input: at, message: why, ...alone });
   }),
-  program,
+  program: program.exactOptional(),
 });
-/** Those that a comment shows, each with others that came along because it needs them, or with the program that opens it. */
+/** Those that a comment shows, each with others that came along because it needs them, or where it lies. */
 export const shownFile = z.union([
   startable,
   z.strictObject({ path, ...said, needed: needed(z.strictObject({ path })) }),

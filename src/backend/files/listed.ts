@@ -7,24 +7,24 @@ import { copiedBeside, copiedTo } from './copied-files.ts';
 import { foldersWith } from './copied-folder.ts';
 import type { ByHandEvent } from './events.ts';
 import { goesThroughStages, type SavedRecord as Saved, withPlace } from './read.ts';
-import { withProgram } from './with-program.ts';
+import { inPlace, startableAt } from './in-place.ts';
 
 interface Placed {
   path: string;
   sha256?: string;
 }
-type Listed =
-  | { link: string }
-  | { path: string; program: string }
-  | (Placed & { name?: string; needed?: readonly Placed[] });
+type Listed = { link: string } | ReturnType<typeof inPlace> | (Placed & { name?: string; needed?: readonly Placed[] });
 
 type Said = Omit<Extract<ByHandEvent, { what: 'commented' }>, 'files'>;
 
 /** Each in the place where somebody named it. */
 function listedWith(saved: Saved, all: readonly string[], id: string, change: Change): Listed[] {
   const own = new Map<string, Listed | undefined>(foldersWith(saved, all, id, change));
-  if (goesThroughStages(saved))
-    for (const place of all) if (!own.has(place) && !isAddress(place)) own.set(place, ownFile(saved, place, change));
+  for (const place of all) {
+    if (own.has(place) || isAddress(place)) continue;
+    const its = goesThroughStages(saved) ? ownFile(saved, place, change) : undefined;
+    own.set(place, its ?? startableAt(change, place));
+  }
   const others = all.filter((place) => !own.get(place));
   const copies = new Map(copiedTo(saved, others, id, change).map((file, at) => [others[at], file]));
   return all.flatMap((place) => own.get(place) ?? copies.get(place) ?? []);
@@ -40,7 +40,7 @@ export interface Shows {
 }
 
 function shownWith(saved: Saved, { files, added = [], program }: Shows, id: string, change: Change): Listed[] {
-  if (program !== undefined && files) return files.map((file) => withProgram(change, file, program));
+  if (program !== undefined && files) return files.map((file) => inPlace(change, file, program));
   return [...listedWith(saved, files ?? [], id, change), ...copiedBeside(saved, added, id, change)];
 }
 

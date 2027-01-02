@@ -114,10 +114,25 @@ const SO_ALREADY = 'Nothing changed: it was already like this.';
 
 /** The comment as it is now, with its replies. */
 export const commentText = (
-  { comment }: Given<(typeof calls.comment)['gives']>,
+  { comment }: Pick<Given<(typeof calls.comment)['gives']>, 'comment'>,
   { project }: Around,
   { text }: { readonly text?: string | undefined },
 ): string[] => [...commentLines(comment, new Words(project, {})), ...adviceOn(text)];
+
+/** The same for one that is new. Nobody else has what the project builds, unless it is in Git. */
+export const saidText = (
+  { comment, said }: Given<(typeof calls.comment)['gives']>,
+  around: Around,
+  asked: { readonly text?: string | undefined },
+): string[] => {
+  const files = [comment, ...comment.replies].find(({ id }) => id === said)?.files ?? [];
+  return [
+    ...commentText({ comment }, around, asked),
+    ...files
+      .filter(({ starts = false }) => starts)
+      .map(({ path }) => `${path} was not copied. Anyone who does not have it there cannot start it`),
+  ];
+};
 
 export const settledText = (
   settled: Given<(typeof calls.resolve)['gives']>,

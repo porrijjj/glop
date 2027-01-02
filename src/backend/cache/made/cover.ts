@@ -2,7 +2,7 @@
 import type { Media } from '#backend/cache/media.ts';
 import type { ExtensionHere } from '#backend/cache/setup.ts';
 import { commentsOf } from '#backend/files/now.ts';
-import { type FileType, typeOf } from '#backend/files/file-type.ts';
+import { type FileType, isStartable, typeOf } from '#backend/files/file-type.ts';
 import type { SavedByHand } from '#backend/files/read.ts';
 import { addressOf, asFile, isAddress } from '#backend/rules/files.ts';
 import type { ListedFile } from '#backend/rules/shapes.ts';
@@ -29,7 +29,7 @@ interface In {
   readonly files: readonly (ListedFile | string)[];
 }
 
-/** The first of them that can be one, a page on another website or one that only a program opens after all others. */
+/** The first of them that can be one, a page on another website or one that somebody can only start after all others. */
 export function coverAmong(all: readonly In[], { media, types }: Choosing): CoverFile | undefined {
   let other: CoverFile | undefined;
   for (const { folder, file } of all.flatMap(({ folder: at, files }) =>
@@ -47,7 +47,7 @@ export function coverAmong(all: readonly In[], { media, types }: Choosing): Cove
     // An empty one is still being written
     const isThere = isAddress(path) || (media.mark(path)?.size ?? 0) > 0;
     if (type?.cover === true && isThere) return cover;
-    if (isThere && (program !== undefined || (!type && isAddress(path)))) other ??= cover;
+    if (isThere && (program !== undefined || isStartable(path) || (!type && isAddress(path)))) other ??= cover;
   }
   return other;
 }

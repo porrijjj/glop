@@ -143,8 +143,8 @@ export async function keepServing({ home, finds, page, outside = website, rest =
       if (!isProject(folder)) return { refused: `No Glopper project found in ${folder}` };
       return { address: glopper.open(await addressOf(here, folder, at)) };
     },
-    find: async ({ at = '', program }) =>
-      program === undefined ? { file: await fileFor(here, at) } : toStart(here, at, program),
+    find: async ({ at = '' }) => ({ file: await fileFor(here, at) }),
+    startable: ({ at = '', program }) => toStart(here, at, program),
     known: async ({ folder = '' }) => ({ known: await here.known(folder) }),
     choose: ({ folder }) => {
       if (folder === undefined) return { folder: thereIn(here).map((id) => here.folder(id))[0] };

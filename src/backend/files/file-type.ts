@@ -2,6 +2,8 @@
  * What an extension says of each type of file it brings, in the `file_types` of its `extension.json`, and what Glopper
  * finds out with that. Only `type-code.ts` runs any code of one.
  */
+import { inExtension } from './folders.ts';
+import { commentWith, HOME, isIn, recordOf } from './places.ts';
 import { z } from 'zod';
 import { isAddress } from '#backend/rules/files.ts';
 import { ownId } from '#backend/rules/whole-ids.ts';
@@ -131,3 +133,16 @@ export const mediaTypeOf = (types: readonly FileType[], file: string): string | 
 /** What people call one, such as "Animated GIF". */
 export const typeNameOf = (types: readonly FileType[], file: string): string | undefined =>
   endingOf(types, file)?.name ?? typeOf(types, file)?.name;
+
+/** With no sign that nobody can see, since people read its name before they start it. */
+const STARTS = /^\P{C}+\.exe$/iu;
+
+/**
+ * Whether what lies here is a program that somebody can start, such as a game that the project builds. A copy that Glopper made
+ * for a record can come from anywhere, so it never is one, and neither is what an extension or a tool needs.
+ */
+export function isStartable(place: string): boolean {
+  if (!STARTS.test(place) || inExtension(place) !== undefined) return false;
+  const record = recordOf(place);
+  return record === undefined ? !isIn(place, HOME) : commentWith(record, place) === undefined;
+}

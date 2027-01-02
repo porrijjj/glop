@@ -3,7 +3,7 @@ import type { CoverFile } from '#backend/cache/made/cover.ts';
 import { drawnAs, measuredOf } from '#backend/cache/measured.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { fileAt } from '#backend/cache/stored.ts';
-import { typeOf } from '#backend/files/file-type.ts';
+import { isStartable, typeOf } from '#backend/files/file-type.ts';
 import { isAddress } from '#backend/rules/files.ts';
 import { isSent, isWaiting, needed, previewOf, urlOf } from './address.ts';
 import { linked, type Cover } from './linked.ts';
@@ -18,7 +18,7 @@ export function shownSmall(now: Now, { path, name, program }: CoverFile, seen = 
     name: name ?? baseOf(path),
     type: type?.id ?? null,
     preview: null,
-    ...(program !== undefined && { program }),
+    ...(program === undefined ? isStartable(path) && { starts: true } : { program }),
   };
   if (!seen) return { ...own, state: 'missing' };
   const { sha256: mark, toDownload } = seen.found ?? {};

@@ -66,7 +66,7 @@ const OPTIONS = 'Display options';
 function StartButton({ file }: { file: File }) {
   const start = useProgramStart()(file);
   if (!start || file.type === null) return null;
-  return <Button look="plain" icon="rocket" label={`Start ${file.program}`} onClick={start} />;
+  return <Button look="plain" icon="rocket" label={`Start ${file.program ?? file.name}`} onClick={start} />;
 }
 
 /** The way to the file itself. In the app nothing happens when it is gone, until the page says so in its place. */

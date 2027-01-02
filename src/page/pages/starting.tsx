@@ -1,13 +1,13 @@
-/** Starts the programs of files, and asks before that. */
+/** Starts files and the programs that open them, and asks before that. */
 import { useState, type ReactNode } from 'react';
-import { type Question, type Startable, type Starter, starter, type Starting } from '#page/data/programs.ts';
+import { type Question, type Starter, starter, type Starting } from '#page/data/programs.ts';
 import { Prompt } from '#page/pieces/prompt.tsx';
-import { ProgramStartContext } from '#page/pieces/program-start.ts';
+import { type Pressed, ProgramStartContext } from '#page/pieces/program-start.ts';
 import { Checkbox } from '#page/pieces/checkbox.tsx';
 import { hideToast, showToast } from '#page/pieces/toasts.ts';
 
 interface Open {
-  readonly file: Startable;
+  readonly file: Pressed;
   readonly question: Question;
   /** Why the last answer didn't work. */
   readonly failed?: string;
@@ -17,13 +17,13 @@ const FAILED = 'start';
 
 function useStarting({ start, chooseProgram }: Starter) {
   const [open, setOpen] = useState<Open>();
-  const take = (file: Startable, next: Starting | null) => {
+  const take = (file: Pressed, next: Starting | null) => {
     if (next === null) return;
     if ('is' in next) setOpen(next.is === 'started' ? undefined : { file, question: next });
     else if (open) setOpen({ ...open, failed: next.why });
     else
       showToast(FAILED, {
-        title: `Couldn’t start ${file.program}`,
+        title: `Couldn’t start ${file.program ?? file.name}`,
         says: next.why,
         onClose: () => hideToast(FAILED),
       });
@@ -31,16 +31,16 @@ function useStarting({ start, chooseProgram }: Starter) {
   return {
     open,
     close: () => setOpen(undefined),
-    press: async (file: Startable) => {
+    press: async (file: Pressed) => {
       hideToast(FAILED);
       take(file, await start(file));
     },
-    answer: async (file: Startable, unasked: boolean) => take(file, await start(file, { unasked })),
-    choose: async (file: Startable) => take(file, await chooseProgram(file)),
+    answer: async (file: Pressed, unasked: boolean) => take(file, await start(file, { unasked })),
+    choose: async (file: Pressed) => take(file, await chooseProgram(file)),
   };
 }
 
-/** Everything in it can start what somebody attached with a program. */
+/** Everything in it can start what somebody attached with a program, or what is one. */
 export function CanStart({ children }: { children: ReactNode }) {
   const app = starter();
   return app ? <Asking {...app}>{children}</Asking> : children;
@@ -63,9 +63,21 @@ function Asking({ children, ...app }: Starter & { children: ReactNode }) {
           onClose={close}
         />
       )}
-      {file && question?.is === 'asks' && (
+      {file && question?.is === 'asks to run' && (
+        <Prompt
+          title={`Start ${question.runs.split('/').at(-1)}?`}
+          says={`Runs ${question.runs}`}
+          isDangerous={false}
+          accept="Start"
+          onAccept={() => answer(file, false)}
+          failed={failed}
+          onClose={close}
+        />
+      )}
+      {file?.program !== undefined && question?.is === 'asks' && (
         <Asks
-          {...{ file, question, failed }}
+          {...{ question, failed }}
+          name={file.program}
           onChoose={() => choose(file)}
           onAccept={(unasked) => answer(file, unasked)}
           onClose={close}
@@ -76,7 +88,8 @@ function Asking({ children, ...app }: Starter & { children: ReactNode }) {
 }
 
 interface AsksProps {
-  file: Startable;
+  /** That of the program, as whoever attached the file named it. */
+  name: string;
   question: Extract<Question, { is: 'asks' }>;
   failed: string | undefined;
   /** Another program for the same name. */
@@ -88,7 +101,7 @@ interface AsksProps {
 const lettersOf = (name: string) => name.toLowerCase().replaceAll(/[^\p{L}\p{N}]/gu, '');
 
 /** Whoever attached the file also named its program, so another one that starts under that name is always said. */
-function Asks({ file: { program: name }, question, failed, onChoose, onAccept, onClose }: AsksProps) {
+function Asks({ name, question, failed, onChoose, onAccept, onClose }: AsksProps) {
   const [isUnasked, setUnasked] = useState(false);
   const { opens, program, canRemember } = question;
   const isSame = lettersOf(program.replace(/\.exe$/iu, '')) === lettersOf(name);

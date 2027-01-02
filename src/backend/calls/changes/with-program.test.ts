@@ -1,4 +1,4 @@
-/** A file that somebody attaches with the program that opens it. */
+/** Files that somebody can start: with the program that opens them, or because they are one. */
 import { afterAll, expect, test } from 'vitest';
 import { bakery, put } from '#backend/calls/sample.ts';
 import { WITH_PROGRAM } from '#backend/files/edition.ts';
@@ -39,4 +39,16 @@ test('a file of a stage keeps its program when somebody says something else abou
   expect(workflow?.steps.find(({ id }) => id === step)?.supporting).toMatchObject([
     { path: 'art/lantern-0/dock.blend', program: 'Blender', info: { note: 'Wider' } },
   ]);
+});
+
+test('a program that the project builds stays where it is, and somebody can start it there', async () => {
+  put(root, 'Build/Harbor.exe', 'GAME');
+  put(root, 'art/lantern-0/Lamp.exe', 'LAMP');
+  for (const name of ['Buy eggs lantern-0', 'Lantern lantern-0']) {
+    const { comment } = await asking.comment({ name, by: 'ann', files: ['Build/Harbor.exe'] });
+    expect(comment.files).toMatchObject([{ path: 'Build/Harbor.exe', starts: true }]);
+  }
+  const top = { name: 'Lantern lantern-0', part: 'top', stage: 'bake', by: 'ann' };
+  const { workflow, step } = await asking.attach({ ...top, files: ['Lamp.exe'] });
+  expect(workflow?.steps.find(({ id }) => id === step)?.files).toMatchObject([{ name: 'Lamp.exe', starts: true }]);
 });

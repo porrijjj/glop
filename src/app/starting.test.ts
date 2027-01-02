@@ -9,24 +9,30 @@ const home = mkdtempSync(join(tmpdir(), 'glopper-'));
 const [project, tools] = [join(home, 'Harbor'), join(home, 'Tools')];
 const [blender, batch, told] = [join(tools, 'blender.exe'), join(tools, 'blender.bat'), join(tools, 'told.json')];
 const krita = join(tools, 'krita.exe');
+const [game, came] = [join(project, 'Build/Harbor.exe'), join(tools, 'Came.exe')];
+const loads = join(tools, 'loads.js');
 const dock = join(project, 'maps/dock.blend');
 /** Node runs whatever it opens, so this says what the program got. */
 const SAYS = `require('node:fs').writeFileSync(${JSON.stringify(told)}, JSON.stringify(process.argv.slice(1)))`;
 
 beforeAll(async () => {
-  for (const folder of [join(project, 'maps'), tools]) mkdirSync(folder, { recursive: true });
-  for (const one of [blender, krita]) copyFileSync(process.execPath, one);
+  for (const folder of [join(project, 'maps'), join(project, 'Build'), tools]) mkdirSync(folder, { recursive: true });
+  for (const one of [blender, krita, game]) copyFileSync(process.execPath, one);
   writeFileSync(batch, '');
+  writeFileSync(came, 'CAME');
+  writeFileSync(loads, SAYS.replace('process.argv.slice(1)', '[process.cwd(), ...process.argv.slice(1)]'));
   for (const name of ['dock.blend', 'build.py', 'other.blend']) writeFileSync(join(project, 'maps', name), SAYS);
   await command(home, home, 'you', 'Ann');
   await command(home, project, 'init', 'Harbor');
   await command(home, project, 'add', 'task', 'Widen dock', '--requested-by', 'Ann', '--by', 'Ann');
   for (const file of ['maps/build.py', 'maps/dock.blend'])
     await command(home, project, 'comment', 'Widen dock', file, '--by', 'Ann', '--program', 'Blender', '--files', file);
+  await command(home, project, 'comment', 'Widen dock', 'Built', '--by', 'Ann', '--files', game, '--files', came);
 });
 afterEach(endAll);
 
-const rocket = `document.querySelector('[aria-label="Start dock.blend"]')`;
+const rocketOf = (name: string) => `document.querySelector('[aria-label="Start ${name}"]')`;
+const rocket = rocketOf('dock.blend');
 const button = (words: string) =>
   `[...document.querySelectorAll('button')].find((one) => one.innerText === '${words}')`;
 
@@ -96,6 +102,27 @@ test('nothing starts without a click, without a question for a script, or that n
       expect(await page(`glopper.start(${wrong})`)).toEqual({ why: 'File not found' });
     expect(await page(`glopper.start(${asked('build.py')}, { unasked: false })`), 'nobody was asked').toEqual(script);
     expect(existsSync(told)).toBe(false);
+  } finally {
+    await end();
+  }
+});
+
+test('a program that the project builds starts in its own folder and asks each time, and one from elsewhere never does', async () => {
+  const { run, end, page } = await open();
+  const says = () => page('document.body.innerText');
+  try {
+    expect(await says()).toContain('Came.exe');
+    expect(await page(`Boolean(${rocketOf('Came.exe')})`)).toBe(false);
+    await run(`process.env.NODE_OPTIONS = ${JSON.stringify(`--require "${loads.replaceAll('\\', '/')}"`)}`);
+    for (const _ of [1, 2]) {
+      await page(`${rocketOf('Harbor.exe')}.click()`);
+      await expect.poll(says).toContain('Runs Build/Harbor.exe');
+      expect(existsSync(told), 'started before somebody said so').toBe(false);
+      await page(`${button('Start')}.click()`);
+      await expect.poll(() => readFileSync(told, 'utf8')).toBe(JSON.stringify([join(project, 'Build')]));
+      await expect.poll(says).not.toContain('Runs Build/Harbor.exe');
+      rmSync(told);
+    }
   } finally {
     await end();
   }

@@ -6,10 +6,10 @@ import { gone, sayBytes } from '#page/pieces/words.ts';
 import { Cover } from './cover.tsx';
 import { useFilePlaces } from './file-links.ts';
 
-type Known = Pick<File, 'type' | 'state' | 'link' | 'program'>;
+type Known = Pick<File, 'type' | 'state' | 'link' | 'program' | 'starts'>;
 
-const canShow = ({ type, state, link, program }: Known) =>
-  (type !== null || (link ?? program) !== undefined) && state === undefined;
+const canShow = ({ type, state, link, program, starts = false }: Known) =>
+  (type !== null || starts || (link ?? program) !== undefined) && state === undefined;
 
 /** Those that open, in the order they stand in here. */
 export const inOrder = <Of extends Known>(files: readonly Of[]): Of[] =>

@@ -2,6 +2,7 @@
 import { listedIn, placesOf } from '#backend/cache/made/shown.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { listing, type StoredRecord } from '#backend/cache/stored.ts';
+import { isStartable } from '#backend/files/file-type.ts';
 import { asFile } from '#backend/rules/files.ts';
 import type { ListedFile } from '#backend/rules/shapes.ts';
 import { recordsFor } from './asked-records.ts';
@@ -24,8 +25,10 @@ export const listingsOf = (
     (one) => placesOf(record.row.folder ?? '', [one])[0] === path,
   );
 
-/** Whether the project lists that file with this program, so somebody can start it. */
-export const opensWith = (now: Now, path: string, program: string): boolean =>
+/** Whether the project lists that file with this program, or as one itself, so somebody can start it. */
+export const canStart = (now: Now, path: string, program: string | undefined): boolean =>
   recordsFor(now, listing(now.db, path)).some((record) =>
-    listingsOf(now, record, path).some((one) => 'program' in one && one.program === program),
+    listingsOf(now, record, path).some(
+      (one) => 'path' in one && one.program === program && (program !== undefined || isStartable(path)),
+    ),
   );

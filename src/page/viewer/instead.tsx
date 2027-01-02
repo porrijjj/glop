@@ -18,10 +18,10 @@ export function Instead({ file, refused }: Props) {
   const how = file.state === 'not downloaded' ? { name: 'Run git lfs pull to download it' } : {};
   const isElsewhere = useElsewhere()(file);
   const start = useProgramStart()(file);
-  if (!file.state && file.type === null && file.program !== undefined)
+  if (!file.state && file.type === null && (file.starts === true || file.program !== undefined))
     return (
       <div className="absolute inset-0 bg-deep text-soft">
-        <Program program={file.program} />
+        <Program name={file.program} />
         {start && <PlayButton does="start" press={start} place="corner" />}
       </div>
     );

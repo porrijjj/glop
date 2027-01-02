@@ -86,6 +86,8 @@ export const cover = z.object({
   icon: url.exactOptional(),
   /** What opens it, for a file that somebody attached with a program. */
   program: program.exactOptional(),
+  /** It is a program that somebody can start, such as a game that the project builds. */
+  starts: z.boolean().exactOptional(),
   /** Nobody has looked yet what that website says about it. Its picture, title and icon can still come. */
   unseen: z.boolean().exactOptional(),
   /** It isn't there, is no longer what somebody saw, or Git LFS hasn't downloaded it or another file it needs. */

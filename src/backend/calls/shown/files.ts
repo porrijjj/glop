@@ -152,10 +152,15 @@ export class Files {
       const type = typeOf(this.#now.types, place)?.id ?? null;
       return { path: place, name, type, preview: null, state, info: this.#info(listed, path, known, facts) };
     }
-    const small = shownSmall(this.#now, { path: place, name, ...(program !== undefined && { program }) }, seen);
+    const { starts, ...small } = shownSmall(
+      this.#now,
+      { path: place, name, ...(program !== undefined && { program }) },
+      seen,
+    );
     const size: Fact = { id: 'size', name: 'Size', kind: 'bytes', value: small.bytes ?? seen.bytes };
     return {
       ...small,
+      ...(starts === true && how.isProof !== true && { starts }), // what proves something can come from anywhere
       at: new Date(seen.changed).toISOString(),
       info: this.#info(listed, path, known, [...typeFact(this.#now, place), ...programFact(program), size, ...facts]),
     };
