@@ -16,6 +16,7 @@
       "name": "Epic",
       "many": "epics",
       "icon": "layers",
+      "opens": "work",
       "about": "A larger goal that groups tasks and other work."
     },
     {

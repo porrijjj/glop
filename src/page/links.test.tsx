@@ -4,8 +4,8 @@ import { EXAMPLE, glopperWith } from '#page/testing/glopper.ts';
 import { soon } from '#page/testing/soon.ts';
 import { openPage } from './open.tsx';
 
-/** Opens the page at this address, over a Glopper with the example. */
-async function openAt(hash: string): Promise<void> {
+/** Opens the page at this address, over a Glopper with the example. Gives back how to ask that for anything else. */
+async function openAt(hash: string) {
   const glopper = await glopperWith();
   onTestFinished(glopper.close);
   const { calls, end } = await glopper.start();
@@ -14,6 +14,7 @@ async function openAt(hash: string): Promise<void> {
   const page = document.createElement('div');
   document.body.replaceChildren(page);
   onTestFinished(openPage(page, calls));
+  return glopper.asking;
 }
 
 /** Without any size, a list would draw nothing. */
@@ -25,8 +26,10 @@ function giveSizes(): void {
 }
 
 const link = (name: string) =>
-  [...document.querySelectorAll('dialog a')].find(({ textContent }) => textContent === name);
+  [...document.querySelectorAll<HTMLElement>('dialog a')].find(({ textContent }) => textContent === name);
 const cards = () => [...document.querySelectorAll('main a[href*="over="]')];
+const openTab = () => document.querySelector('dialog nav [aria-current]')?.textContent;
+const over = (record: string) => `#/overview/open-work?over=${encodeURIComponent(`record/${record}`)}`;
 
 test('a link to what is open says which page is behind it, also where nobody chose one', async () => {
   await openAt(`#//?over=${encodeURIComponent(`record/${EXAMPLE.lantern}?step=carve`)}`);
@@ -42,6 +45,32 @@ test('a link to a line of an asset opens Details, with a reply marked in its com
     expect(document.querySelector('.chosen-line')?.textContent).toContain('Softened the first few milliseconds'),
   );
   expect(link('Details')?.getAttribute('aria-current')).toBe('page');
+});
+
+test('an epic opens at its work, and at Details when it has none or the address says so', async () => {
+  giveSizes();
+  const asking = await openAt(over(EXAMPLE.harbor));
+  await soon(() => expect(openTab()).toBe('Work'));
+  link('Details')?.click();
+  await soon(() => expect(openTab()).toBe('Details'));
+  expect(location.hash).toBe(over(`${EXAMPLE.harbor}?in=details`));
+
+  location.hash = over(EXAMPLE.harbor);
+  await soon(() => expect(openTab()).toBe('Work'));
+  const { comment } = await asking.comment({ name: EXAMPLE.harbor, text: 'Hang it higher.', by: 'Theo' });
+  location.hash = over(`${EXAMPLE.harbor}?at=${comment.id}`);
+  await soon(() => expect(document.querySelector('.chosen-line')?.textContent).toContain('Hang it higher.'));
+  expect(openTab()).toBe('Details');
+
+  const { row } = await asking.add({
+    type: 'epic',
+    name: 'Light the cave',
+    properties: { 'requested-by': 'Theo' },
+    by: 'Theo',
+  });
+  location.hash = over(row.id);
+  await soon(() => expect(document.querySelector('dialog')?.textContent).toMatch(/Light the cave.*Activity/u));
+  expect(openTab()).toBeUndefined();
 });
 
 test('no card behind a popup changes when that opens or closes, or a large page would make it slow', async () => {

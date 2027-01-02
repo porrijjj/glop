@@ -202,4 +202,4 @@ Save `flags/page/hoist.css`:
 - Tabs accept the same fields and props as sections, appear on the same matching records, and can list records without code: `{ "id": "board", "name": "Board", "types": ["user"], "data": "work", "by": ["assignee"], "views": ["board", "table"] }`.
 - **Use either a section or a tab for a feature, not both.** Reusing an `id` in `sections` and `tabs` is an error.
 - Added tabs appear after Details and before stages. Use `after` or `before` with another added tab (`flags/flag`) or a built-in tab: `instructions` (an agent's instructions) or `tasks/work` (an epic's work).
-- Work with stages still opens at its furthest stage with work in Main (or Details if none yet); other records open at Details. Errors are isolated to this tab.
+- A record opens on the tab named in its type's `opens` (see [Adding types of work](work-types.md)) when present. Otherwise, work with stages opens at its furthest stage with work in Main (or Details if none yet), and other records open at Details. Errors are isolated to this tab.

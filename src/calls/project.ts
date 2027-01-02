@@ -119,6 +119,8 @@ const type = z.object({
   comments: z.boolean(),
   /** Whether its files are something to read, such as those of a tool. */
   document: z.boolean(),
+  /** The tab that each of its records that has it opens on. Left out when they open at Details, or at a stage. */
+  opens: z.string().exactOptional(),
 });
 
 export const project = call({

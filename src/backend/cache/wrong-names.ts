@@ -48,6 +48,22 @@ function sayIn(installed: Installed) {
   };
 }
 
+/** What is wrong with the tabs that the types of each extension open on, one sentence each. */
+export function wrongOpens(installed: Installed): readonly Wrong[] {
+  const say = sayIn(installed);
+  return usableOf(installed).flatMap(({ id: extension, forWork }) =>
+    (forWork?.types ?? []).flatMap(({ name, opens }) => {
+      if (opens === undefined || installed.recordTabs.some(({ id }) => id === opens)) return [];
+      const owner = extensionOf(opens);
+      const its = installed.recordTabs.filter((one) => one.extension === owner);
+      return say(opens, owner, `references unknown tab ${opens}${toUse(idsOf(its))}`).map((one): Wrong => [
+        extension,
+        `Type ${name} ${one}`,
+      ]);
+    }),
+  );
+}
+
 /**
  * What is wrong with the names in the sections and the tabs of each extension, one sentence each. A name of an extension that isn't here
  * can be right. Any other property that nobody knows can be one of a project, so nothing says that it is wrong.
