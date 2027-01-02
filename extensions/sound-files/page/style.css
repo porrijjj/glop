@@ -21,24 +21,6 @@
   height: 100%;
   padding-block: var(--spacing-2);
 }
-.sound-button {
-  position: absolute;
-  z-index: var(--z-index-beside);
-  bottom: var(--spacing-2);
-  left: var(--spacing-2);
-}
-.sound-length {
-  position: absolute;
-  z-index: var(--z-index-beside);
-  right: var(--spacing-2);
-  bottom: var(--spacing-2);
-  padding-inline: var(--spacing-1);
-  border-radius: var(--radius-1);
-  background: var(--color-label);
-  color: var(--color-over);
-  font-size: var(--text-1);
-  pointer-events: none;
-}
 /* In a text. */
 .sound-part {
   position: relative;

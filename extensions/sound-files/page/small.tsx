@@ -1,6 +1,6 @@
 /** A sound on a card and in a text. It is played there, and always from its start. */
 import { useEffect, useEffectEvent, useMemo, useState, useSyncExternalStore, type ComponentProps } from 'react';
-import { PlayButton, sayClock, TimeBar, useFailed, type FileType } from '#page/for-extensions.ts';
+import { Badge, PlayButton, sayClock, TimeBar, useFailed, type FileType } from '#page/for-extensions.ts';
 import { waveOf } from './more.ts';
 import { Voice } from './voice.ts';
 
@@ -46,7 +46,7 @@ function InRow(props: Props) {
   return (
     <div className="sound-row">
       {bar}
-      <PlayButton fills {...button} />
+      <PlayButton place="row" {...button} />
     </div>
   );
 }
@@ -56,10 +56,8 @@ function OnCard(props: Props) {
   return (
     <div className="sound-card">
       {bar}
-      <span className="sound-button">
-        <PlayButton {...button} />
-      </span>
-      {seconds > 0 && <span className="sound-length">{sayClock(seconds)}</span>}
+      <PlayButton place="corner" {...button} />
+      {seconds > 0 && <Badge>{sayClock(seconds)}</Badge>}
     </div>
   );
 }

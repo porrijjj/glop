@@ -43,6 +43,8 @@ export { PinButton, Spots, type Box } from './pieces/spots.tsx';
 export { Deck } from './pieces/deck.ts';
 export { TimeBar, type Mark } from './pieces/time-bar.tsx';
 export { PlayButton } from './pieces/play-button.tsx';
+/** A word or a sign in the corner of a file, such as how long it is, for a type that draws all of a card itself. */
+export { Badge } from './pieces/thumb.tsx';
 export { sayClock } from './pieces/clock.ts';
 /** What a view draws its records with: the place that scrolls, all rows with their headings, and a record as its card or its name. */
 export type { AloneCode, GivenAlone, GivenView, ViewCode } from './views/view-code.ts';
