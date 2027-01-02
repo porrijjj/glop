@@ -63,6 +63,9 @@ const judged = z.object({ review, results: z.array(result) });
 /** What was found about one revision of a step: the results that no reviewer of it knew of, and its reviews, the newest first. */
 export const foundAbout = z.object({ results: z.array(result), reviews: z.array(judged) });
 
+/** Which files of a step are others than they were. Empty when none are, and when nobody can say which. One that is gone is a problem of its record instead. */
+const changed = z.array(file.pick({ path: true }).extend({ became: z.enum(['changed', 'attached', 'detached']) }));
+
 const step = z.object({
   id: stepId,
   stage: choiceId,
@@ -77,6 +80,7 @@ const step = z.object({
     .object({
       /** Its own files. */
       files: z.boolean(),
+      changed,
       /** The earlier steps with other files, or that it is no longer or only now built on. */
       steps: z.array(earlierStepId),
       /** Those that changed too, but don't matter to it, since its validations only looked at its own files. */
@@ -95,6 +99,7 @@ const step = z.object({
   /** Only while it is In review and its files are no longer those that somebody set that for. */
   edited: z
     .object({
+      changed,
       /** What was found about those. */
       results: z.array(result),
     })

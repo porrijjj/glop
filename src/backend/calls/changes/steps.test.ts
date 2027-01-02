@@ -63,7 +63,7 @@ test('files that are In review and change anyway need another review', async () 
   await here.look('bakery');
   expect(await stepNow()).toMatchObject({
     workflowProgress: 'in review',
-    edited: { results: [{ validation: 'taste' }] },
+    edited: { changed: [{ path: FILE, became: 'changed' }], results: [{ validation: 'taste' }] },
   });
   await expect(working.taste(base, revision)).rejects.toThrow('Look at the current files first');
   const now = await working.revision(CAKE, 'base.bake');

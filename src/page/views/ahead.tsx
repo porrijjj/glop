@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Markdown } from '#page/pieces/markdown.tsx';
 import { Notice } from '#page/pieces/notice.tsx';
 import type { Shown } from './facts.tsx';
-import { changedSince, EDITED, notCounted, waitsFor, type Workflow, type Step } from './steps.ts';
+import { changedSince, editedSince, notCounted, waitsFor, type Workflow, type Step } from './steps.ts';
 
 const Together = ({ children }: { children: ReactNode }) => (
   <div className="grid justify-items-start gap-2 pb-3 text-2">{children}</div>
@@ -37,7 +37,7 @@ export function Before({ shown, workflow, steps }: Props) {
     const changed = changedSince(shown, workflow, step);
     return [
       ...(waiting.length > 0 ? [{ tone: 'plain', says: waitsFor(shown, workflow, step) }] : []),
-      ...(edited ? [{ tone: 'amber', says: EDITED }] : []),
+      ...(edited ? [{ tone: 'amber', says: editedSince(step, edited) }] : []),
       ...(wrong ? [{ tone: 'amber', says: notCounted(wrong) }] : []),
       ...(changed === undefined ? [] : [{ tone: 'amber', says: changed }]),
     ].map(({ tone, says }) => ({

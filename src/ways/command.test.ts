@@ -117,7 +117,7 @@ test('whoever makes or reviews a step sees the files before it and what was said
 
   writeFileSync(join(root, 'art/lantern-0/more.txt'), 'Glaze');
   expect((await run('attach', ...base, 'lantern-0/more.txt')).text).toMatch(
-    /attached, revision .*\nThis stage was Done\..*\nbase, bake: Changed\n {2}Files changed since Done\n/u,
+    /attached, revision .*\nThis stage was Done\..*\nbase, bake: Changed\n {2}Files changed since Done: art\/lantern-0\/more\.txt \(attached\)\n/u,
   );
   const { text: changed } = await run(...step, 'base');
   expect(changed).toMatch(

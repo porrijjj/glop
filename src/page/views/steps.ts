@@ -58,26 +58,49 @@ function namesFrom(shown: Shown, { steps, stages, parts }: Workflow, from: Step,
 export const waitsFor = (shown: Shown, workflow: Workflow, from: Step) =>
   `Waiting for ${and(namesFrom(shown, workflow, from, from.waiting))} to finish.`;
 
+type Changed = NonNullable<Step['edited']>['changed'];
+
+const baseOf = (path: string) => path.split('/').at(-1) ?? path;
+
+/** The files that are others now. Where two have one name, only their paths tell them apart. */
+function filesNamed({ files, supporting }: Step, changed: Changed): string[] {
+  const known = new Map([...files, ...supporting].map(({ path, name }) => [path, name]));
+  const names = changed.map(({ path }) => known.get(path) ?? baseOf(path));
+  const all = changed.map(({ path, became }, i) => {
+    const name = names[i] ?? path;
+    const own = names.indexOf(name) === names.lastIndexOf(name) ? name : path;
+    return became === 'changed' ? own : `${own} (${became})`;
+  });
+  if (all.length === 0) return ['Files'];
+  return all.length > 4 ? [...all.slice(0, 3), `${all.length - 3} more files`] : all;
+}
+
+/** One alone begins the sentence, unless there is more to say about it than that it changed. */
+const changes = (all: readonly string[], since: string) =>
+  all.length !== 1 || all.join('').endsWith(')')
+    ? `Changed ${since}: ${all.join(', ')}.`
+    : `${all.join('')} changed ${since}.`;
+
 /** What is different since it was done: its own files, those of earlier steps, or what the record says. Also when its own are the same. */
 export function changedSince(shown: Shown, workflow: Workflow, from: Step): string | undefined {
   const { files = false } = from.since ?? {};
   const { steps = [], properties = [] } = from.since ?? from.same ?? {};
   const names = properties.map((id) => shown.byId.properties.get(String(id))?.name ?? String(id));
-  const all = [...(files ? ['Files'] : []), ...new Set(namesFrom(shown, workflow, from, steps)), ...names];
+  const own = files ? filesNamed(from, from.since?.changed ?? []) : [];
+  const others = [...new Set(namesFrom(shown, workflow, from, steps)), ...names];
+  const all = [...own, ...(own.length + others.length > 1 ? others : others.map(capital))];
   if (all.length === 0) return undefined;
-  const since = 'since this stage was last set to Done';
-  const says = all.length > 1 ? `Changed ${since}: ${all.join(', ')}.` : `${capital(all.join(''))} changed ${since}.`;
   return [
-    says,
+    changes(all, 'since this stage was last set to Done'),
     ...(files ? [] : ['This stage’s own files have not changed.']),
-    ...(from.since ? ['Review it again.'] : []),
+    ...(from.since ? ['Review again.'] : []),
   ].join(' ');
 }
 
 const capital = (words: string) => words.slice(0, 1).toUpperCase() + words.slice(1);
 
-export const EDITED =
-  'Files changed since this stage was set to In review. Restore them, or set it to In review again.';
+export const editedSince = (step: Step, { changed }: NonNullable<Step['edited']>) =>
+  `${changes(filesNamed(step, changed), 'since this stage was set to In review')} Restore ${changed.length === 1 ? 'it' : 'them'}, or set this stage to In review again.`;
 
 export const notCounted = (why: readonly string[]) =>
   `This stage was set to Done, but that does not count: ${why.join('; ')}. It needs a review.`;
