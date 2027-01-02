@@ -1,7 +1,8 @@
 /** The files that the page shows, of projects and of extensions. */
 import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:http';
 import type { Here } from '#backend/calls/here.ts';
-import { openIn, realOf } from '#backend/calls/open-files.ts';
+import { openIn, realFolder, realOf } from '#backend/calls/open-files.ts';
+import { opensWith } from '#backend/calls/shown/listings.ts';
 import { inInstalled, inProject, served, type Wanted } from '#backend/calls/served.ts';
 import { path as inside } from '#calls/shapes/ids.ts';
 import { namesIn } from './names.ts';
@@ -67,4 +68,18 @@ export async function fileFor(here: Here, at: string): Promise<string | undefine
   ]).get(url.pathname.split('/')[1] ?? '');
   const found = await find?.(here, namesIn(url));
   return found && isPlace(found.place) ? realOf(here, found) : undefined;
+}
+
+/** The same for one of a project that somebody attached with this program, and where that project is. */
+export async function toStart(here: Here, at: string, program: string): Promise<{ file?: string; folder?: string }> {
+  const url = new URL(at, 'http://127.0.0.1');
+  const found = url.pathname.startsWith('/files/') ? await inProject(here, namesIn(url)) : undefined;
+  if (
+    !found ||
+    !isPlace(found.place) ||
+    !(await here.show(found.project, (now) => opensWith(now, found.place, program)))
+  )
+    return {};
+  const file = await realOf(here, found);
+  return file === undefined ? {} : { file, folder: realFolder(here, found.project) };
 }

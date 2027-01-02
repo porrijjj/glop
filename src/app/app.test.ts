@@ -56,7 +56,7 @@ test('somebody who has only the app sees a project, in one window that nothing e
     );
     const reached = '[typeof require, typeof process, ...Object.keys(glopper)].join()';
     expect(await page(reached)).toBe(
-      'undefined,undefined,chooseFolder,showInFolder,onUpdate,lookForUpdate,restartToUpdate,stopWaiting,unfinished,unkept',
+      'undefined,undefined,chooseFolder,showInFolder,start,chooseProgram,onUpdate,lookForUpdate,restartToUpdate,stopWaiting,unfinished,unkept',
     );
 
     await page(leaving);

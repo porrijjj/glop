@@ -3,12 +3,12 @@ import { createPortal } from 'react-dom';
 import type { File } from '#calls/shapes/files.ts';
 import { Button, ButtonLink } from '#page/pieces/button.tsx';
 import type { Full } from '#page/pieces/file-type.ts';
-import type { IconName } from '#page/pieces/icons.ts';
 import { Ways } from './compare.tsx';
 import type { Kept } from './kept.ts';
-import { lower } from '#calls/shapes/lower.ts';
 import { useRefocus } from '#page/pieces/refocus.ts';
-import { isOpen, type Talk } from './talk.ts';
+import { useStarts } from '#page/pieces/starts.ts';
+import { CommentsButton, SideButton } from './side-buttons.tsx';
+import type { Talk } from './talk.ts';
 
 interface Props {
   file: File;
@@ -43,6 +43,7 @@ export function Buttons({ file, kept, talk, hasScreen, turn, at, own, options, o
       {own?.map(({ icon, label, press, off = false }) => (
         <Button key={icon} look="plain" icon={icon} label={label} onClick={press} off={off} />
       ))}
+      {asOne !== true && <StartButton file={file} />}
       {asOne !== true && <OutButton file={file} />}
       {canFill === true && document.fullscreenEnabled && (
         <span ref={around} className="flex">
@@ -61,6 +62,13 @@ export function Buttons({ file, kept, talk, hasScreen, turn, at, own, options, o
 
 const OPTIONS = 'Display options';
 
+/** For a file that is shown here. In the place of any other stands a button that is easier to find. */
+function StartButton({ file }: { file: File }) {
+  const start = useStarts()(file);
+  if (!start || file.type === null) return null;
+  return <Button look="plain" icon="rocket" label={`Start ${file.program}`} onClick={start} />;
+}
+
 /** The way to the file itself. In the app nothing happens when it is gone, until the page says so in its place. */
 function OutButton({ file: { link, url } }: { file: File }) {
   if (link !== undefined) return <ButtonLink icon="open" label="Open link" href={link} />;
@@ -68,50 +76,4 @@ function OutButton({ file: { link, url } }: { file: File }) {
   const { glopper: app } = window;
   if (!app) return <ButtonLink icon="download" label="Download" href={url} download />;
   return <Button look="plain" icon="folder" label="Show in folder" onClick={() => void app.showInFolder(url)} />;
-}
-
-/** It says how many are open. */
-function CommentsButton({ talk: { comments }, kept }: { talk: Talk; kept: Props['kept'] }) {
-  const count = comments.filter(isOpen).length;
-  return (
-    <SideButton
-      opens="comments"
-      name="Comments"
-      says={count === 0 ? 'Comments' : `Comments, ${count} open`}
-      icon="comment"
-      kept={kept}
-      {...(count > 0 && { count })}
-    />
-  );
-}
-
-interface SideButtonProps {
-  opens: string;
-  /** What it opens is called. */
-  name: string;
-  /** What it says while that is closed. */
-  says: string;
-  icon: IconName;
-  kept: Pick<Kept, 'side' | 'turnTo'>;
-  /** How many there are, which `says` says too. */
-  count?: number;
-}
-
-/** Opens a side bar, and closes it again. */
-function SideButton({ opens, name, says, icon, kept: { side, turnTo }, count }: SideButtonProps) {
-  const isOn = side === opens;
-  const label = isOn ? `Close ${lower(name)}` : says;
-  const around = useRefocus<HTMLSpanElement>(isOn);
-  return (
-    <span ref={around} className="flex">
-      <Button look="plain" icon={icon} label={label} on={isOn} onClick={() => turnTo(isOn ? undefined : opens)}>
-        {count !== undefined && (
-          <>
-            <span aria-hidden>{count}</span>
-            <span className="sr-only">{label}</span>
-          </>
-        )}
-      </Button>
-    </span>
-  );
 }

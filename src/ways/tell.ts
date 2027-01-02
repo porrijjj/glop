@@ -9,13 +9,18 @@ import { isSame, proofOf } from './proof.ts';
 /**
  * `/open` gives an address that lets one browser in to the project in `folder`, there `at` a place in the page. Without a
  * folder, `at` is what the address of the page was when somebody left. `/find` gives the full path of the file that the page
- * gets `at` an address. `/known` says which version has all that changed in the project in `folder` until now,
+ * gets `at` an address. With a `program` that is only of one that is attached with it, and also gives the folder of its project.
+ * `/known` says which version has all that changed in the project in `folder` until now,
  * when it is open there. That can take as long as a look at everything. `/choose` gives an ID with which the page can open that
  * folder, or without one the folder of the project that was open last, and `/leave` says that the app was closed,
  * and `/end` makes room for a newer Glopper. `/wait` is only answered when somebody has asked for that, and breaks off when
  * Glopper ends in any other way.
  */
-export const asked = z.strictObject({ folder: z.string().optional(), at: z.string().optional() });
+export const asked = z.strictObject({
+  folder: z.string().optional(),
+  at: z.string().optional(),
+  program: z.string().optional(),
+});
 const answered = z.object({
   /** Which Glopper it is. */
   version: z.string(),

@@ -12,7 +12,7 @@ import { NotSaved } from './write.ts';
 export function withProgram(all: Change, file: string, program: string): { path: string; program: string } {
   const inside = placeInside(all.root, file);
   if (inside === undefined)
-    throw new NotSaved(`${file} is outside the project. Only a file in the project can have a program`);
+    throw new NotSaved(`${file} is outside the project. Only a file inside the project can open with a program`);
   refuseUnlisted(all, inside);
   needEdition(all, WITH_PROGRAM);
   return { path: `/${inside}`, program };
