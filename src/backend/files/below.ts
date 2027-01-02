@@ -8,6 +8,9 @@ export type Below = readonly string[] | NotRead;
 const INSTALLED = 'node_modules';
 export const isInstalled = (path: string): boolean => path.endsWith(`${INSTALLED}/`);
 
+/** A name with a dot in front is for programs and often holds keys, such as `.env`. */
+export const isHidden = (path: string): boolean => path.split('/').some((name) => name.startsWith('.'));
+
 interface Row {
   readonly name: string;
   readonly isFile: () => boolean;
@@ -15,11 +18,11 @@ interface Row {
 }
 
 /**
- * What counts of the rows of one folder, which is at `inside` with a `/` at its end, and where to look next. A name with a dot
- * in front is for programs and often holds keys, such as `.env`, so nothing of it counts. It goes behind no link.
+ * What counts of the rows of one folder, which is at `inside` with a `/` at its end, and where to look next. Nothing that is
+ * hidden counts. It goes behind no link.
  */
 export function belowHere(inside: string, rows: readonly Row[]) {
-  const own = rows.filter(({ name }) => !name.startsWith('.'));
+  const own = rows.filter(({ name }) => !isHidden(name));
   const others = own.filter(({ name }) => name !== INSTALLED);
   return {
     files: [

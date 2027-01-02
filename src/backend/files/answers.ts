@@ -19,7 +19,8 @@ export class Answers<Of> {
 
   of = (place: string, next?: Next<Of>): Of | undefined => {
     const known = this.#known.get(place);
-    if (known === undefined) this.#missing.set(place, next);
+    // Whoever asks once more without `next` leaves that of the one before
+    if (known === undefined) this.#missing.set(place, next ?? this.#missing.get(place));
     return known;
   };
 

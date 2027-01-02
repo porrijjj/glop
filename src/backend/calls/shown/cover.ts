@@ -23,7 +23,7 @@ export function shownSmall(now: Now, { path, name }: CoverFile, seen = fileAt(no
   const said = type && measuredOf(now.db, mark, type);
   // Until then nobody knows what else it needs, so nobody draws it
   if (!said) return { ...there, mark };
-  const { names = [], shows: _, leads: __, pictures, icons, ...measured } = said;
+  const { names = [], shows: _, leads: __, loads: ___, pictures, icons, ...measured } = said;
   if (isWaiting(now, path, names)) return absent;
   const drawn = drawnAs(now.db, { place: path, mark, type, names });
   const place = previewOf(now.id, drawn);

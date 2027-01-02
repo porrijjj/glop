@@ -7,14 +7,19 @@ import type { Change } from '#backend/files/change.ts';
 import type { Given } from '#calls/call.ts';
 import type { comment as definition } from '#calls/comments.ts';
 
-/** A comment with all its replies, once a change to it is saved. `said` is the one of them that is new. */
+/** A comment with all its replies, once a change to it is saved. `said` is the one of them that is new, and `lacking` what isn't attached with that. */
 export const shownComment =
-  (record: string, id: string, said?: string) =>
+  (record: string, id: string, said?: string, lacking: readonly string[] = []) =>
   (after: Now): Given<(typeof definition)['gives']> => {
     const found = eventNamed(after.db, record, id);
     const comment = found && commentOf(after, found, new Mentioned(after));
     if (!comment) throw new Refused('The comment was deleted before it could be returned');
-    return { version: after.version, comment, ...(said !== undefined && { said }) };
+    return {
+      version: after.version,
+      comment,
+      ...(said !== undefined && { said }),
+      ...(lacking.length > 0 && { lacking: [...lacking] }),
+    };
   };
 
 /**

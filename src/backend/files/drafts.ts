@@ -156,3 +156,12 @@ const filesIn = (all: readonly One[]) =>
  */
 const forget = (keeps: Keeps, before: ReadonlySet<string>, after: ReadonlySet<string>): Promise<void> =>
   keeps.forgetUnsent(after, before.difference(after)).catch(() => {}); // the words matter more, and it goes another time
+
+/** Where each of these files is, for the comment that gets it. */
+export const unsentIn = (all: ReadonlyMap<string, string> | undefined, ids: readonly string[]): string[] =>
+  ids.map((its) => {
+    const file = all?.get(its);
+    if (file === undefined)
+      throw new NotSaved('An attached file is no longer available. Remove it and attach it again');
+    return file;
+  });

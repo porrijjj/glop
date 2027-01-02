@@ -2,10 +2,10 @@
 import type { Before } from '#backend/calls/does.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Change } from '#backend/files/change.ts';
-import { sentAs } from '#backend/files/drafts.ts';
+import { sentAs, unsentIn } from '#backend/files/drafts.ts';
 import { commented, type Shows, showsSame } from '#backend/files/listed.ts';
-import { NotSaved } from '#backend/files/write.ts';
 import { hasComments } from '#backend/rules/comments.ts';
+import { comingAlong } from './coming-along.ts';
 import { changeable, type Named } from './changeable.ts';
 import { shownComment } from './shown-comment.ts';
 import { signedBy, userIn } from './signed.ts';
@@ -33,7 +33,7 @@ export interface Said {
 function sentBefore(
   { saved }: Named,
   id: string | undefined,
-  { text, files, added, isDraft }: Pick<Said, 'text'> & Shows & { readonly isDraft: boolean },
+  { text, isDraft, ...shows }: Pick<Said, 'text'> & Shows & { readonly isDraft: boolean },
   { answers, resolved, question }: Answering & Pick<Commented, 'question'>,
   all: Change,
 ): string | undefined {
@@ -44,19 +44,10 @@ function sentBefore(
     before.text === text &&
     before.answers === answers &&
     before.resolved === resolved &&
-    (isDraft || showsSame(saved, before, { files, added, question }, all));
+    (isDraft || showsSame(saved, before, { ...shows, question }, all));
   if (!isSame) throw new Refused(`ID ${id} is already in use`);
   return id;
 }
-
-/** Where each of these files is, for the comment that gets it. */
-const unsentIn = ({ added }: Before, ids: readonly string[]): string[] =>
-  ids.map((id) => {
-    const place = added?.get(id);
-    if (place === undefined)
-      throw new NotSaved('An attached file is no longer available. Remove it and attach it again');
-    return place;
-  });
 
 /** `about` says which file it is about, and refuses what can't be said. */
 export function say(now: Before, takes: Said, all: Change, answering: Answering, about: (one: Named) => About) {
@@ -70,8 +61,10 @@ export function say(now: Before, takes: Said, all: Change, answering: Answering,
   const isDraft = draft !== undefined && (text !== undefined || ids !== undefined);
   const wanted = isDraft ? sentAs({ id: draft, text: text ?? '', files: ids?.map((id) => ({ id })) }) : takes.id;
   const isThere = isDraft && saved.events.some((event) => event.id === wanted); // and then its files can be gone
-  const added = ids && !isThere ? unsentIn(now, ids) : undefined;
+  const added = ids && !isThere ? unsentIn(now.added, ids) : undefined;
   const who = signedBy(now, takes);
+  const { singles, lacking } = comingAlong(now, saved, files ?? [], all);
+  const shows = { files, singles, added };
   const save = () => {
     const said = {
       what: 'commented',
@@ -81,15 +74,10 @@ export function say(now: Before, takes: Said, all: Change, answering: Answering,
       ...about(one),
       ...answering,
     } as const;
-    return commented(
-      saved,
-      { ...said, ...(files && { files }), ...(added && { added }), ...(wanted !== undefined && { id: wanted }) },
-      all,
-    );
+    return commented(saved, { ...said, ...shows, ...(wanted !== undefined && { id: wanted }) }, all);
   };
   const id =
-    sentBefore(one, wanted, { text, files, added, isDraft }, { ...answering, ...(question && { question }) }, all) ??
+    sentBefore(one, wanted, { text, ...shows, isDraft }, { ...answering, ...(question && { question }) }, all) ??
     save();
-  const shown = shownComment(record.id, answering.answers ?? id, id);
-  return shown;
+  return shownComment(record.id, answering.answers ?? id, id, lacking);
 }

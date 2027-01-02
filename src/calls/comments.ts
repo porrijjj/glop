@@ -12,7 +12,7 @@ const said = (file: typeof path) => ({
     .min(1, 'provide at least one file or omit this option')
     .optional()
     .describe(
-      'Project file paths or web URLs to attach to the comment. Files are copied into the record’s folder unless they are already where the record keeps its files. A folder that contains index.html attaches everything in it; for a game, name its folder',
+      'Project file paths or web URLs to attach to the comment, along with the files they need. Files are copied into the record’s folder unless they are already where the record keeps its files. A folder that contains index.html attaches everything in it; for a game, name its folder',
     ),
   options: z
     .array(option)
@@ -84,6 +84,8 @@ const gives = z.object({
   comment: written,
   /** The comment or the reply that is new with this. */
   said: commentId.exactOptional(),
+  /** What one of its files needs or loads and that isn't attached with it, one sentence each. */
+  lacking: z.array(z.string()).exactOptional(),
 });
 /** The same from what says how something should be. `isNew` is whether that changed anything, or it was so already. */
 const settled = gives.extend({ isNew: z.boolean() });

@@ -60,7 +60,7 @@ export const attach = call({
     removed: z.array(path),
     /** Those that came along because another one needs them, as supporting files. */
     brought: z.array(path),
-    /** Why a file that one of them needs did not come along, one sentence each. */
+    /** What one of them needs or loads and that isn't attached with it, one sentence each. */
     lacking: z.array(z.string()),
     /** The links that are saved with another address, which always means the same. */
     links: z.array(z.object({ from: z.string(), to: z.string() })),
