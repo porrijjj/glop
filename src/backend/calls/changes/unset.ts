@@ -17,7 +17,7 @@ const comesBack = (waiting: readonly string[]) =>
 
 /** `looked` is the revision that a reviewer looked at. */
 export function refuseUnset(
-  own: Parameters<typeof goneOf>[0],
+  own: Parameters<typeof refuseOther>[0],
   setting: Setting,
   setter: OwnSetter,
   looked: string | undefined,

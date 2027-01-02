@@ -1,6 +1,6 @@
 /** A step of a record with everything somebody needs to work on it or to review it. */
-import { goneFrom, placeIn } from '#backend/cache/made/on-disk.ts';
 import type { Now } from '#backend/cache/now.ts';
+import { goneBelow, goneOf } from '#backend/calls/changes/looked-at.ts';
 import { needsOf } from '#backend/rules/notes.ts';
 import type { StepWorkflow } from '#backend/rules/step.ts';
 import { toolsFor } from '#backend/rules/validations.ts';
@@ -20,7 +20,7 @@ interface About {
 }
 
 export function stepOf(
-  { look, say }: Pick<Now, 'look' | 'say'>,
+  { look, others, say }: Pick<Now, 'look' | 'others' | 'say'>,
   own: StagedHere,
   [key, found]: readonly [string, StepWorkflow],
   { stage, before, isHiding }: About,
@@ -29,7 +29,13 @@ export function stepOf(
 ): Step {
   const { work, type, saved } = own;
   const { step, workflowProgress, waiting, onlyUses } = found;
-  const gone = goneFrom(step, { has: (path) => look(placeIn(saved.folder ?? '', path)) !== undefined });
+  const gone = goneOf({ step, saved, look });
+  // Nobody can compare with one that Git LFS has yet to download either
+  const lookWhole = (place: string) => {
+    const file = look(place);
+    return file?.toDownload === undefined ? file : undefined;
+  };
+  const notHere = workflowProgress === 'waiting' ? [] : goneBelow({ ...own, look: lookWhole, others }, found);
   return {
     id: key,
     stage,
@@ -38,6 +44,7 @@ export function stepOf(
     before: [...before],
     waiting: [...waiting],
     open: !work.canceled && workflowProgress !== 'waiting' && workflowProgress !== 'done',
+    ...(notHere.length > 0 && { notHere }),
     needs: needsOf({ type, work, found, gone }, isHiding).map(say),
     ...files,
     ...madeOf(own, key, found, reviews),

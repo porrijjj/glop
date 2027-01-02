@@ -5,13 +5,22 @@ import type { Validation } from '#backend/rules/shapes.ts';
 import type { StepWorkflow } from '#backend/rules/step.ts';
 import { looksAtStep, validationsFor } from '#backend/rules/validations.ts';
 import type { StepHere } from './step-called.ts';
-import { stepsBelow, whyNotYet } from './steps-below.ts';
+import { type Built, stepsBelow, whyNotYet } from './steps-below.ts';
 
 const SHORT = 8;
 
 /** Those of its files that are gone. */
-export const goneOf = ({ step, saved: { folder = '' }, look }: StepHere): string[] =>
+export const goneOf = ({ step, saved: { folder = '' }, look }: Pick<StepHere, 'step' | 'saved' | 'look'>): string[] =>
   goneFrom(step, { has: (path) => look(placeIn(folder, path)) !== undefined });
+
+/** Where those of the earlier steps it is built on are, each once. */
+export function goneBelow(own: Built & Pick<StepHere, 'look'>, found: StepWorkflow): string[] {
+  const { look } = own;
+  const all = stepsBelow(own, found).flatMap(({ step, folder = '' }) =>
+    goneOf({ step, saved: { ...own.saved, folder }, look }).map((path) => placeIn(folder, path)),
+  );
+  return [...new Set(all)];
+}
 
 /** Refuses what somebody says about other files than those it has now. */
 export function refuseOther({ title }: StepHere, { revision }: StepWorkflow, looked: string | undefined): void {
@@ -25,14 +34,7 @@ export function refuseOther({ title }: StepHere, { revision }: StepWorkflow, loo
 /** Why nobody can say anything about the earlier files that these validations look at, such as that one is gone. Empty when everybody can. */
 export function whyUnseen(own: StepHere, found: StepWorkflow, validations: readonly Validation[]): string {
   if (looksAtStep(validations)) return '';
-  const notYet = whyNotYet(own, found);
-  if (notYet !== undefined) return notYet;
-  const gone = stepsBelow(own, found).flatMap(({ step, folder = '' }) =>
-    goneFrom(step, { has: (path) => own.look(placeIn(folder, path)) !== undefined }).map((path) =>
-      placeIn(folder, path),
-    ),
-  );
-  return missing(gone);
+  return whyNotYet(own, found) ?? missing(goneBelow(own, found));
 }
 
 /** Refuses a result about earlier files that aren't there. */

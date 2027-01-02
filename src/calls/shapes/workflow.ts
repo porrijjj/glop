@@ -109,6 +109,8 @@ const step = z.object({
    * editor brings it in.
    */
   wrong: z.array(z.string()).min(1).exactOptional(),
+  /** The files of the earlier steps it is built on that aren't on this computer, also those that Git LFS has yet to download. Left out while it waits. */
+  notHere: z.array(z.string()).min(1).exactOptional(),
   /** Something can be done on it now. */
   open: z.boolean(),
   /** What it still needs, one sentence each, also while it waits. */
