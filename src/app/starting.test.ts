@@ -8,13 +8,14 @@ import { command, endAll, start } from './testing/driven.ts';
 const home = mkdtempSync(join(tmpdir(), 'glopper-'));
 const [project, tools] = [join(home, 'Harbor'), join(home, 'Tools')];
 const [blender, batch, told] = [join(tools, 'blender.exe'), join(tools, 'blender.bat'), join(tools, 'told.json')];
+const krita = join(tools, 'krita.exe');
 const dock = join(project, 'maps/dock.blend');
 /** Node runs whatever it opens, so this says what the program got. */
 const SAYS = `require('node:fs').writeFileSync(${JSON.stringify(told)}, JSON.stringify(process.argv.slice(1)))`;
 
 beforeAll(async () => {
   for (const folder of [join(project, 'maps'), tools]) mkdirSync(folder, { recursive: true });
-  copyFileSync(process.execPath, blender);
+  for (const one of [blender, krita]) copyFileSync(process.execPath, one);
   writeFileSync(batch, '');
   for (const name of ['dock.blend', 'build.py', 'other.blend']) writeFileSync(join(project, 'maps', name), SAYS);
   await command(home, home, 'you', 'Ann');
@@ -53,9 +54,12 @@ test('a program that somebody chose starts with the file they pressed, and asks 
     await run(`globalThis.chosen = ${JSON.stringify(batch)}`);
     await page(`${button('Choose program')}.click()`);
     await expect.poll(says).toContain('ends in .exe');
-    await run(`globalThis.chosen = ${JSON.stringify(blender)}`);
+    await run(`globalThis.chosen = ${JSON.stringify(krita)}`);
     await page(`${button('Choose program')}.click()`);
-    await expect.poll(says).toContain('Opens maps/dock.blend');
+    await expect.poll(says).toContain('Opens maps/dock.blend with krita.exe');
+    await run(`globalThis.chosen = ${JSON.stringify(blender)}`);
+    await page(`${button('Change program')}.click()`);
+    await expect.poll(says).not.toContain('krita.exe');
     expect(existsSync(told), 'started before somebody said so').toBe(false);
     await page(`document.querySelector('[type=checkbox]').click()`);
     await page(`${button('Start')}.click()`);

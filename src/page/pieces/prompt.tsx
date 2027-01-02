@@ -22,11 +22,13 @@ interface Props extends Asks {
   failed?: string | undefined;
   /** Nothing is to be done. */
   onClose: () => void;
+  /** What somebody can do before they answer. */
+  first?: { readonly name: string; readonly does: Does };
   /** What else somebody can choose with the answer. */
   children?: ReactElement | undefined;
 }
 
-export function Prompt({ title, says, isDangerous, accept, onAccept, failed, onClose, children }: Props) {
+export function Prompt({ title, says, isDangerous, accept, onAccept, failed, onClose, first, children }: Props) {
   const id = useId();
   const words = useRef<HTMLDivElement>(null);
   // Not on a button, or holding Enter would answer it too
@@ -58,6 +60,11 @@ export function Prompt({ title, says, isDangerous, accept, onAccept, failed, onC
         {children && <div className="mt-2">{children}</div>}
         <Failed why={failed} />
         <span className="mt-3 flex flex-wrap justify-end gap-2">
+          {first && (
+            <Button off={isGoing} onClick={() => follow(first.does())}>
+              {first.name}
+            </Button>
+          )}
           <Button off={isGoing} onClick={close}>
             Cancel
           </Button>
