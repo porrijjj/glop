@@ -6,14 +6,18 @@ import type { Change } from './change.ts';
 import { copiedBeside, copiedTo } from './copied-files.ts';
 import { foldersWith } from './copied-folder.ts';
 import type { ByHandEvent } from './events.ts';
-import type { WithOthers } from './single.ts';
 import { goesThroughStages, type SavedRecord as Saved, withPlace } from './read.ts';
+import type { WithOthers } from './single.ts';
+import { withProgram } from './with-program.ts';
 
 interface Placed {
   path: string;
   sha256?: string;
 }
-type Listed = { link: string } | (Placed & { name?: string; needed?: readonly Placed[] });
+type Listed =
+  | { link: string }
+  | { path: string; program: string }
+  | (Placed & { name?: string; needed?: readonly Placed[] });
 
 type Said = Omit<Extract<ByHandEvent, { what: 'commented' }>, 'files'>;
 
@@ -34,20 +38,23 @@ export interface Shows {
   readonly singles?: ReadonlyMap<string, WithOthers> | undefined;
   /** The full paths of those that the page brought, which get a copy side by side. */
   readonly added?: readonly string[] | undefined;
+  /** What opens the only one of them. */
+  readonly program?: string | undefined;
 }
 
-function shownWith(saved: Saved, { added = [], ...named }: Shows, id: string, change: Change): Listed[] {
+function shownWith(saved: Saved, { added = [], program, ...named }: Shows, id: string, change: Change): Listed[] {
+  if (program !== undefined && named.files) return named.files.map((file) => withProgram(change, file, program));
   return [...listedWith(saved, named, id, change), ...copiedBeside(saved, added, id, change)];
 }
 
 /** Adds a comment with these files, and returns its ID. */
 export function commented(
   saved: Saved,
-  { files: places, singles, added, id: own, ...said }: Said & Shows & { readonly id?: string },
+  { files: places, singles, added, program, id: own, ...said }: Said & Shows & { readonly id?: string },
   all: Change,
 ): string {
   const id = own ?? all.newId();
-  const files = (places ?? added) && shownWith(saved, { files: places, singles, added }, id, all);
+  const files = (places ?? added) && shownWith(saved, { files: places, singles, added, program }, id, all);
   return all.happened(saved.place, { ...said, ...(files && { files }) }, id);
 }
 

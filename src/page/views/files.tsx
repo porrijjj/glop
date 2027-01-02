@@ -7,11 +7,13 @@ import { Cover } from './cover.tsx';
 import { useFileType } from './file-icon.ts';
 import { useFilePlaces } from './file-links.ts';
 
-const canShow = ({ type, state, link }: Pick<File, 'type' | 'state' | 'link'>) =>
-  (type !== null || link !== undefined) && state === undefined;
+type Known = Pick<File, 'type' | 'state' | 'link' | 'program'>;
+
+const canShow = ({ type, state, link, program }: Known) =>
+  (type !== null || (link ?? program) !== undefined) && state === undefined;
 
 /** Those that open, in the order they stand in here. */
-export const inOrder = <Of extends Pick<File, 'type' | 'state' | 'link'>>(files: readonly Of[]): Of[] =>
+export const inOrder = <Of extends Known>(files: readonly Of[]): Of[] =>
   [...files.filter(canShow), ...files.filter((file) => !canShow(file))].filter(({ state }) => state === undefined);
 
 interface TileProps {
@@ -24,7 +26,7 @@ interface TileProps {
 /** One in small. It opens where that file does, unless this says where. */
 export function FileTile({ file, name = file.name, href: to, comments = file.comments }: TileProps) {
   const own = useFilePlaces()(file);
-  const { site = '' } = file;
+  const { site = '', program } = file;
   const isPage = useElsewhere()(file);
   const type = useFileType()(file)?.name;
   const website = isPage && !name.includes(site) ? site : undefined; // one without a title is called by its address
@@ -32,7 +34,7 @@ export function FileTile({ file, name = file.name, href: to, comments = file.com
   return (
     <Tile
       name={name}
-      about={name === file.title ? type : website}
+      about={name === file.title ? type : (website ?? program)}
       href={href}
       {...(isAway && { away: 'Open link' })}
       {...(comments !== undefined && { comments })}

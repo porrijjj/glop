@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { call, inProject, record, signed, version } from './call.ts';
 import { comment as written, knownSpot, spot } from './shapes/activity.ts';
+import { OPENS_ONE, opening, opensOne } from './shapes/program.ts';
 import { anyPath, commentId, draftId, fileTypeId, mark, path, recordId, option, stepId, words } from './shapes/ids.ts';
 
 /** `file` is what can be named to show with it. */
@@ -14,6 +15,7 @@ const said = (file: typeof path) => ({
     .describe(
       'Project file paths or web URLs to attach to the comment, along with the files they need. Files are copied into the record’s folder unless they are already where the record keeps its files. A folder that contains index.html attaches everything in it; for a game, name its folder',
     ),
+  ...opening,
   options: z
     .array(option)
     .min(1, 'provide at least one option, or omit this flag')
@@ -31,7 +33,8 @@ const said = (file: typeof path) => ({
 interface Said {
   text?: string | undefined;
   added?: readonly unknown[] | undefined;
-  files?: readonly unknown[] | undefined;
+  files?: readonly string[] | undefined;
+  program?: string | undefined;
   options?: readonly string[] | undefined;
   for?: readonly string[] | undefined;
 }
@@ -41,6 +44,7 @@ const whole = <Of extends z.ZodType<Said>>(shape: Of) =>
     .refine((one) => (one.text ?? one.files ?? one.added) !== undefined, {
       error: 'provide comment text or at least one file',
     })
+    .refine(opensOne, OPENS_ONE)
     .refine((one) => one.options === undefined || one.for !== undefined, {
       error: 'specify who must answer with --for when using --options',
       path: ['for'],

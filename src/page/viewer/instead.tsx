@@ -2,6 +2,7 @@
 import type { File } from '#calls/shapes/files.ts';
 import { Absent } from '#page/pieces/absent.tsx';
 import { useElsewhere } from '#page/pieces/elsewhere.ts';
+import { Program } from '#page/pieces/program.tsx';
 import { Website } from '#page/pieces/website.tsx';
 import { sayAbsent } from '#page/pieces/words.ts';
 
@@ -13,7 +14,14 @@ interface Props {
 
 export function Instead({ file, refused }: Props) {
   const how = file.state === 'not downloaded' ? { name: 'Run git lfs pull to download it' } : {};
-  if (!useElsewhere()(file)) return <Absent says={refused ?? sayAbsent(file.state)} {...how} />;
+  const isElsewhere = useElsewhere()(file);
+  if (!file.state && file.type === null && file.program !== undefined)
+    return (
+      <div className="absolute inset-0 bg-deep text-soft">
+        <Program program={file.program} />
+      </div>
+    );
+  if (!isElsewhere) return <Absent says={refused ?? sayAbsent(file.state)} {...how} />;
   return (
     <div className="absolute inset-0 bg-deep text-blue">
       <Website file={file} />

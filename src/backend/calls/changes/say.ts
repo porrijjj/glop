@@ -18,6 +18,7 @@ export interface Said {
   readonly name: string;
   readonly text?: string | undefined;
   readonly files?: readonly string[] | undefined;
+  readonly program?: string | undefined;
   readonly options?: readonly string[] | undefined;
   readonly for?: readonly string[] | undefined;
   readonly id?: string | undefined;
@@ -53,7 +54,7 @@ function sentBefore(
 export function say(now: Before, takes: Said, all: Change, answering: Answering, about: (one: Named) => About) {
   const one = changeable(now, takes.name, hasComments);
   const { record, saved } = one;
-  const { text, files, options, for: users = [], draft, added: ids } = takes;
+  const { text, files, program, options, for: users = [], draft, added: ids } = takes;
   const question = options && {
     options,
     for: [...new Set(users.map((user) => userIn(now, user)))],
@@ -63,8 +64,8 @@ export function say(now: Before, takes: Said, all: Change, answering: Answering,
   const isThere = isDraft && saved.events.some((event) => event.id === wanted); // and then its files can be gone
   const added = ids && !isThere ? unsentIn(now.added, ids) : undefined;
   const who = signedBy(now, takes);
-  const { singles, lacking } = comingAlong(now, saved, files ?? [], all);
-  const shows = { files, singles, added };
+  const { singles, lacking } = comingAlong(now, saved, (program === undefined && files) || [], all); // a program opens it where it is
+  const shows = { files, singles, program, added };
   const save = () => {
     const said = {
       what: 'commented',
