@@ -13,19 +13,27 @@ export interface Run {
   readonly end: () => void;
 }
 
+/** How one runs. Whoever serves the page brings it. */
+interface Way {
+  /** The same each time for one file, and nobody can guess it. */
+  readonly idOf: (found: Wanted) => string;
+  /** Opens an address for one. */
+  readonly open: (found: Wanted, id: string) => Promise<Run>;
+}
+
 /** Each is there once, however many listen, such as before and after a lost connection. */
 class Runs {
   readonly #all = new Map<string, { readonly run: Promise<Run>; listeners: number }>();
-  /** Opens an address for one. Whoever serves the page brings it. */
-  opens: ((found: Wanted, id: string) => Promise<Run>) | undefined;
+  way: Way | undefined;
 
   /** The address of one that runs. */
   at = async (id: string): Promise<string | undefined> => (await this.#all.get(id)?.run)?.at;
 
-  /** Resolves once it runs. Gives how to leave it, and the last one to leave ends it. */
-  async join(found: Wanted, id: string): Promise<() => void> {
-    if (!this.opens) throw new Refused('Only the page can run a file');
-    const one = this.#all.get(id) ?? { run: this.opens(found, id), listeners: 0 };
+  /** Resolves once it runs. Gives its ID and how to leave it, and the last one to leave ends it. */
+  async join(found: Wanted): Promise<{ id: string; leave: () => void }> {
+    if (!this.way) throw new Refused('Only the page can run a file');
+    const id = this.way.idOf(found);
+    const one = this.#all.get(id) ?? { run: this.way.open(found, id), listeners: 0 };
     this.#all.set(id, one);
     one.listeners += 1;
     const leave = (end?: () => void) => {
@@ -36,7 +44,7 @@ class Runs {
     };
     try {
       const { end } = await one.run;
-      return () => leave(end);
+      return { id, leave: () => leave(end) };
     } catch (error) {
       leave();
       throw error;
@@ -67,14 +75,14 @@ export async function inRun(here: Here, opened: Wanted, name: string): Promise<W
 /** It runs until whoever listens is gone, also when their window was only closed. */
 export async function* play(
   here: Here,
-  { project, path, id }: Taken<typeof definition>,
+  { project, path }: Taken<typeof definition>,
   left?: AbortSignal,
 ): AsyncGenerator<Given<(typeof definition)['gives']>> {
   const { promise: isOver, resolve } = Promise.withResolvers<void>();
   left?.addEventListener('abort', () => resolve(), { once: true });
   const found = await inProject(here, [project, ...path.split('/')]);
   if (!found) throw new Refused(`File not found: ${path}`);
-  const leave = await runsOf(here).join(found, id);
+  const { id, leave } = await runsOf(here).join(found);
   try {
     if (left?.aborted === true) return;
     yield { shown: `/run/${id}` };

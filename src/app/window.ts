@@ -33,16 +33,18 @@ function keepUp({ webContents: page }: BrowserWindow): void {
 
 /**
  * The page only ever asks to fill the screen, and to copy after a click. Without one it would be asked for reading what somebody
- * copied elsewhere, which it never may. What runs in a frame, such as a game, gets nothing.
+ * copied elsewhere, which it never may. What runs in a frame, such as a game, can only hold the pointer, until somebody presses
+ * Escape.
  */
+const isAllowed = (permission: string, isMainFrame: boolean) =>
+  permission === (isMainFrame ? 'fullscreen' : 'pointerLock');
+
 function letAsk(home: string, { webContents: page }: BrowserWindow): void {
   page.session.setPermissionRequestHandler((_, permission, answer, { requestingUrl, isMainFrame }) => {
     if (permission === 'clipboard-sanitized-write' && isMainFrame) void isOurs(home, requestingUrl).then(answer);
-    else answer(permission === 'fullscreen' && isMainFrame);
+    else answer(isAllowed(permission, isMainFrame));
   });
-  page.session.setPermissionCheckHandler(
-    (_, permission, __, { isMainFrame }) => permission === 'fullscreen' && isMainFrame,
-  );
+  page.session.setPermissionCheckHandler((_, permission, __, { isMainFrame }) => isAllowed(permission, isMainFrame));
 }
 
 /** Everything has the theme of the system until `nativeTheme` has another one, so that comes before this. */

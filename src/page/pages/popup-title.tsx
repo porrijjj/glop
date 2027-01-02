@@ -51,7 +51,7 @@ function Back({ to }: { to: Link }) {
 export function useNamed(link: Link) {
   const { data, error } = useRecord('record' in link ? link.record : undefined);
   if (link.kind === 'settings') return { name: SETTINGS, gone: false };
-  if (link.kind === 'file') return { name: link.path.split('/').at(-1), gone: false };
+  if ('path' in link) return { name: link.path.split('/').at(-1), gone: false };
   if (error) return { name: undefined, gone: true };
   if (link.kind === 'record') return { name: data?.row.name, gone: false };
   const step = data?.workflow?.steps.find(({ id }) => id === link.step);

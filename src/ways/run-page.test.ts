@@ -26,16 +26,16 @@ const attached = async (name: string, file: string): Promise<string> => {
 };
 
 /** Somebody looks at a file until they call `stop`. */
-async function run(path: string, id: string) {
+async function run(path: string) {
   const left = new AbortController();
-  const runs = doing('play')(here, { project: 'bakery', path, id }, left.signal)[Symbol.asyncIterator]();
+  const runs = doing('play')(here, { project: 'bakery', path }, left.signal)[Symbol.asyncIterator]();
   const { shown } = z.object({ value: z.object({ shown: z.string() }) }).parse(await runs.next()).value;
   const frame = await askAt(glopper.port, shown, { headers: { cookie } });
   const stop = async () => {
     left.abort();
     await runs.next();
   };
-  return { frame, at: new URL(/<iframe src="([^"]+)"/u.exec(frame.text)?.[1] ?? ''), stop };
+  return { shown, frame, at: new URL(/<iframe src="([^"]+)"/u.exec(frame.text)?.[1] ?? ''), stop };
 }
 
 /** What a browser gets there. */
@@ -56,7 +56,7 @@ test('a game gets its own files and nothing else, for as long as somebody looks'
   for (const [name, content] of Object.entries(files)) put(root, `builds/harbor/${name}`, content);
   const path = await attached('Buy eggs lantern-0', 'builds/harbor');
   const other = await attached('Lantern lantern-0', 'builds/harbor/app.mjs');
-  const { frame, at, stop } = await run(path, ID);
+  const { shown, frame, at, stop } = await run(path);
   expect(frame.headers['content-security-policy']).toContain(`frame-src ${at.origin};`);
   expect(at.origin).not.toMatch(TRUSTED);
 
@@ -76,24 +76,27 @@ test('a game gets its own files and nothing else, for as long as somebody looks'
     expect(await get(at, wrong, { cookie })).toMatchObject({ code: 404 });
   for (const as of [{ host: 'site.example' }, { 'sec-fetch-dest': 'document' }, { 'sec-fetch-dest': 'serviceworker' }])
     expect(await get(at, at.pathname, as)).toMatchObject({ code: 403 });
-  expect(await askAt(glopper.port, `/run/${ID}`)).toMatchObject({ code: 403 });
+  expect(await askAt(glopper.port, shown)).toMatchObject({ code: 403 });
 
   await stop();
   await expect(get(at)).rejects.toThrow('ECONNREFUSED');
-  expect(await askAt(glopper.port, `/run/${ID}`, { headers: { cookie } })).toMatchObject({ code: 404 });
+  expect(await askAt(glopper.port, shown, { headers: { cookie } })).toMatchObject({ code: 404 });
 });
 
-test('it goes on at its address when the connection was away for a moment', async () => {
+test('it keeps its address, also after a lost connection and with what somebody saved there, and no other file has that one', async () => {
   put(root, 'builds/harbor/index.html', files['index.html']);
   const path = await attached('Buy eggs lantern-0', 'builds/harbor');
-  const before = await run(path, ID);
-  const after = await run(path, ID);
+  const before = await run(path);
+  const after = await run(path);
   expect(after.at.href).toBe(before.at.href);
   await before.stop();
   expect(await get(after.at)).toMatchObject({ code: 200 });
   await after.stop();
-  const again = await run(path, ID);
+  const again = await run(path);
   expect(again.at.href).toBe(before.at.href);
+  const other = await run(await attached('Buy eggs lantern-0', 'builds/harbor'));
+  expect(other.at.host).not.toBe(before.at.host);
+  await other.stop();
   await again.stop();
 });
 

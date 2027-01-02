@@ -18,7 +18,7 @@ import type { Wanted } from '#backend/calls/served.ts';
 import { sendFile } from './files.ts';
 import { refuse } from './guard.ts';
 import { namesIn } from './names.ts';
-import { listenFor } from './run-address.ts';
+import { idFrom, listenFor } from './run-address.ts';
 import { mediaTypeFor } from './send.ts';
 
 /** Where it may get something from, and send something to. */
@@ -95,8 +95,11 @@ async function openRun(here: Here, page: string, runs: Wanted, id: string): Prom
 }
 
 /** From now on files can run, and only the page of Glopper at `page` can show them. */
-export function letRun(here: Here, page: string): void {
-  runsOf(here).opens = (found, id) => openRun(here, page, found, id);
+export function letRun(here: Here, page: string, secret: string): void {
+  runsOf(here).way = {
+    idOf: ({ project, place }) => idFrom(secret, project, place),
+    open: (found, id) => openRun(here, page, found, id),
+  };
 }
 
 /**

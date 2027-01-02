@@ -83,14 +83,6 @@
           "name": "JavaScript",
           "media_type": "text/plain; charset=utf-8"
         },
-        ".html": {
-          "name": "HTML",
-          "media_type": "text/plain; charset=utf-8"
-        },
-        ".htm": {
-          "name": "HTML",
-          "media_type": "text/plain; charset=utf-8"
-        },
         ".css": {
           "name": "CSS",
           "media_type": "text/plain; charset=utf-8"
@@ -426,6 +418,23 @@
       },
       "cover": false,
       "page": "page/code.tsx",
+      "style": "page/style.css"
+    },
+    {
+      "id": "html",
+      "name": "HTML",
+      "icon": "code",
+      "endings": {
+        ".html": {
+          "media_type": "text/plain; charset=utf-8"
+        },
+        ".htm": {
+          "media_type": "text/plain; charset=utf-8"
+        }
+      },
+      "cover": true,
+      "backend": "html.ts",
+      "page": "page/html.tsx",
       "style": "page/style.css"
     },
     {

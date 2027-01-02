@@ -56,7 +56,7 @@ export async function serve(here: Here, { page, does = {}, port: wanted = 0, sec
   const guard = new Guard(port, secret);
   const told = new Told(does, secret);
   const takes = new Takes(here, find);
-  letRun(here, `http://127.0.0.1:${port}`);
+  letRun(here, `http://127.0.0.1:${port}`, secret);
 
   server.on('request', (request, response) => {
     const answer = async () => {

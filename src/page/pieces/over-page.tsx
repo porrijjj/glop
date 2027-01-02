@@ -10,11 +10,13 @@ interface Props {
   says?: string | undefined;
   /** The class that says how large it is, and what else to say of that. */
   size: string;
+  /** Only its buttons close it, since Escape means something else in it. */
+  keepsEscape?: boolean;
   onClose: () => void;
   children: ReactNode;
 }
 
-export function OverPage({ role, title, says, size, onClose, children }: Props) {
+export function OverPage({ role, title, says, size, keepsEscape = false, onClose, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const focus = useRef<Element>(null); // while it is hidden
   const close = useEffectEvent(onClose);
@@ -43,14 +45,14 @@ export function OverPage({ role, title, says, size, onClose, children }: Props) 
       onKeyDown={(event) => {
         if (!isToClose(event)) return;
         event.preventDefault();
-        onClose();
+        if (!keepsEscape) onClose();
       }}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
       }}
       onClick={({ target, currentTarget }) => target === currentTarget && onClose()}
-      className={`over-page flex-col overflow-hidden rounded-3 bg-page text-ink shadow-2 backdrop:bg-veil open:flex ${size}`}
+      className={`over-page flex-col overflow-hidden bg-page text-ink shadow-2 backdrop:bg-veil open:flex ${size}`}
     >
       {children}
       <Toasts />

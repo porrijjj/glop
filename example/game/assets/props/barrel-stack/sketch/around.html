@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Around the stack</title>
+    <style>
+      body {
+        display: grid;
+        place-items: center;
+        height: 100vh;
+        margin: 0;
+        background: #3c4a52;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="stack" width="640" height="480"></canvas>
+    <script>
+      // Three barrels seen from above, turned with the left and right arrow keys
+      const barrels = [
+        { x: -26.5, z: 0, color: '#7a5230' },
+        { x: 26.5, z: 0, color: '#7a5230' },
+        { x: 0, z: 0, color: '#5b3b22' },
+      ];
+      const pen = document.getElementById('stack').getContext('2d');
+      let turned = 0;
+
+      function draw() {
+        pen.clearRect(0, 0, 640, 480);
+        for (const { x, z, color } of barrels) {
+          const across = x * Math.cos(turned) - z * Math.sin(turned);
+          const along = x * Math.sin(turned) + z * Math.cos(turned);
+          pen.fillStyle = color;
+          pen.beginPath();
+          pen.arc(320 + across * 4, 240 + along * 4, 102, 0, Math.PI * 2);
+          pen.fill();
+        }
+      }
+
+      addEventListener('keydown', ({ key }) => {
+        if (key === 'ArrowLeft') turned -= 0.1;
+        if (key === 'ArrowRight') turned += 0.1;
+        draw();
+      });
+      draw();
+    </script>
+  </body>
+</html>

@@ -1,6 +1,6 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { path, recordId, stepId } from '#calls/shapes/ids.ts';
-import { readPlace, toAddress, withInside, withLink, type Link, type Place } from './address.ts';
+import { readPlace, start, toAddress, withInside, withLink, type Link, type Place } from './address.ts';
 
 const [lamp, boat] = [recordId.parse('a&b?c'), recordId.parse('boat')];
 const links: Link[] = [
@@ -27,6 +27,16 @@ test('of a damaged address, what is left of it opens', () => {
   expect(readPlace('#/%E0%A4%A?over=record/').over).toEqual([]);
   const place = readPlace('#/tasks/all?over=nothing/x&over=file/%25E0%25A4&over=part/boat&over=record/boat');
   expect(place).toMatchObject({ page: 'tasks', tab: 'all', over: [{ kind: 'record', record: 'boat' }] });
+});
+
+test('a file runs only after somebody has started it here, whatever an address says', () => {
+  const game = path.parse('tasks/50% & more?.html');
+  const address = '#/tasks/all?over=part/boat/shape&over=run/tasks%2F50%2525 %26 more%253F.html';
+  expect(readPlace(address).over).toHaveLength(1);
+  vi.stubGlobal('location', { hash: '#/tasks/all?over=part/boat/shape' });
+  start(game);
+  expect(readPlace(address).over?.at(-1)).toEqual({ kind: 'run', path: game });
+  expect(readPlace(location.hash)).toEqual(readPlace(address));
 });
 
 test('nothing is open twice', () => {

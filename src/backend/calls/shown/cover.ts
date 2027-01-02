@@ -5,7 +5,7 @@ import type { Now } from '#backend/cache/now.ts';
 import { fileAt } from '#backend/cache/stored.ts';
 import { typeOf } from '#backend/files/file-type.ts';
 import { isAddress } from '#backend/rules/files.ts';
-import { isSent, isWaiting, needed, previewOf, urlOf } from './address.ts';
+import { firstOf, isSent, isWaiting, needed, previewOf, urlOf } from './address.ts';
 import { linked, type Cover } from './linked.ts';
 import { baseOf } from './origins.ts';
 
@@ -23,16 +23,19 @@ export function shownSmall(now: Now, { path, name }: CoverFile, seen = fileAt(no
   const said = type && measuredOf(now.db, mark, type);
   // Until then nobody knows what else it needs, so nobody draws it
   if (!said) return { ...there, mark };
-  const { names = [], shows: _, leads: __, ...measured } = said;
+  const { names = [], shows: _, leads: __, pictures, icons, ...measured } = said;
   if (isWaiting(now, path, names)) return absent;
   const drawn = drawnAs(now.db, { place: path, mark, type, names });
   const place = previewOf(now.id, drawn);
+  const [picture, icon] = [firstOf(now, path, pictures), firstOf(now, path, icons)];
   return {
     ...there,
     ...measured,
     mark,
     needs: needed(now, path, names),
     ...(now.previews.has(drawn) ? { preview: place } : { previewAt: place }),
+    ...(picture !== undefined && { preview: picture }),
+    ...(icon !== undefined && { icon }),
   };
 }
 

@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import says from './extension.json' with { type: 'json' };
+import html from './html.ts';
 import { LANGUAGES } from './page/languages.ts';
 import { readJson } from './page/read-json.ts';
 import { readTable } from './page/read-table.ts';
@@ -16,9 +17,20 @@ interface Says {
 
 test('code of every ending that is code has a language, and is sent as text', () => {
   const all: readonly Says[] = says.file_types;
-  const code = all.filter(({ id }) => id === 'code').flatMap(({ endings }) => Object.entries(endings));
+  const code = all.filter(({ id }) => ['code', 'html'].includes(id)).flatMap(({ endings }) => Object.entries(endings));
   expect(code.map(([ending]) => ending).toSorted()).toEqual(LANGUAGES.flatMap(({ endings }) => endings).toSorted());
   expect(new Set(code.map(([, one]) => one.media_type))).toEqual(new Set(['text/plain; charset=utf-8']));
+});
+
+test('an HTML file has the picture and the icons that came with it in small, and none from a website', () => {
+  const page = Buffer.from(`<title>Harbor level</title><meta property="og:image" content="/art/cover.png">
+    <meta name="twitter:image" content="https://site.example/cover.png">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg/%3E"><link rel="icon" sizes="32x32" href="./icon.png">`);
+  const read = (from: number, length: number) => page.subarray(from, from + length);
+  expect(html.measure({ size: page.length, read })).toEqual({
+    pictures: ['art/cover.png'],
+    icons: ['icon.png', 'data:image/svg+xml,%3Csvg/%3E', 'favicon.ico'],
+  });
 });
 
 test('JSON stands in lines, as it is written and with the lines it has in the file', () => {

@@ -32,6 +32,7 @@ export const icons: Readonly<Record<OwnIcon, Drawings>> = {
   rocket: {
     24: 'M20 4C14.500 4 10.500 6.500 8 12l4 4c5.500-2.500 8-6.500 8-12ZM9.750 8.750H6.500L3.500 12H8M15.250 14.250v3.250L12 20.500V16M14.500 9.500h.010M4 20l3.500-3.500',
   },
+  restart: { 24: 'M19 12.500a7 7 0 1 1-2-5.450L19 9M19 4.500V9h-4.500' },
   text: { 24: 'M5 3h14v18H5zM8.500 8h7M8.500 12h7M8.500 16h4' },
   comment: { 24: 'M20 5H4v11h4v4l5-4h7z' },
   // Its bubble is a little higher than that of a comment, or nobody could read what is in it

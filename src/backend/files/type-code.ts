@@ -3,6 +3,7 @@
  * no status, approval or fingerprint depends on one, and what it gives back has no place for any.
  */
 import { z } from 'zod';
+import { read } from '#calls/page-says.ts';
 import { atOnce } from './at-once.ts';
 import { Unreadable } from './json.ts';
 import { inWords, reasons } from './reasons.ts';
@@ -26,6 +27,12 @@ const measured = z
     shows: z.array(z.string()).exactOptional(),
     /** And those its links lead to. */
     leads: z.array(z.string()).exactOptional(),
+    /**
+     * The pictures and the icons it has for whoever shows it in small, the best first, by paths like those or written out in
+     * it. The first that is there counts.
+     */
+    pictures: z.array(z.string()).exactOptional(),
+    icons: z.array(z.string()).exactOptional(),
     /** Whatever else its own page reads, such as a waveform. */
     more: z.json().exactOptional(),
   })
@@ -58,4 +65,20 @@ export function measureWith({ measure }: TypeCode, file: Content): Measured | un
   const { data, error } = measured.safeParse(found, { error: inWords });
   if (error) throw new Unreadable(`invalid measure() return value: ${reasons(error)}`);
   return data;
+}
+
+/** Where an HTML file is while somebody reads it, so that whatever leads elsewhere can be told apart. */
+const HERE = new URL('http://here.invalid/');
+/** One that is written out in a page is small. */
+const LONGEST = 10_000;
+
+/** What an HTML file has for whoever shows it in small, as `measure` gives it. What is on a website isn't among that. */
+export function smallOf(page: string): Pick<Measured, 'pictures' | 'icons'> {
+  const { pictures, icons } = read(page, HERE);
+  const own = (all: readonly URL[]) =>
+    all.flatMap(({ protocol, origin, pathname, href }) => {
+      if (protocol === 'data:') return href.length < LONGEST ? [href] : [];
+      return origin === HERE.origin ? [pathname.slice(1)] : [];
+    });
+  return { pictures: own(pictures), icons: own(icons) };
 }

@@ -23,6 +23,7 @@ export const OWN_FILE_TYPES = [
   'markdown',
   'text',
   'code',
+  'html',
   'json',
   'table',
 ] as const;

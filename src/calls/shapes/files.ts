@@ -57,7 +57,7 @@ export const cover = z.object({
   /** Where the page gets it, also from another website. Without one it can only be seen where its `link` leads. */
   url: url.exactOptional(),
   mark: mark.exactOptional(),
-  /** The small picture. None until the page has drawn it. For a page on another website it is the one that has for it, if any. */
+  /** The small picture. None until the page has drawn it. For a page it is the one that has for it, if any. */
   preview: url.nullable(),
   /**
    * Where the page leaves the small picture that it draws, which is another place once a file it needs has changed. None while
@@ -81,7 +81,7 @@ export const cover = z.object({
   /** Where something on another website can be seen, and the name of that. */
   link: z.string().exactOptional(),
   site: z.string().exactOptional(),
-  /** The icon of that website, only for a page without a picture. */
+  /** The icon of a page. */
   icon: url.exactOptional(),
   /** Nobody has looked yet what that website says about it. Its picture, title and icon can still come. */
   unseen: z.boolean().exactOptional(),
