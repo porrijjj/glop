@@ -7,7 +7,7 @@ List each extension you build on in `needs`, next to Glopper. Here a `stories` e
 ```json
 {
   "needs": [
-    { "id": "glopper", "version": "0.1.0-beta.10" },
+    { "id": "glopper", "version": "0.3.0" },
     { "id": "bugs", "version": "0.3.0" }
   ],
   "properties": [{
@@ -40,6 +40,6 @@ List each extension you build on in `needs`, next to Glopper. Here a `stories` e
 - If an extension you need is missing, too old, or has an error, nobody can use your extension until that is fixed. Its records stay as they are.
 - An extension cannot be uninstalled or removed from a project while another extension needs it.
 - Two extensions cannot need each other; move what both use into a third extension.
-- Set Glopper's version in `needs` to at least `0.1.0-beta.10` so older versions tell people to update.
+- Set Glopper's version in `needs` to at least `0.3.0` so older versions tell people to update.
 
 See `example/extensions/stories` and `example/extensions/bugs`.
