@@ -73,6 +73,12 @@
       "file": "guides/file-types.md"
     },
     {
+      "id": "link-types",
+      "name": "Recognizing links",
+      "about": "When you add a link type in an extension to recognize links to a website.",
+      "file": "guides/link-types.md"
+    },
+    {
       "id": "page",
       "name": "Adding to the page",
       "about": "When you add icons, views, sections, or tabs in an extension.",

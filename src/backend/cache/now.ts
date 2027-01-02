@@ -3,7 +3,7 @@ import { Folders } from '#backend/files/folders.ts';
 import type { Columns } from './columns.ts';
 import type { Database } from './database.ts';
 import { Everything } from './everything.ts';
-import { type From, type Installed, typesFor } from './from.ts';
+import { type From, type Installed, typesFor, linkTypesFor } from './from.ts';
 import { Items } from './items.ts';
 import { Lists } from './lists.ts';
 import { saidNotices, shutIn, shutNotices, unreadNotices, wrongTypes } from './notices.ts';
@@ -20,6 +20,8 @@ export interface Now {
   readonly db: Database;
   /** The types of files that the project has. */
   readonly types: From['types'];
+  /** The types of links that it has. */
+  readonly linkTypes: ReturnType<typeof linkTypesFor>;
   /** The IDs of those that can't be used, so the page shows no file of them. */
   readonly wrongTypes: ReadonlySet<string>;
   /** What a sentence says to whoever asks here, which is the page or a command. */
@@ -71,6 +73,7 @@ export function nowOf(version: string, columns: Columns, installed: Installed, {
     folders: new Folders(installed.extensions),
     setup,
     types: typesFor(installed, setup),
+    linkTypes: linkTypesFor(installed, setup),
     wrongTypes: new Set(wrong.map(({ type }) => type)),
     all,
     lists: new Lists(all),

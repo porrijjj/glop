@@ -3,7 +3,7 @@ import { extensionProblems, rowsProblems } from '#backend/rules/extension.ts';
 import { wrongValidations } from '#backend/rules/rows.ts';
 import { recordsIn } from '#backend/rules/staged-type.ts';
 import { withOthers } from '#backend/rules/with-others.ts';
-import { drawnProblems, type ForPage, pageProblems } from './for-page.ts';
+import { drawnProblems, pageProblems } from './for-page-problems.ts';
 import { strangeFileTypes } from './strange-names.ts';
 import type { ForWork } from './for-work.ts';
 import type { Declaring } from './more-choices.ts';
@@ -20,7 +20,7 @@ export interface ExtensionProblems {
 }
 
 /** An extension that this one needs, with what it brings. */
-interface Other extends Declaring, Pick<ForPage, 'fileTypes' | 'icons'> {
+interface Other extends Declaring, Pick<Brings['forPage'], 'fileTypes' | 'icons'> {
   readonly forWork: ForWork | undefined;
 }
 

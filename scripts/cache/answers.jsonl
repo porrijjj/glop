@@ -448,6 +448,7 @@
 {"id":"essentials/building-on","type":"guide","name":"Building on other extensions","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
 {"id":"essentials/extending","type":"guide","name":"Writing an extension","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
 {"id":"essentials/file-types","type":"guide","name":"Showing files","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
+{"id":"essentials/link-types","type":"guide","name":"Recognizing links","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
 {"id":"essentials/making","type":"guide","name":"Making work with stages","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
 {"id":"essentials/page","type":"guide","name":"Adding to the page","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}
 {"id":"essentials/producing","type":"guide","name":"Running a project","facts":{"comes-from":["essentials"],"type":["guide"]},"problems":[]}

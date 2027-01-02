@@ -1,5 +1,5 @@
 /** Attaches with each file what that needs to be shown, so that a review covers all of it. */
-import type { Before, TakesOf } from '#backend/calls/does.ts';
+import type { Before } from '#backend/calls/does.ts';
 import { type Files, filesAt } from '#backend/files/attach.ts';
 import type { Change } from '#backend/files/change.ts';
 import { type Needed, neededBy } from '#backend/files/needed.ts';
@@ -33,7 +33,12 @@ function whyNot({ place, by, state }: Needed, folder: string): string {
 }
 
 /** One that is attached already stays what it is, also a main file, unless a new one takes its place. */
-export function withNeeded({ types }: Before, own: StepHere, takes: TakesOf<'attach'>, all: Change): WithNeeded {
+export function withNeeded(
+  { types }: Before,
+  own: StepHere,
+  takes: Parameters<typeof filesAt>[1],
+  all: Change,
+): WithNeeded {
   const { folder = '' } = own.saved;
   const placed = (some: Parameters<typeof attachedTo>[0]) =>
     placesOf(
