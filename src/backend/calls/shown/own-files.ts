@@ -1,20 +1,14 @@
 /** The files that a record lists besides those of steps. */
-import { listedIn, placesOf } from '#backend/cache/made/shown.ts';
+import { listedIn } from '#backend/cache/made/shown.ts';
 import type { Now } from '#backend/cache/now.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
 import { placeOfExtension } from '#backend/files/folders.ts';
-import { asFile } from '#backend/rules/files.ts';
 import type { ListedFile } from '#backend/rules/shapes.ts';
 import { fullOf } from './address.ts';
 import type { File } from './facts.ts';
 import { Files } from './files.ts';
-import { type StagedHere, filesBesideSteps, savedStaged, savedRecord } from './saved.ts';
-
-/** The files that a record itself lists. Those of a record with stages belong to its steps, as long as somebody can say where it stands. */
-function listOf(now: Now, record: StoredRecord, saved = savedRecord(now, record)): readonly ListedFile[] {
-  if (record.row.files) return record.row.files.map(asFile);
-  return saved ? filesBesideSteps(saved, record.row.stages !== undefined) : [];
-}
+import { listingsOf, listOf } from './listings.ts';
+import { type StagedHere, savedStaged, savedRecord } from './saved.ts';
 
 /** What is known about files of a record, besides those of a step. An extension has properties of its own for its files. */
 function filesOf(now: Now, { row: { folder } }: StoredRecord, listed: readonly ListedFile[], work?: StagedHere): Files {
@@ -36,9 +30,10 @@ export function listedFile(now: Now, record: StoredRecord, path: string): File {
   const saved = work?.saved ?? savedRecord(now, record);
   const listed = listedIn(saved?.events ?? [], listOf(now, record, saved));
   const files = filesOf(now, record, listed, work);
-  const isIt = (one: ListedFile) => placesOf(folder, [one])[0] === path;
   // The last one says what is known about it now
-  const own = listed.findLast(isIt) ?? { path: folder === '' ? path : path.slice(folder.length + 1) };
+  const own = listingsOf(now, record, path, saved).at(-1) ?? {
+    path: folder === '' ? path : path.slice(folder.length + 1),
+  };
   return withFull(now, files.show(own));
 }
 

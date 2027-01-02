@@ -6,6 +6,7 @@ import {
   addedText,
   archivedText,
   commentText,
+  saidText,
   describedText,
   forkText,
   recordText,
@@ -32,6 +33,8 @@ type Text<Of extends AnyCall> = (
 export const says: { readonly [Name in keyof All]: Text<All[Name]> | null } = {
   projects: null, // a command only knows the one around it
   open: null, // `glopper open` also opens the page
+  programs: null, // only the app starts any
+  askAgain: null,
   forget: null, // a command only knows the one around it
   init: ({ name }) => [
     `Initialized project ${name}. Project files are in glopper/, and AGENTS.md points agents to Glopper`,
@@ -76,8 +79,8 @@ export const says: { readonly [Name in keyof All]: Text<All[Name]> | null } = {
   attach: attachText,
   detach: detachText,
   result: resultText,
-  comment: commentText,
-  reply: commentText,
+  comment: saidText,
+  reply: saidText,
   resolve: settledText,
   reopen: settledText,
   editComment: commentText,

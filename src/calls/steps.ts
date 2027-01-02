@@ -4,6 +4,7 @@ import { atStep, call, inProject, record, signed, version } from './call.ts';
 import { workflow } from './shapes/workflow.ts';
 import { fileInfo, leftOut } from './shapes/files.ts';
 import { anyPath, eventId, path, stepId, words } from './shapes/ids.ts';
+import { OPENS_ONE, opening, opensOne } from './shapes/program.ts';
 import { looked } from './shapes/looked.ts';
 import { mismatches, names, row } from './shapes/records.ts';
 
@@ -29,25 +30,28 @@ const gives = z.object({
 });
 
 const attaching = (file: typeof path) =>
-  z.strictObject({
-    ...onStep,
-    files: z
-      .array(file)
-      .optional()
-      .describe(
-        'Main files to attach. Existing files stay attached, except in a single-file stage where a new file replaces the current one. May include web links when the stage allows them. A folder that contains index.html attaches everything in it; for a game, name its folder',
-      ),
-    supporting: z
-      .array(file)
-      .optional()
-      .describe('Supporting files to attach, such as the working file a main file was exported from'),
-    fileInfo: z
-      .record(file, fileInfo)
-      .optional()
-      .describe(
-        'Metadata for a file, replacing previous info, such as {"note": "Why it is there", "sources": [{"file": "another of its files"}, {"name": "Bell", "author": "Creator", "link": "https://…", "license": {"name": "CC BY 4.0"}}], "tools": [{"name": "Mixer", "version": "2.1"}]}. Use "sources": "none" if there are no external sources',
-      ),
-  });
+  z
+    .strictObject({
+      ...onStep,
+      files: z
+        .array(file)
+        .optional()
+        .describe(
+          'Main files to attach. Existing files stay attached, except in a single-file stage where a new file replaces the current one. May include web links when the stage allows them. A folder that contains index.html attaches everything in it; for a game, name its folder',
+        ),
+      supporting: z
+        .array(file)
+        .optional()
+        .describe('Supporting files to attach, such as the working file a main file was exported from'),
+      ...opening,
+      fileInfo: z
+        .record(file, fileInfo)
+        .optional()
+        .describe(
+          'Metadata for a file, replacing previous info, such as {"note": "Why it is there", "sources": [{"file": "another of its files"}, {"name": "Bell", "author": "Creator", "link": "https://…", "license": {"name": "CC BY 4.0"}}], "tools": [{"name": "Mixer", "version": "2.1"}]}. Use "sources": "none" if there are no external sources',
+        ),
+    })
+    .refine(opensOne, OPENS_ONE);
 
 export const attach = call({
   kind: 'change',

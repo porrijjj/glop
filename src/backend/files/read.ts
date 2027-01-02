@@ -216,9 +216,9 @@ type Shown = NonNullable<Extract<StagedEvent, { what: 'commented' }>['files']>[n
 
 /** The copies that a comment has lie in the folder of the record, and everything else a record with stages lists in that of its own. */
 export function withPlace(file: Shown, record: string): Shown {
-  if ('link' in file || 'sha256' in file) return file;
+  if ('link' in file || 'sha256' in file || file.path.startsWith('/')) return file;
   const placed = <One extends { readonly path: string }>(one: One): One => ({ ...one, path: `/${record}/${one.path}` });
-  return { ...placed(file), ...(file.needed && { needed: file.needed.map(placed) }) };
+  return { ...placed(file), ...('needed' in file && { needed: file.needed.map(placed) }) };
 }
 
 const withPlaces = (event: Placed<StagedEvent>, record: string): Placed<StagedEvent> =>

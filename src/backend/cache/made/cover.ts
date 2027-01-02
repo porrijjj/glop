@@ -2,7 +2,7 @@
 import type { Media } from '#backend/cache/media.ts';
 import type { ExtensionHere } from '#backend/cache/setup.ts';
 import { commentsOf } from '#backend/files/now.ts';
-import { type FileType, typeOf } from '#backend/files/file-type.ts';
+import { type FileType, isStartable, typeOf } from '#backend/files/file-type.ts';
 import type { SavedByHand } from '#backend/files/read.ts';
 import { addressOf, asFile, isAddress } from '#backend/rules/files.ts';
 import type { ListedFile } from '#backend/rules/shapes.ts';
@@ -14,6 +14,7 @@ import type { Standing } from './standing.ts';
 export interface CoverFile {
   readonly path: string;
   readonly name?: string;
+  readonly program?: string;
 }
 
 /** What tells which file can be one. */
@@ -28,21 +29,27 @@ interface In {
   readonly files: readonly (ListedFile | string)[];
 }
 
-/** The first of them that can be one, a page on another website only after all others. */
+/** The first of them that can be one, a page on another website or one that somebody can only start after all others. */
 export function coverAmong(all: readonly In[], { media, types }: Choosing): CoverFile | undefined {
-  let page: CoverFile | undefined;
+  let other: CoverFile | undefined;
   for (const { folder, file } of all.flatMap(({ folder: at, files }) =>
     files.map((one) => ({ folder: at, file: asFile(one) })),
   )) {
     const called = addressOf(file);
     const path = isAddress(called) ? called : placeIn(folder, called);
     const type = typeOf(types, path);
-    const cover = { path, ...(file.name !== undefined && { name: file.name }) };
-    if (!type && isAddress(path)) page ??= cover;
+    const program = 'path' in file ? file.program : undefined;
+    const cover = {
+      path,
+      ...(file.name !== undefined && { name: file.name }),
+      ...(program !== undefined && { program }),
+    };
     // An empty one is still being written
-    else if (type?.cover === true && (isAddress(path) || (media.mark(path)?.size ?? 0) > 0)) return cover;
+    const isThere = isAddress(path) || (media.mark(path)?.size ?? 0) > 0;
+    if (type?.cover === true && isThere) return cover;
+    if (isThere && (program !== undefined || isStartable(path) || (!type && isAddress(path)))) other ??= cover;
   }
-  return page;
+  return other;
 }
 
 /** Of its furthest stage, the whole record before its parts, and never one that only supports the others. */

@@ -1,6 +1,7 @@
 /** Opens the files that records list, wherever they are. */
 import { withBrought } from '#backend/storage/brought.ts';
 import { storageOf } from '#backend/storage/storage-of.ts';
+import { realPath } from '#backend/files/real-path.ts';
 import type { OpenFile } from '#backend/files/open-file.ts';
 import type { Here } from './here.ts';
 import { served, type Wanted } from './served.ts';
@@ -15,6 +16,9 @@ export async function openIn(here: Here, wanted: Wanted): Promise<OpenFile | und
   const file = await filesOf(here, wanted).open(wanted.place);
   return 'code' in file ? undefined : file;
 }
+
+/** The folder of a project, however somebody opened it. */
+export const realFolder = (here: Here, project: string): string => realPath(here.folder(project));
 
 /** The full path on this computer of a file that a record lists, as it is now. None when nobody can open it. */
 export async function realOf(here: Here, wanted: Wanted): Promise<string | undefined> {

@@ -11,7 +11,7 @@ import {
 } from '#backend/calls/at-home.ts';
 import { Here } from '#backend/calls/here.ts';
 import { THREAD } from '#backend/calls/looking-program.ts';
-import { fileFor } from './files.ts';
+import { fileFor, toStart } from './files.ts';
 import { website } from './outside.ts';
 import type { Page } from './page.ts';
 import { fresh } from './proof.ts';
@@ -144,6 +144,7 @@ export async function keepServing({ home, finds, page, outside = website, rest =
       return { address: glopper.open(await addressOf(here, folder, at)) };
     },
     find: async ({ at = '' }) => ({ file: await fileFor(here, at) }),
+    startable: ({ at = '', program }) => toStart(here, at, program),
     known: async ({ folder = '' }) => ({ known: await here.known(folder) }),
     choose: ({ folder }) => {
       if (folder === undefined) return { folder: thereIn(here).map((id) => here.folder(id))[0] };

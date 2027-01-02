@@ -6,7 +6,7 @@ import { typeOf } from '#backend/files/file-type.ts';
 import { addressOf, isAddress, otherFile, withoutLinks } from '#backend/rules/files.ts';
 import type { ListedFile, Property } from '#backend/rules/shapes.ts';
 import { shownSmall } from './cover.ts';
-import { type Fact, type File, recordedFacts, typeFact, updated } from './facts.ts';
+import { type Fact, type File, programFact, recordedFacts, typeFact, updated } from './facts.ts';
 import { filesIn } from './in-text.ts';
 import { baseOf, type Named, type Origin, ORIGINS, Origins, type Past, type Recorded } from './origins.ts';
 
@@ -104,7 +104,7 @@ export class Files {
     return {
       ...(listed.note !== undefined && { note: listed.note }),
       facts: [
-        { id: 'file', name: 'link' in listed ? 'Link' : 'File name', kind: 'text', value: name },
+        { id: 'file', name: 'link' in listed ? 'Link' : 'File name', kind: 'text', value: name.replace(/^\//u, '') },
         ...facts,
         ...recordedFacts(this.#now, known, this.#properties),
       ],
@@ -141,7 +141,7 @@ export class Files {
 
   #one(listed: ListedFile & { readonly sha256?: string }, how: How = {}): File {
     if ('link' in listed) return this.#link(listed, how);
-    const { path, sha256 } = listed;
+    const { path, sha256, program } = listed;
     const known: Recorded = { ...this.#known.get(path), ...listed };
     const place = this.placeOf(path);
     const seen = this.seen(path);
@@ -152,12 +152,17 @@ export class Files {
       const type = typeOf(this.#now.types, place)?.id ?? null;
       return { path: place, name, type, preview: null, state, info: this.#info(listed, path, known, facts) };
     }
-    const small = shownSmall(this.#now, { path: place, name }, seen);
+    const { starts, ...small } = shownSmall(
+      this.#now,
+      { path: place, name, ...(program !== undefined && { program }) },
+      seen,
+    );
     const size: Fact = { id: 'size', name: 'Size', kind: 'bytes', value: small.bytes ?? seen.bytes };
     return {
       ...small,
+      ...(starts === true && how.isProof !== true && { starts }), // what proves something can come from anywhere
       at: new Date(seen.changed).toISOString(),
-      info: this.#info(listed, path, known, [...typeFact(this.#now, place), size, ...facts]),
+      info: this.#info(listed, path, known, [...typeFact(this.#now, place), ...programFact(program), size, ...facts]),
     };
   }
 

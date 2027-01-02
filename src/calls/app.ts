@@ -29,14 +29,44 @@ export interface Unkept {
   readonly file: string | undefined;
 }
 
+/** A file that somebody attached with the program that opens it, or without one when it is a program itself. `url` is where the page gets it. */
+export interface Startable {
+  readonly url: string;
+  readonly program?: string;
+}
+
+/** What came of starting one, or what somebody has to say first. */
+export type Starting =
+  | { readonly is: 'started' }
+  /** Nobody has chosen the program on this computer, or it is gone. */
+  | { readonly is: 'unknown' }
+  /**
+   * `opens` is the path of the file in the project, and `program` the name of the file that would start. Somebody can only say
+   * once for all that it may when `canRemember`.
+   */
+  | { readonly is: 'asks'; readonly opens: string; readonly program: string; readonly canRemember: boolean }
+  /** The file is the program. That always asks, since whoever works on the project can change it at any time. */
+  | { readonly is: 'asks to run'; readonly runs: string }
+  | { readonly why: string };
+
 export interface App {
   /**
    * Shows the folder dialog of the system. `id` is what `open` and `init` take as the project, and `folder` is only there
    * to be read. None when somebody closes the dialog without choosing.
    */
   readonly chooseFolder: () => Promise<{ readonly id: z.output<typeof projectId>; readonly folder: string } | null>;
-  /** Shows a file where it lies, in the file explorer of the system. `url` is where the page gets it. */
+  /**
+   * Shows a file where it lies, or the folder of a project, in the file explorer of the system. `url` is where the page gets
+   * the file, or `/files/PROJECT` for that folder.
+   */
   readonly showInFolder: (url: string) => Promise<void>;
+  /**
+   * Starts a file, or the program that opens it. It only works right after a click or a key, and gives null otherwise. `answer` is for the
+   * question that it gave before, and with `unasked` it never asks again about this program in this project. Only Windows has it.
+   */
+  readonly start?: (file: Startable, answer?: { readonly unasked: boolean }) => Promise<Starting | null>;
+  /** Lets somebody choose where that program is, and goes on with the question. None when they close the dialog. */
+  readonly chooseProgram?: (file: Startable) => Promise<Starting | null>;
   /**
    * Tells `hear` which update there is, now and whenever that changes. None is null, and an app that can't be updated never
    * tells anything. Gives what ends that.

@@ -27,6 +27,9 @@ export function typeFact({ types }: Now, path: string): Fact[] {
   ];
 }
 
+export const programFact = (program: string | undefined): Fact[] =>
+  program === undefined ? [] : [{ id: 'program', name: 'Program', kind: 'text', value: program }];
+
 /** What somebody recorded about it. Only what its extension declares means anything. */
 export function recordedFacts(
   { setup }: Now,
