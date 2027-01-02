@@ -24,7 +24,7 @@ export default {
 
 - `addresses` lists the URL prefixes to match, written as a browser shows them, including the trailing slash after the host. The longest matching prefix wins.
 - `lasting` returns the address to save, or `undefined` when it cannot tell. When it returns nothing, Glopper saves the link as given, and it can still be set to Done where a stage allows links.
-- `lasting` only receives the address; it cannot make network requests to the website.
+- `lasting` only receives the address and must return right away, so it cannot wait for an answer from the website.
 - Links attached earlier stay as they are.
 - A link type works only in projects that use your extension. Set `needs` to at least `0.4.0` so older Glopper versions tell people to update instead of refusing the field.
 - **Extension code runs with full access on this computer.** Only install extensions from sources you trust.
