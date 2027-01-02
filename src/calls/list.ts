@@ -16,7 +16,7 @@ import {
   resolve,
 } from './comments.ts';
 import { ofComputer } from './computer.ts';
-import { file } from './file.ts';
+import { file, play } from './file.ts';
 import { find } from './find.ts';
 import { addPart, plan, removePart, setPart, unplan } from './parts.ts';
 import { project, tools, validation } from './project.ts';
@@ -63,4 +63,5 @@ export const calls = {
   deleteReaction,
   drafts,
   keepDraft,
+  play,
 };

@@ -1,6 +1,7 @@
 import { sendDrawn } from './drawn.ts';
 import { sendInstalled, sendListed } from './files.ts';
 import { sendPreview } from './previews.ts';
+import { sendRun } from './run-page.ts';
 import { sendUnsent } from './unsent.ts';
 import { sendWebsitePicture } from './websites/send.ts';
 
@@ -11,5 +12,6 @@ export const SENDS = new Map([
   ['previews', sendPreview],
   ['drawn', sendDrawn],
   ['unsent', sendUnsent],
+  ['run', sendRun],
   ['websites', sendWebsitePicture],
 ]);

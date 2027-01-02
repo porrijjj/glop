@@ -10,8 +10,10 @@ import type { OpenFile } from '#backend/calls/open-files.ts';
  */
 const TYPES: Readonly<Record<string, string>> = {
   '.css': 'text/css; charset=utf-8',
+  '.htm': 'text/html; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
   '.opus': 'audio/ogg',
   '.pdf': 'application/pdf',
   '.wasm': 'application/wasm',

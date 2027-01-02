@@ -6,9 +6,10 @@ import type { All, Does } from './does.ts';
 import { drafts } from './drafts.ts';
 import type { Here } from './here.ts';
 import { notifications } from './notifications.ts';
+import { play } from './play.ts';
 import { watch } from './watch.ts';
 
-export const does: Does<Kind> = { ...asks, ...changes, drafts, notifications, watch };
+export const does: Does<Kind> = { ...asks, ...changes, drafts, notifications, play, watch };
 
 /** The same for whoever hands on what they were given. They check it with the definition of the call. */
 export const doing = <Name extends keyof All>(name: Name) =>
