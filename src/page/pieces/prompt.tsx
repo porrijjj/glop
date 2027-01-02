@@ -1,5 +1,5 @@
 /** Asks before something is done, in the middle of the window and over whatever is open. Anything can use it. */
-import { useId, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
+import { useId, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { Button } from './button.tsx';
 import { Failed } from './notice.tsx';
 import { OverPage } from './over-page.tsx';
@@ -22,9 +22,11 @@ interface Props extends Asks {
   failed?: string | undefined;
   /** Nothing is to be done. */
   onClose: () => void;
+  /** What else somebody can choose with the answer. */
+  children?: ReactNode;
 }
 
-export function Prompt({ title, says, isDangerous, accept, onAccept, failed, onClose }: Props) {
+export function Prompt({ title, says, isDangerous, accept, onAccept, failed, onClose, children }: Props) {
   const id = useId();
   const words = useRef<HTMLDivElement>(null);
   // Not on a button, or holding Enter would answer it too
@@ -53,6 +55,7 @@ export function Prompt({ title, says, isDangerous, accept, onAccept, failed, onC
             {says}
           </p>
         )}
+        {children !== undefined && <div className="mt-2">{children}</div>}
         <Failed why={failed} />
         <span className="mt-3 flex flex-wrap justify-end gap-2">
           <Button off={isGoing} onClick={close}>

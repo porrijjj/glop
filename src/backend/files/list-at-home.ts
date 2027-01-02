@@ -15,6 +15,9 @@ export class ListAtHome<Of> {
 
   read = (home: string): readonly Of[] => this.#file.read(home)?.[this.#called] ?? [];
 
+  /** The same while everything else goes on. */
+  readAside = async (home: string): Promise<readonly Of[]> => (await this.#file.readAside(home))?.[this.#called] ?? [];
+
   tried(home: string): { readonly saved: readonly Of[]; readonly why?: string } {
     const { saved: all, ...rest } = this.#file.tried(home);
     return { saved: all?.[this.#called] ?? [], ...rest };

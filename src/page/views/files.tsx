@@ -34,7 +34,7 @@ export function FileTile({ file, name = file.name, href: to, comments = file.com
   return (
     <Tile
       name={name}
-      about={name === file.title ? type : (website ?? program)}
+      about={program ?? (name === file.title ? type : website)}
       href={href}
       {...(isAway && { away: 'Open link' })}
       {...(comments !== undefined && { comments })}

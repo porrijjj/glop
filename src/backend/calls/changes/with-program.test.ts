@@ -15,8 +15,8 @@ test('the file of a comment stays where it is in the project, and only the name 
   put(root, 'maps/dock.blend', 'BLENDER');
   const on = { name: 'Buy eggs lantern-0', by: 'ann', program: 'Blender', files: ['maps/dock.blend'] };
   const asked = (other: object) => asking.comment({ ...on, ...other });
-  await expect(asked({ program: 'C:/Tools/blender.exe' })).rejects.toThrow('use only the name of the program');
-  await expect(asked({ program: 'Blender\u202E' })).rejects.toThrow('use only the name of the program');
+  await expect(asked({ program: 'C:/Tools/blender.exe' })).rejects.toThrow('use only the program’s name');
+  await expect(asked({ program: 'Blender\u202E' })).rejects.toThrow('use only the program’s name');
   await expect(asked({ files: undefined, text: 'Look' })).rejects.toThrow('exactly one project file');
   await expect(asked({ files: ['maps/dock.blend', 'maps/sea.blend'] })).rejects.toThrow('exactly one project file');
   await expect(asked({ files: ['https://docks.example'] })).rejects.toThrow('exactly one project file');

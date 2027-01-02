@@ -8,16 +8,16 @@ import { alone } from './address.ts';
  */
 export const program = z
   .string()
-  .regex(/^[^\\/:\p{C}]*$/u, { error: 'use only the name of the program, such as Blender, and not its path', ...alone })
+  .regex(/^[^\\/:\p{C}]*$/u, { error: 'use only the program’s name, such as Blender, not its path', ...alone })
   .regex(/^\S(?:.*\S)?$/u, { error: 'cannot be empty, or start or end with a space', ...alone })
-  .max(40, { error: 'use at most 40 characters for the name of a program', ...alone });
+  .max(40, { error: 'use at most 40 characters for a program name', ...alone });
 
 /** What a call takes for it. */
 export const opening = {
   program: program
     .optional()
     .describe(
-      'Name of the program that opens the file, such as Blender. Attach exactly one file with it. That file has to be in the project and is not copied',
+      'Name of the program that opens the file, such as Blender. Attach exactly one file from this project; it is not copied',
     ),
 };
 
