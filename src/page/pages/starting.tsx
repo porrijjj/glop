@@ -95,11 +95,11 @@ function Asks({ file: { program: name }, question, failed, onAccept, onClose }: 
       failed={failed}
       onClose={onClose}
     >
-      {canRemember && (
+      {canRemember ? (
         <Tick on={isUnasked} onChange={setUnasked}>
           Don’t ask again for {name} in this project
         </Tick>
-      )}
+      ) : undefined}
     </Prompt>
   );
 }
