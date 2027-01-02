@@ -113,10 +113,10 @@ test('whoever attaches a page alone hears which files it loads, and nobody does 
   }
   put(root, 'build/level.html', 'app.js');
   const said = async (...files: string[]) => (await asking.comment({ ...EGGS, files })).lacking;
-  const both = 'uses app.js and 1 more file that are not attached. To attach them too, name its folder:';
+  const both = 'uses app.js and 1 more file that are not attached. To include them, name its folder:';
   expect(await said(`build/${html}`)).toEqual([`build/${html} ${both} build`]);
   expect(await said('build/level.html')).toEqual([
-    'build/level.html uses app.js, which is not attached. To attach it too, name that file as well',
+    'build/level.html uses app.js, which is not attached. To include it, name that file too',
   ]);
   expect(await said('build')).toBeUndefined();
   expect(await said(`build/${html}`, 'build/app.js', 'build/art/a.png')).toBeUndefined();

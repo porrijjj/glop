@@ -29,7 +29,6 @@ export const loadsMore = ({ types }: Pick<Now, 'types'>, { places, folder, along
     const more = `${others.length} more ${others.length === 1 ? 'file' : 'files'}`;
     const lacks = isOne ? `${first}, which is not attached` : `${first} and ${more} that are not attached`;
     const whole = folderFor(place, folder);
-    const does =
-      whole === undefined ? `name ${isOne ? 'that file' : 'each file'} as well` : `name its folder: ${whole}`;
-    return `${place} uses ${lacks}. To attach ${isOne ? 'it' : 'them'} too, ${does}`;
+    const does = whole === undefined ? `name ${isOne ? 'that' : 'each'} file too` : `name its folder: ${whole}`;
+    return `${place} uses ${lacks}. To include ${isOne ? 'it' : 'them'}, ${does}`;
   });
