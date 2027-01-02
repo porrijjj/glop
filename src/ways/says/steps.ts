@@ -32,7 +32,11 @@ function otherFiles(changed: NonNullable<Step['edited']>['changed'], all: string
 }
 
 /** The steps it waits for, and what is different since somebody set its status. */
-function othersLines({ waiting, since, same, edited, wrong }: Step, known: Known, all?: string): string[] {
+function othersLines(
+  { waiting, since, same, edited, wrong, goneEarlier = [] }: Step,
+  known: Known,
+  all?: string,
+): string[] {
   const { files = false, others = [] } = since ?? {};
   const { steps = [], properties = [] } = since ?? same ?? {};
   const isSame = !files && steps.length + properties.length > 0;
@@ -47,6 +51,11 @@ function othersLines({ waiting, since, same, edited, wrong }: Step, known: Known
     ...(edited
       ? [
           `Files changed since In review${otherFiles(edited.changed, all)}. Restore ${edited.changed.length === 1 ? 'it' : 'them'}, or set the stage to In review again`,
+        ]
+      : []),
+    ...(goneEarlier.length > 0
+      ? [
+          `Earlier files missing on this computer: ${all === undefined ? goneEarlier.join(', ') : few(goneEarlier, all)}`,
         ]
       : []),
     ...(wrong ? [`Set to Done, but that does not count: ${wrong.join('; ')}. It needs a review`] : []),

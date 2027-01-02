@@ -225,6 +225,24 @@ test.each<[string, () => Promise<unknown>, string, string[]]>([
   expect((await robots.asking.show({ name: robots.at('bare').name })).problems).toEqual(problems);
 });
 
+test.each([
+  ['its own', 'robot shape', ['art/robot/sketch.txt']],
+  ['those of other work that it uses', 'bare smooth', ['art/robot/sketch.txt', 'art/robot/shape.txt']],
+])('a step names the earlier files that are gone, %s, and can still be Done', async (_, called, goneEarlier) => {
+  const { name, stage } = robots.at(called);
+  const step = async () => {
+    await robots.stand();
+    const { workflow } = await robots.asking.show({ name });
+    return workflow?.steps.find(({ id }) => id === stage);
+  };
+  await robots.send(called, 'Smaller');
+  expect(await step()).not.toHaveProperty('goneEarlier');
+  for (const file of goneEarlier) remove(`${robots.root}/${file}`);
+  expect(await step()).toMatchObject({ workflowProgress: 'in review', goneEarlier });
+  await robots.approve(called);
+  expect(await step()).toMatchObject({ workflowProgress: 'done', goneEarlier });
+});
+
 test.each(['robot shape', 'bare smooth'])(
   'nobody sets a step to Done while nobody can read that %s is open again',
   async (called) => {

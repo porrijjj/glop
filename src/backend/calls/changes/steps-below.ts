@@ -10,7 +10,7 @@ import { keyUsed, problemsInUsed, type Used, usedIn } from '#backend/rules/uses.
 import { extensionOf } from '#backend/rules/whole-ids.ts';
 import { type StepHere, waitingFor } from './step-called.ts';
 
-interface Below {
+export interface Below {
   readonly step: Step;
   /** The folder that its files are in. */
   readonly folder: string | undefined;
@@ -19,7 +19,7 @@ interface Below {
 }
 
 /** What others have at the steps that are used. Where one of those only uses files itself, they are where these are from. */
-function* usedSteps({ others }: StepHere, used: readonly Used[]): Generator<Below> {
+function* usedSteps({ others }: Pick<StepHere, 'others'>, used: readonly Used[]): Generator<Below> {
   const all = new Map(used.map((one) => [keyUsed(one), one]));
   // A map also goes through what is added on the way
   for (const { id, step: key } of all.values()) {
@@ -34,7 +34,10 @@ function* usedSteps({ others }: StepHere, used: readonly Used[]): Generator<Belo
   }
 }
 
-export function stepsBelow(own: StepHere, { given }: StepWorkflow): Below[] {
+/** All that says what a step is built on. */
+export type Built = Pick<StepHere, 'type' | 'work' | 'saved' | 'others'>;
+
+export function stepsBelow(own: Built, { given }: StepWorkflow): Below[] {
   const { type, work, saved } = own;
   const { folder } = saved;
   const used = [...usedIn(work).values()].filter((one) => Object.hasOwn(given.earlier ?? {}, keyUsed(one)));
