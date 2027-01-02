@@ -38,6 +38,8 @@ const ours = (...scripts: readonly string[]) =>
     'connect-src': "'self' blob: data:",
     'img-src': "'self' https: blob: data:",
     'media-src': "'self' https: blob:",
+    // Only the frame around what runs at an address of its own, as in `run-page.ts`
+    'frame-src': "'self'",
     'base-uri': "'none'",
     'form-action': "'none'",
     'frame-ancestors': "'none'",

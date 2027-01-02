@@ -31,6 +31,20 @@ function keepUp({ webContents: page }: BrowserWindow): void {
   });
 }
 
+/**
+ * The page only ever asks to fill the screen, and to copy after a click. Without one it would be asked for reading what somebody
+ * copied elsewhere, which it never may. What runs in a frame, such as a game, gets nothing.
+ */
+function letAsk(home: string, { webContents: page }: BrowserWindow): void {
+  page.session.setPermissionRequestHandler((_, permission, answer, { requestingUrl, isMainFrame }) => {
+    if (permission === 'clipboard-sanitized-write' && isMainFrame) void isOurs(home, requestingUrl).then(answer);
+    else answer(permission === 'fullscreen' && isMainFrame);
+  });
+  page.session.setPermissionCheckHandler(
+    (_, permission, __, { isMainFrame }) => permission === 'fullscreen' && isMainFrame,
+  );
+}
+
 /** Everything has the theme of the system until `nativeTheme` has another one, so that comes before this. */
 export function makeWindow(home: string, glopper: Keeper): BrowserWindow {
   setMenu();
@@ -72,12 +86,6 @@ export function makeWindow(home: string, glopper: Keeper): BrowserWindow {
     event.preventDefault();
     void openOutside(home, event.url);
   });
-  // The page only ever asks to fill the screen, and to copy after a click. Without one it would be asked for reading what
-  // somebody copied elsewhere, which it never may.
-  page.session.setPermissionRequestHandler((_, permission, answer, { requestingUrl, isMainFrame }) => {
-    if (permission === 'clipboard-sanitized-write' && isMainFrame) void isOurs(home, requestingUrl).then(answer);
-    else answer(permission === 'fullscreen');
-  });
-  page.session.setPermissionCheckHandler((_, permission) => permission === 'fullscreen');
+  letAsk(home, window);
   return window;
 }

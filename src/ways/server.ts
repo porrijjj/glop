@@ -1,12 +1,12 @@
 /** The way in for the page. It listens only on this computer. */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import type { Here } from '#backend/calls/here.ts';
 import { answerCalls } from './calls.ts';
 import { SENDS } from './sends.ts';
-import { Guard } from './guard.ts';
+import { Guard, refuse } from './guard.ts';
 import type { Page } from './page.ts';
 import { fresh } from './proof.ts';
+import { letRun } from './run-page.ts';
 import { Takes } from './takes.ts';
 import { type Does, Told } from './told.ts';
 
@@ -21,10 +21,6 @@ interface Options {
   /** Another way to find what a website says about a page. */
   readonly find?: ConstructorParameters<typeof Takes>[1];
 }
-
-const refuse = (response: ServerResponse, code: number, why: string) => {
-  response.writeHead(code, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }).end(why);
-};
 
 function tellTaken(response: ServerResponse, taken: object | boolean): void {
   if (taken === false) refuse(response, 400, 'No matching record for this request.');
@@ -56,10 +52,11 @@ export async function serve(here: Here, { page, does = {}, port: wanted = 0, sec
   server.once('error', reject).listen(wanted, '127.0.0.1', resolve);
   await promise;
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it listens at a port, so this is never only a name
-  const { port } = server.address() as AddressInfo;
+  const { port } = server.address() as Exclude<ReturnType<typeof server.address>, string | null>;
   const guard = new Guard(port, secret);
   const told = new Told(does, secret);
   const takes = new Takes(here, find);
+  letRun(here, `http://127.0.0.1:${port}`);
 
   server.on('request', (request, response) => {
     const answer = async () => {

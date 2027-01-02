@@ -17,14 +17,23 @@ const kept = (wanted: string | null, mark: string | undefined): OutgoingHttpHead
 
 const isPlace = (place: string) => inside.safeParse(place).success && !place.includes('://');
 
+interface How {
+  /** The fingerprint it has to have. */
+  readonly wanted?: string | null;
+  /** In place of those for the page of Glopper. */
+  readonly headers?: OutgoingHttpHeaders;
+  /** In place of what its type says, which is only how the page shows it. */
+  readonly mediaType?: string | undefined;
+}
+
 /**
  * Sends a file. Only one that a record lists is there. With `v`, one that has changed since isn't either, so nothing newer
  * passes for what somebody saw. Gives whether there was one.
  */
-async function sendFile(
+export async function sendFile(
   here: Here,
   found: Wanted,
-  wanted: string | null,
+  { wanted = null, headers: own, mediaType }: How,
   request: IncomingMessage,
   response: ServerResponse,
 ): Promise<boolean> {
@@ -36,10 +45,10 @@ async function sendFile(
     const { mark } = file;
     const known = await served(here, found, ({ bytes, changed }) => bytes === mark.size && changed === mark.changed);
     if (!known || (wanted !== null && wanted !== known.mark)) return false;
-    const headers = kept(wanted, known.mark);
-    if (known.mark !== undefined && request.headers['if-none-match'] === headers['etag'])
+    const headers = own ?? kept(wanted, known.mark);
+    if (!own && known.mark !== undefined && request.headers['if-none-match'] === headers['etag'])
       response.writeHead(304, headers).end();
-    else await send(file, known.mediaType ?? mediaTypeFor(place), request, response, headers);
+    else await send(file, mediaType ?? known.mediaType ?? mediaTypeFor(place), request, response, headers);
     return true;
   } finally {
     await file.close();
@@ -50,7 +59,7 @@ const sending =
   (find: typeof inProject) =>
   async (here: Here, url: URL, request: IncomingMessage, response: ServerResponse): Promise<boolean> => {
     const found = await find(here, namesIn(url));
-    return found !== undefined && sendFile(here, found, url.searchParams.get('v'), request, response);
+    return found !== undefined && sendFile(here, found, { wanted: url.searchParams.get('v') }, request, response);
   };
 
 /** At `/files/PROJECT/PATH?v=MARK`. */

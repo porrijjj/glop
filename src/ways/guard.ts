@@ -15,6 +15,11 @@ const cookieIn = ({ headers }: IncomingMessage, name: string) =>
 /** Of a page of Glopper itself, or typed by somebody. Every browser says which. */
 const OURS = [undefined, 'same-origin', 'none'];
 
+/** Says why somebody gets nothing. */
+export const refuse = (response: ServerResponse, code: number, why: string): void => {
+  response.writeHead(code, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }).end(why);
+};
+
 export class Guard {
   readonly #host: string;
   /** What a browser keeps. It doesn't let anybody pass for a command. */
