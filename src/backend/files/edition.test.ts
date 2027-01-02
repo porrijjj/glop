@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { expect, test } from 'vitest';
 import { z } from 'zod';
 import { byCharacter } from '#backend/rules/lists.ts';
-import { EDITION } from './edition.ts';
+import { EDITIONS } from './edition.ts';
 import * as events from './events.ts';
 import * as formats from './formats.ts';
 import type { Format } from './json.ts';
@@ -48,7 +48,7 @@ test('the edition rises with the first change since the last release to what is 
     .map(([name, { says }]) => [name, z.toJSONSchema(says, { io: 'input', unrepresentable: 'any' })]);
   const says = createHash('sha256').update(JSON.stringify(schemas)).digest('hex');
   expect(
-    EDITION > RELEASED.edition,
-    `Glopper saves something different from edition ${RELEASED.edition}, so raise EDITION in edition.ts, and the format number of each kind of file (${kinds.map(([name]) => name).join(', ')}) that would no longer be valid or have a different meaning. What it saves now is ${says}`,
+    Math.max(...EDITIONS) > RELEASED.edition,
+    `Glopper saves something different from edition ${RELEASED.edition}, so add one to EDITIONS in edition.ts, and the format number of each kind of file (${kinds.map(([name]) => name).join(', ')}) that would no longer be valid or have a different meaning. What it saves now is ${says}`,
   ).toBe(says !== RELEASED.says);
 });

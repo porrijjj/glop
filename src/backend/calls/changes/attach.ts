@@ -13,16 +13,31 @@ import { toAttach } from './to-attach.ts';
 export const attach: Changes<typeof calls.attach> = (now, takes, all) => {
   const who = signedBy(now, takes);
   const before = sentBefore(now, takes, 'attached');
-  if (before) return (after) => ({ ...before(after), removed: [], leftOut: [], brought: [], lacking: [], links: [] });
+  if (before)
+    return (after) => ({
+      ...before(after),
+      removed: [],
+      leftOut: [],
+      brought: [],
+      lacking: [],
+      links: [],
+      folders: [],
+    });
 
   const own = stepCalled(now, takes, 'attach');
   refuseLocked(own);
   const { saved, key } = own;
   const { wanted, came } = toAttach(now, own, takes, all);
   const made = attachedBy(now, own, who, wanted, all);
-  if (!made) return (after) => ({ ...shownStep(saved.id, key, false)(after), removed: [], leftOut: [], ...came });
+  if (!made)
+    return (after) => ({ ...shownStep(saved.id, key, false)(after), removed: [], leftOut: [], ...came(after) });
   const { event, fresh, removed, leftOut } = made;
   refuseOtherTypes(now, own, event);
   addEvent(now, own, { event, id: takes.id, fresh }, all);
-  return (after) => ({ ...shownStep(saved.id, key, true)(after), removed: placesOf(own, removed), leftOut, ...came });
+  return (after) => ({
+    ...shownStep(saved.id, key, true)(after),
+    removed: placesOf(own, removed),
+    leftOut,
+    ...came(after),
+  });
 };

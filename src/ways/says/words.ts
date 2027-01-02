@@ -30,6 +30,14 @@ export const inside = (text: string, depth = 1): string[] =>
 /** So many of something, whose names end in s. */
 export const count = (many: number, one: string): string => `${many} ${one}${many === 1 ? '' : 's'}`;
 
+const KILO = 1000;
+const UNITS = ['bytes', 'KB', 'MB', 'GB'];
+
+export function sizeOf(bytes: number): string {
+  const step = bytes < KILO ? 0 : Math.min(Math.floor(Math.log10(bytes) / 3), UNITS.length - 1);
+  return `${Number((bytes / KILO ** step).toFixed(1))} ${UNITS[step]}`;
+}
+
 /** One that isn't all of it is never 100%. */
 export const percent = (share: number) => `${Math.floor(share * 100)}%`;
 

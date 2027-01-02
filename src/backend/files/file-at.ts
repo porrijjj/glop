@@ -29,7 +29,7 @@ export function refuseUnlisted(its: Its, place: string): void {
 /** The place of a file from the folder of the project. None when it lies outside, which only its full path can say. */
 export function placeInside(root: string, file: string): string | undefined {
   const inside = relative(root, resolve(root, file)).replaceAll('\\', '/');
-  return isAbsolute(inside) || inside.startsWith('../') ? undefined : inside;
+  return isAbsolute(inside) || /^\.\.(?:\/|$)/u.test(inside) ? undefined : inside;
 }
 
 /** What a change calls one that is only copied, so it can also lie outside of the project. Refuses it like the others. */

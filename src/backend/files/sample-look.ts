@@ -20,6 +20,7 @@ export function lookAt(root: string): Project {
 export const knownAt = (root: string): Known => ({
   content: (place) => (isThere(join(root, place)) ? contentOf(join(root, place)) : { code: 'ENOENT' }),
   names: (folder) => (isThere(join(root, folder)) ? namesIn(join(root, folder)) : []),
+  below: () => ({ code: 'ENOENT' }),
   found: (folder) => lookAtOnce(root, [folder]),
   spot: () => ({ isThere: false, other: undefined, isLink: false, isListed: true }),
   place: (place) => place,

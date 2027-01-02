@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { find } from './find.ts';
 import { isPublic } from './public.ts';
-import { read } from './read.ts';
+import { read } from '#calls/page-says.ts';
 
 const PNG = Buffer.from('\u0089PNG\r\n\u001A\nlamp', 'latin1');
 const asked: string[] = [];

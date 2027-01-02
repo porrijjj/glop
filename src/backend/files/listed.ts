@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { isAddress } from '#backend/rules/files.ts';
 import { ownFile } from './staged-files.ts';
 import type { Change } from './change.ts';
+import { foldersWith } from './copied-folder.ts';
 import type { ByHandEvent } from './events.ts';
 import { anyFileAt, placeInside } from './file-at.ts';
 import { filesOf, formerly, hasRoom } from './places.ts';
@@ -18,7 +19,11 @@ function foldersOf(all: readonly string[]): Map<string, string[]> {
   return new Map(all.map((place, at) => [place, folders[at]?.slice(shared) ?? []]));
 }
 
-type Listed = { link: string } | { path: string; sha256?: string; name?: string };
+interface Placed {
+  path: string;
+  sha256?: string;
+}
+type Listed = { link: string } | (Placed & { name?: string; needed?: readonly Placed[] });
 
 /**
  * Files that somebody shows with a record. It gets a copy of its own of each, in the folder of the event with this ID. There
@@ -46,10 +51,11 @@ function copiedTo({ place: record }: Saved, all: readonly string[], id: string, 
 
 type Said = Omit<Extract<ByHandEvent, { what: 'commented' }>, 'files'>;
 
-/** One that a record has in its own folder stays there. */
+/** Each in the place where somebody named it. */
 function listedWith(saved: Saved, all: readonly string[], id: string, change: Change): Listed[] {
-  if (!goesThroughStages(saved)) return copiedTo(saved, all, id, change);
-  const own = new Map(all.map((place) => [place, isAddress(place) ? undefined : ownFile(saved, place, change)]));
+  const own = new Map<string, Listed | undefined>(foldersWith(saved, all, id, change));
+  if (goesThroughStages(saved))
+    for (const place of all) if (!own.has(place) && !isAddress(place)) own.set(place, ownFile(saved, place, change));
   const others = all.filter((place) => !own.get(place));
   const copies = new Map(copiedTo(saved, others, id, change).map((file, at) => [others[at], file]));
   return all.flatMap((place) => own.get(place) ?? copies.get(place) ?? []);

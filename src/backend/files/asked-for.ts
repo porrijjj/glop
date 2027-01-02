@@ -2,11 +2,14 @@
  * What a change knows of the files of its project. Nobody can wait in the middle of one, so it goes on without what it doesn't
  * know yet. That is fetched then, and the change is worked out again from the start.
  */
+import { isAbsolute } from 'node:path';
+import { byCharacter } from '#backend/rules/lists.ts';
 import { Answers, type Next } from './answers.ts';
 import type { Fingerprints } from './fingerprints.ts';
 import { newId } from './ids.ts';
 import { Gathering, type Portion, type Whole } from './look.ts';
 import type { Print, Reads } from './prints.ts';
+import { type Below, belowOnComputer } from './read-on-computer.ts';
 import type { NotRead } from './shut.ts';
 import type { ReadyCopy } from './write.ts';
 
@@ -34,6 +37,11 @@ export interface Asks extends Reads {
   /** The names of all that is right in each of these folders. One that isn't there, or is none, has no answer. */
   readonly inside: (folders: readonly string[]) => Promise<ReadonlyMap<string, readonly string[] | NotRead>>;
   /**
+   * What belongs to each of these folders, as `belowHere` says. What isn't there, isn't a folder or lies outside of the project
+   * has none.
+   */
+  readonly below: (folders: readonly string[]) => Promise<ReadonlyMap<string, Below>>;
+  /**
    * Where in the project each of these files really is, however somebody wrote its place: a link can lead there, and Windows
    * also finds a name in other letters. What isn't there, isn't a file or lies outside of the project has none.
    */
@@ -56,6 +64,8 @@ export interface Known {
   readonly content: (place: string) => Buffer | NotRead | undefined;
   /** None are in a folder that isn't there. */
   readonly names: (folder: string) => readonly string[] | NotRead | undefined;
+  /** What belongs to a folder, in order of the names. The folder is one of the project, or a full path when it lies elsewhere on this computer. */
+  readonly below: (folder: string) => Below | undefined;
   /** Every file of Glopper in a folder. */
   readonly found: (folder: string) => Whole | undefined;
   readonly spot: (folder: string) => Spot | undefined;
@@ -79,12 +89,21 @@ async function foundIn({ list }: Asks, folders: readonly string[]): Promise<Read
   return new Map(await Promise.all(found));
 }
 
+async function belowAny({ below }: Asks, folders: readonly string[]): ReturnType<Asks['below']> {
+  const { here = [], there = [] } = Object.groupBy(folders, (folder) => (isAbsolute(folder) ? 'here' : 'there'));
+  const [elsewhere, inside] = await Promise.all([belowOnComputer(here), below(there)]);
+  return new Map(
+    [...elsewhere, ...inside].map(([folder, files]) => [folder, 'code' in files ? files : files.toSorted(byCharacter)]),
+  );
+}
+
 /** What a change asks for can depend on what is in other files, but only a few times. */
 const MOST = 20;
 
 export class AskedFor implements Known {
   readonly #contents: Answers<Buffer | NotRead>;
   readonly #names: Answers<readonly string[] | NotRead>;
+  readonly #below: Answers<Below>;
   readonly #found: Answers<Whole>;
   readonly #spots: Answers<Spot>;
   readonly #places: Answers<string | NotRead>;
@@ -97,6 +116,7 @@ export class AskedFor implements Known {
     const { contents, inside, spots, places, real } = asks;
     this.#contents = new Answers(contents, { code: 'ENOENT' });
     this.#names = new Answers<readonly string[] | NotRead>(inside, []);
+    this.#below = new Answers<Below>((folders) => belowAny(asks, folders), { code: 'ENOENT' });
     this.#found = new Answers((folders) => foundIn(asks, folders), new Gathering().whole);
     this.#spots = new Answers(spots, { isThere: false, other: undefined, isLink: false, isListed: true });
     this.#places = new Answers<string | NotRead>(places, { code: 'ENOENT' });
@@ -106,6 +126,7 @@ export class AskedFor implements Known {
 
   content = (place: string): Buffer | NotRead | undefined => this.#contents.of(place);
   names = (folder: string): readonly string[] | NotRead | undefined => this.#names.of(folder);
+  below = (folder: string): Below | undefined => this.#below.of(folder);
   found = (folder: string): Whole | undefined => this.#found.of(folder);
   spot = (folder: string): Spot | undefined => this.#spots.of(folder);
   place = (place: string): string | NotRead | undefined => this.#places.of(place);
@@ -115,7 +136,7 @@ export class AskedFor implements Known {
   id = (count: number): string => (this.#ids[count] ??= newId());
 
   get #all() {
-    return [this.#contents, this.#names, this.#found, this.#spots, this.#places, this.#prints, this.#real];
+    return [this.#contents, this.#names, this.#below, this.#found, this.#spots, this.#places, this.#prints, this.#real];
   }
 
   /** Whether something was decided without all that it depends on. */

@@ -32,6 +32,8 @@ interface Linked extends Known {
 }
 interface Placed extends Known {
   readonly path: string;
+  /** Others that came along because it needs them, which nobody sees on their own. Only a file of a comment has them. */
+  readonly needed?: readonly { readonly path: string; readonly sha256?: string }[];
 }
 type Fixed = Placed & { readonly sha256: string };
 /** A file, or a link to another website, with what is known about it. */

@@ -115,6 +115,8 @@ export const file = shown.extend({
   leads: z.record(z.string(), path).exactOptional(),
   /** Those of them that are guides, by the same paths. */
   guides: z.record(z.string(), recordId).exactOptional(),
+  /** How many others came along with one of a comment because it needs them, and how large they are together. */
+  needed: z.object({ files: z.number(), bytes: z.number() }).exactOptional(),
 });
 
 /** A source or a tool as somebody tells it: another file of the same record, which brings what is known about it, or anything else by its name. */

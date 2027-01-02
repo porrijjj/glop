@@ -19,5 +19,16 @@ export function measuredAt(at: string, code: TypeCode): Measured | undefined {
   }
 }
 
+/** The first bytes of a file, or all when it has fewer. */
+export function startOf(at: string, most: number): Buffer {
+  const file = openSync(at, 'r');
+  try {
+    const piece = Buffer.alloc(Math.min(most, fstatSync(file).size));
+    return piece.subarray(0, readSync(file, piece, 0, piece.length, 0));
+  } finally {
+    closeSync(file);
+  }
+}
+
 /** Whether nobody could read it, rather than that its type stumbled over it. */
 export const isUnread = (error: unknown): boolean => error instanceof Error && 'errno' in error;

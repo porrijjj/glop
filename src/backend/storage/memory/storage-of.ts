@@ -5,6 +5,7 @@ import { type Kept, keptAt } from './kept.ts';
 import { late, pause } from './late.ts';
 import { Memory } from './memory.ts';
 import { copyFirst, lineFor } from './turns.ts';
+import { below } from './whole.ts';
 
 /** What somebody hears comes late too, one after the other. So the last of many changes is heard long after it was made. */
 function listenLate(its: Memory, listener: Listener): Listening {
@@ -46,6 +47,7 @@ function lateStorage(kept: Kept): Storage {
     contents: late(its.contents),
     texts: late(its.texts),
     inside: late(its.inside),
+    below: late((folders) => below(kept, folders)),
     places: late(its.places),
     real: late(its.real),
     within: late(its.within),

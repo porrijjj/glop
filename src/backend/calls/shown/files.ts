@@ -1,7 +1,7 @@
 /** Files the way cards, tiles, texts and the viewer show them. */
 import { placeIn } from '#backend/cache/made/on-disk.ts';
 import type { Now } from '#backend/cache/now.ts';
-import { fileAt, type SeenFile } from '#backend/cache/stored.ts';
+import { fileAt, type SeenFile, sizeOf } from '#backend/cache/stored.ts';
 import { typeOf } from '#backend/files/file-type.ts';
 import { addressOf, isAddress, otherFile, withoutLinks } from '#backend/rules/files.ts';
 import type { ListedFile, Property } from '#backend/rules/shapes.ts';
@@ -121,7 +121,13 @@ export class Files {
 
   show(listed: ListedFile & { readonly sha256?: string }, how: How = {}): File {
     const file = this.#one(listed, how);
-    return { ...file, ...filesIn(this.#now, file, this.#at) };
+    return { ...file, ...filesIn(this.#now, file, this.#at), ...this.#needed(listed) };
+  }
+
+  #needed(listed: ListedFile): Pick<File, 'needed'> {
+    if ('link' in listed || !listed.needed) return {};
+    const places = listed.needed.map(({ path }) => this.placeOf(path));
+    return { needed: { files: places.length, bytes: sizeOf(this.#now.db, places) } };
   }
 
   /** What is at a place in the same folder, also when it is missing there. */

@@ -4,7 +4,7 @@ import { join, posix, relative } from 'node:path';
 import { fewAtATime } from '#backend/files/few.ts';
 import { isInside, isListable, realPlace } from '#backend/files/inside.ts';
 import { isOurs, type Mark } from '#backend/files/look.ts';
-import { readAll } from '#backend/files/read-on-computer.ts';
+import { belowOnComputer, readAll } from '#backend/files/read-on-computer.ts';
 import { codeOf, whyShut } from '#backend/files/shut.ts';
 import type { NotRead, Storage } from '#backend/storage/storage.ts';
 import { openAt } from './opened.ts';
@@ -75,6 +75,14 @@ export const readAt = (root: string, place: string, onPiece: (piece: Buffer) => 
 
 export const openedAt = (root: string, place: string): ReturnType<Storage['open']> =>
   openAt(join(root, place)).catch((error: unknown) => ({ code: codeOf(error) }));
+
+export async function belowAt(root: string, folders: readonly string[]): ReturnType<Storage['below']> {
+  const inside = new Map(
+    folders.filter((folder) => isInside(root, folder)).map((folder) => [join(root, folder), folder]),
+  );
+  const below = await belowOnComputer([...inside.keys()]);
+  return new Map([...below].map(([folder, files]) => [inside.get(folder) ?? folder, files]));
+}
 
 /** It goes behind no link, so all of it is in the project. */
 export const withinAt = async (root: string, folders: readonly string[]): ReturnType<Storage['within']> => {

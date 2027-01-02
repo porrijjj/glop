@@ -1,10 +1,14 @@
 /** Reads files of this computer by their full path, however large they are. */
 import { createHash } from 'node:crypto';
 import { closeSync, openSync, promises, readSync } from 'node:fs';
+import { join } from 'node:path';
+import { type Below, belowHere } from './below.ts';
 import { fewAtATime } from './few.ts';
 import type { Mark } from './look.ts';
 import type { Reads } from './prints.ts';
 import { codeOf, type NotRead, whyShut } from './shut.ts';
+
+export type { Below } from './below.ts';
 
 /** Most files are smaller than the first piece of one. */
 const FIRST = 1 << 16;
@@ -52,6 +56,32 @@ export const ON_COMPUTER: Reads = {
   },
   read: readAll,
 };
+
+async function filesBelow(folder: string): Promise<readonly string[]> {
+  const files: string[] = [];
+  for (let left = ['']; left.length > 0;) {
+    const next: string[] = [];
+    await fewAtATime(left, async (inside) => {
+      const here = belowHere(inside, await promises.readdir(join(folder, inside), { withFileTypes: true }));
+      files.push(...here.files);
+      next.push(...here.folders);
+    });
+    left = next;
+  }
+  return files;
+}
+
+/** What belongs to each of these folders. */
+export async function belowOnComputer(folders: readonly string[]): Promise<ReadonlyMap<string, Below>> {
+  const below = new Map<string, Below>();
+  for (const folder of folders)
+    try {
+      below.set(folder, await filesBelow(folder));
+    } catch (error) {
+      below.set(folder, { code: codeOf(error) });
+    }
+  return below;
+}
 
 /** What is in a file, while everybody else waits. It is read piece by piece too. */
 export function fingerprint(file: string): string {

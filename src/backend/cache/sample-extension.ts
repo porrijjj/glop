@@ -1,7 +1,7 @@
 /** What a made-up project is about, for tests. */
 import { extensionIn, type InstalledExtension, type SavedExtension } from '#backend/files/extension.ts';
 import type { Statuses } from '#backend/files/formats.ts';
-import { EDITION } from '#backend/files/edition.ts';
+import { OLDEST } from '#backend/files/edition.ts';
 import type { OwnProperty } from '#backend/files/property.ts';
 import { VERSION } from '#backend/files/version.ts';
 import { RECORD_TABS, SECTIONS } from '#backend/files/section.ts';
@@ -142,7 +142,7 @@ export const setupWith = (own: readonly OwnProperty[], brought: Installed['prope
   setupOf(
     {
       ...nothing,
-      project: { edition: EDITION, name: 'Bakery', extensions: [...NEEDED, { id: EXTENSION.id, version: '0.0.0' }] },
+      project: { edition: OLDEST, name: 'Bakery', extensions: [...NEEDED, { id: EXTENSION.id, version: '0.0.0' }] },
       statuses: statusesWith('Doing'),
       properties: { properties: [...own] },
     },

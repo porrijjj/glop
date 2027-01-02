@@ -116,6 +116,15 @@ export function fileAt(db: Database, place: string): SeenFile | undefined {
   return { bytes, changed, found: found === null ? undefined : unpacked<Found>(found) };
 }
 
+/** How many bytes all of these have together, as far as they are there. */
+export const sizeOf = (db: Database, places: readonly string[]): number =>
+  db
+    .all<[number | null]>(
+      'select sum(max(size, 0)) from media where place in (select value from json_each(?))',
+      JSON.stringify(places),
+    )
+    .reduce((sum, [size]) => sum + (size ?? 0), 0);
+
 /** The records that list a file, or whose history does. A link goes by its address. */
 export const listing = (db: Database, place: string): string[] =>
   db.all<[string]>('select record from listed where place = ? order by record', place).map(([record]) => record);
