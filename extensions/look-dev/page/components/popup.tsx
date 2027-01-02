@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { type Asks, Button, Prompt } from '#page/for-pieces.ts';
+import { type Asks, Button, Prompt, Checkbox } from '#page/for-pieces.ts';
 import type { Part } from '#extensions/look-dev/page/part.tsx';
 
 function Asking({ accept, ...asks }: { accept: string } & Asks) {
@@ -9,6 +9,31 @@ function Asking({ accept, ...asks }: { accept: string } & Asks) {
     <>
       <Button onClick={() => setOpen(true)}>{accept}</Button>
       {isOpen && <Prompt {...asks} accept={accept} onAccept={close} onClose={close} />}
+    </>
+  );
+}
+
+function Starting() {
+  const [isOpen, setOpen] = useState(false);
+  const [isUnasked, setUnasked] = useState(false);
+  const close = () => setOpen(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Start</Button>
+      {isOpen && (
+        <Prompt
+          title="Start Blender?"
+          says="Opens maps/dock.blend"
+          isDangerous={false}
+          accept="Start"
+          onAccept={close}
+          onClose={close}
+        >
+          <Checkbox on={isUnasked} onChange={setUnasked}>
+            Don’t ask again for Blender in this project
+          </Checkbox>
+        </Prompt>
+      )}
     </>
   );
 }
@@ -40,6 +65,7 @@ export default {
         />
       ),
     },
+    { name: 'Asks first (with a choice)', shows: <Starting /> },
   ],
   rules: [
     'The button of a popup that asks names the action, such as Delete, never Yes or OK.',

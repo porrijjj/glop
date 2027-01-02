@@ -18,6 +18,7 @@ export interface Said {
   readonly name: string;
   readonly text?: string | undefined;
   readonly files?: readonly string[] | undefined;
+  readonly program?: string | undefined;
   readonly options?: readonly string[] | undefined;
   readonly for?: readonly string[] | undefined;
   readonly id?: string | undefined;
@@ -33,7 +34,7 @@ export interface Said {
 function sentBefore(
   { saved }: Named,
   id: string | undefined,
-  { text, files, added, isDraft }: Pick<Said, 'text'> & Shows & { readonly isDraft: boolean },
+  { text, files, program, added, isDraft }: Pick<Said, 'text'> & Shows & { readonly isDraft: boolean },
   { answers, resolved, question }: Answering & Pick<Commented, 'question'>,
   all: Change,
 ): string | undefined {
@@ -44,7 +45,7 @@ function sentBefore(
     before.text === text &&
     before.answers === answers &&
     before.resolved === resolved &&
-    (isDraft || showsSame(saved, before, { files, added, question }, all));
+    (isDraft || showsSame(saved, before, { files, program, added, question }, all));
   if (!isSame) throw new Refused(`ID ${id} is already in use`);
   return id;
 }
@@ -62,7 +63,7 @@ const unsentIn = ({ added }: Before, ids: readonly string[]): string[] =>
 export function say(now: Before, takes: Said, all: Change, answering: Answering, about: (one: Named) => About) {
   const one = changeable(now, takes.name, hasComments);
   const { record, saved } = one;
-  const { text, files, options, for: users = [], draft, added: ids } = takes;
+  const { text, files, program, options, for: users = [], draft, added: ids } = takes;
   const question = options && {
     options,
     for: [...new Set(users.map((user) => userIn(now, user)))],
@@ -83,13 +84,23 @@ export function say(now: Before, takes: Said, all: Change, answering: Answering,
     } as const;
     return commented(
       saved,
-      { ...said, ...(files && { files }), ...(added && { added }), ...(wanted !== undefined && { id: wanted }) },
+      {
+        ...said,
+        ...(files && { files, program }),
+        ...(added && { added }),
+        ...(wanted !== undefined && { id: wanted }),
+      },
       all,
     );
   };
   const id =
-    sentBefore(one, wanted, { text, files, added, isDraft }, { ...answering, ...(question && { question }) }, all) ??
-    save();
+    sentBefore(
+      one,
+      wanted,
+      { text, files, program, added, isDraft },
+      { ...answering, ...(question && { question }) },
+      all,
+    ) ?? save();
   const shown = shownComment(record.id, answering.answers ?? id, id);
   return shown;
 }

@@ -34,9 +34,10 @@ function aboutOf({ file, state }: Comment): string {
 }
 
 const filesOf = ({ files = [] }: Pick<Comment, 'files'>) =>
-  files.map(({ path, needed }) =>
-    needed ? `${path} (with ${count(needed.files, 'more file')}, ${sizeOf(needed.bytes)})` : path,
-  );
+  files.map(({ path, needed, program }) => {
+    if (program !== undefined) return `${path} (opens with ${program})`;
+    return needed ? `${path} (with ${count(needed.files, 'more file')}, ${sizeOf(needed.bytes)})` : path;
+  });
 
 /** What somebody can answer, and who has. */
 function optionsIn({ options, other }: NonNullable<Reply['question']>, words: Words): string {

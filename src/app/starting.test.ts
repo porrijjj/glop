@@ -1,0 +1,90 @@
+/** Programs that the packed app starts. */
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeAll, expect, test } from 'vitest';
+import { command, endAll, start } from './testing/driven.ts';
+
+const home = mkdtempSync(join(tmpdir(), 'glopper-'));
+const [project, tools] = [join(home, 'Harbor'), join(home, 'Tools')];
+const [blender, batch, told] = [join(tools, 'blender.exe'), join(tools, 'blender.bat'), join(tools, 'told.json')];
+const krita = join(tools, 'krita.exe');
+const dock = join(project, 'maps/dock.blend');
+/** Node runs whatever it opens, so this says what the program got. */
+const SAYS = `require('node:fs').writeFileSync(${JSON.stringify(told)}, JSON.stringify(process.argv.slice(1)))`;
+
+beforeAll(async () => {
+  for (const folder of [join(project, 'maps'), tools]) mkdirSync(folder, { recursive: true });
+  for (const one of [blender, krita]) copyFileSync(process.execPath, one);
+  writeFileSync(batch, '');
+  for (const name of ['dock.blend', 'build.py', 'other.blend']) writeFileSync(join(project, 'maps', name), SAYS);
+  await command(home, home, 'you', 'Ann');
+  await command(home, project, 'init', 'Harbor');
+  await command(home, project, 'add', 'task', 'Widen dock', '--requested-by', 'Ann', '--by', 'Ann');
+  for (const file of ['maps/build.py', 'maps/dock.blend'])
+    await command(home, project, 'comment', 'Widen dock', file, '--by', 'Ann', '--program', 'Blender', '--files', file);
+});
+afterEach(endAll);
+
+const rocket = `document.querySelector('[aria-label="Start dock.blend"]')`;
+const button = (words: string) =>
+  `[...document.querySelectorAll('button')].find((one) => one.innerText === '${words}')`;
+
+async function open() {
+  const { run, end } = await start(home, project);
+  const page = (code: string) => run(`inPage(${JSON.stringify(code)})`);
+  /** The same while nobody presses anything. */
+  const alone = (code: string) =>
+    run(`electron.BrowserWindow.getAllWindows()[0].webContents.executeJavaScript(${JSON.stringify(code)})`);
+  await expect.poll(() => alone(`Boolean(${rocket})`)).toBe(true);
+  return { run, end, page, alone };
+}
+
+async function started() {
+  await expect.poll(() => readFileSync(told, 'utf8')).toBe(JSON.stringify([dock]));
+  rmSync(told);
+}
+
+test('a program that somebody chose starts with the file they pressed, and asks first until they say otherwise', async () => {
+  const { run, end, page } = await open();
+  const says = () => page('document.body.innerText');
+  try {
+    await page(`${rocket}.click()`);
+    await expect.poll(says).toContain('Where is Blender?');
+    await run(`globalThis.chosen = ${JSON.stringify(batch)}`);
+    await page(`${button('Choose program')}.click()`);
+    await expect.poll(says).toContain('ends in .exe');
+    await run(`globalThis.chosen = ${JSON.stringify(krita)}`);
+    await page(`${button('Choose program')}.click()`);
+    await expect.poll(says).toContain('Opens maps/dock.blend with krita.exe');
+    await run(`globalThis.chosen = ${JSON.stringify(blender)}`);
+    await page(`${button('Change program')}.click()`);
+    await expect.poll(says).not.toContain('krita.exe');
+    expect(existsSync(told), 'started before somebody said so').toBe(false);
+    await page(`document.querySelector('[type=checkbox]').click()`);
+    await page(`${button('Start')}.click()`);
+    await started();
+    await page(`${rocket}.click()`);
+    await started();
+  } finally {
+    await end();
+  }
+});
+
+test('nothing starts without a click, without a question for a script, or that nobody attached with this program', async () => {
+  const { run, end, page, alone } = await open();
+  try {
+    const id = String(new URL(String(await alone('location.href'))).searchParams.get('project'));
+    const asked = (file: string, program = 'Blender') => JSON.stringify({ url: `/files/${id}/maps/${file}`, program });
+    expect(await alone(`glopper.start(${asked('dock.blend')})`)).toBe(null);
+    await run(`globalThis.chosen = ${JSON.stringify(blender)}`);
+    const script = { is: 'asks', opens: 'maps/build.py', program: 'blender.exe', canRemember: false };
+    expect(await page(`glopper.chooseProgram(${asked('build.py')})`)).toEqual(script);
+    for (const wrong of [asked('other.blend'), asked('dock.blend', 'Krita')])
+      expect(await page(`glopper.start(${wrong})`)).toEqual({ why: 'File not found' });
+    expect(await page(`glopper.start(${asked('build.py')}, { unasked: false })`), 'nobody was asked').toEqual(script);
+    expect(existsSync(told)).toBe(false);
+  } finally {
+    await end();
+  }
+});
