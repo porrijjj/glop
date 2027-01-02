@@ -1,8 +1,9 @@
 /** What the author of an extension can't see in its own file: names in it that nothing has, and those that others have too. */
 import type { OwnProperty } from '#backend/files/property.ts';
-import { idsOf, joined, toUse } from '#backend/rules/lists.ts';
+import { hasType } from '#backend/rules/definitions.ts';
+import { allOf, idsOf, joined, toUse } from '#backend/rules/lists.ts';
 import { inTerminal } from '#backend/rules/sentence.ts';
-import { extensionOf, isWhole } from '#backend/rules/whole-ids.ts';
+import { extensionOf, isWhole, wholeId } from '#backend/rules/whole-ids.ts';
 import { withoutRules } from './extension-here.ts';
 import type { Installed } from './from.ts';
 import { listsOf } from './lists-of.ts';
@@ -52,14 +53,18 @@ function sayIn(installed: Installed) {
 export function wrongOpens(installed: Installed): readonly Wrong[] {
   const say = sayIn(installed);
   return usableOf(installed).flatMap(({ id: extension, forWork }) =>
-    (forWork?.types ?? []).flatMap(({ name, opens }) => {
-      if (opens === undefined || installed.recordTabs.some(({ id }) => id === opens)) return [];
+    (forWork?.types ?? []).flatMap(({ id, name, opens }) => {
+      if (opens === undefined) return [];
       const owner = extensionOf(opens);
-      const its = installed.recordTabs.filter((one) => one.extension === owner);
-      return say(opens, owner, `references unknown tab ${opens}${toUse(idsOf(its))}`).map((one): Wrong => [
-        extension,
-        `Type ${name} ${one}`,
-      ]);
+      const canHave = ({ types }: Installed['recordTabs'][number]) =>
+        types === undefined || hasType(types, wholeId(extension, id));
+      const its = installed.recordTabs.filter((one) => one.extension === owner && canHave(one));
+      if (its.some((one) => one.id === opens)) return [];
+      const only = installed.recordTabs.find((one) => one.id === opens)?.types;
+      const wrong = only
+        ? `references tab ${opens}, which is only available for ${allOf(only)}`
+        : `references unknown tab ${opens}`;
+      return say(opens, owner, `${wrong}${toUse(idsOf(its))}`).map((one): Wrong => [extension, `Type ${name} ${one}`]);
     }),
   );
 }
