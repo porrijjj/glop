@@ -19,6 +19,9 @@ interface Project {
 
 export const ProjectContext = createContext<Project | null>(null);
 
+/** Whether the first look at its files goes on, so what it shows is what was known last and can be old. */
+export const EarlyContext = createContext(false);
+
 export function useProject() {
   const project = use(ProjectContext);
   if (!project) throw new Error('Nothing here is inside a ProjectContext');

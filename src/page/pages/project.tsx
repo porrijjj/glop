@@ -1,6 +1,6 @@
 /** One project, and what it says until that is there. */
 import { useMemo, type ComponentProps } from 'react';
-import { ProjectContext } from '#page/data/project.ts';
+import { EarlyContext, ProjectContext } from '#page/data/project.ts';
 import { BroughtIcons } from '#page/pieces/icon.tsx';
 import { LostAlone } from './alone.tsx';
 import { Frame } from './frame.tsx';
@@ -15,7 +15,7 @@ type Props = Omit<ComponentProps<typeof ProjectHeader>, 'setup'>;
 const NO_ICONS = {};
 
 export function Project({ id, name, you }: Props) {
-  const { setup, stopped, read, why, isLost } = useLoading(id, name);
+  const { setup, stopped, read, why, isLooking, isLost } = useLoading(id, name);
   const project = useMemo(() => setup && { id, setup, you }, [id, setup, you]);
   const frame = useMemo(() => <Frame stopped={stopped} />, [stopped]); // or all of it is drawn again with each percent
   if (!project && isLost) return <LostAlone />;
@@ -25,7 +25,7 @@ export function Project({ id, name, you }: Props) {
     <BroughtIcons value={setup?.icons ?? NO_ICONS}>
       <ProjectContext value={project ?? null}>
         <ProjectHeader {...{ id, name, you, setup }} />
-        {project ? frame : <ProjectComing {...{ name, read }} />}
+        {project ? <EarlyContext value={isLooking}>{frame}</EarlyContext> : <ProjectComing {...{ name, read }} />}
         <SettingsOver project={id} />
       </ProjectContext>
     </BroughtIcons>

@@ -21,5 +21,5 @@ export function useLoading(project: ProjectId, name: string) {
     : { title: `Loading ${name}`, done: `${name} loaded`, failed: `Couldn’t load ${name}` };
   const job = { id: 'loading', project, share: read, ...words };
   useGoesOn(isReading || isLooking ? job : null, { isFailed: !setup || why !== undefined, why });
-  return { setup, stopped, read, why, isLost: lost && !error };
+  return { setup, stopped, read, why, isLooking, isLost: lost && !error };
 }
