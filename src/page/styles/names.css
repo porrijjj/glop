@@ -115,7 +115,7 @@
   --color-indigo-wash: light-dark(#bec4ff, #44467d); /* Tinted background */
   /* Media overlays: fixed colors over files and thumbnails in both light and dark modes. */
   --color-over: #fff; /* Text, lines, and outlines over media */
-  --color-label: #182732b3; /* Backdrop for media badges, audio timestamps, and link captions */
+  --color-label: #182732b3; /* Backdrop for media badges and audio timestamps */
   --color-label-name: color-mix(
     in srgb,
     var(--color-raised) 90%,
