@@ -8,7 +8,7 @@ import type { TakesOf } from '#backend/calls/does.ts';
 import { StepFile } from '#backend/calls/shown/listed.ts';
 import { Mentioned } from '#backend/calls/shown/names.ts';
 import { savedStaged } from '#backend/calls/shown/saved.ts';
-import { pathCalled } from './choose.ts';
+import { otherPaths, pathCalled } from './choose.ts';
 
 type Wanted = NonNullable<TakesOf<'comment'>['on']>;
 type About = NonNullable<Extract<StagedEvent, { what: 'commented' }>['file']>;
@@ -22,12 +22,13 @@ function recorded(now: Now, { record, step, path }: StepFile): string | undefine
 export function commentedFile(now: Now, record: StoredRecord, { path, step, mark, spot }: Wanted): About {
   // Nobody can say which state of something behind a link a comment is about
   const all = [...StepFile.all(now, record, step, new Mentioned(now))].filter(({ file }) => file.link === undefined);
-  const called = pathCalled(
-    all.map(({ file }) => file.path),
-    path,
-  );
+  const paths = all.map(({ file }) => file.path);
+  const called = pathCalled(paths, path);
   const own = all.find(({ file }) => file.path === called);
-  if (!own) throw new Refused(`${record.name} has no file ${path}${step === undefined ? '' : ` in ${step}`}`);
+  if (!own) {
+    const why = `${record.name} has no file ${path} in ${step ?? 'a stage'}, and only files of a stage can have comments on them`;
+    throw new Refused(`${why}${otherPaths(paths) || '. Name the file in your comment instead'}`);
+  }
   const sha256 = mark ?? own.file.mark ?? recorded(now, own);
   if (sha256 === undefined) throw new Refused(`${path} no longer exists`);
   return { step: own.step, path: own.path, sha256, ...(spot && { spot }) };

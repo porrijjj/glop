@@ -1,7 +1,7 @@
 /** Finds what somebody means among the choices there are, however they write it. */
 import { Refused } from '#backend/cache/refused.ts';
 import { calledIn } from '#backend/calls/meant.ts';
-import { joined, toUse } from '#backend/rules/lists.ts';
+import { instead, joined, toUse } from '#backend/rules/lists.ts';
 
 interface Choice {
   readonly id: string;
@@ -16,8 +16,8 @@ export const choose = <Of extends Choice>(choices: readonly Of[], text: string, 
   calledIn(choices, text) ?? refuse(choices, text, what);
 
 function refuse(choices: readonly Choice[], text: string, what: string): never {
-  const instead = toUse(choices.map(({ name }) => name)) || ' (none available)';
-  throw new Refused(`${text} is not ${what}${instead}`);
+  const others = toUse(choices.map(({ name }) => name)) || ' (none available)';
+  throw new Refused(`${text} is not ${what}${others}`);
 }
 
 /** The one of these paths that somebody means, who can also name only its end as long as no other ends like it. */
@@ -27,6 +27,9 @@ export function pathCalled(paths: readonly string[], text: string): string | und
   if (found.length > 1) throw new Refused([`${text} matches ${found.length} files:`, ...found].join('\n'));
   return found[0];
 }
+
+/** What to use instead of a path that isn't there. */
+export const otherPaths = (paths: readonly string[]): string => instead(paths, 5);
 
 /** The same for the files of a record, which are named from its folder or from that of the project. */
 export function ownPathCalled(paths: readonly string[], folder: string, text: string): string | undefined {

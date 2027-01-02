@@ -47,10 +47,18 @@ export function projectText(project: Project): string[] {
   ];
 }
 
+const NO_USERS =
+  'No users in this project yet. Add one first with glopper add user NAME --user-type person, or for an agent with --user-type agent --guides GUIDE';
+
+interface Known extends Pick<Project, 'users'> {
+  readonly words: Words;
+}
+
 /** The choices of a property, each with when to choose it if somebody has written that down. */
-function choiceLines(id: string, { choices: all, more: others, abouts }: Choices, words: Words): string[] {
-  const { name = id, about, choices = [] } = words.property(id) ?? {};
+function choiceLines(id: string, { choices: all, more: others, abouts }: Choices, { words, users }: Known): string[] {
+  const { name = id, about, users: isOfUsers, choices = [] } = words.property(id) ?? {};
   const some = all[id] ?? [];
+  if (isOfUsers === true && users.length === 0) return [NO_USERS];
   if (some.length === 0) return [`No choices found for ${id}`];
   const named = Map.groupBy(some, (one) => words.choice(id, one));
   const lines = some.map((one) => {
@@ -78,9 +86,10 @@ export function choicesText(answer: Choices, { project }: Around): string[] {
   const { filters, groups, sorts, choices, names } = answer;
   const words = new Words(project, names);
   const own = Object.keys(choices);
-  if (own.length > 0) return own.flatMap((id) => choiceLines(id, answer, words));
-  const all = (ids: readonly string[]) => ids.map((id) => words.property(id)?.name ?? id).join(', ');
-  return [`Filter by: ${all(filters)}`, `Group by: ${all(groups)}`, `Sort by: ${all(sorts)}`];
+  if (own.length > 0) return own.flatMap((id) => choiceLines(id, answer, { words, users: project.users }));
+  const line = (title: string, ids: readonly string[]) =>
+    ids.length > 0 ? [`${title}: ${ids.map((id) => words.property(id)?.name ?? id).join(', ')}`] : [];
+  return [...line('Filter by', filters), ...line('Group by', groups), ...line('Sort by', sorts)];
 }
 
 type Tools = Given<(typeof calls.tools)['gives']>;

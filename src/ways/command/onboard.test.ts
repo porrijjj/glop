@@ -41,7 +41,7 @@ test('somebody new reads what Glopper is, then whom they can work as, then what 
   expect(await there(...cleaner)).toMatch(
     / Cleaner \(User.*\nAdded Cleaner\. Run glopper guide --by Cleaner to start$/u,
   );
-  await there('add', 'user', 'Theo', '--user-type', 'person');
+  expect(await there('add', 'user', 'Theo', '--user-type', 'person')).not.toContain('Theo to start'); // nobody else works as a person
   const needs = /^Notice: Nobody on the team has a guide from Cakes yet\./u;
   expect(await there('guide')).toMatch(needs);
   expect(await there('onboard')).toBe(

@@ -55,7 +55,11 @@ async function openComments(id: string, around: Around, { step, hidden }: Shown)
   return [
     ...(shown.length > 0 ? ['Open comments'] : []),
     ...shown.flatMap((one) => commentLines(one, words)).flatMap((line) => inside(line)),
-    ...(others > 0 ? [`${count(others, 'more comment')}: glopper find --tab ${tab} --kind comment`] : []),
+    ...(others > 0
+      ? [
+          `${count(others, 'more comment')} (${open.length - shown.length} open): glopper find --tab ${tab} --kind comment`,
+        ]
+      : []),
   ];
 }
 

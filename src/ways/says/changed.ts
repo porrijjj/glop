@@ -67,17 +67,17 @@ export const describedText = (
   { description }: { readonly description?: string | null | undefined },
 ): string[] => [...recordText(changed, around), ...adviceOn(description)];
 
-/** A new record, and for somebody who added themselves what they do first. */
+/** A new record, and for an agent that added itself what it does first. */
 export const addedText = (
   changed: Changed,
   around: Around,
-  { description, by }: Pick<Taken<typeof calls.add>, 'description' | 'by'>,
+  { description, by, userType }: Pick<Taken<typeof calls.add>, 'description' | 'by' | 'userType'>,
 ): string[] => {
-  const { name, type } = changed.row;
+  const { name } = changed.row;
   const called = /^[\p{L}\p{N}_-]+$/u.test(name) ? name : `"${name}"`;
   return [
     ...describedText(changed, around, { description }),
-    ...(type === 'user' && isSelf(name, by) ? [`Added ${name}. Run glopper guide --by ${called} to start`] : []),
+    ...(userType === 'agent' && isSelf(name, by) ? [`Added ${name}. Run glopper guide --by ${called} to start`] : []),
   ];
 };
 
