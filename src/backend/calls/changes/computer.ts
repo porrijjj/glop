@@ -3,12 +3,16 @@ import { setTheme } from '#backend/files/settings.ts';
 import { emoji } from '#backend/calls/at-hand.ts';
 import type { Does } from '#backend/calls/does.ts';
 import { keepDraft } from '#backend/calls/drafts.ts';
+import { askAgain } from '#backend/calls/programs.ts';
 import { ofExtensions } from './extensions.ts';
 import { ofLibraries } from './libraries.ts';
 import { init, open } from './opening.ts';
 import { you } from './you.ts';
 
-export const ofComputer: Pick<Does<'change'>, 'open' | 'forget' | 'init' | 'you' | 'settings' | 'emoji' | 'keepDraft'> &
+export const ofComputer: Pick<
+  Does<'change'>,
+  'open' | 'forget' | 'init' | 'you' | 'settings' | 'askAgain' | 'emoji' | 'keepDraft'
+> &
   typeof ofExtensions &
   typeof ofLibraries = {
   ...ofExtensions,
@@ -21,6 +25,7 @@ export const ofComputer: Pick<Does<'change'>, 'open' | 'forget' | 'init' | 'you'
   init,
   you,
   settings: async ({ keeps }, { theme }) => ({ theme: await setTheme(keeps, theme) }),
+  askAgain,
   emoji,
   keepDraft,
 };

@@ -56,7 +56,7 @@ test('somebody who has only the app sees a project, in one window that nothing e
     );
     const reached = '[typeof require, typeof process, ...Object.keys(glopper)].join()';
     expect(await page(reached)).toBe(
-      'undefined,undefined,chooseFolder,showInFolder,onUpdate,lookForUpdate,restartToUpdate,stopWaiting,unfinished,unkept',
+      'undefined,undefined,chooseFolder,showInFolder,start,chooseProgram,onUpdate,lookForUpdate,restartToUpdate,stopWaiting,unfinished,unkept',
     );
 
     await page(leaving);
@@ -72,7 +72,8 @@ test('somebody who has only the app sees a project, in one window that nothing e
     const at = new URL(String(address)).searchParams.get('project');
     for (const path of ['glopper/project.json', listed.replaceAll('\\', '/')])
       await page(`glopper.showInFolder(${JSON.stringify(encodeURI(`/files/${at}/${path}`))})`);
-    expect(await run('shown')).toEqual([join(project, listed)]);
+    for (const one of [at, 'another']) await page(`glopper.showInFolder('/files/${one}')`);
+    expect(await run('shown')).toEqual([join(project, listed), project]);
 
     expect(await again()).toBe(0);
     expect(await run('electron.BrowserWindow.getAllWindows().length')).toBe(1);

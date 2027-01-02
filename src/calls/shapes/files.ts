@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { address } from './address.ts';
 import { anyIcon } from './icons.ts';
+import { program } from './program.ts';
 import { fileTypeId, mark, moment, path, propertyId, recordId, workflowId, url, words } from './ids.ts';
 
 const fact = z.object({
@@ -83,6 +84,8 @@ export const cover = z.object({
   site: z.string().exactOptional(),
   /** The icon of that website, only for a page without a picture. */
   icon: url.exactOptional(),
+  /** What opens it, for a file that somebody attached with a program. */
+  program: program.exactOptional(),
   /** Nobody has looked yet what that website says about it. Its picture, title and icon can still come. */
   unseen: z.boolean().exactOptional(),
   /** It isn't there, is no longer what somebody saw, or Git LFS hasn't downloaded it or another file it needs. */

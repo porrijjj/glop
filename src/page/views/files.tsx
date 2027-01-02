@@ -6,11 +6,13 @@ import { gone, sayBytes } from '#page/pieces/words.ts';
 import { Cover } from './cover.tsx';
 import { useFilePlaces } from './file-links.ts';
 
-const canShow = ({ type, state, link }: Pick<File, 'type' | 'state' | 'link'>) =>
-  (type !== null || link !== undefined) && state === undefined;
+type Known = Pick<File, 'type' | 'state' | 'link' | 'program'>;
+
+const canShow = ({ type, state, link, program }: Known) =>
+  (type !== null || (link ?? program) !== undefined) && state === undefined;
 
 /** Those that open, in the order they stand in here. */
-export const inOrder = <Of extends Pick<File, 'type' | 'state' | 'link'>>(files: readonly Of[]): Of[] =>
+export const inOrder = <Of extends Known>(files: readonly Of[]): Of[] =>
   [...files.filter(canShow), ...files.filter((file) => !canShow(file))].filter(({ state }) => state === undefined);
 
 interface TileProps {
@@ -23,13 +25,13 @@ interface TileProps {
 /** One in small. It opens where that file does, unless this says where. */
 export function FileTile({ file, name = file.name, href: to, comments = file.comments }: TileProps) {
   const own = useFilePlaces()(file);
-  const { site = '' } = file;
+  const { site = '', program } = file;
   const isPage = useElsewhere()(file);
   const { href, isAway } = to === undefined ? own : { href: to, isAway: false };
   return (
     <Tile
       name={name}
-      about={isPage && !name.includes(site) ? site : undefined} // a page without a title is called by its address
+      about={isPage && !name.includes(site) ? site : program} // a page without a title is called by its address
       href={href}
       {...(isAway && { away: 'Open link' })}
       {...(comments !== undefined && { comments })}

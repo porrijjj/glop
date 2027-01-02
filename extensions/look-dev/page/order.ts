@@ -16,6 +16,7 @@ export const COMPONENTS = {
   },
   Input: {
     field: ['field'],
+    checkbox: ['checkbox'],
     'text-box': ['text-box', 'text-tools', 'words-field', 'attached'],
   },
   'Over the page': {
@@ -44,7 +45,7 @@ export const COMPONENTS = {
     'resize-edge': ['edge'],
   },
   Files: {
-    thumbnail: ['thumb', 'website'],
+    thumbnail: ['program', 'thumb', 'website'],
     player: ['play-button', 'time-bar'],
   },
   Activity: {

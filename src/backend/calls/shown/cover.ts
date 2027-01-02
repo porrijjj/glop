@@ -10,10 +10,16 @@ import { linked, type Cover } from './linked.ts';
 import { baseOf } from './origins.ts';
 
 /** `seen` is the file as it is now. */
-export function shownSmall(now: Now, { path, name }: CoverFile, seen = fileAt(now.db, path)): Cover {
+export function shownSmall(now: Now, { path, name, program }: CoverFile, seen = fileAt(now.db, path)): Cover {
   if (isAddress(path)) return linked(now, path, name);
   const type = typeOf(now.types, path);
-  const own = { path, name: name ?? baseOf(path), type: type?.id ?? null, preview: null };
+  const own = {
+    path,
+    name: name ?? baseOf(path),
+    type: type?.id ?? null,
+    preview: null,
+    ...(program !== undefined && { program }),
+  };
   if (!seen) return { ...own, state: 'missing' };
   const { sha256: mark, toDownload } = seen.found ?? {};
   const there = { ...own, ...(isSent(now, path) && { url: urlOf(now.id, path, mark) }), bytes: seen.bytes };

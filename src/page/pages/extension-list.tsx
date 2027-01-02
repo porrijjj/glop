@@ -2,6 +2,7 @@
 import type { ReactNode, Ref } from 'react';
 import { Entries, EntryComing } from '#page/pieces/entry.tsx';
 import { Search } from '#page/pieces/field.tsx';
+import { Says } from '#page/pieces/says.tsx';
 import { Section } from '#page/pieces/section.tsx';
 import { SkeletonLine, Skeleton, SkeletonTitle } from '#page/pieces/skeleton.tsx';
 
@@ -49,6 +50,8 @@ export const ExtensionSection = ({ title, more, under, first, children, ref }: P
     <div className="grid gap-3 pt-1 text-2">{children}</div>
   </Section>
 );
+
+export const NoMatch = () => <Says>No matching extensions.</Says>;
 
 /** A section of them that isn't there yet. */
 export const SectionComing = ({ under = false }: { under?: boolean }) => (

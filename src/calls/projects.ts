@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { call, inProject, version } from './call.ts';
 import { projectId, share, words } from './shapes/ids.ts';
+import { program } from './shapes/program.ts';
 import { face, user, userColor } from './shapes/records.ts';
 
 /** Whether it is light or dark, or as the system says. */
@@ -120,6 +121,23 @@ export const settings = call({
     theme: theme.describe('Color theme: light, dark, or system'),
   }),
   gives: z.object({ theme }),
+});
+
+/** By name. */
+const unasked = z.object({ programs: z.array(z.string()) });
+
+export const programs = call({
+  kind: 'ask',
+  help: 'List the programs that start without asking first in a project on this computer',
+  takes: z.strictObject(inProject),
+  gives: unasked,
+});
+
+export const askAgain = call({
+  kind: 'change',
+  help: 'Ask again before this program starts in a project on this computer',
+  takes: z.strictObject({ ...inProject, program: program.describe('Name of the program') }),
+  gives: unasked,
 });
 
 export const emoji = call({
