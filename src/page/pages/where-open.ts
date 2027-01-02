@@ -61,7 +61,7 @@ export function useWhereOpen(record: Opened, inside: Inside): string {
   const open = isMissing || (said === undefined && isDue) ? usual : (said ?? decided ?? usual);
   const stay = () => {
     if (decided === null) decide(usual);
-    if (isMissing) replaceInside(id, { ...NOTHING_INSIDE, ...places.get(open) });
+    if (isMissing) replaceInside(id, { ...NOTHING_INSIDE, sub: inside.sub, ...places.get(open) });
   };
   useTouch(decided === null || isMissing ? stay : null);
   return open;
