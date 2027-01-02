@@ -4,10 +4,11 @@ import { join } from 'node:path';
 import type { Drawing } from '#backend/files/drawn.ts';
 import type { InstalledExtension } from '#backend/files/extension.ts';
 import type { FileType } from '#backend/files/file-type.ts';
+import type { LinkType } from '#backend/files/link-type.ts';
 import { wholeId } from '#backend/rules/whole-ids.ts';
-import { type Drawn, type Draws, isFile, missingOf, missingOfDrawn } from './missing.ts';
+import { type Drawn, type Draws, isFile, missingOf, missingOfDrawn, missingOfLink } from './missing.ts';
 import { hashOf } from '#backend/rules/hash.ts';
-import { codeOf } from './type-code.ts';
+import { codeOf, linkCodeOf } from './type-code.ts';
 
 /** What was in a file when it had this size and date. */
 const seen = new Map<string, { readonly size: number; readonly changed: number; readonly mark: string }>();
@@ -59,6 +60,19 @@ export function typesIn({ id: extension, folder, version, fileTypes }: Brings, i
     };
   });
 }
+
+/** The same for its types of links. */
+export const linkTypesIn = ({ id: extension, folder, version, linkTypes }: Brings): LinkType[] =>
+  linkTypes.map((type) => {
+    const file = join(folder, type.backend);
+    return {
+      ...type,
+      id: wholeId(extension, type.id),
+      extension,
+      missing: missingOfLink(folder, type),
+      code: () => (isFile(file) ? linkCodeOf(file, markOfAll(folder, version, type.backend)) : NOTHING),
+    };
+  });
 
 /** Each that has the viewer of another one gets the code of that, which also measures it unless it does so itself. */
 export const withViewers = (all: readonly FileType[]): FileType[] =>

@@ -24,6 +24,7 @@ const onDisk =
   };
 
 type FileType = InstalledExtension['fileTypes'][number];
+type LinkType = InstalledExtension['linkTypes'][number];
 export type Drawn = InstalledExtension[(typeof DRAWN)[number][0]][number];
 /** What it calls whatever draws something other than a file. */
 export type Draws = (typeof DRAWN)[number][1];
@@ -35,23 +36,26 @@ const lostOf = (look: Look, what: string, all: readonly (string | undefined)[]):
   );
 const lostOfType = (look: Look, { id, backend, page, style }: FileType) =>
   lostOf(look, `File type ${id}`, [backend, page, style]);
+const lostOfLink = (look: Look, { id, backend }: LinkType) => lostOf(look, `Link type ${id}`, [backend]);
 const lostOfDrawn = (look: Look, what: Draws, { id, page, style }: Drawn) =>
   lostOf(look, `${what} ${id}`, [page, style]);
 
-/** The files of one type of file, and those of a view, a section, a tab or a kind of property. */
+/** The files of one type of file or link, and those of a view, a section, a tab or a kind of property. */
 export const missingOf = (folder: string, type: FileType): string[] => lostOfType(onDisk(folder), type);
+export const missingOfLink = (folder: string, type: LinkType): string[] => lostOfLink(onDisk(folder), type);
 export const missingOfDrawn = (folder: string, what: Draws, one: Drawn): string[] =>
   lostOfDrawn(onDisk(folder), what, one);
 
 /** Each in one sentence, with what names it. What its preparation makes counts once it `isReady`. */
 function allLost(look: Look, isReady: boolean, extension: InstalledExtension): string[] {
-  const { guides, prepare, forWork, fileTypes } = extension;
+  const { guides, prepare, forWork, fileTypes, linkTypes } = extension;
   const { validations = [], tools = [] } = forWork ?? {};
   return [
     ...lostOfGuides(look, guides),
     ...lostOfValidations(look, validations),
     ...lostOfTools(look, { tools, prepare }, isReady),
     ...fileTypes.flatMap((one) => lostOfType(look, one)),
+    ...linkTypes.flatMap((one) => lostOfLink(look, one)),
     ...DRAWN.flatMap(([all, what]) => extension[all].flatMap((one) => lostOfDrawn(look, what, one))),
   ];
 }

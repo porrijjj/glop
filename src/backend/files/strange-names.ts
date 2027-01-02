@@ -60,7 +60,7 @@ interface Naming {
   readonly name: string;
   readonly icon?: string;
 }
-interface WithIcons extends Pick<SavedExtension, 'icons' | 'file_types' | 'views' | 'properties'> {
+interface WithIcons extends Pick<SavedExtension, 'icons' | 'file_types' | 'link_types' | 'views' | 'properties'> {
   readonly id: string;
   readonly file_properties?: readonly Naming[];
   readonly types?: readonly Naming[];
@@ -72,6 +72,7 @@ export function strangeIcons(
     id: extension,
     icons: own = {},
     file_types = [],
+    link_types = [],
     views = [],
     properties = [],
     file_properties = [],
@@ -99,6 +100,7 @@ export function strangeIcons(
   return [
     ...strange('Type', types),
     ...strange('File type', file_types),
+    ...strange('Link type', link_types),
     ...strange('View', views),
     ...strange('Property', properties),
     ...strange('File property', file_properties),

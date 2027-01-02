@@ -1,11 +1,10 @@
-/** What an extension brings to the page, in its `extension.json`: icons, types of files, views, sections and tabs of records, properties of records, and guides. */
+/** What an extension brings to the page, in its `extension.json`: icons, types of files and links, views, sections and tabs of records, properties of records, and guides. */
 import { z } from 'zod';
-import { duplicates } from '#backend/rules/lists.ts';
-import { addedProblems } from '#backend/rules/properties.ts';
 import { type FileType, fileType } from './file-type.ts';
+import { type LinkType, linkType } from './link-type.ts';
 import { type Guide, guide } from './guide.ts';
 import { type BroughtIcon, icons } from './icon.ts';
-import { type BroughtChoices, moreChoices, unknownTypes } from './more-choices.ts';
+import { type BroughtChoices, moreChoices } from './more-choices.ts';
 import { type BroughtProperty, property, type PropertyKind, propertyKind } from './property.ts';
 import { RECORD_TABS, recordTab, type Section, section, SECTIONS } from './section.ts';
 import { type View, view, VIEWS } from './view.ts';
@@ -13,6 +12,7 @@ import { type View, view, VIEWS } from './view.ts';
 export const forPage = {
   icons: icons.exactOptional(),
   file_types: z.array(fileType).exactOptional(),
+  link_types: z.array(linkType).exactOptional(),
   views: z.array(view).exactOptional(),
   sections: z.array(section).exactOptional(),
   /** Those of an open record. The tabs of a page are for a project to say. */
@@ -28,6 +28,7 @@ type Said = z.output<z.ZodObject<typeof forPage>>;
 export interface ForPage {
   readonly icons: z.output<typeof icons>;
   readonly fileTypes: readonly z.output<typeof fileType>[];
+  readonly linkTypes: readonly z.output<typeof linkType>[];
   readonly views: readonly z.output<typeof view>[];
   readonly sections: readonly z.output<typeof section>[];
   readonly recordTabs: readonly z.output<typeof recordTab>[];
@@ -43,6 +44,7 @@ export interface Brought {
   readonly inEvery: readonly string[];
   readonly icons: readonly BroughtIcon[];
   readonly types: readonly FileType[];
+  readonly linkTypes: readonly LinkType[];
   readonly views: readonly View[];
   readonly sections: readonly Section[];
   readonly recordTabs: readonly Section[];
@@ -66,6 +68,7 @@ export const OWN_FOR_PAGE = { views: VIEWS, sections: SECTIONS, recordTabs: RECO
 export const NOTHING_FOR_PAGE: ForPage = {
   icons: {},
   fileTypes: [],
+  linkTypes: [],
   views: [],
   sections: [],
   recordTabs: [],
@@ -78,6 +81,7 @@ export const NOTHING_FOR_PAGE: ForPage = {
 export const broughtForPage = ({
   icons: own = {},
   file_types: fileTypes = [],
+  link_types: linkTypes = [],
   views = [],
   sections = [],
   tabs: recordTabs = [],
@@ -88,6 +92,7 @@ export const broughtForPage = ({
 }: Said): ForPage => ({
   icons: own,
   fileTypes,
+  linkTypes,
   views,
   sections,
   recordTabs,
@@ -96,27 +101,3 @@ export const broughtForPage = ({
   propertyKinds,
   guides,
 });
-
-/** What is wrong with the types of files and the properties, which records need, one sentence each. `subtypes` are the properties that its types have for their finer ones. */
-export const pageProblems = (
-  { fileTypes, properties, choices: more }: ForPage,
-  subtypes: Parameters<typeof addedProblems>[0],
-  typesOf: Parameters<typeof unknownTypes>[1],
-): string[] => [
-  ...duplicates(fileTypes, 'file type'),
-  ...duplicates(
-    fileTypes.flatMap(({ endings }) => Object.keys(endings).map((id) => ({ id }))),
-    'file ending',
-  ),
-  ...addedProblems([...subtypes, ...properties], more, 'extension'),
-  ...unknownTypes({ properties, choices: more }, typesOf),
-];
-
-/** The same for what only shows records, and for guides. */
-export const drawnProblems = (all: ForPage): string[] => [
-  ...DRAWN.flatMap(([list, what]) => duplicates(all[list], what.toLowerCase())),
-  ...all.recordTabs
-    .filter(({ id }) => all.sections.some((one) => one.id === id))
-    .map(({ id }) => `${id} is both a section and a tab. Show it as only one of them`),
-  ...duplicates(all.guides, 'guide'),
-];

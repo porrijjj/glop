@@ -1,5 +1,5 @@
 /** Says that the code of an extension stumbled over a file. Whoever types a command gets one sentence, and only the server has a log for the rest. */
-import type { FileType } from './file-type.ts';
+import type { Entry } from './entries.ts';
 
 let hasLog = false;
 
@@ -14,7 +14,7 @@ export const toLog = (file: string, error: unknown): void => {
 };
 
 /** `why` is what its code threw, or a sentence about it. */
-export function stumbled({ extension }: FileType, file: string, why: unknown): void {
+export function stumbled({ extension }: Pick<Entry, 'extension'>, file: string, why: unknown): void {
   const reason = (why instanceof Error ? why.message : String(why)).replaceAll(/\s+/gu, ' ');
   console.error(`Extension ${extension} could not read ${file}: ${reason}`);
   toLog(file, why);

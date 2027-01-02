@@ -1,6 +1,7 @@
 import { entriesFor } from '#backend/files/entries.ts';
 import type { FileType } from '#backend/files/file-type.ts';
 import type { Brought } from '#backend/files/for-page.ts';
+import type { LinkType } from '#backend/files/link-type.ts';
 import type { Reads } from './made/standing.ts';
 import type { Media } from './media.ts';
 import type { Setup } from './setup.ts';
@@ -24,3 +25,6 @@ export interface From {
 
 /** The types of files of a project. */
 export const typesFor = ({ types }: Installed, { uses }: Setup): readonly FileType[] => entriesFor(types, uses);
+/** And its types of links. */
+export const linkTypesFor = ({ linkTypes }: Installed, { uses }: Setup): readonly LinkType[] =>
+  entriesFor(linkTypes, uses);

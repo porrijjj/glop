@@ -12,7 +12,7 @@ import { anyWord, path, text, word } from './pieces.ts';
 import type { TypeCode } from './type-code.ts';
 
 /** Of one that is coming, somebody can ask again. `broken` says why nobody can use it. */
-export type Code = TypeCode | 'coming' | { readonly broken: string };
+export type Code<Does = TypeCode> = Does | 'coming' | { readonly broken: string };
 
 /** Those that come with Glopper, by their IDs, so an extension can name them wherever Glopper isn't there to ask. */
 export const OWN_FILE_TYPES = [
@@ -80,10 +80,13 @@ export function workingCode(type: FileType): TypeCode | undefined {
 }
 
 /** Why Glopper can't use all of it, one sentence each. This runs its code. */
-export function wrongWith(type: FileType): string[] {
+export function wrongWith(
+  type: Pick<FileType, 'id' | 'missing' | 'backend'> & { readonly code: () => Code<object> },
+  what = 'File type',
+): string[] {
   const code = type.code();
   return code !== 'coming' && 'broken' in code
-    ? [...type.missing, `File type ${ownId(type.id)}: could not load ${type.backend ?? ''}: ${code.broken}`]
+    ? [...type.missing, `${what} ${ownId(type.id)}: could not load ${type.backend ?? ''}: ${code.broken}`]
     : [...type.missing];
 }
 

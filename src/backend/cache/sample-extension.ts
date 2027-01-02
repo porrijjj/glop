@@ -96,6 +96,7 @@ const all: Installed = {
       code: () => ({ measure: ({ size }) => ({ seconds: size }) }),
     },
   ],
+  linkTypes: [],
   views: VIEWS,
   sections: SECTIONS,
   recordTabs: [...RECORD_TABS, ...OF_OURS.recordTabs],

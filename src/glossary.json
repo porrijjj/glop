@@ -129,6 +129,7 @@
   "onboarding": "What someone new reads first, shown by glopper onboard: what Glopper is, who is on the team, and the onboarding.md of each extension in the project that includes one.",
   "program": "Something that a tool of an extension starts and that Glopper gets for it, in the exact version the extension names. Extensions that name the same one share it.",
   "file type": "A file format Glopper can display, such as an image or video. Added by an extension along with its file extensions and rendering code.",
+  "link type": "A category of web link that an extension recognizes, such as videos on a specific website. It can turn an attached link into a lasting address that always leads to the same content, which Glopper saves instead.",
   "extension point": "A place in Glopper that extensions can add to, such as file types, views, sections and properties. Each one is a list in extension.json.",
   "library": "A public GitHub repo that lists extensions people can install from Settings. One is built into Glopper, and people can add others.",
   "missing extension": "An extension a project needs that is not installed on this computer or not added to the project.",

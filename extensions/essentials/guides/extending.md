@@ -1,6 +1,6 @@
 # Writing an extension
 
-An extension is a folder with an `extension.json` file. It can add asset types and custom work types with their stages, tags, validations, and tools, as well as icons, file types, views, sections, tabs, properties, and guides. These guides build a made-up `flags` extension step by step.
+An extension is a folder with an `extension.json` file. It can add asset types and custom work types with their stages, tags, validations, and tools, as well as icons, file types, link types, views, sections, tabs, properties, and guides. These guides build a made-up `flags` extension step by step.
 
 ## Which guide to read
 
@@ -9,6 +9,7 @@ An extension is a folder with an `extension.json` file. It can add asset types a
 - [Writing guides](writing-guides.md) — writing and organizing guides and `onboarding.md` (also for a project without an extension).
 - [Adding properties](properties.md) — saved properties, custom property kinds, and calculated properties (also for a project without an extension).
 - [Showing files](file-types.md) — custom file types, previews, and reusing another file type's viewer.
+- [Recognizing links](link-types.md) — custom link types that turn website links into lasting addresses.
 - [Adding to the page](page.md) — icons, views, standalone views, widgets, sections, and tabs.
 - [Building on other extensions](building-on.md) — listing other extensions in `needs` and extending their types.
 

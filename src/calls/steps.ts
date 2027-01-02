@@ -62,6 +62,8 @@ export const attach = call({
     brought: z.array(path),
     /** Why a file that one of them needs did not come along, one sentence each. */
     lacking: z.array(z.string()),
+    /** The links that are saved with another address, which always means the same. */
+    links: z.array(z.object({ from: z.string(), to: z.string() })),
     /** What was wrong in what was said about its files before. */
     leftOut: z.array(leftOut),
   }),
