@@ -30,7 +30,12 @@ export function stepOf(
   const { work, type, saved } = own;
   const { step, workflowProgress, waiting, onlyUses } = found;
   const gone = goneOf({ step, saved, look });
-  const goneEarlier = workflowProgress === 'waiting' ? [] : goneBelow({ ...own, look, others }, found);
+  // Nobody can compare with one that Git LFS has yet to download either
+  const lookWhole = (place: string) => {
+    const file = look(place);
+    return file?.toDownload === undefined ? file : undefined;
+  };
+  const notHere = workflowProgress === 'waiting' ? [] : goneBelow({ ...own, look: lookWhole, others }, found);
   return {
     id: key,
     stage,
@@ -39,7 +44,7 @@ export function stepOf(
     before: [...before],
     waiting: [...waiting],
     open: !work.canceled && workflowProgress !== 'waiting' && workflowProgress !== 'done',
-    ...(goneEarlier.length > 0 && { goneEarlier }),
+    ...(notHere.length > 0 && { notHere }),
     needs: needsOf({ type, work, found, gone }, isHiding).map(say),
     ...files,
     ...madeOf(own, key, found, reviews),
