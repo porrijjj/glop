@@ -7,7 +7,7 @@ interface Props {
   children: ReactNode;
 }
 
-export const Tick = ({ on, onChange, children }: Props) => (
+export const Checkbox = ({ on, onChange, children }: Props) => (
   <label className="flex items-center gap-2 wrap-anywhere">
     <input
       type="checkbox"

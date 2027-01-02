@@ -16,7 +16,7 @@ export const COMPONENTS = {
   },
   Input: {
     field: ['field'],
-    checkbox: ['tick'],
+    checkbox: ['checkbox'],
     'text-box': ['text-box', 'text-tools', 'words-field', 'attached'],
   },
   'Over the page': {

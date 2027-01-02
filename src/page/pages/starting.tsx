@@ -2,8 +2,8 @@
 import { useState, type ReactNode } from 'react';
 import { type Question, type Startable, type Starter, starter, type Starting } from '#page/data/programs.ts';
 import { Prompt } from '#page/pieces/prompt.tsx';
-import { StartsContext } from '#page/pieces/starts.ts';
-import { Tick } from '#page/pieces/tick.tsx';
+import { ProgramStartContext } from '#page/pieces/program-start.ts';
+import { Checkbox } from '#page/pieces/checkbox.tsx';
 import { hideToast, showToast } from '#page/pieces/toasts.ts';
 
 interface Open {
@@ -50,7 +50,7 @@ function Asking({ children, ...app }: Starter & { children: ReactNode }) {
   const { open, close, press, answer, choose } = useStarting(app);
   const { file, question, failed } = open ?? {};
   return (
-    <StartsContext value={(one) => void press(one)}>
+    <ProgramStartContext value={(one) => void press(one)}>
       {children}
       {file && question?.is === 'unknown' && (
         <Prompt
@@ -66,7 +66,7 @@ function Asking({ children, ...app }: Starter & { children: ReactNode }) {
       {file && question?.is === 'asks' && (
         <Asks {...{ file, question, failed }} onAccept={(unasked) => answer(file, unasked)} onClose={close} />
       )}
-    </StartsContext>
+    </ProgramStartContext>
   );
 }
 
@@ -96,9 +96,9 @@ function Asks({ file: { program: name }, question, failed, onAccept, onClose }: 
       onClose={onClose}
     >
       {canRemember ? (
-        <Tick on={isUnasked} onChange={setUnasked}>
+        <Checkbox on={isUnasked} onChange={setUnasked}>
           Don’t ask again for {name} in this project
-        </Tick>
+        </Checkbox>
       ) : undefined}
     </Prompt>
   );
