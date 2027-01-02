@@ -37,7 +37,7 @@ export function linked({ db, id, types }: Now, link: string, name: string | unde
     preview: picture === undefined ? null : at(picture),
     ...(icon !== undefined && { icon: at(icon) }),
     link,
-    site: new URL(link).hostname.replace(/^www\./u, ''),
+    site: new URL(link).host.replace(/^www\./u, ''),
     ...(!known && { unseen: true }),
   };
 }

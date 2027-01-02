@@ -7,6 +7,8 @@ export const Tiles = ({ children }: { children: ReactNode }) => <div className="
 
 interface Props {
   name: string;
+  /** What it says after its name, such as its website. */
+  about?: string | undefined;
   /** Where it opens. Left out when there is nothing to open. */
   href?: string;
   /** It opens on another website, and this says how, such as "Open link". */
@@ -21,7 +23,7 @@ interface Props {
 
 const out = { target: '_blank', rel: 'noreferrer' };
 
-export const Tile = ({ name, href, away, comments = 0, corner, children }: Props) => (
+export const Tile = ({ name, about, href, away, comments = 0, corner, children }: Props) => (
   <figure className="relative isolate text-1 wrap-anywhere text-soft">
     <div className="overflow-hidden rounded-2 border border-line">{children}</div>
     {corner !== undefined && <span className="absolute top-1 right-1 z-above flex">{corner}</span>}
@@ -33,6 +35,7 @@ export const Tile = ({ name, href, away, comments = 0, corner, children }: Props
           {name}
         </a>
       )}
+      {about !== undefined && ` · ${about}`}
       {comments > 0 && (
         <span className="ml-2 inline-flex items-baseline gap-1">
           <Icon name="comment" size={1} label={`${comments} open ${comments === 1 ? 'comment' : 'comments'}`} />

@@ -44,7 +44,7 @@
   fill: var(--color-blue-fill);
   clip-path: inset(0 calc(100% - round(up, var(--now, 0) * 100%, 100% / var(--bars))) 0 0) view-box;
 }
-/* The round button that plays something. */
+/* The round button that plays, starts or opens something. */
 @utility play-button {
   @apply play-disc;
   flex: none;
@@ -81,7 +81,4 @@
   border-radius: var(--radius-full);
   background: var(--color-ink);
   color: var(--color-page);
-  & svg {
-    fill: currentColor;
-  }
 }

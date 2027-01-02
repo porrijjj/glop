@@ -1,30 +1,33 @@
-/** In the place of a page that opens on its own website: all of the picture that has for it, or else the icon and the name of the website. */
+/** In the place of a page that opens on its own website: all of the picture that has for it, or else its icon. The round button opens it. */
 import { useRef, useState } from 'react';
 import { Icon } from './icon.tsx';
 import { useLook } from './looks.ts';
 import { useNear } from './near.ts';
-import { Badge } from './thumb.tsx';
+import { PlayButton } from './play-button.tsx';
+import { Badge, smallPlaces } from './thumb.tsx';
 
 interface Props {
   file: {
     /** The address of the page. */
     path: string;
+    name: string;
     site?: string;
     preview: string | null;
     icon?: string;
     /** Nobody has looked yet what the website has for it. */
     unseen?: boolean;
   };
-  /** At the start of a row, where there is only room for the picture or the icon. */
-  small?: boolean;
+  /** Where it stands in small. In a row there is only room for the picture. Without this it fills the viewer. */
+  place?: keyof typeof smallPlaces;
 }
 
-export function Website({ file, small = false }: Props) {
-  const { path, site, preview, icon, unseen = false } = file;
+export function Website({ file, place }: Props) {
+  const { path, name, site, preview, icon, unseen = false } = file;
   const box = useRef<HTMLSpanElement>(null);
   const near = useNear(box);
   useLook(near && unseen ? path : undefined);
   const [gone, setGone] = useState<string | null>(null);
+  const isNameless = place === undefined || smallPlaces[place].isNameless;
   const hasPicture = preview !== null && preview !== gone;
   return (
     <span ref={box} className="absolute inset-0">
@@ -38,31 +41,24 @@ export function Website({ file, small = false }: Props) {
           className="absolute inset-0 size-full object-contain"
         />
       ) : (
-        <span
-          className={`absolute inset-0 flex flex-col items-center justify-center gap-2 text-1 ${small ? '' : 'p-3'}`}
-        >
-          <SiteIcon key={icon} icon={icon} small={small} />
-          {!small && <span className="max-w-full cut-short">{site}</span>}
-        </span>
-      )}
-      {!small && (
-        <Badge>
-          <span className="flex items-center gap-1">
-            {hasPicture && site}
-            <Icon name="open" size={1} label="Opens externally" />
+        place !== 'row' && (
+          <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-1">
+            <SiteIcon key={icon} icon={icon} />
+            {isNameless && <span className="max-w-full cut-short">{site}</span>}
           </span>
-        </Badge>
+        )
       )}
+      {isNameless && hasPicture && <Badge>{site}</Badge>}
+      <PlayButton does="open" name={name} href={path} place={place === 'row' ? 'row' : 'corner'} />
     </span>
   );
 }
 
 /** Such an icon can be black or white, so each has the same light plate. */
-function SiteIcon({ icon, small }: { icon: string | undefined; small: boolean }) {
+function SiteIcon({ icon }: { icon: string | undefined }) {
   const [isThere, setThere] = useState(icon !== undefined);
-  const plate = small ? 'icon-3 sign rounded-1' : 'h-control-3 w-control-3 rounded-3';
   return (
-    <span className={`grid flex-none place-items-center ${plate} ${isThere ? 'bg-over' : ''}`}>
+    <span className={`grid h-control-3 w-control-3 flex-none place-items-center rounded-3 ${isThere ? 'bg-over' : ''}`}>
       {isThere ? (
         <img
           src={icon}
@@ -70,10 +66,10 @@ function SiteIcon({ icon, small }: { icon: string | undefined; small: boolean })
           loading="lazy"
           decoding="sync"
           onError={() => setThere(false)}
-          className={`sign ${small ? 'icon-2' : 'icon-4'} object-contain`}
+          className="sign icon-4 object-contain"
         />
       ) : (
-        <Icon name="globe" size={small ? 2 : 4} className="grid" />
+        <Icon name="globe" size={4} className="grid" />
       )}
     </span>
   );

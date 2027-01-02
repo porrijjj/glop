@@ -15,15 +15,16 @@ export function Instead({ file, refused }: Props) {
   const how = file.state === 'not downloaded' ? { name: 'Run git lfs pull to download it' } : {};
   if (!useElsewhere()(file)) return <Absent says={refused ?? sayAbsent(file.state)} {...how} />;
   return (
-    <a
-      href={file.link}
-      target="_blank"
-      rel="noreferrer"
-      title="Open link"
-      aria-label={`Open link: ${file.name}`}
-      className="absolute inset-0 bg-deep text-blue"
-    >
+    <div className="absolute inset-0 bg-deep text-blue">
       <Website file={file} />
-    </a>
+      <a
+        href={file.link}
+        target="_blank"
+        rel="noreferrer"
+        title="Open link"
+        aria-label={`Open link: ${file.name}`}
+        className="absolute inset-0"
+      />
+    </div>
   );
 }

@@ -1,5 +1,6 @@
 /** Files that belong to something: a picture of each, then the names of those nobody can show. */
 import type { File } from '#calls/shapes/files.ts';
+import { useElsewhere } from '#page/pieces/elsewhere.ts';
 import { PlainFiles, Tile, Tiles } from '#page/pieces/shelf.tsx';
 import { gone, sayBytes } from '#page/pieces/words.ts';
 import { Cover } from './cover.tsx';
@@ -22,9 +23,17 @@ interface TileProps {
 /** One in small. It opens where that file does, unless this says where. */
 export function FileTile({ file, name = file.name, href: to, comments = file.comments }: TileProps) {
   const own = useFilePlaces()(file);
+  const { site = '' } = file;
+  const isPage = useElsewhere()(file);
   const { href, isAway } = to === undefined ? own : { href: to, isAway: false };
   return (
-    <Tile name={name} href={href} {...(isAway && { away: 'Open link' })} {...(comments !== undefined && { comments })}>
+    <Tile
+      name={name}
+      about={isPage && !name.includes(site) ? site : undefined} // a page without a title is called by its address
+      href={href}
+      {...(isAway && { away: 'Open link' })}
+      {...(comments !== undefined && { comments })}
+    >
       <Cover file={file} place="tile" href={href} />
     </Tile>
   );
