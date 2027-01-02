@@ -12,6 +12,8 @@ import { type StepHere, waitingFor } from './step-called.ts';
 
 export interface Below {
   readonly step: Step;
+  /** What the record is called that has it. */
+  readonly name: string;
   /** The folder that its files are in. */
   readonly folder: string | undefined;
   /** The one that brings its stage. */
@@ -28,7 +30,7 @@ function* usedSteps({ others }: Pick<StepHere, 'others'>, used: readonly Used[])
     const extension = extensionOf(saved.stagedType);
     for (const step of currentStaged(saved).work.steps) {
       if (keyOf(step) !== key) continue;
-      yield { step, folder: saved.folder, extension };
+      yield { step, name: saved.text.name, folder: saved.folder, extension };
       for (const one of step.uses ?? []) if (one.step.split('.').at(-1) === step.stage) all.set(keyUsed(one), one);
     }
   }
@@ -42,7 +44,12 @@ export function stepsBelow(own: Built, { given }: StepWorkflow): Below[] {
   const { folder } = saved;
   const used = [...usedIn(work).values()].filter((one) => Object.hasOwn(given.earlier ?? {}, keyUsed(one)));
   return [
-    ...lookedAtBelow(work, given).map((step) => ({ step, folder, extension: type.extension.id })),
+    ...lookedAtBelow(work, given).map((step) => ({
+      step,
+      name: saved.text.name,
+      folder,
+      extension: type.extension.id,
+    })),
     ...usedSteps(own, used),
   ];
 }

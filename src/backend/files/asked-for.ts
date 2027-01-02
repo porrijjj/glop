@@ -2,7 +2,7 @@
  * What a change knows of the files of its project. Nobody can wait in the middle of one, so it goes on without what it doesn't
  * know yet. That is fetched then, and the change is worked out again from the start.
  */
-import { Answers } from './answers.ts';
+import { Answers, type Next } from './answers.ts';
 import type { Fingerprints } from './fingerprints.ts';
 import { newId } from './ids.ts';
 import { Gathering, type Portion, type Whole } from './look.ts';
@@ -63,8 +63,8 @@ export interface Known {
   readonly place: (place: string) => string | NotRead | undefined;
   /** What is in a file, by its place in the project or by its full path when it lies elsewhere on this computer. */
   readonly print: (file: string) => Print | NotRead | undefined;
-  /** The full path of a file on this computer. */
-  readonly real: (place: string) => string | NotRead | undefined;
+  /** The full path of a file on this computer. `next` says which others that leads to, so a long chain of them is fetched at once. */
+  readonly real: (place: string, next?: Next<string | NotRead>) => string | NotRead | undefined;
   /** The ID that the change makes as its first, its second and so on. */
   readonly id: (count: number) => string;
 }
@@ -110,7 +110,7 @@ export class AskedFor implements Known {
   spot = (folder: string): Spot | undefined => this.#spots.of(folder);
   place = (place: string): string | NotRead | undefined => this.#places.of(place);
   print = (file: string): Print | NotRead | undefined => this.#prints.of(file);
-  real = (place: string): string | NotRead | undefined => this.#real.of(place);
+  real: Known['real'] = (place, next) => this.#real.of(place, next);
   /** The same each time the change is worked out, or it would ask for the files of another one every time. */
   id = (count: number): string => (this.#ids[count] ??= newId());
 

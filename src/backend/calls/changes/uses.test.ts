@@ -231,25 +231,32 @@ const POINTER = {
   'art/robot/sketch.txt': `version https://git-lfs.github.com/spec/v1\noid sha256:${hashOf('Round')}\nsize 5\n`,
 };
 
+/** The files of work whose folder is gone, which one in the folder of the project is never taken for. */
+const NO_FOLDER = ['sketch.txt from robot', 'shape.txt from robot'];
+
 test.each([
   ['its own', 'robot shape', ['art/robot/sketch.txt'], {}],
+  ['those of other work without a folder', 'bare smooth', NO_FOLDER, { 'sketch.txt': 'Round' }, ['art/robot']],
   ['those of other work that it uses', 'bare smooth', ['art/robot/sketch.txt', 'art/robot/shape.txt'], {}],
   ['those that Git LFS has yet to download', 'robot shape', ['art/robot/sketch.txt'], POINTER],
-])('a step names the earlier files that are not here, %s, and can still be Done', async (_, called, notHere, left) => {
-  const { name, stage } = robots.at(called);
-  const step = async () => {
-    await robots.stand();
-    const { workflow } = await robots.asking.show({ name });
-    return workflow?.steps.find(({ id }) => id === stage);
-  };
-  await robots.send(called, 'Smaller');
-  expect(await step()).not.toHaveProperty('notHere');
-  for (const file of notHere) remove(`${robots.root}/${file}`);
-  for (const [file, text] of Object.entries(left)) put(robots.root, file, text);
-  expect(await step()).toMatchObject({ workflowProgress: 'in review', notHere });
-  await robots.approve(called);
-  expect(await step()).toMatchObject({ workflowProgress: 'done', notHere });
-});
+])(
+  'a step names the earlier files that are not here, %s, and can still be Done',
+  async (_, called, notHere, left, gone = notHere) => {
+    const { name, stage } = robots.at(called);
+    const step = async () => {
+      await robots.stand();
+      const { workflow } = await robots.asking.show({ name });
+      return workflow?.steps.find(({ id }) => id === stage);
+    };
+    await robots.send(called, 'Smaller');
+    expect(await step()).not.toHaveProperty('notHere');
+    for (const file of gone) remove(`${robots.root}/${file}`);
+    for (const [file, text] of Object.entries(left)) put(robots.root, file, text);
+    expect(await step()).toMatchObject({ workflowProgress: 'in review', notHere });
+    await robots.approve(called);
+    expect(await step()).toMatchObject({ workflowProgress: 'done', notHere });
+  },
+);
 
 test.each(['robot shape', 'bare smooth'])(
   'nobody sets a step to Done while nobody can read that %s is open again',

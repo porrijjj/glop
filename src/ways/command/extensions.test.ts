@@ -132,7 +132,7 @@ test('a new version takes the place of the old one only when it is whole', async
   const damaged = zipOf(good);
   damaged.write('Soggy', damaged.indexOf('Crunchy.'));
   const bad: [Buffer, string][] = [
-    [zipOf({ ...good, '../../out.txt': 'Hi' }), 'use a relative path inside the folder'],
+    [zipOf({ ...good, '../../out.txt': 'Hi' }), 'use a relative path with / inside the folder'],
     [zipOf({ ...good, 'art/PIE.txt': 'Hi' }), 'collide on case-insensitive file systems'],
     [damaged, 'art/pie.txt is corrupted'],
     [zipOf(good).subarray(0, -30), 'corrupted or incomplete'],

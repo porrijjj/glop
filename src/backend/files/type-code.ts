@@ -3,6 +3,7 @@
  * no status, approval or fingerprint depends on one, and what it gives back has no place for any.
  */
 import { z } from 'zod';
+import { atOnce } from './at-once.ts';
 import { Unreadable } from './json.ts';
 import { inWords, reasons } from './reasons.ts';
 
@@ -52,7 +53,7 @@ export function typeCodeIn(given: unknown): TypeCode {
 /** What a type found out about a file, or a refusal of what has no place there. An empty file is still being written. */
 export function measureWith({ measure }: TypeCode, file: Content): Measured | undefined {
   if (file.size === 0) return undefined;
-  const found = measure ? measure(file) : {};
+  const found = measure ? atOnce(measure(file), 'measure') : {};
   if (!found) return undefined;
   const { data, error } = measured.safeParse(found, { error: inWords });
   if (error) throw new Unreadable(`invalid measure() return value: ${reasons(error)}`);

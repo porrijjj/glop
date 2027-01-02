@@ -28,6 +28,10 @@ function replacedBy({ type, step }: StepHere, { files = [], supporting = [] }: F
 function whyNot({ place, by, state }: Needed, folder: string): string {
   const again = `then attach ${by} again`;
   if (state === 'missing') return `${by} needs ${place}, which is missing. Add it, ${again}`;
+  if (typeof state === 'object')
+    return 'called' in state
+      ? `${by} needs ${place}, but that file is called ${state.called}. Use the same name in both, including capitals, ${again}`
+      : `${by} needs ${place}: ${state.wrong}. Fix the path in ${by}, then attach it again`;
   const own = folder || 'the project';
   return `${by} needs ${place}, which is outside ${own}. Move it into ${own}, ${again}`;
 }

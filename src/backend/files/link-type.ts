@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { address } from '#calls/shapes/address.ts';
+import { atOnce } from './at-once.ts';
 import type { Entry } from './entries.ts';
 import type { Code } from './file-type.ts';
 import { anyIcon } from './icon.ts';
@@ -70,7 +71,7 @@ function found(type: LinkType, link: string): string | undefined {
   const code = type.code();
   if (code === 'coming') return undefined;
   if ('broken' in code) throw new Unreadable(code.broken);
-  const said = code.lasting?.({ address: link });
+  const said = atOnce(code.lasting?.({ address: link }), 'lasting');
   if (said === undefined) return undefined;
   const { data, error } = address.safeParse(said, { error: inWords });
   if (error) throw new Unreadable(`invalid lasting() return value: ${reasons(error)}`);

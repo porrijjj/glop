@@ -137,7 +137,7 @@ test.each([
 
 test.each([
   ['is another one', { id: 'cakes' }, {}, 'contains extension cakes instead of pies'],
-  ['writes outside of its folder', {}, { '../../out.txt': 'Hi' }, 'use a relative path inside the folder'],
+  ['writes outside of its folder', {}, { '../../out.txt': 'Hi' }, 'use a relative path with / inside the folder'],
 ])('one that %s changes nothing', async (_, says, files, why) => {
   release('1.2.0', says, files);
   await expect(install()).rejects.toThrow(why);
