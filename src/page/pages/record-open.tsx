@@ -8,6 +8,7 @@ import { RecordRow } from './record-row.tsx';
 import { addedTo, DETAILS, hasTabs } from './record-tabs.ts';
 import { StageHere } from './stage-here.tsx';
 import { openAt } from './subtabs.ts';
+import { useWhereOpen } from './where-open.ts';
 
 interface Props extends Omit<ComponentProps<typeof Details>, 'at'> {
   /** What the address says is open in it. */
@@ -16,22 +17,14 @@ interface Props extends Omit<ComponentProps<typeof Details>, 'at'> {
   to: (change: Inside) => string;
 }
 
-/**
- * An address that says nothing of what is open in it opens the tab that its type names, if the record has that one. Otherwise,
- * and when it names a tab this record doesn't have, one with stages opens at its furthest, and any other record at Details.
- * Its Activity is there too, so an address that names a line of it opens Details.
- */
 export function RecordOpen({ known, place, inside, to }: Props) {
   const { workflow, row, files = [] } = known;
   const shown = useShown()(known.names);
   const given = { record: row, files, shown, known };
   const added = addedTo(shown, known);
-  const isSaid = inside.in !== undefined || inside.step !== undefined || inside.at !== undefined;
-  const wanted = isSaid ? inside.in : shown.byId.typeOf(row)?.opens;
-  const tab = added.find(({ id }) => id === wanted);
-  const isDetails = inside.in === DETAILS.id || inside.at !== undefined;
-  const stage = tab || isDetails || !workflow ? null : openAt(workflow, inside);
-  const open = tab?.id ?? (stage ? String(stage.stage.id) : DETAILS.id);
+  const open = useWhereOpen({ known, shown, added }, inside);
+  const tab = added.find(({ id }) => id === open);
+  const stage = tab || open === DETAILS.id || !workflow ? null : openAt(workflow, { ...inside, step: open });
   return (
     <>
       {hasTabs(shown, known) && <RecordRow {...{ shown, added, open, to }} workflow={workflow} />}
