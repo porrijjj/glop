@@ -48,7 +48,7 @@ export function projectText(project: Project): string[] {
 }
 
 const NO_USERS =
-  'No users in this project yet. Add one first with glopper add user NAME --user-type person, or for an agent with --user-type agent --guides GUIDE';
+  'No users in this project yet. Add a person with glopper add user NAME --user-type person, or an agent with --user-type agent --guides GUIDE';
 
 interface Known extends Pick<Project, 'users'> {
   readonly words: Words;

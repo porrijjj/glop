@@ -26,7 +26,7 @@ export function commentedFile(now: Now, record: StoredRecord, { path, step, mark
   const called = pathCalled(paths, path);
   const own = all.find(({ file }) => file.path === called);
   if (!own) {
-    const why = `${record.name} has no file ${path} in ${step ?? 'a stage'}, and only files of a stage can have comments on them`;
+    const why = `${record.name} has no file ${path} in ${step ?? 'a stage'}; only files in a stage can have comments`;
     throw new Refused(`${why}${otherPaths(paths) || '. Name the file in your comment instead'}`);
   }
   const sha256 = mark ?? own.file.mark ?? recorded(now, own);
