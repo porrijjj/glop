@@ -105,15 +105,16 @@ export interface SeenFile {
   readonly found: Found | undefined;
 }
 
-/** None when it isn't there, or no record shows it. */
+/** None when it isn't there, or no record shows it. One in a folder that this computer doesn't have `isAway`. */
 export function fileAt(db: Database, place: string): SeenFile | undefined {
   const [row] = db.all<[number | null, number | null, string | null]>(
     'select size, changed, found from media where place = ?',
     place,
   );
   const [bytes = null, changed = null, found = null] = row ?? [];
-  if (bytes === null || changed === null || bytes < 0) return undefined;
-  return { bytes, changed, found: found === null ? undefined : unpacked<Found>(found) };
+  const what = found === null ? undefined : unpacked<Found>(found);
+  if (what?.isAway === true) return { bytes: 0, changed: 0, found: what };
+  return bytes === null || changed === null || bytes < 0 ? undefined : { bytes, changed, found: what };
 }
 
 /** How many bytes all of these have together, as far as they are there. */

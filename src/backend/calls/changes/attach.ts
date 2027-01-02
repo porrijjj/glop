@@ -20,6 +20,7 @@ export const attach: Changes<typeof calls.attach> = (now, takes, all) => {
       leftOut: [],
       brought: [],
       lacking: [],
+      outside: [],
       links: [],
       folders: [],
     });

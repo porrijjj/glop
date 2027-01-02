@@ -150,6 +150,7 @@ export class Looks {
       {
         fingerprints,
         beside,
+        outside: this.lookers.outsideOf(open),
         first: (changes) => (isLast && isOld(changes) ? again(true) : undefined),
         last: () => by.refuseOthers(project),
       },

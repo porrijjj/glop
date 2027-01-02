@@ -27,7 +27,7 @@ const ALWAYS_HERE = [
   'src/ways/{open,page}.ts',
   // What somebody types or chooses is a folder or a file of it, before anybody knows whether that is a project, and Git has
   // the same project in several of them
-  'src/backend/files/{around,git,inside,on-computer,read-on-computer,real-path,why-no-project}.ts',
+  'src/backend/files/{around,git,inside,on-computer,outside,read-on-computer,real-path,why-no-project}.ts',
   'src/ways/command/paths.ts',
   // Tests and tries make up projects on it
   'src/backend/files/{made-up,no-disk-waits}.ts',

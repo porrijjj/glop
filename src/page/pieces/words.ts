@@ -27,7 +27,12 @@ export const sayBroken = ({ link }: { link?: string }) =>
 export const sayAbsent = (state?: File['state']) =>
   state === undefined
     ? 'No preview'
-    : { missing: 'Missing file', changed: 'File changed', 'not downloaded': 'Not downloaded' }[state];
+    : {
+        missing: 'Missing file',
+        changed: 'File changed',
+        'not downloaded': 'Not downloaded',
+        'not here': 'Not on this computer',
+      }[state];
 
 /** What to say after the name of a file that isn't what it was, or isn't here yet. */
 export const gone = {
@@ -35,4 +40,5 @@ export const gone = {
   changed: 'has changed',
   replaced: 'was replaced',
   'not downloaded': 'is not downloaded',
+  'not here': 'is not on this computer',
 };

@@ -2,6 +2,7 @@
 import { AskedFor, type Asks } from './asked-for.ts';
 import { Change } from './change.ts';
 import { Fingerprints } from './fingerprints.ts';
+import type { Outside } from './outside.ts';
 import type { Copy } from './write.ts';
 
 /** Nothing was saved yet, because the change has much to read or copy first. */
@@ -13,6 +14,8 @@ export class Unread extends Error {
 export interface Stored {
   readonly root: string;
   readonly asks: Asks;
+  /** Its files that lie outside of it, which `asks` has to find too. Without it, nobody can name one. */
+  readonly outside?: Outside | undefined;
 }
 
 /** What came out, which can also be a refusal. */
@@ -45,13 +48,13 @@ export interface Options {
  * times, and only what it does the last time counts.
  */
 export async function workedOut<Of>(
-  { root, asks }: Stored,
+  { root, asks, outside }: Stored,
   work: (all: Change) => Of,
   { fingerprints = new Fingerprints(Infinity), last }: Options = {},
 ): Promise<WorkedOut<Of>> {
   const known = new AskedFor(asks, fingerprints);
   while (true) {
-    const all = new Change(root, known);
+    const all = new Change(root, known, outside);
     const result = tried(() => work(all));
     if (known.isMissing) await known.fetch();
     else if (fingerprints.isMissing) throw new Unread();

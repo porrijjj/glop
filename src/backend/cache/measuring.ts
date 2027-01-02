@@ -1,7 +1,7 @@
 /** Measures the files that records list. It takes too long for an answer to wait, so whoever keeps a project open does it bit by bit. */
 import { type FileType, typeOf, workingCode } from '#backend/files/file-type.ts';
 import { isSame } from '#backend/files/look.ts';
-import { type Listed, withBrought } from '#backend/storage/brought.ts';
+import { everyFile, type Listed } from '#backend/storage/brought.ts';
 import { answered, type Database, type Steps } from './database.ts';
 import { type Found, found, type Unmeasured } from './found.ts';
 import type { Taking } from './how.ts';
@@ -52,16 +52,16 @@ function* measureSome(files: Listed, some: readonly Unmeasured[]): Steps<Found[]
 /** Each step takes a moment, or waits for an answer. At the end it says whether every file has been measured. */
 export function* measuring(
   { db, types }: Pick<Now, 'db' | 'types'>,
-  { storage, installed }: Pick<Taking, 'storage' | 'installed'>,
+  project: Pick<Taking, 'root' | 'storage' | 'installed'>,
 ): Steps<boolean> {
-  const files = withBrought(storage, installed.extensions);
+  const files = everyFile(project);
   const used = new Set<FileType>();
   let isAll = true;
   let all: Found[] = [];
   let said = performance.now();
   for (let last = ''; ;) {
     const known = db.all<Known>(
-      "select place, size, changed, found->>'$.sha256' from media where place > ? and found is not null and found->>'$.toDownload' is null order by place limit ?",
+      "select place, size, changed, found->>'$.sha256' from media where place > ? and found is not null and found->>'$.toDownload' is null and found->>'$.isAway' is null order by place limit ?",
       last,
       MANY,
     );

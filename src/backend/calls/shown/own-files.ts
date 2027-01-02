@@ -3,8 +3,8 @@ import { listedIn } from '#backend/cache/made/shown.ts';
 import type { Now } from '#backend/cache/now.ts';
 import type { StoredRecord } from '#backend/cache/stored.ts';
 import { placeOfExtension } from '#backend/files/folders.ts';
+import { outsideFile } from '#backend/rules/files.ts';
 import type { ListedFile } from '#backend/rules/shapes.ts';
-import { fullOf } from './address.ts';
 import type { File } from './facts.ts';
 import { Files } from './files.ts';
 import { listingsOf, listOf } from './listings.ts';
@@ -17,12 +17,6 @@ function filesOf(now: Now, { row: { folder } }: StoredRecord, listed: readonly L
   return new Files(now, folder, listed, { properties: from?.extension.file_properties, past: () => work });
 }
 
-/** What an extension brings isn't in the project, so whoever wants to open it has to know where else. */
-function withFull(now: Now, file: File): File {
-  const full = fullOf(now, file.path);
-  return full === undefined ? file : { ...file, full };
-}
-
 /** Any other file that a record or its history lists, such as one with a comment. */
 export function listedFile(now: Now, record: StoredRecord, path: string): File {
   const { folder = '' } = record.row;
@@ -32,14 +26,14 @@ export function listedFile(now: Now, record: StoredRecord, path: string): File {
   const files = filesOf(now, record, listed, work);
   // The last one says what is known about it now
   const own = listingsOf(now, record, path, saved).at(-1) ?? {
-    path: folder === '' ? path : path.slice(folder.length + 1),
+    path: folder === '' || outsideFile(path) ? path : path.slice(folder.length + 1),
   };
-  return withFull(now, files.show(own));
+  return files.show(own);
 }
 
 /** Those of work without stages, a validation or a tool, in the order it lists them. */
 export function ownFiles(now: Now, found: StoredRecord): File[] {
   const listed = listOf(now, found);
   const files = filesOf(now, found, listed);
-  return listed.map((file) => withFull(now, files.show(file)));
+  return listed.map((file) => files.show(file));
 }

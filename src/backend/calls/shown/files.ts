@@ -3,12 +3,12 @@ import { placeIn } from '#backend/cache/made/on-disk.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { fileAt, type SeenFile, sizeOf } from '#backend/cache/stored.ts';
 import { typeOf } from '#backend/files/file-type.ts';
-import { addressOf, isAddress, otherFile, withoutLinks } from '#backend/rules/files.ts';
+import { addressOf, isAddress, otherFile, outsideFile, withoutLinks } from '#backend/rules/files.ts';
 import type { ListedFile, Property } from '#backend/rules/shapes.ts';
 import { shownSmall } from './cover.ts';
 import { type Fact, type File, programFact, recordedFacts, typeFact, updated } from './facts.ts';
 import { filesIn } from './in-text.ts';
-import { baseOf, type Named, type Origin, ORIGINS, Origins, type Past, type Recorded } from './origins.ts';
+import { type Named, nameFrom, type Origin, ORIGINS, Origins, type Past, type Recorded } from './origins.ts';
 
 type Since = NonNullable<Named['state']>;
 
@@ -93,6 +93,7 @@ export class Files {
   since(path: string, sha256: string | undefined): Since | undefined {
     const seen = this.seen(path);
     if (!seen) return 'missing';
+    if (seen.found?.isAway === true) return 'not here';
     if (sha256 !== undefined && !this.#isStill(seen, sha256)) return 'changed';
     const past = this.#past?.();
     this.#paths ??= past && new Set(past.files.map(addressOf));
@@ -121,7 +122,14 @@ export class Files {
 
   show(listed: ListedFile & { readonly sha256?: string }, how: How = {}): File {
     const file = this.#one(listed, how);
-    return { ...file, ...filesIn(this.#now, file, this.#at), ...this.#needed(listed) };
+    // Whoever wants to open one that isn't in the project has to know where else it is
+    const full = this.#now.folders.file(file.path);
+    return {
+      ...file,
+      ...(full !== undefined && { full }),
+      ...filesIn(this.#now, file, this.#at),
+      ...this.#needed(listed),
+    };
   }
 
   #needed(listed: ListedFile): Pick<File, 'needed'> {
@@ -133,10 +141,10 @@ export class Files {
   /** What is at a place in the same folder, also when it is missing there. */
   #at = (place: string): File | undefined => {
     const folder = this.placeOf('');
-    const path = place.startsWith(folder) ? place.slice(folder.length) : `/${place}`;
-    return this.#known.has(path) || (place.startsWith(folder) && this.seen(path) !== undefined)
-      ? this.#one({ path })
-      : undefined;
+    const isNear = place.startsWith(folder) || outsideFile(place) !== undefined;
+    const own = outsideFile(place) ? place : place.slice(folder.length);
+    const path = isNear ? own : `/${place}`;
+    return this.#known.has(path) || (isNear && this.seen(path) !== undefined) ? this.#one({ path }) : undefined;
   };
 
   #one(listed: ListedFile & { readonly sha256?: string }, how: How = {}): File {
@@ -145,11 +153,13 @@ export class Files {
     const known: Recorded = { ...this.#known.get(path), ...listed };
     const place = this.placeOf(path);
     const seen = this.seen(path);
-    const facts = (how.facts ?? updated)(seen);
-    if (!seen || (how.isProof === true && !this.#isStill(seen, sha256))) {
-      const state = seen ? 'changed' : 'missing';
+    const isAway = seen?.found?.isAway === true;
+    const facts = (how.facts ?? updated)(isAway ? undefined : seen);
+    if (!seen || isAway || (how.isProof === true && !this.#isStill(seen, sha256))) {
+      const there = isAway ? 'not here' : 'changed';
+      const state = seen ? there : 'missing';
       const type = typeOf(this.#now.types, place)?.id ?? null;
-      const name = known.name ?? baseOf(path);
+      const name = known.name ?? nameFrom(path);
       return { path: place, name, type, preview: null, state, info: this.#info(listed, path, known, facts) };
     }
     const small = shownSmall(

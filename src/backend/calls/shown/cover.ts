@@ -7,7 +7,7 @@ import { typeOf } from '#backend/files/file-type.ts';
 import { isAddress } from '#backend/rules/files.ts';
 import { firstOf, isSent, isWaiting, needed, previewOf, urlOf } from './address.ts';
 import { linked, type Cover } from './linked.ts';
-import { baseOf } from './origins.ts';
+import { nameFrom } from '#calls/shapes/file-name.ts';
 
 /** `seen` is the file as it is now. */
 export function shownSmall(now: Now, { path, name, program }: CoverFile, seen = fileAt(now.db, path)): Cover {
@@ -15,12 +15,13 @@ export function shownSmall(now: Now, { path, name, program }: CoverFile, seen = 
   const type = typeOf(now.types, path);
   const own = {
     path,
-    name: name ?? baseOf(path),
+    name: name ?? nameFrom(path),
     type: type?.id ?? null,
     preview: null,
     ...(program !== undefined && { program }),
   };
   if (!seen) return { ...own, state: 'missing' };
+  if (seen.found?.isAway === true) return { ...own, state: 'not here' };
   const { sha256: mark, toDownload } = seen.found ?? {};
   const there = { ...own, ...(isSent(now, path) && { url: urlOf(now.id, path, mark) }), bytes: seen.bytes };
   if (mark === undefined) return there;

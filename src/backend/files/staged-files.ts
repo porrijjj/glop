@@ -1,10 +1,11 @@
 /** Finds files of a record. They stay in its folder, and only a fingerprint says how each of them was. */
-import { basename, isAbsolute, join } from 'node:path';
-import { isAddress } from '#backend/rules/files.ts';
+import { basename, isAbsolute } from 'node:path';
+import { isAddress, outsideFile, placeIn } from '#backend/rules/files.ts';
 import { nameOf } from '#backend/rules/type-names.ts';
 import { ATTRIBUTES } from './attributes.ts';
 import type { Change } from './change.ts';
-import { anyFileAt, hasFile, placeInside, refuseUnlisted } from './file-at.ts';
+import { anyFileAt, hasFile, isHere, placeInside, refuseUnlisted } from './file-at.ts';
+import { pathOutside } from './path-outside.ts';
 import { formerly, MARKER } from './places.ts';
 import type { SavedStaged } from './read.ts';
 import { NotSaved } from './write.ts';
@@ -19,16 +20,12 @@ function folderOf({ folder, text }: SavedStaged): string {
 }
 
 /**
- * A file of a record by its path in the folder of that. Somebody can also name it from the folder of the project. It has to
- * be there, and one from somewhere else is refused. A full path is always one from somewhere else, such as a worktree.
+ * A file of a record by its path in the folder of that. Somebody can also name it from the folder of the project, or by its full
+ * path when it lies outside of that. It has to be there.
  */
-export function pathIn(saved: SavedStaged, place: string, all: Pick<Change, 'root' | 'known'>): string {
+export function pathIn(saved: SavedStaged, place: string, all: Change): string {
   const folder = folderOf(saved);
-  if (isAbsolute(place)) {
-    const own = join(all.root, saved.folder ?? '').replaceAll('\\', '/');
-    anyFileAt(all, place);
-    throw new NotSaved(`${place} is outside ${own}. Move it into that folder first`);
-  }
+  if (isAbsolute(place) || outsideFile(place)) return pathOutside(saved, place, all);
   const isThere = (one: string) => hasFile(all, one);
   const path = place.startsWith(folder) && isThere(place) ? place.slice(folder.length) : place;
   if (!isThere(folder + path) && isThere(place))
@@ -49,7 +46,7 @@ export function listedWithStaged(
 ): { link: string } | { path: string; sha256: string } {
   if (isAddress(place)) return { link: place };
   const path = pathIn(saved, place, all);
-  return { path, sha256: all.fingerprint(folderOf(saved) + path) };
+  return { path, sha256: all.fingerprint(placeIn(saved.folder ?? '', path)) };
 }
 
 /** These files of a record with what is in them right now. */
@@ -58,18 +55,19 @@ export const printed = <Of extends { readonly path: string }>(
   files: readonly Of[],
   all: Change,
 ): (Of & { readonly sha256: string })[] =>
-  files.map((file) => ({ ...file, sha256: all.fingerprint(folderOf(saved) + file.path) }));
+  files.map((file) => ({ ...file, sha256: all.fingerprint(placeIn(saved.folder ?? '', file.path)) }));
 
-/** What is in these files right now, by the path of each. Nobody knows it of one that is gone, and of a link. */
+/** What is in these files right now, by the path of each. Nobody knows it of one that is gone or not on this computer, and of a link. */
 export const contentsOf = (saved: SavedStaged, places: readonly string[], all: Change): Record<string, string> => {
-  if (saved.folder === undefined) return {};
-  const files = places.flatMap((path) => (isAddress(path) || !hasFile(all, folderOf(saved) + path) ? [] : { path }));
+  const { folder } = saved;
+  if (folder === undefined) return {};
+  const files = places.flatMap((path) => (isAddress(path) || !isHere(all, placeIn(folder, path)) ? [] : { path }));
   return Object.fromEntries(printed(saved, files, all).map(({ path, sha256 }) => [path, sha256]));
 };
 
 /** A file that lies in the folder of the record, as it is now. None for one from anywhere else. */
 export function ownFile(saved: SavedStaged, place: string, all: Change): { path: string; sha256: string } | undefined {
-  if (saved.folder === undefined) return undefined;
+  if (saved.folder === undefined || outsideFile(place)) return undefined;
   const folder = folderOf(saved);
   const inside = placeInside(all.root, place);
   const own =

@@ -1,7 +1,7 @@
 /** A folder that somebody names in place of a file, such as a finished web game. It stands for all that is in it. */
 import { basename, join, posix, resolve } from 'node:path';
 import type { Change } from './change.ts';
-import { hasFile, placeInside, refuseUnlisted } from './file-at.ts';
+import { hasFile, inFull, placeInside, refuseUnlisted } from './file-at.ts';
 import { filesIn } from './files-in.ts';
 import { refuseKept } from './on-computer.ts';
 import { isListable } from './inside.ts';
@@ -23,10 +23,11 @@ export interface WholeFolder {
   readonly others: readonly string[];
 }
 
-type Its = Pick<Change, 'root' | 'known'>;
+type Its = Pick<Change, 'root' | 'known' | 'outside'>;
 
 /** None for anything but a folder, and while nobody knows yet what it is. */
-function wholeFolder(its: Its, called: string): WholeFolder | undefined {
+function wholeFolder(its: Its, name: string): WholeFolder | undefined {
+  const called = inFull(its, name);
   // Also in a folder that the whole project is in
   if (placeInside(resolve(its.root, called), join(its.root, HOME)) !== undefined)
     throw new NotSaved(`${called} contains a glopper folder. Choose another folder`);

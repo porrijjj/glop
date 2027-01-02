@@ -105,6 +105,7 @@ const FINE: Setting = {
   onlyUses: false,
   hasFiles: true,
   isLacking: false,
+  isAway: false,
   isLocked: true,
   isUnchosen: false,
   hasNote: true,

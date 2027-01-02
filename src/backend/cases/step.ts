@@ -22,6 +22,6 @@ export function stepAnswer(type: StagedType, work: StagedWork, found: StepWorkfl
     files: Object.fromEntries(
       attachedTo(step).map((file) => [addressOf(file), fileOutcome({ type, work }, found, file) ?? 'none']),
     ),
-    needs: needsOf({ type, work, found, gone: [] }).map(onPage),
+    needs: needsOf({ type, work, found, gone: [], away: [] }).map(onPage),
   };
 }

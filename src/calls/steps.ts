@@ -66,6 +66,8 @@ export const attach = call({
     brought: z.array(path),
     /** What one of them needs or loads and that isn't attached with it, one sentence each. */
     lacking: z.array(z.string()),
+    /** The folders outside of the project that it has files in from now on, each with its full path on this computer. */
+    outside: z.array(z.object({ name: z.string(), folder: z.string() })),
     /** The links that are saved with another address, which always means the same. */
     links: z.array(z.object({ from: z.string(), to: z.string() })),
     /** The folders that somebody named, with how many files came from each and how large those are together. */

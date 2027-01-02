@@ -36,14 +36,15 @@ export async function validate(
     return toDecide(now, takes);
   });
   const root = here.folder(project);
-  const all = await toolboxesFor(here.home, here.installed.extensions, root);
+  const { installed } = here;
+  const all = await toolboxesFor(here.home, installed.extensions, root);
   const ran: Ran[] = [];
   for (const { validation, tool: id, question, unanswerable } of asked.all) {
     const { name } = validation;
     const { said, ...asks } = toolIn(all, asked.extension, id);
     try {
       if (unanswerable !== '') throw new Refused(unanswerable);
-      const asking = { ...asks, validation, question, root };
+      const asking = { ...asks, validation, question, root, installed };
       const { results, left } = await answerOf(here.home, asking, world, (found) =>
         saveDecided(here, {
           project,

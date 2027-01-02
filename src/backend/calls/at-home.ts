@@ -6,6 +6,7 @@ export { takeSkills } from '#backend/extensions/skills.ts';
 export { START } from '#backend/files/begin.ts';
 export { know, knownOn } from '#backend/files/known.ts';
 export { askNoMore, type Chosen, chooseProgram, programOn } from '#backend/files/chosen-programs.ts';
+export { outsideAside } from '#backend/files/outside-folders.ts';
 export { isScript } from '#backend/files/scripts.ts';
 export { foundIn, isProject } from '#backend/files/around.ts';
 export { type Serving, servedOn, servingElsewhere, servingOn } from '#backend/files/serving.ts';

@@ -42,6 +42,7 @@ async function saving<Of>(
     await first?.(changes);
     const { all, copies, gives } = await workedOut(stored, (one) => work(one, changes), options);
     if (all.copies.length + all.writes.length > 0) {
+      await all.outside.keep(); // before anybody can look at what is saved
       isChanged = true;
       await turn.save(copies, all.writes);
       isChanged = isSettled || all.copies.length > 0 || all.writes.some(isOther);

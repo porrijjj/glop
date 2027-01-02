@@ -25,18 +25,19 @@ export interface ToldInfo extends Omit<Info, 'sources' | 'tools'> {
 }
 
 /** What somebody can name beyond what the record has. */
-interface Naming extends Pick<Change, 'root' | 'known'> {
+interface Naming {
+  readonly all: Change;
   /** The paths of the files that they attach. */
   readonly attached: readonly string[];
 }
 
 /** The path of a source or a tool. An earlier file of the record can be gone by now, and any other has to be there. */
-const namedIn = (its: Its, place: string, all: Naming): string =>
-  ownListed(its, place, all.attached) ?? fileUsed(its, place) ?? pathIn(its.saved, place, all);
+const namedIn = (its: Its, place: string, { all, attached }: Naming): string =>
+  ownListed(its, place, attached) ?? fileUsed(its, place) ?? pathIn(its.saved, place, all);
 
 function infoOf(its: Its, { sources, tools, ...said }: ToldInfo, all: Naming): Info {
   const origin = ({ file, license, ...one }: Told): Origin => {
-    const copy = license?.copy === undefined ? {} : { copy: pathIn(its.saved, license.copy, all) };
+    const copy = license?.copy === undefined ? {} : { copy: pathIn(its.saved, license.copy, all.all) };
     return {
       ...one,
       ...(file !== undefined && { path: namedIn(its, file, all) }),
@@ -60,7 +61,7 @@ export function saying(
   const placed = withoutLinks([...(files ?? []), ...(supporting ?? [])]);
   if (placed.some(({ program }) => program !== undefined)) needEdition(all, WITH_PROGRAM);
   const attached = placed.map(({ path }) => path);
-  const naming = { root: all.root, known: all.known, attached };
+  const naming = { all, attached };
   const said = new Map(Array.from(told, ([called, info]) => [called, infoOf(its, info, naming)]));
   const copies = Array.from(said, ([path, info]) => licenseCopies({ path, ...info })).flat();
   /** What opens it isn't said about it, so that stays. */

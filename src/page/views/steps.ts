@@ -1,5 +1,6 @@
 /** What the stages and steps of an open record say, in words. */
 import type { File } from '#calls/shapes/files.ts';
+import { nameFrom } from '#page/data/address.ts';
 import type { Known } from '#page/data/record.ts';
 import { stageIn, type Shown } from './facts.tsx';
 
@@ -60,12 +61,10 @@ export const waitsFor = (shown: Shown, workflow: Workflow, from: Step) =>
 
 type Changed = NonNullable<Step['edited']>['changed'];
 
-const baseOf = (path: string) => path.split('/').at(-1) ?? path;
-
 /** The files that are others now. Where two have one name, only their paths tell them apart. */
 function filesNamed({ files, supporting }: Step, changed: Changed): string[] {
   const known = new Map([...files, ...supporting].map(({ path, name }) => [path, name]));
-  const names = changed.map(({ path }) => known.get(path) ?? baseOf(path));
+  const names = changed.map(({ path }) => known.get(path) ?? nameFrom(path));
   const all = changed.map(({ path, became }, i) => {
     const name = names[i] ?? path;
     const own = names.indexOf(name) === names.lastIndexOf(name) ? name : path;

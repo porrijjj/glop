@@ -63,6 +63,7 @@ export function toAttach(now: Before, own: StepHere, takes: TakesOf<'attach'>, a
       brought: [...brought],
       lacking: [...lacking],
       links,
+      outside: all.outside.added.map(({ name, folder }) => ({ name, folder: folder.replaceAll('\\', '/') })),
       folders: Array.from(folders, ([folder, { opens, others: rest }]) => {
         const places = [opens, ...rest];
         return { folder, files: places.length, bytes: sizeOf(db, places) };

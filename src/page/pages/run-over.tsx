@@ -1,6 +1,6 @@
 /** An HTML file that runs, such as a game. It has all of the window under the row at the top, and every key goes to it. */
 import { useState } from 'react';
-import type { Link, LinkInProject } from '#page/data/address.ts';
+import { type Link, type LinkInProject, nameFrom } from '#page/data/address.ts';
 import { useFile } from '#page/data/file.ts';
 import { useRun } from '#page/data/run.ts';
 import { Button } from '#page/pieces/button.tsx';
@@ -17,7 +17,7 @@ export function RunOver({ link: { path }, before, title }: Props) {
   const { data } = useFile({ kind: 'file', path });
   const { shown, why, reset } = useRun(path);
   const [times, setTimes] = useState(0);
-  const name = data?.file.name ?? path.split('/').at(-1);
+  const name = data?.file.name ?? nameFrom(path);
   const restart = () => {
     setTimes(times + 1);
     if (why !== undefined) reset();

@@ -7,7 +7,7 @@ import { path, text } from '#backend/files/pieces.ts';
 import { isGone } from '#backend/files/shut.ts';
 import { whyCode } from '#backend/files/why-not.ts';
 import { NotSaved } from '#backend/files/write.ts';
-import { storageOf } from '#backend/storage/storage-of.ts';
+import { filesAt } from '#backend/storage/brought.ts';
 import type { Toolbox } from './toolbox.ts';
 
 /** A file by its place in the project, or a link by its address. */
@@ -48,6 +48,8 @@ export interface Asking {
   readonly question: Question;
   /** The folder of the project. */
   readonly root: string;
+  /** What this computer has, which says where files outside of that folder are. */
+  readonly installed: Parameters<typeof filesAt>[1];
 }
 
 const nameOf = (one: Asked) => ('link' in one ? one.link : one.name);
@@ -59,10 +61,10 @@ export function leftOut({ files }: Question, results: readonly Result[]): string
 }
 
 /** The full path of each file that it is about. Refuses one that isn't there any more, or that nobody can open now. */
-export async function filesOf({ question, root }: Asking): Promise<ReadonlyMap<string, string>> {
+export async function filesOf({ question, root, installed }: Asking): Promise<ReadonlyMap<string, string>> {
   const all = [question, ...(question.below ?? [])].flatMap(({ files, supporting }) => files.concat(supporting));
   const names = [...new Set(all.flatMap((one) => ('name' in one ? one.name : [])))];
-  const found = await storageOf(root).real(names);
+  const found = await filesAt(root, installed).real(names);
   return new Map(
     names.map((name) => {
       const file = found.get(name) ?? { code: 'ENOENT' };

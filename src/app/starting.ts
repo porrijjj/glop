@@ -19,6 +19,7 @@ import {
   chooseProgram,
   type Chosen,
   isScript,
+  outsideAside,
   programOn,
   refusalIn,
   servedOn,
@@ -72,8 +73,9 @@ async function found(home: string, asked: unknown): Promise<Starting | Found> {
   if (file === undefined || folder === undefined) return { why: 'File not found' };
   const chosen = await programOn(home, name);
   if (!chosen || !(await isFile(chosen.file))) return { is: 'unknown' };
-  // Whoever works on the project can replace a program that lies in it
-  const canRemember = !isScript(chosen.file, file) && !isInside(folder, chosen.file);
+  // Whoever works on the project can replace a program that lies in it, or in a folder outside that it has files in
+  const folders = [folder, ...(await outsideAside(home, folder))];
+  const canRemember = !isScript(chosen.file, file) && !folders.some((one) => isInside(one, chosen.file));
   return { file, folder, chosen, canRemember };
 }
 
@@ -116,7 +118,7 @@ export function starting(home: string, window: BrowserWindow) {
     const yes = before === question ? answered.safeParse(answer).data : undefined;
     if (!yes && !(canRemember && chosen.unasked.includes(folder))) {
       last = question;
-      const opens = relative(folder, file).replaceAll('\\', '/');
+      const opens = (isInside(folder, file) ? relative(folder, file) : file).replaceAll('\\', '/');
       return { is: 'asks', opens, program: basename(chosen.file), canRemember };
     }
     if (yes?.unasked === true && canRemember) await askNoMore(home, chosen, folder);

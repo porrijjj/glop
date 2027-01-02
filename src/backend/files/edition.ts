@@ -30,9 +30,13 @@ import { parsed, Unreadable } from './json.ts';
 export const EDITIONS = [7, 8] as const;
 export const [OLDEST] = EDITIONS;
 type Edition = (typeof EDITIONS)[number];
-/** What needs a newer one than the oldest: a file of a comment with others that it needs, and a file with the program that opens it. */
+/**
+ * What needs a newer one than the oldest: a file of a comment with others that it needs, a file with the program that opens it,
+ * and a file in a folder outside of the project.
+ */
 export const WITH_NEEDED = 8 satisfies Edition;
 export const WITH_PROGRAM = 8 satisfies Edition;
+export const WITH_OUTSIDE = 8 satisfies Edition;
 /** The release that was the first to read each of these. */
 const SINCE: Readonly<Partial<Record<Edition, string>>> = { [WITH_NEEDED]: '0.4.0' };
 

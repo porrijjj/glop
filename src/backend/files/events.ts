@@ -20,7 +20,7 @@ import {
   shownKept,
   link,
   moment,
-  path,
+  place,
   somebody,
   step,
   text,
@@ -49,7 +49,7 @@ const said = {
    * The file of a record it is about, exactly as it was. Only the type of the file knows what a spot in it says, so any is
    * valid here.
    */
-  file: z.strictObject({ step, path, sha256: hash, spot: anything.exactOptional() }).exactOptional(),
+  file: z.strictObject({ step, path: place, sha256: hash, spot: anything.exactOptional() }).exactOptional(),
   /** The comment it answers, which answers none itself. */
   answers: id.exactOptional(),
   /** Resolves the comment it answers, or reopens it. */
@@ -203,7 +203,7 @@ export const stagedEvent = saved(
       ...files(file),
       removed: z.array(about).min(1).readonly().exactOptional(),
       /** What was in each of these at that moment, by its path. It only says who made that, wherever it lies later. */
-      contents: z.record(path, hash).exactOptional(),
+      contents: z.record(place, hash).exactOptional(),
     }).refine((one) => (one.files ?? one.supporting ?? one.removed) !== undefined, {
       error: 'attached must include files, supporting or removed',
     }),

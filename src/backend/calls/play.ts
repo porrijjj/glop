@@ -1,6 +1,7 @@
 /** Which HTML files run right now, and which files each of them can have. */
 import { listing } from '#backend/cache/stored.ts';
 import { folderOf } from '#backend/files/places.ts';
+import { outsideFile, placeIn } from '#backend/rules/files.ts';
 import type { Given, Taken } from '#calls/call.ts';
 import type { play as definition } from '#calls/file.ts';
 import type { Here } from './here.ts';
@@ -60,7 +61,10 @@ export function runsOf(here: Here): Runs {
   return its;
 }
 
-const beside = (place: string, name: string) => [folderOf(place), name].filter(Boolean).join('/');
+const beside = (place: string, name: string) => {
+  const folder = folderOf(place) ?? '';
+  return placeIn(folder, outsideFile(folder)?.path === '' ? folder + name : name);
+};
 
 /** Where a file is that `opened` asks for. It can only have those in its own folder that the same record lists. */
 export async function inRun(here: Here, opened: Wanted, name: string): Promise<Wanted | undefined> {

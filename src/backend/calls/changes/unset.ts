@@ -5,7 +5,7 @@ import { definitions } from '#backend/rules/definitions.ts';
 import { type Asked, inWords, whyNot } from '#backend/rules/notes.ts';
 import { inLines, type Sentence, within } from '#backend/rules/sentence.ts';
 import { hintsFor } from './hints.ts';
-import { goneOf, refuseOther } from './looked-at.ts';
+import { awayOf, goneOf, refuseOther } from './looked-at.ts';
 import type { OwnSetter } from './reviewer.ts';
 import type { Setting } from './status-called.ts';
 import { whyWaiting } from './steps-below.ts';
@@ -24,7 +24,7 @@ export function refuseUnset(
 ): void {
   const { found, to, name, isReview, overridden = {} } = setting;
   const { type, work, title, step } = own;
-  const asked: Asked = { type, work, found, gone: goneOf(own), overridden: Object.keys(overridden) };
+  const asked: Asked = { type, work, found, gone: goneOf(own), away: awayOf(own), overridden: Object.keys(overridden) };
   const words: Partial<Record<Obstacle, () => Sentence[]>> = {
     // Somebody who reopens an earlier step during a review would otherwise think that the review is lost
     'is waiting': () =>

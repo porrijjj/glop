@@ -40,7 +40,7 @@ export class Here {
     this.keeps = keepsFor(home);
     this.#folders = new Folders(folders);
     this.#finds = finds;
-    this.#kept = new Kept(this.#folders, finds, how);
+    this.#kept = new Kept(this.#folders, finds, { ...how, home });
   }
 
   /** Takes in the project in a folder, which somebody opens while others are open already. Gives its ID. */

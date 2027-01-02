@@ -5,7 +5,7 @@ import { isAddress } from '#backend/rules/files.ts';
 import type { Database, Steps } from './database.ts';
 import type { Taking } from './how.ts';
 import type { Seen } from './take-whole.ts';
-import { othersIn, type Row } from './media.ts';
+import { othersIn, type Row } from './marks.ts';
 import { isMore } from './unsaid.ts';
 
 /** So many are compared before somebody else has a turn. */

@@ -2,7 +2,10 @@
 import type { ListedFile } from '#backend/rules/shapes.ts';
 import type { Given } from '#calls/call.ts';
 import type { file } from '#calls/shapes/files.ts';
+import { nameFrom } from '#calls/shapes/file-name.ts';
 import type { StagedHere } from './saved.ts';
+
+export { nameFrom };
 
 type Shown = Given<typeof file>['info']['sources'][number];
 export type Origin = Exclude<NonNullable<ListedFile['sources']>, 'none'>[number];
@@ -16,9 +19,7 @@ const written = (file: Recorded, kind: Kind): readonly Origin[] => {
   return own === undefined || own === 'none' ? [] : own;
 };
 
-export const baseOf = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
-
-const nameOf = ({ file, path, isThere }: Named): string => file?.name ?? (isThere ? baseOf(path) : path);
+const nameOf = ({ file, path, isThere }: Named): string => file?.name ?? (isThere ? nameFrom(path) : path);
 
 /** The record that lists the files, which can be made from some that it no longer has. */
 export type Past = Pick<StagedHere, 'ever' | 'files' | 'other'>;

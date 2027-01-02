@@ -3,15 +3,14 @@
  * changed.
  */
 import { isDeepStrictEqual } from 'node:util';
-import { Folders, placeOfExtension } from '#backend/files/folders.ts';
 import { isSame, type Mark } from '#backend/files/look.ts';
+import { isAway } from '#backend/files/shut.ts';
 import { isAddress } from '#backend/rules/files.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
-import { withBrought } from '#backend/storage/brought.ts';
 import type { Inside } from './content.ts';
 import type { Contents } from './contents.ts';
-import { answered, type Database, type Steps, unpacked } from './database.ts';
-import type { Taking } from './how.ts';
+import { type Database, type Steps, unpacked } from './database.ts';
+import { markIn, markNow, NOT_HERE, type Row, UNKNOWN } from './marks.ts';
 
 /** A file as it was last seen. It has no mark when it isn't there, and nothing found while nobody asked what is in it. */
 interface Seen {
@@ -19,8 +18,8 @@ interface Seen {
   readonly found?: Inside;
 }
 
-/** The mark of a file that nobody can open right now. None is like this, so the next look tries again. */
-const UNKNOWN: Mark = { size: -1, changed: 0 };
+/** What is known of one that this computer doesn't have. */
+const ON_NO_DRIVE: Inside = { sha256: '', lineEndings: [], text: '', isAway: true };
 
 /** Nobody looks at what is behind a link. */
 const ELSEWHERE: Seen = { mark: undefined };
@@ -29,37 +28,6 @@ const UNASKED: Seen = { mark: undefined };
 
 const notOpen = (place: string, code: string) =>
   new Invalid([`Could not open ${place} (${code}). Close it in other programs and try again`]);
-
-/** A file with the size and date it had, which are none when it wasn't there. */
-export type Row = [place: string, size: number | null, changed: number | null];
-
-const markIn = ([, size, changed]: Row): Mark | undefined =>
-  size === null || changed === null ? undefined : { size, changed };
-
-/** The places of those that are other files now. */
-export async function othersAmong({ storage, installed }: Taking, rows: readonly Row[]): Promise<string[]> {
-  const marks = await withBrought(storage, installed.extensions).listed(rows.map(([place]) => place));
-  const isOther = (row: Row) => {
-    const now = marks.get(row[0]);
-    return !isSame(markIn(row), now && 'code' in now ? UNKNOWN : now);
-  };
-  return rows.filter(isOther).map(([place]) => place);
-}
-
-/** The same for whoever takes a rest until there is an answer. */
-export const othersIn = (project: Taking, rows: readonly Row[]): Steps<string[]> =>
-  answered(othersAmong(project, rows));
-
-/** Whether a file that an extension brings, and a record lists, is another one than when it was last seen. Somebody has to know that at once. */
-export function isAnyBroughtChanged({ db, installed }: Taking): boolean {
-  const folders = new Folders(installed.extensions);
-  const rows = db.all<Row>("select place, size, changed from media where place like ? || '%'", placeOfExtension(''));
-  return rows.some((row) => {
-    const before = markIn(row);
-    const now = folders.mark(row[0], (one) => isSame(before, one));
-    return !isSame(before, typeof now === 'string' ? UNKNOWN : now);
-  });
-}
 
 /** Nothing is taken in before somebody asked for all files that these records listed the last time, or for all there are. */
 export function needListed(db: Database, contents: Contents, ids?: readonly string[]): void {
@@ -115,9 +83,10 @@ export class Media {
     const before = this.#before(place);
     const now = this.contents.mark(place, { mark: before?.mark, isRead: before?.found !== undefined }, isRead);
     if (now === undefined) return UNASKED;
-    if (now && 'code' in now) this.#closed.set(place, now.code);
-    const mark = now && 'code' in now ? UNKNOWN : (now ?? undefined);
-    const seen = before && isSame(before.mark, mark) ? before : { mark };
+    if (now && 'code' in now && !isAway(now)) this.#closed.set(place, now.code);
+    const mark = markNow(now, before?.mark);
+    const other = mark === NOT_HERE ? { mark, found: ON_NO_DRIVE } : { mark };
+    const seen = before && isSame(before.mark, mark) ? before : other;
     this.#now.set(place, seen);
     return seen;
   }
@@ -145,6 +114,10 @@ export class Media {
     const read = this.contents.found(place, mark);
     if (!read) return undefined;
     if ('code' in read) {
+      if (isAway(read)) {
+        this.#now.set(place, { mark: NOT_HERE, found: ON_NO_DRIVE });
+        return ON_NO_DRIVE;
+      }
       this.#now.set(place, { mark: UNKNOWN });
       throw notOpen(place, read.code);
     }

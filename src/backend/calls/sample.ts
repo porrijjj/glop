@@ -30,7 +30,7 @@ export function findsWith(folder: string, other: object): Finds {
 /** A computer that has what comes with Glopper for work, and these extensions that somebody installed. */
 export function computerWith(...others: readonly InstalledExtension[]): Installed {
   const extensions = [...OURS, ...others.map((one) => Object.assign({}, one, { origin: 'elsewhere' as const }))];
-  return { ...broughtBy(extensions, []), extensions, types: INSTALLED().types };
+  return { ...broughtBy(extensions, []), extensions, outside: [], types: INSTALLED().types };
 }
 
 /** What adds a cake to the project. */

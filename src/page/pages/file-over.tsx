@@ -1,6 +1,6 @@
 /** A file that is open over the page: what Glopper knows about it, and what the page remembers of it there. */
 import { useState } from 'react';
-import type { Link, LinkInProject } from '#page/data/address.ts';
+import { type Link, type LinkInProject, nameFrom } from '#page/data/address.ts';
 import { useFileSoFar } from './file-so-far.ts';
 import { FileSoon } from './file-soon.tsx';
 import { useKept } from '#page/views/file-kept.ts';
@@ -32,7 +32,7 @@ export function FileOver({ link, before, title }: Props) {
         {known ? (
           <TitleIn known={known} kept={kept} part={name} />
         ) : (
-          <span className="text-2 font-2">{link.path.split('/').at(-1)}</span>
+          <span className="text-2 font-2">{nameFrom(link.path)}</span>
         )}
       </PopupTitle>
       {error ? <NoAnswer gone="file" /> : <FileSoon place={place} known={drawn} {...{ kept, above }} />}

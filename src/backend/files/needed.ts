@@ -1,6 +1,6 @@
 /** Files that others need to be shown, such as the pictures of a model. */
 import type { Known } from './asked-for.ts';
-import { isInside, type Its, type State, stateOf } from './beside.ts';
+import { aroundFile, isInside, type Its, type State, stateOf } from './beside.ts';
 import type { FileType } from './file-type.ts';
 import { placeBeside, quietly, realOf, saidAt } from './said-by-file.ts';
 import { stumbled } from './stumbled.ts';
@@ -42,16 +42,18 @@ export function neededBy(
   const seen = new Set(places);
   const found: Needed[] = [];
   const left = [...places];
-  const isFollowed = (place: string) => isInside(folder, place);
-  for (const by of left)
+  for (const by of left) {
+    const around = aroundFile(by, folder);
+    const isFollowed = (place: string) => isInside(around, place);
     for (const name of namedIn(types, all.known.real, by, isFollowed)) {
       const place = placeBeside(by, name);
       if (seen.has(place)) continue;
       seen.add(place);
-      const state = stateOf(all, folder, place);
+      const state = stateOf(all, around, place);
       found.push({ place, by, state });
       if (state === 'there') left.push(place);
     }
+  }
   return found;
 }
 

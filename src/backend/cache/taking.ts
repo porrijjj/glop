@@ -14,7 +14,9 @@ import type { Texts } from './texts.ts';
 const markOf = ({ project, statuses, properties, users, lost }: Shared): string =>
   hashOf(JSON.stringify([project?.extensions, statuses, properties, [...users], lost]));
 
-export const hashOfInstalled = (installed: Installed): string => hashOf(JSON.stringify(installed));
+/** Without the folders outside of projects, since what is in there shows by itself, like in any other file that a record lists. */
+export const hashOfInstalled = (installed: Installed): string =>
+  hashOf(JSON.stringify({ ...installed, outside: undefined }));
 
 export const mediaIn = ({ db, contents }: Around): Media => new Media(db, contents);
 

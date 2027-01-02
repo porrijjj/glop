@@ -7,6 +7,7 @@ export {
   type Chosen,
   chooseProgram,
   isScript,
+  outsideAside,
   programOn,
   spawn,
   themeOn,

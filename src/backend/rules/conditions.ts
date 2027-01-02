@@ -11,6 +11,8 @@ export type Obstacle =
   | 'is waiting'
   | 'has no files'
   | 'lacks files'
+  /** One of them is in a folder that this computer doesn't have, so nobody here can look at it. */
+  | 'is not here'
   | 'needs a choice'
   /** Nobody can go by a validation that it requires. */
   | 'has a mistake'
@@ -34,6 +36,8 @@ export interface Setting {
   readonly hasFiles: boolean;
   /** Whether one of them is gone. */
   readonly isLacking: boolean;
+  /** Whether one of them is in a folder that this computer doesn't have. */
+  readonly isAway: boolean;
   /** Whether it has the files that were last set to In review. */
   readonly isLocked: boolean;
   /** Whether its stage requires a value that the record doesn't have. */
@@ -73,11 +77,13 @@ const NEEDS: Readonly<Record<StatusOfStep, (at: Setting) => Rows>> = {
     ['is waiting', isWaiting(at)],
     ['has no files', !at.hasFiles],
     ['lacks files', at.isLacking],
+    ['is not here', at.isAway],
     ['needs a choice', at.isUnchosen],
   ],
   'needs changes': (at) => [...reviewing(at), ['needs a note', !at.hasNote]],
   done: (at) => [
     ...reviewing(at),
+    ['is not here', at.isAway],
     ['has other files', isReviewable(at) && !at.isLocked],
     ['needs a choice', at.isUnchosen],
     ['has a mistake', at.validations.isWrong],
@@ -90,6 +96,7 @@ const NEEDS: Readonly<Record<StatusOfStep, (at: Setting) => Rows>> = {
 const doneByHand = (at: Setting): Rows => [
   ['is waiting', isWaiting(at)],
   ['lacks files', at.isLacking],
+  ['is not here', at.isAway],
   ['needs a choice', at.isUnchosen],
   ['has a mistake', at.validations.isWrong],
 ];

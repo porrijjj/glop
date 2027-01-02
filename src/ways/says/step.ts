@@ -45,7 +45,7 @@ export const moveText = (shown: Given<(typeof calls.move)['gives']>, around: Aro
 const AGAIN = 'This stage was Done. For a new version, set it to In progress';
 
 export function attachText(shown: Given<(typeof calls.attach)['gives']>, around: Around): string[] {
-  const { isNew, removed, brought, lacking, links, folders } = shown;
+  const { isNew, removed, brought, lacking, links, folders, outside } = shown;
   const [first = '', ...others] = told(shown, around, (step) => {
     const revision = step?.revision === undefined ? '' : `, revision ${shortOf(step.revision)}`;
     return `${isNew ? 'attached' : 'already attached'}${revision}`;
@@ -57,10 +57,14 @@ export function attachText(shown: Given<(typeof calls.attach)['gives']>, around:
   const whole = folders.map(
     ({ folder, files, bytes }) => `From ${folder}: ${count(files, 'file')}, ${sizeOf(bytes)}, opens with index.html`,
   );
+  const there = outside.map(
+    ({ name, folder }) => `${name}: is ${folder} on this computer. Its files stay there and are not copied`,
+  );
   const saved = links.map(({ from, to }) => `Saved ${from} as ${to}, which always leads to the same content`);
   return [
     first,
     ...saved,
+    ...there,
     ...whole,
     ...also,
     ...lacking,

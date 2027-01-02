@@ -8,19 +8,22 @@ import { command, endAll, start } from './testing/driven.ts';
 const home = mkdtempSync(join(tmpdir(), 'glopper-'));
 const [project, tools] = [join(home, 'Harbor'), join(home, 'Tools')];
 const [blender, batch, told] = [join(tools, 'blender.exe'), join(tools, 'blender.bat'), join(tools, 'told.json')];
-const krita = join(tools, 'krita.exe');
 const dock = join(project, 'maps/dock.blend');
+/** Outside of the project, with a program beside the file that it opens. */
+const [sea, krita] = [join(home, 'Maps/sea.kra'), join(home, 'Maps/krita.exe')];
 /** Node runs whatever it opens, so this says what the program got. */
 const SAYS = `require('node:fs').writeFileSync(${JSON.stringify(told)}, JSON.stringify(process.argv.slice(1)))`;
 
 beforeAll(async () => {
-  for (const folder of [join(project, 'maps'), tools]) mkdirSync(folder, { recursive: true });
+  for (const folder of [join(project, 'maps'), join(home, 'Maps'), tools]) mkdirSync(folder, { recursive: true });
   for (const one of [blender, krita]) copyFileSync(process.execPath, one);
   writeFileSync(batch, '');
+  writeFileSync(sea, SAYS);
   for (const name of ['dock.blend', 'build.py', 'other.blend']) writeFileSync(join(project, 'maps', name), SAYS);
   await command(home, home, 'you', 'Ann');
   await command(home, project, 'init', 'Harbor');
   await command(home, project, 'add', 'task', 'Widen dock', '--requested-by', 'Ann', '--by', 'Ann');
+  await command(home, project, 'comment', 'Widen dock', 'Sea', '--by', 'Ann', '--program', 'Krita', '--files', sea);
   for (const file of ['maps/build.py', 'maps/dock.blend'])
     await command(home, project, 'comment', 'Widen dock', file, '--by', 'Ann', '--program', 'Blender', '--files', file);
 });
@@ -83,6 +86,15 @@ test('nothing starts without a click, without a question for a script, or that n
     for (const wrong of [asked('other.blend'), asked('dock.blend', 'Krita')])
       expect(await page(`glopper.start(${wrong})`)).toEqual({ why: 'File not found' });
     expect(await page(`glopper.start(${asked('build.py')}, { unasked: false })`), 'nobody was asked').toEqual(script);
+    await run(`globalThis.chosen = ${JSON.stringify(krita)}`);
+    const outside = JSON.stringify({ url: `/files/${id}/Maps%3Asea.kra`, program: 'Krita' });
+    const opens = sea.replaceAll('\\', '/');
+    expect(await page(`glopper.chooseProgram(${outside})`), 'others can replace what is there').toEqual({
+      is: 'asks',
+      opens,
+      program: 'krita.exe',
+      canRemember: false,
+    });
     expect(existsSync(told)).toBe(false);
   } finally {
     await end();
