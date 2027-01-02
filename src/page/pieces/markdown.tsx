@@ -1,7 +1,7 @@
 /** Text with formatting, as people and agents write it. All of it is drawn as text, so nothing in it can run. */
 import type { MarkedToken, Token, Tokens } from 'marked';
 import { createElement, Fragment, useMemo, type MouseEvent, type ReactNode } from 'react';
-import { tokensIn } from '#calls/shapes/written.ts';
+import { aloneIn, tokensIn } from '#calls/shapes/written.ts';
 import { APART, LOOKS } from './editor/looks.ts';
 import { asWritten } from './entities.ts';
 import { Guarded } from './guarded.ts';
@@ -188,11 +188,8 @@ const pictureIn = (token: Token): Token => (token.type === 'link' ? (token.token
 
 /** The record that a link leads to which has its line for itself. In a list it is one of several, and stays a link. */
 function aloneAt(tokens: readonly Token[], at: number, { record, numbered }: How) {
-  const { [at]: token, [at - 1]: before, [at + 1]: after } = tokens;
-  const isAlone = /(?:^|\n[ \t]*)$/u.test(before?.raw ?? '') && /^(?:[ \t]*\n|$)/u.test(after?.raw ?? '');
-  return token?.type === 'link' && isAlone && numbered === undefined
-    ? record?.(asWritten(String(token['href'])))
-    : undefined;
+  const link = aloneIn(tokens, at);
+  return link !== undefined && numbered === undefined ? record?.(asWritten(link)) : undefined;
 }
 
 /** The words of a paragraph and the files and records among them, each in a block of its own. */

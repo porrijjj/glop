@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { hasFile } from '#backend/files/on-computer.ts';
 import { type Brings, type Guide, guidesOf, PROJECT_GUIDES } from '#backend/files/guide.ts';
-import { inGuide } from '#backend/files/mentions.ts';
+import { inGuide, withGuides } from '#backend/files/mentions.ts';
 import { NotSaved } from '#backend/files/write.ts';
 import { isCalled } from '#backend/rules/names.ts';
 import { extensionOf, ownId, typedId } from '#backend/rules/whole-ids.ts';
@@ -25,6 +25,9 @@ export function typedFor(id?: string, among: readonly Pick<Guide, 'id' | 'name'>
   return `glopper guide ${among.some(isOther) ? id : short}`;
 }
 
+/** What to type for a guide, and when to read it. */
+const lineOf = ({ id, about }: Guide, among: readonly Guide[]) => `- \`${typedFor(id, among)}\`: ${about}`;
+
 /** A line for each of these guides, and `why` nobody can tell what else there is. Nothing when there is none of both. */
 export function listOf(
   name: string,
@@ -32,7 +35,7 @@ export function listOf(
   among: readonly Guide[],
   why: readonly string[] = [],
 ): string[] {
-  const lines = [...guides.map(({ id, about }) => `- \`${typedFor(id, among)}\`: ${about}`), ...why];
+  const lines = [...guides.map((one) => lineOf(one, among)), ...why];
   return lines.length > 0 ? [[name, ...lines].join('\n')] : [];
 }
 
@@ -43,6 +46,8 @@ type Read =
       readonly text: string;
       /** The IDs of what its text leads to. */
       readonly mentions: readonly string[];
+      /** Those of them that have their line in the text. */
+      readonly told: ReadonlySet<string>;
     }
   | { readonly why: string };
 
@@ -73,9 +78,16 @@ export async function readGuide(all: readonly Bringing[], id: string): Promise<R
   const { name, file } = guide;
   const text = await textOf(from, file);
   if (text === undefined) return { why: `Its file ${file} is missing in ${from.folder}` };
+  const guides = all.flatMap(guidesOf);
+  const told = new Set<string>();
+  const shown = withGuides(text.trim(), guide, guides, (one) => {
+    told.add(one.id);
+    return lineOf(one, guides);
+  });
   return {
     name,
-    text: `${text.trim()}\n\nReferenced files are in ${dirname(join(from.folder, file))}`,
-    mentions: inGuide(text, guide, all.flatMap(guidesOf)),
+    text: `${shown}\n\nReferenced files are in ${dirname(join(from.folder, file))}`,
+    mentions: inGuide(text, guide, guides),
+    told,
   };
 }

@@ -217,6 +217,20 @@ test('the guides that a text links to come last, each once, and not when they ar
   expect(await baker()).not.toContain('mentioned above');
 });
 
+test('a link alone on its line says right there what to type and when to read that guide, and not again at the end', async () => {
+  const { bakery, there } = await guided();
+  const frost = { id: 'frost', name: 'Frost cakes', about: 'When you frost.', file: 'guides/frost.md' };
+  put(bakery, 'glopper/guides.json', JSON.stringify({ format: 1, guides: [RELEASE, frost] }));
+  const code = '```md\n[Frost](frost.md)\n```';
+  put(bakery, 'glopper/guides/release.md', `Box it.\n\n[Frost](frost.md)\n\n${code}\n\nThen [frost](frost.md) it.`);
+  const line = '- `glopper guide frost`: When you frost.';
+  const said = `Box it.\n\n${line}\n\n${code}\n\nThen [frost](frost.md) it.\n\nReferenced files are in`;
+  expect(await there('guide', 'release')).toContain(said);
+  const all = await runIn(bakery, { GLOPPER_BY: 'Baker' }, 'guide');
+  expect(all).toContain(said);
+  expect(all.split(line)).toHaveLength(2);
+});
+
 test('while nobody can read the guides of a project, no message calls them missing', async () => {
   const { bakery, there } = await guided();
   put(bakery, 'glopper/guides.json', '<<<<<<< HEAD\n{ "format": 1, "guides": [] }\n=======\n');
