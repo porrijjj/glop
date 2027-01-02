@@ -58,7 +58,7 @@ const WORDS: Partial<Record<Obstacle, (asked: Asked) => Sentence[]>> = {
   'needs a choice': ({ found }) => found.unchosen.map(({ property }) => `Needs a choice for ${property.name}`),
   // It can be Done without anybody ever asking for a review, when its stage needed none or somebody wrote that by hand
   'has other files': ({ found }) => [
-    found.step.made?.locked === undefined ? 'Set it to In review first' : 'Files changed since it was set to In review',
+    found.step.made?.locked === undefined ? 'Set it to In review first' : 'Files changed since In review',
   ],
   'has a mistake': ({ type }) => whyNoneDone(type),
   'needs results': (asked) =>

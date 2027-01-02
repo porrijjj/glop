@@ -67,9 +67,7 @@ test('files that are In review and change anyway need another review', async () 
   });
   await expect(working.taste(base, revision)).rejects.toThrow('Look at the current files first');
   const now = await working.revision(CAKE, 'base.bake');
-  await expect(working.review(base, now)).rejects.toThrow(
-    '- Files changed since it was set to In review\n- Needs Taste',
-  );
+  await expect(working.review(base, now)).rejects.toThrow('- Files changed since In review\n- Needs Taste');
   await asking.move({ ...base, status: 'in review', by: 'ann' });
   await working.taste(base, now);
   await working.review(base, now);
