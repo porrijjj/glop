@@ -24,10 +24,12 @@ beforeAll(async () => {
   for (const name of ['dock.blend', 'build.py', 'other.blend']) writeFileSync(join(project, 'maps', name), SAYS);
   await command(home, home, 'you', 'Ann');
   await command(home, project, 'init', 'Harbor');
-  await command(home, project, 'add', 'task', 'Widen dock', '--requested-by', 'Ann', '--by', 'Ann');
+  for (const name of ['Widen dock', 'Open harbor'])
+    await command(home, project, 'add', 'task', name, '--requested-by', 'Ann', '--by', 'Ann');
   for (const file of ['maps/build.py', 'maps/dock.blend'])
     await command(home, project, 'comment', 'Widen dock', file, '--by', 'Ann', '--program', 'Blender', '--files', file);
-  await command(home, project, 'comment', 'Widen dock', 'Built', '--by', 'Ann', '--files', game, '--files', came);
+  // The card shows the first one that somebody can start
+  await command(home, project, 'comment', 'Open harbor', '--by', 'Ann', '--files', came, '--files', game);
 });
 afterEach(endAll);
 
@@ -111,7 +113,7 @@ test('a program that the project builds starts in its own folder and asks each t
   const { run, end, page } = await open();
   const says = () => page('document.body.innerText');
   try {
-    expect(await says()).toContain('Came.exe');
+    await expect.poll(() => page(`Boolean(${rocketOf('Harbor.exe')})`)).toBe(true);
     expect(await page(`Boolean(${rocketOf('Came.exe')})`)).toBe(false);
     await run(`process.env.NODE_OPTIONS = ${JSON.stringify(`--require "${loads.replaceAll('\\', '/')}"`)}`);
     for (const _ of [1, 2]) {
