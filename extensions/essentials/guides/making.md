@@ -21,6 +21,7 @@ The assignee of a step is whoever acts next. When set to In review, that is whoe
 - If only a looser rule or validation would let your work pass, stop and ask.
 - Keep your files in the record's folder. For an asset, that is the folder in the project that it was added with. Most other types use `made/` inside the record's own folder in `glopper/`.
 - `glopper attach NAME FILES` adds files to the step so everyone sees them on the dashboard. Attach early: it never changes the status. Existing files stay attached, except in a single-file stage where a new file replaces the current one.
+- Files that an attached file needs—such as a material's pictures—are attached with it as supporting files. The command lists them and names any that are missing.
 - Add supporting files, such as the working file a model was exported from, with `--supporting`.
 - Record external sources and licenses with `--file-info`. Always credit third-party material.
 - `glopper detach NAME FILES` removes files from the step without deleting them from disk.

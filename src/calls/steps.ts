@@ -51,13 +51,17 @@ const attaching = (file: typeof path) =>
 
 export const attach = call({
   kind: 'change',
-  help: 'Attach files to a stage or part. Whoever attaches a file counts as one of its makers and cannot review it',
+  help: 'Attach files to a stage or part, along with the files they need. Whoever attaches a file counts as one of its makers and cannot review it',
   words: ['name', 'files...'],
   takes: attaching(path),
   fromTerminal: attaching(anyPath),
   gives: gives.extend({
     /** The main file that gave way to a new one. */
     removed: z.array(path),
+    /** Those that came along because another one needs them, as supporting files. */
+    brought: z.array(path),
+    /** Why a file that one of them needs did not come along, one sentence each. */
+    lacking: z.array(z.string()),
     /** What was wrong in what was said about its files before. */
     leftOut: z.array(leftOut),
   }),

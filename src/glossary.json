@@ -12,6 +12,7 @@
   "step": "The whole of an asset or other work with stages, or one of its parts, at one stage.",
   "plan": "The steps that work with stages goes through, and which of them wait for others.",
   "supporting file": "A file attached beside a step's main files, such as the working file they were exported from. It is part of the step's revision and appears on Details.",
+  "needed file": "A file another file cannot be shown without, such as a picture used by a material. The file type lists a file's needed files, and attaching that file attaches them too.",
   "document": "A text or Markdown file shown as media alongside pictures and other files. Its card previews the opening lines, and clicking it opens readable text in one narrower column.",
   "thumbnail": "A small preview of a file, shown on a card, shelf, list row or table row.",
   "inline": "Media shown directly inside a document as part of the text, without a header, frame or toolbar.",
