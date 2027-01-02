@@ -95,3 +95,19 @@ export function read(page: string, at: URL): Said {
     icons: addresses([...icons.map((link) => link.get('href')), '/favicon.ico']),
   };
 }
+
+/** What is between the tags of a script or a style counts as none of them. */
+const LOADING =
+  /<!--[^]*?(?:-->|$)|<(script)\b((?:[^>"']|"[^"]*(?:"|$)|'[^']*(?:'|$)){0,2000})[^]*?(?:<\/script|$)|<(?:style|template)\b[^]*?(?:<\/(?:style|template)|$)|<(link|img|source|audio|video|embed|iframe)\b((?:[^>"']|"[^"]*(?:"|$)|'[^']*(?:'|$)){0,2000})/giu;
+/** Whatever else a link leads to, such as the page before, isn't loaded with this one. */
+const LOADED = /(?:^|\s)(?:stylesheet|icon|preload|modulepreload)(?:\s|$)/iu;
+
+/** The addresses of what its tags load or show. Its scripts can load more. */
+export function loadedBy(page: string, at: URL): URL[] {
+  const all = Array.from(page.matchAll(LOADING), ([, script, inScript = '', tag = script ?? '', inside = inScript]) => {
+    const said = attributesIn(inside);
+    if (tag.toLowerCase() !== 'link') return said.get('src');
+    return LOADED.test(said.get('rel') ?? '') ? said.get('href') : undefined;
+  });
+  return all.flatMap((one) => (one === undefined || one.trim() === '' ? [] : (URL.parse(one.trim(), at.href) ?? [])));
+}

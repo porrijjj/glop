@@ -4,7 +4,7 @@ import { measuredOf } from '#backend/cache/measured.ts';
 import type { Now } from '#backend/cache/now.ts';
 import { fileAt } from '#backend/cache/stored.ts';
 import { typeOf } from '#backend/files/file-type.ts';
-import { placeBeside } from '#backend/files/needed.ts';
+import { placeBeside } from '#backend/files/said-by-file.ts';
 import type { File } from './facts.ts';
 
 /** A name can have a sign for numbers in it, but in a link that begins a place in the file. */

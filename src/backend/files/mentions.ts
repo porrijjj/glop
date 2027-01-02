@@ -3,7 +3,7 @@ import { posix } from 'node:path';
 import { linkIn } from '#calls/shapes/record-link.ts';
 import { couldLink, linksIn, withAlone } from '#calls/shapes/written.ts';
 import type { Guide } from './guide.ts';
-import { placeBeside } from './needed.ts';
+import { placeBeside } from './said-by-file.ts';
 
 /** The place of a file in its folder. */
 const placeOf = ({ folder, file }: Pick<Guide, 'folder' | 'file'>) => posix.join(folder, file);

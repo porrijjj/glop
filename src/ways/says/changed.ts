@@ -114,10 +114,10 @@ const SO_ALREADY = 'Nothing changed: it was already like this.';
 
 /** The comment as it is now, with its replies. */
 export const commentText = (
-  { comment }: Given<(typeof calls.comment)['gives']>,
+  { comment, lacking = [] }: Given<(typeof calls.comment)['gives']>,
   { project }: Around,
   { text }: { readonly text?: string | undefined },
-): string[] => [...commentLines(comment, new Words(project, {})), ...adviceOn(text)];
+): string[] => [...commentLines(comment, new Words(project, {})), ...lacking, ...adviceOn(text)];
 
 export const settledText = (
   settled: Given<(typeof calls.resolve)['gives']>,

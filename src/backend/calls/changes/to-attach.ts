@@ -35,7 +35,11 @@ export function toAttach(now: Before, own: StepHere, takes: TakesOf<'attach'>, a
   } = withNeeded(
     now,
     own,
-    { files: main, supporting: others.length > 0 ? [...(supporting ?? []), ...others] : supporting },
+    {
+      files: main,
+      supporting: others.length > 0 ? [...(supporting ?? []), ...others] : supporting,
+      opened: new Set(names.keys()),
+    },
     all,
   );
   return {

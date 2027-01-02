@@ -11,7 +11,7 @@ import { isAddress } from '#backend/rules/files.ts';
 import { NotSaved } from './write.ts';
 
 /** What a browser opens when somebody only names a folder. */
-const OPENS = 'index.html';
+export const OPENS = 'index.html';
 
 export interface WholeFolder {
   /** The title of what opens, as for a website. Without one it is that of the folder. */

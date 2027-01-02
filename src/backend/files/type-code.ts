@@ -3,7 +3,7 @@
  * no status, approval or fingerprint depends on one, and what it gives back has no place for any.
  */
 import { z } from 'zod';
-import { read } from '#calls/page-says.ts';
+import { loadedBy, read } from '#calls/page-says.ts';
 import { atOnce } from './at-once.ts';
 import { Unreadable } from './json.ts';
 import { inWords, reasons } from './reasons.ts';
@@ -27,6 +27,11 @@ const measured = z
     shows: z.array(z.string()).exactOptional(),
     /** And those its links lead to. */
     leads: z.array(z.string()).exactOptional(),
+    /**
+     * The files it says it loads once it runs, written like those. Its own code can load more, so nobody brings them along, but
+     * whoever attaches it alone hears of them.
+     */
+    loads: z.array(z.string()).exactOptional(),
     /** What it calls itself, which is its name until somebody gives it another. */
     title: z.string().exactOptional(),
     /**
@@ -74,13 +79,22 @@ const HERE = new URL('http://here.invalid/');
 /** One that is written out in a page is small. */
 const LONGEST = 10_000;
 
+/** Those among them that came with the page, by their paths from its folder. */
+const cameWith = (all: readonly URL[]): string[] =>
+  all.flatMap(({ origin, pathname }) => (origin === HERE.origin && pathname !== '/' ? [pathname.slice(1)] : []));
+
+/** What the tags of an HTML file load, as `measure` gives it. */
+export const loadsOf = (page: string): string[] => [...new Set(cameWith(loadedBy(page, HERE)))];
+
+/** The same, and those that are written out in it. */
+const ownOf = (all: readonly URL[]) =>
+  all.flatMap((one) => {
+    if (one.protocol === 'data:') return one.href.length < LONGEST ? [one.href] : [];
+    return cameWith([one]);
+  });
+
 /** What an HTML file has for whoever shows it in small, as `measure` gives it. What is on a website isn't among that. */
 export function smallOf(page: string): Pick<Measured, 'title' | 'pictures' | 'icons'> {
   const { title, pictures, icons } = read(page, HERE);
-  const own = (all: readonly URL[]) =>
-    all.flatMap(({ protocol, origin, pathname, href }) => {
-      if (protocol === 'data:') return href.length < LONGEST ? [href] : [];
-      return origin === HERE.origin ? [pathname.slice(1)] : [];
-    });
-  return { ...(title !== undefined && { title }), pictures: own(pictures), icons: own(icons) };
+  return { ...(title !== undefined && { title }), pictures: ownOf(pictures), icons: ownOf(icons) };
 }

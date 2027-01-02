@@ -1,7 +1,7 @@
 /** What the types of files found out about them. */
 import { type FileType, typeOf } from '#backend/files/file-type.ts';
 import type { Measured } from '#backend/files/type-code.ts';
-import { placeBeside } from '#backend/files/needed.ts';
+import { placeBeside } from '#backend/files/said-by-file.ts';
 import { hashOf } from '#backend/rules/hash.ts';
 import { type Database, unpacked } from './database.ts';
 import { markIn, Pictures } from './pictures.ts';

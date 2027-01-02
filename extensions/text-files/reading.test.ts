@@ -22,13 +22,16 @@ test('code of every ending that is code has a language, and is sent as text', ()
   expect(new Set(code.map(([, one]) => one.media_type))).toEqual(new Set(['text/plain; charset=utf-8']));
 });
 
-test('an HTML file has its title, the picture and the icons that came with it in small, and none from a website', () => {
+test('an HTML file has its title, the files its tags load, the picture and the icons that came with it in small, and none from a website', () => {
   const page = Buffer.from(`<title>Harbor level</title><meta property="og:image" content="/art/cover.png">
     <meta name="twitter:image" content="https://site.example/cover.png">
+    <link rel="stylesheet" href="look.css?v=2"><link rel="next" href="two.html"><img src='art/my boat.png'>
+    <script src="/app.js"></script><script>say('<img src="no.png">')</script><img src="https://site.example/a.png">
     <link rel="icon" href="data:image/svg+xml,%3Csvg/%3E"><link rel="icon" sizes="32x32" href="./icon.png">`);
   const read = (from: number, length: number) => page.subarray(from, from + length);
   expect(html.measure({ size: page.length, read })).toEqual({
     title: 'Harbor level',
+    loads: ['look.css', 'art/my%20boat.png', 'app.js', 'icon.png'],
     pictures: ['art/cover.png'],
     icons: ['icon.png', 'data:image/svg+xml,%3Csvg/%3E', 'favicon.ico'],
   });

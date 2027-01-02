@@ -1,10 +1,11 @@
-/** Shows whole folders with a comment, each as one file that has all others with it. */
+/** Shows whole folders with a comment, and single files that need others, each as one file that has all others with it. */
 import { posix } from 'node:path';
 import type { Change } from './change.ts';
 import { WITH_NEEDED } from './edition.ts';
 import { needEdition } from './need-edition.ts';
 import { filesOf, fitsGit, HOME, isIn } from './places.ts';
 import { goesThroughStages, type SavedRecord as Saved } from './read.ts';
+import type { WithOthers } from './single.ts';
 import { folderFrom, type WholeFolder } from './whole-folder.ts';
 import { NotSaved } from './write.ts';
 
@@ -12,16 +13,17 @@ interface Placed {
   path: string;
   sha256?: string;
 }
-type Folder = Placed & { name: string; needed?: readonly Placed[] };
+type Folder = Placed & { name?: string; needed?: readonly Placed[] };
+type Whole = WholeFolder | WithOthers;
 
-const shownBy = ({ name, opens, others }: WholeFolder, fileAt: (path: string) => Placed): Folder => ({
-  ...fileAt(opens),
-  name,
-  ...(others.length > 0 && { needed: others.map(fileAt) }),
+const shownBy = (whole: Whole, fileAt: (path: string) => Placed): Folder => ({
+  ...fileAt(whole.opens),
+  ...('name' in whole && { name: whole.name }),
+  ...(whole.others.length > 0 && { needed: whole.others.map(fileAt) }),
 });
 
 /** One that a record has in its own folder, which is `folder`. It stays there. */
-function keptFolder(whole: WholeFolder, folder: string, all: Change): Folder {
+function keptFolder(whole: Whole, folder: string, all: Change): Folder {
   const fileAt = (file: string) => {
     const place = posix.join(whole.place, file);
     return { path: folder === '' ? place : place.slice(folder.length + 1), sha256: all.fingerprint(place) };
@@ -30,7 +32,7 @@ function keptFolder(whole: WholeFolder, folder: string, all: Change): Folder {
 }
 
 /** The name of a folder, for its copy and for whoever hears about one. */
-const called = ({ place }: WholeFolder): string => posix.basename(place.replaceAll('\\', '/'));
+const called = (whole: Whole): string => ('as' in whole ? whole.as : posix.basename(whole.place.replaceAll('\\', '/')));
 
 /**
  * What the project tells Git to ignore is often what somebody builds, such as `dist/`. So the files of comments say that they
@@ -44,7 +46,7 @@ const OF_COMMENTS = [
 
 /** Copies one into the folder of a comment. Its files find each other by their names, so each keeps its own. `taken` are the names of those before. */
 function copiedFolder(
-  whole: WholeFolder,
+  whole: Whole,
   { record, into, taken }: { readonly record: string; readonly into: string; readonly taken: readonly string[] },
   all: Change,
 ): Folder {
@@ -65,13 +67,21 @@ function copiedFolder(
 /** What a record with stages has in its own folder stays there. */
 const ownFolder = (saved: Saved): string | undefined => (goesThroughStages(saved) ? saved.folder : undefined);
 
-/** The folders among them, by what somebody called each. */
-export function foldersWith(saved: Saved, all: readonly string[], id: string, change: Change): Map<string, Folder> {
+/** The folders among them, by what somebody called each, and the single files that bring others. */
+export function foldersWith(
+  saved: Saved,
+  {
+    files: all,
+    singles,
+  }: { readonly files: readonly string[]; readonly singles?: ReadonlyMap<string, WithOthers> | undefined },
+  id: string,
+  change: Change,
+): Map<string, Folder> {
   const own = ownFolder(saved);
   const folders = new Map<string, Folder>();
   const taken: string[] = [];
   for (const one of all) {
-    const whole = folderFrom(change, one, own);
+    const whole = singles?.get(one) ?? folderFrom(change, one, own);
     if (!whole) continue;
     if (own !== undefined && isIn(whole.place, own)) folders.set(one, keptFolder(whole, own, change));
     else {

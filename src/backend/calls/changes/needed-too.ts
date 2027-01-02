@@ -4,6 +4,7 @@ import { type Files, filesAt } from '#backend/files/attach.ts';
 import type { Change } from '#backend/files/change.ts';
 import { type Needed, neededBy } from '#backend/files/needed.ts';
 import { addressOf, attachedTo, withoutLinks } from '#backend/rules/files.ts';
+import { loadsMore } from './loads-more.ts';
 import { placesOf } from './own-files.ts';
 import type { StepHere } from './step-called.ts';
 
@@ -25,7 +26,8 @@ function replacedBy({ type, step }: StepHere, { files = [], supporting = [] }: F
   return (step.files ?? []).map(addressOf).filter((one) => !names.has(one));
 }
 
-function whyNot({ place, by, state }: Needed, folder: string): string {
+/** `folder` is the one that all of them have to be in, which is that of the project when it is empty. */
+export function whyNot({ place, by, state }: Needed, folder: string): string {
   const again = `then attach ${by} again`;
   if (state === 'missing') return `${by} needs ${place}, which is missing. Add it, ${again}`;
   if (typeof state === 'object')
@@ -36,11 +38,11 @@ function whyNot({ place, by, state }: Needed, folder: string): string {
   return `${by} needs ${place}, which is outside ${own}. Move it into ${own}, ${again}`;
 }
 
-/** One that is attached already stays what it is, also a main file, unless a new one takes its place. */
+/** One that is attached already stays what it is, also a main file, unless a new one takes its place. `opened` are those that came with all of their folder. */
 export function withNeeded(
   { types }: Before,
   own: StepHere,
-  takes: Parameters<typeof filesAt>[1],
+  { opened, ...takes }: Parameters<typeof filesAt>[1] & { readonly opened: ReadonlySet<string> },
   all: Change,
 ): WithNeeded {
   const { folder = '' } = own.saved;
@@ -56,6 +58,11 @@ export function withNeeded(
   const brought = needed.filter(({ state }) => state === 'there').map(({ place }) => place);
   const files =
     brought.length > 0 ? filesAt(own, { ...takes, supporting: [...(takes.supporting ?? []), ...brought] }, all) : named;
-  const lacking = needed.filter(({ state }) => state !== 'there').map((one) => whyNot(one, folder));
+  const places = placed(files);
+  const alone = { places: places.filter((one) => !opened.has(one)), folder, along: new Set([...places, ...had]) };
+  const lacking = [
+    ...needed.filter(({ state }) => state !== 'there').map((one) => whyNot(one, folder)),
+    ...loadsMore({ types }, alone, all),
+  ];
   return { files, removed: replacedBy(own, files), brought, lacking };
 }
