@@ -22,9 +22,14 @@ interface Tab {
   href?: string;
   /** Says more when you point at it. */
   title?: string;
+  /** A line stands before it, since from here on they are about something else. */
+  apart?: boolean;
   /** Only for a stage: the color of the line under it. */
   tone?: Tone;
 }
+
+const APART =
+  'ml-5 before:absolute before:inset-y-3 before:-left-4 before:border-l before:border-line before:content-[""]';
 
 /** Every stage has a line of its own, so the open one shows by what is behind its name. */
 const looks = {
@@ -65,7 +70,7 @@ export function Tabs({ label, tabs, open, look: kind = 'usual', about, end }: Pr
           className={`fades no-scroll-bar clear-of-fades -mb-hair overflow-x-auto overflow-y-hidden select-none ${its.row} ${more.before ? 'fades-before' : ''} ${more.after ? 'fades-after' : ''}`}
         >
           <div className={`flex h-control-3 w-max ${its.tabs}`}>
-            {tabs.map(({ id, name, icon, href, title, tone }, i) => (
+            {tabs.map(({ id, name, icon, href, title, apart = false, tone }, i) => (
               <a
                 key={id}
                 href={href}
@@ -74,7 +79,7 @@ export function Tabs({ label, tabs, open, look: kind = 'usual', about, end }: Pr
                 {...(href === undefined && { role: 'link', 'aria-disabled': true })}
                 aria-current={i === at ? (tone ? 'step' : 'page') : undefined}
                 onFocus={intoView}
-                className={`ring-inside relative flex flex-none items-center font-2 whitespace-nowrap ${href === undefined ? 'cursor-default text-dimmed' : 'text-soft hover:text-ink aria-[current]:text-ink'} ${its.tab}`}
+                className={`ring-inside relative flex flex-none items-center font-2 whitespace-nowrap ${href === undefined ? 'cursor-default text-dimmed' : 'text-soft hover:text-ink aria-[current]:text-ink'} ${apart ? APART : ''} ${its.tab}`}
               >
                 {icon !== undefined && <Icon name={icon} flush={i === 0} />}
                 {name}

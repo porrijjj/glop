@@ -34,6 +34,12 @@ const MORE = [
   { id: 'team', name: 'Team', icon: 'person' },
   { id: 'tools', name: 'Tools', icon: 'wrench' },
 ] as const;
+const APART = [
+  { id: 'general', name: 'General' },
+  { id: 'library', name: 'Library' },
+  { id: 'extensions', name: 'Extensions', apart: true },
+  { id: 'folders', name: 'Folders' },
+] as const;
 const STAGES = [
   { id: 'details', name: 'Details' },
   { id: 'sketch', name: 'Sketch', tone: { tone: 'green' }, title: 'Done' },
@@ -46,11 +52,13 @@ export default {
   about: 'Switches between views within a page or open record.',
   examples: [
     { name: 'Tabs', size: 'half', shows: <Row label="Tabs" start="open" tabs={PAGE} /> },
+    { name: 'Groups', size: 'half', shows: <Row label="Groups" start="general" tabs={APART} /> },
     { name: 'Stages', size: 'half', shows: <Row label="Stages" start="build" look="stages" tabs={STAGES} /> },
     { name: 'More than fit', size: 'half', shows: <Row label="More than fit" start="open" tabs={MORE} /> },
   ],
   rules: [
     'Always a single row; when tabs overflow, the end fades with an arrow.',
+    'A line separates tabs about different things.',
     'Tabs stay pinned while the page scrolls.',
     'A tab stays visible even when empty.',
     'Only a stage tab has a colored underline showing its workflow progress.',
