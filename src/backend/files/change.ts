@@ -14,7 +14,7 @@ import { alreadyThere, type Copy, refusedAt, refusedIn, type Write } from './wri
 const NOTICED = 1000;
 
 /** Two names that only differ in capitals, or in how a letter is put together, are one file on some computers. */
-const isSameFile = (one: string, other: string): boolean => {
+export const isSameFile = (one: string, other: string): boolean => {
   const [own, others] = [one, other].map((name) => name.normalize('NFC').toLowerCase());
   return own === others;
 };

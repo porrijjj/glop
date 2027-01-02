@@ -1,6 +1,7 @@
 /** Whether somebody looked at the files that a step has now, before they say something about them. */
 import { goneFrom, placeIn } from '#backend/cache/made/on-disk.ts';
 import { Refused } from '#backend/cache/refused.ts';
+import { attachedTo, withoutLinks } from '#backend/rules/files.ts';
 import type { Validation } from '#backend/rules/shapes.ts';
 import type { StepWorkflow } from '#backend/rules/step.ts';
 import { looksAtStep, validationsFor } from '#backend/rules/validations.ts';
@@ -13,11 +14,13 @@ const SHORT = 8;
 export const goneOf = ({ step, saved: { folder = '' }, look }: Pick<StepHere, 'step' | 'saved' | 'look'>): string[] =>
   goneFrom(step, { has: (path) => look(placeIn(folder, path)) !== undefined });
 
-/** Where those of the earlier steps it is built on are, each once. */
+/** Where those of the earlier steps it is built on are, each once. While nobody knows the folder of a record, none of its files are there, and only its name says which those are. */
 export function goneBelow(own: Built & Pick<StepHere, 'look'>, found: StepWorkflow): string[] {
   const { look } = own;
-  const all = stepsBelow(own, found).flatMap(({ step, folder = '' }) =>
-    goneOf({ step, saved: { ...own.saved, folder }, look }).map((path) => placeIn(folder, path)),
+  const all = stepsBelow(own, found).flatMap(({ step, name, folder }) =>
+    folder === undefined
+      ? withoutLinks(attachedTo(step)).map(({ path }) => `${path} from ${name}`)
+      : goneOf({ step, saved: { ...own.saved, folder }, look }).map((path) => placeIn(folder, path)),
   );
   return [...new Set(all)];
 }

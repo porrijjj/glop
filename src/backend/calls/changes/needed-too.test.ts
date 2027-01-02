@@ -41,3 +41,14 @@ test('the files that an attached one needs come along, also through another one,
   expect(step?.supporting.map(({ path }) => path)).toEqual(first.brought);
   expect(await asking.attach(pie)).toMatchObject({ isNew: false, brought: [], lacking: first.lacking });
 });
+
+test('a long chain of needed files comes along, and a path that nobody can attach keeps none of the others away', async () => {
+  const chain = Array.from({ length: 40 }, (_, at) => `${OWN}/layer-${at}.list`);
+  for (const [at, place] of chain.slice(0, -1).entries()) put(root, place, `layer-${at + 1}.list`);
+  put(root, `${OWN}/layer-39.list`, String.raw`tex\b.txt`);
+  put(root, `${OWN}/tex/b.txt`, 'Dark');
+  const whole = { name: 'Lantern lantern-0', stage: 'pack', by: 'ann' };
+  const { brought, lacking } = await asking.attach({ ...whole, files: ['layer-0.list'] });
+  expect(brought).toEqual(chain.slice(1));
+  expect(lacking).toEqual([expect.stringContaining(String.raw`${chain.at(-1)} needs ${OWN}/tex\b.txt: use`)]);
+});

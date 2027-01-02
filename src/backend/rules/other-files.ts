@@ -1,6 +1,5 @@
 /** Which files make a step another one than it was. */
-import { addressOf } from './files.ts';
-import { type FilesOfStep, fingerprintOf } from './fingerprint.ts';
+import { type FilesOfStep, linesOf } from './fingerprint.ts';
 
 /** One that is gone keeps what was in it, and is a problem of its own. So it is never among these. */
 type Became = 'changed' | 'attached' | 'detached';
@@ -9,28 +8,19 @@ export interface OtherFile {
   readonly became: Became;
 }
 
-interface Printed {
-  readonly path: string;
-  readonly print: string;
-}
+type Named = ReturnType<typeof linesOf>[number];
 
-/** Each with what the fingerprint of the step says of it alone. */
-function printed({ files = [], supporting = [] }: FilesOfStep): Printed[] {
-  return [
-    ...files.map((file) => ({ file, print: fingerprintOf({ files: [file] }) })),
-    ...supporting.map((file) => ({ file, print: fingerprintOf({ supporting: [file] }) })),
-  ].map(({ file, print }) => ({ path: addressOf(file), print }));
-}
-
-/** Those that are in none of these, whatever they are called there. */
-function without(all: readonly Printed[], others: readonly Printed[]): Printed[] {
-  const prints = new Set(others.map(({ print }) => print));
-  return all.filter(({ print }) => !prints.has(print));
+/** Those that these have and the others don't. A file that is called something else there is the same, but two of these that are the same are still two. */
+function without(all: readonly Named[], others: readonly Named[]): Named[] {
+  const only = (some: readonly Named[], rest: readonly Named[]) =>
+    some.filter(({ path, line }) => !rest.some((one) => one.path === path && one.line === line));
+  const renamed = Map.groupBy(only(others, all), ({ line }) => line);
+  return only(all, others).filter(({ line }) => renamed.get(line)?.pop() === undefined);
 }
 
 /** What is called something else now is still the same, as it is for the fingerprint. */
 export function otherFiles(then: FilesOfStep, now: FilesOfStep): OtherFile[] {
-  const [before, today] = [printed(then), printed(now)];
+  const [before, today] = [linesOf(then), linesOf(now)];
   const [gone, fresh] = [without(before, today), without(today, before)];
   const had = new Set(gone.map(({ path }) => path));
   const has = new Set(fresh.map(({ path }) => path));

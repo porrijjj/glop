@@ -1,6 +1,6 @@
 /** Says what the files of a step are, in one fingerprint. The same files always have the same one, whatever they are called. */
 import { hashOf } from './hash.ts';
-import { withoutLinks } from './files.ts';
+import { addressOf, withoutLinks } from './files.ts';
 import { byCharacter } from './lists.ts';
 import type { ListedFile } from './shapes.ts';
 
@@ -50,10 +50,19 @@ function lineOf(file: Listed): string {
  * One line for each file, so one that only supports the others from now on is something else. A file that was made from
  * another one of these names it by what is in it, so both can be called something else.
  */
-export function fingerprintOf({ files = [], supporting = [] }: FilesOfStep): string {
+export function linesOf({ files = [], supporting = [] }: FilesOfStep): { path: string; line: string }[] {
   const known = new Map(withoutLinks([...files, ...supporting]).map(({ path, sha256 }) => [path, sha256 ?? path]));
-  const linesOf = (all: readonly Listed[]) =>
-    all.map((file) => lineOf(withOrigins(file, (path) => known.get(path) ?? path))).toSorted(byCharacter);
-  const lines = [...linesOf(files), ...linesOf(supporting).map((line) => `supporting ${line}`)];
-  return hashOf(lines.join('\n'));
+  const all = (some: readonly Listed[], start: string) =>
+    some.map((file) => ({
+      path: addressOf(file),
+      line: start + lineOf(withOrigins(file, (path) => known.get(path) ?? path)),
+    }));
+  return [...all(files, ''), ...all(supporting, 'supporting ')];
+}
+
+/** The main files always come first. */
+export function fingerprintOf(step: FilesOfStep): string {
+  const lines = linesOf(step).map(({ line }) => line);
+  const main = step.files?.length ?? 0;
+  return hashOf([...lines.slice(0, main).toSorted(byCharacter), ...lines.slice(main).toSorted(byCharacter)].join('\n'));
 }
