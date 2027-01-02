@@ -44,7 +44,7 @@ export const COMPONENTS = {
     'resize-edge': ['edge'],
   },
   Files: {
-    thumbnail: ['thumb', 'website'],
+    thumbnail: ['program', 'thumb', 'website'],
     player: ['play-button', 'time-bar'],
   },
   Activity: {

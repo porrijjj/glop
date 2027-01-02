@@ -5,11 +5,14 @@ import { licenseCopies } from '#backend/rules/info.ts';
 import { listedWithStaged, pathIn } from './staged-files.ts';
 import type { Files } from './attach.ts';
 import type { Change } from './change.ts';
+import { WITH_PROGRAM } from './edition.ts';
+import { needEdition } from './need-edition.ts';
 import { fileUsed, type Its, ownListed } from './from-used.ts';
 import type { kept } from './pieces.ts';
 
 /** All that can be said about a file. */
-type Info = Omit<z.infer<typeof kept>, 'path' | 'sha256'>;
+type Info = Omit<z.infer<typeof kept>, 'path' | 'sha256' | 'program'>;
+type Placed = NonNullable<Files['supporting']>[number];
 type Origin = NonNullable<Info['tools']>[number];
 
 /** The same, with files by a path from the folder of the record or of the project. */
@@ -54,16 +57,22 @@ export function saying(
   told: ReadonlyMap<string, ToldInfo>,
   all: Change,
 ): { files: Files; copies: ReturnType<typeof listedWithStaged>[] } {
-  const attached = withoutLinks([...(files ?? []), ...(supporting ?? [])]).map(({ path }) => path);
+  const placed = withoutLinks([...(files ?? []), ...(supporting ?? [])]);
+  if (placed.some(({ program }) => program !== undefined)) needEdition(all, WITH_PROGRAM);
+  const attached = placed.map(({ path }) => path);
   const naming = { root: all.root, known: all.known, attached };
   const said = new Map(Array.from(told, ([called, info]) => [called, infoOf(its, info, naming)]));
   const copies = Array.from(said, ([path, info]) => licenseCopies({ path, ...info })).flat();
+  /** What opens it isn't said about it, so that stays. */
+  const toldOf = (file: Placed) => ({
+    ...(said.get(file.path) ?? file),
+    path: file.path,
+    ...(file.program !== undefined && { program: file.program }),
+  });
   const main = files?.map((file) =>
-    'link' in file
-      ? { link: file.link, ...(said.get(file.link) ?? file) }
-      : { ...(said.get(file.path) ?? file), path: file.path },
+    'link' in file ? { link: file.link, ...(said.get(file.link) ?? file) } : toldOf(file),
   );
-  const others = supporting?.map((file) => ({ ...(said.get(file.path) ?? file), path: file.path }));
+  const others = supporting?.map(toldOf);
   return {
     files: { ...(main && { files: main }), ...(others && { supporting: others }) },
     copies: copies.map((copy) => listedWithStaged(its.saved, copy, all)),

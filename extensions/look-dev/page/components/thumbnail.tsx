@@ -11,6 +11,8 @@ const LAMP = {
   site: 'lamps.example',
 };
 
+const DOCK = { path: 'maps/dock.blend', type: null, name: 'dock.blend', program: 'Blender' };
+
 export default {
   name: 'Thumbnail',
   about: 'Shows a small preview of a file or web link.',
@@ -22,6 +24,7 @@ export default {
     { name: 'Without a picture', shows: <InPlace file={FILES.planks} place="row" /> },
     { name: 'Web link', shows: <InPlace file={fileOf({ ...LAMP, preview: FILES.lantern.preview })} place="card" /> },
     { name: 'Web link without a picture', shows: <InPlace file={fileOf(LAMP)} place="card" /> },
+    { name: 'File with a program', shows: <InPlace file={fileOf(DOCK)} place="card" /> },
   ],
   rules: [
     'On a card, the whole picture shows; on a file shelf and in a row, it fills its frame.',
