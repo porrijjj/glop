@@ -90,6 +90,7 @@ export * from './pieces/value.tsx';
 export * from './pieces/walk.ts';
 export * from './pieces/web-link.tsx';
 export * from './pieces/website.tsx';
+export * from './pieces/program.tsx';
 export * from './pieces/words.ts';
 
 /** The form of what they are handed, so somebody can make some up. */
