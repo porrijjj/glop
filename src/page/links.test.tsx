@@ -28,6 +28,7 @@ function giveSizes(): void {
 const link = (name: string) =>
   [...document.querySelectorAll<HTMLElement>('dialog a')].find(({ textContent }) => textContent === name);
 const cards = () => [...document.querySelectorAll('main a[href*="over="]')];
+const group = () => document.querySelector<HTMLElement>('dialog button[aria-expanded="true"]');
 const openTab = () => document.querySelector('dialog nav [aria-current]')?.textContent;
 const over = (record: string) => `#/overview/open-work?over=${encodeURIComponent(`record/${record}`)}`;
 
@@ -88,4 +89,17 @@ test('no card behind a popup changes when that opens or closes, or a large page 
   location.hash = '#/overview/open-work';
   await soon(() => expect(document.querySelector('dialog')).toBeNull());
   expect(changed).toEqual([]);
+});
+
+test('a press in a stage that shows in place of a missing one works, and its subtab stays', async () => {
+  giveSizes();
+  await openAt(over(`${EXAMPLE.lantern}?step=gone&sub=validations`));
+  await soon(() => expect(group()?.textContent).toContain('Not run'));
+  const pressed = group();
+  pressed?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+  await soon(() => expect(location.hash).not.toContain('gone'));
+  pressed?.click();
+  await soon(() => expect(pressed?.getAttribute('aria-expanded')).toBe('false'));
+  expect(pressed?.isConnected).toBe(true);
+  expect(link('Validations')?.getAttribute('aria-current')).toBe('page');
 });

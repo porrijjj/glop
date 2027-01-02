@@ -140,6 +140,12 @@ export function withInside(place: Place, record: RecordId | null, change: Inside
   return { ...place, over: place.over?.map(inside) };
 }
 
+/** The same for the address itself, wherever it names that record. Going back then leads to where the record was opened. */
+export function replaceInside(record: RecordId, change: Inside): void {
+  const place = readPlace(location.hash);
+  location.replace(toAddress(withInside(place, place.on === record ? null : record, change)));
+}
+
 /** What an address without a page means is said by the project. */
 export function openIn({ pages, opens }: Pick<Setup, 'pages' | 'opens'>, place: Place) {
   const named = pages.find(({ id }) => id === place.page);
