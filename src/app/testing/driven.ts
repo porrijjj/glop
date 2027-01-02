@@ -45,9 +45,9 @@ function exitOf(child: ReturnType<typeof spawn>): Promise<number | null> {
 
 /** Runs a command as somebody does in a terminal. */
 export async function command(home: string, folder: string, ...argv: string[]): Promise<void> {
-  const child = spawn(glopper, argv, { cwd: folder, env: envOf(home), stdio: 'ignore' });
-  const code = await exitOf(child);
-  if (code !== 0) throw new Error(`glopper ${argv.join(' ')} ended with ${code}`);
+  const child = spawn(glopper, argv, { cwd: folder, env: envOf(home), stdio: ['ignore', 'ignore', 'pipe'] });
+  const [code, said] = await Promise.all([exitOf(child), text(child.stderr)]);
+  if (code !== 0) throw new Error(`glopper ${argv.join(' ')} ended with ${code}: ${said}`);
 }
 
 /** Starts one that goes on for a while. `over` gives how it ended, with all that it said. */
