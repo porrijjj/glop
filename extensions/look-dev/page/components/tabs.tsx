@@ -58,7 +58,7 @@ export default {
   ],
   rules: [
     'Always a single row; when tabs overflow, the end fades with an arrow.',
-    'A line separates tabs about different things.',
+    'A divider separates groups of tabs.',
     'Tabs stay pinned while the page scrolls.',
     'A tab stays visible even when empty.',
     'Only a stage tab has a colored underline showing its workflow progress.',
