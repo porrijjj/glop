@@ -25,7 +25,7 @@ export function useUnasked(project: ProjectId) {
   const { ahead, press } = usePressed({
     what: ['ask again', project],
     form: program,
-    lost: (name) => `Couldn’t save that Glopper asks again for ${name}`,
+    lost: (name) => `Couldn’t make Glopper ask again for ${name}`,
     save: async (name) => {
       const saved = await client.askAgain.mutate({ project, program: name });
       await queries.cancelQueries({ queryKey: ask.programs.queryKey({ project }) }); // an answer from before
