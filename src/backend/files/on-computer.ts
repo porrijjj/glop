@@ -1,6 +1,6 @@
 /** Files of this computer by where they are on it, for what nobody has to ask the storage of a project about. */
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { isInside } from './inside.ts';
 import { reachable } from './pieces.ts';
 import { LONGEST, notDownloaded, pointerIn } from './pointer.ts';
@@ -35,4 +35,10 @@ export function refusePointers(files: ReadonlyMap<string, string>): void {
 function isPointer(file: string): boolean {
   const found = foundAt(file);
   return found?.isFile() === true && found.size <= LONGEST && pointerIn(readFileSync(file)) !== undefined;
+}
+
+/** Whether a file is in a copy of the project that has the record too. */
+export function isInCopy(record: string, file: string): boolean {
+  const folder = dirname(file);
+  return folder !== file && (existsSync(join(folder, record)) || isInCopy(record, folder));
 }

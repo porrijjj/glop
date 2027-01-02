@@ -1,12 +1,10 @@
 /** Finds the files that a record can name besides its own: those of the steps that it uses of other work. */
-import { nameOfOther } from '#backend/rules/files.ts';
+import { nameOfOther, placeIn } from '#backend/rules/files.ts';
 import { eitherOf } from '#backend/rules/lists.ts';
 import { hadUsed } from '#backend/rules/uses.ts';
 import type { CurrentStaged } from './current.ts';
 import type { SavedStaged } from './read.ts';
 import { NotSaved } from './write.ts';
-
-const placeIn = (folder: string, path: string) => (folder === '' ? path : `${folder}/${path}`);
 
 /** The record whose files somebody says something about. */
 export interface Its extends Pick<CurrentStaged, 'work' | 'ever'> {

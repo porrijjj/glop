@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { address } from './address.ts';
 import { anyIcon } from './icons.ts';
+import { program } from './program.ts';
 import { fileTypeId, mark, moment, path, propertyId, recordId, workflowId, url, words } from './ids.ts';
 
 const fact = z.object({
@@ -18,7 +19,7 @@ const fact = z.object({
  * What became of a file: nothing is at its path, or something else, or it is still there and the record has others in its
  * place.
  */
-export const since = z.enum(['missing', 'changed', 'replaced']);
+export const since = z.enum(['missing', 'changed', 'replaced', 'not here']);
 
 /** A source or a tool. */
 const origin = z.object({
@@ -85,14 +86,19 @@ export const cover = z.object({
   site: z.string().exactOptional(),
   /** The icon of a page. */
   icon: url.exactOptional(),
+  /** What opens it, for a file that somebody attached with a program. */
+  program: program.exactOptional(),
   /** Nobody has looked yet what that website says about it. Its picture, title and icon can still come. */
   unseen: z.boolean().exactOptional(),
-  /** It isn't there, is no longer what somebody saw, or Git LFS hasn't downloaded it or another file it needs. */
-  state: z.enum(['missing', 'changed', 'not downloaded']).exactOptional(),
+  /**
+   * It isn't there, is no longer what somebody saw, Git LFS hasn't downloaded it or another file it needs, or it is in a folder
+   * outside of the project that this computer doesn't have.
+   */
+  state: z.enum(['missing', 'changed', 'not downloaded', 'not here']).exactOptional(),
 });
 
 const shown = cover.extend({
-  /** Its full path on this computer. Only of what an extension brings, since that isn't in the folder of the project. */
+  /** Its full path on this computer. Only of what isn't in the folder of the project. */
   full: z.string().exactOptional(),
   at: moment.exactOptional(),
   /** How far the step is, as far as this file goes. */

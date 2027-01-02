@@ -1,6 +1,6 @@
 /** The row at the top of a popup: the way back, the title, what can be done, and Close. */
 import type { ReactNode } from 'react';
-import { closeLink, type Link } from '#page/data/address.ts';
+import { closeLink, type Link, nameFrom } from '#page/data/address.ts';
 import { useRecord } from '#page/data/record.ts';
 import { Button } from '#page/pieces/button.tsx';
 
@@ -51,7 +51,7 @@ function Back({ to }: { to: Link }) {
 export function useNamed(link: Link) {
   const { data, error } = useRecord('record' in link ? link.record : undefined);
   if (link.kind === 'settings') return { name: SETTINGS, gone: false };
-  if ('path' in link) return { name: link.path.split('/').at(-1), gone: false };
+  if ('path' in link) return { name: nameFrom(link.path), gone: false };
   if (error) return { name: undefined, gone: true };
   if (link.kind === 'record') return { name: data?.row.name, gone: false };
   const step = data?.workflow?.steps.find(({ id }) => id === link.step);

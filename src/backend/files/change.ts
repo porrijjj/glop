@@ -1,9 +1,9 @@
 /** Collects a change to the saved files, so whatever refuses it leaves every file as it was. */
-import { parse } from 'node:path';
 import type { Known } from './asked-for.ts';
 import { ATTRIBUTES, keepingLineEndings } from './attributes.ts';
 import * as formats from './formats.ts';
 import { type Format, written, writtenAfter, writtenApart } from './json.ts';
+import { type Outside, outsideNothing } from './outside.ts';
 import { type AnyEvent, eventOf, type EventOf } from './of-type.ts';
 import * as places from './places.ts';
 import { sha256If, sha256Of } from './prints.ts';
@@ -26,6 +26,8 @@ export class Change {
   readonly root: string;
   readonly #copies = new Map<string, Copy>();
   readonly known: Known;
+  /** What the project calls the files that lie outside of it. */
+  readonly outside: Outside;
   readonly #writes = new Map<string, Write>();
   /** The folders of the records that it adds, where nothing can be yet. */
   readonly #added: string[] = [];
@@ -35,9 +37,10 @@ export class Change {
   /** The type of each record that something happened to. */
   readonly #kinds = new Map<string, formats.Typed>();
 
-  constructor(root: string, known: Known) {
+  constructor(root: string, known: Known, outside = outsideNothing(root)) {
     this.root = root;
     this.known = known;
+    this.outside = outside;
   }
 
   get copies(): readonly Copy[] {
@@ -216,11 +219,10 @@ export class Change {
    * name keeps it, and this one gets a number. A name that is too long for Git gets shorter.
    */
   copy(source: string, folder: string): string {
-    const { base } = parse(source);
     const made = this.fingerprint(source);
     const names = this.names(folder);
     for (let n = 1; ; n += 1) {
-      const name = places.nameIn(folder, base, n > 1 ? n : undefined);
+      const name = places.nameIn(folder, source, n > 1 ? n : undefined);
       const wanted = `${folder}/${name}`;
       const pending = this.#copies.get(asFile(wanted));
       const there = names.find((one) => isSameFile(one, name));

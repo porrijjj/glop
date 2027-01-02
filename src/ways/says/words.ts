@@ -122,6 +122,7 @@ export const GONE = {
   changed: ' (changed)',
   replaced: ' (replaced)',
   'not downloaded': ' (not downloaded — run git lfs pull)',
+  'not here': ' (not on this computer)',
 };
 
 /** A file, and what became of it since. */

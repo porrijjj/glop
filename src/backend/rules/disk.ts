@@ -12,13 +12,18 @@ export interface Found {
   readonly lineEndings: readonly string[];
   /** How large it is. Only while Git LFS hasn't downloaded it, and then `sha256` is still that of the file itself. */
   readonly toDownload?: number;
+  /** It is in a folder outside of the project that this computer doesn't have, so nobody here knows what is in it. */
+  readonly isAway?: true;
 }
+
+/** Why nobody here can look at such a file. */
+export const whyAway = (called: string): string => `${called} is in a folder that is not on this computer`;
 
 type Here = ReadonlyMap<string, Found>;
 
-/** Whether a file is still what it was. Git can change how its lines end. */
-export const isStill = ({ sha256, lineEndings }: Found, before: string | undefined): boolean =>
-  before !== undefined && (sha256 === before || lineEndings.includes(before));
+/** Whether a file is still what it was, as far as anybody here can tell. Git can change how its lines end. */
+export const isStill = ({ sha256, lineEndings, isAway }: Found, before: string | undefined): boolean =>
+  before !== undefined && (isAway === true || sha256 === before || lineEndings.includes(before));
 
 /** The evidence of these results that isn't what somebody recorded. */
 export const lostEvidence = (results: readonly Pick<Result, 'evidence'>[], found: Here): string[] => [

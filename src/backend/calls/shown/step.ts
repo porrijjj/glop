@@ -1,6 +1,6 @@
 /** A step of a record with everything somebody needs to work on it or to review it. */
 import type { Now } from '#backend/cache/now.ts';
-import { goneBelow, goneOf } from '#backend/calls/changes/looked-at.ts';
+import { awayOf, goneBelow, goneOf } from '#backend/calls/changes/looked-at.ts';
 import { needsOf } from '#backend/rules/notes.ts';
 import type { StepWorkflow } from '#backend/rules/step.ts';
 import { toolsFor } from '#backend/rules/validations.ts';
@@ -29,11 +29,11 @@ export function stepOf(
 ): Step {
   const { work, type, saved } = own;
   const { step, workflowProgress, waiting, onlyUses } = found;
-  const gone = goneOf({ step, saved, look });
-  // Nobody can compare with one that Git LFS has yet to download either
+  const [gone, away] = [goneOf({ step, saved, look }), awayOf({ step, saved, look })];
+  // Nobody can compare with one that Git LFS has yet to download either, or that this computer doesn't have
   const lookWhole = (place: string) => {
     const file = look(place);
-    return file?.toDownload === undefined ? file : undefined;
+    return file?.toDownload === undefined && file?.isAway !== true ? file : undefined;
   };
   const notHere = workflowProgress === 'waiting' ? [] : goneBelow({ ...own, look: lookWhole, others }, found);
   return {
@@ -45,7 +45,7 @@ export function stepOf(
     waiting: [...waiting],
     open: !work.canceled && workflowProgress !== 'waiting' && workflowProgress !== 'done',
     ...(notHere.length > 0 && { notHere }),
-    needs: needsOf({ type, work, found, gone }, isHiding).map(say),
+    needs: needsOf({ type, work, found, gone, away }, isHiding).map(say),
     ...files,
     ...madeOf(own, key, found, reviews),
     tools: toolsFor(type, work, step).map(({ id, name, use, args }) =>

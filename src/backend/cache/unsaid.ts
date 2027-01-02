@@ -4,7 +4,7 @@ import { isSame, type Mark, SKIP } from '#backend/files/look.ts';
 import { isAddress } from '#backend/rules/files.ts';
 import { type Database, folded, type Steps } from './database.ts';
 import type { Taking } from './how.ts';
-import { isAnyBroughtChanged, othersIn, type Row } from './media.ts';
+import { isAnyBroughtChanged, othersIn, type Row } from './marks.ts';
 import { note } from './notes.ts';
 import { inside, sharedIn } from './some.ts';
 import { hashOfInstalled } from './taking.ts';
@@ -25,9 +25,15 @@ const IN_SKIPPED = Array.from(SKIP)
   .map((name) => `instr('/' || folded || '/', '/${folded(name)}/') > 0`)
   .join(' or ');
 
+/** Those in folders outside of the project. An address has a colon too. */
+const OUTSIDE = "instr(listed.place, ':') > 0 and instr(listed.place, '://') = 0";
+
+/** Those, as they were taken in. */
+export const outsideIn = (db: Database): Row[] => db.all<Row>(`${LISTED} where ${OUTSIDE}`);
+
 /** Listed files that nobody hears of. `left` are the places that a look leaves out. */
 function* listedIn(db: Database, left: Iterable<string>): Iterable<Row> {
-  yield* db.all<Row>(`${LISTED} where ${IN_SKIPPED}`);
+  yield* db.all<Row>(`${LISTED} where ${IN_SKIPPED} or (${OUTSIDE})`);
   // Whoever kept one from being opened can let go of it without changing it
   yield* db.all<Row>('select place, size, changed from media where size = -1');
   for (const place of left)

@@ -15,4 +15,6 @@ Every record of work has its own folder, and every comment, attached file, and s
 
 Files attached to a comment are copied to `files/COMMENT/` inside the record's folder in `glopper/`. Other work with stages keeps its attached files there too, in `made/`, while an asset's files stay in a folder of the project. Commenting on an asset never adds files to that folder, and files already there are not copied.
 
+A file attached from outside the project stays where it is. The project saves only the folder's name and the path inside it, such as `Art:oak/color.png`. Each computer stores its own path for that folder.
+
 A merge conflict can happen in `work.json` only when both branches edit details of the same record, such as its priority. Glopper marks that record as Invalid until you resolve the conflict.

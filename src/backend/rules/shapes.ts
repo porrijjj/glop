@@ -32,6 +32,8 @@ interface Linked extends Known {
 }
 interface Placed extends Known {
   readonly path: string;
+  /** What opens it, for a file that somebody attached with a program. */
+  readonly program?: string;
   /** Others that came along because it needs them, which nobody sees on their own. Only a file of a comment has them. */
   readonly needed?: readonly { readonly path: string; readonly sha256?: string }[];
 }

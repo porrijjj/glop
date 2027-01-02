@@ -1,4 +1,5 @@
 /** What a step still needs, in words. */
+import { whyAway } from './disk.ts';
 import { type Obstacle, obstaclesTo, type Setting } from './conditions.ts';
 import type { StatusOfStep } from './progress.ts';
 import type { StagedType, StagedWork } from './shapes.ts';
@@ -14,6 +15,8 @@ export interface Asked {
   readonly found: StepWorkflow;
   /** Those of its files that are gone. */
   readonly gone: readonly string[];
+  /** Those that this computer doesn't have, so nobody here can approve them. */
+  readonly away: readonly string[];
   /** The validations that a reviewer overrides, so nothing is asked of them. */
   readonly overridden?: readonly string[];
 }
@@ -28,7 +31,7 @@ const unsettled = ({ type, work, found: { step, results }, overridden = [] }: As
 };
 
 export function whyNot(to: StatusOfStep, asked: Asked, setter: Setter): Obstacle[] {
-  const { type, found, gone } = asked;
+  const { type, found, gone, away } = asked;
   const { lacking, failed, open } = unsettled(asked);
   return obstaclesTo(to, {
     ...setter,
@@ -37,6 +40,7 @@ export function whyNot(to: StatusOfStep, asked: Asked, setter: Setter): Obstacle
     onlyUses: found.onlyUses,
     hasFiles: hasFiles(found.step),
     isLacking: gone.length > 0,
+    isAway: away.length > 0,
     isLocked: found.isLocked && gone.length === 0,
     isUnchosen: found.unchosen.length > 0,
     validations: {
@@ -55,6 +59,7 @@ const WORDS: Partial<Record<Obstacle, (asked: Asked) => Sentence[]>> = {
   ],
   'has no files': () => ['Needs files'],
   'lacks files': ({ gone }) => gone.map((path) => `Missing file ${path}`),
+  'is not here': ({ away }) => away.map(whyAway),
   'needs a choice': ({ found }) => found.unchosen.map(({ property }) => `Needs a choice for ${property.name}`),
   // It can be Done without anybody ever asking for a review, when its stage needed none or somebody wrote that by hand
   'has other files': ({ found }) => [

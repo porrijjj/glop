@@ -1,9 +1,11 @@
 /** What several formats of saved files have in common. */
 import { z } from 'zod';
 import { address, alone } from '#calls/shapes/address.ts';
-import { otherFile } from '#backend/rules/files.ts';
+import { program } from '#calls/shapes/program.ts';
+import { otherFile, outsideFile } from '#backend/rules/files.ts';
 import { isOwnList } from '#backend/rules/own-lists.ts';
 import { PROJECT } from '#backend/rules/whole-ids.ts';
+import { isHidden } from './below.ts';
 import { ID } from './ids.ts';
 
 export const text = z.string().regex(/\S/u, 'cannot be empty');
@@ -72,19 +74,28 @@ export const path = reachable
   .regex(/^(?!\.?\/)(?!.*\/\.?(?:\/|$))(?!\.$)/su, 'write this path without . or empty folder names')
   .regex(new RegExp(`^(?!(?:.*/)?${RESERVED} *(?:[./]|$))`, 'isu'), KEPT_BY_WINDOWS)
   .regex(/^(?!.*[<>"|?*])(?!.*[ .](?:\/|$))/su, 'invalid file name on Windows; choose another');
+const whyWrong = (one: z.ZodType, value: string) => one.safeParse(value).error?.issues[0]?.message;
+/**
+ * Why no record can name a file like this. It can also be one in a folder outside of the project, where nobody names what is
+ * hidden, such as a key: anybody can have written that.
+ */
+export function whyUnlisted(name: string): string | undefined {
+  const { folder, path: inside } = outsideFile(name) ?? {};
+  if (folder === undefined || inside === undefined) return whyWrong(path, name);
+  const named = `${folder}/${inside}`;
+  return isHidden(named) ? 'hidden files outside the project cannot be used' : whyWrong(path, named);
+}
+const saidBy = (why: (value: string) => string | undefined, more = {}) =>
+  z.string().check(({ value, issues }) => {
+    const message = why(value);
+    if (message !== undefined) issues.push({ code: 'custom', input: value, message, ...more });
+  });
+/** A file that a record lists, in the project or outside. */
+export const place = saidBy(whyUnlisted);
 /** A file of the record, or one of other work that it uses, with the ID of that work in front. */
-const anyPath = z.string().check(({ value, issues }) => {
-  const other = otherFile(value);
-  const { error } = path.safeParse(other && ID.test(other.id) ? other.path : value);
-  const [first] = error?.issues ?? [];
-  if (first) issues.push({ code: 'custom', input: value, message: first.message, ...alone });
-});
+const anyPath = saidBy((value) => whyUnlisted(otherFile(value)?.path ?? value), alone);
 /** A file or a link that something is about. What it says about that still counts when nobody can tell where it is. */
-export const about = z.string().check(({ value, issues }) => {
-  const { error } = (value.includes('://') ? address : path).safeParse(value);
-  const [first] = error?.issues ?? [];
-  if (first) issues.push({ code: 'custom', input: value, message: first.message, ...alone });
-});
+export const about = saidBy((value) => (value.includes('://') ? whyWrong(address, value) : whyUnlisted(value)), alone);
 export const step = z.string().regex(/^[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)?$/u, 'use STAGE or PART.STAGE');
 /** The same with the ID of other work in front, whose files a step uses. */
 export const anyStep = z
@@ -162,11 +173,27 @@ const said = {
   properties: values.exactOptional(),
 };
 export const link = z.strictObject({ link: address, ...said });
-export const file = z.strictObject({ path, ...said });
+/** One that somebody can start has the program that opens it. */
+const placed = { path: place, program: program.exactOptional(), ...said };
+export const file = z.strictObject(placed);
 /** A file as it was at that moment. */
-export const kept = z.strictObject({ path, sha256: hash, ...said });
+export const kept = z.strictObject({ ...placed, sha256: hash });
 const needed = <One extends z.ZodType>(one: One) => z.array(one).min(1).readonly().exactOptional();
-/** The same for those that a comment shows, each with others that came along because it needs them. */
-export const shownFile = file.extend({ needed: needed(z.strictObject({ path })) });
-export const shownKept = kept.extend({ needed: needed(z.strictObject({ path, sha256: hash })) });
+const whyUnstartable = (at: string) => {
+  if (outsideFile(at)) return whyUnlisted(at);
+  return at.startsWith('/') ? whyWrong(path, at.slice(1)) : 'start this path with /';
+};
+/** One of a comment that a program opens. It stays where it is, so its path is from the folder of the project, which the `/` says, or that of one outside. */
+const startable = z.strictObject({ path: saidBy(whyUnstartable, alone), program });
+/** Those that a comment shows, each with others that came along because it needs them, or with the program that opens it. */
+export const shownFile = z.union([
+  startable,
+  z.strictObject({ path, ...said, needed: needed(z.strictObject({ path })) }),
+]);
+export const shownKept = z.strictObject({
+  path,
+  sha256: hash,
+  ...said,
+  needed: needed(z.strictObject({ path, sha256: hash })),
+});
 export const evidence = z.strictObject({ path, sha256: hash, against: anyPath.exactOptional(), ...said });

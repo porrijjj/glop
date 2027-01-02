@@ -8,7 +8,7 @@
  */
 import type { Done } from '#backend/files/done.ts';
 import { isRead } from '#backend/files/places.ts';
-import { withBrought } from '#backend/storage/brought.ts';
+import { everyFile } from '#backend/storage/brought.ts';
 import type { Storage } from '#backend/storage/storage.ts';
 import { Contents } from './contents.ts';
 import type { Database, Steps } from './database.ts';
@@ -45,12 +45,12 @@ const neverRead = (db: Database): string[] =>
 
 /** Changes the cache once these files are read, and whatever else turns out to be needed. */
 export async function onceRead<Of>(
-  { db, installed, storage }: Taking,
+  { db, ...project }: Taking,
   how: How,
   { fetched, needed }: { readonly fetched: Fetched; readonly needed: readonly string[] },
   steps: (contents: Contents) => Steps<Of>,
 ): Promise<Of> {
-  const contents = new Contents(withBrought(storage, installed.extensions), how.first);
+  const contents = new Contents(everyFile(project), how.first);
   await fetched.read(needed);
   while (true)
     try {

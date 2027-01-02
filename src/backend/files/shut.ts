@@ -16,6 +16,12 @@ export interface NotRead {
   readonly code: string;
 }
 
+/** It is in a folder outside of the project that this computer doesn't have. */
+export const AWAY = 'AWAY';
+/** The drive it is on didn't answer in time, since it sleeps or is gone. What was known of the file still counts. */
+export const LATE = 'LATE';
+export const isAway = ({ code }: NotRead): boolean => code === AWAY || code === LATE;
+
 /** Whether nothing is there, rather than something that nobody may look at. */
 export const isGone = ({ code }: NotRead): boolean => GONE.has(code);
 

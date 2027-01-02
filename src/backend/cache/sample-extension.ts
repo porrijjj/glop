@@ -79,6 +79,7 @@ export const installed = (other: object = {}): InstalledExtension =>
 
 const all: Installed = {
   extensions: [...OURS, installed()],
+  outside: [],
   inEvery: [],
   icons: [],
   types: [

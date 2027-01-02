@@ -2,7 +2,7 @@
 import { basename, isAbsolute } from 'node:path';
 import { isAddress } from '#backend/rules/files.ts';
 import type { Change } from './change.ts';
-import { anyFileAt, placeInside } from './file-at.ts';
+import { anyFileAt, inFull, placeInside } from './file-at.ts';
 import { filesOf, formerly, hasRoom } from './places.ts';
 import type { SavedRecord as Saved } from './read.ts';
 
@@ -25,7 +25,10 @@ type Copied = { link: string } | { path: string; name?: string };
  * them, and one with a shorter name than it had says that one.
  */
 export function copiedTo({ place: record }: Saved, all: readonly string[], id: string, change: Change): Copied[] {
-  const places = all.map((place) => (isAddress(place) ? place : (placeInside(change.root, place) ?? place)));
+  const places = all.map((called) => {
+    const place = inFull(change, called);
+    return isAddress(place) ? place : (placeInside(change.root, place) ?? place);
+  });
   const files = places.filter((place) => !isAddress(place));
   const inside = foldersOf(files.filter((place) => !isAbsolute(place)));
   const outside = foldersOf(files.filter((place) => isAbsolute(place)));

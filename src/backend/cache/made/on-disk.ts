@@ -1,19 +1,15 @@
 /** Compares a record with its files as they are now. */
 import type { Media } from '#backend/cache/media.ts';
 import { type Found, isStill } from '#backend/rules/disk.ts';
-import { attachedTo, listedBy, withoutLinks } from '#backend/rules/files.ts';
+import { attachedTo, listedBy, placeIn, withoutLinks } from '#backend/rules/files.ts';
 import { licenseCopies } from '#backend/rules/info.ts';
 import { Invalid } from '#backend/rules/invalid.ts';
 import type { FileOfStep, StagedWork, Step } from '#backend/rules/shapes.ts';
 
+export { placeIn } from '#backend/rules/files.ts';
+
 /** What is known about each file, by its path in the folder of the record. */
 export type OnDisk = ReadonlyMap<string, Found>;
-
-/** The place of a file of a record, from the folder of the project. A path that starts with `/` says that itself. */
-export function placeIn(folder: string, path: string): string {
-  if (path.startsWith('/')) return path.slice(1);
-  return folder === '' ? path : `${folder}/${path}`;
-}
 
 /** Everything there is to know about the files a record lists, and all that show what somebody found. */
 export function lookFor({ steps }: StagedWork, folder: string, media: Pick<Media, 'look'>): OnDisk {
@@ -48,7 +44,9 @@ export function filesNow(work: StagedWork, folder: string | undefined, media: Pi
 export function asOnDisk(work: StagedWork, found: OnDisk): StagedWork {
   const now = (file: FileOfStep): FileOfStep => {
     const seen = 'path' in file ? found.get(file.path) : undefined;
-    return !seen || ('path' in file && isStill(seen, file.sha256)) ? file : { ...file, sha256: seen.sha256 };
+    return !seen || seen.isAway === true || ('path' in file && isStill(seen, file.sha256))
+      ? file
+      : { ...file, sha256: seen.sha256 };
   };
   const steps = work.steps.map(({ files, supporting, ...step }) =>
     Object.assign(step, files && { files: files.map(now) }, supporting && { supporting: supporting.map(now) }),

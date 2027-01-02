@@ -34,7 +34,7 @@ export function comingAlong(
     const there = needed.filter(({ state }) => state === 'there').map((one) => one.place);
     if (there.some((one) => !along.has(one))) singles.set(called, withOthers(place, there));
     lacking.push(
-      ...needed.filter(({ state }) => state !== 'there').map((one) => whyNot(one, folder)),
+      ...needed.filter(({ state }) => state !== 'there').map((one) => whyNot(one, folder, all)),
       ...loadsMore({ types }, { places: [place], folder, along }, all),
     );
   }

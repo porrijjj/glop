@@ -4,15 +4,23 @@ import type { App, Update } from '#calls/app.ts';
 import {
   type Answer,
   CHOOSE,
+  CHOOSE_PROGRAM,
   LOOK,
   RESTART,
   SHOW,
+  START,
   STOP_WAITING,
   UNFINISHED,
   UNKEPT,
   UPDATE,
   ZOOMED,
 } from './bridge.ts';
+
+/** Only what somebody just did can lead to these, and no code in the page can make that up. */
+const ifPressed =
+  <Given extends unknown[], Of>(does: (...given: Given) => Promise<Of>) =>
+  (...given: Given): Promise<Of | null> =>
+    navigator.userActivation.isActive ? does(...given) : Promise.resolve(null);
 
 contextBridge.exposeInMainWorld('glopper', {
   chooseFolder: () =>
@@ -21,6 +29,11 @@ contextBridge.exposeInMainWorld('glopper', {
       return answer;
     }),
   showInFolder: (url) => ipcRenderer.invoke(SHOW, url),
+  ...(process.platform === 'win32' &&
+    ({
+      start: ifPressed((file, answer) => ipcRenderer.invoke(START, file, answer)),
+      chooseProgram: ifPressed((file) => ipcRenderer.invoke(CHOOSE_PROGRAM, file)),
+    } satisfies Pick<App, 'start' | 'chooseProgram'>)),
   onUpdate: (hear) => {
     const told = (_: unknown, now: Update | null) => {
       hear(now);

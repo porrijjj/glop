@@ -1,6 +1,7 @@
 import { entriesFor } from '#backend/files/entries.ts';
 import type { FileType } from '#backend/files/file-type.ts';
 import type { Brought } from '#backend/files/for-page.ts';
+import type { KnownOutside } from '#backend/files/outside-known.ts';
 import type { LinkType } from '#backend/files/link-type.ts';
 import type { Reads } from './made/standing.ts';
 import type { Media } from './media.ts';
@@ -9,7 +10,10 @@ import type { Texts } from './texts.ts';
 import type { AllInstalled } from './wanted.ts';
 
 /** What there is on this computer. A project only has what it uses. */
-export interface Installed extends Brought, AllInstalled {}
+export interface Installed extends Brought, AllInstalled {
+  /** The folders outside of every project here, where that has files. */
+  readonly outside: readonly KnownOutside[];
+}
 /** Somebody can install something while a project is open. */
 export type Finds = () => Installed;
 

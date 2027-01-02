@@ -34,7 +34,7 @@ export const needed = ({ db, id }: Now, path: string, names: readonly string[]):
     names.flatMap((name) => {
       const place = placeBeside(path, name);
       const seen = fileAt(db, place);
-      return seen ? [[name, urlOf(id, place, seen.found?.sha256)]] : [];
+      return seen && seen.found?.isAway !== true ? [[name, urlOf(id, place, seen.found?.sha256)]] : [];
     }),
   );
 
@@ -45,7 +45,9 @@ export const firstOf = ({ db, id }: Now, path: string, names: readonly string[] 
       if (name.startsWith('data:image/')) return name;
       const place = placeBeside(path, name);
       const { found } = fileAt(db, place) ?? {};
-      return found && found.toDownload === undefined ? urlOf(id, place, found.sha256) : undefined;
+      return found && found.toDownload === undefined && found.isAway !== true
+        ? urlOf(id, place, found.sha256)
+        : undefined;
     })
     .find((at) => at !== undefined);
 
@@ -53,15 +55,11 @@ export const firstOf = ({ db, id }: Now, path: string, names: readonly string[] 
 export const isWaiting = ({ db }: Now, path: string, names: readonly string[]): boolean =>
   names.some((name) => fileAt(db, placeBeside(path, name))?.found?.toDownload !== undefined);
 
-/** The full path of a file that an extension brings. None for one of a project, whose place is enough. */
-export const fullOf = ({ folders }: Now, place: string): string | undefined =>
-  folders.file(place)?.replaceAll('\\', '/');
-
 /** Where somebody finds the files that a validation or a tool lists: the full paths of those of an extension, the places of those in the project, and the addresses of links. */
 export const whereIn = (now: Now, extension: string, files: readonly (string | ListedFile)[] = []): string[] =>
   files.map((file) => {
     const own = addressOf(asFile(file));
     const place = `${placeOfRows(extension)}/${own}`;
     if (isAddress(own)) return own;
-    return inExtension(place) === undefined ? place : (fullOf(now, place) ?? own);
+    return inExtension(place) === undefined ? place : (now.folders.file(place) ?? own);
   });

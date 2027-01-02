@@ -1,3 +1,4 @@
+import { MADE } from '#calls/shapes/record-link.ts';
 import type { FileOfStep, ListedFile, Result, Step } from './shapes.ts';
 
 /** A file as an object, also where a list has only its path. */
@@ -9,10 +10,37 @@ export const isAddress = (called: string): boolean => called.includes('://');
 /** How a record names a file of other work that it uses: with the ID of that work in front, such as `ID:arms.txt`. */
 export const nameOfOther = (id: string, path: string): string => `${id}:${path}`;
 
+/** What stands in front of a path, and the path after it. None for the path of a file alone. */
+function inFront(name: string): readonly [front: string, path: string] | undefined {
+  const at = isAddress(name) ? -1 : name.indexOf(':');
+  return at === -1 ? undefined : [name.slice(0, at), name.slice(at + 1)];
+}
+
 /** Whose file such a name means, and its path in the folder of that work. None for one of the record itself. */
 export function otherFile(name: string): { readonly id: string; readonly path: string } | undefined {
-  const at = isAddress(name) ? -1 : name.indexOf(':');
-  return at === -1 ? undefined : { id: name.slice(0, at), path: name.slice(at + 1) };
+  const [id = '', path = ''] = inFront(name) ?? [];
+  return MADE.test(id) ? { id, path } : undefined;
+}
+
+/**
+ * How everybody names a file in a folder outside of the project, which each computer can have somewhere else: with what the
+ * project calls that folder in front, such as `Art:oak/color.png`. It is also its place.
+ */
+export const nameOutside = (folder: string, path: string): string => `${folder}:${path}`;
+
+/** A folder with only one letter would be a drive, and one like an ID other work. So the project calls neither like this. */
+export const canBeOutside = (folder: string): boolean => folder.length > 1 && !MADE.test(folder);
+
+/** The folder and the path that such a name means. None for any other file, and for a full path, which begins with a drive. */
+export function outsideFile(name: string): { readonly folder: string; readonly path: string } | undefined {
+  const [folder = '', path = ''] = inFront(name) ?? [];
+  return canBeOutside(folder) && !folder.includes('/') ? { folder, path } : undefined;
+}
+
+/** The place of a file of a record, from the folder of the project. A path that starts with `/` says that itself. */
+export function placeIn(folder: string, path: string): string {
+  if (path.startsWith('/')) return path.slice(1);
+  return folder === '' || outsideFile(path) ? path : `${folder}/${path}`;
 }
 
 /** What everything else calls it: its path, or the address of a link. */

@@ -1,5 +1,6 @@
 /** What a file says of others by their names, found by the code of its type. */
 import { isAbsolute, join, posix } from 'node:path';
+import { nameOutside, outsideFile } from '#backend/rules/files.ts';
 import type { Known } from './asked-for.ts';
 import { isUnread, measuredAt } from './content.ts';
 import { type FileType, typeOf, workingCode, wrongWith } from './file-type.ts';
@@ -17,10 +18,12 @@ export function plain(name: string): string {
 }
 
 /** Where a file lies that another one names, from the folder of the project like that one, or a full path like that one. */
-export const placeBeside = (file: string, name: string): string =>
-  isAbsolute(file)
-    ? join(posix.dirname(file), plain(name)).replaceAll('\\', '/')
-    : posix.join(posix.dirname(file), plain(name));
+export function placeBeside(file: string, name: string): string {
+  if (isAbsolute(file)) return join(posix.dirname(file), plain(name)).replaceAll('\\', '/');
+  const { folder, path = file } = outsideFile(file) ?? {};
+  const place = posix.join(posix.dirname(path), plain(name));
+  return folder === undefined ? place : nameOutside(folder, place);
+}
 
 type Tell = (type: FileType, place: string, why: unknown) => void;
 

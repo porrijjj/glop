@@ -9,7 +9,7 @@ import * as places from '#backend/files/places.ts';
 import type { NotRead, Storage } from '#backend/storage/storage.ts';
 import type { Database } from './database.ts';
 import type { Fetched } from './fetched.ts';
-import type { Row } from './media.ts';
+import type { Row } from './marks.ts';
 import { NotFetched } from './not-fetched.ts';
 import { portionsOf } from './portions.ts';
 

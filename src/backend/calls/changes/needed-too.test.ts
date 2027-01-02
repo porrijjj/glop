@@ -4,32 +4,11 @@ import { does } from '#backend/calls/list.ts';
 import { bakery, INSTALLED, put } from '#backend/calls/sample.ts';
 import { WITH_NEEDED } from '#backend/files/edition.ts';
 import { PROJECT } from '#backend/files/places.ts';
-import type { FileType } from '#backend/files/file-type.ts';
 import { lookAtOnce, textsIn } from '#backend/files/sample-files.ts';
 import * as onDisk from '#backend/files/sample-on-disk.ts';
+import { list, page } from '#backend/files/sample-types.ts';
 import { calls } from '#calls/list.ts';
 
-/** Each line of one is a file it needs. */
-const list: FileType = {
-  id: 'cakes/list',
-  name: 'List',
-  icon: 'text',
-  endings: { '.list': {} },
-  cover: false,
-  extension: 'cakes',
-  version: '1',
-  drawing: '',
-  missing: [],
-  folder: () => '/made-up/cakes',
-  code: () => ({ measure: ({ size, read }) => ({ names: read(0, size).toString().split(' ') }) }),
-};
-/** Each line of one is a file it loads once it runs. */
-const page: FileType = {
-  ...list,
-  id: 'cakes/page',
-  endings: { '.html': {} },
-  code: () => ({ measure: ({ size, read }) => ({ loads: read(0, size).toString().split(' ') }) }),
-};
 const { root, here, asking, end } = bakery(() => ({ ...INSTALLED(), types: [list, page, ...INSTALLED().types] }));
 const outside = onDisk.newProject().replaceAll('\\', '/');
 afterAll(() => {

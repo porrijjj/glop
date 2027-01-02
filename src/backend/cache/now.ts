@@ -1,5 +1,5 @@
 /** Everything a question can be answered from. */
-import { Folders } from '#backend/files/folders.ts';
+import { type Folders, foldersFor } from '#backend/files/folders.ts';
 import type { Columns } from './columns.ts';
 import type { Database } from './database.ts';
 import { Everything } from './everything.ts';
@@ -70,7 +70,7 @@ export function nowOf(version: string, columns: Columns, installed: Installed, {
     say,
     previews: new Pictures(root, 'previews'),
     fromWebsites: new Pictures(root, 'websites'),
-    folders: new Folders(installed.extensions),
+    folders: foldersFor(installed, root),
     setup,
     types: typesFor(installed, setup),
     linkTypes: linkTypesFor(installed, setup),

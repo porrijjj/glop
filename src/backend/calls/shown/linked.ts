@@ -5,16 +5,16 @@ import { doesMove, typeOf } from '#backend/files/file-type.ts';
 import type { Given } from '#calls/call.ts';
 import type { cover } from '#calls/shapes/files.ts';
 import { inAddress } from './address.ts';
-import { baseOf } from './origins.ts';
 
+const lastOf = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 const withoutScheme = (link: string) => link.replace(/^https?:\/\//iu, '').replace(/\/+$/u, '');
 
 function nameBehind(link: string): string {
   const { pathname } = new URL(link);
   try {
-    return baseOf(decodeURIComponent(pathname));
+    return lastOf(decodeURIComponent(pathname));
   } catch {
-    return baseOf(pathname); // a percent sign that stands for itself
+    return lastOf(pathname); // a percent sign that stands for itself
   }
 }
 

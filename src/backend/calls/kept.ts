@@ -33,10 +33,10 @@ export class Kept {
     this.#letGo(id);
   });
 
-  constructor(folders: Folders, finds: Finds, { isThorough = false, thread, say, asksOther }: KeptOptions) {
+  constructor(folders: Folders, finds: Finds, { isThorough = false, thread, home, say, asksOther }: KeptOptions) {
     this.#folders = folders;
     this.#isThorough = isThorough;
-    this.#lookers = new Lookers(finds, { isThorough, thread });
+    this.#lookers = new Lookers(finds, { isThorough, thread, home });
     this.#seen = new Looks(this.#lookers, asksOther);
     this.#open = new Opened(finds, this.#seen, this.#measures, say);
   }

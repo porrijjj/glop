@@ -1,5 +1,5 @@
 /** Tools that decide by themselves, started for real. */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { bakery, EXTENSION, findsWith, INSTALLED, newProject, put, remove, aCake } from '#backend/calls/sample.ts';
@@ -122,6 +122,16 @@ test('a tool that somebody fixed takes back all that it said before', async () =
   writeFileSync(join(folder, 'oven.mjs'), TOOL.replace("includes('burnt')", "includes('black')"));
   await run('validate', 'Pie', 'colour');
   expect(await outcomes()).toEqual(['pass', undefined]);
+});
+
+test('a tool gets a file that stays outside of the project, and its result is about that one', async () => {
+  const outside = [{ project: realpathSync.native(project.root), name: 'Art', folder: realpathSync.native(folder) }];
+  const own = finds();
+  finds = () => ({ ...own, outside });
+  await project.asking.add(aCake('Pie', 'art/pie'));
+  put(folder, 'oak/pie.txt', 'burnt');
+  await run('attach', 'Pie', 'Art:oak/pie.txt');
+  expect((await run('validate', 'Pie', 'colour')).text).toContain('Colour, fail (Art:oak/pie.txt): Black');
 });
 
 /** The same tool for the stage after baking. */

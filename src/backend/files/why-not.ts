@@ -1,5 +1,7 @@
 /** Why the system refused something, in words for people. */
 import { basename, isAbsolute, relative } from 'node:path';
+import { whyAway } from '#backend/rules/disk.ts';
+import { AWAY, LATE } from './shut.ts';
 import { isBusy } from './sqlite.ts';
 
 /** A file as people know it: its place in the project, or its name when it is somewhere else. */
@@ -27,6 +29,8 @@ export function whyCode(place: string, code: string): string {
   if (code === 'EEXIST') return `${place} already exists`;
   if (['EPERM', 'EACCES', 'EBUSY'].includes(code))
     return `${place} cannot be accessed (another program may have it open)`;
+  if (code === AWAY) return whyAway(place);
+  if (code === LATE) return `the drive holding ${place} did not respond in time`;
   if (code === 'EISDIR') return `${place} is a folder, not a file`;
   return `${place} cannot be read or written (${code})`;
 }

@@ -9,13 +9,13 @@ import { DISK, diskUsers, isStored } from './scripts/disk-users.ts';
 const ICONS = '#calls/shapes/icons.ts';
 const ADDRESS = '#calls/shapes/address.ts';
 const LINK = '#calls/shapes/record-link.ts';
-const PAGE = '#calls/page-says.ts';
-const WRITTEN = '#calls/shapes/written.ts';
+/** What saved files say the same way as calls. */
+const SAVED = ['#calls/page-says.ts', '#calls/shapes/program.ts', '#calls/shapes/written.ts'];
 const mayImport = {
   'src/calls': ['marked', 'zod'], // the first for what every text leads to, which the page and the cache have to read the same way
-  'src/backend/rules': [ADDRESS, ICONS, '#calls/option.ts', 'ajv/dist/2020.js', 'node:crypto', 'node:zlib'], // the last two only count, and open nothing
+  'src/backend/rules': [ADDRESS, ICONS, LINK, '#calls/option.ts', 'ajv/dist/2020.js', 'node:crypto', 'node:zlib'], // the last two only count, and open nothing
   'src/backend/cases': ['#backend/rules/**', 'node:*'],
-  'src/backend/files': ['#package.json', ADDRESS, ICONS, LINK, PAGE, WRITTEN, '#backend/rules/**', 'node:*', 'zod'],
+  'src/backend/files': ['#package.json', ADDRESS, ICONS, LINK, ...SAVED, '#backend/rules/**', 'node:*', 'zod'],
   'src/backend/cache': [ICONS, LINK, '#backend/files/**', '#backend/rules/**', '#backend/storage/*', 'node:*'],
   'src/backend/storage': ['#backend/files/**', 'node:*', 'zod'],
   'src/backend/extensions': ['#backend/files/**', '#backend/rules/**', '#backend/storage/*', 'node:*', 'zod'],

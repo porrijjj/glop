@@ -23,7 +23,9 @@ function refuse(choices: readonly Choice[], text: string, what: string): never {
 /** The one of these paths that somebody means, who can also name only its end as long as no other ends like it. */
 export function pathCalled(paths: readonly string[], text: string): string | undefined {
   const all = new Set(paths);
-  const found = all.has(text) ? [text] : [...all].filter((one) => one.endsWith(`/${text}`));
+  const found = all.has(text)
+    ? [text]
+    : [...all].filter((one) => [`/${text}`, `:${text}`].some((end) => one.endsWith(end)));
   if (found.length > 1) throw new Refused([`${text} matches ${found.length} files:`, ...found].join('\n'));
   return found[0];
 }

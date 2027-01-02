@@ -6,6 +6,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { inOrder } from '#backend/files/entries.ts';
 import { type InstalledExtension, extensionIn } from '#backend/files/extension.ts';
+import { outsideOn } from '#backend/files/outside-folders.ts';
 import { broughtBy } from './brought.ts';
 import { contentIn, reading, triedExtensions } from './installed.ts';
 import { withNeeds } from './with-needs.ts';
@@ -31,6 +32,11 @@ export function finding(home: string, own: readonly InstalledExtension[]) {
     const { extensions: installed, why } = triedExtensions(home, read);
     const extensions = complete(inOrder(own, installed));
     const builtIn = extensions.filter(({ folder }) => ours.has(folder));
-    return { extensions, ...broughtBy(extensions, builtIn), ...(why !== undefined && { whyUnknown: why }) };
+    return {
+      extensions,
+      outside: outsideOn(home),
+      ...broughtBy(extensions, builtIn),
+      ...(why !== undefined && { whyUnknown: why }),
+    };
   };
 }

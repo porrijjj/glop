@@ -53,23 +53,17 @@ export const draftId = made.brand<'Draft'>();
 export const eventId = made.brand<'Event'>();
 
 const INSIDE = /^(?!\/)(?![\s\S]*(?:^|\/)\.\.(?:\/|$))[^\\:\p{Cc}]+$/u;
+/** In a folder outside of the project, with what that calls it in front, such as `Art:oak/color.png`. One letter would be a drive. */
+const OUTSIDE = /^[^/\\:\p{Cc}]{2,}:(?!\/)(?![\s\S]*(?:^|[/:])\.\.(?:\/|$))[^\\:\p{Cc}]+$/u;
+const isPlace = (one: string) => one.includes('://') || INSIDE.test(one) || OUTSIDE.test(one);
 const FULL = /^(?:[a-z]:)?\/[^\\:\p{Cc}]+$/iu;
-/** From the project's folder, with `/`, and never out of it. Of something on another website it is the address. */
-export const path = orPath(
-  z
-    .string()
-    .refine((one) => one.includes('://') || INSIDE.test(one), 'use a project-relative path with /, or a web URL'),
-)
+/** From the project's folder, with `/`, or from one outside that it has files in. Of something on another website it is the address. */
+export const path = orPath(z.string().refine(isPlace, 'use a project-relative path with /, or a web URL'))
   .brand<'Path'>()
   .meta({ isPath: true }); // so a terminal can take it from the folder somebody is in
 /** The same, or the full path of a file that lies anywhere else on this computer. */
 export const anyPath = orPath(
-  z
-    .string()
-    .refine(
-      (one) => one.includes('://') || INSIDE.test(one) || FULL.test(one),
-      'use a relative or absolute path with /',
-    ),
+  z.string().refine((one) => isPlace(one) || FULL.test(one), 'use a relative or absolute path with /'),
 )
   .brand<'Path'>()
   .meta({ isPath: true, isFull: true });

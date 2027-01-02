@@ -4,6 +4,7 @@
  * All places are written from the project's folder, with `/`.
  */
 import { parse, posix } from 'node:path';
+import { outsideFile } from '#backend/rules/files.ts';
 import { called, idIn } from './ids.ts';
 import { Unreadable } from './json.ts';
 import { word } from './pieces.ts';
@@ -123,9 +124,9 @@ export const hasRoom = (folder: string, file: string): boolean =>
 /** Whether a file can be at this place as it is, for one that others know by its name. */
 export const fitsGit = (place: string): boolean => place.length <= LONGEST;
 
-/** What a copy of a file is called in this folder: as before, or the start of that with the same ending when it is too long. */
+/** What a copy of a file is called in this folder, by its name or its path: as before, or the start of that with the same ending when it is too long. */
 export function nameIn(folder: string, file: string, number?: number): string {
-  const { name, ext } = parse(file);
+  const { base, name, ext } = parse(file);
   const room = Math.max(SHORT, LONGEST - folder.length - 1);
   const more = number === undefined ? '' : `-${number}`;
   const whole = `${name}${more}${ext}`;
@@ -133,7 +134,7 @@ export function nameIn(folder: string, file: string, number?: number): string {
   const isEnding = ext.length <= LONGEST_ENDING;
   const end = isEnding ? more + ext : more;
   // Never half of a letter, nor what Windows drops at the end of a name
-  const start = (isEnding ? name : file).slice(0, room - end.length).replaceAll(/[\p{Cs} .]+$/gu, '');
+  const start = (isEnding ? name : base).slice(0, room - end.length).replaceAll(/[\p{Cs} .]+$/gu, '');
   return start + end;
 }
 
@@ -168,9 +169,12 @@ export const isIn = (place: string, folder: string): boolean =>
 /** Whether one of two folders is in the other. */
 export const isAlong = (one: string, other: string): boolean => isIn(one, other) || isIn(other, one);
 
-/** The folder of a file. */
+/** The folder of a file. One outside of the project is called like `Art:`, and a folder in there like `Art:oak`. */
 export const folderOf = (place: string | undefined): string | undefined =>
-  place?.slice(0, Math.max(0, place.lastIndexOf('/')));
+  place?.slice(
+    0,
+    Math.max(0, place.lastIndexOf('/'), (outsideFile(place)?.path ?? '') === '' ? 0 : place.indexOf(':') + 1),
+  );
 
 const EVENT_FOLDER = new RegExp(`^${HOME}/(?:(?!made/)[^/]+/)+${EVENTS}/`, 'u');
 /** Whether a file is among the events of a record. */

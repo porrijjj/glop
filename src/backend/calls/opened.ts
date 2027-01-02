@@ -7,6 +7,7 @@ import { isDamaged } from '#backend/files/sqlite.ts';
 import { Early } from './early.ts';
 import type { Looks } from './looks.ts';
 import type { Measures } from './measures.ts';
+import { OutsideNow } from './outside-now.ts';
 
 /** Somebody closed the project during a look. */
 export const LET_GO = new Error('The project was closed');
@@ -27,6 +28,7 @@ export class Opened {
   readonly #looks: Looks;
   readonly #measures: Measures;
   readonly #say: Speaking['say'];
+  readonly #outside = new OutsideNow();
 
   constructor(finds: Finds, looks: Looks, measures: Measures, say?: Speaking['say']) {
     this.#finds = finds;
@@ -56,10 +58,12 @@ export class Opened {
     return shown;
   }
 
-  /** Whether an extension of it is another one now. When nobody can tell, a look says why. */
+  /** Whether an extension of it, or a file in a folder outside, is another one now. When nobody can tell, a look says why. */
   isOther(id: string): boolean {
+    const project = this.#all.get(id);
+    if (!project) return true;
     try {
-      return this.#all.get(id)?.isOtherInstalled() ?? true;
+      return project.isOtherInstalled() || this.#outside.isOther(project);
     } catch {
       return true;
     }

@@ -77,6 +77,7 @@ export const lineIcon = z.enum([
   'fit',
   'actual',
   'globe',
+  'window',
   'people',
   'layers',
   'house',

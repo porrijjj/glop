@@ -7,6 +7,7 @@ import { ForFiles } from './for-files.tsx';
 import { useOldData } from './old-data.ts';
 import { PageTabs } from './page-tabs.tsx';
 import { Popup } from './popup.tsx';
+import { CanStart } from './starting.tsx';
 import { TabView } from './tab-view.tsx';
 
 export function Frame({ stopped }: { stopped: { why?: string } | null }) {
@@ -14,12 +15,14 @@ export function Frame({ stopped }: { stopped: { why?: string } | null }) {
   useOldData(id, stopped);
   return (
     <ForFiles project={id} setup={setup}>
-      <BesideName>
-        <BehindContext value>
-          <Page />
-        </BehindContext>
-        <Over />
-      </BesideName>
+      <CanStart>
+        <BesideName>
+          <BehindContext value>
+            <Page />
+          </BehindContext>
+          <Over />
+        </BesideName>
+      </CanStart>
     </ForFiles>
   );
 }
