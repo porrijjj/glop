@@ -30,6 +30,23 @@ export async function chooseProgram(home: string, name: string, file: string): P
   });
 }
 
+const unaskedOf = (all: readonly Chosen[], project: string) =>
+  all.flatMap(({ name, unasked }) => (unasked.includes(project) ? [name] : [])).toSorted();
+
+/** The names of those that start in the project in this folder without a question. */
+export const unaskedIn = async (home: string, project: string): Promise<string[]> =>
+  unaskedOf(await programs.readAside(home), project);
+
+/** From now on, this one asks there again. Gives those that still don't. */
+export async function askAgainIn(home: string, project: string, name: string): Promise<string[]> {
+  const now = await programs.change(home, (all) =>
+    all.map((one) =>
+      isCalled(name)(one) ? { ...one, unasked: one.unasked.filter((other) => other !== project) } : one,
+    ),
+  );
+  return unaskedOf(now, project);
+}
+
 /** From now on, this one starts in the project in this folder without a question, as long as it is the same file. */
 export async function askNoMore(home: string, { name, file }: Chosen, project: string): Promise<void> {
   await programs.change(home, (all) =>

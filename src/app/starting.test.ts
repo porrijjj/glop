@@ -66,6 +66,18 @@ test('a program that somebody chose starts with the file they pressed, and asks 
     await started();
     await page(`${rocket}.click()`);
     await started();
+
+    await page(`document.querySelector('[aria-label=Settings]').click()`);
+    await expect.poll(says).toContain('Programs');
+    await page(`[...document.links].find((one) => one.innerText === 'Programs').click()`);
+    await expect.poll(says).toContain('Ask again');
+    await page(`${button('Ask again')}.click()`);
+    await expect.poll(says).toContain('No programs start without asking.');
+    // The page says so before it is saved
+    await expect.poll(() => readFileSync(join(home, '.glopper/programs.json'), 'utf8')).toContain('"unasked": []');
+    await page(`document.querySelector('dialog [aria-label=Close]').click()`);
+    await page(`${rocket}.click()`);
+    await expect.poll(says).toContain('Start Blender?');
   } finally {
     await end();
   }
