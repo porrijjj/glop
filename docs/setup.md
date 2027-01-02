@@ -16,7 +16,7 @@ Set your name once on this computer by entering it in the app, or by running `gl
 
 ## Settings
 
-Click the gear icon at the top right to switch the theme or manage extensions and libraries. These settings apply across all projects on this computer. You can also set the theme from a terminal with `glopper settings --theme dark` (or `light` or `system`).
+Click the gear icon at the top right. **General** and **Library** apply to all projects on this computer: the theme and the extensions you can install or already have. **Extensions** and **Folders** apply to the open project. You can also set the theme from a terminal with `glopper settings --theme dark` (or `light` or `system`).
 
 Next: [Quick start](quick-start.md)
 

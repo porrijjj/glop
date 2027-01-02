@@ -6,16 +6,15 @@ import { Tabs } from '#page/pieces/tabs.tsx';
 import type { Notes } from './extension-rows.tsx';
 import { PopupFrame } from './popup-frame.tsx';
 import { PopupTitle, SETTINGS } from './popup-title.tsx';
-import { Extensions } from './settings-extensions.tsx';
 import { General } from './settings-general.tsx';
 import { Library } from './settings-library.tsx';
+import { OF_PROJECT, OfProject } from './settings-of-project.tsx';
 
 /** The ID of its title. */
 const TITLE = 'settings';
 
-const TABS = [
+const OF_COMPUTER = [
   { id: 'general', name: 'General' },
-  { id: 'extensions', name: 'Extensions' },
   { id: 'library', name: 'Library' },
 ];
 
@@ -27,7 +26,8 @@ interface Props {
 }
 
 function Settings({ tab, before, project }: Props) {
-  const open = TABS.find(({ id }) => id === tab)?.id ?? 'general';
+  const tabs = project === undefined ? OF_COMPUTER : [...OF_COMPUTER, ...OF_PROJECT];
+  const open = tabs.find(({ id }) => id === tab)?.id ?? 'general';
   const [notes, setNotes] = useState<Notes>({});
   // Never in the address, so no link opens the form
   const [isAdding, setAdding] = useState(false);
@@ -40,13 +40,13 @@ function Settings({ tab, before, project }: Props) {
       <PopupTitle id={TITLE} before={before} open>
         <span className="text-4 font-3 tracking-snug">{SETTINGS}</span>
       </PopupTitle>
-      <Tabs label={SETTINGS} tabs={TABS.map(({ id, name }) => ({ id, name, href: settingsAt(id) }))} open={open} />
+      <Tabs label={SETTINGS} tabs={tabs.map((one) => Object.assign({ href: settingsAt(one.id) }, one))} open={open} />
       <div key={open} className="sections-room ends-clear min-h-0 flex-1 overflow-auto">
         {open === 'general' && <General />}
-        {open === 'extensions' && <Extensions {...{ project, notes, setNotes, addLibrary }} />}
         {open === 'library' && (
           <Library {...{ project, notes, setNotes }} isAdding={isAdding} onAdding={() => setAdding(false)} />
         )}
+        {project !== undefined && <OfProject {...{ open, project, notes, setNotes, addLibrary }} />}
       </div>
     </>
   );

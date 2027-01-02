@@ -53,7 +53,10 @@ export interface App {
    * to be read. None when somebody closes the dialog without choosing.
    */
   readonly chooseFolder: () => Promise<{ readonly id: z.output<typeof projectId>; readonly folder: string } | null>;
-  /** Shows a file where it lies, in the file explorer of the system. `url` is where the page gets it. */
+  /**
+   * Shows a file where it lies, or the folder of a project, in the file explorer of the system. `url` is where the page gets
+   * the file, or `/files/PROJECT` for that folder.
+   */
   readonly showInFolder: (url: string) => Promise<void>;
   /**
    * Starts the program of a file. It only works right after a click or a key, and gives null otherwise. `answer` is for the

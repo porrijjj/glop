@@ -28,7 +28,7 @@ const MARKS = [
 
 export default {
   name: 'Player',
-  about: 'Plays sounds, videos, and animations, starts programs, and opens links.',
+  about: 'Plays sounds, videos, and animations; starts programs; and opens links.',
   examples: [
     { name: 'Play', shows: <PlayButton does="play" press={nothing} /> },
     { name: 'Pause', shows: <PlayButton does="pause" press={nothing} /> },

@@ -59,13 +59,19 @@ export const sendListed = sending(inProject);
 /** At `/extensions/ID/PATH?v=MARK`, for what a validation or a tool lists. */
 export const sendInstalled = sending(inInstalled);
 
-/** The full path of what is at one of these addresses, as it is now. Only of one that is there and that a record lists. */
+/**
+ * The full path of what is at one of these addresses, as it is now. Only of one that is there and that a record lists, and of
+ * the folder of a project, whose address has no path in it.
+ */
 export async function fileFor(here: Here, at: string): Promise<string | undefined> {
   const url = new URL(at, 'http://127.0.0.1');
+  const kind = url.pathname.split('/')[1] ?? '';
+  const [project = '', ...path] = namesIn(url);
+  if (kind === 'files' && path.length === 0) return here.ids.includes(project) ? here.folder(project) : undefined;
   const find = new Map([
     ['files', inProject],
     ['extensions', inInstalled],
-  ]).get(url.pathname.split('/')[1] ?? '');
+  ]).get(kind);
   const found = await find?.(here, namesIn(url));
   return found && isPlace(found.place) ? realOf(here, found) : undefined;
 }
