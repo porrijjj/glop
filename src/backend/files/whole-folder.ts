@@ -2,18 +2,16 @@
 import { basename, join, posix, resolve } from 'node:path';
 import type { Change } from './change.ts';
 import { hasFile, placeInside, refuseUnlisted } from './file-at.ts';
+import { filesIn } from './files-in.ts';
 import { refuseKept } from './on-computer.ts';
 import { isListable } from './inside.ts';
 import { titleOf } from './page-title.ts';
-import { HOME, MARKER } from './places.ts';
+import { HOME } from './places.ts';
 import { isAddress } from '#backend/rules/files.ts';
-import { isGone } from './shut.ts';
-import { NotSaved, refusedIn } from './write.ts';
+import { NotSaved } from './write.ts';
 
 /** What a browser opens when somebody only names a folder. */
 const OPENS = 'index.html';
-/** What only Git and Glopper read. Some of it would keep Git from saving the rest. */
-const NOT_ITS_OWN = /(?:^|\/)\.(?:git|glopper)/iu;
 
 export interface WholeFolder {
   /** The title of what opens, as for a website. Without one it is that of the folder. */
@@ -27,14 +25,6 @@ export interface WholeFolder {
 
 type Its = Pick<Change, 'root' | 'known'>;
 
-/** Every file in a folder. None when it isn't one, and while nobody knows that yet. */
-function filesIn(its: Its, called: string, place: string): readonly string[] | undefined {
-  const below = its.known.below(place);
-  if (below === undefined || !('code' in below)) return below;
-  if (isGone(below)) return undefined;
-  throw refusedIn(called, below.code);
-}
-
 /** None for anything but a folder, and while nobody knows yet what it is. */
 function wholeFolder(its: Its, called: string): WholeFolder | undefined {
   // Also in a folder that the whole project is in
@@ -43,10 +33,9 @@ function wholeFolder(its: Its, called: string): WholeFolder | undefined {
   const inside = placeInside(its.root, called);
   if (inside !== undefined && hasFile(its, inside)) return undefined;
   const place = inside ?? called;
-  const below = filesIn(its, called, place);
-  if (!below) return undefined;
+  const files = filesIn(its, called, place);
+  if (!files) return undefined;
   if (inside === undefined) refuseKept(called);
-  const files = below.filter((file) => !NOT_ITS_OWN.test(file) && posix.basename(file) !== MARKER);
   const opens = files.find((file) => file.toLowerCase() === OPENS);
   if (opens === undefined)
     throw new NotSaved(`${called} has no ${OPENS}. Name the folder that contains it, or name each file`);

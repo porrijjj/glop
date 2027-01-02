@@ -37,7 +37,7 @@ const called = ({ place }: WholeFolder): string => posix.basename(place.replaceA
  * count, all at once, where that also holds for a project that ignores their own folder.
  */
 const OF_COMMENTS = [
-  '# Glopper: Git keeps the files of comments, even if the project ignores folders like dist/',
+  '# Written by Glopper, so Git keeps files attached to comments even when the project ignores folders like dist/',
   '!/work/**/files/',
   '!/work/**/files/**',
 ].join('\n');

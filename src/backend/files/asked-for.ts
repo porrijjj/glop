@@ -9,7 +9,7 @@ import type { Fingerprints } from './fingerprints.ts';
 import { newId } from './ids.ts';
 import { Gathering, type Portion, type Whole } from './look.ts';
 import type { Print, Reads } from './prints.ts';
-import { belowOnComputer } from './read-on-computer.ts';
+import { type Below, belowOnComputer } from './read-on-computer.ts';
 import type { NotRead } from './shut.ts';
 import type { ReadyCopy } from './write.ts';
 
@@ -37,10 +37,10 @@ export interface Asks extends Reads {
   /** The names of all that is right in each of these folders. One that isn't there, or is none, has no answer. */
   readonly inside: (folders: readonly string[]) => Promise<ReadonlyMap<string, readonly string[] | NotRead>>;
   /**
-   * Every file in each of these folders and the folders in it, by its path from there. It goes behind no link. What isn't
-   * there, isn't a folder or lies outside of the project has none.
+   * What belongs to each of these folders, as `belowHere` says. What isn't there, isn't a folder or lies outside of the project
+   * has none.
    */
-  readonly below: (folders: readonly string[]) => Promise<ReadonlyMap<string, readonly string[] | NotRead>>;
+  readonly below: (folders: readonly string[]) => Promise<ReadonlyMap<string, Below>>;
   /**
    * Where in the project each of these files really is, however somebody wrote its place: a link can lead there, and Windows
    * also finds a name in other letters. What isn't there, isn't a file or lies outside of the project has none.
@@ -64,8 +64,8 @@ export interface Known {
   readonly content: (place: string) => Buffer | NotRead | undefined;
   /** None are in a folder that isn't there. */
   readonly names: (folder: string) => readonly string[] | NotRead | undefined;
-  /** Every file in a folder, in order of their names. The folder is one of the project, or a full path when it lies elsewhere on this computer. */
-  readonly below: (folder: string) => readonly string[] | NotRead | undefined;
+  /** What belongs to a folder, in order of the names. The folder is one of the project, or a full path when it lies elsewhere on this computer. */
+  readonly below: (folder: string) => Below | undefined;
   /** Every file of Glopper in a folder. */
   readonly found: (folder: string) => Whole | undefined;
   readonly spot: (folder: string) => Spot | undefined;
@@ -103,7 +103,7 @@ const MOST = 20;
 export class AskedFor implements Known {
   readonly #contents: Answers<Buffer | NotRead>;
   readonly #names: Answers<readonly string[] | NotRead>;
-  readonly #below: Answers<readonly string[] | NotRead>;
+  readonly #below: Answers<Below>;
   readonly #found: Answers<Whole>;
   readonly #spots: Answers<Spot>;
   readonly #places: Answers<string | NotRead>;
@@ -116,7 +116,7 @@ export class AskedFor implements Known {
     const { contents, inside, spots, places, real } = asks;
     this.#contents = new Answers(contents, { code: 'ENOENT' });
     this.#names = new Answers<readonly string[] | NotRead>(inside, []);
-    this.#below = new Answers<readonly string[] | NotRead>((folders) => belowAny(asks, folders), { code: 'ENOENT' });
+    this.#below = new Answers<Below>((folders) => belowAny(asks, folders), { code: 'ENOENT' });
     this.#found = new Answers((folders) => foundIn(asks, folders), new Gathering().whole);
     this.#spots = new Answers(spots, { isThere: false, other: undefined, isLink: false, isListed: true });
     this.#places = new Answers<string | NotRead>(places, { code: 'ENOENT' });
@@ -126,7 +126,7 @@ export class AskedFor implements Known {
 
   content = (place: string): Buffer | NotRead | undefined => this.#contents.of(place);
   names = (folder: string): readonly string[] | NotRead | undefined => this.#names.of(folder);
-  below = (folder: string): readonly string[] | NotRead | undefined => this.#below.of(folder);
+  below = (folder: string): Below | undefined => this.#below.of(folder);
   found = (folder: string): Whole | undefined => this.#found.of(folder);
   spot = (folder: string): Spot | undefined => this.#spots.of(folder);
   place = (place: string): string | NotRead | undefined => this.#places.of(place);

@@ -21,10 +21,14 @@ const copied = () => [...lookAtOnce(root).files.keys()].filter((place) => place.
 
 test('a folder is one file of a comment that has the others with it, and the project then needs a newer Glopper', async () => {
   game('builds/harbor');
-  put(root, 'builds/harbor/.git/config', 'url = 1');
+  put(root, 'builds/harbor/.env', 'KEY = 1');
+  put(root, 'builds/harbor/data/.cache/level.bin', '1');
+  game('builds/source');
+  put(root, 'builds/source/tools/node_modules/saw/index.js', '1');
   put(root, 'builds/notes/plan.txt', 'Later');
   const on = { name: 'Buy eggs lantern-0', by: 'ann' };
   await expect(asking.comment({ ...on, files: ['builds/notes'] })).rejects.toThrow('has no index.html');
+  await expect(asking.comment({ ...on, files: ['builds/source'] })).rejects.toThrow('not a finished build');
   await expect(asking.comment({ ...on, files: ['glopper'] })).rejects.toThrow('contains a glopper folder');
   await asking.comment({ ...on, text: 'Soon', files: ['builds/notes/plan.txt'] });
   expect(project()).toContain(`"edition": ${OLDEST}`);

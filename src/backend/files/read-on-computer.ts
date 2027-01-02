@@ -1,11 +1,14 @@
 /** Reads files of this computer by their full path, however large they are. */
 import { createHash } from 'node:crypto';
 import { closeSync, openSync, promises, readSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
+import { type Below, belowHere } from './below.ts';
 import { fewAtATime } from './few.ts';
 import type { Mark } from './look.ts';
 import type { Reads } from './prints.ts';
 import { codeOf, type NotRead, whyShut } from './shut.ts';
+
+export type { Below } from './below.ts';
 
 /** Most files are smaller than the first piece of one. */
 const FIRST = 1 << 16;
@@ -54,19 +57,26 @@ export const ON_COMPUTER: Reads = {
   read: readAll,
 };
 
-/** Every file in each of these folders, by its path from there. It goes behind no link. */
-export async function belowOnComputer(
-  folders: readonly string[],
-): Promise<ReadonlyMap<string, readonly string[] | NotRead>> {
-  const below = new Map<string, readonly string[] | NotRead>();
+async function filesBelow(folder: string): Promise<readonly string[]> {
+  const files: string[] = [];
+  for (let left = ['']; left.length > 0;) {
+    const next: string[] = [];
+    await fewAtATime(left, async (inside) => {
+      const here = belowHere(inside, await promises.readdir(join(folder, inside), { withFileTypes: true }));
+      files.push(...here.files);
+      next.push(...here.folders);
+    });
+    left = next;
+  }
+  return files;
+}
+
+/** What belongs to each of these folders. */
+export async function belowOnComputer(folders: readonly string[]): Promise<ReadonlyMap<string, Below>> {
+  const below = new Map<string, Below>();
   for (const folder of folders)
     try {
-      const rows = await promises.readdir(folder, { withFileTypes: true, recursive: true });
-      const files = rows.filter((row) => row.isFile()).map((row) => relative(folder, join(row.parentPath, row.name)));
-      below.set(
-        folder,
-        files.map((file) => file.replaceAll('\\', '/')),
-      );
+      below.set(folder, await filesBelow(folder));
     } catch (error) {
       below.set(folder, { code: codeOf(error) });
     }
