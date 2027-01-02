@@ -9,22 +9,23 @@ import type { Format } from './json.ts';
 
 /** What the last release writes, with the kinds of files it knows. After each release, all of it gets the values of the new one. */
 const RELEASED = {
-  edition: 6,
-  says: '6e870f80ca3eb12f78d96e3f0d49b7c24f30c3a8674dc37495334bd6b8beda9a',
+  edition: 7,
+  says: '05ea42f6ff222ea1f01720026a4ac93cd83f902e445b69d9538b73de919d19f4',
   kinds: [
-    'byHandEvent',
-    'guides',
-    'marker',
-    'byHand',
-    'pages',
-    'part',
     'project',
-    'properties',
-    'stagedEvent',
     'statuses',
+    'properties',
+    'guides',
     'tools',
-    'user',
     'validations',
+    'pages',
+    'user',
+    'byHand',
+    'staged',
+    'part',
+    'marker',
+    'byHandEvent',
+    'stagedEvent',
   ],
 };
 /**
