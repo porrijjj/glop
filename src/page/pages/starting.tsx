@@ -64,7 +64,12 @@ function Asking({ children, ...app }: Starter & { children: ReactNode }) {
         />
       )}
       {file && question?.is === 'asks' && (
-        <Asks {...{ file, question, failed }} onAccept={(unasked) => answer(file, unasked)} onClose={close} />
+        <Asks
+          {...{ file, question, failed }}
+          onChoose={() => choose(file)}
+          onAccept={(unasked) => answer(file, unasked)}
+          onClose={close}
+        />
       )}
     </ProgramStartContext>
   );
@@ -74,6 +79,8 @@ interface AsksProps {
   file: Startable;
   question: Extract<Question, { is: 'asks' }>;
   failed: string | undefined;
+  /** Another program for the same name. */
+  onChoose: () => Promise<void>;
   onAccept: (unasked: boolean) => Promise<void>;
   onClose: () => void;
 }
@@ -81,7 +88,7 @@ interface AsksProps {
 const lettersOf = (name: string) => name.toLowerCase().replaceAll(/[^\p{L}\p{N}]/gu, '');
 
 /** Whoever attached the file also named its program, so another one that starts under that name is always said. */
-function Asks({ file: { program: name }, question, failed, onAccept, onClose }: AsksProps) {
+function Asks({ file: { program: name }, question, failed, onChoose, onAccept, onClose }: AsksProps) {
   const [isUnasked, setUnasked] = useState(false);
   const { opens, program, canRemember } = question;
   const isSame = lettersOf(program.replace(/\.exe$/iu, '')) === lettersOf(name);
@@ -90,6 +97,7 @@ function Asks({ file: { program: name }, question, failed, onAccept, onClose }: 
       title={`Start ${name}?`}
       says={isSame ? `Opens ${opens}` : `Opens ${opens} with ${program}`}
       isDangerous={false}
+      first={{ name: 'Change program', does: onChoose }}
       accept="Start"
       onAccept={() => onAccept(isUnasked)}
       failed={failed}
