@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { type Asks, Button, Prompt, Tick } from '#page/for-pieces.ts';
+import { type Asks, Button, Prompt, Checkbox } from '#page/for-pieces.ts';
 import type { Part } from '#extensions/look-dev/page/part.tsx';
 
 function Asking({ accept, ...asks }: { accept: string } & Asks) {
@@ -29,9 +29,9 @@ function Starting() {
           onAccept={close}
           onClose={close}
         >
-          <Tick on={isUnasked} onChange={setUnasked}>
+          <Checkbox on={isUnasked} onChange={setUnasked}>
             Don’t ask again for Blender in this project
-          </Tick>
+          </Checkbox>
         </Prompt>
       )}
     </>

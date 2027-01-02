@@ -64,7 +64,7 @@ export function say(now: Before, takes: Said, all: Change, answering: Answering,
   const isThere = isDraft && saved.events.some((event) => event.id === wanted); // and then its files can be gone
   const added = ids && !isThere ? unsentIn(now.added, ids) : undefined;
   const who = signedBy(now, takes);
-  const { singles, lacking } = comingAlong(now, saved, (program === undefined && files) || [], all); // a program opens it where it is
+  const { singles, lacking } = comingAlong(now, saved, program === undefined ? (files ?? []) : [], all); // a program opens it where it is
   const shows = { files, singles, program, added };
   const save = () => {
     const said = {

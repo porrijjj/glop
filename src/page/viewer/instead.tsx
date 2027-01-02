@@ -4,7 +4,7 @@ import { Absent } from '#page/pieces/absent.tsx';
 import { useElsewhere } from '#page/pieces/elsewhere.ts';
 import { PlayButton } from '#page/pieces/play-button.tsx';
 import { Program } from '#page/pieces/program.tsx';
-import { useStarts } from '#page/pieces/starts.ts';
+import { useProgramStart } from '#page/pieces/program-start.ts';
 import { Website } from '#page/pieces/website.tsx';
 import { sayAbsent } from '#page/pieces/words.ts';
 
@@ -17,7 +17,7 @@ interface Props {
 export function Instead({ file, refused }: Props) {
   const how = file.state === 'not downloaded' ? { name: 'Run git lfs pull to download it' } : {};
   const isElsewhere = useElsewhere()(file);
-  const start = useStarts()(file);
+  const start = useProgramStart()(file);
   if (!file.state && file.type === null && file.program !== undefined)
     return (
       <div className="absolute inset-0 bg-deep text-soft">

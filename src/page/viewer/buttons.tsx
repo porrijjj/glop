@@ -6,7 +6,7 @@ import type { Full } from '#page/pieces/file-type.ts';
 import { Ways } from './compare.tsx';
 import type { Kept } from './kept.ts';
 import { useRefocus } from '#page/pieces/refocus.ts';
-import { useStarts } from '#page/pieces/starts.ts';
+import { useProgramStart } from '#page/pieces/program-start.ts';
 import { CommentsButton, SideButton } from './side-buttons.tsx';
 import type { Talk } from './talk.ts';
 
@@ -64,7 +64,7 @@ const OPTIONS = 'Display options';
 
 /** For a file that is shown here. In the place of any other stands a button that is easier to find. */
 function StartButton({ file }: { file: File }) {
-  const start = useStarts()(file);
+  const start = useProgramStart()(file);
   if (!start || file.type === null) return null;
   return <Button look="plain" icon="rocket" label={`Start ${file.program}`} onClick={start} />;
 }
