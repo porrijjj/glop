@@ -22,12 +22,13 @@ test('code of every ending that is code has a language, and is sent as text', ()
   expect(new Set(code.map(([, one]) => one.media_type))).toEqual(new Set(['text/plain; charset=utf-8']));
 });
 
-test('an HTML file has the picture and the icons that came with it in small, and none from a website', () => {
+test('an HTML file has its title, the picture and the icons that came with it in small, and none from a website', () => {
   const page = Buffer.from(`<title>Harbor level</title><meta property="og:image" content="/art/cover.png">
     <meta name="twitter:image" content="https://site.example/cover.png">
     <link rel="icon" href="data:image/svg+xml,%3Csvg/%3E"><link rel="icon" sizes="32x32" href="./icon.png">`);
   const read = (from: number, length: number) => page.subarray(from, from + length);
   expect(html.measure({ size: page.length, read })).toEqual({
+    title: 'Harbor level',
     pictures: ['art/cover.png'],
     icons: ['icon.png', 'data:image/svg+xml,%3Csvg/%3E', 'favicon.ico'],
   });

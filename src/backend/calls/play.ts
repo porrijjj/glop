@@ -31,7 +31,7 @@ class Runs {
 
   /** Resolves once it runs. Gives its ID and how to leave it, and the last one to leave ends it. */
   async join(found: Wanted): Promise<{ id: string; leave: () => void }> {
-    if (!this.way) throw new Refused('Only the page can run a file');
+    if (!this.way) throw new Refused('Only the dashboard can run a file');
     const id = this.way.idOf(found);
     const one = this.#all.get(id) ?? { run: this.way.open(found, id), listeners: 0 };
     this.#all.set(id, one);

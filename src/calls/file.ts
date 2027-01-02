@@ -36,7 +36,7 @@ export const file = call({
 
 export const play = call({
   kind: 'watch',
-  help: 'Run an HTML file with the files that came with it, such as a game, for as long as somebody listens',
+  help: 'Run an HTML file with the files attached alongside it, such as a game, while it stays open',
   takes: z.strictObject({ ...inProject, path: path.describe('The HTML file') }),
   /** Where the page finds the frame around it, once it runs. */
   gives: z.object({ shown: z.string() }),

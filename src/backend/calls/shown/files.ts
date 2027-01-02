@@ -146,13 +146,13 @@ export class Files {
     const place = this.placeOf(path);
     const seen = this.seen(path);
     const facts = (how.facts ?? updated)(seen);
-    const name = known.name ?? baseOf(path);
     if (!seen || (how.isProof === true && !this.#isStill(seen, sha256))) {
       const state = seen ? 'changed' : 'missing';
       const type = typeOf(this.#now.types, place)?.id ?? null;
+      const name = known.name ?? baseOf(path);
       return { path: place, name, type, preview: null, state, info: this.#info(listed, path, known, facts) };
     }
-    const small = shownSmall(this.#now, { path: place, name }, seen);
+    const small = shownSmall(this.#now, { path: place, ...(known.name !== undefined && { name: known.name }) }, seen);
     const size: Fact = { id: 'size', name: 'Size', kind: 'bytes', value: small.bytes ?? seen.bytes };
     return {
       ...small,

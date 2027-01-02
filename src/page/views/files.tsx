@@ -4,6 +4,7 @@ import { useElsewhere } from '#page/pieces/elsewhere.ts';
 import { PlainFiles, Tile, Tiles } from '#page/pieces/shelf.tsx';
 import { gone, sayBytes } from '#page/pieces/words.ts';
 import { Cover } from './cover.tsx';
+import { useFileType } from './file-icon.ts';
 import { useFilePlaces } from './file-links.ts';
 
 const canShow = ({ type, state, link }: Pick<File, 'type' | 'state' | 'link'>) =>
@@ -25,11 +26,13 @@ export function FileTile({ file, name = file.name, href: to, comments = file.com
   const own = useFilePlaces()(file);
   const { site = '' } = file;
   const isPage = useElsewhere()(file);
+  const type = useFileType()(file)?.name;
+  const website = isPage && !name.includes(site) ? site : undefined; // one without a title is called by its address
   const { href, isAway } = to === undefined ? own : { href: to, isAway: false };
   return (
     <Tile
       name={name}
-      about={isPage && !name.includes(site) ? site : undefined} // a page without a title is called by its address
+      about={name === file.title ? type : website}
       href={href}
       {...(isAway && { away: 'Open link' })}
       {...(comments !== undefined && { comments })}

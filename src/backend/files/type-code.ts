@@ -27,6 +27,8 @@ const measured = z
     shows: z.array(z.string()).exactOptional(),
     /** And those its links lead to. */
     leads: z.array(z.string()).exactOptional(),
+    /** What it calls itself, which is its name until somebody gives it another. */
+    title: z.string().exactOptional(),
     /**
      * The pictures and the icons it has for whoever shows it in small, the best first, by paths like those or written out in
      * it. The first that is there counts.
@@ -73,12 +75,12 @@ const HERE = new URL('http://here.invalid/');
 const LONGEST = 10_000;
 
 /** What an HTML file has for whoever shows it in small, as `measure` gives it. What is on a website isn't among that. */
-export function smallOf(page: string): Pick<Measured, 'pictures' | 'icons'> {
-  const { pictures, icons } = read(page, HERE);
+export function smallOf(page: string): Pick<Measured, 'title' | 'pictures' | 'icons'> {
+  const { title, pictures, icons } = read(page, HERE);
   const own = (all: readonly URL[]) =>
     all.flatMap(({ protocol, origin, pathname, href }) => {
       if (protocol === 'data:') return href.length < LONGEST ? [href] : [];
       return origin === HERE.origin ? [pathname.slice(1)] : [];
     });
-  return { pictures: own(pictures), icons: own(icons) };
+  return { ...(title !== undefined && { title }), pictures: own(pictures), icons: own(icons) };
 }

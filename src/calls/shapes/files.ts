@@ -69,6 +69,8 @@ export const cover = z.object({
   width: z.number().exactOptional(),
   height: z.number().exactOptional(),
   seconds: z.number().exactOptional(),
+  /** What the file calls itself. A name like that doesn't say what it is. */
+  title: z.string().exactOptional(),
   /** Whether it comes alive when you point at it. */
   moves: z.boolean().exactOptional(),
   /**

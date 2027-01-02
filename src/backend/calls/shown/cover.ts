@@ -31,6 +31,7 @@ export function shownSmall(now: Now, { path, name }: CoverFile, seen = fileAt(no
   return {
     ...there,
     ...measured,
+    name: name ?? measured.title ?? own.name,
     mark,
     needs: needed(now, path, names),
     ...(now.previews.has(drawn) ? { preview: place } : { previewAt: place }),

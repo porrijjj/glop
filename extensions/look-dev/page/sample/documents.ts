@@ -21,6 +21,7 @@ export const DOCUMENTS = {
   harbor: fileOf({
     path: 'sketch/harbor.html',
     name: 'Harbor level',
+    title: 'Harbor level',
     type: 'html',
     url: harbor,
     preview: PICTURES.boat.preview,
