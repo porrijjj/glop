@@ -12,7 +12,7 @@ const studio = realPath(newProject());
 afterAll(() => remove(studio));
 
 const AROUND = { root: at('Studio', 'Game'), home: at('Users', 'ann') };
-const IN_NONE = 'is not in a folder of its own. Put it in a folder first';
+const IN_NONE = 'which cannot be an outside folder. Put it in a subfolder first';
 
 test('a project has the first folder that is not on the way to it too, and never that of a person or a whole drive', () => {
   const folderOf = (...names: readonly string[]) => folderFor(at(...names), AROUND);

@@ -83,7 +83,7 @@ export function whyUnlisted(name: string): string | undefined {
   const { folder, path: inside } = outsideFile(name) ?? {};
   if (folder === undefined || inside === undefined) return whyWrong(path, name);
   const named = `${folder}/${inside}`;
-  return isHidden(named) ? 'hidden files outside the project cannot be listed' : whyWrong(path, named);
+  return isHidden(named) ? 'hidden files outside the project cannot be used' : whyWrong(path, named);
 }
 const saidBy = (why: (value: string) => string | undefined, more = {}) =>
   z.string().check(({ value, issues }) => {

@@ -1,6 +1,6 @@
 /** Finds out what a project calls a file that lies outside of it. */
 import { existsSync } from 'node:fs';
-import { basename, isAbsolute, join, parse, relative, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, parse, relative, resolve } from 'node:path';
 import { canBeOutside, nameOutside, outsideFile } from '#backend/rules/files.ts';
 import { isHidden } from './below.ts';
 import { refuseMissing } from './on-computer.ts';
@@ -38,7 +38,8 @@ export function folderFor(file: string, { root, home }: Around): string {
     folder = join(folder, name);
     if (!isAround(folder, root) && !isAround(folder, home)) return folder;
   }
-  throw new NotSaved(`${file} is not in a folder of its own. Put it in a folder first`);
+  const own = dirname(file).replaceAll('\\', '/');
+  throw new NotSaved(`${file} is directly in ${own}, which cannot be an outside folder. Put it in a subfolder first`);
 }
 
 /** Refuses what is hidden, from the folder that a project would have for it. */
@@ -104,7 +105,7 @@ export class Outside {
     const file = realPath(called);
     const around = { root: reallyAt(this.#options.root), home: reallyAt(this.#options.home) };
     const inside = pathFrom(around.root, file);
-    if (inside !== undefined) throw new NotSaved(`${called} is a link to ${inside} in the project. Name that file`);
+    if (inside !== undefined) throw new NotSaved(`${called} points to ${inside} in the project. Use ${inside} instead`);
     const own = this.all
       .filter(({ folder }) => isAround(folder, file))
       .toSorted((a, b) => b.folder.length - a.folder.length)[0];

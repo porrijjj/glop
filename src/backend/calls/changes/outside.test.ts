@@ -61,7 +61,7 @@ test('a file outside stays there with all that it needs, and the project only sa
   expect(brought).toEqual(['Art:oak/plate.txt', 'Art:wood.txt']);
   expect(lacking).toEqual([
     `Art:oak/pie.list needs ${at('Wood/bark.txt')}, which is outside ${at('Art')}. Move it into ${at('Art')}, then attach Art:oak/pie.list again`,
-    expect.stringContaining('hidden files outside the project cannot be listed'),
+    expect.stringContaining('hidden files outside the project cannot be used'),
   ]);
   expect(workflow?.steps.find(({ id }) => id === step)?.files).toMatchObject([
     { path: 'Art:oak/pie.list', name: 'pie.list', full: at('Art/oak/pie.list') },

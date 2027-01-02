@@ -30,7 +30,7 @@ export function whyCode(place: string, code: string): string {
   if (['EPERM', 'EACCES', 'EBUSY'].includes(code))
     return `${place} cannot be accessed (another program may have it open)`;
   if (code === AWAY) return whyAway(place);
-  if (code === LATE) return `the drive that has ${place} did not respond in time`;
+  if (code === LATE) return `the drive holding ${place} did not respond in time`;
   if (code === 'EISDIR') return `${place} is a folder, not a file`;
   return `${place} cannot be read or written (${code})`;
 }
