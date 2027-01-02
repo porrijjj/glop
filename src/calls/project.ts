@@ -36,6 +36,8 @@ const property = z.object({
   color: z.string().exactOptional(),
   /** Its choices are the names of things, such as users, and not labels. */
   names: z.boolean().exactOptional(),
+  /** Its choices are users. */
+  users: z.boolean().exactOptional(),
   /** What having none is called, such as Unassigned. */
   none: z.string(),
   /** In order. Left out when they come from the records, such as branches. */

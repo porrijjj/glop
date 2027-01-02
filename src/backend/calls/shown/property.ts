@@ -1,5 +1,5 @@
 import type { Now } from '#backend/cache/now.ts';
-import { CATEGORY, type Choice, type Property } from '#backend/cache/properties.ts';
+import { CATEGORY, type Choice, isOfUsers, type Property } from '#backend/cache/properties.ts';
 import { definitions } from '#backend/rules/definitions.ts';
 import type { Given } from '#calls/call.ts';
 import type { project as definition } from '#calls/project.ts';
@@ -52,6 +52,7 @@ function propertyOf(property: Property, now: Now): Shown {
     ...(icon !== undefined && { icon }),
     ...(color !== undefined && { color }),
     ...(names === true && { names }),
+    ...(isOfUsers(property) && { users: true }),
     none: noneOf(property),
     ...(choices && { choices: choices.map(choiceOf) }),
     ...(headings.length > 0 && { headings }),

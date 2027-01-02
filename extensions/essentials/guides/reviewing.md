@@ -5,6 +5,7 @@ Only review work made by someone else.
 - Read the request in the description first and compare the result against it.
 - Open or run the result yourself instead of trusting the maker's summary.
 - Say what is wrong, where it is, and how to tell it is right; keep optional suggestions separate, and say if there is anything you could not inspect.
+- If the work looks good but someone needs to see it or decide something, do not set it to Done: leave it In review, assign it to them with `glopper assign NAME USER`, and ask a question saying what to look at (`glopper comment NAME TEXT --options OPTION --for USER`).
 - Plain tasks have no approval that Glopper enforces. When changes are needed, give the task back to its maker with `glopper move NAME "In progress" NOTE --assignee USER`. Otherwise use `glopper move NAME Done NOTE`.
 
 ## Work with stages
