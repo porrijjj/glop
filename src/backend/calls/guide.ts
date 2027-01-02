@@ -12,7 +12,7 @@ import { Refused } from './refusal.ts';
 
 /** Between two texts, since each has headings of its own. */
 const LINE = '---';
-/** What stands over the guides that the text above leads to. They come last, each once. */
+/** What stands over the guides that the text above leads to in its sentences. They come last, each once. */
 const MENTIONED = 'Guides mentioned above';
 /** How far the guides of an agent reach. */
 const BELOW =
@@ -24,7 +24,7 @@ async function called(all: readonly Bringing[], name: string): Promise<string[]>
   const id = guideCalled(guides, name, all.find((one) => one.id === PROJECT_GUIDES)?.why);
   const read = await readGuide(all, id);
   if ('why' in read) throw new Refused(`Cannot read guide ${id}. ${read.why}`);
-  return [read.text, ...listOf(MENTIONED, mentionedIn([{ id, read }], guides), guides)];
+  return [read.text, ...listOf(MENTIONED, untold([{ id, read }], guides), guides)];
 }
 
 /** The guides with these IDs in a project that uses these extensions. One that is missing stops none of the others. */
@@ -46,6 +46,10 @@ function mentionedIn(reads: Reads, guides: readonly Guide[]): Guide[] {
   const ids = new Set(reads.flatMap(({ read }) => ('why' in read ? [] : read.mentions)));
   return guides.filter(({ id }) => ids.has(id) && !reads.some((one) => one.id === id));
 }
+
+/** Those of them that no text says a line about. */
+const untold = (reads: Reads, guides: readonly Guide[]): Guide[] =>
+  mentionedIn(reads, guides).filter(({ id }) => !reads.some(({ read }) => 'told' in read && read.told.has(id)));
 
 /** All that an agent works by. */
 function ownOf(reads: Reads, guides: readonly Guide[]): string[] {
@@ -97,7 +101,8 @@ export async function guide(
   const others = guides.filter(({ id, extension }) => uses.has(extension) && !given.includes(id));
   const shared = forEveryone(others);
   const [ownReads, sharedReads] = [await readAll(all, given, uses), await readAll(all, shared, uses)];
-  const mentioned = mentionedIn([...ownReads, ...sharedReads], others);
+  const reads = [...ownReads, ...sharedReads];
+  const mentioned = mentionedIn(reads, others);
   const notices =
     project === undefined
       ? []
@@ -116,6 +121,6 @@ export async function guide(
       guides,
       whys,
     ),
-    ...listOf(MENTIONED, mentioned, guides),
+    ...listOf(MENTIONED, untold(reads, others), guides),
   ].join('\n\n');
 }
