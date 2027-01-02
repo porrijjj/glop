@@ -75,6 +75,10 @@ test('a stage with files of its own shows both, waits while the other is open, a
   await approve(EXAMPLE.lantern);
   const changed = 'Sketch of Harbor lantern changed since this stage was last set to Done.';
   await soon(() => expect(shown()).toContain(changed));
+
+  glopper.save('assets/cracked/sketch.txt', 'With more cracks');
+  const both = 'Changed since this stage was last set to Done: sketch.txt, Sketch of Harbor lantern.';
+  await soon(() => expect(shown()).toContain(both));
 });
 
 test('a used stage says whom it is from while that is still coming, and why there is nothing once that is Invalid', async () => {

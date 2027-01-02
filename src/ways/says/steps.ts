@@ -24,20 +24,31 @@ export interface About {
   readonly earlierFiles?: Shown['earlierFiles'];
 }
 
+/** The files that are others now. `all` is what to type for every one. */
+function otherFiles(changed: NonNullable<Step['edited']>['changed'], all: string | undefined): string {
+  const names = changed.map(({ path, became }) => (became === 'changed' ? path : `${path} (${became})`));
+  if (names.length === 0) return '';
+  return `: ${all === undefined ? names.join(', ') : few(names, all)}`;
+}
+
 /** The steps it waits for, and what is different since somebody set its status. */
-function othersLines({ waiting, since, same, edited, wrong }: Step, known: Known): string[] {
+function othersLines({ waiting, since, same, edited, wrong }: Step, known: Known, all?: string): string[] {
   const { files = false, others = [] } = since ?? {};
   const { steps = [], properties = [] } = since ?? same ?? {};
   const isSame = !files && steps.length + properties.length > 0;
   const names = properties.map((id) => known.words.property(id)?.name ?? id);
   return [
     ...(waiting.length > 0 ? [`Waiting for ${namesOf(waiting, known)}`] : []),
-    ...(files ? ['Files changed since Done'] : []),
+    ...(files ? [`Files changed since Done${otherFiles(since?.changed ?? [], all)}`] : []),
     ...(steps.length > 0 ? [`Changed since Done: ${namesOf(steps, known)}`] : []),
     ...(others.length > 0 ? [`Also changed (not covered by validations): ${namesOf(others, known)}`] : []),
     ...(names.length > 0 ? [`Changed since Done: ${names.join(', ')}`] : []),
     ...(isSame ? ['This step’s own files have not changed since it was last Done'] : []),
-    ...(edited ? ['Files changed since it was set to In review. Restore them, or set it to In review again'] : []),
+    ...(edited
+      ? [
+          `Files changed since In review${otherFiles(edited.changed, all)}. Restore ${edited.changed.length === 1 ? 'it' : 'them'}, or set the stage to In review again`,
+        ]
+      : []),
     ...(wrong ? [`Set to Done, but that does not count: ${wrong.join('; ')}. It needs a review`] : []),
   ];
 }
@@ -77,7 +88,7 @@ function openStep(step: Step, about: About): string[] {
     ...nextLines(step, about),
     ...filesOf(step, about),
     ...(note === undefined ? [] : [`Note: ${cut.start(note, BRIEF)}`]),
-    ...othersLines(step, about),
+    ...othersLines(step, about, commandFor(about, step)),
     // A review says what its reviewer made of them
     ...(review ? [] : badLines(results, words, (finding) => cut.start(finding, BRIEF))),
     ...foundIn(step, review ? shortReview(review, words, revision, cut, LONGER) : []),
@@ -222,7 +233,7 @@ function helpLines(steps: readonly Step[], isBrief: boolean): string[] {
 /** Where one step stands, with what it needs next. */
 export const stepLines = (id: string, step: Step, workflow: Workflow, words: Words): string[] => [
   `${nameOf(step, workflow, words)}: ${words.workflowProgress(step.workflowProgress)}`,
-  ...othersLines(step, { workflow, words }).flatMap((line) => inside(line)),
+  ...othersLines(step, { workflow, words }, commandFor({ id }, step)).flatMap((line) => inside(line)),
   ...[...step.needs, ...(step.unnamed === undefined ? [] : [step.unnamed])].flatMap((line) => inside(line)),
   ...toChoose(id, workflow, words),
 ];

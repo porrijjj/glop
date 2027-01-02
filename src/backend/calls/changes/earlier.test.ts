@@ -3,7 +3,7 @@ import { bakery } from '#backend/calls/sample.ts';
 import { Working } from '#backend/calls/sample-steps.ts';
 import { put } from '#backend/files/sample.ts';
 
-const { root, asking, end } = bakery();
+const { root, here, asking, end } = bakery();
 afterAll(end);
 
 const NAME = 'Lantern lantern-0';
@@ -37,9 +37,17 @@ test('a step that is done says what is different since', async () => {
   const nothing = { files: false, steps: [], properties: [] };
   expect(await working.step(NAME, 'base.bake')).toMatchObject({
     workflowProgress: 'changed',
-    since: { ...nothing, files: true },
+    since: { ...nothing, files: true, changed: [{ path: 'art/lantern-0/more.txt', became: 'attached' }] },
   });
+  const others = async () => {
+    await here.look('bakery');
+    return (await working.step(NAME, 'base.bake'))?.since?.changed.map(({ became }) => became);
+  };
   await asking.detach({ ...BASE, files: ['more.txt'], by: 'ann' });
+  put(root, 'art/lantern-0/second/base.txt', 'Salt');
+  expect(await others()).toEqual(['changed']);
+  put(root, 'art/lantern-0/second/base.txt', 'second/base.txt');
+  await here.look('bakery');
   const again = await working.step(NAME, 'base.bake');
   expect(again?.workflowProgress).toBe('done');
   expect(again).not.toHaveProperty('since');
